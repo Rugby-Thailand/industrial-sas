@@ -1,0 +1,72 @@
+{
+  "applicationSource": "7a23cef0d5a1de112045b303fc7892f08344600c",
+  "baseProvenanceSha256": "0c3f3ea85f0adbc9cb038a643d8b01d069633090ea4258115b1a8a47310e44b5",
+  "frozenArtifactsVerified": 218,
+  "rendererCommits": ["2e56ce24", "6033cd45"],
+  "annotationBatches": [
+    {
+      "log": "annotation-batch-1.log",
+      "count": 18,
+      "exit": 0
+    },
+    {
+      "log": "annotation-batch-2.log",
+      "count": 22,
+      "exit": 0
+    },
+    {
+      "log": "annotation-batch-3.log",
+      "count": 4,
+      "exit": 0
+    }
+  ],
+  "correction": "annotation-visibility-correction.json",
+  "annotatedImages": {
+    "loop-3-package-scan-progress__en-mobile-dark.jpg": "f404b60d55a582a272f89eb74c0ecbcf1e88261c932a13aee4a66bb4162fccdf",
+    "loop-3-package-scan-progress__th-mobile-light.jpg": "b7933bf731369c36bf1aa48c945d62bcc48290cad8cd09ba16b7f83652419498",
+    "loop-3-package-scan__en-desktop-dark.jpg": "924de126e6b9f4dc46db14cef14e3f6fddc1cb31769a97cd4cd7729349ae1428",
+    "loop-3-package-scan__en-mobile-dark.jpg": "9924556e7ce82b7f1a4a9109e1d441992563a3905b2d3f91f4da8665ff0e56f3",
+    "loop-3-package-scan__th-desktop-light.jpg": "5c8a1484dad14cf435d33c572df6f5712bd1ff49a6db0831689d81910d11a3e9",
+    "loop-3-package-scan__th-mobile-light.jpg": "add041da17ecf4364a0f2dddaab34eeec61ba70f90e6a0b42e6f175e3de5f55a",
+    "loop-3-scan-image-crop__en-mobile-dark.jpg": "95eb82f1144e869edee0c61a96ef0ec32089ad4bc45b0a70b173b2a6ff889bc8",
+    "loop-3-scan-image-crop__th-mobile-light.jpg": "3e0744e71c51ea605074eacdfab1af1a24cf431f583f953e8bfca16282f02cd5",
+    "loop-3-scan-location-camera-denied__en-mobile-dark.jpg": "8ba6f8e74717d8ad5d2cd34f699b6655f9617dafdcbe2baa2e235725838ec258",
+    "loop-3-scan-location-camera-denied__th-mobile-light.jpg": "d5d4f6f9308f46b28085aeb01004f3d089b339a4ced75e6e8b0e86e9e7e6c918",
+    "loop-3-scan-location-camera__en-mobile-dark.jpg": "69c8c203898cb6e667e6e6dd049c9450859674c5b686ac56b890da2a9af39724",
+    "loop-3-scan-location-camera__th-mobile-light.jpg": "50f9252082ec0b152f5feaf13709e036e42622aaa80095dece55334258b3f1c9",
+    "loop-3-scan-location-image-read__en-mobile-dark.jpg": "cebf26b3d630fc6f2b676917a9ed136b62449024ef47acb62304fe89bacfddd4",
+    "loop-3-scan-location-image-read__th-mobile-light.jpg": "ca6931e342dc0f1c481db924de13f9423e389daefb00d4b771383b5ff4c4fc6c",
+    "loop-3-scan-location__en-desktop-dark.jpg": "a5554d19986582a24f736ff79953b46d33aff8a9f40b3a1b62e6aa729068f5b3",
+    "loop-3-scan-location__en-mobile-dark.jpg": "28b8dd69ebee69c1da49f0d3ae21643e4266e52feb94f292d2766e8f4627525b",
+    "loop-3-scan-location__th-desktop-light.jpg": "8ca08eff890e8f7740c519d4de3df4841fbcfbcd4811ed5cd78b83c6319fdc4f",
+    "loop-3-scan-location__th-mobile-light.jpg": "5cd892ef31b468374e3069373e17ad4576d0a3815b61e8c0226b4f9997201944",
+    "loop-3-scan-record-editor__en-desktop-dark.jpg": "7e236d2ca3b1fed6742a9c1ea28d3026fb5d6d03ec113fe92a6d931e0739ca0f",
+    "loop-3-scan-record-editor__en-mobile-dark.jpg": "a73e21e4002b19d18fc8ef9579cca5001ff12893eaa18cd42a92f9b1950e52a1",
+    "loop-3-scan-record-editor__th-desktop-light.jpg": "e7c2563d398a6af38d153ca826e4d2ca4505a2b6373fb13f58a504fc619c7d01",
+    "loop-3-scan-record-editor__th-mobile-light.jpg": "4e067af468f0c3d35922575131172beb2009e061ae29c8f45af7915979c42433",
+    "loop-3-scan-records-all__en-mobile-dark.jpg": "5960f85a8d4f4681655544ee3724c95e70cfcd0e94b2439e282e87f28e9cf533",
+    "loop-3-scan-records-all__th-mobile-light.jpg": "4eee77e96e9a4f5ad58b89c34de644dc633a5cb04ce3a91832a6428b0473a6e7",
+    "loop-3-scan-records-delete-confirm__en-mobile-dark.jpg": "faa3dfb9309b4ca264771b46be63f45e12502c26538760f0048937c75d095a47",
+    "loop-3-scan-records-delete-confirm__th-mobile-light.jpg": "f6ad6ae15733abdf85a3fadcbc231db5171c7c46d31dee21dde6517dc44da664",
+    "loop-3-scan-records__en-desktop-dark.jpg": "dc943f30c02501e39378c50e0500362e9984eae1e822ec151738ca3a43b8c428",
+    "loop-3-scan-records__en-mobile-dark.jpg": "73cbe84a01a1c5cfd27655af11ba8a2f2ea9086196b628544f58069b7af8184a",
+    "loop-3-scan-records__th-desktop-light.jpg": "5baaa266d81c56329c405ec1e5d45495609ecc5339c328472d3d3d82923f9378",
+    "loop-3-scan-records__th-mobile-light.jpg": "81282f2c5cec766d99577781bd10292062564080912f4168b8a9792b264be347",
+    "loop-3-scan-save-blocked__en-mobile-dark.jpg": "4c5e29dfb5a32179b9b317e27c6c4f57fa3708f770ac5382c301a10b4643eb83",
+    "loop-3-scan-save-blocked__th-mobile-light.jpg": "e963a000f29eac2fb6a7780e463fe75045820eab3a57649a8bc032c3ca3b8c6d",
+    "loop-3-scan-ticket-complete__en-mobile-dark.jpg": "443ac1d1fff791c52cf122d737dcae71b6f0792affe19645839a894e649b15f4",
+    "loop-3-scan-ticket-complete__th-mobile-light.jpg": "7de72e7c9d097a9d34633c694e6f2965061c24cd9dcdf4340699951e68a03c4e",
+    "loop-3-scan-ticket-incomplete__en-mobile-dark.jpg": "629eef1eb902ddd3d86726aecbd417f6b2873ae24809638237f576e23f113b43",
+    "loop-3-scan-ticket-incomplete__th-mobile-light.jpg": "08d9956b7f92307cef33e11cc3d9355a4a419489523d037d8e59fb8e8c500a99",
+    "loop-3-scan-ticket-manual__en-desktop-dark.jpg": "a3c2fe12891ca3cb918fa5da1521248cf63c2ed628571d59b99ebb88b5dce0ef",
+    "loop-3-scan-ticket-manual__en-mobile-dark.jpg": "bb6c47800e39df45423be020eb4633498948efaaa12f0bd1e2ac487e4a9aaac2",
+    "loop-3-scan-ticket-manual__th-desktop-light.jpg": "20c45ddeebd501edb007e91f077abfa7029d46cbbf10f0ab2272e207ed7ea445",
+    "loop-3-scan-ticket-manual__th-mobile-light.jpg": "db5fa9cb584da87100f032deb85f2e1f48a464160b0317664febc1d05a722499",
+    "loop-3-scan-ticket-photo__en-mobile-dark.jpg": "e627114bd15ca77d3f63df500dc7af6dad8ba50ca796885d90ae6938e6a6a7da",
+    "loop-3-scan-ticket-photo__th-mobile-light.jpg": "d4229810ef2c1ab7058d8e90ee36e8fa046e4bd2e167324706e90cd9b74e5938",
+    "loop-3-scan-tickets-empty__en-mobile-dark.jpg": "7969887013b61db39f331d2842d9ee91d2f20441c620cc8ea5466b9a2bb1dd26",
+    "loop-3-scan-tickets-empty__th-mobile-light.jpg": "6a80a1fc77c181a17e969d65397e3735a089d1b462daada67d5993c10536fe8d"
+  },
+  "gatePassed": false,
+  "limitations": "Kiro group 2 protocol deviation; group 1 runtime read limit; real package assignment untested."
+}

@@ -1,0 +1,25 @@
+{
+  "scope": "Existing renderer legend visibility differs from marker clipping for wholly offscreen bounds; original data/pixels unchanged.",
+  "targets": [
+    {
+      "capture": "package-scan-progress__th-mobile-light",
+      "locator": "main h1",
+      "box": {
+        "x": 48,
+        "y": -164,
+        "width": 232.921875,
+        "height": 32
+      }
+    },
+    {
+      "capture": "package-scan-progress__en-mobile-dark",
+      "locator": "main h1",
+      "box": {
+        "x": 48,
+        "y": -204,
+        "width": 244.546875,
+        "height": 32
+      }
+    }
+  ]
+}

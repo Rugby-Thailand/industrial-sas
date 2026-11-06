@@ -1,0 +1,33 @@
+{
+  "rendererOriginBefore": "baf79cbb",
+  "rendererAppliedBefore": "2e56ce24",
+  "correctionOrigin": "66c52f70",
+  "applicationSource": "7a23cef0d5a1de112045b303fc7892f08344600c",
+  "capturesAndScoresUnchanged": true,
+  "files": [
+    {
+      "name": "package-scan-progress__th-mobile-light",
+      "oldJpg": "pre-visibility-package-scan-progress__th-mobile-light.jpg",
+      "oldJpgSha256": "75ea0aaaa16566027394fd80ca8403e158883725aa0815b0403dbaa2795849df",
+      "oldHtml": "pre-visibility-package-scan-progress__th-mobile-light.html",
+      "oldHtmlSha256": "836501a7e70e3a31575c1fc253f74d40cef54c017985cf883f1e6856e7d46211",
+      "newJpgSha256": "b7933bf731369c36bf1aa48c945d62bcc48290cad8cd09ba16b7f83652419498",
+      "newHtmlSha256": "a74c94f801ac11d012a1ebe99a8b54cf1ab5811b275f048b516b590370403ad0"
+    },
+    {
+      "name": "package-scan-progress__en-mobile-dark",
+      "oldJpg": "pre-visibility-package-scan-progress__en-mobile-dark.jpg",
+      "oldJpgSha256": "e7c61be195c2229a8c47337d56801b2acbbd8287f4de1ceb7fc6d5f728bb434f",
+      "oldHtml": "pre-visibility-package-scan-progress__en-mobile-dark.html",
+      "oldHtmlSha256": "08ee06a4237b8babc8e65a02d8415478c0b398b99e5ed1ca8fd43318ecbaf6ed",
+      "newJpgSha256": "f404b60d55a582a272f89eb74c0ecbcf1e88261c932a13aee4a66bb4162fccdf",
+      "newHtmlSha256": "ffefc719350be853d7eabb721625edf6459dcb9fffc46fc3842c3725c134ccb6"
+    }
+  ],
+  "status": "applied; exactly two frames rerendered, exit 0",
+  "correctionApplied": "6033cd45",
+  "frozenArtifactVerification": {
+    "count": 218,
+    "mismatches": []
+  }
+}
