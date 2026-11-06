@@ -1,0 +1,29 @@
+{
+  "source": "858dd5d97b953ccdc318e4fd6fa0f8d8efc04098",
+  "reason": "Second image contains only product barcode; exact accept count must be 1. First paired image remains 2. Workflow and assertions unchanged.",
+  "beforeSha256": "de2934bb75f1b3e814e6330f69f25cd04e72d9d6a0860f548520a9a417d144d9",
+  "afterSha256": "28cb7041739e17eb9b1bd67b1d7f8e68968fe9bf1d167e9cfee30419bf568994",
+  "changes": [
+    {
+      "old": {
+        "en": "Use 2 codes",
+        "th": "\u0e43\u0e0a\u0e49 2 \u0e23\u0e2b\u0e31\u0e2a\u0e17\u0e35\u0e48\u0e2d\u0e48\u0e32\u0e19\u0e44\u0e14\u0e49"
+      },
+      "new": {
+        "en": "Use 1 code",
+        "th": "\u0e43\u0e0a\u0e49 1 \u0e23\u0e2b\u0e31\u0e2a\u0e17\u0e35\u0e48\u0e2d\u0e48\u0e32\u0e19\u0e44\u0e14\u0e49"
+      }
+    },
+    {
+      "old": {
+        "en": "Use 2 codes",
+        "th": "\u0e43\u0e0a\u0e49 2 \u0e23\u0e2b\u0e31\u0e2a\u0e17\u0e35\u0e48\u0e2d\u0e48\u0e32\u0e19\u0e44\u0e14\u0e49"
+      },
+      "new": {
+        "en": "Use 1 code",
+        "th": "\u0e43\u0e0a\u0e49 1 \u0e23\u0e2b\u0e31\u0e2a\u0e17\u0e35\u0e48\u0e2d\u0e48\u0e32\u0e19\u0e44\u0e14\u0e49"
+      }
+    }
+  ],
+  "originalAttempt": "capture-batch-1-attempt-1"
+}

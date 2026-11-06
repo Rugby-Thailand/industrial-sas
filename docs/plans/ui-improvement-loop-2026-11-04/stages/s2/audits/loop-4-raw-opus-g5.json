@@ -1,0 +1,101 @@
+{
+  "screens": [
+    {
+      "id": "scan-record-editor",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Monospace original-record code makes the letter O in FO69070999 read as a zero",
+          "evidence": "All four editor captures, 'รายการเดิม: / Original record:' line under the description: the monospace value reads as F069070999, while the Job No. input directly below renders FO69070999 in the sans font with a visibly rounder O. The accessibility snapshot (scan-record-editor__th-mobile-light.aria.yml, paragraph 'รายการเดิม: FO69070999') confirms the value contains the letter O. Source: JobScanRecordEditor.tsx:226 (font-mono font-semibold). The same mono treatment of P-000006 in the package review shows unslashed zeros. Limitation: I read the original 2× PNGs without magnification, so the exact glyph difference is a visual reading.",
+          "fix": "Render job/ticket identity codes in the monospace face only with a distinguishable zero (enable the font's slashed-zero feature via font-variant-numeric: slashed-zero / the Tailwind 'slashed-zero' utility on the shared code span), or show the original code in the same sans face as the Job No. input so the worker compares like with like.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Stale-version conflict, save error, saving and retry-recovery states of the correction editor are not captured",
+          "evidence": "Only the clean, unedited editor is captured (Save correction disabled). JobScanRecordEditor.tsx renders a conflict alert with 'reloadRecord' (stale && !pendingCommand), a correctionRecovery status, ErrorNotice and a saving label; none is shown. The runtime companion covers the dirty Cancel guard and stale-draft retention as tests, not as captures.",
+          "fix": "Capture the editor dirty, saving, failed-save (ErrorNotice) and stale-version conflict states at 390 px th light and 1440 px en dark, plus the correction-history disclosure with at least one entry.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The original-record code is rendered so O and 0 cannot be confused, and the conflict, failed-save and saving states are captured and read as clearly as the clean state."
+    },
+    {
+      "id": "scan-records-loading",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Page description states what the records are not, instead of what the page is for",
+          "evidence": "scan-records-loading__en-mobile-dark.png and __th-mobile-light.png, line under the h1: 'Saving a ticket or setting its location does not confirm pallet storage.' / 'การบันทึกใบงานหรือระบุจุดจัดเก็บ ไม่ใช่การยืนยันว่าจัดเก็บพาเลทแล้ว'. While the data is unavailable this caveat is the only explanation of the page.",
+          "fix": "Lead with the page's purpose (for example 'Job tickets and locations you have scanned' / 'ใบงานและจุดจัดเก็บที่สแกนไว้') and keep the storage caveat as the second sentence or in the existing 'เกี่ยวกับหน้านี้ / About this page' info control.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Recovery after the automatic reconnection is not captured",
+          "evidence": "All four captures show the sustained outage only. The banner promises automatic retry ('The app keeps retrying automatically.'), but the state that follows a reconnection (banner removed, list restored) is not in this group.",
+          "fix": "Capture the same route immediately after the connection returns, at 390 px th and 1440 px en, to show the banner clearing and the list replacing the 'ยังโหลดข้อมูลไม่ได้ / Data not loaded' card.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The page description says what the page is for before its caveat, and a capture shows the screen recovering cleanly after reconnection."
+    },
+    {
+      "id": "package-scan-review",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Review dialog shows only the location code and drops the location name the worker saw on the main screen",
+          "evidence": "package-scan-review__th-mobile-light.png and __en-mobile-dark.png, 'ตำแหน่ง / Location' block: only 'DEMO-ANNEX-F01-Z03'. Source: PackageScanScreen.tsx:744-745 renders location?.code only, while the main screen (PackageScanScreen.tsx:605) and the scanner status (PackageScanScreen.tsx:706-707) show 'code · name'. aria snapshot: term 'ตำแหน่ง', definition 'DEMO-ANNEX-F01-Z03' only.",
+          "fix": "In the review dialog's <dl>, keep the mono code and add location.name on a second line in text-sm text-muted (wrapping), matching the 'code · name' pairing already used on the main screen and in the scanner dialog.",
+          "benchmark": "SAP EWM RF putaway: the confirmation screen shows the destination data (bin, product, quantity) the worker is confirming."
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Confirm pending, completion receipt, failed write and uncertain-result recovery states are not captured or runtime-verified",
+          "evidence": "Only the unconfirmed review (checkbox unticked, 'ยืนยันจัดเก็บแล้ว / Confirm stored' disabled) is captured. runtime-qa-compact.json limits: 'Real package-assignment pending/completion runtime is not established; required before final Stage2 runtime gate', and requiredPendingPackageTrace.state is 'not executed; coordinator fixture window CLOSED'. Source has an uncertain-result branch (PackageScanScreen.tsx:785-792) and ErrorNotice that are not shown.",
+          "fix": "Run the planned package runtime trace and capture the review with the checkbox ticked, the pending Confirm state, the completion receipt, a failed write with ErrorNotice, and the uncertain 'retry the same assignment' state, in th light and en dark at 390 px.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "SAP EWM RF",
+      "reachesNineIf": "The review shows the location name with its code, and the pending, completed, failed and uncertain-recovery states are captured and verified at runtime."
+    }
+  ],
+  "notes": "Evidence access attestation (method: read_file tool; images were read as image pixels from the original PNGs, no crops, transforms, scripts or temporary files were created; the only write is this file). REQUIRED INPUTS: /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/frozen-inputs/PRODUCT.md - read in full. /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/frozen-inputs/design-system.md - read in full in two sequential reads (the first stopped at the 30,000-character limit and I continued from line 183 to the end). /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/frozen-inputs/rubric.md - read in full. /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/frozen-inputs/decisions.md - read in full. /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/frozen-inputs/ui-competitive-benchmark-2026-11-04.md - read in full in three sequential reads (lines 1-84, 85-215, 216-end; each earlier read stopped at the character limit). /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/frozen-inputs/audit.schema.json - read in full. /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/runtime-qa-compact.json - PARTIAL: lines 1-1579 read directly (commands, tests, attempts, all callerCases including the compacted index-143 entry with literalSource and originalTitleSha256, limits, requiredPendingPackageTrace, and the start of the first browser check's historyTrace); the remainder (lines 1580-5205) was inspected through a read-only jq projection that printed every field but replaced each browser check's historyTrace array with its length and deduplicated its urls array. I therefore saw every browser check case, width, pass value, screenshot name, console errors, unique URLs, the browser limits, browserAttempts and compactEvidence, but did not read individual history-trace entries after line 1579. /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/runtime-compaction-verification.json - read in full. OPTIONAL ORIGINAL /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/runtime-qa.json - UNREAD; I relied on the companion and receipt and did not verify the original's SHA-256 myself. IMAGES, each read in full as pixels via the image reader, no magnification available: scan-record-editor__th-mobile-light.png - read; scan-record-editor__th-desktop-light.png - read; scan-record-editor__en-mobile-dark.png - read; scan-record-editor__en-desktop-dark.png - read; scan-records-loading__th-mobile-light.png - read; scan-records-loading__th-desktop-light.png - read; scan-records-loading__en-mobile-dark.png - read; scan-records-loading__en-desktop-dark.png - read; package-scan-review__th-mobile-light.png - read; package-scan-review__en-mobile-dark.png - read (all in output/ui-loop/s2/loop-4/). Limitation: fine glyph detail (O versus 0 in the monospace code) was judged at native capture resolution. I did not compute SHA-256 hashes of any input. ACCESSIBILITY SNAPSHOTS: scan-records-loading__th-mobile-light.aria.yml, scan-record-editor__th-mobile-light.aria.yml and package-scan-review__th-mobile-light.aria.yml read in full; the other seven .aria.yml files were not read. SOURCE (read-only): src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx read in full; src/features/finishedGoods/PackageScanScreen.tsx lines 640-812 read plus grep line lookups; src/features/finishedGoods/shared.tsx lines 150-229 (Field); src/components/ui/CheckboxControl.tsx CheckboxField (grep extract, confirms the whole label row is the tap target); src/app/globals.css focus-ring utility (grep, confirms :focus-visible). Not inspected: route page.tsx files, BarcodeCameraBox/BarcodeImagePicker/BarcodeCropControls/CameraFrame/useBarcodeCamera, JobScanRecords.tsx, messages/th.json and messages/en.json. I did not read prior audits, other auditors' outputs, implementer notes, change files, the ledger, git diff, secrets or environment files, and ran no other agents. CROSS-SCREEN OBSERVATIONS: (1) The monospace code face (job number in the editor, P- package codes in the review) shows plain zeros; for FO/F0-style job numbers this lets O and 0 look alike. Filed on scan-record-editor, where an O-prefixed code is shown. (2) Dialog footers stack the primary action above Cancel/Back on phones and put it on the right on desktop. This is consistent between the editor and the package review. (3) The editor title is programmatically focused and wears the focus-ring outline in all four captures (JobScanRecordEditor.tsx:180). Because the utility is :focus-visible, a tap-opened editor probably won't show it, so I did not score it as a defect. If it appears after a pointer open, it reads like an editable text field. (4) The outage presentation (banner owns the explanation and Reload; short local 'Data not loaded'/'Menu not loaded' labels; quiet org/warehouse slots) follows the decisions.md loading resolution and was not scored down. (5) Seeded names (DEMO-ANNEX-F01-Z03, 'QA Minimal UI walkthrough', TG-MANUAL-001, the Thai location 'ประตู 5' in the English capture) were treated as D8 data. Screen arithmetic per rubric: scan-record-editor average 8 (no P0/P1, 1 P2 ui plus 1 coverage, cap 9) = 8. scan-records-loading average 8.71, rounds to 9 (only P3, cap 9) = 9. package-scan-review average 8.57, rounds to 9 (2 P2 including coverage, cap 9) = 9."
+}

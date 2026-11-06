@@ -1,0 +1,98 @@
+{
+  "screens": [
+    {
+      "id": "scan-location",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "NetSuite WMS mobile",
+      "reachesNineIf": "Already meets 9 for the captured state: the location instruction, dominant scan action, search and selectable results are clear."
+    },
+    {
+      "id": "scan-location-camera",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Physical warehouse scanning remains unverified",
+          "evidence": "runtime-qa-compact.json, limits and browser.limits explicitly identify an emulated Chromium camera and no physical camera or worker field verification; images scan-location-camera__th-mobile-light.png and scan-location-camera__en-mobile-dark.png establish the rendered aiming state.",
+          "fix": "Verify the existing CameraFrame and BarcodeCameraBox on a representative worker phone with real location labels, glare, low light and one-handed use; record acquisition reliability and recovery without changing the captured-state scores.",
+          "benchmark": "Google ML Kit Material showcase: usable camera framing, aiming guidance and supported flashlight controls."
+        }
+      ],
+      "bestReference": "Google ML Kit Material showcase",
+      "reachesNineIf": "Already meets 9 for the captured aiming state; physical-device validation remains a separate coverage requirement."
+    },
+    {
+      "id": "scan-location-camera-denied",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Permission recovery repeats its instructions",
+          "evidence": "scan-location-camera-denied__th-mobile-light.png and scan-location-camera-denied__en-mobile-dark.png, warning panel above Retry camera: both the bold title and body repeat allowing access, retrying and entering the code. BarcodeCameraBox.tsx:143–159 renders both messages; messages/th.json:1734,1908 and messages/en.json:1734,1908 contain the repeated instructions.",
+          "fix": "Keep the existing warning Notice, shorten its title to “ไม่ได้รับสิทธิ์ใช้กล้อง / Camera access denied”, and use one body sentence explaining browser settings and the image/manual alternatives; retain the existing recovery buttons.",
+          "benchmark": "SAP Fiori: explain scanner unavailability concisely beside the recovery path and keep manual entry reachable."
+        }
+      ],
+      "bestReference": "SAP Fiori",
+      "reachesNineIf": "Condense the permission Notice into a short reason and one recovery explanation."
+    },
+    {
+      "id": "scan-location-image-read",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "",
+      "reachesNineIf": "Already meets 9 for the captured review state: the image, decoded value, primary acceptance action and rescan alternative are clearly ordered."
+    },
+    {
+      "id": "scan-tickets-empty",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "Odoo 18 Barcode",
+      "reachesNineIf": "Already meets 9 for the captured empty state: the confirmed location, next scan target, capacity and alternative intake methods are explicit."
+    }
+  ],
+  "notes": "Phone captures were assessed at 390 CSS px, accounting for 2× image density. Shared acquisition controls, semantic colours and Thai/English layouts are consistent; no shared-shell defect warrants a finding here. Supplied captures report no horizontal overflow, console errors or axe violations. The runtime companion reports 381/381 tests and 25/25 reconciled browser checks passing; its original-report SHA was verified. Hardware limitations are coverage only. Other screen groups and the outstanding package-assignment runtime trace do not reduce these captured-state dimensions."
+}

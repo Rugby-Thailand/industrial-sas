@@ -1,0 +1,13 @@
+{
+  "command": [
+    "python3",
+    "/tmp/industrial-ui-heavy.py",
+    "node",
+    "scripts/ui-loop/stage2/capture.mjs",
+    "--loop",
+    "4",
+    "--only",
+    "package-scan,package-scan-progress,package-scan-camera,package-scan-review,package-scan-camera-accepted,package-scan-camera-error,scan-ticket-dirty-guard,scan-editor-dirty-guard"
+  ],
+  "exitCode": 1
+}

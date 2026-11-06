@@ -1,0 +1,197 @@
+{
+  "screens": [
+    {
+      "id": "scan-records-no-match",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Thai search label and no-match hint use different names for the same fields and list different field sets",
+          "evidence": "scan-records-no-match__th-mobile-light.aria.yml: textbox label \"ค้นหา Job No., บาร์โค้ด, ชื่อสินค้า หรือตำแหน่ง\" vs status hint \"การค้นหาจะตรวจเลขที่งาน บาร์โค้ด ชิ้นงาน ลูกค้า ตำแหน่ง และอาคาร…\" (messages/th.json:1841). The label says \"Job No.\" and \"ชื่อสินค้า\"; the hint says \"เลขที่งาน\" and \"ชิ้นงาน\", and adds customer and building, which the label omits. The same split exists in English (label names 4 fields, the hint names 6).",
+          "fix": "Use one Thai term per field in both strings (e.g. เลขที่งาน, ชิ้นงาน), and make the search label/placeholder name the same searchable fields as noMatchesHint (or shorten both to the same subset) in messages/th.json and messages/en.json.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Records search loading, failed-load and denied states not captured",
+          "evidence": "Only the completed no-match state is captured. messages/th.json:1839 (searchProgress \"กำลังค้นหา… ตรวจแล้ว…\") and loadFailed exist but are not shown; runtime companion lists JobScanRecords 'shows a denied query instead of loading indefinitely' as a unit test only.",
+          "fix": "Capture the in-progress search (searchProgress), loadFailed and permission-denied states in th/en at 390 px.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The search label and the no-match hint name the same searchable fields with the same Thai terms."
+    },
+    {
+      "id": "scan-saved",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 7,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Saved location is muted while the ticket list is left-aligned in a centred card",
+          "evidence": "scan-saved__th-mobile-light.png and scan-saved__en-mobile-dark.png, card top: \"ที่ DEMO-ANNEX-F01-Z01\" / \"at DEMO-ANNEX-F01-Z01\" is muted regular body text under the icon, while FO99990001 / UILOOP-PRODUCT-01 below it are left-aligned and unlabelled in an otherwise centred card. JobScanScreen.tsx:498 (centred Panel), :503 (text-muted location), :518 (text-left list).",
+          "fix": "Show the location code as the card's emphasised fact (font-semibold, text-foreground, font-mono like other codes) with the building/floor as muted metadata. Either centre the saved-ticket list or left-align the whole Panel, and give the two lines visible field labels (Job No. / Part) or a definition list, as JobScanRecordRow does.",
+          "benchmark": "Odoo 18 Barcode: confirmation banner states what was applied and where"
+        },
+        {
+          "severity": "P2",
+          "type": "behaviour",
+          "title": "Success screen warns that storage is not confirmed but gives no route to confirm it",
+          "evidence": "scan-saved__*-mobile-*.png, middle: \"Saving a ticket or setting its location does not confirm pallet storage.\" sits directly above \"Keep scanning at …\" and \"View records\"; JobScanScreen.tsx:525. The worker is told there is a remaining step but not what it is or where to do it.",
+          "fix": "Product owner to decide the actual next step for confirming storage (e.g. the package/pallet storage flow). If a route exists, add it as a secondary link next to View records and name it in the note. Otherwise reword the note to say who or what confirms storage.",
+          "benchmark": "SAP EWM RF: putaway confirmation is an explicit, named step"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Multi-ticket save and long location codes not captured",
+          "evidence": "Only a 1-ticket save is captured. JobScanScreen.tsx:518 caps the saved list at max-h-48 with internal scroll, and the primary button label embeds the full location code (:541).",
+          "fix": "Capture a 10+ ticket save and a long location code/text in th and en at 390 px to verify the scrolling list and the wrapped primary button.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The saved location reads as the primary fact, the ticket identities are aligned and labelled, and the not-yet-stored note points to a real next step."
+    },
+    {
+      "id": "scan-records-delete-confirm",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 7,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Delete description ignores the count and uses a third Thai name for job tickets",
+          "evidence": "scan-records-delete-confirm__en-mobile-dark.png: title \"Delete 1 scanned record?\" but body \"The selected job tickets … saved in those records\" (messages/en.json:1694, not pluralised). scan-records-delete-confirm__th-mobile-light.png: \"ใบ Job ที่เลือก…\" (messages/th.json:1694), while the records page and saved screen call them \"ใบงาน\" (th.json:1719) and the search hint uses \"เลขที่งาน\".",
+          "fix": "Make deleteDescription an ICU plural ({count, plural, one {The selected job ticket and its location details…} other {…}}) and use ใบงาน in Thai, matching locationNotStock and the rest of the JobScan namespace.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Visual button order is the reverse of the focus order",
+          "evidence": "Both images show Delete above Cancel; scan-records-delete-confirm__en-mobile-dark.aria.yml lists button \"Cancel\" before button \"Delete\". Keyboard and screen-reader order runs bottom-to-top.",
+          "fix": "Render the buttons in DOM order Delete then Cancel, or keep DOM order and show Cancel above Delete. Do not use flex-col-reverse in the shared DialogFooter for this destructive confirm.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Pending deletion and failed deletion not captured",
+          "evidence": "messages th/en include \"deleting\" (th.json:1695); runtime companion has a unit case 'prevents repeated confirmation and dismissal while deletion is pending', but no visual capture of the pending or failed dialog.",
+          "fix": "Capture the dialog with Deleting… pending and with a delete error, in th/en.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The description follows the selected count, Thai uses one ticket term, and visual order matches focus order."
+    },
+    {
+      "id": "package-scan",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 7,
+        "accessibility": 9,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "\"Packages are a similar size\" checkbox has no explanation of what it changes",
+          "evidence": "package-scan__th-mobile-light.png and package-scan__en-mobile-dark.png, between the order hint and the location field: a bare checkbox \"บรรจุภัณฑ์มีขนาดใกล้เคียงกัน\" / \"Packages are a similar size\". PackageScanScreen.tsx:554-561 renders it with no description; the value is saved as sameSize (:326). A new worker cannot tell when to tick it or what it affects.",
+          "fix": "Add the CheckboxField description slot (or FormField description) with one sentence on what ticking it records and when to use it, in th and en.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Worker must pick a package or location scanner first; codes are not routed automatically",
+          "evidence": "package-scan__en-mobile-dark.png: separate \"Scan packages\" (primary), \"Add package\", \"Verify location\" and \"Scan location\" controls; PackageScanScreen.tsx:419 and :589 open the dialog in a fixed PACKAGES or LOCATION mode.",
+          "fix": "Let the package scanner dialog also accept a location label and route it into the location slot (the resolver already distinguishes WRONG_ENTITY_TYPE), keeping the separate Scan location button as the explicit path.",
+          "benchmark": "Katana Warehouse app: scan in any order without tapping a field first"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Scanner dialog, rejected code, camera denied and view-only states not captured",
+          "evidence": "Only the empty form is captured. The runtime companion records a browser pass for 'Package scanner accepts one real label then rejects another inside the same dialog' (runtime-a1-6.png), but that screenshot is not in this image group.",
+          "fix": "Capture the open package scanner after an accepted scan, after a rejected/unknown code (showing the code and an action), with camera denied, and the ViewOnlyNotice state.",
+          "benchmark": "Odoo 18 Barcode: unknown code shows the value with a next action"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The size checkbox explains itself and one scanner accepts both package and location labels."
+    },
+    {
+      "id": "package-scan-progress",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 7,
+        "feedback": 9,
+        "ergonomics": 7,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Location verification is shown twice and the sticky bar takes about a fifth of the phone screen",
+          "evidence": "package-scan-progress__th-mobile-light.png and __en-mobile-dark.png: a \"Location verified\" badge plus code under the field, then the same badge and code again in the sticky bar. The code DEMO-ANNEX-F01-Z03 appears three times. The sticky bar spans about y=1415–1688 px of 1688 (about 165 of 844 CSS px) and covers the \"What this records\" disclosure. PackageScanScreen.tsx:594-607 (inline status) and :609-644 (StickyActionBar with a second StatusBadge).",
+          "fix": "Keep the inline status next to the field and drop the duplicate StatusBadge from the StickyActionBar. Keep the one-line summary (\"2 packages · DEMO-ANNEX-F01-Z03\") with the next-step text and the Review button.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Fullness stepper moves 1% per tap, so lowering a package to a partial fill needs the keyboard or dozens of taps",
+          "evidence": "package-scan-progress__en-mobile-dark.png, Fullness row: − / 100 / + / 100%. PackageScanScreen.tsx:494 and :526 change the value by ±1, and the only preset is 100% (:539).",
+          "fix": "Add coarse presets next to 100% (e.g. 25 / 50 / 75%) or make −/+ step by 5 or 10, keeping the number input for exact values.",
+          "benchmark": "Odoo 18 Barcode: +1/−1, number pad and fill-to-expected"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Review/confirm dialog, pending assignment and receipt states not captured",
+          "evidence": "PackageScanScreen.tsx renders the review dialog with the physical-placement checkbox and Confirm stored, an uncertain/recover state, and a receipt section, but none are captured. The runtime companion states real package-assignment pending/completion runtime is not executed.",
+          "fix": "Capture the review dialog, the pending confirm, the uncertain recovery and the stored receipt in th/en at 390 px.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The verified-location status appears once and fullness can be set to common partial values without the keyboard."
+    }
+  ],
+  "notes": "Cross-screen: Thai uses three names for a job ticket across these screens (ใบงาน on the records subtitle and the saved card, ใบ Job in the delete dialog and the sidebar nav 'สแกนใบ Job', เลขที่งาน / Job No. in records search). I filed this on scan-records-delete-confirm and scan-records-no-match. The same 'does not confirm pallet storage' sentence appears on the records page and the saved card. In Thai it wraps with a lone 'แล้ว' / 'พาเลทแล้ว' on its own line (P3, not filed). Seeded Thai building/zone names in English captures (อาคารสาธิต, พื้นที่จ่ายสินค้า) are D8 data and were not scored. Primary mobile controls measure about 96 px tall in the 2x captures (48 CSS px). Desktop controls are about 36 px, which is acceptable for pointer use. No Thai tone-mark clipping was seen in buttons, badges or tabs. Per D9, interactive behaviour (Back, focus return, camera) was not scored down. EVIDENCE ATTESTATION. Fully read: output/ui-loop/s2/loop-4/frozen-inputs/rubric.md (read_file, full). frozen-inputs/decisions.md (full). frozen-inputs/audit.schema.json (full). frozen-inputs/PRODUCT.md (full). frozen-inputs/design-system.md (full, two sequential reads at offsets 0 and 183). frozen-inputs/ui-competitive-benchmark-2026-11-04.md (full, three sequential reads at offsets 0, 85, 216). output/ui-loop/s2/loop-4/runtime-qa-compact.json (full, 5205 lines in sequential overlapping chunks; the history traces are repetitive and were read as data). output/ui-loop/s2/loop-4/runtime-compaction-verification.json (full). NOT read: output/ui-loop/s2/loop-4/runtime-qa.json (original, optional; only its SHA from the receipt and compactEvidence was seen). Images, each read directly as PNG pixels with the image reader, no crops or transforms: scan-records-no-match__th-mobile-light.png, scan-records-no-match__en-mobile-dark.png, scan-saved__th-mobile-light.png, scan-saved__en-mobile-dark.png, scan-records-delete-confirm__th-mobile-light.png, scan-records-delete-confirm__en-mobile-dark.png, package-scan__th-mobile-light.png, package-scan__th-desktop-light.png, package-scan__en-mobile-dark.png, package-scan__en-desktop-dark.png, package-scan-progress__th-mobile-light.png, package-scan-progress__en-mobile-dark.png (all read). Limitation: pixel measurements are visual estimates from downscaled image viewing, not exact. Contrast ratios were not measured; I relied on the reported axe-clean results. Accessibility snapshots read in full: scan-saved__th-mobile-light.aria.yml, scan-records-no-match__th-mobile-light.aria.yml, scan-records-delete-confirm__en-mobile-dark.aria.yml, package-scan-progress__th-mobile-light.aria.yml. The other 8 aria snapshots were not read. Source read-only, partial: src/features/finishedGoods/PackageScanScreen.tsx lines 380-812 plus grep hits (lines 1-379 not fully read). src/features/finishedGoods/jobScan/JobScanScreen.tsx lines 485-559 and grep only. messages/en.json and messages/th.json grep excerpts only (JobScan/packageScan keys around 1595-1609, 1674-1721, 1839-1843). Directory listings of jobScan/ and the two route folders. Not read: the route page.tsx files, JobScanRecords.tsx, BarcodeCameraBox.tsx, BarcodeImagePicker.tsx, BarcodeCropControls.tsx, CameraFrame.tsx, useBarcodeCamera.ts, shared.tsx. No other auditor output, ledger, change notes, git diff or env files were read. Nothing was written except this file."
+}

@@ -1,0 +1,166 @@
+[
+  {
+    "screen": "package-scan-camera",
+    "locator": "[role=dialog]",
+    "summary": "Existing accepted count/latest identity and operation error stay visible inside the open scanner.",
+    "findingIds": ["S2-L3-opus-40", "S2-L3-opus-41"],
+    "why": "Accepted and rejected resolutions previously updated the obscured form behind the scanner."
+  },
+  {
+    "screen": "package-scan-camera-accepted",
+    "locator": "[role=dialog]",
+    "summary": "Existing accepted count/latest identity and operation error stay visible inside the open scanner.",
+    "findingIds": ["S2-L3-opus-40", "S2-L3-opus-41"],
+    "why": "Accepted and rejected resolutions previously updated the obscured form behind the scanner."
+  },
+  {
+    "screen": "package-scan-camera-error",
+    "locator": "[role=dialog]",
+    "summary": "Existing accepted count/latest identity and operation error stay visible inside the open scanner.",
+    "findingIds": ["S2-L3-opus-40", "S2-L3-opus-41"],
+    "why": "Accepted and rejected resolutions previously updated the obscured form behind the scanner."
+  },
+  {
+    "screen": "package-scan",
+    "locator": "main fieldset",
+    "summary": "Scan precedes manual entry; compact package headers keep Remove beside identity and fullness below. Review names the next prerequisite.",
+    "findingIds": [
+      "S2-L3-sol-10",
+      "S2-L3-sol-12",
+      "S2-L3-opus-32",
+      "S2-L3-opus-37"
+    ],
+    "why": "Manual entry dominated acquisition and package rows used excess vertical space."
+  },
+  {
+    "screen": "package-scan-progress",
+    "locator": "main fieldset",
+    "summary": "Scan precedes manual entry; compact package headers keep Remove beside identity and fullness below. Review names the next prerequisite.",
+    "findingIds": [
+      "S2-L3-sol-10",
+      "S2-L3-sol-12",
+      "S2-L3-opus-32",
+      "S2-L3-opus-37"
+    ],
+    "why": "Manual entry dominated acquisition and package rows used excess vertical space."
+  },
+  {
+    "screen": "package-scan-review",
+    "locator": "[role=dialog]",
+    "summary": "Review keeps product names with package codes and labels verified location and top-to-bottom order.",
+    "findingIds": ["S2-L3-opus-58", "S2-L3-opus-59"],
+    "why": "Physical confirmation needs identity and ordering context."
+  },
+  {
+    "screen": "scan-location",
+    "locator": "main",
+    "summary": "Location/ticket descriptions identify the two steps; Scan/Photo order is stable, pressed modes show X, manual entry names its add action, and capacity/source metadata are quieter.",
+    "findingIds": [
+      "S2-L3-sol-04",
+      "S2-L3-sol-05",
+      "S2-L3-opus-14",
+      "S2-L3-opus-16"
+    ],
+    "why": "Acquisition order and metadata obscured the current task and its next action."
+  },
+  {
+    "screen": "scan-tickets-empty",
+    "locator": "main",
+    "summary": "Location/ticket descriptions identify the two steps; Scan/Photo order is stable, pressed modes show X, manual entry names its add action, and capacity/source metadata are quieter.",
+    "findingIds": [
+      "S2-L3-sol-04",
+      "S2-L3-sol-05",
+      "S2-L3-opus-14",
+      "S2-L3-opus-16"
+    ],
+    "why": "Acquisition order and metadata obscured the current task and its next action."
+  },
+  {
+    "screen": "scan-ticket-manual",
+    "locator": "main",
+    "summary": "Location/ticket descriptions identify the two steps; Scan/Photo order is stable, pressed modes show X, manual entry names its add action, and capacity/source metadata are quieter.",
+    "findingIds": [
+      "S2-L3-sol-04",
+      "S2-L3-sol-05",
+      "S2-L3-opus-14",
+      "S2-L3-opus-16"
+    ],
+    "why": "Acquisition order and metadata obscured the current task and its next action."
+  },
+  {
+    "screen": "scan-ticket-complete",
+    "locator": "main",
+    "summary": "Location/ticket descriptions identify the two steps; Scan/Photo order is stable, pressed modes show X, manual entry names its add action, and capacity/source metadata are quieter.",
+    "findingIds": [
+      "S2-L3-sol-04",
+      "S2-L3-sol-05",
+      "S2-L3-opus-14",
+      "S2-L3-opus-16"
+    ],
+    "why": "Acquisition order and metadata obscured the current task and its next action."
+  },
+  {
+    "screen": "scan-ticket-incomplete",
+    "locator": "main",
+    "summary": "Location/ticket descriptions identify the two steps; Scan/Photo order is stable, pressed modes show X, manual entry names its add action, and capacity/source metadata are quieter.",
+    "findingIds": [
+      "S2-L3-sol-04",
+      "S2-L3-sol-05",
+      "S2-L3-opus-14",
+      "S2-L3-opus-16"
+    ],
+    "why": "Acquisition order and metadata obscured the current task and its next action."
+  },
+  {
+    "screen": "scan-location-image-read",
+    "locator": "main [role=region]",
+    "summary": "Larger image and code text accompany count-aware explicit acceptance.",
+    "findingIds": ["S2-L3-opus-09", "S2-L3-opus-10"],
+    "why": "Small review image and code text weakened verification; no early location lookup was added."
+  },
+  {
+    "screen": "scan-image-crop",
+    "locator": "main img",
+    "summary": "Larger crop preview keeps 44px handles with smaller visible icons. Fine sliders use an inline disclosure and the primary action says Read selected area.",
+    "findingIds": [
+      "S2-L3-sol-17",
+      "S2-L3-sol-18",
+      "S2-L3-opus-49",
+      "S2-L3-opus-50"
+    ],
+    "why": "Tiny crop preview and opaque controls obscured the label and the crop action."
+  },
+  {
+    "screen": "scan-records",
+    "locator": "main ul[aria-busy]",
+    "summary": "Rows without photos give their space to identity; slashed-zero Job numbers and a bounded desktop reading width improve scanning.",
+    "findingIds": ["S2-L3-opus-22", "S2-L3-opus-23", "S2-L3-opus-28"],
+    "why": "Empty thumbnails and broad rows competed with job/location data."
+  },
+  {
+    "screen": "scan-records-all",
+    "locator": "main ul[aria-busy]",
+    "summary": "Rows without photos give their space to identity; slashed-zero Job numbers and a bounded desktop reading width improve scanning.",
+    "findingIds": ["S2-L3-opus-22", "S2-L3-opus-23", "S2-L3-opus-28"],
+    "why": "Empty thumbnails and broad rows competed with job/location data."
+  },
+  {
+    "screen": "scan-saved",
+    "locator": "main",
+    "summary": "Terminal receipt retains submitted identities and uses the shared safe Back header; completion ownership is unchanged.",
+    "findingIds": ["S2-L3-opus-26"],
+    "why": "Saved count alone did not identify what was submitted."
+  },
+  {
+    "screen": "scan-record-editor",
+    "locator": "[role=dialog]",
+    "summary": "Initial focus is on the title, original identity stays readable, quantities precede optional fields, and the continuation cue has reserved space.",
+    "findingIds": [
+      "S2-L3-sol-19",
+      "S2-L3-opus-52",
+      "S2-L3-opus-53",
+      "S2-L3-opus-54"
+    ],
+    "why": "Automatic selection primed code overwrite, and the cue overlaid the final visible input."
+  }
+]

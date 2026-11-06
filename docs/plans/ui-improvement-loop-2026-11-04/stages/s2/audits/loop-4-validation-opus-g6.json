@@ -1,0 +1,14 @@
+{
+  "auditor": "opus",
+  "group": 6,
+  "exitCode": 0,
+  "schemaValid": true,
+  "expectedScreens": [
+    "scan-ticket-dirty-guard",
+    "scan-editor-dirty-guard",
+    "package-scan-camera-accepted",
+    "package-scan-camera-error"
+  ],
+  "rawSha256": "c5f99eaa1206d087d623667aa27f024490b7e1bdba04e158c5df023c4a275642",
+  "protocolEligibility": "Requires manual input-attestation and tool-log review; schema/exit alone is not final gate acceptance."
+}

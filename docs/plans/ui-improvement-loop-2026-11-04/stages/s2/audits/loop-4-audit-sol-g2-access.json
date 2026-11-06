@@ -1,0 +1,19 @@
+{
+  "auditor": "gpt-6.1-sol",
+  "group": 2,
+  "schemaAndCoverageReceipt": "validation-sol-g2.json",
+  "mandatoryInputCount": 20,
+  "missingAttestationPaths": [],
+  "rawNotes": "raw-sol-g2.json:notes",
+  "reportedFullMandatoryReads": true,
+  "reportedOriginalRuntimeRead": false,
+  "observedLog": "codex-sol-g2.log",
+  "logSha256": "a7d02cd8a7f500fcbfdff8e5f8a415297483874fa0a1ad0b87cf0d89f2d57c13",
+  "manifestSha256": "54e0e98908796592180dabbaeabc3268fd26b1e6b43229e893b99cb5fe96b568",
+  "observations": [
+    "Log contains direct view_image calls and read-only shell reads/hash verification.",
+    "Auditor disclosed truncation and contiguous follow-up reads for full documents.",
+    "Auditor reports all20 input hashes matched, original runtime deliberately unread."
+  ],
+  "limits": "Attestation and tool execution records establish observed access, not exhaustive attention or independent execution of supplied tests. No final gate claim from this group alone."
+}

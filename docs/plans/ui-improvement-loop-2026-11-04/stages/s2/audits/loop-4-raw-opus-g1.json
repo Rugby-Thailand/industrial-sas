@@ -1,0 +1,189 @@
+{
+  "screens": [
+    {
+      "id": "scan-location",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Thai location detail wraps the floor number away from its unit, leaving a lone \"1\" on its own line",
+          "evidence": "scan-location__th-mobile-light.png, second list row DEMO-ANNEX-F01-Z03: \"…พื้นที่จ่ายสินค้า ชั้น\" then \"1\" alone on the next line. The same orphan appears in scan-location-camera__th-mobile-light.png and scan-location-camera-denied__th-mobile-light.png. The en-dark captures keep \"ชั้น 1\" together. Source: LocationPicker.tsx:876 joins segments with plain spaces, and LocationPicker.tsx:885 renders them with break-words only.",
+          "fix": "When building the detail string at LocationPicker.tsx:876, render each \" · \" segment as its own inline span and replace the space before a trailing number with U+00A0, or add whitespace-nowrap to short unit+number tokens. Keep line-clamp-2.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Pin icon is centred on the whole row instead of on the code line in multi-line mobile rows",
+          "evidence": "scan-location__th-mobile-light.png and scan-location__en-mobile-dark.png, list rows Z03–Z13: the MapPin sits between the code and the second detail line, not beside the bold code. Source: LocationPicker.tsx:879.",
+          "fix": "Use items-start on the row and add a small top margin to the MapPin so it lines up with the font-mono code line, matching the single-line desktop row.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Thai location details keep each unit with its number when they wrap, and the row icon lines up with the code, so the long location list reads cleanly at 390 px."
+    },
+    {
+      "id": "scan-location-camera",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 7,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Live camera prompt is one static sentence with no hold-still, move-closer or processing state",
+          "evidence": "scan-location-camera__th-mobile-light.png and scan-location-camera__en-mobile-dark.png, line under the preview: \"เล็งกล้องไปที่บาร์โค้ดหรือ QR\" / \"Point the camera at a barcode or QR code.\" Source: BarcodeCameraBox.tsx:161-163 shows feedback ?? t(\"pointCamera\") and has no intermediate detection states.",
+          "fix": "Extend the existing role=\"status\" line in BarcodeCameraBox with decoder-driven prompts (for example \"ถือกล้องนิ่งไว้ / Hold still\" when a code is found but not yet confirmed, and \"เข้าใกล้อีกนิด / Move closer\" when the detected box is small). Keep pointCamera as the idle text.",
+          "benchmark": "Google ML Kit Material showcase: live prompts point / keep still / move closer / processing"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Reticle is a thin horizontal band while the prompt also invites QR codes",
+          "evidence": "scan-location-camera__th-mobile-light.png, white rounded box across the middle of the preview: about 290×50 CSS px. Source: BarcodeCameraBox.tsx:139 (inset-x-[10%] top-[37.5%] h-1/4). A square QR code would not fit inside this band, but the prompt says \"barcode or QR\".",
+          "fix": "Size the reticle to fit both formats, for example a taller centred box (h-1/2, aspect about 1.6:1), or switch the reticle shape based on the decoder formats for this target. Keep the 2px border-white/80 style.",
+          "benchmark": "Google ML Kit Material showcase: reticle sized relative to the preview"
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Flashlight control, starting-camera and decode-success states of the live location scanner are not captured",
+          "evidence": "scan-location-camera__*.png show only the active idle preview. BarcodeCameraBox.tsx:115-128 renders the torch button only when torchAvailable, and the emulated camera has no torch.",
+          "fix": "Capture the camera with a torch-capable stub, the startingCamera status, and the frame just after a location code is accepted.",
+          "benchmark": "Google ML Kit Material showcase: flash toggle"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The live view gives state prompts (hold still / move closer) and a reticle that fits the QR codes the prompt invites."
+    },
+    {
+      "id": "scan-location-camera-denied",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 7,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Permission notice says the same thing twice and tells the worker to close the scanner to type, although the search field is already open above",
+          "evidence": "scan-location-camera-denied__th-mobile-light.png, amber notice: the title \"ไม่ได้รับสิทธิ์ใช้กล้อง กรุณาอนุญาตแล้วลองอีกครั้ง หรือปิดและกรอกรหัสเอง\" and the body \"อนุญาตให้ใช้กล้องในการตั้งค่าเบราว์เซอร์ แล้วลองอีกครั้ง หรือเลือกรูปภาพหรือกรอกรหัส\" repeat the retry/type advice. In EN-dark the title runs to two lines and the body to three. messages/th.json and en.json keys cameraPermission and cameraPermissionHelp. The field \"รหัสหรือชื่อตำแหน่ง\" is visible at the top of the same screen.",
+          "fix": "Shorten the title to the reason only (\"ไม่ได้รับสิทธิ์ใช้กล้อง\" / \"Camera access denied\"). Keep one body sentence: \"อนุญาตกล้องในการตั้งค่าเบราว์เซอร์แล้วกดลองอีกครั้ง หรือพิมพ์รหัสในช่องค้นหาด้านบน / Allow the camera in browser settings and retry, or type the code in the search box above.\"",
+          "benchmark": "SAP Fiori barcode guideline: short reason (\"Scanner not available\") shown with the manual input"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "No direct manual-entry action in the recovery block",
+          "evidence": "scan-location-camera-denied__en-mobile-dark.png, under the notice: only \"Retry camera\" and \"Choose image\" (both outline, same weight). To type, the worker has to find the search box above the scanner toggle. BarcodeCameraBox.tsx:165-175.",
+          "fix": "Add a third outline Button \"พิมพ์รหัสเอง / Type the code\" that closes the scanner panel and focuses the existing location search textbox. Do not add a new input.",
+          "benchmark": "SAP Fiori barcode guideline: manual input fallback with Enter barcode placeholder"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The denied notice gives one short reason and a one-tap \"type the code\" path next to Retry and Choose image."
+    },
+    {
+      "id": "scan-location-image-read",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 7,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Read code is not resolved to a known location before confirmation, and the unfiltered list below offers a second path",
+          "evidence": "scan-location-image-read__th-mobile-light.png, result block: \"อ่านบาร์โค้ดแล้ว\", \"DEMO-ANNEX-F01-Z01\", and the button \"ใช้ 1 รหัสที่อ่านได้\". There is no building or spot name and no check that the code exists. The full list of 20 locations continues below (aria: status \"20 ตำแหน่ง\", list \"ผลการค้นหาตำแหน่ง\"), so the worker can also tap the DEMO-ANNEX-F01-Z01 row. BarcodeImagePicker.tsx:288-352.",
+          "fix": "In the result region, show the matched location's detail line (building · floor · spot) from the same data the list rows use, with a check icon, or show a warning Notice when the code does not match a location. While a result is pending, filter or collapse the list below to the matched row.",
+          "benchmark": "SAP EWM RF: scanned bin verified against the bin master before the step proceeds"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Primary button names a code count instead of the outcome",
+          "evidence": "scan-location-image-read__en-mobile-dark.png, blue button \"Use 1 code\"; th \"ใช้ 1 รหัสที่อ่านได้\". messages key barcodeImageUse. With a single location label, the count adds nothing, and the button does not say it sets the location and moves on to step 2.",
+          "fix": "For the location target with one code, use a target-specific label such as \"ใช้ตำแหน่งนี้ / Use this location\". Keep the plural count form for multi-code ticket targets.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Success line is plain body text with no success icon or tone",
+          "evidence": "scan-location-image-read__th-mobile-light.png, \"อ่านบาร์โค้ดแล้ว\" above the code. Source: BarcodeImagePicker.tsx:304-306 (text-sm, no icon).",
+          "fix": "Render it with the existing success token and a CheckCircle icon, as the \"ระบุตำแหน่งแล้ว\" badge does on the ticket step.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The read code is shown with its resolved location name (or a mismatch warning), and the confirm button says it uses that location."
+    },
+    {
+      "id": "scan-tickets-empty",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 7,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Three names for the same document on one screen: ใบงาน, ใบ Job, and a page titled สแกนพาเลท",
+          "evidence": "scan-tickets-empty__th-mobile-light.png: heading \"สแกนพาเลท\", subtitle \"บันทึกใบงานของแต่ละพาเลท\", button \"เพิ่มใบงานเอง\", empty text \"ยังไม่มีใบ Job ถ่ายรูปใบ Job…\". The sidebar entry for this route is \"สแกนใบ Job\" (scan-location__th-desktop-light.png). messages/th.json palletStepTitle and noTickets.",
+          "fix": "Choose one Thai term for the job ticket (for example \"ใบ Job\", which matches the nav), and use it in the subtitle, the manual-add button and the empty text. Keep the step heading about the pallet only if the nav label also uses that term.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Empty-state copy leads with the photo path while Scan code is the highlighted action",
+          "evidence": "scan-tickets-empty__en-mobile-dark.png: blue \"Scan code\" is first, but the text below reads \"Take a photo of a job ticket or scan its barcode.\" JobScanScreen.tsx:873.",
+          "fix": "Reorder to match the buttons: \"ยังไม่มีใบ Job สแกนบาร์โค้ดหรือถ่ายรูปใบ Job เพื่อเริ่ม / No tickets yet. Scan a barcode or take a photo of a job ticket to start.\"",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Ticket-intake step is captured only on phone in this group",
+          "evidence": "Only scan-tickets-empty__th-mobile-light.png and __en-mobile-dark.png were supplied. The desktop layout of the three acquisition buttons and the location card is not shown here.",
+          "fix": "Capture /th/finished-goods/scan?jobScanStep=1 at 1440 px in light and dark.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The step uses one consistent Thai term for job tickets and the empty copy matches the order of the highlighted actions."
+    }
+  ],
+  "notes": "Evidence access: I read every one of the 12 listed PNGs as image pixels (phone captures 780×1688, desktop 1440×900) with no crops or transforms. I read rubric.md, decisions.md and audit.schema.json. I read runtime-qa-compact.json and runtime-compaction-verification.json through a read-only Python parse: top-level keys, test totals (381/381 passed in focused-attempt-2), the list of browser runtime checks (all pass at 390 and 1440), limits and compactEvidence metadata. I did not open the 22 MB original runtime-qa.json; I relied on the companion and the receipt, which record a single title replacement at callerCases[143]. I opened the image-read and tickets-empty th accessibility snapshots. I read source excerpts from BarcodeCameraBox.tsx, BarcodeImagePicker.tsx, JobScanScreen.tsx and LocationPicker.tsx, plus the relevant JobScan strings in messages/th.json and en.json. I did not read PRODUCT.md, design-system.md or the benchmark file beyond the excerpt supplied in the prompt. Cross-screen: (1) The Thai orphan-digit wrap in location rows appears on every Thai mobile location capture (#1, #5, #7); it is filed on scan-location. (2) The location step's primary scan button and the ticket step's primary scan button share the same blue, labelled, about 58 CSS px treatment, which is consistent. When the scanner is open, the button becomes a pale tinted Close toggle, the same on all three camera states. (3) Notice copy in this module tends to put the full recovery sentence in the title and repeat it in the body (cameraPermission / cameraPermissionHelp). The same pattern is worth checking in cameraDecoderError and locationLookupFailed, which were not captured here. (4) The camera feed in #5/#6 is the harness emulation showing a job-ticket scene during the location step, so I did not treat it as a defect."
+}

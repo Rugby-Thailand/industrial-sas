@@ -1,0 +1,26 @@
+[
+  {
+    "auditor": "sol",
+    "group": 1,
+    "schemaValid": true,
+    "exactScreenCoverage": [
+      "scan-location",
+      "scan-location-camera",
+      "scan-location-camera-denied",
+      "scan-location-image-read",
+      "scan-tickets-empty"
+    ]
+  },
+  {
+    "auditor": "opus",
+    "group": 1,
+    "schemaValid": true,
+    "exactScreenCoverage": [
+      "scan-location",
+      "scan-location-camera",
+      "scan-location-camera-denied",
+      "scan-location-image-read",
+      "scan-tickets-empty"
+    ]
+  }
+]

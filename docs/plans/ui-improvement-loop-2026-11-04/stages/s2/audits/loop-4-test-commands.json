@@ -1,0 +1,48 @@
+[
+  {
+    "command": [
+      "python3",
+      "/tmp/industrial-ui-heavy.py",
+      "env",
+      "VITEST_MAX_WORKERS=1",
+      "node",
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "src/features/finishedGoods/PackageScanScreen.test.tsx",
+      "src/features/finishedGoods/jobScan/JobScanRecordEditor.test.tsx",
+      "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx",
+      "--reporter=default",
+      "--reporter=json",
+      "--outputFile=output/ui-loop/s2/loop-4/focused-attempt-1.json"
+    ],
+    "exitCode": 1,
+    "report": "focused-attempt-1.json"
+  },
+  {
+    "command": [
+      "python3",
+      "/tmp/industrial-ui-heavy.py",
+      "env",
+      "VITEST_MAX_WORKERS=1",
+      "node",
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "src/features/finishedGoods/jobScan",
+      "src/features/finishedGoods/PackageScanScreen.test.tsx",
+      "src/features/finishedGoods/BarcodeCameraBox.test.tsx",
+      "src/features/finishedGoods/BarcodeImagePicker.test.tsx",
+      "src/features/finishedGoods/BarcodeCropControls.test.tsx",
+      "src/features/finishedGoods/BarcodeLocationImage.test.tsx",
+      "src/features/finishedGoods/useBarcodeCamera.test.tsx",
+      "src/features/finishedGoods/CameraFrame.test.tsx",
+      "src/features/finishedGoods/DestinationScanner.test.tsx",
+      "--reporter=default",
+      "--reporter=json",
+      "--outputFile=output/ui-loop/s2/loop-4/focused-attempt-2.json"
+    ],
+    "exitCode": 0,
+    "report": "focused-attempt-2.json",
+    "actualFiles": 27,
+    "note": "CameraFrame.test.tsx does not exist; no standalone CameraFrame suite is claimed. Actual files are in the retained report."
+  }
+]

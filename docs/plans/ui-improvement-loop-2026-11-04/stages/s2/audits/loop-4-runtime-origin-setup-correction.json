@@ -1,0 +1,20 @@
+{
+  "source": "858dd5d9",
+  "originalAttempt": "browser-runtime-attempt-1.json",
+  "originalOutcome": "23/25 passed; both intake guard cases reached ENsafeparent after direct document entry",
+  "cause": "Second page.goto reset app-owned route history to0. Header Back intentionally falls back to safeparent on direct entry.",
+  "sourceEvidence": [
+    "src/components/ui/PageBackButton.tsx:23",
+    "src/lib/browser/appHistory.ts:15"
+  ],
+  "correction": "Use actual Scan job tickets app link from ENhub with query/hash; assert appNavigationIndex>0 before dirty workflow. Preserve focus/Tab/Keep/draft/Discard/exact-origin expectations. Existing native Back cross-locale cases unchanged.",
+  "beforeHelperSha256": "42c2036346908a915a4f64797b7c1b8b590fa8aedf0e9f59a6e63f94d1f42753",
+  "afterHelperSha256": "9977362cc7ad2e78004c3e3f1025167efcf34daac6930930ef73f028766dbc97",
+  "applicationChanged": false,
+  "secondAttempt": {
+    "result": "Phone passed. Desktop failed before guard flow because isVisible checked sidebar before loaded and selected absent mobile Open menu.",
+    "fix": "Use known390viewport to open menu and await link visibility for both widths. No assertion removed.",
+    "raw": "browser-runtime-attempt-2.json",
+    "helper": "runtime-a2-helper.mjs"
+  }
+}

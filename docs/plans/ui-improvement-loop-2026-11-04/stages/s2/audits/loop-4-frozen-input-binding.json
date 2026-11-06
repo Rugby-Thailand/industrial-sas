@@ -1,0 +1,47 @@
+{
+  "scripts/ui-loop/audit.mjs": {
+    "copy": "output/ui-loop/s2/loop-4/frozen-inputs/audit.mjs",
+    "sha256": "b72977d051cedfa6f6e4f9967e6f12bfc38dcd933645a18deea074800b7ca083"
+  },
+  "scripts/ui-loop/audit.schema.json": {
+    "copy": "output/ui-loop/s2/loop-4/frozen-inputs/audit.schema.json",
+    "sha256": "e5fc7e40e9087c61a3b72f81173ef1c5f7d56a1fa9c74c2052c2ab9eb79910df"
+  },
+  "scripts/ui-loop/stage2/audit-sol.mjs": {
+    "copy": "output/ui-loop/s2/loop-4/frozen-inputs/audit-sol.mjs",
+    "sha256": "6d075b4b4536a8c3dc5a9a82bc090803aca6529fc7cc5694a8ad8a8a087195e5"
+  },
+  "scripts/ui-loop/stage2/audit-kiro.mjs": {
+    "copy": "output/ui-loop/s2/loop-4/frozen-inputs/audit-kiro.mjs",
+    "sha256": "15bd5a6d3181b6e9c1f9c3b719d999f73c056a92ac0173ce1d95a4a1ce518d96"
+  },
+  "scripts/ui-loop/stage2/runtime.mjs": {
+    "copy": "output/ui-loop/s2/loop-4/frozen-inputs/runtime-after-origin-setup.mjs",
+    "sha256": "9977362cc7ad2e78004c3e3f1025167efcf34daac6930930ef73f028766dbc97",
+    "priorBindingPreserved": {
+      "copy": "output/ui-loop/s2/loop-4/frozen-inputs/runtime.mjs",
+      "sha256": "c1770ac8d3d6dcb4f6cfe6d1e7d4f4630c3df94f96a9b582aa1c5d0dcf343add"
+    },
+    "reason": "Correct actual-app-link origin setup and wait for desktop navigation before guard assertions; production source unchanged"
+  },
+  "scripts/ui-loop/stage2/capture.mjs": {
+    "copy": "output/ui-loop/s2/loop-4/frozen-inputs/capture.mjs",
+    "sha256": "3a1da87f05b062b6e4b3a278a26ad74bb469c676434bbd7f938ea3ded12da026"
+  },
+  "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/screens.json": {
+    "copy": "output/ui-loop/s2/loop-4/frozen-inputs/screens.json",
+    "sha256": "f9381c088d1711f33b88501cfbb7a18185c456532916ba255b03e65d10dfdfbe"
+  },
+  "docs/plans/ui-improvement-loop-2026-11-04/rubric.md": {
+    "copy": "output/ui-loop/s2/loop-4/frozen-inputs/rubric.md",
+    "sha256": "859e245408bec4ade764cbec3c0bdf5746a98fd11d486477b2bf7caea653d680"
+  },
+  "docs/plans/ui-improvement-loop-2026-11-04/decisions.md": {
+    "copy": "output/ui-loop/s2/loop-4/frozen-inputs/decisions.md",
+    "sha256": "571839de5b06c39816eadb8639f00afb2b4b53c674e126ab34eea9b8961a6d41"
+  },
+  "docs/research/ui-competitive-benchmark-2026-11-04.md": {
+    "copy": "output/ui-loop/s2/loop-4/frozen-inputs/ui-competitive-benchmark-2026-11-04.md",
+    "sha256": "46db72ad307796fa817577bbbbf62e90498db6a7fa7ec00ee9146f53c3fbee89"
+  }
+}

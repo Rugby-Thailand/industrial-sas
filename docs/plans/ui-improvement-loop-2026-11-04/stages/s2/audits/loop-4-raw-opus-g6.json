@@ -1,0 +1,125 @@
+{
+  "screens": [
+    {
+      "id": "scan-ticket-dirty-guard",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 9,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Leave guard uses generic shared copy and does not say what will be lost",
+          "evidence": "scan-ticket-dirty-guard__th-mobile-light.png and __en-mobile-dark.png, dialog body (y≈690-780 at 2x): 'มีข้อมูลที่กรอกไว้แต่ยังไม่ได้ส่ง…' / 'You have entered details that were not sent…'; same text at 1440 in __th-desktop-light.png / __en-desktop-dark.png (y≈430). Source: src/components/navigation/NavigationGuardProvider.tsx:1182-1184 (descriptionNoSave, one string for every caller). The worker has an unsaved manual job ticket, but the dialog names neither the ticket, the count, nor that saved tickets are unaffected; title 'Discard changes?' describes edits, not a new ticket.",
+          "fix": "Let the job-scan caller pass its own guard title/description to the shared Back-aware guard (keep the shared Dialog and button set), e.g. 'ทิ้งใบงานที่ยังไม่บันทึก 1 ใบ?' / 'Discard 1 unsaved ticket?' with the body 'ใบงานนี้ยังไม่ได้บันทึก ใบงานที่บันทึกแล้วไม่เปลี่ยนแปลง' / 'This ticket isn't saved yet. Saved tickets are not affected.', and use the Yongkit verb 'บันทึก/save' that matches the intake's Save action instead of 'ส่ง/sent'.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The guard names what the worker is about to lose (for example '1 unsaved ticket') in the intake's own save vocabulary, instead of the shared generic 'details that were not sent' sentence."
+    },
+    {
+      "id": "scan-editor-dirty-guard",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 9,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 7,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Correction guard says 'not sent' and does not reassure that the saved ticket stays unchanged",
+          "evidence": "scan-editor-dirty-guard__en-mobile-dark.png dialog body (y≈690-780 at 2x) and __en-desktop-dark.png (y≈430): 'You have entered details that were not sent. Discard them to continue…'; Thai __th-mobile-light.png / __th-desktop-light.png: 'มีข้อมูลที่กรอกไว้แต่ยังไม่ได้ส่ง…'. Behind it, the editor's primary is 'Save correction' (blurred, __en-mobile-dark.png y≈1462). Source: src/components/navigation/NavigationGuardProvider.tsx:1182-1184. For a correction to an existing record, 'not sent' is the wrong verb, and the dialog does not say which job ticket is affected or that discarding keeps the saved record as it was, which is the fact a reviewer needs before tapping the red action.",
+          "fix": "Pass a caller-specific description from JobScanRecordEditor into the shared guard: 'การแก้ไขใบงาน {jobNo} ยังไม่ได้บันทึก ถ้าละทิ้ง ใบงานที่บันทึกไว้จะคงเดิม' / 'Your correction to {jobNo} isn't saved. If you discard it, the saved ticket stays as it was.' Keep the existing 'Keep editing' / 'Discard changes' buttons and order.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The guard copy speaks about an unsaved correction to a named saved ticket and states that discarding leaves the saved record unchanged."
+    },
+    {
+      "id": "package-scan-camera-accepted",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 7,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Accepted-scan feedback is plain text with no success tone or icon",
+          "evidence": "package-scan-camera-accepted__th-mobile-light.png and __en-mobile-dark.png, status block y≈750-870 at 2x: 'เพิ่มแล้ว 1 รายการ' / '1 package added' is set in the same body weight and colour as neutral copy; nothing marks the scan as a success at a glance in glare. Source: src/features/finishedGoods/PackageScanScreen.tsx:688-701 renders plain <p> text, while the same screen's review dialog uses StatusBadge tone=\"success\" with a Check icon (PackageScanScreen.tsx:~741-745).",
+          "fix": "Render the accepted line with the existing StatusBadge tone=\"success\" and lucide Check icon (as in the review dialog), e.g. [✓ เพิ่มแล้ว 1 รายการ], keeping the role=\"status\" aria-atomic wrapper and the mono latest-package code below.",
+          "benchmark": "Odoo 18 Barcode: green banner after each applied count; Sortly: success beep/vibrate"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Accepted state is captured without a running camera frame",
+          "evidence": "package-scan-camera-accepted__*.png show 'Start camera' / 'เปิดกล้อง' and 'Choose image' buttons, but no CameraFrame preview, reticle or live prompt. Camera framing, the live state prompt, whether the camera stays open between labels, and haptic/sound feedback cannot be judged from these captures.",
+          "fix": "Capture the package scanner with the fake camera active immediately after an accepted label (390 px, th light and en dark) so the frame, prompt and accepted feedback are visible together.",
+          "benchmark": "Google ML Kit Material showcase: reticle with live prompts"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "An accepted label produces a visibly distinct success state (success badge with icon next to the count) consistent with the screen's own review dialog, captured over a live camera frame."
+    },
+    {
+      "id": "package-scan-camera-error",
+      "dimensions": {
+        "taskFocus": 7,
+        "hierarchy": 8,
+        "feedback": 6,
+        "ergonomics": 8,
+        "language": 7,
+        "accessibility": 8,
+        "consistency": 6
+      },
+      "findings": [
+        {
+          "severity": "P1",
+          "type": "ui",
+          "title": "Rejected label message names neither the scanned code nor the reason, and mentions a storage code in a package-only scanner",
+          "evidence": "package-scan-camera-error__en-mobile-dark.png alert y≈830-970 at 2x: 'This label cannot be assigned. Check the package or storage code and try again.'; Thai __th-mobile-light.png: 'ไม่สามารถจัดเก็บด้วยฉลากนี้ ตรวจรหัสบรรจุภัณฑ์หรือพื้นที่แล้วลองอีกครั้ง'. Source: src/features/finishedGoods/PackageScanScreen.tsx:287-295 catches every failure (resolver error codes, WRONG_ENTITY_TYPE for another batch/unit, ACCESS_DENIED) into this one string and drops `raw`. A worker scanning a stack cannot tell which label failed or what to do; 'storage code' does not apply in the 'Scan packages' dialog.",
+          "fix": "Keep `raw` and the error code: show the rejected value in mono (e.g. 'P-000123') and map codes to specific reasons ('ไม่พบบรรจุภัณฑ์นี้ในคลังนี้' / 'No package with this code in this warehouse', 'บรรจุภัณฑ์นี้อยู่ในล็อตอื่น' / 'This package belongs to another batch', 'ไม่มีสิทธิ์…'). Use mode-specific wording (package vs location), and add one action in the alert, e.g. 'พิมพ์รหัสแทน / Type the code instead' that closes the scanner and focuses the Package code field. Use the existing ErrorNotice/Notice with its error icon.",
+          "benchmark": "Odoo 18 Barcode: unknown product names the code and offers Create New Product; Katana: unrecognised code can be linked"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Camera and image buttons jump about 49 px when the error appears",
+          "evidence": "Compare package-scan-camera-accepted__th-mobile-light.png (buttons y≈925-1020 at 2x, dialog top y≈553) with package-scan-camera-error__th-mobile-light.png (buttons y≈1023-1118, dialog top y≈455); same shift in the en dark pair. The vertically centred dialog grows both ways, so the primary 'Start camera' target moves ~49 CSS px under a gloved thumb at the moment the worker wants to retry.",
+          "fix": "Anchor the scanner dialog content to a stable top on phones (or reserve the feedback slot with a min-height shared by the accepted and error states) so the Start camera / Choose image row keeps its position when feedback changes.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Duplicate and over-limit package scans are silently ignored (not captured)",
+          "evidence": "src/features/finishedGoods/PackageScanScreen.tsx:274-277 returns the unchanged list when the package is already in the group or 50 are present, then clears the error (op.setError(\"\") after the block). messages/en.json:1165-1166 already has 'Package already scanned' / 'Maximum 50 packages per group' copy. No capture shows what a worker sees on a repeated label or the 51st package.",
+          "fix": "Capture repeat-scan and 51st-package states; if they are silent, surface the existing 'Package already scanned' / 'Maximum 50 packages per group' messages in the scanner's status/alert region.",
+          "benchmark": "Odoo 18 Barcode / Katana: a repeated scan has a visible effect"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "A rejected label shows its code value, a specific reason and a 'type the code instead' action, in a layout where the retry buttons do not move."
+    }
+  ],
+  "notes": "Cross-screen: both dirty-guard screens render the same NavigationGuardProvider descriptionNoSave text (NavigationGuardProvider.tsx:1182-1184), so the 'details that were not sent' wording appears for a new ticket and for a correction alike; filed on each screen with caller-specific fixes. On phones the guard stacks 'Discard' (red text button) above an outlined 'Keep editing', while the accessibility snapshots list Keep editing first (DOM order Keep → Discard → Close); visual and DOM order differ but initial focus on the safe action is acceptable, so this is not filed. The two guard snapshots also expose parts of `main` (pagination status / 'Select all on this page') beside the modal dialog; axe reported no violations and I did not verify inertness, so this is a note only. Package scanner success (plain text) and the same screen's review dialog (success StatusBadge with Check) use different success treatments. Scoring by rubric: ticket guard avg 8.3→8, cap 9 → 8; editor guard avg 8.1→8, cap 9 → 8; package accepted avg 8.1→8, cap 9 → 8; package error avg 7.1→7, cap 7 (one P1) → 7. D9 applied: Back/Forward, focus return, Escape and camera hardware behaviour were not scored from stills.\n\nEVIDENCE ACCESS ATTESTATION (SHA-256 of every required input verified with shasum before reading; all matched the manifest):\n- /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/frozen-inputs/PRODUCT.md: read in full (35 lines, read_file, one pass). No limitation.\n- /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/frozen-inputs/design-system.md: read in full (274 lines, read_file in two passes: start→line 182 and line 183→end). No limitation.\n- /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/frozen-inputs/rubric.md: read in full (91 lines). No limitation.\n- /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/frozen-inputs/decisions.md: read in full (34 lines). No limitation.\n- /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/frozen-inputs/ui-competitive-benchmark-2026-11-04.md: read in full (264 lines, read_file in three passes: start→85, 85→216, 216→end). No limitation.\n- /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/frozen-inputs/audit.schema.json: read in full. No limitation.\n- /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/runtime-qa-compact.json: read in full (5205 lines, read_file in sequential overlapping chunks covering start→end; most bytes are browser historyTrace arrays). Includes callerCases, browser checks, limits, requiredPendingPackageTrace (package assignment pending/completion runtime NOT executed) and compactEvidence metadata (original SHA 46d5fdf6…, callerCaseIndices [143]).\n- /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/runtime-compaction-verification.json: read in full. It records one replaced caller case (index 143, literal source prepareJobTicketPhoto.test.tsx:118) and recursive equality after reversal.\n- Optional original /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/runtime-qa.json: NOT read (not opened; I relied on the compact companion and the receipt). Reading the companion is not a claim of reading the original.\n- PNGs, each opened directly with read_file as image pixels at original resolution (no crops or derivatives): scan-ticket-dirty-guard__th-mobile-light.png (780×1688) read; scan-ticket-dirty-guard__th-desktop-light.png (1440×900) read; scan-ticket-dirty-guard__en-mobile-dark.png (780×1688) read; scan-ticket-dirty-guard__en-desktop-dark.png (1440×900) read; scan-editor-dirty-guard__th-mobile-light.png read; scan-editor-dirty-guard__th-desktop-light.png read; scan-editor-dirty-guard__en-mobile-dark.png read; scan-editor-dirty-guard__en-desktop-dark.png read; package-scan-camera-accepted__th-mobile-light.png read; package-scan-camera-accepted__en-mobile-dark.png read; package-scan-camera-error__th-mobile-light.png read; package-scan-camera-error__en-mobile-dark.png read. Limitation: pixel positions and target sizes are estimated by eye from the 2× captures, not measured; background content is blurred by the modal overlay and was not judged.\n- Accessibility snapshots read in full: package-scan-camera-error__th-mobile-light.aria.yml, package-scan-camera-accepted__en-mobile-dark.aria.yml, scan-editor-dirty-guard__en-mobile-dark.aria.yml, scan-ticket-dirty-guard__th-mobile-light.aria.yml. The other 8 .aria.yml files were NOT read.\n- Source (read-only, partial): src/features/finishedGoods/PackageScanScreen.tsx lines ~226-334 and ~668-785 read; grep hits elsewhere in that file. src/components/navigation/NavigationGuardProvider.tsx lines 1150-1209 read (outside the listed source dirs; read to confirm the shared guard copy). src/features/finishedGoods/BarcodeCameraBox.tsx grep hits only. messages/en.json and messages/th.json: grep hits only (not read in full). NOT inspected: src/app/[locale]/(desktop)/finished-goods/scan/, packages/scan/ route files, src/features/finishedGoods/jobScan/ (incl. JobScanRecordEditor), BarcodeImagePicker.tsx, BarcodeCropControls.tsx, CameraFrame.tsx, useBarcodeCamera.ts, shared.tsx.\n- Not read (not required, and excluded by instruction where applicable): frozen-inputs/audit*.mjs, capture.mjs, runtime*.mjs, screens.json, the *.failed.png captures, other auditors' outputs, ledger, changes notes, git diff, environment files."
+}

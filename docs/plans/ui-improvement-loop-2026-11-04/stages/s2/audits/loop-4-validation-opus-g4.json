@@ -1,0 +1,14 @@
+{
+  "auditor": "opus",
+  "group": 4,
+  "exitCode": 0,
+  "schemaValid": true,
+  "expectedScreens": [
+    "package-scan-camera",
+    "scan-ticket-manual",
+    "scan-ticket-photo",
+    "scan-image-crop"
+  ],
+  "rawSha256": "f47c1b21ab8dfb0b4bb3de66c34a0dc9a22fdc7ae21320f2dae8f7e401e78c95",
+  "protocolEligibility": "Requires manual input-attestation and tool-log review; schema/exit alone is not final gate acceptance."
+}

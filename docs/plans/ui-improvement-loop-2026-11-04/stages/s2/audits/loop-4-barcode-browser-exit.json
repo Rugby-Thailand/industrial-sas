@@ -1,0 +1,11 @@
+{
+  "source": "858dd5d97b953ccdc318e4fd6fa0f8d8efc04098",
+  "command": [
+    "python3",
+    "/tmp/industrial-ui-heavy.py",
+    "python3",
+    "output/ui-loop/s2/loop-4/barcode-browser-phase.py"
+  ],
+  "exitCode": 0,
+  "elapsedIncludingFairQueue": 160.96
+}

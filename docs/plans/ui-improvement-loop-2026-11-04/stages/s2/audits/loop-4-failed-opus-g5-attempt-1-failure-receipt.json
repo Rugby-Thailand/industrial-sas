@@ -1,0 +1,25 @@
+{
+  "group": 5,
+  "model": "claude-opus-5.5 via Kiro",
+  "exitCode": 143,
+  "rawOutputExists": false,
+  "completedProcessVerified": "exec session19694 returned exit1 after group exit143; no running group will be duplicated",
+  "failureCause": "Signal-style exit143 observed. Runner20-minute timer exists, but timeout firing was not recorded; do not assert definitive cause. File timestamps show about34minutes elapsed.",
+  "invocation": [
+    "python3",
+    "/tmp/industrial-ui-heavy.py",
+    "node",
+    "scripts/ui-loop/stage2/audit-kiro.mjs",
+    "4",
+    "5"
+  ],
+  "archivedHashes": {
+    "audit-opus-g5-phase.log": "095cfd9db1b2f10399bbde5365bdcf465c0539bd74c09b8c7d1fe7b8735f3eb4",
+    "kiro-opus-g5.log": "0470db002a16a3b6b4f28f4fc530269c601efb4c623bd7effe80d67a2c97a6c9",
+    "kiro-run-results-g5.json": "9b76c7532658c08f974ba8bb56f9472925cfd9d9fdb8c8159ab9c0fa62ab7217"
+  },
+  "runnerSha256": "7fd00cec5acb52be5ee6a67241041f2501471da2768ab89603725ca9fb5bf98c",
+  "manifestSha256": "0d6786599dd6a2ecfdf770de21e11f7b07d5c117a6572a11576cefc7f0359391",
+  "retryPolicy": "New bounded fair slot, same frozen source/inputs/model. No prior scores/findings supplied.",
+  "archivedAt": "2026-11-06T19:07:50.454043+00:00"
+}

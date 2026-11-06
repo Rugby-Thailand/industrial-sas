@@ -757,6 +757,202 @@
       "gatePassed": false,
       "opusFinalGateEligible": false,
       "note": "Sol 18/22 >=9; Opus 3/22 >=9. Original G1 read-limit and G2 temp-image-write caveats retained. Both models graded same frozen application; no scores replaced. Twenty captures are byte-identical to Loop2, so reassessment is distinguished from visual regression. Loop1→3 annotated checkpoint follows with coordinator renderer-only dedup fix. Real package assignment not executed."
+    },
+    {
+      "loop": 4,
+      "commit": "858dd5d97b953ccdc318e4fd6fa0f8d8efc04098",
+      "sourceCommit": "858dd5d97b953ccdc318e4fd6fa0f8d8efc04098",
+      "phase": "Paired diagnostic audits complete; no gate",
+      "scores": {
+        "sol": {
+          "min": 8,
+          "median": 9,
+          "screens": {
+            "scan-location": 9,
+            "scan-location-camera": 9,
+            "scan-location-camera-denied": 9,
+            "scan-location-image-read": 9,
+            "scan-tickets-empty": 9,
+            "scan-ticket-incomplete": 9,
+            "scan-ticket-complete": 8,
+            "scan-save-blocked": 9,
+            "scan-records": 8,
+            "scan-records-all": 8,
+            "scan-records-no-match": 9,
+            "scan-saved": 9,
+            "scan-records-delete-confirm": 9,
+            "package-scan": 9,
+            "package-scan-progress": 9,
+            "package-scan-camera": 9,
+            "scan-ticket-manual": 9,
+            "scan-ticket-photo": 9,
+            "scan-image-crop": 8,
+            "scan-record-editor": 9,
+            "scan-records-loading": 9,
+            "package-scan-review": 9,
+            "scan-ticket-dirty-guard": 9,
+            "scan-editor-dirty-guard": 9,
+            "package-scan-camera-accepted": 9,
+            "package-scan-camera-error": 8
+          }
+        },
+        "opus": {
+          "min": 7,
+          "median": 8,
+          "screens": {
+            "scan-location": 9,
+            "scan-location-camera": 8,
+            "scan-location-camera-denied": 8,
+            "scan-location-image-read": 8,
+            "scan-tickets-empty": 8,
+            "scan-ticket-incomplete": 8,
+            "scan-ticket-complete": 8,
+            "scan-save-blocked": 8,
+            "scan-records": 7,
+            "scan-records-all": 8,
+            "scan-records-no-match": 9,
+            "scan-saved": 8,
+            "scan-records-delete-confirm": 8,
+            "package-scan": 8,
+            "package-scan-progress": 8,
+            "package-scan-camera": 8,
+            "scan-ticket-manual": 8,
+            "scan-ticket-photo": 8,
+            "scan-image-crop": 7,
+            "scan-record-editor": 8,
+            "scan-records-loading": 9,
+            "package-scan-review": 9,
+            "scan-ticket-dirty-guard": 8,
+            "scan-editor-dirty-guard": 8,
+            "package-scan-camera-accepted": 8,
+            "package-scan-camera-error": 7
+          }
+        }
+      },
+      "checks": {
+        "focused": "381/381",
+        "a11y": "20/20",
+        "static": "normal ESLint/navigation/typecheck pass",
+        "build": "production webpack pass; tsconfig restored",
+        "captures": "68/68 across26 definitions;0 overflow/axe/console",
+        "runtime": "25/25 reconciled; failed direct-entry/setup attempts retained",
+        "barcodeBrowser": "28/28 credential-free real-component harness; not production browser evidence",
+        "fullCheck": "not run",
+        "realPackageAssignment": "not run; root window CLOSED"
+      },
+      "nextLoopGroups": [
+        {
+          "group": 1,
+          "name": "Package rejection identity",
+          "findingIds": [
+            "S2-L4-sol-26",
+            "S2-L4-opus-62",
+            "S2-L4-opus-64",
+            "S2-L4-opus-65"
+          ],
+          "scope": "Show the rejected raw value separately from latest accepted identity; map only verified existing resolver codes to honest reasons. Preserve resolver calls, permission envelope, dedup and assignment. Stabilize modal feedback layout and retain atomic status/alert.",
+          "status": "selected for next loop; not implemented or verified"
+        },
+        {
+          "group": 2,
+          "name": "Camera and acquisition hierarchy",
+          "findingIds": [
+            "S2-L4-sol-02",
+            "S2-L4-sol-05",
+            "S2-L4-sol-17",
+            "S2-L4-sol-19",
+            "S2-L4-opus-06",
+            "S2-L4-opus-16",
+            "S2-L4-opus-44",
+            "S2-L4-opus-50"
+          ],
+          "scope": "Shorten permission reason; keep existing fallback help. Make source actions secondary when reviewing a selected image or complete tickets, with backward-compatible defaults for Stage3. Label active Photo close explicitly.",
+          "status": "selected for next loop; not implemented or verified"
+        },
+        {
+          "group": 3,
+          "name": "Ticket density and capacity",
+          "findingIds": [
+            "S2-L4-sol-03",
+            "S2-L4-sol-06",
+            "S2-L4-sol-07",
+            "S2-L4-opus-15",
+            "S2-L4-opus-46",
+            "S2-L4-opus-48"
+          ],
+          "scope": "Compact latest-scan information and acquisition gaps while preserving identities/Undo. Express capacity as a limit, consistent across modes; fix blocker punctuation. Do not change readiness or validation.",
+          "status": "selected for next loop; not implemented or verified"
+        },
+        {
+          "group": 4,
+          "name": "Records scanability",
+          "findingIds": [
+            "S2-L4-sol-08",
+            "S2-L4-sol-09",
+            "S2-L4-sol-10",
+            "S2-L4-sol-11",
+            "S2-L4-opus-20",
+            "S2-L4-opus-21",
+            "S2-L4-opus-22",
+            "S2-L4-opus-25",
+            "S2-L4-opus-26"
+          ],
+          "scope": "Reduce surplus toolbar padding, show honest loaded/page count (never inferred total/status totals), use body font for free-text locations and a stable desktop column layout.",
+          "status": "selected for next loop; not implemented or verified"
+        },
+        {
+          "group": 5,
+          "name": "Crop and photo controls",
+          "findingIds": [
+            "S2-L4-sol-20",
+            "S2-L4-opus-47",
+            "S2-L4-opus-51",
+            "S2-L4-opus-52"
+          ],
+          "scope": "Use48px crop targets with matching clamps; inspect actual photo remove target before changing. Compact existing controls and surface actual decoder state only. Do not invent failure or move AI lifecycle.",
+          "status": "selected for next loop; not implemented or verified"
+        },
+        {
+          "group": 6,
+          "name": "Receipt and correction identities",
+          "findingIds": ["S2-L4-opus-29", "S2-L4-opus-54", "S2-L4-opus-58"],
+          "scope": "Label saved identities/location consistently, use distinguishable code zero glyphs, carry existing location name into review. No new data fetch or completion path.",
+          "status": "selected for next loop; not implemented or verified"
+        },
+        {
+          "group": 7,
+          "name": "Package scanner closure and footer",
+          "findingIds": [
+            "S2-L4-sol-12",
+            "S2-L4-opus-38",
+            "S2-L4-opus-41",
+            "S2-L4-opus-42"
+          ],
+          "scope": "Compact duplicated verification summary. Add explicit scanner finish and manual recovery using existing close event and existing field focus, with exact Close/next Back caller evidence. Preserve sameSize/fullness rules.",
+          "status": "selected for next loop; not implemented or verified"
+        },
+        {
+          "group": 8,
+          "name": "Scoped language consistency",
+          "findingIds": [
+            "S2-L4-opus-11",
+            "S2-L4-opus-12",
+            "S2-L4-opus-27",
+            "S2-L4-opus-32",
+            "S2-L4-opus-45"
+          ],
+          "scope": "Align owned Thai job-ticket terms and heading with existing nav; match empty-state action order/search terminology, pluralize delete description. Preserve factual storage distinction.",
+          "status": "selected for next loop; not implemented or verified"
+        }
+      ],
+      "gatePassed": false,
+      "opusFinalGateEligible": false,
+      "protocolExclusions": [
+        "opus1: unread PRODUCT/design-system",
+        "opus4: partial compact runtime",
+        "opus5: partial compact runtime after successful retry"
+      ],
+      "note": "Raw scores unchanged; Kirog5 attempt1 exit143 cause unknown, once-authorized retry exit0. g6 lifecycle records314020ms actual child runtime, no timeout/signal. Loop5 annotation checkpoint due; all248 frozen base hashes unchanged."
     }
   ]
 }

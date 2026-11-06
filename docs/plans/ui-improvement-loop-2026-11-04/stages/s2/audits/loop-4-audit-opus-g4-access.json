@@ -1,0 +1,21 @@
+{
+  "auditor": "claude-opus-5.5 via Kiro",
+  "group": 4,
+  "exitCode": 0,
+  "schemaAndCoverageReceipt": "validation-opus-g4.json",
+  "mandatoryInputCount": 18,
+  "missingNamedInputAttestations": [],
+  "rawNotes": "raw-opus-g4.json:notes",
+  "finalGateEligible": false,
+  "reason": "Required runtime-qa-compact.json only partially read; middle history traces were searched for selected fields, not read in full. Explicitly disclosed despite mandatory manifest.",
+  "disclosedLimits": [
+    "Original runtime unread; verified companion/receipt relied upon",
+    "No independent input hash computation",
+    "Pixel size estimates by eye; optional ARIA/source partial reads disclosed"
+  ],
+  "use": "Retain raw findings/scores for paired triage. No duplicate audit now; a future candidate needs complete mandatory reads.",
+  "observedWriteToolCalls": 1,
+  "writeObservationLimit": "Tool-label logs do not prove absence of all other writes. Auditor reports only assigned JSON write.",
+  "logSha256": "97364e0294c21a78c3ba6ef7b14b8af76f4a2a97b69a0ab554d354dd6b923bbb",
+  "manifestSha256": "216411e824bd52918803deadcc225edbc92b2fcc1746bb8ffc3288c7ae9aecdb"
+}

@@ -1,0 +1,16 @@
+{
+  "source": "858dd5d97b953ccdc318e4fd6fa0f8d8efc04098",
+  "scope": "batch1 TH only",
+  "shots": 9,
+  "errorCount": 0,
+  "overflowCount": 0,
+  "axeViolations": 0,
+  "unexpectedConsoleErrors": 0,
+  "failedAttemptRetained": "capture-batch-1-attempt-1",
+  "selectorCorrection": "capture-blocked-selector-correction.json",
+  "pixelInspection": [
+    "scan-ticket-complete__th-mobile-light.png",
+    "scan-location-image-read__th-mobile-light.png"
+  ],
+  "pixelObservation": "Inspected image acceptance and ticket status hierarchy; this is narrow presentation inspection, no score or final runtime acceptance."
+}

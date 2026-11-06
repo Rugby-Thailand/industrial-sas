@@ -1,0 +1,33 @@
+{
+  "auditor": "claude-opus-5.5 via Kiro",
+  "group": 5,
+  "attempt": 2,
+  "exitCode": 0,
+  "schemaAndCoverageReceipt": "validation-opus-g5.json",
+  "mandatoryInputCount": 18,
+  "missingNamedInputAttestations": [],
+  "rawNotes": "raw-opus-g5.json:notes",
+  "finalGateEligible": false,
+  "reason": "Required compact runtime partially read: lines1\u20131579 directly; remainder via jq projection replacing historyTrace arrays with lengths and deduplicating URLs. Not full mandatory input access.",
+  "firstAttempt": "failed-opus-g5-attempt-1: exit143, no raw JSON, cause unknown",
+  "use": "Retain raw lower findings for paired triage. No further duplicate audit now.",
+  "childCloseObserved": true,
+  "outerRunnerExitObserved": true,
+  "ownedProcessChecksAfterExit": [
+    {
+      "scope": "owned stage2 g5 runner",
+      "exitCode": 1,
+      "matchingPids": []
+    },
+    {
+      "scope": "owned Kiro g5 exact output marker",
+      "exitCode": 1,
+      "matchingPids": []
+    }
+  ],
+  "cleanupLimit": "No retained pre-spawn PID/start identity existed. Narrow owned command/output-marker checks supplement close/exit observations; they are not proof of all possible remote tool cleanup. No process was signalled.",
+  "checkedAt": "2026-11-06T19:18:12.423414+00:00",
+  "writeObservationLimit": "Tool labels and auditor statement do not prove absence of all other writes.",
+  "logSha256": "efcf36733baf2960d1586ec75543ae248c5e0741f6a1e6edffb49f5c4448b885",
+  "manifestSha256": "0d6786599dd6a2ecfdf770de21e11f7b07d5c117a6572a11576cefc7f0359391"
+}

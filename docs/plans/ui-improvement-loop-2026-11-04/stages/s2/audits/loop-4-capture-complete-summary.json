@@ -1,0 +1,26 @@
+{
+  "source": "858dd5d97b953ccdc318e4fd6fa0f8d8efc04098",
+  "captured": 68,
+  "definitions": 26,
+  "missingDefinitions": [],
+  "errors": 0,
+  "overflow": 0,
+  "axeAllSeverities": 0,
+  "console": 0,
+  "reservedFixtureCleanupReceipts": {
+    "fixture-th-light-after.json": {
+      "code": "FO99990001",
+      "startedAt": "2026-11-06T16:52:52.917Z",
+      "removed": 0,
+      "verifiedEmpty": true,
+      "finishedAt": "2026-11-06T16:52:57.159Z"
+    },
+    "fixture-en-dark-after.json": {
+      "code": "FO99990001",
+      "startedAt": "2026-11-06T16:53:15.519Z",
+      "removed": 0,
+      "verifiedEmpty": true,
+      "finishedAt": "2026-11-06T16:53:19.422Z"
+    }
+  }
+}

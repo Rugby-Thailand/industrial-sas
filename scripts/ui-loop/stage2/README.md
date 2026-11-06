@@ -19,12 +19,26 @@ python3 /tmp/industrial-ui-heavy.py node scripts/ui-loop/stage2/capture.mjs --lo
 After all captures and current-source runtime checks finish, generate prompts
 using the unchanged shared audit script, then run exactly one group per slot:
 
+Each runner also requires `mandatory-inputs-g<N>.md` in the loop directory.
+Prepare this neutral manifest with exact frozen paths and SHA-256 hashes for
+the full PRODUCT, design-system, benchmark, rubric, decisions and schema files,
+every group PNG, the compact runtime companion and its equality receipt. Require
+per-input read/unread (or partial) attestation in the existing audit `notes`
+field. The benchmark excerpt does not replace the full document. Preserve the
+original generated prompts and runner-prefix versions; never put prior findings,
+scores or implementer notes into the manifest. An exit-zero/schema-valid report
+with unread mandatory inputs is not eligible for the final gate. The verified
+companion permits disclosed omission of the oversized original runtime report;
+it does not justify claiming the original was read.
+
 ```sh
 node scripts/ui-loop/audit.mjs --stage 2 --loop 1 --auditor sol --prompt-only
 node scripts/ui-loop/audit.mjs --stage 2 --loop 1 --auditor opus --prompt-only
 python3 /tmp/industrial-ui-heavy.py node scripts/ui-loop/stage2/audit-sol.mjs 1 1
-python3 /tmp/industrial-ui-heavy.py node scripts/ui-loop/stage2/audit-kiro.mjs 1 1
+python3 scripts/ui-loop/stage2/audit-kiro-phase.py 1 1
 ```
+
+The Kiro phase wrapper acquires the same shared fair lock itself; do not wrap it in a second lock. It records queue/acquisition observations separately from child spawn, PID/start identity, timeout firing/signal source, exit and close. The child retains its20-minute budget; queue wait is not child execution time. Receipts contain no full command arguments or secrets. Preserve each attempt before a retry.
 
 The two audit commands above are separate phases. Repeat for each generated group
 only after the previous phase exits. Sol uses `gpt-6.1-sol`; Opus uses

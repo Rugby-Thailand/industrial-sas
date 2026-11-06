@@ -1,0 +1,83 @@
+{
+  "screens": [
+    {
+      "id": "scan-ticket-dirty-guard",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "",
+      "reachesNineIf": "Already meets 9 for the captured guard: readable consequences, clearly distinguished actions, and adequate mobile targets."
+    },
+    {
+      "id": "scan-editor-dirty-guard",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "",
+      "reachesNineIf": "Already meets 9 for the captured guard, including clear separation from the underlying correction editor."
+    },
+    {
+      "id": "package-scan-camera-accepted",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Real package-assignment pending and completion remain unverified",
+          "evidence": "runtime-qa-compact.json: limits and requiredPendingPackageTrace explicitly distinguish accepted/rejected resolver feedback from an actual package-assignment write; the required pending/completion trace was not executed.",
+          "fix": "Complete the authorized disposable-fixture runtime check through the existing assignment flow, recording pending-write protection, successful completion, subsequent Back, and refresh without replaying the completed assignment.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "Odoo 18 Barcode",
+      "reachesNineIf": "The captured accepted-feedback state already meets 9; the separate pending/completion coverage gap must still be closed for the stage gate."
+    },
+    {
+      "id": "package-scan-camera-error",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 9,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Rejection identifies neither the rejected code nor its specific problem",
+          "evidence": "package-scan-camera-error__th-mobile-light.png and package-scan-camera-error__en-mobile-dark.png, central alert: the message refers only to “this label” and asks the worker to check either a package or storage code. The only visible code above it belongs to the previously accepted package. src/features/finishedGoods/PackageScanScreen.tsx:265–293 collapses resolver failures into this generic message; :693–710 retains the accepted identity above the alert.",
+          "fix": "Retain the rejected code in scanner feedback and show it in the existing ErrorNotice using the existing font-mono and semantic error tokens. Map existing resolver error codes to localized reasons and specific recovery instructions. Label the retained identity “Latest accepted package / บรรจุภัณฑ์ล่าสุดที่เพิ่มแล้ว” so the rejected label cannot be confused with it.",
+          "benchmark": "Odoo 18 Barcode and Katana Warehouse app: identify an unknown or wrong code and provide an actionable recovery."
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Identify the rejected code and specific recovery while clearly preserving the previously accepted package."
+    }
+  ],
+  "notes": "The shared guards consistently separate the foreground decision from the retained workflow. Package feedback preserves the accepted count and identity, and the rejection uses an accessible alert rather than colour alone. The rejection's ambiguous identity/recovery is filed on package-scan-camera-error. Missing package-write runtime evidence is filed as coverage on package-scan-camera-accepted and does not reduce captured-state dimensions. Other image groups were not treated as absent.\n\nEvidence access attestation: all 20 required inputs below were inspected, and their SHA-256 values were independently checked with shasum against the supplied manifest. Initial truncated document output was supplemented with bounded reads to cover the complete documents.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/frozen-inputs/PRODUCT.md — READ FULL; shell cat; frozen product context, no access limitation.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/frozen-inputs/design-system.md — READ FULL; shell cat and complementary sed ranges covering lines 1–274; historical validation claims were treated as context, not fresh runtime proof.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/frozen-inputs/rubric.md — READ FULL; shell cat; binding seven dimensions and severity rules preserved.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/frozen-inputs/decisions.md — READ FULL; shell cat; accepted decisions respected.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/frozen-inputs/ui-competitive-benchmark-2026-11-04.md — READ FULL; shell sed with complementary ranges covering lines 1–264; supplied research was inspected, external benchmark sites were not independently browsed.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/frozen-inputs/audit.schema.json — READ FULL; shell cat; no access limitation.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/runtime-qa-compact.json — READ FULL; contiguous shell sed ranges covering lines 1–5205, including compactEvidence; this is inspection of recorded evidence, not a rerun.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/runtime-compaction-verification.json — READ FULL; shell cat; receipt reports recursive equality after the sole allowed title replacement and metadata reversal, with original bytes unchanged. I read that receipt and checked its own hash; I did not independently replay equality against the original.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-ticket-dirty-guard__th-mobile-light.png — READ; actual PNG pixels opened with view_image, image 1 in order; static 2× phone capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-ticket-dirty-guard__th-desktop-light.png — READ; actual PNG pixels opened with view_image, image 2 in order; static desktop capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-ticket-dirty-guard__en-mobile-dark.png — READ; actual PNG pixels opened with view_image, image 3 in order; static 2× phone capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-ticket-dirty-guard__en-desktop-dark.png — READ; actual PNG pixels opened with view_image, image 4 in order; static desktop capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-editor-dirty-guard__th-mobile-light.png — READ; actual PNG pixels opened with view_image, image 5 in order; static 2× phone capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-editor-dirty-guard__th-desktop-light.png — READ; actual PNG pixels opened with view_image, image 6 in order; static desktop capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-editor-dirty-guard__en-mobile-dark.png — READ; actual PNG pixels opened with view_image, image 7 in order; static 2× phone capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-editor-dirty-guard__en-desktop-dark.png — READ; actual PNG pixels opened with view_image, image 8 in order; static desktop capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/package-scan-camera-accepted__th-mobile-light.png — READ; actual PNG pixels opened with view_image, image 9 in order; static 2× phone capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/package-scan-camera-accepted__en-mobile-dark.png — READ; actual PNG pixels opened with view_image, image 10 in order; static 2× phone capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/package-scan-camera-error__th-mobile-light.png — READ; actual PNG pixels opened with view_image, image 11 in order; static 2× phone capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/package-scan-camera-error__en-mobile-dark.png — READ; actual PNG pixels opened with view_image, image 12 in order; static 2× phone capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/runtime-qa.json — UNREAD, optional original; neither its content nor hash was independently inspected. The original SHA 46d5fdf6d6c051d1708f8d748d8b77db919054ac4604fd1fda59182aecb07cca is reported by the read companion and receipt.\n\nAdditional inspected evidence: all twelve corresponding .aria.yml files at the PNG paths above, substituting .aria.yml for .png, were READ FULL using shell cat. They establish named dialogs, headings, buttons, package status, and rejection alert in the supplied snapshots. Capture metadata reports no axe violations, console errors, or page overflow; I did not rerun those checks.\n\nSource access was PARTIAL and targeted using rg and numbered sed output: src/features/finishedGoods/PackageScanScreen.tsx lines 190–330 and 660–735 plus matching lines; src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx lines 45–140 plus matching lines; src/features/finishedGoods/jobScan/JobScanScreen.tsx matching lines only; src/features/finishedGoods/BarcodeCameraBox.tsx lines 1–220; src/components/navigation/NavigationGuardProvider.tsx lines 1160–1197 plus matching lines; messages/th.json and messages/en.json lines 1585–1630 plus search matches. Other nominated feature and route source files were not inspected. scripts/ui-loop/audit.schema.json was READ FULL with cat. .agents/skills/impeccable/SKILL.md and .agents/skills/impeccable/reference/audit.md were READ FULL; the user's frozen rubric superseded the skill's alternative scoring format, and its context launcher was not run to preserve the blind scope.\n\nRuntime limitations remain those recorded in the companion: admin persona, emulated viewport/fake Chromium camera, mocked hardware/network in caller tests, and no physical worker/device verification. The companion reports 381 passing tests and passing browser cases for intake and correction guard retention/discard, accepted/rejected package resolution, and scanner navigation. These are recorded results, not tests executed during this audit. No agents/models were run, no derivatives or temporary files were created, and no repository files were written."
+}

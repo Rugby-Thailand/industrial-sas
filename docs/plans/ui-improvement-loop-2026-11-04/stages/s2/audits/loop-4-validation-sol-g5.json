@@ -1,0 +1,13 @@
+{
+  "auditor": "sol",
+  "group": 5,
+  "exitCode": 0,
+  "schemaValid": true,
+  "expectedScreens": [
+    "scan-record-editor",
+    "scan-records-loading",
+    "package-scan-review"
+  ],
+  "rawSha256": "7ffca5a8278b132ed272407fd74edfa6dc5f64a7c91d0588d28f095c8a8eb91b",
+  "protocolEligibility": "Requires manual input-attestation and tool-log review; schema/exit alone is not final gate acceptance."
+}

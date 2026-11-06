@@ -1,0 +1,21 @@
+{
+  "auditor": "claude-opus-5.5 via Kiro",
+  "group": 3,
+  "exitCode": 0,
+  "schemaAndCoverageReceipt": "validation-opus-g3.json",
+  "mandatoryInputCount": 20,
+  "missingNamedInputAttestations": [],
+  "rawNotes": "raw-opus-g3.json:notes",
+  "attestation": "Reports full6frozen docs, full5205linecompact runtime, receipt and12directPNGpixels. Repeated prefixes abbreviated; each named input maps uniquely to manifest.",
+  "reportedOriginalRuntimeRead": false,
+  "disclosedLimits": [
+    "Visual pixel measurements approximate/downscaled; not exact",
+    "Contrast ratios not measured",
+    "EightoptionalARIA snapshots unread; partialsource reads disclosed"
+  ],
+  "observedWriteToolCalls": 1,
+  "writeObservationLimit": "Tool-label logs do not prove absence of all other writes. Auditor reports only assignedJSONwrite.",
+  "logSha256": "91cbab8ff1b9555865742fc8e83ff57e63cdac16ead019f92f423f85edfc4eac",
+  "manifestSha256": "dab8d3d71486ec12f7ecabf22557cd5f4020f41fea8618cd890dd2eb6b05f744",
+  "noFinalGateClaim": true
+}

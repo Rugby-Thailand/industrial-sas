@@ -1,0 +1,14 @@
+{
+  "auditor": "sol",
+  "group": 6,
+  "exitCode": 0,
+  "schemaValid": true,
+  "expectedScreens": [
+    "scan-ticket-dirty-guard",
+    "scan-editor-dirty-guard",
+    "package-scan-camera-accepted",
+    "package-scan-camera-error"
+  ],
+  "rawSha256": "580c7e4036357bb2992812d3b73f9d7a40e3434df9f7b896b634c19e442f7cd6",
+  "protocolEligibility": "Requires manual input-attestation and tool-log review; schema/exit alone is not final gate acceptance."
+}

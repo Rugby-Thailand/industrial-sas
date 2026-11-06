@@ -18,11 +18,10 @@ async function choose(page: Page, codes: string[], qr = false) {
   );
 }
 
-async function accept(page: Page) {
-  await expect(
-    page.getByRole("button", { name: "Use scanned code(s)" }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Use scanned code(s)" }).click();
+async function accept(page: Page, count: 1 | 2 = 1) {
+  const name = count === 1 ? "Use 1 code" : "Use 2 codes";
+  await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
+  await page.getByRole("button", { name, exact: true }).click();
 }
 
 test.beforeEach(async ({ page }) => {
@@ -67,9 +66,7 @@ test("camera denial still allows local location QR and paired ticket intake thro
   await page.getByRole("button", { name: "Scan code", exact: true }).click();
   await expect(page.getByText(/Camera access was denied/)).toBeVisible();
   await choose(page, ["F2-L28-18"], true);
-  await expect(
-    page.getByRole("button", { name: "Use scanned code(s)" }),
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Use 1 code" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Scan pallet" })).toHaveCount(
     0,
   );
@@ -88,7 +85,7 @@ test("camera denial still allows local location QR and paired ticket intake thro
   await expectNoAxeViolations(page);
   await review.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(review).toHaveCount(0);
-  await accept(page);
+  await accept(page, 2);
   await expect(page.getByRole("textbox", { name: /Job No\./ })).toHaveValue(
     "FO12345678",
   );
@@ -137,7 +134,7 @@ test("repeated image pairs retain two physical units and require duplicate revie
   await page.getByRole("button", { name: "Scan code", exact: true }).click();
   for (let unit = 0; unit < 2; unit++) {
     await choose(page, ["FO12345678", "DEMO-PRODUCT"]);
-    await accept(page);
+    await accept(page, 2);
   }
   await expect(page.getByRole("textbox", { name: /Job No\./ })).toHaveCount(2);
   const save = page.getByRole("button", {
@@ -216,7 +213,9 @@ test("field image replacement requires confirmation and Escape preserves the pri
     .getByRole("textbox", { name: "Search location" })
     .fill("F2-L28-18");
   await page.getByRole("button", { name: /F2-L28-18/ }).click();
-  await page.getByRole("button", { name: "Manual", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Add manual ticket", exact: true })
+    .click();
   const product = page.getByRole("textbox", {
     name: /Product barcode/,
     includeHidden: true,
@@ -249,9 +248,7 @@ test("image controls fit narrow screens in both languages and themes", async ({
   await page.setViewportSize({ width: 320, height: 900 });
   await page.getByRole("button", { name: "Scan code", exact: true }).click();
   await choose(page, ["F2-L28-18"]);
-  await expect(
-    page.getByRole("button", { name: "Use scanned code(s)" }),
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Use 1 code" })).toBeVisible();
   for (const locale of ["en", "th"]) {
     if (locale === "th")
       await page.getByRole("button", { name: "ไทย", exact: true }).click();

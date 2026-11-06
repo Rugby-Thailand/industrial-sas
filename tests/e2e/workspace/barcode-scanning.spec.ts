@@ -41,7 +41,7 @@ for (const locale of ["en", "th"] as const) {
         .setInputFiles(resolve("tests/fixtures/barcode-photos", fixture.name));
       await page
         .getByRole("button", {
-          name: locale === "en" ? "Use scanned code(s)" : "ใช้รหัสที่อ่านได้",
+          name: locale === "en" ? "Use 1 code" : "ใช้ 1 รหัสที่อ่านได้",
           exact: true,
         })
         .click();
@@ -93,9 +93,7 @@ test("QR images still decode through the shared file picker", async ({
     page.getByRole("button", { name: "Choose image" }),
   ).toBeEnabled();
   await page.evaluate(() => window.selectGeneratedBarcodePhoto("qr"));
-  await page
-    .getByRole("button", { name: "Use scanned code(s)", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Use 1 code", exact: true }).click();
   await expect(page.getByLabel("Decoded codes")).toHaveText("F1-L3");
   await expect(page.getByRole("alert")).toHaveCount(0);
 });

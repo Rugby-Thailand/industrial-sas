@@ -1,0 +1,26 @@
+{
+  "sourceCommit": "858dd5d9",
+  "appliesTo": "RemainingSol/Kirogroups2\u20136. Completedgroup1invocations unchanged.",
+  "originalPromptsUnchanged": true,
+  "noRubricOrScoringChange": true,
+  "priorFindingsOrScoresInjected": false,
+  "requiredManifestSha256": {
+    "mandatory-inputs-g4.md": "216411e824bd52918803deadcc225edbc92b2fcc1746bb8ffc3288c7ae9aecdb",
+    "mandatory-inputs-g5.md": "0d6786599dd6a2ecfdf770de21e11f7b07d5c117a6572a11576cefc7f0359391",
+    "mandatory-inputs-g2.md": "54e0e98908796592180dabbaeabc3268fd26b1e6b43229e893b99cb5fe96b568",
+    "mandatory-inputs-g6.md": "65d456813618c61d48ad0732fcd5b8053e6adef539268940de9c359c1d62db94",
+    "mandatory-inputs-g3.md": "dab8d3d71486ec12f7ecabf22557cd5f4020f41fea8618cd890dd2eb6b05f744"
+  },
+  "runnerVersions": {
+    "scripts/ui-loop/stage2/audit-sol.mjs": {
+      "beforeSha256": "812fa83c88c556c62c6acfa1691c26623f7de48b975e50ac4eece416ae1ff695",
+      "afterSha256BeforeFormat": "86d32fa9042f0eb2ee2800c99e6c4cc51f0dc55d2627cb2f21fd406ea8108198",
+      "afterSha256": "158e7796351053d2fb71f6f3d754dee0aaabb201433dd2a17a0b97b9fee20656"
+    },
+    "scripts/ui-loop/stage2/audit-kiro.mjs": {
+      "beforeSha256": "764c9e7c1b5c7b38857d384d9fe7ba0fbdfa181138b309c2085947fe4f72fe45",
+      "afterSha256BeforeFormat": "de3bf028b84d3e1ecf427771d1856c3b38f0adfb113916f550d5f6daef0ccb2c",
+      "afterSha256": "7fd00cec5acb52be5ee6a67241041f2501471da2768ab89603725ca9fb5bf98c"
+    }
+  }
+}

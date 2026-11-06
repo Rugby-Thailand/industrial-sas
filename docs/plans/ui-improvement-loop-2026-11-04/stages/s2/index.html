@@ -40,11 +40,15 @@
   <body>
     <h1>Stage 2: Warehouse scanning</h1>
     <p>
-      <strong>Loop 3 is diagnostic evidence, not a gate pass.</strong> Sol 18/22
-      and Opus 3/22 screens reached 9. Kiro group 2 is ineligible because it
-      created a prohibited temporary image. Group 1 retains its runtime
-      read-limit caveat. Real package assignment remains untested.
-      <a href="loop-3-checks.md">Checks, provenance and limitations</a>.
+      <strong>Loop 4 is diagnostic evidence, not a gate pass.</strong>
+      Sol21/26 and Opus4/26 screens reached9 on source858dd5d9. Kiro groups1,4,5
+      are ineligible for final acceptance because mandatory inputs were unread
+      or partially read. First group5 attempt exited143, cause unknown; its
+      once-authorized retry exited0. All raw findings remain. Real package
+      assignment is still untested.
+      <a href="loop-4-checks.md">Current checks and limitations</a>. Loop3
+      annotations below remain unchanged; next scheduled annotation checkpoint
+      is Loop5.
     </p>
     <p>
       Score = lowest screen score (min) / median, per auditor. Gate: every
@@ -112,6 +116,18 @@
             to Loop2, so reassessment is distinguished from visual regression.
             Loop1→3 annotated checkpoint follows with coordinator renderer-only
             dedup fix. Real package assignment not executed.
+          </td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td><code>858dd5d9</code></td>
+          <td>8 / 9</td>
+          <td>7 / 8</td>
+          <td>8 presentation groups</td>
+          <td>
+            68 clean captures,25/25 reconciled runtime,381 focused tests, 28
+            barcode browser cases. No final gate; mandatory-input exclusions and
+            real package-assignment gap retained.
           </td>
         </tr>
       </tbody>

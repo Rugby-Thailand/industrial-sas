@@ -1,0 +1,18 @@
+[
+  {
+    "status": "fulfilled",
+    "value": {
+      "group": 4,
+      "startedAt": "2026-11-06T18:12:44.562Z",
+      "finishedAt": "2026-11-06T18:16:09.390Z",
+      "exitCode": 0,
+      "runtimeCompanion": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/runtime-qa-compact.json",
+      "screens": [
+        "package-scan-camera",
+        "scan-ticket-manual",
+        "scan-ticket-photo",
+        "scan-image-crop"
+      ]
+    }
+  }
+]

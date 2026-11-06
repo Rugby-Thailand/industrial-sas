@@ -1,0 +1,15 @@
+{
+  "auditor": "gpt-6.1-sol",
+  "group": 5,
+  "exitCode": 0,
+  "schemaAndCoverageReceipt": "validation-sol-g5.json",
+  "mandatoryInputCount": 18,
+  "missingAttestationPaths": [],
+  "rawNotes": "raw-sol-g5.json:notes",
+  "reportedFullMandatoryReads": true,
+  "reportedOriginalRuntimeRead": false,
+  "reportedHashChecks": "All18 required files matched manifest hashes",
+  "logSha256": "77bdbb2f19b890b82dfbbad18ba6ca3423370dcb5905417c71a72c60122e9a97",
+  "manifestSha256": "0d6786599dd6a2ecfdf770de21e11f7b07d5c117a6572a11576cefc7f0359391",
+  "limits": "Observed access/attestation is not independent reexecution of supplied runtime or proof of exhaustive attention. No final gate claim."
+}

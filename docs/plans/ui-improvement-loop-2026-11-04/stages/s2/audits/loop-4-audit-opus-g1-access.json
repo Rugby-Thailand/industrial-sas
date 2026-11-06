@@ -1,0 +1,27 @@
+{
+  "group": 1,
+  "modelRequested": "claude-opus-5.5",
+  "executable": "/Users/macbook/.local/bin/kiro-cli",
+  "arguments": [
+    "chat",
+    "--model",
+    "claude-opus-5.5",
+    "--effort",
+    "high",
+    "--trust-all-tools",
+    "--no-interactive"
+  ],
+  "effectiveHighEffortClaimed": false,
+  "exitCode": 0,
+  "accessDisclosure": "Evidence access: I read every one of the 12 listed PNGs as image pixels (phone captures 780\u00d71688, desktop 1440\u00d7900) with no crops or transforms. I read rubric.md, decisions.md and audit.schema.json. I read runtime-qa-compact.json and runtime-compaction-verification.json through a read-only Python parse: top-level keys, test totals (381/381 passed in focused-attempt-2), the list of browser runtime checks (all pass at 390 and 1440), limits and compactEvidence metadata. I did not open the 22 MB original runtime-qa.json; I relied on the companion and the receipt, which record a single title replacement at callerCases[143]. I opened the image-read and tickets-empty th accessibility snapshots. I read source excerpts from BarcodeCameraBox.tsx, BarcodeImagePicker.tsx, JobScanScreen.tsx and LocationPicker.tsx, plus the relevant JobScan strings in messages/th.json and en.json. I did not read PRODUCT.md, design-system.md or the benchmark file beyond the excerpt supplied in the prompt. Cross-screen: (1) The Thai orphan-digit wrap in location rows appears on every Thai mobile location capture (#1, #5, #7); it is filed on scan-location. (2) The location step's primary scan button and the ticket step's primary scan button share the same blue, labelled, about 58 CSS px treatment, which is consistent. When the scanner is open, the button becomes a pale tinted Close toggle, the same on all three camera states. (3) Notice copy in this module tends to put the full recovery sentence in the title and repeat it in the body (cameraPermission / cameraPermissionHelp). The same pattern is worth checking in cameraDecoderError and locationLookupFailed, which were not captured here. (4) The camera feed in #5/#6 is the harness emulation showing a job-ticket scene during the location step, so I did not treat it as a defect.",
+  "logSha256": "b0b26514f7e47ebd45796ee8cd58f5fcfac4345b70525f01c1adedfc4fff18ee",
+  "rawSha256": "efd3e68a78784abef0c5f8deb6c906826b995dbe0c2863a4299cd7e2ec6c757c",
+  "observedWriteToolCalls": 1,
+  "derivativeFileCreationObserved": false,
+  "contextCompletenessGap": [
+    "PRODUCT.md not read per auditor disclosure",
+    "design-system.md not read per auditor disclosure"
+  ],
+  "finalGateStatus": "Do not treat this incomplete context read as full mandatory-input evidence; retain raw scores/findings for triage. Final candidate needs complete required reads.",
+  "observationLimit": "CLI log lists tool labels/statuses, not every tool argument; raw notes disclose actual paths read and original not opened."
+}

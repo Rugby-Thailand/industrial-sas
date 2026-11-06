@@ -1,0 +1,12 @@
+{
+  "source": "858dd5d97b953ccdc318e4fd6fa0f8d8efc04098",
+  "command": [
+    "python3",
+    "/tmp/industrial-ui-heavy.py",
+    "node",
+    "scripts/ui-loop/stage2/runtime.mjs",
+    "4"
+  ],
+  "exitCode": 1,
+  "elapsedIncludingFairQueue": 138.55
+}

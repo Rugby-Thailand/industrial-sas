@@ -1,0 +1,12 @@
+{
+  "appliesFrom": "Loop4 Kiro group6; previous completed/failed invocations unchanged",
+  "beforeRunnerSha256": "7fd00cec5acb52be5ee6a67241041f2501471da2768ab89603725ca9fb5bf98c",
+  "afterRunnerSha256": "56d46c176826eed1a0d1c5abed61a6466209611b5f16eb5cc951ac58ce3ec92c",
+  "phaseObserverSha256": "d9c09ee8ecc49e132af9daff3a963701c8fd99b20d9d5b0fe6af527b2c75e3a5",
+  "promptPrefixBytesUnchanged": true,
+  "deadlineMinutes": 20,
+  "modelUnchanged": "claude-opus-5.5",
+  "purpose": "Runner-only atomic lifecycle receipts; distinguish observed queue/acquisition from child spawn/close/runtime and timeout signal. No full arguments/secrets.",
+  "originalPromptHashesMatch": true,
+  "validation": "Scoped ESLint, Prettier, node syntax and Python AST passed. Initial literal timer-format assertion failed after Prettier wrapped the call; whitespace-tolerant check confirms unchanged20-minute expression."
+}

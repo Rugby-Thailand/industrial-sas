@@ -1,0 +1,1107 @@
+{
+  "auditor": "opus-5.5",
+  "stage": 2,
+  "loop": "4",
+  "capturedAt": "2026-11-06T16:53:15.147Z",
+  "screens": [
+    {
+      "id": "scan-location",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Thai location detail wraps the floor number away from its unit, leaving a lone \"1\" on its own line",
+          "evidence": "scan-location__th-mobile-light.png, second list row DEMO-ANNEX-F01-Z03: \"…พื้นที่จ่ายสินค้า ชั้น\" then \"1\" alone on the next line. The same orphan appears in scan-location-camera__th-mobile-light.png and scan-location-camera-denied__th-mobile-light.png. The en-dark captures keep \"ชั้น 1\" together. Source: LocationPicker.tsx:876 joins segments with plain spaces, and LocationPicker.tsx:885 renders them with break-words only.",
+          "fix": "When building the detail string at LocationPicker.tsx:876, render each \" · \" segment as its own inline span and replace the space before a trailing number with U+00A0, or add whitespace-nowrap to short unit+number tokens. Keep line-clamp-2.",
+          "benchmark": "",
+          "id": "S2-L4-opus-01"
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Pin icon is centred on the whole row instead of on the code line in multi-line mobile rows",
+          "evidence": "scan-location__th-mobile-light.png and scan-location__en-mobile-dark.png, list rows Z03–Z13: the MapPin sits between the code and the second detail line, not beside the bold code. Source: LocationPicker.tsx:879.",
+          "fix": "Use items-start on the row and add a small top margin to the MapPin so it lines up with the font-mono code line, matching the single-line desktop row.",
+          "benchmark": "",
+          "id": "S2-L4-opus-02"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Thai location details keep each unit with its number when they wrap, and the row icon lines up with the code, so the long location list reads cleanly at 390 px.",
+      "average": 8.7,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "scan-location-camera",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 7,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Live camera prompt is one static sentence with no hold-still, move-closer or processing state",
+          "evidence": "scan-location-camera__th-mobile-light.png and scan-location-camera__en-mobile-dark.png, line under the preview: \"เล็งกล้องไปที่บาร์โค้ดหรือ QR\" / \"Point the camera at a barcode or QR code.\" Source: BarcodeCameraBox.tsx:161-163 shows feedback ?? t(\"pointCamera\") and has no intermediate detection states.",
+          "fix": "Extend the existing role=\"status\" line in BarcodeCameraBox with decoder-driven prompts (for example \"ถือกล้องนิ่งไว้ / Hold still\" when a code is found but not yet confirmed, and \"เข้าใกล้อีกนิด / Move closer\" when the detected box is small). Keep pointCamera as the idle text.",
+          "benchmark": "Google ML Kit Material showcase: live prompts point / keep still / move closer / processing",
+          "id": "S2-L4-opus-03"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Reticle is a thin horizontal band while the prompt also invites QR codes",
+          "evidence": "scan-location-camera__th-mobile-light.png, white rounded box across the middle of the preview: about 290×50 CSS px. Source: BarcodeCameraBox.tsx:139 (inset-x-[10%] top-[37.5%] h-1/4). A square QR code would not fit inside this band, but the prompt says \"barcode or QR\".",
+          "fix": "Size the reticle to fit both formats, for example a taller centred box (h-1/2, aspect about 1.6:1), or switch the reticle shape based on the decoder formats for this target. Keep the 2px border-white/80 style.",
+          "benchmark": "Google ML Kit Material showcase: reticle sized relative to the preview",
+          "id": "S2-L4-opus-04"
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Flashlight control, starting-camera and decode-success states of the live location scanner are not captured",
+          "evidence": "scan-location-camera__*.png show only the active idle preview. BarcodeCameraBox.tsx:115-128 renders the torch button only when torchAvailable, and the emulated camera has no torch.",
+          "fix": "Capture the camera with a torch-capable stub, the startingCamera status, and the frame just after a location code is accepted.",
+          "benchmark": "Google ML Kit Material showcase: flash toggle",
+          "id": "S2-L4-opus-05"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The live view gives state prompts (hold still / move closer) and a reticle that fits the QR codes the prompt invites.",
+      "average": 8.1,
+      "cap": 9,
+      "score": 8
+    },
+    {
+      "id": "scan-location-camera-denied",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 7,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Permission notice says the same thing twice and tells the worker to close the scanner to type, although the search field is already open above",
+          "evidence": "scan-location-camera-denied__th-mobile-light.png, amber notice: the title \"ไม่ได้รับสิทธิ์ใช้กล้อง กรุณาอนุญาตแล้วลองอีกครั้ง หรือปิดและกรอกรหัสเอง\" and the body \"อนุญาตให้ใช้กล้องในการตั้งค่าเบราว์เซอร์ แล้วลองอีกครั้ง หรือเลือกรูปภาพหรือกรอกรหัส\" repeat the retry/type advice. In EN-dark the title runs to two lines and the body to three. messages/th.json and en.json keys cameraPermission and cameraPermissionHelp. The field \"รหัสหรือชื่อตำแหน่ง\" is visible at the top of the same screen.",
+          "fix": "Shorten the title to the reason only (\"ไม่ได้รับสิทธิ์ใช้กล้อง\" / \"Camera access denied\"). Keep one body sentence: \"อนุญาตกล้องในการตั้งค่าเบราว์เซอร์แล้วกดลองอีกครั้ง หรือพิมพ์รหัสในช่องค้นหาด้านบน / Allow the camera in browser settings and retry, or type the code in the search box above.\"",
+          "benchmark": "SAP Fiori barcode guideline: short reason (\"Scanner not available\") shown with the manual input",
+          "id": "S2-L4-opus-06"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "No direct manual-entry action in the recovery block",
+          "evidence": "scan-location-camera-denied__en-mobile-dark.png, under the notice: only \"Retry camera\" and \"Choose image\" (both outline, same weight). To type, the worker has to find the search box above the scanner toggle. BarcodeCameraBox.tsx:165-175.",
+          "fix": "Add a third outline Button \"พิมพ์รหัสเอง / Type the code\" that closes the scanner panel and focuses the existing location search textbox. Do not add a new input.",
+          "benchmark": "SAP Fiori barcode guideline: manual input fallback with Enter barcode placeholder",
+          "id": "S2-L4-opus-07"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The denied notice gives one short reason and a one-tap \"type the code\" path next to Retry and Choose image.",
+      "average": 8.1,
+      "cap": 9,
+      "score": 8
+    },
+    {
+      "id": "scan-location-image-read",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 7,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Read code is not resolved to a known location before confirmation, and the unfiltered list below offers a second path",
+          "evidence": "scan-location-image-read__th-mobile-light.png, result block: \"อ่านบาร์โค้ดแล้ว\", \"DEMO-ANNEX-F01-Z01\", and the button \"ใช้ 1 รหัสที่อ่านได้\". There is no building or spot name and no check that the code exists. The full list of 20 locations continues below (aria: status \"20 ตำแหน่ง\", list \"ผลการค้นหาตำแหน่ง\"), so the worker can also tap the DEMO-ANNEX-F01-Z01 row. BarcodeImagePicker.tsx:288-352.",
+          "fix": "In the result region, show the matched location's detail line (building · floor · spot) from the same data the list rows use, with a check icon, or show a warning Notice when the code does not match a location. While a result is pending, filter or collapse the list below to the matched row.",
+          "benchmark": "SAP EWM RF: scanned bin verified against the bin master before the step proceeds",
+          "id": "S2-L4-opus-08"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Primary button names a code count instead of the outcome",
+          "evidence": "scan-location-image-read__en-mobile-dark.png, blue button \"Use 1 code\"; th \"ใช้ 1 รหัสที่อ่านได้\". messages key barcodeImageUse. With a single location label, the count adds nothing, and the button does not say it sets the location and moves on to step 2.",
+          "fix": "For the location target with one code, use a target-specific label such as \"ใช้ตำแหน่งนี้ / Use this location\". Keep the plural count form for multi-code ticket targets.",
+          "benchmark": "",
+          "id": "S2-L4-opus-09"
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Success line is plain body text with no success icon or tone",
+          "evidence": "scan-location-image-read__th-mobile-light.png, \"อ่านบาร์โค้ดแล้ว\" above the code. Source: BarcodeImagePicker.tsx:304-306 (text-sm, no icon).",
+          "fix": "Render it with the existing success token and a CheckCircle icon, as the \"ระบุตำแหน่งแล้ว\" badge does on the ticket step.",
+          "benchmark": "",
+          "id": "S2-L4-opus-10"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The read code is shown with its resolved location name (or a mismatch warning), and the confirm button says it uses that location.",
+      "average": 8.1,
+      "cap": 9,
+      "score": 8
+    },
+    {
+      "id": "scan-tickets-empty",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 7,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Three names for the same document on one screen: ใบงาน, ใบ Job, and a page titled สแกนพาเลท",
+          "evidence": "scan-tickets-empty__th-mobile-light.png: heading \"สแกนพาเลท\", subtitle \"บันทึกใบงานของแต่ละพาเลท\", button \"เพิ่มใบงานเอง\", empty text \"ยังไม่มีใบ Job ถ่ายรูปใบ Job…\". The sidebar entry for this route is \"สแกนใบ Job\" (scan-location__th-desktop-light.png). messages/th.json palletStepTitle and noTickets.",
+          "fix": "Choose one Thai term for the job ticket (for example \"ใบ Job\", which matches the nav), and use it in the subtitle, the manual-add button and the empty text. Keep the step heading about the pallet only if the nav label also uses that term.",
+          "benchmark": "",
+          "id": "S2-L4-opus-11"
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Empty-state copy leads with the photo path while Scan code is the highlighted action",
+          "evidence": "scan-tickets-empty__en-mobile-dark.png: blue \"Scan code\" is first, but the text below reads \"Take a photo of a job ticket or scan its barcode.\" JobScanScreen.tsx:873.",
+          "fix": "Reorder to match the buttons: \"ยังไม่มีใบ Job สแกนบาร์โค้ดหรือถ่ายรูปใบ Job เพื่อเริ่ม / No tickets yet. Scan a barcode or take a photo of a job ticket to start.\"",
+          "benchmark": "",
+          "id": "S2-L4-opus-12"
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Ticket-intake step is captured only on phone in this group",
+          "evidence": "Only scan-tickets-empty__th-mobile-light.png and __en-mobile-dark.png were supplied. The desktop layout of the three acquisition buttons and the location card is not shown here.",
+          "fix": "Capture /th/finished-goods/scan?jobScanStep=1 at 1440 px in light and dark.",
+          "benchmark": "",
+          "id": "S2-L4-opus-13"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The step uses one consistent Thai term for job tickets and the empty copy matches the order of the highlighted actions.",
+      "average": 8.3,
+      "cap": 9,
+      "score": 8
+    },
+    {
+      "id": "scan-ticket-incomplete",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 7,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Job No. shows an error (red border plus alert) in the middle of a correct scan sequence",
+          "evidence": "scan-ticket-incomplete__th-mobile-light.png and __en-mobile-dark.png, ticket #1 Job No. input (y≈1330-1410 px) has a red danger border right after the product barcode was read; a11y snapshot __en-mobile-dark.aria.yml: textbox \"Job No.\" [invalid] + alert \"Enter or scan Job No.\"; TicketCard.tsx:46-49 sets missing=true as soon as any other required field has a value, TicketCard.tsx:71-73 renders it as a field error",
+          "fix": "Keep the field neutral and use the existing 'Next: scan Job No. for ticket #1' prompt and the 1/2 chip while the worker is still scanning. Switch FormField to its error state only after a save attempt or the blocker link (the save-blocked state), so role=alert is not announced on every partial scan",
+          "benchmark": "Odoo 18 Barcode: an unfinished line shows its 1/2 counter in a neutral state. Error styling is kept for wrong codes",
+          "id": "S2-L4-opus-14"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "'1/50 ticket' uses the same n/N form as progress but means capacity",
+          "evidence": "scan-ticket-incomplete__en-mobile-dark.png, line above the mode buttons: '1/50 ticket'. Thai: 'ใบงาน 1/50 ใบ'. On the same screen, '1/2 required codes' uses n/N for progress. messages/en.json:1874 and messages/th.json:1874 (groupCapacity)",
+          "fix": "Write the cap as a limit, not a ratio: 'ใบงาน 1 ใบ · สูงสุด 50 ใบ' / '1 ticket · up to 50'. Keep n/N only for scanned/expected progress",
+          "benchmark": "Odoo 18 Barcode: n/N always means scanned/expected",
+          "id": "S2-L4-opus-15"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The partial ticket stays neutral until the worker tries to save, and the capacity line stops reading as progress.",
+      "average": 7.9,
+      "cap": 9,
+      "score": 8
+    },
+    {
+      "id": "scan-ticket-complete",
+      "dimensions": {
+        "taskFocus": 7,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 7,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Ready state has two equally strong blue primary buttons: Start camera and Save",
+          "evidence": "scan-ticket-complete__th-mobile-light.png and __en-mobile-dark.png: the filled-blue 'เปิดกล้อง / Start camera' (y≈905-1000 px) and the sticky filled-blue 'บันทึก 1 ใบ / Save 1 ticket' (y≈1465-1560 px) are both visible. The Latest card already says 'ครบทุกใบแล้ว / All tickets complete'",
+          "fix": "When every ticket is complete and Save is enabled, render Start camera with the outline Button variant (like Choose image) so Save is the only filled primary. Restore the filled style while any ticket is incomplete",
+          "benchmark": "SAP Fiori barcode guideline: one highlighted main action at a time",
+          "id": "S2-L4-opus-16"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The hint under Save is a negative disclaimer that does not say what happens next",
+          "evidence": "scan-ticket-complete__th-mobile-light.png, under Save: 'การบันทึกใบงานหรือระบุจุดจัดเก็บ ไม่ใช่การยืนยันว่าจัดเก็บพาเลทแล้ว'. EN: 'Saving a ticket or setting its location does not confirm pallet storage.' JobScanScreen.tsx:920 falls back to locationNotStock (messages/th.json:1719, en.json:1719)",
+          "fix": "Say the outcome and the next step in plain words, for example 'บันทึกเป็นรายการสแกน ยืนยันการจัดเก็บพาเลทได้ภายหลัง' / 'Saves as scanned records. Confirm pallet storage later.' Keep the same slot and role=status",
+          "benchmark": "NetSuite WMS mobile: the final confirmation page shows what is being recorded",
+          "id": "S2-L4-opus-17"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Save is the only dominant action once every ticket is complete, and the footer says what saving does in positive terms.",
+      "average": 7.7,
+      "cap": 9,
+      "score": 8
+    },
+    {
+      "id": "scan-save-blocked",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "After the jump, the blocker still offers 'Go to ticket #2' and nothing marks the arrival",
+          "evidence": "scan-save-blocked__th-mobile-light.png and __en-mobile-dark.png: ticket #2 is already in view with its Job No. error, but the footer still shows 'ไปที่ใบที่ 2 / Go to ticket #2' (y≈1580-1640 px). The Job No. input has a red border and no visible focus ring. The #2 chip stays neutral grey ('1/2 required codes') while the field is red. JobScanScreen.tsx:922-930",
+          "fix": "When the target ticket is in view, hide the jump link or change it to scan that field ('สแกนเลขที่ Job / Scan Job No.', which opens the existing field scanner). Give the incomplete ticket's StatusBadge the warning tone with its icon so the blocked ticket stands out from complete ones",
+          "benchmark": "",
+          "id": "S2-L4-opus-18"
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Focus landing after 'Go to ticket #2' is not visible in a static capture",
+          "evidence": "scan-save-blocked__en-mobile-dark.aria.yml has no focus marker. The runtime caller case 'names the incomplete tickets in the save blocker and jumps to the first one' passed (runtime-qa-compact.json callerCases)",
+          "fix": "Capture the state with the focus ring on the target Job No. input, or have browser QA confirm focus moves there",
+          "benchmark": "",
+          "id": "S2-L4-opus-19"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The blocked ticket is clearly marked, and the footer action changes from 'go to' to 'scan this field' once the worker is there.",
+      "average": 8,
+      "cap": 9,
+      "score": 8
+    },
+    {
+      "id": "scan-records",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 7,
+        "feedback": 8,
+        "ergonomics": 7,
+        "language": 7,
+        "accessibility": 8,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Thai saved labels render in the monospace font and look letter-spaced",
+          "evidence": "scan-records__th-desktop-light.png, last visible row: 'ข้างเสา C12' with wide gaps between Thai glyphs; scan-records__th-mobile-light.png and __en-mobile-dark.png: 'ประตู 5' rendered with gaps. JobScanRecordRow.tsx:113 applies font-mono to locationCode, which for unmapped rows is the worker's free-text label",
+          "fix": "Use font-mono only for mapped location codes (record.mapped). Render the saved free-text label in the body font with font-semibold",
+          "benchmark": "",
+          "id": "S2-L4-opus-20"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Status tabs and list show no record count",
+          "evidence": "scan-records__en-desktop-dark.aria.yml: the group 'Record status' has buttons 'Needs location' / 'Location set' / 'All' with no counts, and there is no total or range text in main. Same in all four scan-records captures",
+          "fix": "Add counts to the status buttons ('รอระบุตำแหน่ง 7 / Needs location 7') and a filtered-count line in the CollectionToolbar, as the design-system data-table rule requires",
+          "benchmark": "Gusto/BambooHR-style status buckets with counts (design-system 'count' requirement for lists)",
+          "id": "S2-L4-opus-21"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "At 1440 px the location and action sit far from the record identity",
+          "evidence": "scan-records__th-desktop-light.png and __en-desktop-dark.png: Job No./barcode/product are at x≈388 and the location, badge and Set location are at x≈1056-1320, with about 450 px of empty space between them on every row",
+          "fix": "At lg, use a column grid (Job No./product · quantity · saved label + status · action) with fixed column widths, or cap the list at the design-system detail width (~80rem). Saved label and Set location should sit next to the identity",
+          "benchmark": "",
+          "id": "S2-L4-opus-22"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The page description is a disclaimer instead of what the page is for",
+          "evidence": "scan-records__th-mobile-light.png, under the h1: 'การบันทึกใบงานหรือระบุจุดจัดเก็บ ไม่ใช่การยืนยันว่าจัดเก็บพาเลทแล้ว' (two lines at 390 px). JobScanRecords.tsx:66 uses locationNotStock as the PageHeader description",
+          "fix": "Use a purpose line such as 'ใบงานที่บันทึกแล้ว ระบุจุดจัดเก็บให้ใบที่ยังไม่มี' / 'Saved tickets. Set a location for those that need one.' Move the storage caveat into the existing info button",
+          "benchmark": "",
+          "id": "S2-L4-opus-23"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Records cannot be found by scanning: search is typed only",
+          "evidence": "scan-records__th-mobile-light.png: the search field 'ค้นหา Job No., บาร์โค้ด, ชื่อสินค้า หรือตำแหน่ง' has no scan button, although rows carry scannable Job No. and product barcodes",
+          "fix": "Add the existing ScanCodeInput scan button to the records search so a scanned Job No. or barcode fills the query",
+          "benchmark": "inFlow mobile: scanning a barcode looks up the item directly",
+          "id": "S2-L4-opus-24"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Saved labels render in the Thai body font, the tabs show counts, the desktop row keeps the location next to the identity, and a scan can fill the search.",
+      "average": 7.4,
+      "cap": 8,
+      "score": 7
+    },
+    {
+      "id": "scan-records-all",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 7,
+        "accessibility": 8,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Thai saved label in a mixed list renders in the monospace font",
+          "evidence": "scan-records-all__th-mobile-light.png and __en-mobile-dark.png, third row: 'ประตู 5' in letter-spaced mono next to the mapped mono codes 'DEMO-ANNEX-F01-Z01' above. JobScanRecordRow.tsx:113",
+          "fix": "Apply font-mono only when record.mapped is true, and use the body font for unmapped free-text labels",
+          "benchmark": "",
+          "id": "S2-L4-opus-25"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The All filter gives no total or per-status split",
+          "evidence": "scan-records-all__th-mobile-light.png: the 'ทั้งหมด' tab is selected with no count, and the list mixes 'ระบุตำแหน่งแล้ว' and 'รอระบุตำแหน่ง' rows with no summary. scan-records-all__en-mobile-dark.aria.yml has no count text",
+          "fix": "Show counts on each status button and a total in the toolbar ('ทั้งหมด 9 · รอระบุ 7')",
+          "benchmark": "Gusto status buckets with counts",
+          "id": "S2-L4-opus-26"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Free-text labels use the Thai body font and the filters carry counts, so the mixed list can be scanned at a glance.",
+      "average": 7.7,
+      "cap": 9,
+      "score": 8
+    },
+    {
+      "id": "scan-records-no-match",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Thai search label and no-match hint use different names for the same fields and list different field sets",
+          "evidence": "scan-records-no-match__th-mobile-light.aria.yml: textbox label \"ค้นหา Job No., บาร์โค้ด, ชื่อสินค้า หรือตำแหน่ง\" vs status hint \"การค้นหาจะตรวจเลขที่งาน บาร์โค้ด ชิ้นงาน ลูกค้า ตำแหน่ง และอาคาร…\" (messages/th.json:1841). The label says \"Job No.\" and \"ชื่อสินค้า\"; the hint says \"เลขที่งาน\" and \"ชิ้นงาน\", and adds customer and building, which the label omits. The same split exists in English (label names 4 fields, the hint names 6).",
+          "fix": "Use one Thai term per field in both strings (e.g. เลขที่งาน, ชิ้นงาน), and make the search label/placeholder name the same searchable fields as noMatchesHint (or shorten both to the same subset) in messages/th.json and messages/en.json.",
+          "benchmark": "",
+          "id": "S2-L4-opus-27"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Records search loading, failed-load and denied states not captured",
+          "evidence": "Only the completed no-match state is captured. messages/th.json:1839 (searchProgress \"กำลังค้นหา… ตรวจแล้ว…\") and loadFailed exist but are not shown; runtime companion lists JobScanRecords 'shows a denied query instead of loading indefinitely' as a unit test only.",
+          "fix": "Capture the in-progress search (searchProgress), loadFailed and permission-denied states in th/en at 390 px.",
+          "benchmark": "",
+          "id": "S2-L4-opus-28"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The search label and the no-match hint name the same searchable fields with the same Thai terms.",
+      "average": 8.9,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "scan-saved",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 7,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Saved location is muted while the ticket list is left-aligned in a centred card",
+          "evidence": "scan-saved__th-mobile-light.png and scan-saved__en-mobile-dark.png, card top: \"ที่ DEMO-ANNEX-F01-Z01\" / \"at DEMO-ANNEX-F01-Z01\" is muted regular body text under the icon, while FO99990001 / UILOOP-PRODUCT-01 below it are left-aligned and unlabelled in an otherwise centred card. JobScanScreen.tsx:498 (centred Panel), :503 (text-muted location), :518 (text-left list).",
+          "fix": "Show the location code as the card's emphasised fact (font-semibold, text-foreground, font-mono like other codes) with the building/floor as muted metadata. Either centre the saved-ticket list or left-align the whole Panel, and give the two lines visible field labels (Job No. / Part) or a definition list, as JobScanRecordRow does.",
+          "benchmark": "Odoo 18 Barcode: confirmation banner states what was applied and where",
+          "id": "S2-L4-opus-29"
+        },
+        {
+          "severity": "P2",
+          "type": "behaviour",
+          "title": "Success screen warns that storage is not confirmed but gives no route to confirm it",
+          "evidence": "scan-saved__*-mobile-*.png, middle: \"Saving a ticket or setting its location does not confirm pallet storage.\" sits directly above \"Keep scanning at …\" and \"View records\"; JobScanScreen.tsx:525. The worker is told there is a remaining step but not what it is or where to do it.",
+          "fix": "Product owner to decide the actual next step for confirming storage (e.g. the package/pallet storage flow). If a route exists, add it as a secondary link next to View records and name it in the note. Otherwise reword the note to say who or what confirms storage.",
+          "benchmark": "SAP EWM RF: putaway confirmation is an explicit, named step",
+          "id": "S2-L4-opus-30"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Multi-ticket save and long location codes not captured",
+          "evidence": "Only a 1-ticket save is captured. JobScanScreen.tsx:518 caps the saved list at max-h-48 with internal scroll, and the primary button label embeds the full location code (:541).",
+          "fix": "Capture a 10+ ticket save and a long location code/text in th and en at 390 px to verify the scrolling list and the wrapped primary button.",
+          "benchmark": "",
+          "id": "S2-L4-opus-31"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The saved location reads as the primary fact, the ticket identities are aligned and labelled, and the not-yet-stored note points to a real next step.",
+      "average": 8.1,
+      "cap": 9,
+      "score": 8
+    },
+    {
+      "id": "scan-records-delete-confirm",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 7,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Delete description ignores the count and uses a third Thai name for job tickets",
+          "evidence": "scan-records-delete-confirm__en-mobile-dark.png: title \"Delete 1 scanned record?\" but body \"The selected job tickets … saved in those records\" (messages/en.json:1694, not pluralised). scan-records-delete-confirm__th-mobile-light.png: \"ใบ Job ที่เลือก…\" (messages/th.json:1694), while the records page and saved screen call them \"ใบงาน\" (th.json:1719) and the search hint uses \"เลขที่งาน\".",
+          "fix": "Make deleteDescription an ICU plural ({count, plural, one {The selected job ticket and its location details…} other {…}}) and use ใบงาน in Thai, matching locationNotStock and the rest of the JobScan namespace.",
+          "benchmark": "",
+          "id": "S2-L4-opus-32"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Visual button order is the reverse of the focus order",
+          "evidence": "Both images show Delete above Cancel; scan-records-delete-confirm__en-mobile-dark.aria.yml lists button \"Cancel\" before button \"Delete\". Keyboard and screen-reader order runs bottom-to-top.",
+          "fix": "Render the buttons in DOM order Delete then Cancel, or keep DOM order and show Cancel above Delete. Do not use flex-col-reverse in the shared DialogFooter for this destructive confirm.",
+          "benchmark": "",
+          "id": "S2-L4-opus-33"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Pending deletion and failed deletion not captured",
+          "evidence": "messages th/en include \"deleting\" (th.json:1695); runtime companion has a unit case 'prevents repeated confirmation and dismissal while deletion is pending', but no visual capture of the pending or failed dialog.",
+          "fix": "Capture the dialog with Deleting… pending and with a delete error, in th/en.",
+          "benchmark": "",
+          "id": "S2-L4-opus-34"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The description follows the selected count, Thai uses one ticket term, and visual order matches focus order.",
+      "average": 8.4,
+      "cap": 9,
+      "score": 8
+    },
+    {
+      "id": "package-scan",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 7,
+        "accessibility": 9,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "\"Packages are a similar size\" checkbox has no explanation of what it changes",
+          "evidence": "package-scan__th-mobile-light.png and package-scan__en-mobile-dark.png, between the order hint and the location field: a bare checkbox \"บรรจุภัณฑ์มีขนาดใกล้เคียงกัน\" / \"Packages are a similar size\". PackageScanScreen.tsx:554-561 renders it with no description; the value is saved as sameSize (:326). A new worker cannot tell when to tick it or what it affects.",
+          "fix": "Add the CheckboxField description slot (or FormField description) with one sentence on what ticking it records and when to use it, in th and en.",
+          "benchmark": "",
+          "id": "S2-L4-opus-35"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Worker must pick a package or location scanner first; codes are not routed automatically",
+          "evidence": "package-scan__en-mobile-dark.png: separate \"Scan packages\" (primary), \"Add package\", \"Verify location\" and \"Scan location\" controls; PackageScanScreen.tsx:419 and :589 open the dialog in a fixed PACKAGES or LOCATION mode.",
+          "fix": "Let the package scanner dialog also accept a location label and route it into the location slot (the resolver already distinguishes WRONG_ENTITY_TYPE), keeping the separate Scan location button as the explicit path.",
+          "benchmark": "Katana Warehouse app: scan in any order without tapping a field first",
+          "id": "S2-L4-opus-36"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Scanner dialog, rejected code, camera denied and view-only states not captured",
+          "evidence": "Only the empty form is captured. The runtime companion records a browser pass for 'Package scanner accepts one real label then rejects another inside the same dialog' (runtime-a1-6.png), but that screenshot is not in this image group.",
+          "fix": "Capture the open package scanner after an accepted scan, after a rejected/unknown code (showing the code and an action), with camera denied, and the ViewOnlyNotice state.",
+          "benchmark": "Odoo 18 Barcode: unknown code shows the value with a next action",
+          "id": "S2-L4-opus-37"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The size checkbox explains itself and one scanner accepts both package and location labels.",
+      "average": 8,
+      "cap": 9,
+      "score": 8
+    },
+    {
+      "id": "package-scan-progress",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 7,
+        "feedback": 9,
+        "ergonomics": 7,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Location verification is shown twice and the sticky bar takes about a fifth of the phone screen",
+          "evidence": "package-scan-progress__th-mobile-light.png and __en-mobile-dark.png: a \"Location verified\" badge plus code under the field, then the same badge and code again in the sticky bar. The code DEMO-ANNEX-F01-Z03 appears three times. The sticky bar spans about y=1415–1688 px of 1688 (about 165 of 844 CSS px) and covers the \"What this records\" disclosure. PackageScanScreen.tsx:594-607 (inline status) and :609-644 (StickyActionBar with a second StatusBadge).",
+          "fix": "Keep the inline status next to the field and drop the duplicate StatusBadge from the StickyActionBar. Keep the one-line summary (\"2 packages · DEMO-ANNEX-F01-Z03\") with the next-step text and the Review button.",
+          "benchmark": "",
+          "id": "S2-L4-opus-38"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Fullness stepper moves 1% per tap, so lowering a package to a partial fill needs the keyboard or dozens of taps",
+          "evidence": "package-scan-progress__en-mobile-dark.png, Fullness row: − / 100 / + / 100%. PackageScanScreen.tsx:494 and :526 change the value by ±1, and the only preset is 100% (:539).",
+          "fix": "Add coarse presets next to 100% (e.g. 25 / 50 / 75%) or make −/+ step by 5 or 10, keeping the number input for exact values.",
+          "benchmark": "Odoo 18 Barcode: +1/−1, number pad and fill-to-expected",
+          "id": "S2-L4-opus-39"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Review/confirm dialog, pending assignment and receipt states not captured",
+          "evidence": "PackageScanScreen.tsx renders the review dialog with the physical-placement checkbox and Confirm stored, an uncertain/recover state, and a receipt section, but none are captured. The runtime companion states real package-assignment pending/completion runtime is not executed.",
+          "fix": "Capture the review dialog, the pending confirm, the uncertain recovery and the stored receipt in th/en at 390 px.",
+          "benchmark": "",
+          "id": "S2-L4-opus-40"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The verified-location status appears once and fullness can be set to common partial values without the keyboard.",
+      "average": 8,
+      "cap": 9,
+      "score": 8
+    },
+    {
+      "id": "package-scan-camera",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Scanner dialog has no labelled finish action; the only way out after a batch of scans is the top-right X",
+          "evidence": "package-scan-camera__th-mobile-light.png and __en-mobile-dark.png: dialog ends after the on-device help text with no footer button; X at top-right (~y 445) is the sole exit, named 'ปิดเครื่องสแกน / Close scanner' in the aria snapshot; PackageScanScreen.tsx:668-722 (DialogContent has no DialogFooter, BarcodeCameraBox closeControl={false})",
+          "fix": "Add a DialogFooter with a full-width min-h-12 Button 'เสร็จ · เพิ่มแล้ว {count} รายการ / Done · {count} added' that calls scan(null), placed in thumb reach under the camera; keep the X as the secondary close",
+          "benchmark": "Odoo 18 Barcode: camera pop-up returns to the running list with a visible count; Sortly Quick Actions applies scans then returns with an explicit control",
+          "id": "S2-L4-opus-41"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Typing a package code is not reachable from inside the scanner dialog",
+          "evidence": "package-scan-camera__th-mobile-light.png: dialog offers only camera and 'เลือกภาพ'; the 'รหัสบรรจุภัณฑ์' field and 'เพิ่มบรรจุภัณฑ์' live on the page behind the dialog (PackageScanScreen.tsx:418-441), so an unreadable label forces Close → type → reopen",
+          "fix": "Add a secondary text button 'พิมพ์รหัสแทน / Type the code instead' under 'เลือกภาพ' that closes the dialog and focuses the existing Package code Field, or render the same Field/Add form inside the dialog",
+          "benchmark": "SAP Fiori barcode guideline: manual 'Enter barcode' input reachable from the scan action",
+          "id": "S2-L4-opus-42"
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Accepted, rejected and camera-denied states of the package scanner are not in this capture group",
+          "evidence": "Only the camera-live state with 'เพิ่มแล้ว 0 รายการ' is captured; runtime-qa-compact.json browser case 'Package scanner accepts one real label then rejects another inside the same dialog' passed but its screenshot is not supplied here",
+          "fix": "Capture the dialog after one accepted package (latest code line) and after a rejected label (ErrorNotice) in th light and en dark",
+          "benchmark": "",
+          "id": "S2-L4-opus-43"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The dialog gains a labelled Done action with the running count and a way to type the code without leaving the scanner.",
+      "average": 8.1,
+      "cap": 9,
+      "score": 8
+    },
+    {
+      "id": "scan-ticket-manual",
+      "dimensions": {
+        "taskFocus": 7,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Scan code, Photo AI and Add manual ticket have equal weight, so the primary scan action is not dominant",
+          "evidence": "scan-ticket-manual__th-mobile-light.png y 572-688: three identical outlined tiles 'สแกนรหัส / ถ่ายรูป AI / เพิ่มใบงานเอง'; same in __th-desktop-light.png y 282-318 and en captures; the only filled button on screen is the disabled 'บันทึก 1 ใบ'",
+          "fix": "Render the recommended acquisition (Scan code, or Photo AI if that is the default path) with the primary Button variant and keep the other two outline; keep labels and min-h-12",
+          "benchmark": "SAP Fiori: when scanning is the main interaction, the scan button is the highlighted main action",
+          "id": "S2-L4-opus-44"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Page title does not match the navigation item that opens it",
+          "evidence": "scan-ticket-manual__th-desktop-light.png: sidebar active item 'สแกนใบ Job' but h1 'สแกนพาเลท'; __en-desktop-dark.png: 'Scan job tickets' vs h1 'Scan pallet'",
+          "fix": "Use one name in messages/th.json and en.json for both the nav entry and the PageHeader title (e.g. 'สแกนใบ Job / Scan job tickets'), keeping the step summary as the supporting line",
+          "benchmark": "",
+          "id": "S2-L4-opus-45"
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Ticket counter wording and a redundant jump link",
+          "evidence": "scan-ticket-manual__en-mobile-dark.png y 528 '1/50 ticket' reads as a grammar error; footer 'Go to ticket #1 / ไปที่ใบที่ 1' points to the only ticket, already in view",
+          "fix": "Use '1 of 50 tickets' / 'ใบงาน 1 จาก 50 ใบ'; show the jump link only when the first incomplete ticket is off-screen or there are several tickets",
+          "benchmark": "",
+          "id": "S2-L4-opus-46"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "One acquisition action is visibly primary and the page title matches its navigation entry.",
+      "average": 7.9,
+      "cap": 9,
+      "score": 8
+    },
+    {
+      "id": "scan-ticket-photo",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 7,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Remove-photo control is about 24 CSS px and overlaps the thumbnail's open target",
+          "evidence": "scan-ticket-photo__th-mobile-light.png x 108-156, y 1232-1280 (≈24×24 CSS px) dark X circle on the top-right corner of the thumbnail; aria: list 'รูปที่เก็บไว้' > button 'เปิดรูป' + button 'ลบรูปที่ 1' share the same tile",
+          "fix": "Give the remove IconButton a 44–48 px hit area placed beside or below the thumbnail (not over its corner), keeping the 'ลบรูปที่ n' accessible name",
+          "benchmark": "",
+          "id": "S2-L4-opus-47"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Ticket progress line changes meaning between modes; '1/50' disappears in Photo AI",
+          "evidence": "scan-ticket-photo__th-mobile-light.png y 528 'เพิ่มได้สูงสุด 50 ใบต่อชุด' vs scan-ticket-manual__th-mobile-light.png y 528 'ใบงาน 1/50 ใบ'; the photo counter '1 / 20 รูป' sits alone at the far right (x ~640-755) away from the thumbnail strip",
+          "fix": "Keep the same 'ใบงาน n/50 ใบ' status line in every mode and place '1 / 20 รูป' directly under or beside the thumbnail strip as its label",
+          "benchmark": "Odoo 18 Barcode: persistent scanned/expected counter",
+          "id": "S2-L4-opus-48"
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "AI reading, partial-failure and result-review states are not captured",
+          "evidence": "Only the pre-submit state with one collected photo is captured",
+          "fix": "Capture the state after 'ให้ AI อ่าน 1 รูป' while processing and after a ticket comes back incomplete",
+          "benchmark": "",
+          "id": "S2-L4-opus-49"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The thumbnail remove target is enlarged and separated, and the n/50 ticket counter stays visible in Photo AI mode.",
+      "average": 8.1,
+      "cap": 9,
+      "score": 8
+    },
+    {
+      "id": "scan-image-crop",
+      "dimensions": {
+        "taskFocus": 6,
+        "hierarchy": 7,
+        "feedback": 7,
+        "ergonomics": 7,
+        "language": 8,
+        "accessibility": 8,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Two filled primary buttons compete during cropping",
+          "evidence": "scan-image-crop__th-mobile-light.png y 1182-1278 'อ่านเฉพาะในกรอบ' (filled blue) and y 1302-1398 'เปิดกล้อง' (filled blue); same in __en-mobile-dark.png 'Read selected area' / 'Start camera'",
+          "fix": "While a crop is active, keep only 'อ่านเฉพาะในกรอบ' as the primary Button (full width) and render 'เปิดกล้อง' and 'เลือกภาพ' as outline",
+          "benchmark": "",
+          "id": "S2-L4-opus-50"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Seven stacked controls push the location results below the fold, with two AI entry points",
+          "evidence": "scan-image-crop__th-mobile-light.png: mode buttons 'ปิดตัวสแกน' + 'ถ่ายรูป AI', disclosure, 'ครอบบาร์โค้ด', 'อ่านเฉพาะในกรอบ', 'เปิดกล้อง', 'เลือกภาพ', then 'อ่านตำแหน่งจากรูปด้วย AI' (y 1502-1598); the first result card starts at y ~1625. 'ถ่ายรูป AI' and 'อ่านตำแหน่งจากรูปด้วย AI' are both AI entries on the same screen",
+          "fix": "Group camera/choose-image as one secondary row, move 'อ่านตำแหน่งจากรูปด้วย AI' into the existing 'ถ่ายรูป AI' mode (or show it only after a failed local read), so the crop, its primary read action and the first result fit in one 844 px viewport",
+          "benchmark": "Google ML Kit Material showcase: static-image path with a single processing action",
+          "id": "S2-L4-opus-51"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "No decode status for the selected image",
+          "evidence": "scan-image-crop__th-mobile-light.png: no line says whether the full image was read or why a crop is needed; only the static on-device note at y 1418-1475",
+          "fix": "Show a one-line status under the image using the existing Notice/status pattern, e.g. 'ยังอ่านบาร์โค้ดไม่ได้ ลองครอบให้เหลือเฉพาะบาร์โค้ด' / 'No barcode found yet. Crop to just the barcode.'",
+          "benchmark": "Google ML Kit Material showcase: live state prompts and processing state",
+          "id": "S2-L4-opus-52"
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Mode button reads 'Close scanner' while a still image is shown",
+          "evidence": "scan-image-crop__en-mobile-dark.png y 452-564 pressed 'Close scanner' over an image crop, not a live scanner",
+          "fix": "Use 'ปิดการสแกน / Close scanning' or label it by what it closes",
+          "benchmark": "",
+          "id": "S2-L4-opus-53"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The crop step has one primary read action, a decode status line, and fewer stacked controls so results stay in view.",
+      "average": 7.1,
+      "cap": 8,
+      "score": 7
+    },
+    {
+      "id": "scan-record-editor",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Monospace original-record code makes the letter O in FO69070999 read as a zero",
+          "evidence": "All four editor captures, 'รายการเดิม: / Original record:' line under the description: the monospace value reads as F069070999, while the Job No. input directly below renders FO69070999 in the sans font with a visibly rounder O. The accessibility snapshot (scan-record-editor__th-mobile-light.aria.yml, paragraph 'รายการเดิม: FO69070999') confirms the value contains the letter O. Source: JobScanRecordEditor.tsx:226 (font-mono font-semibold). The same mono treatment of P-000006 in the package review shows unslashed zeros. Limitation: I read the original 2× PNGs without magnification, so the exact glyph difference is a visual reading.",
+          "fix": "Render job/ticket identity codes in the monospace face only with a distinguishable zero (enable the font's slashed-zero feature via font-variant-numeric: slashed-zero / the Tailwind 'slashed-zero' utility on the shared code span), or show the original code in the same sans face as the Job No. input so the worker compares like with like.",
+          "benchmark": "",
+          "id": "S2-L4-opus-54"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Stale-version conflict, save error, saving and retry-recovery states of the correction editor are not captured",
+          "evidence": "Only the clean, unedited editor is captured (Save correction disabled). JobScanRecordEditor.tsx renders a conflict alert with 'reloadRecord' (stale && !pendingCommand), a correctionRecovery status, ErrorNotice and a saving label; none is shown. The runtime companion covers the dirty Cancel guard and stale-draft retention as tests, not as captures.",
+          "fix": "Capture the editor dirty, saving, failed-save (ErrorNotice) and stale-version conflict states at 390 px th light and 1440 px en dark, plus the correction-history disclosure with at least one entry.",
+          "benchmark": "",
+          "id": "S2-L4-opus-55"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The original-record code is rendered so O and 0 cannot be confused, and the conflict, failed-save and saving states are captured and read as clearly as the clean state.",
+      "average": 8,
+      "cap": 9,
+      "score": 8
+    },
+    {
+      "id": "scan-records-loading",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Page description states what the records are not, instead of what the page is for",
+          "evidence": "scan-records-loading__en-mobile-dark.png and __th-mobile-light.png, line under the h1: 'Saving a ticket or setting its location does not confirm pallet storage.' / 'การบันทึกใบงานหรือระบุจุดจัดเก็บ ไม่ใช่การยืนยันว่าจัดเก็บพาเลทแล้ว'. While the data is unavailable this caveat is the only explanation of the page.",
+          "fix": "Lead with the page's purpose (for example 'Job tickets and locations you have scanned' / 'ใบงานและจุดจัดเก็บที่สแกนไว้') and keep the storage caveat as the second sentence or in the existing 'เกี่ยวกับหน้านี้ / About this page' info control.",
+          "benchmark": "",
+          "id": "S2-L4-opus-56"
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Recovery after the automatic reconnection is not captured",
+          "evidence": "All four captures show the sustained outage only. The banner promises automatic retry ('The app keeps retrying automatically.'), but the state that follows a reconnection (banner removed, list restored) is not in this group.",
+          "fix": "Capture the same route immediately after the connection returns, at 390 px th and 1440 px en, to show the banner clearing and the list replacing the 'ยังโหลดข้อมูลไม่ได้ / Data not loaded' card.",
+          "benchmark": "",
+          "id": "S2-L4-opus-57"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The page description says what the page is for before its caveat, and a capture shows the screen recovering cleanly after reconnection.",
+      "average": 8.7,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "package-scan-review",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Review dialog shows only the location code and drops the location name the worker saw on the main screen",
+          "evidence": "package-scan-review__th-mobile-light.png and __en-mobile-dark.png, 'ตำแหน่ง / Location' block: only 'DEMO-ANNEX-F01-Z03'. Source: PackageScanScreen.tsx:744-745 renders location?.code only, while the main screen (PackageScanScreen.tsx:605) and the scanner status (PackageScanScreen.tsx:706-707) show 'code · name'. aria snapshot: term 'ตำแหน่ง', definition 'DEMO-ANNEX-F01-Z03' only.",
+          "fix": "In the review dialog's <dl>, keep the mono code and add location.name on a second line in text-sm text-muted (wrapping), matching the 'code · name' pairing already used on the main screen and in the scanner dialog.",
+          "benchmark": "SAP EWM RF putaway: the confirmation screen shows the destination data (bin, product, quantity) the worker is confirming.",
+          "id": "S2-L4-opus-58"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Confirm pending, completion receipt, failed write and uncertain-result recovery states are not captured or runtime-verified",
+          "evidence": "Only the unconfirmed review (checkbox unticked, 'ยืนยันจัดเก็บแล้ว / Confirm stored' disabled) is captured. runtime-qa-compact.json limits: 'Real package-assignment pending/completion runtime is not established; required before final Stage2 runtime gate', and requiredPendingPackageTrace.state is 'not executed; coordinator fixture window CLOSED'. Source has an uncertain-result branch (PackageScanScreen.tsx:785-792) and ErrorNotice that are not shown.",
+          "fix": "Run the planned package runtime trace and capture the review with the checkbox ticked, the pending Confirm state, the completion receipt, a failed write with ErrorNotice, and the uncertain 'retry the same assignment' state, in th light and en dark at 390 px.",
+          "benchmark": "",
+          "id": "S2-L4-opus-59"
+        }
+      ],
+      "bestReference": "SAP EWM RF",
+      "reachesNineIf": "The review shows the location name with its code, and the pending, completed, failed and uncertain-recovery states are captured and verified at runtime.",
+      "average": 8.6,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "scan-ticket-dirty-guard",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 9,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Leave guard uses generic shared copy and does not say what will be lost",
+          "evidence": "scan-ticket-dirty-guard__th-mobile-light.png and __en-mobile-dark.png, dialog body (y≈690-780 at 2x): 'มีข้อมูลที่กรอกไว้แต่ยังไม่ได้ส่ง…' / 'You have entered details that were not sent…'; same text at 1440 in __th-desktop-light.png / __en-desktop-dark.png (y≈430). Source: src/components/navigation/NavigationGuardProvider.tsx:1182-1184 (descriptionNoSave, one string for every caller). The worker has an unsaved manual job ticket, but the dialog names neither the ticket, the count, nor that saved tickets are unaffected; title 'Discard changes?' describes edits, not a new ticket.",
+          "fix": "Let the job-scan caller pass its own guard title/description to the shared Back-aware guard (keep the shared Dialog and button set), e.g. 'ทิ้งใบงานที่ยังไม่บันทึก 1 ใบ?' / 'Discard 1 unsaved ticket?' with the body 'ใบงานนี้ยังไม่ได้บันทึก ใบงานที่บันทึกแล้วไม่เปลี่ยนแปลง' / 'This ticket isn't saved yet. Saved tickets are not affected.', and use the Yongkit verb 'บันทึก/save' that matches the intake's Save action instead of 'ส่ง/sent'.",
+          "benchmark": "",
+          "id": "S2-L4-opus-60"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The guard names what the worker is about to lose (for example '1 unsaved ticket') in the intake's own save vocabulary, instead of the shared generic 'details that were not sent' sentence.",
+      "average": 8.4,
+      "cap": 9,
+      "score": 8
+    },
+    {
+      "id": "scan-editor-dirty-guard",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 9,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 7,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Correction guard says 'not sent' and does not reassure that the saved ticket stays unchanged",
+          "evidence": "scan-editor-dirty-guard__en-mobile-dark.png dialog body (y≈690-780 at 2x) and __en-desktop-dark.png (y≈430): 'You have entered details that were not sent. Discard them to continue…'; Thai __th-mobile-light.png / __th-desktop-light.png: 'มีข้อมูลที่กรอกไว้แต่ยังไม่ได้ส่ง…'. Behind it, the editor's primary is 'Save correction' (blurred, __en-mobile-dark.png y≈1462). Source: src/components/navigation/NavigationGuardProvider.tsx:1182-1184. For a correction to an existing record, 'not sent' is the wrong verb, and the dialog does not say which job ticket is affected or that discarding keeps the saved record as it was, which is the fact a reviewer needs before tapping the red action.",
+          "fix": "Pass a caller-specific description from JobScanRecordEditor into the shared guard: 'การแก้ไขใบงาน {jobNo} ยังไม่ได้บันทึก ถ้าละทิ้ง ใบงานที่บันทึกไว้จะคงเดิม' / 'Your correction to {jobNo} isn't saved. If you discard it, the saved ticket stays as it was.' Keep the existing 'Keep editing' / 'Discard changes' buttons and order.",
+          "benchmark": "",
+          "id": "S2-L4-opus-61"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The guard copy speaks about an unsaved correction to a named saved ticket and states that discarding leaves the saved record unchanged.",
+      "average": 8.3,
+      "cap": 9,
+      "score": 8
+    },
+    {
+      "id": "package-scan-camera-accepted",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 7,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Accepted-scan feedback is plain text with no success tone or icon",
+          "evidence": "package-scan-camera-accepted__th-mobile-light.png and __en-mobile-dark.png, status block y≈750-870 at 2x: 'เพิ่มแล้ว 1 รายการ' / '1 package added' is set in the same body weight and colour as neutral copy; nothing marks the scan as a success at a glance in glare. Source: src/features/finishedGoods/PackageScanScreen.tsx:688-701 renders plain <p> text, while the same screen's review dialog uses StatusBadge tone=\"success\" with a Check icon (PackageScanScreen.tsx:~741-745).",
+          "fix": "Render the accepted line with the existing StatusBadge tone=\"success\" and lucide Check icon (as in the review dialog), e.g. [✓ เพิ่มแล้ว 1 รายการ], keeping the role=\"status\" aria-atomic wrapper and the mono latest-package code below.",
+          "benchmark": "Odoo 18 Barcode: green banner after each applied count; Sortly: success beep/vibrate",
+          "id": "S2-L4-opus-62"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Accepted state is captured without a running camera frame",
+          "evidence": "package-scan-camera-accepted__*.png show 'Start camera' / 'เปิดกล้อง' and 'Choose image' buttons, but no CameraFrame preview, reticle or live prompt. Camera framing, the live state prompt, whether the camera stays open between labels, and haptic/sound feedback cannot be judged from these captures.",
+          "fix": "Capture the package scanner with the fake camera active immediately after an accepted label (390 px, th light and en dark) so the frame, prompt and accepted feedback are visible together.",
+          "benchmark": "Google ML Kit Material showcase: reticle with live prompts",
+          "id": "S2-L4-opus-63"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "An accepted label produces a visibly distinct success state (success badge with icon next to the count) consistent with the screen's own review dialog, captured over a live camera frame.",
+      "average": 8.1,
+      "cap": 9,
+      "score": 8
+    },
+    {
+      "id": "package-scan-camera-error",
+      "dimensions": {
+        "taskFocus": 7,
+        "hierarchy": 8,
+        "feedback": 6,
+        "ergonomics": 8,
+        "language": 7,
+        "accessibility": 8,
+        "consistency": 6
+      },
+      "findings": [
+        {
+          "severity": "P1",
+          "type": "ui",
+          "title": "Rejected label message names neither the scanned code nor the reason, and mentions a storage code in a package-only scanner",
+          "evidence": "package-scan-camera-error__en-mobile-dark.png alert y≈830-970 at 2x: 'This label cannot be assigned. Check the package or storage code and try again.'; Thai __th-mobile-light.png: 'ไม่สามารถจัดเก็บด้วยฉลากนี้ ตรวจรหัสบรรจุภัณฑ์หรือพื้นที่แล้วลองอีกครั้ง'. Source: src/features/finishedGoods/PackageScanScreen.tsx:287-295 catches every failure (resolver error codes, WRONG_ENTITY_TYPE for another batch/unit, ACCESS_DENIED) into this one string and drops `raw`. A worker scanning a stack cannot tell which label failed or what to do; 'storage code' does not apply in the 'Scan packages' dialog.",
+          "fix": "Keep `raw` and the error code: show the rejected value in mono (e.g. 'P-000123') and map codes to specific reasons ('ไม่พบบรรจุภัณฑ์นี้ในคลังนี้' / 'No package with this code in this warehouse', 'บรรจุภัณฑ์นี้อยู่ในล็อตอื่น' / 'This package belongs to another batch', 'ไม่มีสิทธิ์…'). Use mode-specific wording (package vs location), and add one action in the alert, e.g. 'พิมพ์รหัสแทน / Type the code instead' that closes the scanner and focuses the Package code field. Use the existing ErrorNotice/Notice with its error icon.",
+          "benchmark": "Odoo 18 Barcode: unknown product names the code and offers Create New Product; Katana: unrecognised code can be linked",
+          "id": "S2-L4-opus-64"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Camera and image buttons jump about 49 px when the error appears",
+          "evidence": "Compare package-scan-camera-accepted__th-mobile-light.png (buttons y≈925-1020 at 2x, dialog top y≈553) with package-scan-camera-error__th-mobile-light.png (buttons y≈1023-1118, dialog top y≈455); same shift in the en dark pair. The vertically centred dialog grows both ways, so the primary 'Start camera' target moves ~49 CSS px under a gloved thumb at the moment the worker wants to retry.",
+          "fix": "Anchor the scanner dialog content to a stable top on phones (or reserve the feedback slot with a min-height shared by the accepted and error states) so the Start camera / Choose image row keeps its position when feedback changes.",
+          "benchmark": "",
+          "id": "S2-L4-opus-65"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Duplicate and over-limit package scans are silently ignored (not captured)",
+          "evidence": "src/features/finishedGoods/PackageScanScreen.tsx:274-277 returns the unchanged list when the package is already in the group or 50 are present, then clears the error (op.setError(\"\") after the block). messages/en.json:1165-1166 already has 'Package already scanned' / 'Maximum 50 packages per group' copy. No capture shows what a worker sees on a repeated label or the 51st package.",
+          "fix": "Capture repeat-scan and 51st-package states; if they are silent, surface the existing 'Package already scanned' / 'Maximum 50 packages per group' messages in the scanner's status/alert region.",
+          "benchmark": "Odoo 18 Barcode / Katana: a repeated scan has a visible effect",
+          "id": "S2-L4-opus-66"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "A rejected label shows its code value, a specific reason and a 'type the code instead' action, in a layout where the retry buttons do not move.",
+      "average": 7.1,
+      "cap": 7,
+      "score": 7
+    }
+  ],
+  "missing": [],
+  "stageScore": 7,
+  "stageMedian": 8,
+  "notes": [
+    "Evidence access: I read every one of the 12 listed PNGs as image pixels (phone captures 780×1688, desktop 1440×900) with no crops or transforms. I read rubric.md, decisions.md and audit.schema.json. I read runtime-qa-compact.json and runtime-compaction-verification.json through a read-only Python parse: top-level keys, test totals (381/381 passed in focused-attempt-2), the list of browser runtime checks (all pass at 390 and 1440), limits and compactEvidence metadata. I did not open the 22 MB original runtime-qa.json; I relied on the companion and the receipt, which record a single title replacement at callerCases[143]. I opened the image-read and tickets-empty th accessibility snapshots. I read source excerpts from BarcodeCameraBox.tsx, BarcodeImagePicker.tsx, JobScanScreen.tsx and LocationPicker.tsx, plus the relevant JobScan strings in messages/th.json and en.json. I did not read PRODUCT.md, design-system.md or the benchmark file beyond the excerpt supplied in the prompt. Cross-screen: (1) The Thai orphan-digit wrap in location rows appears on every Thai mobile location capture (#1, #5, #7); it is filed on scan-location. (2) The location step's primary scan button and the ticket step's primary scan button share the same blue, labelled, about 58 CSS px treatment, which is consistent. When the scanner is open, the button becomes a pale tinted Close toggle, the same on all three camera states. (3) Notice copy in this module tends to put the full recovery sentence in the title and repeat it in the body (cameraPermission / cameraPermissionHelp). The same pattern is worth checking in cameraDecoderError and locationLookupFailed, which were not captured here. (4) The camera feed in #5/#6 is the harness emulation showing a job-ticket scene during the location step, so I did not treat it as a defect.",
+    "Cross-screen: (1) The locationNotStock disclaimer is used as the scan footer hint (JobScanScreen.tsx:920) and as the records page description (JobScanRecords.tsx:66). It is filed on scan-ticket-complete and scan-records. (2) font-mono is applied to free-text Thai saved labels (JobScanRecordRow.tsx:113), filed on both records screens. (3) Not filed because the rubric excludes P3 nits when other findings exist: messages/en.json:1900 'Ticket #{number} needs: {fields}.' renders 'Ticket #1 needs: Job No..' with a double period on scan-ticket-incomplete and scan-save-blocked (EN only; th.json:1900 is fine). Also unverified: whether letter O and digit 0 in Job numbers (FO…) are distinguishable. JobScanRecordRow.tsx:80 uses slashed-zero, but TicketCard.tsx:62 inputs do not, and I could not resolve the slash at capture resolution. Strengths seen in pixels: the single 'Next: scan Job No. for ticket #1' instruction line, the n/2 required-code chip with check icon plus text when done, Undo next to the latest scan, labelled 48 px scan/camera buttons, inline per-field scan icons, a sticky save bar whose disabled state names the missing field with a jump link, and status badges that pair dot and text in both themes. Camera live prompts, unknown-code handling and success feedback are outside this image group and are not scored here (D9).\n\nEVIDENCE ACCESS ATTESTATION (per input):\n- /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/frozen-inputs/PRODUCT.md: read in full (read_file, one pass).\n- .../frozen-inputs/design-system.md: read in full (read_file in two chunks, offset 0 and offset 183; the first was truncated at the character limit, and the second ran to the end).\n- .../frozen-inputs/rubric.md: read in full.\n- .../frozen-inputs/decisions.md: read in full.\n- .../frozen-inputs/ui-competitive-benchmark-2026-11-04.md: read in full (three read_file chunks: offset 0, 85, 216, through 'Thin sources').\n- .../frozen-inputs/audit.schema.json: read in full.\n- /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/runtime-qa-compact.json: read in full (5205 lines, confirmed with wc -l). Read sequentially in chunks at offsets 0, 730, 1540, 2385, 3242, 4090, 4927 to the closing brace, including callerCases, limits, requiredPendingPackageTrace, browser checks/historyTrace and compactEvidence. Most of its length is history traces, which I read as data.\n- .../runtime-compaction-verification.json: read in full.\n- Optional original .../runtime-qa.json (SHA-256 46d5fdf6…cca): NOT read. I relied only on the compact companion and the equality receipt.\n- Images, all inspected directly as PNG pixels with the read_file image tool at their original resolution. No crops, transforms or derivative files were made. Limitation: fine glyph detail (for example a slashed zero) is hard to resolve.\n  - scan-ticket-incomplete__th-mobile-light.png (780×1688): read.\n  - scan-ticket-incomplete__en-mobile-dark.png (780×1688): read.\n  - scan-ticket-complete__th-mobile-light.png (780×1688): read.\n  - scan-ticket-complete__en-mobile-dark.png (780×1688): read.\n  - scan-save-blocked__th-mobile-light.png (780×1688): read.\n  - scan-save-blocked__en-mobile-dark.png (780×1688): read.\n  - scan-records__th-mobile-light.png (780×1688): read.\n  - scan-records__th-desktop-light.png (1440×900): read.\n  - scan-records__en-mobile-dark.png (780×1688): read.\n  - scan-records__en-desktop-dark.png (1440×900): read.\n  - scan-records-all__th-mobile-light.png (780×1688): read.\n  - scan-records-all__en-mobile-dark.png (780×1688): read.\n- SHA-256 hashes in the manifest were not recomputed by me; I read the files at the listed paths.\n- Accessibility snapshots read in full: scan-ticket-incomplete__en-mobile-dark.aria.yml, scan-save-blocked__en-mobile-dark.aria.yml, scan-records__en-desktop-dark.aria.yml. Not read: the other nine snapshots for these screens.\n- Source inspected read-only: src/features/finishedGoods/jobScan/JobScanRecordRow.tsx lines 60-149; JobScanScreen.tsx lines 890-939 plus grep hits (lines 112-116, 520-531, 666-670, 918-920); TicketCard.tsx lines 40-79; grep hits in LocationPicker.tsx, TicketFieldScanner.tsx, JobScanRecordEditor.tsx, JobScanRecords.tsx (lines 64-66, 627, 768-772), ScanProgress.tsx and AddLocationForm(.test).tsx; messages/en.json and messages/th.json grep hits around lines 1717-1721 and 1872-1905. Not opened: the route folders under src/app, PackageScanScreen.tsx, BarcodeCameraBox.tsx, BarcodeImagePicker.tsx, BarcodeCropControls.tsx, CameraFrame.tsx, useBarcodeCamera.ts, shared.tsx, docs/contracts/*.\n- Shell commands used, all read-only: wc -l on the compact runtime file, and ls of the loop-4 output directory to list capture/snapshot filenames. No other auditor outputs, scores, ledger, changes notes, git diff, secrets or env files were read. No agents or models were invoked. The only file written is this raw-opus-g2.json.",
+    "Cross-screen: Thai uses three names for a job ticket across these screens (ใบงาน on the records subtitle and the saved card, ใบ Job in the delete dialog and the sidebar nav 'สแกนใบ Job', เลขที่งาน / Job No. in records search). I filed this on scan-records-delete-confirm and scan-records-no-match. The same 'does not confirm pallet storage' sentence appears on the records page and the saved card. In Thai it wraps with a lone 'แล้ว' / 'พาเลทแล้ว' on its own line (P3, not filed). Seeded Thai building/zone names in English captures (อาคารสาธิต, พื้นที่จ่ายสินค้า) are D8 data and were not scored. Primary mobile controls measure about 96 px tall in the 2x captures (48 CSS px). Desktop controls are about 36 px, which is acceptable for pointer use. No Thai tone-mark clipping was seen in buttons, badges or tabs. Per D9, interactive behaviour (Back, focus return, camera) was not scored down. EVIDENCE ATTESTATION. Fully read: output/ui-loop/s2/loop-4/frozen-inputs/rubric.md (read_file, full). frozen-inputs/decisions.md (full). frozen-inputs/audit.schema.json (full). frozen-inputs/PRODUCT.md (full). frozen-inputs/design-system.md (full, two sequential reads at offsets 0 and 183). frozen-inputs/ui-competitive-benchmark-2026-11-04.md (full, three sequential reads at offsets 0, 85, 216). output/ui-loop/s2/loop-4/runtime-qa-compact.json (full, 5205 lines in sequential overlapping chunks; the history traces are repetitive and were read as data). output/ui-loop/s2/loop-4/runtime-compaction-verification.json (full). NOT read: output/ui-loop/s2/loop-4/runtime-qa.json (original, optional; only its SHA from the receipt and compactEvidence was seen). Images, each read directly as PNG pixels with the image reader, no crops or transforms: scan-records-no-match__th-mobile-light.png, scan-records-no-match__en-mobile-dark.png, scan-saved__th-mobile-light.png, scan-saved__en-mobile-dark.png, scan-records-delete-confirm__th-mobile-light.png, scan-records-delete-confirm__en-mobile-dark.png, package-scan__th-mobile-light.png, package-scan__th-desktop-light.png, package-scan__en-mobile-dark.png, package-scan__en-desktop-dark.png, package-scan-progress__th-mobile-light.png, package-scan-progress__en-mobile-dark.png (all read). Limitation: pixel measurements are visual estimates from downscaled image viewing, not exact. Contrast ratios were not measured; I relied on the reported axe-clean results. Accessibility snapshots read in full: scan-saved__th-mobile-light.aria.yml, scan-records-no-match__th-mobile-light.aria.yml, scan-records-delete-confirm__en-mobile-dark.aria.yml, package-scan-progress__th-mobile-light.aria.yml. The other 8 aria snapshots were not read. Source read-only, partial: src/features/finishedGoods/PackageScanScreen.tsx lines 380-812 plus grep hits (lines 1-379 not fully read). src/features/finishedGoods/jobScan/JobScanScreen.tsx lines 485-559 and grep only. messages/en.json and messages/th.json grep excerpts only (JobScan/packageScan keys around 1595-1609, 1674-1721, 1839-1843). Directory listings of jobScan/ and the two route folders. Not read: the route page.tsx files, JobScanRecords.tsx, BarcodeCameraBox.tsx, BarcodeImagePicker.tsx, BarcodeCropControls.tsx, CameraFrame.tsx, useBarcodeCamera.ts, shared.tsx. No other auditor output, ledger, change notes, git diff or env files were read. Nothing was written except this file.",
+    "Auditor: Opus 5.5 via Kiro CLI, Stage 2 group 4 (Warehouse mobile scanning). Cross-screen: (1) scanner exit patterns differ: the package dialog closes with a top-right X while the ticket and location screens use the pressed mode button as the close; filed as the missing Done action on package-scan-camera. (2) Acquisition actions are equal-weight outline tiles on ticket screens but the crop step shows two filled primaries; the primary-action rule is not applied consistently (filed on scan-ticket-manual and scan-image-crop). (3) Nav label vs h1 mismatch ('สแกนใบ Job' vs 'สแกนพาเลท'), filed on scan-ticket-manual. Thai text showed no clipped tone marks or mid-word breaks in any capture; dark-mode status badges ('Location set') keep icon plus text. Interaction states (Back/Forward, accepted/rejected scans, AI settlement) are treated as coverage per D9. Per-screen scores (min(round(avg), cap)): package-scan-camera avg 8.1→8, cap 9 (2 P2), score 8; scan-ticket-manual avg 7.9→8, cap 9, score 8; scan-ticket-photo avg 8.1→8, cap 9, score 8; scan-image-crop avg 7.1→7, cap 8 (3 P2), score 7. EVIDENCE ATTESTATION: frozen-inputs/PRODUCT.md read (read tool, full). frozen-inputs/design-system.md read (read tool, two calls: lines 0-182 and 183-end, full). frozen-inputs/rubric.md read (full). frozen-inputs/decisions.md read (full). frozen-inputs/ui-competitive-benchmark-2026-11-04.md read (three read calls covering lines 0-84, 85-215, 216-end; full). frozen-inputs/audit.schema.json read (full). runtime-qa-compact.json PARTIAL: read tool lines 1-~1540 (commands, test totals 381/381, all callerCases, limits, requiredPendingPackageTrace, start of browser checks) and lines 5150-5205 (last check, browser limits, compactEvidence); the middle (history traces) was only scanned by a shell grep for case/width/pass/screenshot lines, which listed every browser check as pass:true; not every trace entry was read. runtime-compaction-verification.json read (full). Original runtime-qa.json (SHA 46d5fdf6…cca) NOT read; I relied on the companion and the receipt and did not verify either SHA myself. I did not compute SHA-256 of any frozen input. PNGs, all read directly as image pixels with the read_file image tool, originals only, no crops or transforms: package-scan-camera__th-mobile-light.png read; package-scan-camera__en-mobile-dark.png read; scan-ticket-manual__th-mobile-light.png read; scan-ticket-manual__th-desktop-light.png read; scan-ticket-manual__en-mobile-dark.png read; scan-ticket-manual__en-desktop-dark.png read; scan-ticket-photo__th-mobile-light.png read; scan-ticket-photo__en-mobile-dark.png read; scan-image-crop__th-mobile-light.png read; scan-image-crop__en-mobile-dark.png read. Limitation: pixel sizes such as the 24 px remove control were estimated from the 2x image by eye. Accessibility snapshots read via shell (head -120, each complete): scan-ticket-photo__th-mobile-light, scan-image-crop__th-mobile-light, package-scan-camera__th-mobile-light, scan-ticket-manual__th-mobile-light; en and desktop .aria.yml files not read. Source inspected read-only: PackageScanScreen.tsx lines 395-724 plus grep results; BarcodeCropControls.tsx grep lines 125-186 (crop handles have a 44 px hit area, so the 28 px visual handles were not filed). messages/*.json, other jobScan files, route folders, CameraFrame, useBarcodeCamera, BarcodeImagePicker, BarcodeCameraBox, shared.tsx not opened. Did not read prior scores, other auditors, ledger, change notes, git diff or env files. Only file written: raw-opus-g4.json.",
+    "Evidence access attestation (method: read_file tool; images were read as image pixels from the original PNGs, no crops, transforms, scripts or temporary files were created; the only write is this file). REQUIRED INPUTS: /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/frozen-inputs/PRODUCT.md - read in full. /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/frozen-inputs/design-system.md - read in full in two sequential reads (the first stopped at the 30,000-character limit and I continued from line 183 to the end). /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/frozen-inputs/rubric.md - read in full. /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/frozen-inputs/decisions.md - read in full. /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/frozen-inputs/ui-competitive-benchmark-2026-11-04.md - read in full in three sequential reads (lines 1-84, 85-215, 216-end; each earlier read stopped at the character limit). /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/frozen-inputs/audit.schema.json - read in full. /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/runtime-qa-compact.json - PARTIAL: lines 1-1579 read directly (commands, tests, attempts, all callerCases including the compacted index-143 entry with literalSource and originalTitleSha256, limits, requiredPendingPackageTrace, and the start of the first browser check's historyTrace); the remainder (lines 1580-5205) was inspected through a read-only jq projection that printed every field but replaced each browser check's historyTrace array with its length and deduplicated its urls array. I therefore saw every browser check case, width, pass value, screenshot name, console errors, unique URLs, the browser limits, browserAttempts and compactEvidence, but did not read individual history-trace entries after line 1579. /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/runtime-compaction-verification.json - read in full. OPTIONAL ORIGINAL /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/runtime-qa.json - UNREAD; I relied on the companion and receipt and did not verify the original's SHA-256 myself. IMAGES, each read in full as pixels via the image reader, no magnification available: scan-record-editor__th-mobile-light.png - read; scan-record-editor__th-desktop-light.png - read; scan-record-editor__en-mobile-dark.png - read; scan-record-editor__en-desktop-dark.png - read; scan-records-loading__th-mobile-light.png - read; scan-records-loading__th-desktop-light.png - read; scan-records-loading__en-mobile-dark.png - read; scan-records-loading__en-desktop-dark.png - read; package-scan-review__th-mobile-light.png - read; package-scan-review__en-mobile-dark.png - read (all in output/ui-loop/s2/loop-4/). Limitation: fine glyph detail (O versus 0 in the monospace code) was judged at native capture resolution. I did not compute SHA-256 hashes of any input. ACCESSIBILITY SNAPSHOTS: scan-records-loading__th-mobile-light.aria.yml, scan-record-editor__th-mobile-light.aria.yml and package-scan-review__th-mobile-light.aria.yml read in full; the other seven .aria.yml files were not read. SOURCE (read-only): src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx read in full; src/features/finishedGoods/PackageScanScreen.tsx lines 640-812 read plus grep line lookups; src/features/finishedGoods/shared.tsx lines 150-229 (Field); src/components/ui/CheckboxControl.tsx CheckboxField (grep extract, confirms the whole label row is the tap target); src/app/globals.css focus-ring utility (grep, confirms :focus-visible). Not inspected: route page.tsx files, BarcodeCameraBox/BarcodeImagePicker/BarcodeCropControls/CameraFrame/useBarcodeCamera, JobScanRecords.tsx, messages/th.json and messages/en.json. I did not read prior audits, other auditors' outputs, implementer notes, change files, the ledger, git diff, secrets or environment files, and ran no other agents. CROSS-SCREEN OBSERVATIONS: (1) The monospace code face (job number in the editor, P- package codes in the review) shows plain zeros; for FO/F0-style job numbers this lets O and 0 look alike. Filed on scan-record-editor, where an O-prefixed code is shown. (2) Dialog footers stack the primary action above Cancel/Back on phones and put it on the right on desktop. This is consistent between the editor and the package review. (3) The editor title is programmatically focused and wears the focus-ring outline in all four captures (JobScanRecordEditor.tsx:180). Because the utility is :focus-visible, a tap-opened editor probably won't show it, so I did not score it as a defect. If it appears after a pointer open, it reads like an editable text field. (4) The outage presentation (banner owns the explanation and Reload; short local 'Data not loaded'/'Menu not loaded' labels; quiet org/warehouse slots) follows the decisions.md loading resolution and was not scored down. (5) Seeded names (DEMO-ANNEX-F01-Z03, 'QA Minimal UI walkthrough', TG-MANUAL-001, the Thai location 'ประตู 5' in the English capture) were treated as D8 data. Screen arithmetic per rubric: scan-record-editor average 8 (no P0/P1, 1 P2 ui plus 1 coverage, cap 9) = 8. scan-records-loading average 8.71, rounds to 9 (only P3, cap 9) = 9. package-scan-review average 8.57, rounds to 9 (2 P2 including coverage, cap 9) = 9.",
+    "Cross-screen: both dirty-guard screens render the same NavigationGuardProvider descriptionNoSave text (NavigationGuardProvider.tsx:1182-1184), so the 'details that were not sent' wording appears for a new ticket and for a correction alike; filed on each screen with caller-specific fixes. On phones the guard stacks 'Discard' (red text button) above an outlined 'Keep editing', while the accessibility snapshots list Keep editing first (DOM order Keep → Discard → Close); visual and DOM order differ but initial focus on the safe action is acceptable, so this is not filed. The two guard snapshots also expose parts of `main` (pagination status / 'Select all on this page') beside the modal dialog; axe reported no violations and I did not verify inertness, so this is a note only. Package scanner success (plain text) and the same screen's review dialog (success StatusBadge with Check) use different success treatments. Scoring by rubric: ticket guard avg 8.3→8, cap 9 → 8; editor guard avg 8.1→8, cap 9 → 8; package accepted avg 8.1→8, cap 9 → 8; package error avg 7.1→7, cap 7 (one P1) → 7. D9 applied: Back/Forward, focus return, Escape and camera hardware behaviour were not scored from stills.\n\nEVIDENCE ACCESS ATTESTATION (SHA-256 of every required input verified with shasum before reading; all matched the manifest):\n- /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/frozen-inputs/PRODUCT.md: read in full (35 lines, read_file, one pass). No limitation.\n- /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/frozen-inputs/design-system.md: read in full (274 lines, read_file in two passes: start→line 182 and line 183→end). No limitation.\n- /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/frozen-inputs/rubric.md: read in full (91 lines). No limitation.\n- /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/frozen-inputs/decisions.md: read in full (34 lines). No limitation.\n- /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/frozen-inputs/ui-competitive-benchmark-2026-11-04.md: read in full (264 lines, read_file in three passes: start→85, 85→216, 216→end). No limitation.\n- /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/frozen-inputs/audit.schema.json: read in full. No limitation.\n- /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/runtime-qa-compact.json: read in full (5205 lines, read_file in sequential overlapping chunks covering start→end; most bytes are browser historyTrace arrays). Includes callerCases, browser checks, limits, requiredPendingPackageTrace (package assignment pending/completion runtime NOT executed) and compactEvidence metadata (original SHA 46d5fdf6…, callerCaseIndices [143]).\n- /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/runtime-compaction-verification.json: read in full. It records one replaced caller case (index 143, literal source prepareJobTicketPhoto.test.tsx:118) and recursive equality after reversal.\n- Optional original /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/runtime-qa.json: NOT read (not opened; I relied on the compact companion and the receipt). Reading the companion is not a claim of reading the original.\n- PNGs, each opened directly with read_file as image pixels at original resolution (no crops or derivatives): scan-ticket-dirty-guard__th-mobile-light.png (780×1688) read; scan-ticket-dirty-guard__th-desktop-light.png (1440×900) read; scan-ticket-dirty-guard__en-mobile-dark.png (780×1688) read; scan-ticket-dirty-guard__en-desktop-dark.png (1440×900) read; scan-editor-dirty-guard__th-mobile-light.png read; scan-editor-dirty-guard__th-desktop-light.png read; scan-editor-dirty-guard__en-mobile-dark.png read; scan-editor-dirty-guard__en-desktop-dark.png read; package-scan-camera-accepted__th-mobile-light.png read; package-scan-camera-accepted__en-mobile-dark.png read; package-scan-camera-error__th-mobile-light.png read; package-scan-camera-error__en-mobile-dark.png read. Limitation: pixel positions and target sizes are estimated by eye from the 2× captures, not measured; background content is blurred by the modal overlay and was not judged.\n- Accessibility snapshots read in full: package-scan-camera-error__th-mobile-light.aria.yml, package-scan-camera-accepted__en-mobile-dark.aria.yml, scan-editor-dirty-guard__en-mobile-dark.aria.yml, scan-ticket-dirty-guard__th-mobile-light.aria.yml. The other 8 .aria.yml files were NOT read.\n- Source (read-only, partial): src/features/finishedGoods/PackageScanScreen.tsx lines ~226-334 and ~668-785 read; grep hits elsewhere in that file. src/components/navigation/NavigationGuardProvider.tsx lines 1150-1209 read (outside the listed source dirs; read to confirm the shared guard copy). src/features/finishedGoods/BarcodeCameraBox.tsx grep hits only. messages/en.json and messages/th.json: grep hits only (not read in full). NOT inspected: src/app/[locale]/(desktop)/finished-goods/scan/, packages/scan/ route files, src/features/finishedGoods/jobScan/ (incl. JobScanRecordEditor), BarcodeImagePicker.tsx, BarcodeCropControls.tsx, CameraFrame.tsx, useBarcodeCamera.ts, shared.tsx.\n- Not read (not required, and excluded by instruction where applicable): frozen-inputs/audit*.mjs, capture.mjs, runtime*.mjs, screens.json, the *.failed.png captures, other auditors' outputs, ledger, changes notes, git diff, environment files."
+  ]
+}

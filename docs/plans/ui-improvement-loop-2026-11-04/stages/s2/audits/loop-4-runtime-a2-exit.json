@@ -1,0 +1,13 @@
+{
+  "command": [
+    "python3",
+    "/tmp/industrial-ui-heavy.py",
+    "node",
+    "scripts/ui-loop/stage2/runtime.mjs",
+    "4",
+    "Intake dirty guard",
+    "2"
+  ],
+  "exitCode": 1,
+  "source": "858dd5d9"
+}

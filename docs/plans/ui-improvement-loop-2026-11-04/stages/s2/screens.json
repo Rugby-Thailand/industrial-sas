@@ -438,8 +438,8 @@
           "waitFor": {
             "role": "button",
             "name": {
-              "en": "Use 2 codes",
-              "th": "ใช้ 2 รหัสที่อ่านได้"
+              "en": "Use 1 code",
+              "th": "ใช้ 1 รหัสที่อ่านได้"
             }
           }
         },
@@ -447,8 +447,8 @@
           "click": {
             "role": "button",
             "name": {
-              "en": "Use 2 codes",
-              "th": "ใช้ 2 รหัสที่อ่านได้"
+              "en": "Use 1 code",
+              "th": "ใช้ 1 รหัสที่อ่านได้"
             }
           }
         },
@@ -1204,7 +1204,7 @@
               "role": "textbox",
               "name": {
                 "en": "Job No.",
-                "th": "Job No."
+                "th": "เลขที่ Job"
               }
             },
             "FO99990001"

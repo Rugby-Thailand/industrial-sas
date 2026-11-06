@@ -462,10 +462,22 @@ try {
     await run(
       "Intake dirty guard keyboard Keep and Discard preserve the draft then return to exact origin",
       async (p) => {
-        const origin = base + "/th/finished-goods?qa=guard-origin#stock";
+        const origin = base + "/en/finished-goods?qa=guard-origin#stock";
         await p.goto(origin);
         await expect(p.locator("main h1")).toBeVisible();
-        await p.goto(base + "/en/finished-goods/scan?qa=guard#tickets");
+        // Header Back needs an actual app-owned route predecessor. A second
+        // page.goto creates direct entry, whose contract is the safe parent.
+        const scanLink = p.getByRole("link", {
+          name: "Scan job tickets",
+          exact: true,
+        });
+        if (width === 390) await button(p, "Open menu").click();
+        await expect(scanLink).toBeVisible();
+        await scanLink.click();
+        await expect(p).toHaveURL(base + "/en/finished-goods/scan");
+        await expect
+          .poll(() => p.evaluate(() => history.state?.appNavigationIndex ?? 0))
+          .toBeGreaterThan(0);
         await location(p);
         await ticket(p);
         await button(p, "Back").click();

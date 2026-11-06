@@ -1,0 +1,11 @@
+{
+  "group": 1,
+  "auditor": "claude-opus-5.5 via Kiro",
+  "finalGateEligible": false,
+  "reason": "Unread mandatory PRODUCT.md and design-system.md, explicitly disclosed",
+  "rawReportPreserved": true,
+  "accessReceiptPreserved": true,
+  "use": "Concrete findings retained for paired triage. No duplicate rerun now. Future gate requires complete mandatory inputs and protocol.",
+  "toolLogLimit": "Absence of a logged write is not proof of no other writes.",
+  "originalRuntimeOmission": "Acceptable only as disclosed reliance on verified companion; no claim original was read."
+}

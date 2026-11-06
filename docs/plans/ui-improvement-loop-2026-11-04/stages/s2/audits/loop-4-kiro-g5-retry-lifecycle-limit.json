@@ -1,0 +1,11 @@
+{
+  "retryLaunchedBeforeCoordinatorDiagnosticRequest": true,
+  "restartForDiagnostics": false,
+  "inputsOrPromptChanged": false,
+  "runnerChanged": false,
+  "deadlineMinutes": 20,
+  "attempt1Cause": "unknown",
+  "timestampLimit": "Log birth/mtime interval is not proof of actual child execution duration, lock-wait duration, or timeout cause.",
+  "failedAttemptArchive": "failed-opus-g5-attempt-1",
+  "afterRetryFailure": "Diagnose concrete CLI/runtime issue before further repeats; no model fallback or deadline extension."
+}

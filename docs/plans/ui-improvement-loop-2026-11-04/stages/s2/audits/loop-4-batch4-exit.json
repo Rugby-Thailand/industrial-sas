@@ -1,0 +1,15 @@
+{
+  "source": "858dd5d97b953ccdc318e4fd6fa0f8d8efc04098",
+  "command": [
+    "python3",
+    "/tmp/industrial-ui-heavy.py",
+    "node",
+    "scripts/ui-loop/stage2/capture.mjs",
+    "--loop",
+    "4",
+    "--only",
+    "scan-saved,scan-records-delete-confirm"
+  ],
+  "exitCode": 0,
+  "elapsedIncludingFairQueue": 44.98
+}

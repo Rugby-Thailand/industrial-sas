@@ -1,0 +1,18 @@
+{
+  "sourceCommit": "858dd5d9",
+  "reason": "Coordinator independently verified companion equality and requested explicit standalone receipt path for auditors",
+  "activeSolG1": "Already running with companion/original paths and compactEvidence metadata; not interrupted or relabeled as receiving standalone receipt path. Actual read access must be checked from its log.",
+  "appliesTo": "Remaining Sol groups and all Kiro groups",
+  "changes": {
+    "scripts/ui-loop/stage2/audit-sol.mjs": {
+      "beforeSha256": "6d075b4b4536a8c3dc5a9a82bc090803aca6529fc7cc5694a8ad8a8a087195e5",
+      "afterSha256": "812fa83c88c556c62c6acfa1691c26623f7de48b975e50ac4eece416ae1ff695"
+    },
+    "scripts/ui-loop/stage2/audit-kiro.mjs": {
+      "beforeSha256": "15bd5a6d3181b6e9c1f9c3b719d999f73c056a92ac0173ce1d95a4a1ce518d96",
+      "afterSha256": "764c9e7c1b5c7b38857d384d9fe7ba0fbdfa181138b309c2085947fe4f72fe45"
+    }
+  },
+  "appChanged": false,
+  "scoresOrFindingsInjected": false
+}

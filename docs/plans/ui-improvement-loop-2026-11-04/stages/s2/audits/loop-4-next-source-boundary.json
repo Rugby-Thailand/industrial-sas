@@ -1,0 +1,9 @@
+{
+  "currentFrozenSource": "858dd5d97b953ccdc318e4fd6fa0f8d8efc04098",
+  "requiredIntegratedMain": "4f35f6f77d936177648210c8406f36bfd6938019",
+  "pullRequest": "https://github.com/Rugby-Thailand/industrial-sas/pull/127",
+  "when": "After current frozen paired audits; before next application-source changes/final gate",
+  "sharedConflicts": "Inspect precise conflicts and report coordinator; preserve final shared bytes and owned changes",
+  "backend": "Unchanged; main merge is not local deployment",
+  "packageFixtureWindow": "CLOSED"
+}

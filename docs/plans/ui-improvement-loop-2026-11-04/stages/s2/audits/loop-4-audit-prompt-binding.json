@@ -1,0 +1,129 @@
+{
+  "sourceCommit": "858dd5d97b953ccdc318e4fd6fa0f8d8efc04098",
+  "promptSha256": {
+    "prompt-opus-g6.md": "62d5b7357a166621970077dce3658c2bb3c95e385182f7ad5b708f58e4327d6b",
+    "prompt-sol-g4.md": "5676fffd7e47ede67bec76632a558aec2157d773ab9769a41bd5be7d14832ccd",
+    "prompt-opus-g2.md": "40414c048967aef7a6cc40c2c9e048710811ea49c9c306eb323c1443ee1a9c2e",
+    "prompt-sol-g5.md": "e703200d409b0d2a483329946506dac7d86d3406578d48c7c911274707a24892",
+    "prompt-opus-g3.md": "6c7b279a51adfd739486a0bf9795abc76b27760f808af5fd6748764f66d0a381",
+    "prompt-sol-g1.md": "0c93fffc047e4629b7e85ea82d53754401fa649dccf89ab4ecf7e7e9d2278764",
+    "prompt-sol-g6.md": "62d5b7357a166621970077dce3658c2bb3c95e385182f7ad5b708f58e4327d6b",
+    "prompt-sol-g2.md": "40414c048967aef7a6cc40c2c9e048710811ea49c9c306eb323c1443ee1a9c2e",
+    "prompt-opus-g4.md": "5676fffd7e47ede67bec76632a558aec2157d773ab9769a41bd5be7d14832ccd",
+    "prompt-sol-g3.md": "6c7b279a51adfd739486a0bf9795abc76b27760f808af5fd6748764f66d0a381",
+    "prompt-opus-g5.md": "e703200d409b0d2a483329946506dac7d86d3406578d48c7c911274707a24892",
+    "prompt-opus-g1.md": "0c93fffc047e4629b7e85ea82d53754401fa649dccf89ab4ecf7e7e9d2278764"
+  },
+  "groups": [
+    {
+      "group": "g1",
+      "identicalOrderedImages": true,
+      "images": [
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-location__th-mobile-light.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-location__th-desktop-light.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-location__en-mobile-dark.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-location__en-desktop-dark.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-location-camera__th-mobile-light.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-location-camera__en-mobile-dark.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-location-camera-denied__th-mobile-light.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-location-camera-denied__en-mobile-dark.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-location-image-read__th-mobile-light.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-location-image-read__en-mobile-dark.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-tickets-empty__th-mobile-light.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-tickets-empty__en-mobile-dark.png"
+      ]
+    },
+    {
+      "group": "g2",
+      "identicalOrderedImages": true,
+      "images": [
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-ticket-incomplete__th-mobile-light.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-ticket-incomplete__en-mobile-dark.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-ticket-complete__th-mobile-light.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-ticket-complete__en-mobile-dark.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-save-blocked__th-mobile-light.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-save-blocked__en-mobile-dark.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-records__th-mobile-light.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-records__th-desktop-light.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-records__en-mobile-dark.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-records__en-desktop-dark.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-records-all__th-mobile-light.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-records-all__en-mobile-dark.png"
+      ]
+    },
+    {
+      "group": "g3",
+      "identicalOrderedImages": true,
+      "images": [
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-records-no-match__th-mobile-light.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-records-no-match__en-mobile-dark.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-saved__th-mobile-light.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-saved__en-mobile-dark.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-records-delete-confirm__th-mobile-light.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-records-delete-confirm__en-mobile-dark.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/package-scan__th-mobile-light.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/package-scan__th-desktop-light.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/package-scan__en-mobile-dark.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/package-scan__en-desktop-dark.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/package-scan-progress__th-mobile-light.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/package-scan-progress__en-mobile-dark.png"
+      ]
+    },
+    {
+      "group": "g4",
+      "identicalOrderedImages": true,
+      "images": [
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/package-scan-camera__th-mobile-light.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/package-scan-camera__en-mobile-dark.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-ticket-manual__th-mobile-light.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-ticket-manual__th-desktop-light.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-ticket-manual__en-mobile-dark.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-ticket-manual__en-desktop-dark.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-ticket-photo__th-mobile-light.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-ticket-photo__en-mobile-dark.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-image-crop__th-mobile-light.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-image-crop__en-mobile-dark.png"
+      ]
+    },
+    {
+      "group": "g5",
+      "identicalOrderedImages": true,
+      "images": [
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-record-editor__th-mobile-light.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-record-editor__th-desktop-light.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-record-editor__en-mobile-dark.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-record-editor__en-desktop-dark.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-records-loading__th-mobile-light.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-records-loading__th-desktop-light.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-records-loading__en-mobile-dark.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-records-loading__en-desktop-dark.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/package-scan-review__th-mobile-light.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/package-scan-review__en-mobile-dark.png"
+      ]
+    },
+    {
+      "group": "g6",
+      "identicalOrderedImages": true,
+      "images": [
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-ticket-dirty-guard__th-mobile-light.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-ticket-dirty-guard__th-desktop-light.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-ticket-dirty-guard__en-mobile-dark.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-ticket-dirty-guard__en-desktop-dark.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-editor-dirty-guard__th-mobile-light.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-editor-dirty-guard__th-desktop-light.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-editor-dirty-guard__en-mobile-dark.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/scan-editor-dirty-guard__en-desktop-dark.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/package-scan-camera-accepted__th-mobile-light.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/package-scan-camera-accepted__en-mobile-dark.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/package-scan-camera-error__th-mobile-light.png",
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/package-scan-camera-error__en-mobile-dark.png"
+      ]
+    }
+  ],
+  "priorFindingsProvided": false,
+  "priorScoresProvided": false,
+  "sol": "gpt-6.1-sol Codex CLI read-only",
+  "opus": "claude-opus-5.5 Kiro CLI; explicit no derivative files or shell image writes; only assigned raw JSON may be written",
+  "effort": "Requested high; no effective high claim if Opus CLI warns effort levels unsupported",
+  "modelAvailabilityReceipt": "kiro-models.json"
+}

@@ -1,0 +1,15 @@
+{
+  "auditor": "opus",
+  "group": 2,
+  "exitCode": 0,
+  "schemaValid": true,
+  "expectedScreens": [
+    "scan-ticket-incomplete",
+    "scan-ticket-complete",
+    "scan-save-blocked",
+    "scan-records",
+    "scan-records-all"
+  ],
+  "rawSha256": "4803e6a0ffc19a74c7fc3fc0ef5398cfe634f33f4c34c3e3458871c116e6921b",
+  "protocolEligibility": "Requires manual input-attestation and tool-log review; schema/exit alone is not final gate acceptance."
+}

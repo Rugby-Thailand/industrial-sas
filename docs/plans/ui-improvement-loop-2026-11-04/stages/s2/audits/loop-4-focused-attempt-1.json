@@ -1,0 +1,440 @@
+{
+  "numTotalTestSuites": 3,
+  "numPassedTestSuites": 2,
+  "numFailedTestSuites": 1,
+  "numPendingTestSuites": 0,
+  "numTotalTests": 38,
+  "numPassedTests": 37,
+  "numFailedTests": 1,
+  "numPendingTests": 0,
+  "numTodoTests": 0,
+  "snapshot": {
+    "added": 0,
+    "failure": false,
+    "filesAdded": 0,
+    "filesRemoved": 0,
+    "filesRemovedList": [],
+    "filesUnmatched": 0,
+    "filesUpdated": 0,
+    "matched": 0,
+    "total": 0,
+    "unchecked": 0,
+    "uncheckedKeysByFile": [],
+    "unmatched": 0,
+    "updated": 0,
+    "didUpdate": false
+  },
+  "startTime": 1793980324568,
+  "success": false,
+  "testResults": [
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [],
+          "fullName": "fullness touch controls keep the original bounds, manual validation and same-size choice",
+          "status": "passed",
+          "title": "fullness touch controls keep the original bounds, manual validation and same-size choice",
+          "duration": 266.065875,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "continues the real simple-packing Scan Packages action into inventory assignment",
+          "status": "passed",
+          "title": "continues the real simple-packing Scan Packages action into inventory assignment",
+          "duration": 174.69187499999998,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "rejects a package from another batch without losing the selected group",
+          "status": "passed",
+          "title": "rejects a package from another batch without losing the selected group",
+          "duration": 65.92824999999993,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "retains review on conflict and retries the same uncertain assignment request",
+          "status": "passed",
+          "title": "retains review on conflict and retries the same uncertain assignment request",
+          "duration": 147.93679100000008,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "native Back closes the package scanner and retains the group and query hash",
+          "status": "passed",
+          "title": "native Back closes the package scanner and retains the group and query hash",
+          "duration": 65.57545800000003,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "open package scanner announces accepted identity and rejected feedback while Close and the next Back retain the draft",
+          "status": "passed",
+          "title": "open package scanner announces accepted identity and rejected feedback while Close and the next Back retain the draft",
+          "duration": 167.01691700000015,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "explicit scanner Close consumes its entry before the next Back and rejects late delivery",
+          "status": "passed",
+          "title": "explicit scanner Close consumes its entry before the next Back and rejects late delivery",
+          "duration": 71.09062500000005,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "protects a pending package write and retains the draft when leaving is canceled",
+          "status": "passed",
+          "title": "protects a pending package write and retains the draft when leaving is canceled",
+          "duration": 152.51691600000004,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "completed assignment consumes its draft so a later visit starts a fresh assignment",
+          "status": "passed",
+          "title": "completed assignment consumes its draft so a later visit starts a fresh assignment",
+          "duration": 122.41112499999986,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "ignores a previously persisted completed-assignment draft",
+          "status": "passed",
+          "title": "ignores a previously persisted completed-assignment draft",
+          "duration": 9.817207999999937,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "ignores a location verification that resolves after the typed destination changes",
+          "status": "passed",
+          "title": "ignores a location verification that resolves after the typed destination changes",
+          "duration": 66.36445800000001,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "recovers the same scanned-location assignment identity after selective request storage failure and remount",
+          "status": "passed",
+          "title": "recovers the same scanned-location assignment identity after selective request storage failure and remount",
+          "duration": 182.2470000000003,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "ignores a manual package lookup after the assignment page unmounts",
+          "status": "passed",
+          "title": "ignores a manual package lookup after the assignment page unmounts",
+          "duration": 26.575417000000016,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "Forward restores the selected scanner without losing the package group",
+          "status": "passed",
+          "title": "Forward restores the selected scanner without losing the package group",
+          "duration": 75.52433299999984,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "a pending scanner Close cannot rewrite a new same-path owner after unmount",
+          "status": "passed",
+          "title": "a pending scanner Close cannot rewrite a new same-path owner after unmount",
+          "duration": 40.866457999999966,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "direct unit package scanning rejects a different first package identity",
+          "status": "passed",
+          "title": "direct unit package scanning rejects a different first package identity",
+          "duration": 27.505333000000064,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "direct batch package scan Header Back uses its safe batch parent",
+          "status": "passed",
+          "title": "direct batch package scan Header Back uses its safe batch parent",
+          "duration": 13.439582999999857,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        }
+      ],
+      "startTime": 1793980341046,
+      "endTime": 1793980342722.4397,
+      "status": "passed",
+      "message": "",
+      "name": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/PackageScanScreen.test.tsx"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [],
+          "fullName": "opens on the correction title and keeps the original identity beside quantity-first fields",
+          "status": "failed",
+          "title": "opens on the correction title and keeps the original identity beside quantity-first fields",
+          "duration": 244.9778749999998,
+          "failureMessages": [
+            "TestingLibraryElementError: Unable to find an accessible element with the role \"heading\" and name \"Correct saved Job ticket\"\n\nHere are the accessible roles:\n\n  dialog:\n\n  Name \"Correct saved job ticket\":\n  \u001b[36m<div\u001b[39m\n    \u001b[33maria-describedby\u001b[39m=\u001b[32m\"radix-_r_7_\"\u001b[39m\n    \u001b[33maria-labelledby\u001b[39m=\u001b[32m\"radix-_r_6_\"\u001b[39m\n    \u001b[33mclass\u001b[39m=\u001b[32m\"fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-6 rounded-xl border border-border bg-popover p-4 text-popover-foreground shadow-2xl duration-150 sm:p-6 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 max-w-4xl flex flex-col overflow-hidden\"\u001b[39m\n    \u001b[33mdata-slot\u001b[39m=\u001b[32m\"dialog-content\"\u001b[39m\n    \u001b[33mdata-state\u001b[39m=\u001b[32m\"open\"\u001b[39m\n    \u001b[33mid\u001b[39m=\u001b[32m\"radix-_r_5_\"\u001b[39m\n    \u001b[33mrole\u001b[39m=\u001b[32m\"dialog\"\u001b[39m\n    \u001b[33mstyle\u001b[39m=\u001b[32m\"pointer-events: auto;\"\u001b[39m\n    \u001b[33mtabindex\u001b[39m=\u001b[32m\"-1\"\u001b[39m\n  \u001b[36m/>\u001b[39m\n\n  --------------------------------------------------\n  heading:\n\n  Name \"Correct saved job ticket\":\n  \u001b[36m<h2\u001b[39m\n    \u001b[33mclass\u001b[39m=\u001b[32m\"text-lg leading-7 font-semibold text-text rounded focus-ring\"\u001b[39m\n    \u001b[33mdata-slot\u001b[39m=\u001b[32m\"dialog-title\"\u001b[39m\n    \u001b[33mid\u001b[39m=\u001b[32m\"radix-_r_6_\"\u001b[39m\n    \u001b[33mtabindex\u001b[39m=\u001b[32m\"-1\"\u001b[39m\n  \u001b[36m/>\u001b[39m\n\n  --------------------------------------------------\n  paragraph:\n\n  Name \"\":\n  \u001b[36m<p\u001b[39m\n    \u001b[33mclass\u001b[39m=\u001b[32m\"text-sm leading-5 text-muted\"\u001b[39m\n    \u001b[33mdata-slot\u001b[39m=\u001b[32m\"dialog-description\"\u001b[39m\n    \u001b[33mid\u001b[39m=\u001b[32m\"radix-_r_7_\"\u001b[39m\n  \u001b[36m/>\u001b[39m\n\n  Name \"\":\n  \u001b[36m<p />\u001b[39m\n\n  Name \"\":\n  \u001b[36m<p />\u001b[39m\n\n  Name \"\":\n  \u001b[36m<p\u001b[39m\n    \u001b[33mclass\u001b[39m=\u001b[32m\"mt-field text-xs leading-relaxed text-muted\"\u001b[39m\n    \u001b[33mid\u001b[39m=\u001b[32m\"_r_l_-hint\"\u001b[39m\n  \u001b[36m/>\u001b[39m\n\n  Name \"\":\n  \u001b[36m<p\u001b[39m\n    \u001b[33mclass\u001b[39m=\u001b[32m\"mt-field text-xs leading-relaxed text-muted\"\u001b[39m\n    \u001b[33mid\u001b[39m=\u001b[32m\"_r_m_-hint\"\u001b[39m\n  \u001b[36m/>\u001b[39m\n\n  Name \"\":\n  \u001b[36m<p />\u001b[39m\n\n  --------------------------------------------------\n  group:\n\n  Name \"\":\n  \u001b[36m<fieldset\u001b[39m\n    \u001b[33mclass\u001b[39m=\u001b[32m\"grid gap-3 sm:grid-cols-2\"\u001b[39m\n  \u001b[36m/>\u001b[39m\n\n  Name \"\":\n  \u001b[36m<details\u001b[39m\n    \u001b[33mclass\u001b[39m=\u001b[32m\"text-sm text-muted\"\u001b[39m\n  \u001b[36m/>\u001b[39m\n\n  --------------------------------------------------\n  textbox:\n\n  Name \"Job No.\":\n  \u001b[36m<input\u001b[39m\n    \u001b[33maria-required\u001b[39m=\u001b[32m\"true\"\u001b[39m\n    \u001b[33mclass\u001b[39m=\u001b[32m\"min-h-touch w-full min-w-0 rounded-md border border-input bg-surface px-3 py-2 text-base text-text transition-colors placeholder:text-muted disabled:cursor-not-allowed disabled:border-border disabled:bg-disabled-surface disabled:text-disabled focus-field aria-invalid:border-destructive dense:min-h-control dense:py-1.5 dense:text-sm\"\u001b[39m\n    \u001b[33mdata-slot\u001b[39m=\u001b[32m\"input\"\u001b[39m\n    \u001b[33mid\u001b[39m=\u001b[32m\"_r_c_\"\u001b[39m\n    \u001b[33mmaxlength\u001b[39m=\u001b[32m\"100\"\u001b[39m\n    \u001b[33mrequired\u001b[39m=\u001b[32m\"\"\u001b[39m\n    \u001b[33mtype\u001b[39m=\u001b[32m\"text\"\u001b[39m\n    \u001b[33mvalue\u001b[39m=\u001b[32m\"FO12345\"\u001b[39m\n  \u001b[36m/>\u001b[39m\n\n  Name \"Product barcode\":\n  \u001b[36m<input\u001b[39m\n    \u001b[33maria-required\u001b[39m=\u001b[32m\"true\"\u001b[39m\n    \u001b[33mclass\u001b[39m=\u001b[32m\"min-h-touch w-full min-w-0 rounded-md border border-input bg-surface px-3 py-2 text-base text-text transition-colors placeholder:text-muted disabled:cursor-not-allowed disabled:border-border disabled:bg-disabled-surface disabled:text-disabled focus-field aria-invalid:border-destructive dense:min-h-control dense:py-1.5 dense:text-sm\"\u001b[39m\n    \u001b[33mdata-slot\u001b[39m=\u001b[32m\"input\"\u001b[39m\n    \u001b[33mid\u001b[39m=\u001b[32m\"_r_d_\"\u001b[39m\n    \u001b[33mmaxlength\u001b[39m=\u001b[32m\"200\"\u001b[39m\n    \u001b[33mrequired\u001b[39m=\u001b[32m\"\"\u001b[39m\n    \u001b[33mtype\u001b[39m=\u001b[32m\"text\"\u001b[39m\n    \u001b[33mvalue\u001b[39m=\u001b[32m\"SKU-A\"\u001b[39m\n  \u001b[36m/>\u001b[39m\n\n  Name \"Part name\":\n  \u001b[36m<input\u001b[39m\n    \u001b[33mclass\u001b[39m=\u001b[32m\"min-h-touch w-full min-w-0 rounded-md border border-input bg-surface px-3 py-2 text-base text-text transition-colors placeholder:text-muted disabled:cursor-not-allowed disabled:border-border disabled:bg-disabled-surface disabled:text-disabled focus-field aria-invalid:border-destructive dense:min-h-control dense:py-1.5 dense:text-sm\"\u001b[39m\n    \u001b[33mdata-slot\u001b[39m=\u001b[32m\"input\"\u001b[39m\n    \u001b[33mid\u001b[39m=\u001b[32m\"_r_j_\"\u001b[39m\n    \u001b[33mmaxlength\u001b[39m=\u001b[32m\"500\"\u001b[39m\n    \u001b[33mtype\u001b[39m=\u001b[32m\"text\"\u001b[39m\n    \u001b[33mvalue\u001b[39m=\u001b[32m\"\"\u001b[39m\n  \u001b[36m/>\u001b[39m\n\n  Name \"Customer\":\n  \u001b[36m<input\u001b[39m\n    \u001b[33mclass\u001b[39m=\u001b[32m\"min-h-touch w-full min-w-0 rounded-md border border-input bg-surface px-3 py-2 text-base text-text transition-colors placeholder:text-muted disabled:cursor-not-allowed disabled:border-border disabled:bg-disabled-surface disabled:text-disabled focus-field aria-invalid:border-destructive dense:min-h-control dense:py-1.5 dense:text-sm\"\u001b[39m\n    \u001b[33mdata-slot\u001b[39m=\u001b[32m\"input\"\u001b[39m\n    \u001b[33mid\u001b[39m=\u001b[32m\"_r_k_\"\u001b[39m\n    \u001b[33mmaxlength\u001b[39m=\u001b[32m\"500\"\u001b[39m\n    \u001b[33mtype\u001b[39m=\u001b[32m\"text\"\u001b[39m\n    \u001b[33mvalue\u001b[39m=\u001b[32m\"\"\u001b[39m\n  \u001b[36m/>\u001b[39m\n\n  Name \"Delivery date\":\n  \u001b[36m<input\u001b[39m\n    \u001b[33maria-describedby\u001b[39m=\u001b[32m\"_r_l_-hint\"\u001b[39m\n    \u001b[33mclass\u001b[39m=\u001b[32m\"min-h-touch w-full min-w-0 rounded-md border border-input bg-surface px-3 py-2 text-base text-text transition-colors placeholder:text-muted disabled:cursor-not-allowed disabled:border-border disabled:bg-disabled-surface disabled:text-disabled focus-field aria-invalid:border-destructive dense:min-h-control dense:py-1.5 dense:text-sm\"\u001b[39m\n    \u001b[33mdata-slot\u001b[39m=\u001b[32m\"input\"\u001b[39m\n    \u001b[33mid\u001b[39m=\u001b[32m\"_r_l_\"\u001b[39m\n    \u001b[33mmaxlength\u001b[39m=\u001b[32m\"500\"\u001b[39m\n    \u001b[33mtype\u001b[39m=\u001b[32m\"text\"\u001b[39m\n    \u001b[33mvalue\u001b[39m=\u001b[32m\"\"\u001b[39m\n  \u001b[36m/>\u001b[39m\n\n  Name \"MFG date\":\n  \u001b[36m<input\u001b[39m\n    \u001b[33maria-describedby\u001b[39m=\u001b[32m\"_r_m_-hint\"\u001b[39m\n    \u001b[33mclass\u001b[39m=\u001b[32m\"min-h-touch w-full min-w-0 rounded-md border border-input bg-surface px-3 py-2 text-base text-text transition-colors placeholder:text-muted disabled:cursor-not-allowed disabled:border-border disabled:bg-disabled-surface disabled:text-disabled focus-field aria-invalid:border-destructive dense:min-h-control dense:py-1.5 dense:text-sm\"\u001b[39m\n    \u001b[33mdata-slot\u001b[39m=\u001b[32m\"input\"\u001b[39m\n    \u001b[33mid\u001b[39m=\u001b[32m\"_r_m_\"\u001b[39m\n    \u001b[33mmaxlength\u001b[39m=\u001b[32m\"500\"\u001b[39m\n    \u001b[33mtype\u001b[39m=\u001b[32m\"text\"\u001b[39m\n    \u001b[33mvalue\u001b[39m=\u001b[32m\"\"\u001b[39m\n  \u001b[36m/>\u001b[39m\n\n  --------------------------------------------------\n  spinbutton:\n\n  Name \"Quantity\":\n  \u001b[36m<input\u001b[39m\n    \u001b[33mclass\u001b[39m=\u001b[32m\"min-h-touch w-full min-w-0 rounded-md border border-input bg-surface px-3 py-2 text-base text-text transition-colors placeholder:text-muted disabled:cursor-not-allowed disabled:border-border disabled:bg-disabled-surface disabled:text-disabled focus-field aria-invalid:border-destructive dense:min-h-control dense:py-1.5 dense:text-sm\"\u001b[39m\n    \u001b[33mdata-slot\u001b[39m=\u001b[32m\"input\"\u001b[39m\n    \u001b[33mid\u001b[39m=\u001b[32m\"_r_e_\"\u001b[39m\n    \u001b[33mmaxlength\u001b[39m=\u001b[32m\"500\"\u001b[39m\n    \u001b[33mmin\u001b[39m=\u001b[32m\"0\"\u001b[39m\n    \u001b[33mstep\u001b[39m=\u001b[32m\"any\"\u001b[39m\n    \u001b[33mtype\u001b[39m=\u001b[32m\"number\"\u001b[39m\n    \u001b[33mvalue\u001b[39m=\u001b[32m\"\"\u001b[39m\n  \u001b[36m/>\u001b[39m\n\n  Name \"Qty/pallet (leaving factory)\":\n  \u001b[36m<input\u001b[39m\n    \u001b[33mclass\u001b[39m=\u001b[32m\"min-h-touch w-full min-w-0 rounded-md border border-input bg-surface px-3 py-2 text-base text-text transition-colors placeholder:text-muted disabled:cursor-not-allowed disabled:border-border disabled:bg-disabled-surface disabled:text-disabled focus-field aria-invalid:border-destructive dense:min-h-control dense:py-1.5 dense:text-sm\"\u001b[39m\n    \u001b[33mdata-slot\u001b[39m=\u001b[32m\"input\"\u001b[39m\n    \u001b[33mid\u001b[39m=\u001b[32m\"_r_f_\"\u001b[39m\n    \u001b[33mmaxlength\u001b[39m=\u001b[32m\"500\"\u001b[39m\n    \u001b[33mmin\u001b[39m=\u001b[32m\"0\"\u001b[39m\n    \u001b[33mstep\u001b[39m=\u001b[32m\"any\"\u001b[39m\n    \u001b[33mtype\u001b[39m=\u001b[32m\"number\"\u001b[39m\n    \u001b[33mvalue\u001b[39m=\u001b[32m\"\"\u001b[39m\n  \u001b[36m/>\u001b[39m\n\n  Name \"Qty/pallet (at customer)\":\n  \u001b[36m<input\u001b[39m\n    \u001b[33mclass\u001b[39m=\u001b[32m\"min-h-touch w-full min-w-0 rounded-md border border-input bg-surface px-3 py-2 text-base text-text transition-colors placeholder:text-muted disabled:cursor-not-allowed disabled:border-border disabled:bg-disabled-surface disabled:text-disabled focus-field aria-invalid:border-destructive dense:min-h-control dense:py-1.5 dense:text-sm\"\u001b[39m\n    \u001b[33mdata-slot\u001b[39m=\u001b[32m\"input\"\u001b[39m\n    \u001b[33mid\u001b[39m=\u001b[32m\"_r_g_\"\u001b[39m\n    \u001b[33mmaxlength\u001b[39m=\u001b[32m\"500\"\u001b[39m\n    \u001b[33mmin\u001b[39m=\u001b[32m\"0\"\u001b[39m\n    \u001b[33mstep\u001b[39m=\u001b[32m\"any\"\u001b[39m\n    \u001b[33mtype\u001b[39m=\u001b[32m\"number\"\u001b[39m\n    \u001b[33mvalue\u001b[39m=\u001b[32m\"\"\u001b[39m\n  \u001b[36m/>\u001b[39m\n\n  --------------------------------------------------\n  combobox:\n\n  Name \"Unit type\":\n  \u001b[36m<button\u001b[39m\n    \u001b[33maria-autocomplete\u001b[39m=\u001b[32m\"none\"\u001b[39m\n    \u001b[33maria-expanded\u001b[39m=\u001b[32m\"false\"\u001b[39m\n    \u001b[33maria-label\u001b[39m=\u001b[32m\"Unit type\"\u001b[39m\n    \u001b[33mclass\u001b[39m=\u001b[32m\"flex min-h-touch w-full min-w-0 items-center justify-between gap-2 rounded-md border border-input bg-surface px-3 py-2 text-left text-sm text-text transition-colors select-none dense:min-h-control dense:py-1.5 data-placeholder:text-muted focus-field disabled:cursor-not-allowed disabled:border-border disabled:bg-disabled-surface disabled:text-disabled aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 *:data-[slot=select-value]:flex *:data-[slot=select-value]:min-w-0 *:data-[slot=select-value]:flex-wrap *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 *:data-[slot=select-value]:text-left\"\u001b[39m\n    \u001b[33mdata-slot\u001b[39m=\u001b[32m\"select-trigger\"\u001b[39m\n    \u001b[33mdata-state\u001b[39m=\u001b[32m\"closed\"\u001b[39m\n    \u001b[33mdir\u001b[39m=\u001b[32m\"ltr\"\u001b[39m\n    \u001b[33mid\u001b[39m=\u001b[32m\"_r_1_\"\u001b[39m\n    \u001b[33mrole\u001b[39m=\u001b[32m\"combobox\"\u001b[39m\n    \u001b[33mtype\u001b[39m=\u001b[32m\"button\"\u001b[39m\n  \u001b[36m/>\u001b[39m\n\n  --------------------------------------------------\n  button:\n\n  Name \"Cancel\":\n  \u001b[36m<button\u001b[39m\n    \u001b[33mclass\u001b[39m=\u001b[32m\"group/button inline-flex shrink-0 items-center justify-center rounded-md border bg-clip-padding text-sm font-semibold whitespace-nowrap transition-colors select-none focus-ring active:not-aria-[haspopup]:not-aria-disabled:translate-y-px disabled:pointer-events-none aria-disabled:cursor-not-allowed aria-disabled:text-disabled aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-input bg-surface text-text hover:bg-raised aria-expanded:bg-raised disabled:border-border disabled:bg-disabled-surface disabled:text-disabled aria-disabled:border-border aria-disabled:bg-disabled-surface min-h-touch min-w-touch gap-2 px-4 py-2 dense:min-h-control dense:min-w-control dense:px-3 dense:py-1.5\"\u001b[39m\n    \u001b[33mdata-size\u001b[39m=\u001b[32m\"touch\"\u001b[39m\n    \u001b[33mdata-slot\u001b[39m=\u001b[32m\"button\"\u001b[39m\n    \u001b[33mdata-variant\u001b[39m=\u001b[32m\"outline\"\u001b[39m\n    \u001b[33mtype\u001b[39m=\u001b[32m\"button\"\u001b[39m\n  \u001b[36m/>\u001b[39m\n\n  Name \"Save correction\":\n  \u001b[36m<button\u001b[39m\n    \u001b[33mclass\u001b[39m=\u001b[32m\"group/button inline-flex shrink-0 items-center justify-center rounded-md border bg-clip-padding text-sm font-semibold whitespace-nowrap transition-colors select-none focus-ring active:not-aria-[haspopup]:not-aria-disabled:translate-y-px disabled:pointer-events-none aria-disabled:cursor-not-allowed aria-disabled:text-disabled aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-primary-border bg-primary text-primary-foreground hover:bg-primary-hover disabled:border-border disabled:bg-disabled-surface disabled:text-disabled aria-disabled:border-border aria-disabled:bg-disabled-surface min-h-touch min-w-touch gap-2 px-4 py-2 dense:min-h-control dense:min-w-control dense:px-3 dense:py-1.5\"\u001b[39m\n    \u001b[33mdata-size\u001b[39m=\u001b[32m\"touch\"\u001b[39m\n    \u001b[33mdata-slot\u001b[39m=\u001b[32m\"button\"\u001b[39m\n    \u001b[33mdata-variant\u001b[39m=\u001b[32m\"default\"\u001b[39m\n    \u001b[33mdisabled\u001b[39m=\u001b[32m\"\"\u001b[39m\n    \u001b[33mtype\u001b[39m=\u001b[32m\"submit\"\u001b[39m\n  \u001b[36m/>\u001b[39m\n\n  Name \"Cancel\":\n  \u001b[36m<button\u001b[39m\n    \u001b[33mclass\u001b[39m=\u001b[32m\"group/button inline-flex shrink-0 items-center justify-center rounded-md border border-transparent bg-clip-padding text-sm font-semibold whitespace-nowrap transition-colors select-none focus-ring active:not-aria-[haspopup]:not-aria-disabled:translate-y-px disabled:pointer-events-none aria-disabled:cursor-not-allowed aria-disabled:text-disabled aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 text-text hover:bg-raised aria-expanded:bg-raised disabled:bg-transparent disabled:text-disabled aria-disabled:bg-transparent min-h-touch min-w-touch dense:min-h-control dense:min-w-control aria-pressed:border-transparent aria-pressed:bg-transparent aria-pressed:text-link aria-pressed:hover:bg-transparent aria-pressed:hover:text-link disabled:aria-pressed:text-disabled aria-disabled:aria-pressed:text-disabled absolute top-3 right-3\"\u001b[39m\n    \u001b[33mdata-size\u001b[39m=\u001b[32m\"icon\"\u001b[39m\n    \u001b[33mdata-slot\u001b[39m=\u001b[32m\"button\"\u001b[39m\n    \u001b[33mdata-variant\u001b[39m=\u001b[32m\"ghost\"\u001b[39m\n    \u001b[33mtype\u001b[39m=\u001b[32m\"button\"\u001b[39m\n  \u001b[36m/>\u001b[39m\n\n  --------------------------------------------------\n\nIgnored nodes: comments, script, style\n\u001b[36m<body\u001b[39m\n  \u001b[33mdata-scroll-locked\u001b[39m=\u001b[32m\"1\"\u001b[39m\n  \u001b[33mstyle\u001b[39m=\u001b[32m\"pointer-events: none;\"\u001b[39m\n\u001b[36m>\u001b[39m\n  \u001b[36m<span\u001b[39m\n    \u001b[33maria-hidden\u001b[39m=\u001b[32m\"true\"\u001b[39m\n    \u001b[33mdata-aria-hidden\u001b[39m=\u001b[32m\"true\"\u001b[39m\n    \u001b[33mdata-radix-focus-guard\u001b[39m=\u001b[32m\"\"\u001b[39m\n    \u001b[33mstyle\u001b[39m=\u001b[32m\"outline: none; opacity: 0; position: fixed; pointer-events: none;\"\u001b[39m\n    \u001b[33mtabindex\u001b[39m=\u001b[32m\"0\"\u001b[39m\n  \u001b[36m/>\u001b[39m\n  \u001b[36m<div\u001b[39m\n    \u001b[33maria-hidden\u001b[39m=\u001b[32m\"true\"\u001b[39m\n    \u001b[33mdata-aria-hidden\u001b[39m=\u001b[32m\"true\"\u001b[39m\n  \u001b[36m/>\u001b[39m\n  \u001b[36m<div\u001b[39m\n    \u001b[33maria-hidden\u001b[39m=\u001b[32m\"true\"\u001b[39m\n    \u001b[33mclass\u001b[39m=\u001b[32m\"fixed inset-0 z-50 bg-black/55 duration-150 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0\"\u001b[39m\n    \u001b[33mdata-aria-hidden\u001b[39m=\u001b[32m\"true\"\u001b[39m\n    \u001b[33mdata-slot\u001b[39m=\u001b[32m\"dialog-overlay\"\u001b[39m\n    \u001b[33mdata-state\u001b[39m=\u001b[32m\"open\"\u001b[39m\n    \u001b[33mstyle\u001b[39m=\u001b[32m\"pointer-events: auto;\"\u001b[39m\n  \u001b[36m/>\u001b[39m\n  \u001b[36m<div\u001b[39m\n    \u001b[33maria-describedby\u001b[39m=\u001b[32m\"radix-_r_7_\"\u001b[39m\n    \u001b[33maria-labelledby\u001b[39m=\u001b[32m\"radix-_r_6_\"\u001b[39m\n    \u001b[33mclass\u001b[39m=\u001b[32m\"fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-6 rounded-xl border border-border bg-popover p-4 text-popover-foreground shadow-2xl duration-150 sm:p-6 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 max-w-4xl flex flex-col overflow-hidden\"\u001b[39m\n    \u001b[33mdata-slot\u001b[39m=\u001b[32m\"dialog-content\"\u001b[39m\n    \u001b[33mdata-state\u001b[39m=\u001b[32m\"open\"\u001b[39m\n    \u001b[33mid\u001b[39m=\u001b[32m\"radix-_r_5_\"\u001b[39m\n    \u001b[33mrole\u001b[39m=\u001b[32m\"dialog\"\u001b[39m\n    \u001b[33mstyle\u001b[39m=\u001b[32m\"pointer-events: auto;\"\u001b[39m\n    \u001b[33mtabindex\u001b[39m=\u001b[32m\"-1\"\u001b[39m\n  \u001b[36m>\u001b[39m\n    \u001b[36m<div\u001b[39m\n      \u001b[33mclass\u001b[39m=\u001b[32m\"grid gap-2 pr-12\"\u001b[39m\n      \u001b[33mdata-slot\u001b[39m=\u001b[32m\"dialog-header\"\u001b[39m\n    \u001b[36m>\u001b[39m\n      \u001b[36m<h2\u001b[39m\n        \u001b[33mclass\u001b[39m=\u001b[32m\"text-lg leading-7 font-semibold text-text rounded focus-ring\"\u001b[39m\n        \u001b[33mdata-slot\u001b[39m=\u001b[32m\"dialog-title\"\u001b[39m\n        \u001b[33mid\u001b[39m=\u001b[32m\"radix-_r_6_\"\u001b[39m\n        \u001b[33mtabindex\u001b[39m=\u001b[32m\"-1\"\u001b[39m\n      \u001b[36m>\u001b[39m\n        \u001b[0mCorrect saved job ticket\u001b[0m\n      \u001b[36m</h2>\u001b[39m\n      \u001b[36m<p\u001b[39m\n        \u001b[33mclass\u001b[39m=\u001b[32m\"text-sm leading-5 text-muted\"\u001b[39m\n        \u001b[33mdata-slot\u001b[39m=\u001b[32m\"dialog-description\"\u001b[39m\n        \u001b[33mid\u001b[39m=\u001b[32m\"radix-_r_7_\"\u001b[39m\n      \u001b[36m>\u001b[39m\n        \u001b[0mCorrect ticket details; changes are kept in history.\u001b[0m\n      \u001b[36m</p>\u001b[39m\n    \u001b[36m</div>\u001b[39m\n    \u001b[36m<form\u001b[39m\n      \u001b[33mclass\u001b[39m=\u001b[32m\"flex min-h-0 flex-col gap-4\"\u001b[39m\n    \u001b[36m>\u001b[39m\n      \u001b[36m<div\u001b[39m\n        \u001b[33mclass\u001b[39m=\u001b[32m\"min-h-0 space-y-4 overflow-y-auto overscroll-contain px-1 pb-2\"\u001b[39m\n      \u001b[36m>\u001b[39m\n        \u001b[36m<div\u001b[39m\n          \u001b[33mclass\u001b[39m=\u001b[32m\"space-y-1 text-sm text-muted\"\u001b[39m\n        \u001b[36m>\u001b[39m\n          \u001b[36m<p>\u001b[39m\n            \u001b[0mOriginal record:\u001b[0m\n            \u001b[0m \u001b[0m\n            \u001b[36m<span\u001b[39m\n              \u001b[33mclass\u001b[39m=\u001b[32m\"font-mono font-semibold text-foreground\"\u001b[39m\n            \u001b[36m>\u001b[39m\n              \u001b[0mFO12345\u001b[0m\n            \u001b[36m</span>\u001b[39m\n          \u001b[36m</p>\u001b[39m\n          \u001b[36m<p>\u001b[39m\n            \u001b[0mDock\u001b[0m\n            \u001b[0m ·\u001b[0m\n            \u001b[0m \u001b[0m\n            \u001b[0mJan 1, 1970, 7:00 AM\u001b[0m\n          \u001b[36m</p>\u001b[39m\n        \u001b[36m</div>\u001b[39m\n        \u001b[36m<fieldset\u001b[39m\n          \u001b[33mclass\u001b[39m=\u001b[32m\"grid gap-3 sm:grid-cols-2\"\u001b[39m\n        \u001b[36m>\u001b[39m\n          \u001b[36m<div\u001b[39m\n            \u001b[33mclass\u001b[39m=\u001b[32m\"grid min-w-0 content-start\"\u001b[39m\n          \u001b[36m>\u001b[39m\n            \u001b[36m<label\u001b[39m\n              \u001b[33mclass\u001b[39m=\u001b[32m\"flex items-center gap-2 select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50 mb-label text-xs leading-[1.125rem] font-medium text-text\"\u001b[39m\n              \u001b[33mdata-slot\u001b[39m=\u001b[32m\"label\"\u001b[39m\n              \u001b[33mfor\u001b[39m=\u001b[32m\"_r_c_\"\u001b[39m\n            \u001b[36m>\u001b[39m\n              \u001b[0mJob No.\u001b[0m\n              \u001b[36m<span\u001b[39m\n                \u001b[33maria-hidden\u001b[39m=\u001b[32m\"true\"\u001b[39m\n                \u001b[33mclass\u001b[39m=\u001b[32m\"text-danger\"\u001b[39m\n              \u001b[36m>\u001b[39m\n                \u001b[0m \u001b[0m\n                \u001b[0m*\u001b[0m\n              \u001b[36m</span>\u001b[39m\n            \u001b[36m</label>\u001b[39m\n            \u001b[36m<input\u001b[39m\n              \u001b[33maria-required\u001b[39m=\u001b[32m\"true\"\u001b[39m\n              \u001b[33mclass\u001b[39m=\u001b[32m\"min-h-touch w-full min-w-0 rounded-md border border-input bg-surface px-3 py-2 text-base text-text transition-colors placeholder:text-muted disabled:cursor-not-allowed disabled:border-border disabled:bg-disabled-surface disabled:text-disabled focus-field aria-invalid:border-destructive dense:min-h-control dense:py-1.5 dense:text-sm\"\u001b[39m\n              \u001b[33mdata-slot\u001b[39m=\u001b[32m\"input\"\u001b[39m\n              \u001b[33mid\u001b[39m=\u001b[32m\"_r_c_\"\u001b[39m\n              \u001b[33mmaxlength\u001b[39m=\u001b[32m\"100\"\u001b[39m\n              \u001b[33mrequired\u001b[39m=\u001b[32m\"\"\u001b[39m\n              \u001b[33mtype\u001b[39m=\u001b[32m\"text\"\u001b[39m\n              \u001b[33mvalue\u001b[39m=\u001b[32m\"FO12345\"\u001b[39m\n            \u001b[36m/>\u001b[39m\n          \u001b[36m</div>\u001b[39m\n          \u001b[36m<div\u001b[39m\n            \u001b[33mclass\u001b[39m=\u001b[32m\"grid min-w-0 content-start\"\u001b[39m\n          \u001b[36m>\u001b[39m\n            \u001b[36m<label\u001b[39m\n              \u001b[33mclass\u001b[39m=\u001b[32m\"flex items-center gap-2 select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50 mb-label text-xs leading-[1.125rem] font-medium text-text\"\u001b[39m\n              \u001b[33mdata-slot\u001b[39m=\u001b[32m\"label\"\u001b[39m\n              \u001b[33mfor\u001b[39m=\u001b[32m\"_r_d_\"\u001b[39m\n            \u001b[36m>\u001b[39m\n              \u001b[0mProduct barcode\u001b[0m\n              \u001b[36m<span\u001b[39m\n                \u001b[33maria-hidden\u001b[39m=\u001b[32m\"true\"\u001b[39m\n                \u001b[33mclass\u001b[39m=\u001b[32m\"text-danger\"\u001b[39m\n              \u001b[36m>\u001b[39m\n                \u001b[0m \u001b[0m\n                \u001b[0m*\u001b[0m\n              \u001b[36m</span>\u001b[39m\n            \u001b[36m</label>\u001b[39m\n            \u001b[36m<input\u001b[39m\n              \u001b[33maria-required\u001b[39m=\u001b[32m\"true\"\u001b[39m\n              \u001b[33mclass\u001b[39m=\u001b[32m\"min-h-touch w-full min-w-0 rounded-md border border-input bg-surface px-3 py-2 text-base text-text transition-colors placeholder:text-muted disabled:cursor-not-allowed disabled:border-border disabled:bg-disabled-surface disabled:text-disabled focus-field aria-invalid:border-destructive dense:min-h-control dense:py-1.5 dense:text-sm\"\u001b[39m\n              \u001b[33mdata-slot\u001b[39m=\u001b[32m\"input\"\u001b[39m\n              \u001b[33mid\u001b[39m=\u001b[32m\"_r_d_\"\u001b[39m\n              \u001b[33mmaxlength\u001b[39m=\u001b[32m\"200\"\u001b[39m\n              \u001b[33mrequired\u001b[39m=\u001b[32m\"\"\u001b[39m\n              \u001b[33mtype\u001b[39m=\u001b[32m\"text\"\u001b[39m\n              \u001b[33mvalue\u001b[39m=\u001b[32m\"SKU-A\"\u001b[39m\n            \u001b[36m/>\u001b[39m\n          \u001b[36m</div>\u001b[39m\n          \u001b[36m<div\u001b[39m\n            \u001b[33mclass\u001b[39m=\u001b[32m\"grid min-w-0 content-star...\n    at Object.getElementError (/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/config.js:37:19)\n    at /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:76:38\n    at /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:52:17\n    at /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:95:19\n    at /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/JobScanRecordEditor.test.tsx:72:24\n    at file:///Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/@vitest+runner@4.1.11/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11\n    at file:///Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/@vitest+runner@4.1.11/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26\n    at file:///Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/@vitest+runner@4.1.11/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20\n    at new Promise (<anonymous>)\n    at runWithCancel (file:///Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/@vitest+runner@4.1.11/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)"
+          ],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "explains printed date entry and saves the Buddhist year without conversion",
+          "status": "passed",
+          "title": "explains printed date entry and saves the Buddhist year without conversion",
+          "duration": 78.61016700000005,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "saves only ticket fields with the reviewed version and preserves correction after conflict",
+          "status": "passed",
+          "title": "saves only ticket fields with the reviewed version and preserves correction after conflict",
+          "duration": 137.123333,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "retains a stale correction draft until the user explicitly loads the current ticket",
+          "status": "passed",
+          "title": "retains a stale correction draft until the user explicitly loads the current ticket",
+          "duration": 76.32816700000012,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "guards dirty ticket Cancel and keeps the correction when dismissal is canceled",
+          "status": "passed",
+          "title": "guards dirty ticket Cancel and keeps the correction when dismissal is canceled",
+          "duration": 69.04120799999987,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "ticket Cancel consumes its editor before the next native Back",
+          "status": "passed",
+          "title": "ticket Cancel consumes its editor before the next native Back",
+          "duration": 90.79145900000003,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "ticket Save correction consumes its editor before the next native Back",
+          "status": "passed",
+          "title": "ticket Save correction consumes its editor before the next native Back",
+          "duration": 122.14033399999994,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "retries an accepted ticket correction after losing the response and observing the advanced revision",
+          "status": "passed",
+          "title": "retries an accepted ticket correction after losing the response and observing the advanced revision",
+          "duration": 131.32666700000004,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "keeps normal new correction writes blocked on a newer revision after a known rejection",
+          "status": "passed",
+          "title": "keeps normal new correction writes blocked on a newer revision after a known rejection",
+          "duration": 59.63308400000005,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        }
+      ],
+      "startTime": 1793980343847,
+      "endTime": 1793980344856.633,
+      "status": "failed",
+      "message": "",
+      "name": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/JobScanRecordEditor.test.tsx"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [],
+          "fullName": "asks before leaving with collected photos that were not sent to AI, and Keep editing retains them",
+          "status": "passed",
+          "title": "asks before leaving with collected photos that were not sent to AI, and Keep editing retains them",
+          "duration": 196.28416700000002,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "retains unsent photos when switching to Scan code and back to Photo AI",
+          "status": "passed",
+          "title": "retains unsent photos when switching to Scan code and back to Photo AI",
+          "duration": 70.23533399999997,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "native Back closes Photo AI and then the ticket step without discarding unsent photos for the same location choice",
+          "status": "passed",
+          "title": "native Back closes Photo AI and then the ticket step without discarding unsent photos for the same location choice",
+          "duration": 92.38641600000005,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "announces the 50-ticket refusal and a successful read on the barcode image path",
+          "status": "passed",
+          "title": "announces the 50-ticket refusal and a successful read on the barcode image path",
+          "duration": 12167.6605,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "keeps unsent tickets in their warehouse when another tab switches warehouse until discarding is approved",
+          "status": "passed",
+          "title": "keeps unsent tickets in their warehouse when another tab switches warehouse until discarding is approved",
+          "duration": 96.61308300000019,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "protects a photo-only collection from a cross-tab warehouse switch",
+          "status": "passed",
+          "title": "protects a photo-only collection from a cross-tab warehouse switch",
+          "duration": 50.01625000000058,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "shows above the camera which ticket each scan filled, even an older one, and keeps its result visible while the camera is paused",
+          "status": "passed",
+          "title": "shows above the camera which ticket each scan filled, even an older one, and keeps its result visible while the camera is paused",
+          "duration": 419.5237080000006,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "undoes the latest scan with the camera still open, skips the undone code until another is written, and the next Back still closes the scanner",
+          "status": "passed",
+          "title": "undoes the latest scan with the camera still open, skips the undone code until another is written, and the next Back still closes the scanner",
+          "duration": 178.2216669999998,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "offers no undo after a ticket is changed by hand, so a typed edit is never reverted",
+          "status": "passed",
+          "title": "offers no undo after a ticket is changed by hand, so a typed edit is never reverted",
+          "duration": 79.19058399999994,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "names the incomplete tickets in the save blocker and jumps to the first one",
+          "status": "passed",
+          "title": "names the incomplete tickets in the save blocker and jumps to the first one",
+          "duration": 180.71462500000052,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "real guard retains tickets through camera Back, workflow Back and Forward before protecting departure",
+          "status": "passed",
+          "title": "real guard retains tickets through camera Back, workflow Back and Forward before protecting departure",
+          "duration": 239.64770900000076,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "location details preserve the ticket and add no history entry before Back to the location question",
+          "status": "passed",
+          "title": "location details preserve the ticket and add no history entry before Back to the location question",
+          "duration": 89.43295800000124,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        }
+      ],
+      "startTime": 1793980326336,
+      "endTime": 1793980340196.4329,
+      "status": "passed",
+      "message": "",
+      "name": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx"
+    }
+  ]
+}

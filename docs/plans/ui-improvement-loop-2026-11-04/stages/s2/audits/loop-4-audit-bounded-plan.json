@@ -1,0 +1,72 @@
+{
+  "source": "858dd5d9",
+  "order": "Sol1,Kiro1,Sol2,Kiro2 and so on; one group per fair slot",
+  "groups": [
+    {
+      "group": 1,
+      "screens": [
+        "scan-location",
+        "scan-location-camera",
+        "scan-location-camera-denied",
+        "scan-location-image-read",
+        "scan-tickets-empty"
+      ],
+      "imageCount": 12
+    },
+    {
+      "group": 2,
+      "screens": [
+        "scan-ticket-incomplete",
+        "scan-ticket-complete",
+        "scan-save-blocked",
+        "scan-records",
+        "scan-records-all"
+      ],
+      "imageCount": 12
+    },
+    {
+      "group": 3,
+      "screens": [
+        "scan-records-no-match",
+        "scan-saved",
+        "scan-records-delete-confirm",
+        "package-scan",
+        "package-scan-progress"
+      ],
+      "imageCount": 12
+    },
+    {
+      "group": 4,
+      "screens": [
+        "package-scan-camera",
+        "scan-ticket-manual",
+        "scan-ticket-photo",
+        "scan-image-crop"
+      ],
+      "imageCount": 10
+    },
+    {
+      "group": 5,
+      "screens": [
+        "scan-record-editor",
+        "scan-records-loading",
+        "package-scan-review"
+      ],
+      "imageCount": 10
+    },
+    {
+      "group": 6,
+      "screens": [
+        "scan-ticket-dirty-guard",
+        "scan-editor-dirty-guard",
+        "package-scan-camera-accepted",
+        "package-scan-camera-error"
+      ],
+      "imageCount": 12
+    }
+  ],
+  "noDuplicateRunningGroups": true,
+  "readOnlySource": true,
+  "opusNoDerivativeFiles": true,
+  "priorScoresOrFindingsSupplied": false
+}

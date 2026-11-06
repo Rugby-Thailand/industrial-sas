@@ -1,0 +1,18 @@
+{
+  "baseHead": "fd426975c601f8b195839f6c9186e21c06c4edfb",
+  "criticalSourcesUnchanged": [
+    "src/features/finishedGoods/barcodeDecoder.ts",
+    "src/features/finishedGoods/barcodeImage.ts",
+    "src/features/finishedGoods/useBarcodeCamera.ts",
+    "src/features/finishedGoods/CameraFrame.tsx",
+    "convex/**",
+    "src/lib/navigation.ts"
+  ],
+  "translationScope": "JobScan and FinishedGoods.packageScan only",
+  "focusedSourceHashesVerified": true,
+  "focusedTests": {
+    "passed": 381,
+    "failed": 0
+  },
+  "gatePassed": false
+}

@@ -1,0 +1,13 @@
+{
+  "group": 1,
+  "model": "gpt-6.1-sol",
+  "exitCode": 0,
+  "evidenceAccessObserved": [
+    "Read compact runtime with cat, then focused JSON extraction of test counts, limitations, compactEvidence, pending package gap and caller cases",
+    "Read browser check results and statuses",
+    "Executed SHA256 comparison of original report to compactEvidence and printed replacement provenance"
+  ],
+  "limitations": "Log proves these read/verification operations, not exhaustive human-like attention to every trace item. Standalone equality receipt was not in already-started invocation; compactEvidence metadata and original/companion paths were.",
+  "logSha256": "71eac4537a0f2e70101048f14afbfe3eb32b7b3634752e67e7f31d455e0da666",
+  "rawSha256": "cf8a4289c0aef491703f559b452c7a66ff773ee7b67d0da4690db60ebce81ff5"
+}

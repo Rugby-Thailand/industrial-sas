@@ -1,0 +1,19 @@
+{
+  "sourceCommit": "858dd5d97b953ccdc318e4fd6fa0f8d8efc04098",
+  "captures": 22,
+  "errors": 0,
+  "overflow": 0,
+  "axeAllSeverities": 0,
+  "consoleErrors": 0,
+  "failedOriginal": "capture-attempt-1/captures.json",
+  "selectorCorrection": "capture-selector-correction.json",
+  "pixelInspection": [
+    "package-scan__th-mobile-light",
+    "package-scan-progress__th-mobile-light",
+    "package-scan-camera-error__th-mobile-light",
+    "package-scan-camera-error__en-mobile-dark",
+    "scan-editor-dirty-guard__th-mobile-light",
+    "scan-ticket-dirty-guard__th-mobile-light"
+  ],
+  "limitation": "Pixels and read-only resolution only; authenticated navigation trace and real package assignment not yet run."
+}

@@ -1,0 +1,16 @@
+{
+  "sourceCommit": "858dd5d97b953ccdc318e4fd6fa0f8d8efc04098",
+  "productionBuildId": "kGUnQJvbd_7Y9kTIImCw8",
+  "testOnly": true,
+  "productionFingerprintIncludesTheseFiles": false,
+  "files": {
+    "tests/e2e/workspace/barcode.spec.ts": "4b6cef71c68bce7dff2274212290e8b03aeee0f6586e17e4469fa4e2e2c7c2d6",
+    "tests/e2e/workspace/barcode-scanning.spec.ts": "3b1cd5eee23b7a1378308daba950e663e1b8e2f1a70408a1c382661f7ca02c98"
+  },
+  "validation": {
+    "scopedESLint": "exit 0",
+    "format": "passed",
+    "browser": "not run"
+  },
+  "scope": "Exact localized accept labels/count and Add manual ticket; underlying workflows/assertions unchanged. No location-image-ai or shared harness edits."
+}

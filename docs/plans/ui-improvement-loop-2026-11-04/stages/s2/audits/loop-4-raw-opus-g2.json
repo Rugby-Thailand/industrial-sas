@@ -1,0 +1,189 @@
+{
+  "screens": [
+    {
+      "id": "scan-ticket-incomplete",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 7,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Job No. shows an error (red border plus alert) in the middle of a correct scan sequence",
+          "evidence": "scan-ticket-incomplete__th-mobile-light.png and __en-mobile-dark.png, ticket #1 Job No. input (y≈1330-1410 px) has a red danger border right after the product barcode was read; a11y snapshot __en-mobile-dark.aria.yml: textbox \"Job No.\" [invalid] + alert \"Enter or scan Job No.\"; TicketCard.tsx:46-49 sets missing=true as soon as any other required field has a value, TicketCard.tsx:71-73 renders it as a field error",
+          "fix": "Keep the field neutral and use the existing 'Next: scan Job No. for ticket #1' prompt and the 1/2 chip while the worker is still scanning. Switch FormField to its error state only after a save attempt or the blocker link (the save-blocked state), so role=alert is not announced on every partial scan",
+          "benchmark": "Odoo 18 Barcode: an unfinished line shows its 1/2 counter in a neutral state. Error styling is kept for wrong codes"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "'1/50 ticket' uses the same n/N form as progress but means capacity",
+          "evidence": "scan-ticket-incomplete__en-mobile-dark.png, line above the mode buttons: '1/50 ticket'. Thai: 'ใบงาน 1/50 ใบ'. On the same screen, '1/2 required codes' uses n/N for progress. messages/en.json:1874 and messages/th.json:1874 (groupCapacity)",
+          "fix": "Write the cap as a limit, not a ratio: 'ใบงาน 1 ใบ · สูงสุด 50 ใบ' / '1 ticket · up to 50'. Keep n/N only for scanned/expected progress",
+          "benchmark": "Odoo 18 Barcode: n/N always means scanned/expected"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The partial ticket stays neutral until the worker tries to save, and the capacity line stops reading as progress."
+    },
+    {
+      "id": "scan-ticket-complete",
+      "dimensions": {
+        "taskFocus": 7,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 7,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Ready state has two equally strong blue primary buttons: Start camera and Save",
+          "evidence": "scan-ticket-complete__th-mobile-light.png and __en-mobile-dark.png: the filled-blue 'เปิดกล้อง / Start camera' (y≈905-1000 px) and the sticky filled-blue 'บันทึก 1 ใบ / Save 1 ticket' (y≈1465-1560 px) are both visible. The Latest card already says 'ครบทุกใบแล้ว / All tickets complete'",
+          "fix": "When every ticket is complete and Save is enabled, render Start camera with the outline Button variant (like Choose image) so Save is the only filled primary. Restore the filled style while any ticket is incomplete",
+          "benchmark": "SAP Fiori barcode guideline: one highlighted main action at a time"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The hint under Save is a negative disclaimer that does not say what happens next",
+          "evidence": "scan-ticket-complete__th-mobile-light.png, under Save: 'การบันทึกใบงานหรือระบุจุดจัดเก็บ ไม่ใช่การยืนยันว่าจัดเก็บพาเลทแล้ว'. EN: 'Saving a ticket or setting its location does not confirm pallet storage.' JobScanScreen.tsx:920 falls back to locationNotStock (messages/th.json:1719, en.json:1719)",
+          "fix": "Say the outcome and the next step in plain words, for example 'บันทึกเป็นรายการสแกน ยืนยันการจัดเก็บพาเลทได้ภายหลัง' / 'Saves as scanned records. Confirm pallet storage later.' Keep the same slot and role=status",
+          "benchmark": "NetSuite WMS mobile: the final confirmation page shows what is being recorded"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Save is the only dominant action once every ticket is complete, and the footer says what saving does in positive terms."
+    },
+    {
+      "id": "scan-save-blocked",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "After the jump, the blocker still offers 'Go to ticket #2' and nothing marks the arrival",
+          "evidence": "scan-save-blocked__th-mobile-light.png and __en-mobile-dark.png: ticket #2 is already in view with its Job No. error, but the footer still shows 'ไปที่ใบที่ 2 / Go to ticket #2' (y≈1580-1640 px). The Job No. input has a red border and no visible focus ring. The #2 chip stays neutral grey ('1/2 required codes') while the field is red. JobScanScreen.tsx:922-930",
+          "fix": "When the target ticket is in view, hide the jump link or change it to scan that field ('สแกนเลขที่ Job / Scan Job No.', which opens the existing field scanner). Give the incomplete ticket's StatusBadge the warning tone with its icon so the blocked ticket stands out from complete ones",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Focus landing after 'Go to ticket #2' is not visible in a static capture",
+          "evidence": "scan-save-blocked__en-mobile-dark.aria.yml has no focus marker. The runtime caller case 'names the incomplete tickets in the save blocker and jumps to the first one' passed (runtime-qa-compact.json callerCases)",
+          "fix": "Capture the state with the focus ring on the target Job No. input, or have browser QA confirm focus moves there",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The blocked ticket is clearly marked, and the footer action changes from 'go to' to 'scan this field' once the worker is there."
+    },
+    {
+      "id": "scan-records",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 7,
+        "feedback": 8,
+        "ergonomics": 7,
+        "language": 7,
+        "accessibility": 8,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Thai saved labels render in the monospace font and look letter-spaced",
+          "evidence": "scan-records__th-desktop-light.png, last visible row: 'ข้างเสา C12' with wide gaps between Thai glyphs; scan-records__th-mobile-light.png and __en-mobile-dark.png: 'ประตู 5' rendered with gaps. JobScanRecordRow.tsx:113 applies font-mono to locationCode, which for unmapped rows is the worker's free-text label",
+          "fix": "Use font-mono only for mapped location codes (record.mapped). Render the saved free-text label in the body font with font-semibold",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Status tabs and list show no record count",
+          "evidence": "scan-records__en-desktop-dark.aria.yml: the group 'Record status' has buttons 'Needs location' / 'Location set' / 'All' with no counts, and there is no total or range text in main. Same in all four scan-records captures",
+          "fix": "Add counts to the status buttons ('รอระบุตำแหน่ง 7 / Needs location 7') and a filtered-count line in the CollectionToolbar, as the design-system data-table rule requires",
+          "benchmark": "Gusto/BambooHR-style status buckets with counts (design-system 'count' requirement for lists)"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "At 1440 px the location and action sit far from the record identity",
+          "evidence": "scan-records__th-desktop-light.png and __en-desktop-dark.png: Job No./barcode/product are at x≈388 and the location, badge and Set location are at x≈1056-1320, with about 450 px of empty space between them on every row",
+          "fix": "At lg, use a column grid (Job No./product · quantity · saved label + status · action) with fixed column widths, or cap the list at the design-system detail width (~80rem). Saved label and Set location should sit next to the identity",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The page description is a disclaimer instead of what the page is for",
+          "evidence": "scan-records__th-mobile-light.png, under the h1: 'การบันทึกใบงานหรือระบุจุดจัดเก็บ ไม่ใช่การยืนยันว่าจัดเก็บพาเลทแล้ว' (two lines at 390 px). JobScanRecords.tsx:66 uses locationNotStock as the PageHeader description",
+          "fix": "Use a purpose line such as 'ใบงานที่บันทึกแล้ว ระบุจุดจัดเก็บให้ใบที่ยังไม่มี' / 'Saved tickets. Set a location for those that need one.' Move the storage caveat into the existing info button",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Records cannot be found by scanning: search is typed only",
+          "evidence": "scan-records__th-mobile-light.png: the search field 'ค้นหา Job No., บาร์โค้ด, ชื่อสินค้า หรือตำแหน่ง' has no scan button, although rows carry scannable Job No. and product barcodes",
+          "fix": "Add the existing ScanCodeInput scan button to the records search so a scanned Job No. or barcode fills the query",
+          "benchmark": "inFlow mobile: scanning a barcode looks up the item directly"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Saved labels render in the Thai body font, the tabs show counts, the desktop row keeps the location next to the identity, and a scan can fill the search."
+    },
+    {
+      "id": "scan-records-all",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 7,
+        "accessibility": 8,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Thai saved label in a mixed list renders in the monospace font",
+          "evidence": "scan-records-all__th-mobile-light.png and __en-mobile-dark.png, third row: 'ประตู 5' in letter-spaced mono next to the mapped mono codes 'DEMO-ANNEX-F01-Z01' above. JobScanRecordRow.tsx:113",
+          "fix": "Apply font-mono only when record.mapped is true, and use the body font for unmapped free-text labels",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The All filter gives no total or per-status split",
+          "evidence": "scan-records-all__th-mobile-light.png: the 'ทั้งหมด' tab is selected with no count, and the list mixes 'ระบุตำแหน่งแล้ว' and 'รอระบุตำแหน่ง' rows with no summary. scan-records-all__en-mobile-dark.aria.yml has no count text",
+          "fix": "Show counts on each status button and a total in the toolbar ('ทั้งหมด 9 · รอระบุ 7')",
+          "benchmark": "Gusto status buckets with counts"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Free-text labels use the Thai body font and the filters carry counts, so the mixed list can be scanned at a glance."
+    }
+  ],
+  "notes": "Cross-screen: (1) The locationNotStock disclaimer is used as the scan footer hint (JobScanScreen.tsx:920) and as the records page description (JobScanRecords.tsx:66). It is filed on scan-ticket-complete and scan-records. (2) font-mono is applied to free-text Thai saved labels (JobScanRecordRow.tsx:113), filed on both records screens. (3) Not filed because the rubric excludes P3 nits when other findings exist: messages/en.json:1900 'Ticket #{number} needs: {fields}.' renders 'Ticket #1 needs: Job No..' with a double period on scan-ticket-incomplete and scan-save-blocked (EN only; th.json:1900 is fine). Also unverified: whether letter O and digit 0 in Job numbers (FO…) are distinguishable. JobScanRecordRow.tsx:80 uses slashed-zero, but TicketCard.tsx:62 inputs do not, and I could not resolve the slash at capture resolution. Strengths seen in pixels: the single 'Next: scan Job No. for ticket #1' instruction line, the n/2 required-code chip with check icon plus text when done, Undo next to the latest scan, labelled 48 px scan/camera buttons, inline per-field scan icons, a sticky save bar whose disabled state names the missing field with a jump link, and status badges that pair dot and text in both themes. Camera live prompts, unknown-code handling and success feedback are outside this image group and are not scored here (D9).\n\nEVIDENCE ACCESS ATTESTATION (per input):\n- /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/frozen-inputs/PRODUCT.md: read in full (read_file, one pass).\n- .../frozen-inputs/design-system.md: read in full (read_file in two chunks, offset 0 and offset 183; the first was truncated at the character limit, and the second ran to the end).\n- .../frozen-inputs/rubric.md: read in full.\n- .../frozen-inputs/decisions.md: read in full.\n- .../frozen-inputs/ui-competitive-benchmark-2026-11-04.md: read in full (three read_file chunks: offset 0, 85, 216, through 'Thin sources').\n- .../frozen-inputs/audit.schema.json: read in full.\n- /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/runtime-qa-compact.json: read in full (5205 lines, confirmed with wc -l). Read sequentially in chunks at offsets 0, 730, 1540, 2385, 3242, 4090, 4927 to the closing brace, including callerCases, limits, requiredPendingPackageTrace, browser checks/historyTrace and compactEvidence. Most of its length is history traces, which I read as data.\n- .../runtime-compaction-verification.json: read in full.\n- Optional original .../runtime-qa.json (SHA-256 46d5fdf6…cca): NOT read. I relied only on the compact companion and the equality receipt.\n- Images, all inspected directly as PNG pixels with the read_file image tool at their original resolution. No crops, transforms or derivative files were made. Limitation: fine glyph detail (for example a slashed zero) is hard to resolve.\n  - scan-ticket-incomplete__th-mobile-light.png (780×1688): read.\n  - scan-ticket-incomplete__en-mobile-dark.png (780×1688): read.\n  - scan-ticket-complete__th-mobile-light.png (780×1688): read.\n  - scan-ticket-complete__en-mobile-dark.png (780×1688): read.\n  - scan-save-blocked__th-mobile-light.png (780×1688): read.\n  - scan-save-blocked__en-mobile-dark.png (780×1688): read.\n  - scan-records__th-mobile-light.png (780×1688): read.\n  - scan-records__th-desktop-light.png (1440×900): read.\n  - scan-records__en-mobile-dark.png (780×1688): read.\n  - scan-records__en-desktop-dark.png (1440×900): read.\n  - scan-records-all__th-mobile-light.png (780×1688): read.\n  - scan-records-all__en-mobile-dark.png (780×1688): read.\n- SHA-256 hashes in the manifest were not recomputed by me; I read the files at the listed paths.\n- Accessibility snapshots read in full: scan-ticket-incomplete__en-mobile-dark.aria.yml, scan-save-blocked__en-mobile-dark.aria.yml, scan-records__en-desktop-dark.aria.yml. Not read: the other nine snapshots for these screens.\n- Source inspected read-only: src/features/finishedGoods/jobScan/JobScanRecordRow.tsx lines 60-149; JobScanScreen.tsx lines 890-939 plus grep hits (lines 112-116, 520-531, 666-670, 918-920); TicketCard.tsx lines 40-79; grep hits in LocationPicker.tsx, TicketFieldScanner.tsx, JobScanRecordEditor.tsx, JobScanRecords.tsx (lines 64-66, 627, 768-772), ScanProgress.tsx and AddLocationForm(.test).tsx; messages/en.json and messages/th.json grep hits around lines 1717-1721 and 1872-1905. Not opened: the route folders under src/app, PackageScanScreen.tsx, BarcodeCameraBox.tsx, BarcodeImagePicker.tsx, BarcodeCropControls.tsx, CameraFrame.tsx, useBarcodeCamera.ts, shared.tsx, docs/contracts/*.\n- Shell commands used, all read-only: wc -l on the compact runtime file, and ls of the loop-4 output directory to list capture/snapshot filenames. No other auditor outputs, scores, ledger, changes notes, git diff, secrets or env files were read. No agents or models were invoked. The only file written is this raw-opus-g2.json."
+}

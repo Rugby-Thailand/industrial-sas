@@ -1,0 +1,18 @@
+{
+  "sourceCommit": "858dd5d97b953ccdc318e4fd6fa0f8d8efc04098",
+  "sourceHashesReceipt": "focused-attempt-2-source.json",
+  "sourceHashesMatch": true,
+  "mainIntegrated": "dbf419a84b0ab082397c742b6ce4cdd88b8c4de4",
+  "guardOriginCommit": "bd97ab7f",
+  "focusedTests": 381,
+  "a11yTests": 20,
+  "normalLint": "passed",
+  "navigation": "passed",
+  "typecheck": "passed",
+  "format": "passed",
+  "fullCheck": "not run",
+  "captures": "not run",
+  "browserRuntime": "not run",
+  "dualAudit": "not run",
+  "realPackageAssignment": "window CLOSED; not executed"
+}

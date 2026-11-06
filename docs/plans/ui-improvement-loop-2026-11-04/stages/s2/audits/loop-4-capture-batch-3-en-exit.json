@@ -1,0 +1,17 @@
+{
+  "source": "858dd5d9",
+  "command": [
+    "python3",
+    "/tmp/industrial-ui-heavy.py",
+    "node",
+    "scripts/ui-loop/stage2/capture.mjs",
+    "--loop",
+    "4",
+    "--only",
+    "package-scan,package-scan-progress,package-scan-camera,package-scan-review,package-scan-camera-accepted,package-scan-camera-error,scan-ticket-dirty-guard,scan-editor-dirty-guard",
+    "--variants",
+    "en-dark"
+  ],
+  "exitCode": 0,
+  "backendReceiptSha256": "a4ac457509995a429d0ef65c40e9a7cf5e6617cbd0e55b791b288234ff02d9af"
+}

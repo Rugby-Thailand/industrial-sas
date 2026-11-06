@@ -16,9 +16,13 @@ if (!/^\d+$/.test(loop ?? "") || !/^[1-9]\d*$/.test(group ?? ""))
 const dir = resolve(`output/ui-loop/s2/loop-${loop}`);
 const runtimeCompanion = resolve(dir, "runtime-qa-compact.json");
 const runtimeNote = existsSync(runtimeCompanion)
-  ? `Read the verified runtime companion at ${runtimeCompanion}. It preserves the runtime evidence and replaces an oversized rendered test parameter with its exact source title and hash; the original report remains available at ${resolve(dir, "runtime-qa.json")}. The companion compactEvidence metadata gives the original SHA and exact replacement provenance.\n\n`
+  ? `Read the verified runtime companion at ${runtimeCompanion}. It preserves the runtime evidence and replaces an oversized rendered test parameter with its exact source title and hash; the original report remains available at ${resolve(dir, "runtime-qa.json")}. The companion compactEvidence metadata gives the original SHA and exact replacement provenance. The standalone equality-verification receipt is ${resolve(dir, "runtime-compaction-verification.json")}; it documents the sole title replacement and metadata additions. Report your actual evidence access; do not imply you read material you did not inspect.\n\n`
   : "";
 const prompt = readFileSync(resolve(dir, `prompt-sol-g${group}.md`), "utf8");
+const mandatoryManifest = resolve(dir, `mandatory-inputs-g${group}.md`);
+if (!existsSync(mandatoryManifest))
+  throw Error("Missing mandatory frozen input manifest");
+const mandatoryNote = readFileSync(mandatoryManifest, "utf8");
 const output = resolve(dir, `raw-sol-g${group}.json`);
 if (existsSync(output)) throw Error(`Refusing to reuse ${output}`);
 const imagesSection = prompt
@@ -55,7 +59,7 @@ const child = spawn(
 child.stdout.pipe(log);
 child.stderr.pipe(log);
 child.stdin.end(
-  `Do not read previous audit scores, other auditors' outputs, implementer notes, changes files, ledger, git diff, secrets or environment files. Do not run other agents or models.\n\n${runtimeNote}${prompt}`,
+  `Do not read previous audit scores, other auditors' outputs, implementer notes, changes files, ledger, git diff, secrets or environment files. Do not run other agents or models.\n\n${runtimeNote}${prompt}\n\n${mandatoryNote}`,
 );
 const timer = setTimeout(() => child.kill("SIGTERM"), 30 * 60_000);
 const exitCode = await new Promise((done, fail) => {

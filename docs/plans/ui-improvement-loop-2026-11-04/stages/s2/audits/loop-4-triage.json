@@ -1,0 +1,1042 @@
+{
+  "sourceCommit": "858dd5d97b953ccdc318e4fd6fa0f8d8efc04098",
+  "bothAuditsComplete": true,
+  "rawScoresUnchanged": true,
+  "nextLoopGroups": [
+    {
+      "group": 1,
+      "name": "Package rejection identity",
+      "findingIds": [
+        "S2-L4-sol-26",
+        "S2-L4-opus-62",
+        "S2-L4-opus-64",
+        "S2-L4-opus-65"
+      ],
+      "scope": "Show the rejected raw value separately from latest accepted identity; map only verified existing resolver codes to honest reasons. Preserve resolver calls, permission envelope, dedup and assignment. Stabilize modal feedback layout and retain atomic status/alert.",
+      "status": "selected for next loop; not implemented or verified"
+    },
+    {
+      "group": 2,
+      "name": "Camera and acquisition hierarchy",
+      "findingIds": [
+        "S2-L4-sol-02",
+        "S2-L4-sol-05",
+        "S2-L4-sol-17",
+        "S2-L4-sol-19",
+        "S2-L4-opus-06",
+        "S2-L4-opus-16",
+        "S2-L4-opus-44",
+        "S2-L4-opus-50"
+      ],
+      "scope": "Shorten permission reason; keep existing fallback help. Make source actions secondary when reviewing a selected image or complete tickets, with backward-compatible defaults for Stage3. Label active Photo close explicitly.",
+      "status": "selected for next loop; not implemented or verified"
+    },
+    {
+      "group": 3,
+      "name": "Ticket density and capacity",
+      "findingIds": [
+        "S2-L4-sol-03",
+        "S2-L4-sol-06",
+        "S2-L4-sol-07",
+        "S2-L4-opus-15",
+        "S2-L4-opus-46",
+        "S2-L4-opus-48"
+      ],
+      "scope": "Compact latest-scan information and acquisition gaps while preserving identities/Undo. Express capacity as a limit, consistent across modes; fix blocker punctuation. Do not change readiness or validation.",
+      "status": "selected for next loop; not implemented or verified"
+    },
+    {
+      "group": 4,
+      "name": "Records scanability",
+      "findingIds": [
+        "S2-L4-sol-08",
+        "S2-L4-sol-09",
+        "S2-L4-sol-10",
+        "S2-L4-sol-11",
+        "S2-L4-opus-20",
+        "S2-L4-opus-21",
+        "S2-L4-opus-22",
+        "S2-L4-opus-25",
+        "S2-L4-opus-26"
+      ],
+      "scope": "Reduce surplus toolbar padding, show honest loaded/page count (never inferred total/status totals), use body font for free-text locations and a stable desktop column layout.",
+      "status": "selected for next loop; not implemented or verified"
+    },
+    {
+      "group": 5,
+      "name": "Crop and photo controls",
+      "findingIds": [
+        "S2-L4-sol-20",
+        "S2-L4-opus-47",
+        "S2-L4-opus-51",
+        "S2-L4-opus-52"
+      ],
+      "scope": "Use48px crop targets with matching clamps; inspect actual photo remove target before changing. Compact existing controls and surface actual decoder state only. Do not invent failure or move AI lifecycle.",
+      "status": "selected for next loop; not implemented or verified"
+    },
+    {
+      "group": 6,
+      "name": "Receipt and correction identities",
+      "findingIds": ["S2-L4-opus-29", "S2-L4-opus-54", "S2-L4-opus-58"],
+      "scope": "Label saved identities/location consistently, use distinguishable code zero glyphs, carry existing location name into review. No new data fetch or completion path.",
+      "status": "selected for next loop; not implemented or verified"
+    },
+    {
+      "group": 7,
+      "name": "Package scanner closure and footer",
+      "findingIds": [
+        "S2-L4-sol-12",
+        "S2-L4-opus-38",
+        "S2-L4-opus-41",
+        "S2-L4-opus-42"
+      ],
+      "scope": "Compact duplicated verification summary. Add explicit scanner finish and manual recovery using existing close event and existing field focus, with exact Close/next Back caller evidence. Preserve sameSize/fullness rules.",
+      "status": "selected for next loop; not implemented or verified"
+    },
+    {
+      "group": 8,
+      "name": "Scoped language consistency",
+      "findingIds": [
+        "S2-L4-opus-11",
+        "S2-L4-opus-12",
+        "S2-L4-opus-27",
+        "S2-L4-opus-32",
+        "S2-L4-opus-45"
+      ],
+      "scope": "Align owned Thai job-ticket terms and heading with existing nav; match empty-state action order/search terminology, pluralize delete description. Preserve factual storage distinction.",
+      "status": "selected for next loop; not implemented or verified"
+    }
+  ],
+  "findings": [
+    {
+      "id": "S2-L4-sol-01",
+      "screen": "scan-location-camera",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "Physical warehouse scanning remains unverified",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": "Do not reduce UI dimensions for missing coverage; actual package assignment still required and CLOSED. No physical/worker claims."
+    },
+    {
+      "id": "S2-L4-sol-02",
+      "screen": "scan-location-camera-denied",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Permission recovery repeats its instructions",
+      "disposition": "selected",
+      "group": 2,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-sol-03",
+      "screen": "scan-ticket-incomplete",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Acquisition chrome pushes the missing field against the fixed footer",
+      "disposition": "selected",
+      "group": 3,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-sol-04",
+      "screen": "scan-ticket-incomplete",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "Physical phone acquisition and keyboard usability remain unverified",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": "Do not reduce UI dimensions for missing coverage; actual package assignment still required and CLOSED. No physical/worker claims."
+    },
+    {
+      "id": "S2-L4-sol-05",
+      "screen": "scan-ticket-complete",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Ready state retains two equally prominent primary actions",
+      "disposition": "selected",
+      "group": 2,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-sol-06",
+      "screen": "scan-ticket-complete",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Repeated completion information crowds out the editable ticket",
+      "disposition": "selected",
+      "group": 3,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-sol-07",
+      "screen": "scan-save-blocked",
+      "type": "ui",
+      "severity": "P3",
+      "title": "English blocker ends with duplicated punctuation",
+      "disposition": "selected",
+      "group": 3,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-sol-08",
+      "screen": "scan-records",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Mobile toolbar consumes too much of the record-browsing viewport",
+      "disposition": "selected",
+      "group": 4,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-sol-09",
+      "screen": "scan-records",
+      "type": "ui",
+      "severity": "P2",
+      "title": "The location queue gives no visible workload count",
+      "disposition": "selected",
+      "group": 4,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-sol-10",
+      "screen": "scan-records-all",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Toolbar spacing delays access to the mixed-status list",
+      "disposition": "selected",
+      "group": 4,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-sol-11",
+      "screen": "scan-records-all",
+      "type": "ui",
+      "severity": "P2",
+      "title": "All filter provides no visible result count",
+      "disposition": "selected",
+      "group": 4,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-sol-12",
+      "screen": "package-scan-progress",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Repeated confirmation text makes the fixed footer unnecessarily tall",
+      "disposition": "selected",
+      "group": 7,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-sol-13",
+      "screen": "package-scan-progress",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "Real package-assignment pending and completion behavior remains unverified",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": "Do not reduce UI dimensions for missing coverage; actual package assignment still required and CLOSED. No physical/worker claims."
+    },
+    {
+      "id": "S2-L4-sol-14",
+      "screen": "package-scan-camera",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "Real package assignment completion remains unverified",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": "Do not reduce UI dimensions for missing coverage; actual package assignment still required and CLOSED. No physical/worker claims."
+    },
+    {
+      "id": "S2-L4-sol-15",
+      "screen": "package-scan-camera",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "Physical scanning conditions remain unverified",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": "Do not reduce UI dimensions for missing coverage; actual package assignment still required and CLOSED. No physical/worker claims."
+    },
+    {
+      "id": "S2-L4-sol-16",
+      "screen": "scan-ticket-manual",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "Software-keyboard interaction is not established",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": "Do not reduce UI dimensions for missing coverage; actual package assignment still required and CLOSED. No physical/worker claims."
+    },
+    {
+      "id": "S2-L4-sol-17",
+      "screen": "scan-ticket-photo",
+      "type": "ui",
+      "severity": "P2",
+      "title": "The active Photo AI dismissal retains an acquisition label",
+      "disposition": "selected",
+      "group": 2,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-sol-18",
+      "screen": "scan-ticket-photo",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "Real Photo AI request settlement is not demonstrated",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": "Do not reduce UI dimensions for missing coverage; actual package assignment still required and CLOSED. No physical/worker claims."
+    },
+    {
+      "id": "S2-L4-sol-19",
+      "screen": "scan-image-crop",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Starting another camera competes with completing the crop",
+      "disposition": "selected",
+      "group": 2,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-sol-20",
+      "screen": "scan-image-crop",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Primary crop-adjustment targets fall below the app’s 48px touch standard",
+      "disposition": "selected",
+      "group": 5,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-sol-21",
+      "screen": "scan-record-editor",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Quantity corrections lack touch adjustment controls",
+      "disposition": "deferred interaction",
+      "group": null,
+      "note": "Quantity steppers must preserve optional blanks/fractions and existing validation; not a static styling fix. Existing direct entry remains."
+    },
+    {
+      "id": "S2-L4-sol-22",
+      "screen": "scan-record-editor",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "Real correction save and failure recovery lack browser evidence",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": "Do not reduce UI dimensions for missing coverage; actual package assignment still required and CLOSED. No physical/worker claims."
+    },
+    {
+      "id": "S2-L4-sol-23",
+      "screen": "scan-records-loading",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "Automatic connection recovery is not demonstrated",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": "Do not reduce UI dimensions for missing coverage; actual package assignment still required and CLOSED. No physical/worker claims."
+    },
+    {
+      "id": "S2-L4-sol-24",
+      "screen": "package-scan-review",
+      "type": "coverage",
+      "severity": "P1",
+      "title": "Real package assignment pending and completion trace remains outstanding",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": "Do not reduce UI dimensions for missing coverage; actual package assignment still required and CLOSED. No physical/worker claims."
+    },
+    {
+      "id": "S2-L4-sol-25",
+      "screen": "package-scan-camera-accepted",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "Real package-assignment pending and completion remain unverified",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": "Do not reduce UI dimensions for missing coverage; actual package assignment still required and CLOSED. No physical/worker claims."
+    },
+    {
+      "id": "S2-L4-sol-26",
+      "screen": "package-scan-camera-error",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Rejection identifies neither the rejected code nor its specific problem",
+      "disposition": "selected",
+      "group": 1,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-opus-01",
+      "screen": "scan-location",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Thai location detail wraps the floor number away from its unit, leaving a lone \"1\" on its own line",
+      "disposition": "deferred owned polish",
+      "group": null,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-opus-02",
+      "screen": "scan-location",
+      "type": "ui",
+      "severity": "P3",
+      "title": "Pin icon is centred on the whole row instead of on the code line in multi-line mobile rows",
+      "disposition": "deferred owned polish",
+      "group": null,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-opus-03",
+      "screen": "scan-location-camera",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Live camera prompt is one static sentence with no hold-still, move-closer or processing state",
+      "disposition": "not selected: unsupported capability",
+      "group": null,
+      "note": "Current decoder exposes no detected-box distance or intermediate confirmation signal; do not fabricate prompts or change recognition."
+    },
+    {
+      "id": "S2-L4-opus-04",
+      "screen": "scan-location-camera",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Reticle is a thin horizontal band while the prompt also invites QR codes",
+      "disposition": "deferred owned polish",
+      "group": null,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-opus-05",
+      "screen": "scan-location-camera",
+      "type": "coverage",
+      "severity": "P3",
+      "title": "Flashlight control, starting-camera and decode-success states of the live location scanner are not captured",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": "Do not reduce UI dimensions for missing coverage; actual package assignment still required and CLOSED. No physical/worker claims."
+    },
+    {
+      "id": "S2-L4-opus-06",
+      "screen": "scan-location-camera-denied",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Permission notice says the same thing twice and tells the worker to close the scanner to type, although the search field is already open above",
+      "disposition": "selected",
+      "group": 2,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-opus-07",
+      "screen": "scan-location-camera-denied",
+      "type": "ui",
+      "severity": "P2",
+      "title": "No direct manual-entry action in the recovery block",
+      "disposition": "deferred owned polish",
+      "group": null,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-opus-08",
+      "screen": "scan-location-image-read",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Read code is not resolved to a known location before confirmation, and the unfiltered list below offers a second path",
+      "disposition": "behaviour proposal; not implemented",
+      "group": null,
+      "note": "Early resolution/list filtering changes existing acceptance/query workflow. Preserve raw-code acceptance then existing location verification."
+    },
+    {
+      "id": "S2-L4-opus-09",
+      "screen": "scan-location-image-read",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Primary button names a code count instead of the outcome",
+      "disposition": "deferred semantics review",
+      "group": null,
+      "note": "Use this location before existing resolver acceptance could imply verified location. Keep honest decoded-code acceptance until an approved target-aware design."
+    },
+    {
+      "id": "S2-L4-opus-10",
+      "screen": "scan-location-image-read",
+      "type": "ui",
+      "severity": "P3",
+      "title": "Success line is plain body text with no success icon or tone",
+      "disposition": "deferred owned polish",
+      "group": null,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-opus-11",
+      "screen": "scan-tickets-empty",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Three names for the same document on one screen: ใบงาน, ใบ Job, and a page titled สแกนพาเลท",
+      "disposition": "selected",
+      "group": 8,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-opus-12",
+      "screen": "scan-tickets-empty",
+      "type": "ui",
+      "severity": "P3",
+      "title": "Empty-state copy leads with the photo path while Scan code is the highlighted action",
+      "disposition": "selected",
+      "group": 8,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-opus-13",
+      "screen": "scan-tickets-empty",
+      "type": "coverage",
+      "severity": "P3",
+      "title": "Ticket-intake step is captured only on phone in this group",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": "Do not reduce UI dimensions for missing coverage; actual package assignment still required and CLOSED. No physical/worker claims."
+    },
+    {
+      "id": "S2-L4-opus-14",
+      "screen": "scan-ticket-incomplete",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Job No. shows an error (red border plus alert) in the middle of a correct scan sequence",
+      "disposition": "deferred caller presentation review",
+      "group": null,
+      "note": "Do not weaken readiness/data validation. Neutral incomplete styling needs a distinct save/blocker-attempt presentation state and actual caller tests."
+    },
+    {
+      "id": "S2-L4-opus-15",
+      "screen": "scan-ticket-incomplete",
+      "type": "ui",
+      "severity": "P2",
+      "title": "'1/50 ticket' uses the same n/N form as progress but means capacity",
+      "disposition": "selected",
+      "group": 3,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-opus-16",
+      "screen": "scan-ticket-complete",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Ready state has two equally strong blue primary buttons: Start camera and Save",
+      "disposition": "selected",
+      "group": 2,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-opus-17",
+      "screen": "scan-ticket-complete",
+      "type": "ui",
+      "severity": "P2",
+      "title": "The hint under Save is a negative disclaimer that does not say what happens next",
+      "disposition": "not selected wording",
+      "group": null,
+      "note": "Suggested confirm-storage-later copy implies a workflow not established for scanned job records. Preserve explicit factual distinction."
+    },
+    {
+      "id": "S2-L4-opus-18",
+      "screen": "scan-save-blocked",
+      "type": "ui",
+      "severity": "P2",
+      "title": "After the jump, the blocker still offers 'Go to ticket #2' and nothing marks the arrival",
+      "disposition": "deferred presentation",
+      "group": null,
+      "note": "Focus/arrival not proved by screenshot; runtime retained. Avoid replacing jump with new scanner action without owned workflow inventory/test changes."
+    },
+    {
+      "id": "S2-L4-opus-19",
+      "screen": "scan-save-blocked",
+      "type": "coverage",
+      "severity": "P3",
+      "title": "Focus landing after 'Go to ticket #2' is not visible in a static capture",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": "Do not reduce UI dimensions for missing coverage; actual package assignment still required and CLOSED. No physical/worker claims."
+    },
+    {
+      "id": "S2-L4-opus-20",
+      "screen": "scan-records",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Thai saved labels render in the monospace font and look letter-spaced",
+      "disposition": "selected",
+      "group": 4,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-opus-21",
+      "screen": "scan-records",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Status tabs and list show no record count",
+      "disposition": "selected",
+      "group": 4,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-opus-22",
+      "screen": "scan-records",
+      "type": "ui",
+      "severity": "P2",
+      "title": "At 1440 px the location and action sit far from the record identity",
+      "disposition": "selected",
+      "group": 4,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-opus-23",
+      "screen": "scan-records",
+      "type": "ui",
+      "severity": "P2",
+      "title": "The page description is a disclaimer instead of what the page is for",
+      "disposition": "deferred copy",
+      "group": null,
+      "note": "Purpose line may be added later, but do not hide existing factual distinction to improve score."
+    },
+    {
+      "id": "S2-L4-opus-24",
+      "screen": "scan-records",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Records cannot be found by scanning: search is typed only",
+      "disposition": "behaviour proposal; not implemented",
+      "group": null,
+      "note": "New record-search scanner is a new foreground/workflow, not a presentation-only fix."
+    },
+    {
+      "id": "S2-L4-opus-25",
+      "screen": "scan-records-all",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Thai saved label in a mixed list renders in the monospace font",
+      "disposition": "selected",
+      "group": 4,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-opus-26",
+      "screen": "scan-records-all",
+      "type": "ui",
+      "severity": "P2",
+      "title": "The All filter gives no total or per-status split",
+      "disposition": "selected",
+      "group": 4,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-opus-27",
+      "screen": "scan-records-no-match",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Thai search label and no-match hint use different names for the same fields and list different field sets",
+      "disposition": "selected",
+      "group": 8,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-opus-28",
+      "screen": "scan-records-no-match",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "Records search loading, failed-load and denied states not captured",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": "Do not reduce UI dimensions for missing coverage; actual package assignment still required and CLOSED. No physical/worker claims."
+    },
+    {
+      "id": "S2-L4-opus-29",
+      "screen": "scan-saved",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Saved location is muted while the ticket list is left-aligned in a centred card",
+      "disposition": "selected",
+      "group": 6,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-opus-30",
+      "screen": "scan-saved",
+      "type": "behaviour",
+      "severity": "P2",
+      "title": "Success screen warns that storage is not confirmed but gives no route to confirm it",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": "Do not reduce UI dimensions for missing coverage; actual package assignment still required and CLOSED. No physical/worker claims."
+    },
+    {
+      "id": "S2-L4-opus-31",
+      "screen": "scan-saved",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "Multi-ticket save and long location codes not captured",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": "Do not reduce UI dimensions for missing coverage; actual package assignment still required and CLOSED. No physical/worker claims."
+    },
+    {
+      "id": "S2-L4-opus-32",
+      "screen": "scan-records-delete-confirm",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Delete description ignores the count and uses a third Thai name for job tickets",
+      "disposition": "selected",
+      "group": 8,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-opus-33",
+      "screen": "scan-records-delete-confirm",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Visual button order is the reverse of the focus order",
+      "disposition": "shared owner proposal",
+      "group": null,
+      "note": "Shared DialogFooter hierarchy is coordinator-owned; safe-action initial focus may intentionally differ from visual stacking. No unilateral shared change."
+    },
+    {
+      "id": "S2-L4-opus-34",
+      "screen": "scan-records-delete-confirm",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "Pending deletion and failed deletion not captured",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": "Do not reduce UI dimensions for missing coverage; actual package assignment still required and CLOSED. No physical/worker claims."
+    },
+    {
+      "id": "S2-L4-opus-35",
+      "screen": "package-scan",
+      "type": "ui",
+      "severity": "P2",
+      "title": "\"Packages are a similar size\" checkbox has no explanation of what it changes",
+      "disposition": "product semantics proposal",
+      "group": null,
+      "note": "sameSize rule and wording explicitly preserved by coordinator; explanatory copy must be supported by actual rule, not assumed effects."
+    },
+    {
+      "id": "S2-L4-opus-36",
+      "screen": "package-scan",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Worker must pick a package or location scanner first; codes are not routed automatically",
+      "disposition": "rejected for this scope",
+      "group": null,
+      "note": "Automatic package/location routing directly conflicts with required unchanged routing. Preserve separate modes."
+    },
+    {
+      "id": "S2-L4-opus-37",
+      "screen": "package-scan",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "Scanner dialog, rejected code, camera denied and view-only states not captured",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": "Do not reduce UI dimensions for missing coverage; actual package assignment still required and CLOSED. No physical/worker claims."
+    },
+    {
+      "id": "S2-L4-opus-38",
+      "screen": "package-scan-progress",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Location verification is shown twice and the sticky bar takes about a fifth of the phone screen",
+      "disposition": "selected",
+      "group": 7,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-opus-39",
+      "screen": "package-scan-progress",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Fullness stepper moves 1% per tap, so lowering a package to a partial fill needs the keyboard or dozens of taps",
+      "disposition": "deferred interaction",
+      "group": null,
+      "note": "Existing1% exact input/100% preset preserved. Coarse presets are optional new interactions, not data-rule changes, but outside this bounded iteration."
+    },
+    {
+      "id": "S2-L4-opus-40",
+      "screen": "package-scan-progress",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "Review/confirm dialog, pending assignment and receipt states not captured",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": "Do not reduce UI dimensions for missing coverage; actual package assignment still required and CLOSED. No physical/worker claims."
+    },
+    {
+      "id": "S2-L4-opus-41",
+      "screen": "package-scan-camera",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Scanner dialog has no labelled finish action; the only way out after a batch of scans is the top-right X",
+      "disposition": "selected",
+      "group": 7,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-opus-42",
+      "screen": "package-scan-camera",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Typing a package code is not reachable from inside the scanner dialog",
+      "disposition": "selected",
+      "group": 7,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-opus-43",
+      "screen": "package-scan-camera",
+      "type": "coverage",
+      "severity": "P3",
+      "title": "Accepted, rejected and camera-denied states of the package scanner are not in this capture group",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": "Do not reduce UI dimensions for missing coverage; actual package assignment still required and CLOSED. No physical/worker claims."
+    },
+    {
+      "id": "S2-L4-opus-44",
+      "screen": "scan-ticket-manual",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Scan code, Photo AI and Add manual ticket have equal weight, so the primary scan action is not dominant",
+      "disposition": "selected",
+      "group": 2,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-opus-45",
+      "screen": "scan-ticket-manual",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Page title does not match the navigation item that opens it",
+      "disposition": "selected",
+      "group": 8,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-opus-46",
+      "screen": "scan-ticket-manual",
+      "type": "ui",
+      "severity": "P3",
+      "title": "Ticket counter wording and a redundant jump link",
+      "disposition": "selected",
+      "group": 3,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-opus-47",
+      "screen": "scan-ticket-photo",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Remove-photo control is about 24 CSS px and overlaps the thumbnail's open target",
+      "disposition": "selected",
+      "group": 5,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-opus-48",
+      "screen": "scan-ticket-photo",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Ticket progress line changes meaning between modes; '1/50' disappears in Photo AI",
+      "disposition": "selected",
+      "group": 3,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-opus-49",
+      "screen": "scan-ticket-photo",
+      "type": "coverage",
+      "severity": "P3",
+      "title": "AI reading, partial-failure and result-review states are not captured",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": "Do not reduce UI dimensions for missing coverage; actual package assignment still required and CLOSED. No physical/worker claims."
+    },
+    {
+      "id": "S2-L4-opus-50",
+      "screen": "scan-image-crop",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Two filled primary buttons compete during cropping",
+      "disposition": "selected",
+      "group": 2,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-opus-51",
+      "screen": "scan-image-crop",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Seven stacked controls push the location results below the fold, with two AI entry points",
+      "disposition": "selected",
+      "group": 5,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-opus-52",
+      "screen": "scan-image-crop",
+      "type": "ui",
+      "severity": "P2",
+      "title": "No decode status for the selected image",
+      "disposition": "selected",
+      "group": 5,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-opus-53",
+      "screen": "scan-image-crop",
+      "type": "ui",
+      "severity": "P3",
+      "title": "Mode button reads 'Close scanner' while a still image is shown",
+      "disposition": "not selected wording",
+      "group": null,
+      "note": "Scanner is the parent foreground containing live and still-image acquisition; Close scanner remains accurate and consistent."
+    },
+    {
+      "id": "S2-L4-opus-54",
+      "screen": "scan-record-editor",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Monospace original-record code makes the letter O in FO69070999 read as a zero",
+      "disposition": "selected",
+      "group": 6,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-opus-55",
+      "screen": "scan-record-editor",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "Stale-version conflict, save error, saving and retry-recovery states of the correction editor are not captured",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": "Do not reduce UI dimensions for missing coverage; actual package assignment still required and CLOSED. No physical/worker claims."
+    },
+    {
+      "id": "S2-L4-opus-56",
+      "screen": "scan-records-loading",
+      "type": "ui",
+      "severity": "P3",
+      "title": "Page description states what the records are not, instead of what the page is for",
+      "disposition": "deferred copy",
+      "group": null,
+      "note": "Same factual distinction as records header; do not erase it in loading state."
+    },
+    {
+      "id": "S2-L4-opus-57",
+      "screen": "scan-records-loading",
+      "type": "coverage",
+      "severity": "P3",
+      "title": "Recovery after the automatic reconnection is not captured",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": "Do not reduce UI dimensions for missing coverage; actual package assignment still required and CLOSED. No physical/worker claims."
+    },
+    {
+      "id": "S2-L4-opus-58",
+      "screen": "package-scan-review",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Review dialog shows only the location code and drops the location name the worker saw on the main screen",
+      "disposition": "selected",
+      "group": 6,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-opus-59",
+      "screen": "package-scan-review",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "Confirm pending, completion receipt, failed write and uncertain-result recovery states are not captured or runtime-verified",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": "Do not reduce UI dimensions for missing coverage; actual package assignment still required and CLOSED. No physical/worker claims."
+    },
+    {
+      "id": "S2-L4-opus-60",
+      "screen": "scan-ticket-dirty-guard",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Leave guard uses generic shared copy and does not say what will be lost",
+      "disposition": "shared owner proposal",
+      "group": null,
+      "note": "Shared guard description says sent instead of saved; propose minimal neutral unsaved-changes correction to coordinator, no API or guard-state change."
+    },
+    {
+      "id": "S2-L4-opus-61",
+      "screen": "scan-editor-dirty-guard",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Correction guard says 'not sent' and does not reassure that the saved ticket stays unchanged",
+      "disposition": "shared owner proposal",
+      "group": null,
+      "note": "Same shared no-save description; specific caller identity API requires coordinator ownership. No local navigation changes."
+    },
+    {
+      "id": "S2-L4-opus-62",
+      "screen": "package-scan-camera-accepted",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Accepted-scan feedback is plain text with no success tone or icon",
+      "disposition": "selected",
+      "group": 1,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-opus-63",
+      "screen": "package-scan-camera-accepted",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "Accepted state is captured without a running camera frame",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": "Do not reduce UI dimensions for missing coverage; actual package assignment still required and CLOSED. No physical/worker claims."
+    },
+    {
+      "id": "S2-L4-opus-64",
+      "screen": "package-scan-camera-error",
+      "type": "ui",
+      "severity": "P1",
+      "title": "Rejected label message names neither the scanned code nor the reason, and mentions a storage code in a package-only scanner",
+      "disposition": "selected",
+      "group": 1,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-opus-65",
+      "screen": "package-scan-camera-error",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Camera and image buttons jump about 49 px when the error appears",
+      "disposition": "selected",
+      "group": 1,
+      "note": ""
+    },
+    {
+      "id": "S2-L4-opus-66",
+      "screen": "package-scan-camera-error",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "Duplicate and over-limit package scans are silently ignored (not captured)",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": "Do not reduce UI dimensions for missing coverage; actual package assignment still required and CLOSED. No physical/worker claims."
+    }
+  ],
+  "protocolIneligibleGroups": [
+    "opus1: unread PRODUCT/design-system",
+    "opus4: partial compact runtime",
+    "opus5: partial compact runtime after successful retry"
+  ],
+  "firstKiroGroup5Attempt": "exit143; cause unknown; no duration inferred from log mtime interval",
+  "gatePassed": false,
+  "packageRuntime": "Window CLOSED; no actual assignment",
+  "nextSourceMain": "4f35f6f77d936177648210c8406f36bfd6938019",
+  "nextAnnotationCheckpoint": 5
+}

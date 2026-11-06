@@ -1,0 +1,26 @@
+{
+  "sourceCommit": "858dd5d97b953ccdc318e4fd6fa0f8d8efc04098",
+  "productionBuildId": "kGUnQJvbd_7Y9kTIImCw8",
+  "execution": "Existing credential-free Vite workspace harness using real current source components/decoder and synthetic adapter. Not a production-build browser claim.",
+  "specs": [
+    "tests/e2e/workspace/barcode.spec.ts",
+    "tests/e2e/workspace/barcode-scanning.spec.ts"
+  ],
+  "stats": {
+    "startTime": "2026-11-06T17:22:45.244Z",
+    "duration": 89047.28,
+    "expected": 28,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "workers": 1,
+  "retries": 0,
+  "authCalls": 0,
+  "businessWrites": 0,
+  "reservedFixture": "Untouched by this lane; existing production runtime/capture cleanup receipts remain separate.",
+  "serverPortsClosedAfter": [3190, 3199, 3219],
+  "logReview": "Vite forwarded ZXing MultiFormatReader console.warn Format/NotFound/Checksum fallback warnings and Node warning boilerplate. Existing fixture fails uncaught page errors and console.error; all28passed. Warnings retained, not described as silent log.",
+  "reportSha256": "fe7e55cfab3047f03fe7dae91a99151ba7ed99f584c37327f626202c60c6f26e",
+  "logSha256": "8d4cf29aa79cacbe00feea7c14e336373ccd4b501ffdb5f8369558ac06915ef5"
+}

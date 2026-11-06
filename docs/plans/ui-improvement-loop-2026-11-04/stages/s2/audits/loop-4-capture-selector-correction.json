@@ -1,0 +1,13 @@
+{
+  "applicationSource": "858dd5d9",
+  "failedAttempt": "capture-attempt-1/captures.json",
+  "reason": "Thai factoryOrder label is เลขที่ Job, not English Job No.; setup timed out before opening guard.",
+  "onlyChange": "scan-ticket-dirty-guard fill.name.th",
+  "manifestBeforeSha256": "a3894c9e5442696daaf1effa58e0ec8714f99dcd269d26dd18499c8f309cf49e",
+  "productionChange": false,
+  "completedThaiCaptures": 9,
+  "failedThaiCaptures": 2,
+  "englishBatchNotStarted": true,
+  "manifestAfterSha256": "de2934bb75f1b3e814e6330f69f25cd04e72d9d6a0860f548520a9a417d144d9",
+  "diff": "Exactly one localized fill selector: Job No. → เลขที่ Job"
+}

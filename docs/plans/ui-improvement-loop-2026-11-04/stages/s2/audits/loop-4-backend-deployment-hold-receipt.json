@@ -1,0 +1,38 @@
+{
+  "checkedAt": "2026-11-06T20:22:58.371175+00:00",
+  "source": "858dd5d97b953ccdc318e4fd6fa0f8d8efc04098",
+  "consumersClosed": true,
+  "ownedBrowserAndQueryRunners": "None active; last authenticated runtime attempt3 exited0, browser lane completed, all frozen audits completed. Owned cwd process inventory contains frontend and tool services, no stage capture/runtime/query runner.",
+  "frontend": {
+    "pid": 35398,
+    "startIdentity": "Fri Nov 6 23:16:40 2026 next-server (v16.4.1)",
+    "port": 3172,
+    "leftRunning": true
+  },
+  "localSocketObservation": "lsof metadata on3370/3371 showed backend listener PID31361 only; no established consumer sockets at observation. This was local process inspection, not a network/backend probe.",
+  "kiroGroup6": {
+    "childPid": 32637,
+    "runnerPid": 32631,
+    "wrapperPid": 32630,
+    "allAbsentAfterClose": true,
+    "exitCode": 0,
+    "lifecycle": "kiro-lifecycle-g6.json"
+  },
+  "actions": {
+    "newAuthenticatedPhasesHeld": true,
+    "authCalls": 0,
+    "backendProbes": 0,
+    "signalsSent": 0,
+    "backendChanges": false
+  },
+  "uncertainties": [
+    "Local process/socket observation is point-in-time, not proof of remote Clerk session/ticket revocation. Historical batch1 revoke uncertainty remains separate.",
+    "Other worktree/browser processes were not changed or claimed as owned."
+  ],
+  "evidence": [
+    "runtime-a3-exit.json",
+    "kiro-phase-g6.json",
+    "kiro-lifecycle-g6.json",
+    "audit-opus-g5-access.json"
+  ]
+}
