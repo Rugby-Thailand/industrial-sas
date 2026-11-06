@@ -316,7 +316,16 @@
       ],
       "evidence": "output/ui-loop/s4/loop-3",
       "frozenEvidence": "evidence/loop-3/frozen-runtime/artifact-index.json",
-      "auditBinding": "evidence/loop-3/audit-freeze/audit-bundle-binding.json"
+      "auditBinding": "evidence/loop-3/audit-freeze/audit-bundle-binding.json",
+      "auditProgress": {
+        "completeGroups": {
+          "sol": [1],
+          "opus": []
+        },
+        "catalogueSol": 8,
+        "catalogueOpusLimited": 8,
+        "opusLimitation": "g1 disclosed partial mandatory input reads; original report retained, blind corrected recheck pending. No complete Opus score or stage gate."
+      }
     }
   ]
 }

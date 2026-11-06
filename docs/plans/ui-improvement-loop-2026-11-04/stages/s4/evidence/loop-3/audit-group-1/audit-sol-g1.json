@@ -1,0 +1,90 @@
+{
+  "auditor": "gpt-6.1-sol",
+  "stage": 4,
+  "loop": "3",
+  "capturedAt": "2026-11-06T20:51:14.089Z",
+  "screens": [
+    {
+      "id": "buildings",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Mobile rows squeeze summaries into narrow columns",
+          "evidence": "buildings__th-mobile-light.png and buildings__en-mobile-dark.png, building rows: floor count and dimensions sit vertically centred beside a tall capacity summary, leaving substantial whitespace. English headings and unavailable-area values wrap repeatedly. The same structure persists in both mobile --registered captures. src/features/storageLayouts/StorageLayoutScreens.tsx:434 and :460; src/features/storageLayouts/AreaOverview.tsx:88 and :148.",
+          "fix": "At the mobile breakpoint, place the existing Metric pair directly beneath building identity and give BuildingAreaDetails the full row width. Retain the 64px chart, existing typography tokens, 4px spacing rhythm and touch targets; keep the current desktop columns.",
+          "benchmark": "",
+          "id": "S4-L3-solg1-01"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Opening a building has weaker visual affordance than inspecting space",
+          "evidence": "buildings__th-desktop-light.png and buildings__en-desktop-dark.png, repeated row actions: building names resemble plain headings, while Space details has link colour and a chevron. The same imbalance appears on mobile. ARIA confirms the names are navigation links and space details is a separate button. src/features/storageLayouts/StorageLayoutScreens.tsx:437; src/features/storageLayouts/BuildingAreaDetails.tsx:50 and :58.",
+          "fix": "Give the existing building-name Link a persistent text-link treatment and a small navigation chevron. Preserve the separate BuildingStatusToggle and space-details dialog so their actions remain distinct.",
+          "benchmark": "",
+          "id": "S4-L3-solg1-02"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Catalogue status settlement lacks current browser verification",
+          "evidence": "runtime-qa.json explicitly reports no successful backend write/completion and Admin TEST persona only. src/features/storageLayouts/BuildingStatusToggle.test.tsx:96, :169, :187 and :241 cover authoritative status, permissions, failures and pending writes using mocked responses.",
+          "fix": "Add current-build browser evidence for a permitted status round trip, pending protection, failed-write recovery, confirmation closure followed by Back, and a worker's read-only status presentation.",
+          "benchmark": "",
+          "id": "S4-L3-solg1-03"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Reflow mobile summaries into compact, readable rows and make the building-opening link more obvious than the secondary space breakdown.",
+      "average": 8.4,
+      "cap": 9,
+      "score": 8
+    }
+  ],
+  "missing": [
+    "buildings-empty",
+    "buildings-loading",
+    "buildings-error",
+    "building-new",
+    "building-new-dirty",
+    "building-map",
+    "building-table",
+    "building-model",
+    "building-settings",
+    "building-help",
+    "building-usage",
+    "floor-editor",
+    "floor-dimensions",
+    "floor-area-new",
+    "floor-location-new",
+    "review-active",
+    "building-unavailable",
+    "locations",
+    "locations-empty",
+    "floor-offset",
+    "floor-empty-search",
+    "building-loading",
+    "building-new-pending",
+    "floor-selection",
+    "floor-spot-edit",
+    "floor-positions",
+    "building-status-confirm",
+    "review-draft",
+    "building-vacant"
+  ],
+  "stageScore": 8,
+  "stageMedian": 8,
+  "notes": [
+    "INPUT_ATTESTATION: complete. Inspected the binding rubric, accepted decisions, PRODUCT.md, design system, supplied warehouse benchmark section and cross-cutting anchors, runtime-qa.json, audit.schema.json, and all eight listed PNGs as pixels in order. Inspected all eight corresponding ARIA snapshots; registered snapshots are byte-identical to their respective initial snapshots. Relevant source inspection stayed within the frozen source directory: catalogue sections/imports in StorageLayoutScreens.tsx and StorageLocationCatalogue.tsx, BuildingAreaDetails.tsx, AreaOverview.tsx, BuildingStatusToggle.tsx, Metric, AnimatedToggle, and relevant test evidence. No mandatory input was unavailable. Runtime metadata matches the supplied commit and application hash; its overallPassed value is false and its stated coverage limits remain applicable. Coverage gaps did not reduce captured-state dimensions. Captures report zero overflow, no console errors and no axe violations. Status text and patterned unavailable space remain distinguishable across themes. No additional shared-shell defect was established, and no absence of screens from other groups was inferred."
+  ]
+}

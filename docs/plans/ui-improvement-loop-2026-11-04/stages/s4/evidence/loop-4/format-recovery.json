@@ -1,0 +1,7 @@
+{
+  "exitCode": 0,
+  "command": "python3 /tmp/industrial-ui-heavy.py pnpm format:check",
+  "rootCommit": "fe0a4ce6",
+  "integratedCommit": "efd9fd43",
+  "scope": "Exactly28 byte-preserved frozen-runtime ARIA captures excluded; normal production formatting remains checked."
+}

@@ -1,0 +1,117 @@
+{
+  "auditor": "opus-5.5",
+  "stage": 4,
+  "loop": "3",
+  "capturedAt": "2026-11-06T20:51:14.089Z",
+  "screens": [
+    {
+      "id": "buildings",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 7,
+        "feedback": 8,
+        "ergonomics": 7,
+        "language": 7,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Desktop row squeezes building name and status into one column while the floors and dimensions columns sit mostly empty",
+          "evidence": "buildings__th-desktop-light.png, first row (x≈312–660, y≈295–355): the name breaks as 'อาคารสาธิต DEMO-' / 'ANNEX' and the status label breaks as 'ใช้งาน' / 'อยู่' under the switch. At the same time the 'จำนวนชั้น' column (x≈684–860) and the 'ขนาดอาคาร' column (x≈870–1060) each hold a single short value with about 150 px of blank space. The other rows keep one-line labels, so DEMO-ANNEX is taller and its status reads differently. buildings__en-desktop-dark.png keeps 'Active' on one line, so this happens only at Thai lengths. Source: StorageLayoutScreens.tsx:434 (lg:grid-cols-[minmax(12rem,1fr)_minmax(12rem,1fr)_minmax(14rem,1fr)], with name and toggle sharing column 1) and :444.",
+          "fix": "At lg, give the identity/status column more width than the metrics, for example lg:grid-cols-[minmax(18rem,1.4fr)_minmax(10rem,0.8fr)_minmax(14rem,1fr)], or put Floors and Dimensions in one compact dl column. Add whitespace-nowrap to the BuildingStatusToggle state label so 'ใช้งานอยู่' stays one unit. This keeps the code and name on one line at 1440 px.",
+          "benchmark": "",
+          "id": "S4-L3-opusg1-01"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Capacity numbers are the smallest, most muted text in the row; the label outranks the facts",
+          "evidence": "buildings__th-desktop-light.png and buildings__en-desktop-dark.png, right column of every row: 'พื้นที่ว่างคงเหลือ / Remaining floor space' is in medium text-sm, but the actual free area ('ว่าง 1,013 ตร.ม.') and the Stored/Reserved/Unavailable figures use 12px muted text. The ring percentage is also 12px (AreaOverview.tsx:135, :141, :145, :148). On desktop these figures are the main reason to scan the list, and they are harder to read than the 'Floors 2' value beside them.",
+          "fix": "In AreaOverview, show the free figure in text-sm/font-semibold text-text (like the Metric values) and use text-muted only for the field label. Keep the legend at text-sm on lg, or at least set the numbers in text-text with tabular-nums. Raise the ring label to text-sm once the ring is size-20 on lg.",
+          "benchmark": "SAP EWM storage bin: total vs available capacity are first-class fields",
+          "id": "S4-L3-opusg1-02"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Registered locations section heading and its empty message describe different sets",
+          "evidence": "buildings__th-mobile-light--registered.png and buildings__th-desktop-light--registered.png, lower half: the heading is 'จุดจัดเก็บที่ลงทะเบียน' (registered locations) and the hint says 'locations recorded during scanning', but the empty state says 'ไม่มีจุดจัดเก็บที่รอบันทึกขนาด' / 'No locations are waiting for measurements.' A reader cannot tell whether no locations are registered or whether registered locations exist and all already have a layout. The empty box is a ~160 px dashed panel with one sentence (mobile: y≈1212–1530 at 2×) and no hint of what to do next. Source: NamedLocationCatalogue.tsx:82–83, :177–185; messages th/en 'layoutActions.named.empty'.",
+          "fix": "Rename the section to what it lists, for example 'จุดจัดเก็บที่รอเพิ่มลงผัง' / 'Locations waiting for a floor plan', keep the hint, and make the empty-state title match ('ทุกจุดที่ลงทะเบียนอยู่บนผังแล้ว' / 'Every registered location is on a floor plan'). Use the compact EmptyState variant (no 160 px dashed box) because this is a secondary to-do list, not the page's main content.",
+          "benchmark": "Polaris empty state: says what the area is for",
+          "id": "S4-L3-opusg1-03"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Pending-layout to-do list sits below 20 building cards and their pagination, with no signal at the top",
+          "evidence": "buildings__th-mobile-light--registered.png: the Registered locations region starts only after PAGINATION-0017 and the pager, about 20 cards (~240 CSS px each) below the page header in buildings__th-mobile-light.png. Its pager sits right on top of the next section, under a double rule: the list's border-y (StorageLayoutScreens.tsx:391) plus PaginationFooter separated border-t (PaginationFooter.tsx:42) show as two lines about 16 px apart in all four --registered captures. Source order: StorageLocationCatalogue.tsx:682–690.",
+          "fix": "When NamedLocationCatalogue has rows, show a one-line Notice or count link under the filters ('3 จุดจัดเก็บรอเพิ่มลงผัง ›') that jumps to the section. Drop the list's bottom border when the CursorPagination footer is separated, so only one rule shows. Add 24 px (space-y-6) between the pager and the next h2, per the design-system section spacing.",
+          "benchmark": "Odoo Inventory locations: Empty Locations filter / smart-button counts surface actionable sets without scrolling",
+          "id": "S4-L3-opusg1-04"
+        },
+        {
+          "severity": "P2",
+          "type": "behaviour",
+          "title": "Building list shows 'Page 1' with no total, so the size of the catalogue is unknown",
+          "evidence": "buildings__th-desktop-light--registered.png pager (y≈560): 'หน้า 1' with Next enabled; ARIA 'status: Page 1'. CursorPagination.tsx:8 notes cursor paging has no total. The design system's data-table rule lists 'count' as a standard toolbar element.",
+          "fix": "Product owner: decide whether the building query should return a total (or an 'at least N' count). If it does, show 'อาคาร 20 จาก 23' / '20 of 23 buildings' in the filter row and 'หน้า 1 จาก 2' in the pager. If it does not, show the visible-row count.",
+          "benchmark": "",
+          "id": "S4-L3-opusg1-05"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Loading, failed, empty-warehouse, filtered-to-nothing, status-pending and blocked-popover states are not captured",
+          "evidence": "Only populated and registered-empty captures were supplied. Source shows distinct LoadingCard, QueryFailure, first-use EmptyState and filtered EmptyState with Clear filters (StorageLayoutScreens.tsx:362–388), plus the BuildingStatusToggle pending/error/lock states. runtime-qa.json has no catalogue-state checks.",
+          "fix": "Capture th/en × light/dark × 390/1440 for: initial loading, query failure, a warehouse with no buildings, a search with no match, a status switch while saving and after a failed save, and the open lock-reason popover on DEMO-ANNEX.",
+          "benchmark": "",
+          "id": "S4-L3-opusg1-06"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The desktop row stops wrapping the Thai name and status while the metric columns sit empty, the free/used figures become the most readable text in the row, and the Registered locations section is named and surfaced as the to-do list it actually is.",
+      "average": 7.7,
+      "cap": 8,
+      "score": 8
+    }
+  ],
+  "missing": [
+    "buildings-empty",
+    "buildings-loading",
+    "buildings-error",
+    "building-new",
+    "building-new-dirty",
+    "building-map",
+    "building-table",
+    "building-model",
+    "building-settings",
+    "building-help",
+    "building-usage",
+    "floor-editor",
+    "floor-dimensions",
+    "floor-area-new",
+    "floor-location-new",
+    "review-active",
+    "building-unavailable",
+    "locations",
+    "locations-empty",
+    "floor-offset",
+    "floor-empty-search",
+    "building-loading",
+    "building-new-pending",
+    "floor-selection",
+    "floor-spot-edit",
+    "floor-positions",
+    "building-status-confirm",
+    "review-draft",
+    "building-vacant"
+  ],
+  "stageScore": 8,
+  "stageMedian": 8,
+  "notes": [
+    "Inputs inspected: rubric.md, decisions.md, PRODUCT.md, docs/plans/design-system.md (read up to the unified-workspace section, where the file was truncated at the read limit; the remainder covers floor-editing detail not relevant to the catalogue), the supplied benchmark section in the prompt, runtime-qa.json (navigation, malformed, geometry, localDraft, heldPending, captureHealth, coverageGaps and scope sections; it has no catalogue-specific state checks), and all eight PNGs as pixels: th-mobile-light, th-desktop-light, en-mobile-dark, en-desktop-dark and their --registered scroll positions. ARIA snapshots: I read buildings__th-mobile-light.aria.yml and buildings__en-desktop-dark--registered.aria.yml in full, plus the shell/head and tail of th-desktop-light and en-mobile-dark. A diff showed each --registered snapshot is byte-identical to its unscrolled counterpart (same 473/512 lines), so all eight are covered. Frozen source read under output/ui-loop/s4/loop-3/source: StorageLayoutScreens.tsx (catalogue, rows, filters, pagination, new-building form), AreaOverview.tsx, BuildingAreaDetails.tsx (trigger and dialog states), NamedLocationCatalogue.tsx, StorageLocationCatalogue.tsx (section order), CursorPagination.tsx, PaginationFooter.tsx (separated rule), and the relevant messages/en.json and th.json keys. I did not open the floor-map, toolbar, positions-dialog or zone-draft files from the listed source set because no captured element in this group renders them. No earlier scores, other auditors' outputs, implementer notes, ledger, git diff or environment files were read. INPUT_ATTESTATION: complete. Observations: the page has one clear primary action ('+ อาคาร' / 'Building', 48 px), no page overflow, axe-clean output and accessible names that include the building. Status is shown as switch plus text label, and the locked DEMO-ANNEX switch has a named reason button. The occupancy ring gives a full text equivalent, and Thai tone marks are unclipped in every capture. Mobile layout is solid. The main weaknesses are on desktop: the column split wastes width and wraps Thai labels, and the capacity figures are muted 12px text. Smaller items not filed: the accessible percentage text reads 'Remaining floor space : 84.42%' with a space before the colon (AreaOverview.tsx:143). The English trigger says 'Space details' while its dialog title says 'Space breakdown' (BuildingAreaDetails.tsx:59 vs :67); Thai uses 'รายละเอียดพื้นที่' for both. On th-mobile, 'ใช้งานไม่ได้ 144 ตร.ม.' wraps its value to a new line while sibling legend items stay on one line. AreaOverview and BuildingAreaDetails hard-code Thai/English strings inline instead of using messages, which risks parity drift. Screen average 7.7 rounds to 8, and the five P2 findings (four ui, one behaviour) cap the screen at 8."
+  ]
+}

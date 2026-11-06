@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stage 4: Storage layouts: UI loop gallery</title>
+    <style>
+      body {
+        margin: 0 auto;
+        max-width: 1200px;
+        padding: 24px;
+        font:
+          15px/1.5 -apple-system,
+          "Sukhumvit Set",
+          "Helvetica Neue",
+          sans-serif;
+        color: #17202e;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 6px 10px;
+        border-bottom: 1px solid #d6dae1;
+      }
+      .grid {
+        display: grid;
+        gap: 16px;
+      }
+      .grid img {
+        width: 100%;
+        border: 1px solid #d6dae1;
+        border-radius: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Stage 4: Storage layouts</h1>
+    <p>
+      Score = lowest screen score (min) / median, per auditor. Gate: every
+      screen ≥ 9 with gpt-6.1-sol, then with both auditors.
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th>Loop</th>
+          <th>Commit</th>
+          <th>gpt-6.1-sol min / median</th>
+          <th>Opus 5.5 min / median</th>
+          <th>Fixes</th>
+          <th>Note</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>0</td>
+          <td><code>43565105</code></td>
+          <td>– / –</td>
+          <td>– / –</td>
+          <td>0</td>
+          <td>
+            Unchanged baseline: all 120 captures. Sol scores remain partial
+            (3/10 groups); Opus 1/10. No stage minimum is claimed. Serious axe
+            findings retained.
+          </td>
+        </tr>
+        <tr>
+          <td>1</td>
+          <td><code>0efdbc7c</code></td>
+          <td>– / –</td>
+          <td>– / –</td>
+          <td>0</td>
+          <td>
+            Eight owned improvement areas implemented; production build and 122
+            current-source captures verified. Initial focused run 225/226,
+            followed by 99/99 targeted retry after implementation fix. Runtime
+            8/32; current independent audits remain pending. No gate pass.
+          </td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td><code>d2d70fc3</code></td>
+          <td>7 / –</td>
+          <td>6 / –</td>
+          <td>0</td>
+          <td>
+            130/130 objective asset health, zero overflow/serious-critical
+            axe/unexpected console errors; eight intentional diagnostics
+            retained. One supplemental PNG/ARIA pair mismatches building-list
+            loading versus settled empty and is explicitly preserved. All 32
+            read/navigation runtime cases passed; no successful business writes.
+            Frozen 893-file source is unchanged. Main dbf419a8 and shared toggle
+            integrated into subsequent source; no current-head claim from frozen
+            build. Registered fixture CLOSED. No gate pass.
+          </td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td><code>639032f6</code></td>
+          <td>– / –</td>
+          <td>– / –</td>
+          <td>0</td>
+          <td>
+            Frozen 639032f6 source900 files, runtime86 artifacts and146 healthy
+            canonical PNG/ARIA pairs. Independent Loop3 audits queued, no scores
+            inherited. Eight malformed-review readiness failures remain genuine;
+            overallPassed=false. New app boundary fixes are separate.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <section>
+      <h2>Loop 3</h2>
+      <div class="grid">
+        <a href="annotated/loop-3-building-vacant__en-desktop-dark.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-3-building-vacant__en-desktop-dark.jpg"
+            alt="loop-3-building-vacant__en-desktop-dark.jpg" /></a
+        ><a href="annotated/loop-3-building-vacant__en-mobile-dark.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-3-building-vacant__en-mobile-dark.jpg"
+            alt="loop-3-building-vacant__en-mobile-dark.jpg" /></a
+        ><a href="annotated/loop-3-building-vacant__th-desktop-light.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-3-building-vacant__th-desktop-light.jpg"
+            alt="loop-3-building-vacant__th-desktop-light.jpg" /></a
+        ><a href="annotated/loop-3-building-vacant__th-mobile-light.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-3-building-vacant__th-mobile-light.jpg"
+            alt="loop-3-building-vacant__th-mobile-light.jpg" /></a
+        ><a href="annotated/loop-3-buildings__en-desktop-dark.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-3-buildings__en-desktop-dark.jpg"
+            alt="loop-3-buildings__en-desktop-dark.jpg" /></a
+        ><a href="annotated/loop-3-buildings__en-mobile-dark.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-3-buildings__en-mobile-dark.jpg"
+            alt="loop-3-buildings__en-mobile-dark.jpg" /></a
+        ><a href="annotated/loop-3-buildings__th-desktop-light.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-3-buildings__th-desktop-light.jpg"
+            alt="loop-3-buildings__th-desktop-light.jpg" /></a
+        ><a href="annotated/loop-3-buildings__th-mobile-light.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-3-buildings__th-mobile-light.jpg"
+            alt="loop-3-buildings__th-mobile-light.jpg" /></a
+        ><a href="annotated/loop-3-buildings-empty__en-desktop-dark.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-3-buildings-empty__en-desktop-dark.jpg"
+            alt="loop-3-buildings-empty__en-desktop-dark.jpg" /></a
+        ><a href="annotated/loop-3-buildings-empty__en-mobile-dark.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-3-buildings-empty__en-mobile-dark.jpg"
+            alt="loop-3-buildings-empty__en-mobile-dark.jpg" /></a
+        ><a href="annotated/loop-3-buildings-empty__th-desktop-light.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-3-buildings-empty__th-desktop-light.jpg"
+            alt="loop-3-buildings-empty__th-desktop-light.jpg" /></a
+        ><a href="annotated/loop-3-buildings-empty__th-mobile-light.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-3-buildings-empty__th-mobile-light.jpg"
+            alt="loop-3-buildings-empty__th-mobile-light.jpg" /></a
+        ><a href="annotated/loop-3-buildings-error__en-desktop-dark.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-3-buildings-error__en-desktop-dark.jpg"
+            alt="loop-3-buildings-error__en-desktop-dark.jpg" /></a
+        ><a href="annotated/loop-3-buildings-error__en-mobile-dark.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-3-buildings-error__en-mobile-dark.jpg"
+            alt="loop-3-buildings-error__en-mobile-dark.jpg" /></a
+        ><a href="annotated/loop-3-buildings-error__th-desktop-light.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-3-buildings-error__th-desktop-light.jpg"
+            alt="loop-3-buildings-error__th-desktop-light.jpg" /></a
+        ><a href="annotated/loop-3-buildings-error__th-mobile-light.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-3-buildings-error__th-mobile-light.jpg"
+            alt="loop-3-buildings-error__th-mobile-light.jpg" /></a
+        ><a href="annotated/loop-3-buildings-loading__en-desktop-dark.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-3-buildings-loading__en-desktop-dark.jpg"
+            alt="loop-3-buildings-loading__en-desktop-dark.jpg" /></a
+        ><a href="annotated/loop-3-buildings-loading__en-mobile-dark.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-3-buildings-loading__en-mobile-dark.jpg"
+            alt="loop-3-buildings-loading__en-mobile-dark.jpg" /></a
+        ><a href="annotated/loop-3-buildings-loading__th-desktop-light.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-3-buildings-loading__th-desktop-light.jpg"
+            alt="loop-3-buildings-loading__th-desktop-light.jpg" /></a
+        ><a href="annotated/loop-3-buildings-loading__th-mobile-light.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-3-buildings-loading__th-mobile-light.jpg"
+            alt="loop-3-buildings-loading__th-mobile-light.jpg" /></a
+        ><a href="annotated/loop-3-floor-positions__en-desktop-dark.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-3-floor-positions__en-desktop-dark.jpg"
+            alt="loop-3-floor-positions__en-desktop-dark.jpg" /></a
+        ><a href="annotated/loop-3-floor-positions__en-mobile-dark.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-3-floor-positions__en-mobile-dark.jpg"
+            alt="loop-3-floor-positions__en-mobile-dark.jpg" /></a
+        ><a href="annotated/loop-3-floor-positions__th-desktop-light.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-3-floor-positions__th-desktop-light.jpg"
+            alt="loop-3-floor-positions__th-desktop-light.jpg" /></a
+        ><a href="annotated/loop-3-floor-positions__th-mobile-light.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-3-floor-positions__th-mobile-light.jpg"
+            alt="loop-3-floor-positions__th-mobile-light.jpg" /></a
+        ><a href="annotated/loop-3-review-draft__en-desktop-dark.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-3-review-draft__en-desktop-dark.jpg"
+            alt="loop-3-review-draft__en-desktop-dark.jpg" /></a
+        ><a href="annotated/loop-3-review-draft__en-mobile-dark.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-3-review-draft__en-mobile-dark.jpg"
+            alt="loop-3-review-draft__en-mobile-dark.jpg" /></a
+        ><a href="annotated/loop-3-review-draft__th-desktop-light.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-3-review-draft__th-desktop-light.jpg"
+            alt="loop-3-review-draft__th-desktop-light.jpg" /></a
+        ><a href="annotated/loop-3-review-draft__th-mobile-light.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-3-review-draft__th-mobile-light.jpg"
+            alt="loop-3-review-draft__th-mobile-light.jpg"
+        /></a>
+      </div>
+    </section>
+  </body>
+</html>
