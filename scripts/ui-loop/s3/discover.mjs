@@ -38,24 +38,54 @@ await withSession(async ({ fixture, query }) => {
     }
     throw Error(`Seeded batch not found within bounded pagination: ${lot}`);
   }
+  const candidateEvidence = [];
+  const saveCandidates = () =>
+    writeFileSync(
+      "output/ui-loop/s3/loop-0/fixture-candidates.json",
+      JSON.stringify(
+        {
+          checkedAt: new Date().toISOString(),
+          writes: 0,
+          candidates: candidateEvidence,
+        },
+        null,
+        2,
+      ) + "\n",
+    );
   async function standalone(status) {
     for (const pallet of pallets
-      .filter((p) => p.status === status && p.code.startsWith("DEMO-"))
-      .slice(0, 20)) {
+      .filter((p) => p.status === status)
+      .slice(0, 100)) {
       const detail = await query("finishedGoods/workflow:getPallet", {
         palletId: pallet._id,
         includeMoveHistory: false,
       });
-      if (
-        detail.ok &&
-        detail.value?.placement?.mode !== "LOCATION_ONLY" &&
-        !detail.value?.supportPallet &&
-        !detail.value?.stackChildren?.length &&
-        !detail.value?.activeMove
-      )
-        return pallet._id;
+      const value = detail.ok ? detail.value : null;
+      const eligible = Boolean(
+        value?.placement &&
+        value.destination &&
+        value.placement.mode !== "LOCATION_ONLY" &&
+        !value.stackChildren?.length &&
+        !value.activeMove,
+      );
+      candidateEvidence.push({
+        id: pallet._id,
+        code: pallet.code,
+        status,
+        hasPlacement: Boolean(value?.placement),
+        placementMode: value?.placement?.mode ?? null,
+        hasDestination: Boolean(value?.destination),
+        supportPallet: value?.supportPallet?._id ?? null,
+        stackChildren: value?.stackChildren?.length ?? 0,
+        activeMove: value?.activeMove?._id ?? null,
+        eligible,
+      });
+      saveCandidates();
+      if (eligible) return pallet._id;
     }
-    throw Error(`No standalone seeded ${status} unit available`);
+    throw Error(
+      `No ${status} unit with resolved geometric destination available within 100 candidates`,
+    );
   }
   const s3 = {
     product: product._id,
