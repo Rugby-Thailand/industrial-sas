@@ -30,7 +30,7 @@
     "navigation": "passed: 68 fixtures and exact inventory gate",
     "scopedLint": "passed",
     "format": "passed on changed application files",
-    "normalLintTypecheckBuild": "pending",
+    "normalLintTypecheckBuild": "Normal ESLint, pinned Bun 1.4.3 typecheck, navigation and formatting passed; production build pending.",
     "focusedCallerCoverage": "Completed across recorded runs; initial failures and retry scope retained. This is not a single full-suite pass."
   },
   "complete": false,
@@ -67,6 +67,32 @@
     "failed": "Pinned Bun 1.4.3 typecheck: three unsupported exact options on Testing Library ByRoleOptions in the new pagination test.",
     "format": "not run after prior failure",
     "fix": "Remove unsupported exact options; literal string name matching already requires the same exact accessible name. Production source unchanged.",
-    "retry": "pending"
+    "retry": "All four static checks passed in the separately retained retry; initial failure remains recorded."
+  },
+  "staticRetry": {
+    "exitCode": 0,
+    "receipt": "output/ui-loop/s4/loop-2/static-retry/static-checks.json",
+    "receiptSha256": "7166f11db4c7c22a0cdcf001cf430745355f7dbbf3ca9ff761b4d67c73894504",
+    "sourceCommit": "78275a6107b00f087879a49a8facc60379e1162c",
+    "sourceHash": "f553b41c111afee15da2ea9032785839d4ff5e10bb08bb8a3d01850924196775",
+    "sourceUnchanged": true,
+    "logs": {
+      "navigation": {
+        "path": "output/ui-loop/s4/loop-2/static-retry/navigation.log",
+        "sha256": "2ec5037821ccb059626a34f0c53e833573b802822ac26c46ef3d579bbdc8875b"
+      },
+      "lint": {
+        "path": "output/ui-loop/s4/loop-2/static-retry/lint.log",
+        "sha256": "3ede213c0623b76bf4c1a8e277927d221db416fb636c6b207735a6e236918113"
+      },
+      "typecheck": {
+        "path": "output/ui-loop/s4/loop-2/static-retry/typecheck.log",
+        "sha256": "d43c2482b93b933a4668aefff8f4e7634c0675a8ae2655b0b9c5774093b2b7f2"
+      },
+      "format": {
+        "path": "output/ui-loop/s4/loop-2/static-retry/format.log",
+        "sha256": "9f221c644bf0140a8cebbc1f1877d2a6eb075268d8e37fc9faf686b310a113c3"
+      }
+    }
   }
 }
