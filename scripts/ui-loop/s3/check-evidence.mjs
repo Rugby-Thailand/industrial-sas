@@ -20,6 +20,15 @@ const expected = spec.screens.flatMap((s) =>
 );
 const results = captures.results;
 const problems = [];
+if (
+  !captures.batchSources?.length ||
+  captures.batchSources.some(
+    (batch) =>
+      !batch.buildFingerprint ||
+      batch.buildFingerprint !== captures.buildFingerprint,
+  )
+)
+  problems.push({ kind: "missing-or-mixed-build-provenance" });
 for (const name of expected)
   if (!results.some((r) => r.name === name))
     problems.push({ name, kind: "missing-capture" });
@@ -75,7 +84,11 @@ const report = {
   problems,
   audits,
   objectiveCapturePass: problems.length === 0,
-  gatePass:
+  // Runtime coverage and coordinator-verified restore are separate required
+  // evidence. This report must never claim full-stage completion from pixels.
+  scope:
+    "Captured-state visual gate only; full-stage runtime gate not asserted",
+  visualGatePass:
     problems.length === 0 &&
     Object.values(audits).every((a) => a.complete && a.min >= 9),
 };
