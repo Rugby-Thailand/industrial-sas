@@ -27,6 +27,7 @@ export async function withSession(run, { onClosed } = {}) {
   });
   const page = await context.newPage();
   let sessionId;
+  let taskError;
   try {
     const ticket = await clerk.signInTokens.createSignInToken({
       userId:
@@ -37,18 +38,22 @@ export async function withSession(run, { onClosed } = {}) {
         "org_3JXrDUraQjTRO3hcIzMGC9CvIXV",
       expiresInSeconds: 300,
     });
-    const url = new URL("/en/sign-in", base);
+    const url = new URL("/th/sign-in", base);
     url.searchParams.set("__clerk_ticket", ticket.token);
     url.searchParams.set("__clerk_status", "sign_in");
-    url.searchParams.set("redirect_url", "/en/finished-goods");
+    url.searchParams.set("redirect_url", "/th/finished-goods");
     try {
       await page.goto(url.href, { timeout: 180000 });
-      await page.waitForURL("**/en/finished-goods", { timeout: 180000 });
+      await page.waitForURL("**/th/finished-goods", { timeout: 180000 });
     } catch {
       throw Error("Local test sign-in navigation failed; URL suppressed");
     }
     await page.waitForFunction(() => window.Clerk?.session);
     sessionId = await page.evaluate(() => window.Clerk.session.id);
+    await page
+      .locator("main a[href*='/finished-goods/products/']")
+      .first()
+      .waitFor({ timeout: 60000 });
     const token = await page.evaluate(() =>
       window.Clerk.session.getToken({ template: "convex" }),
     );
@@ -60,16 +65,37 @@ export async function withSession(run, { onClosed } = {}) {
         ...args,
       });
     await run({ browser, context, page, base, fixture, query });
+  } catch (error) {
+    taskError = error;
   } finally {
-    const closed = await Promise.allSettled([
-      context.close(),
-      browser.close(),
-      ...(sessionId ? [clerk.sessions.revokeSession(sessionId)] : []),
-    ]);
-    if (closed.some((result) => result.status === "rejected"))
-      throw Error(
-        "Stage 3 session cleanup failed; inspect own browser/session resources",
-      );
-    onClosed?.();
+    sessionId ??= await page
+      .evaluate(() => window.Clerk?.session?.id)
+      .catch(() => undefined);
+    // Close sequentially; closing the browser concurrently can reject its
+    // context-close promise even though both resources were successfully closed.
+    await context.close().catch(() => {});
+    const cleanup = [];
+    try {
+      await browser.close();
+    } catch (error) {
+      cleanup.push({ resource: "browser", name: error.name });
+    }
+    if (sessionId) {
+      try {
+        await clerk.sessions.revokeSession(sessionId);
+      } catch (error) {
+        cleanup.push({
+          resource: "session",
+          name: error.name,
+          status: error.status,
+          code: error.errors?.[0]?.code,
+        });
+      }
+    }
+    if (cleanup.length) {
+      console.error(JSON.stringify({ cleanupFailures: cleanup }));
+      taskError ??= Error("Stage 3 session cleanup failed");
+    } else onClosed?.();
   }
+  if (taskError) throw taskError;
 }

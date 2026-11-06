@@ -78,5 +78,14 @@
       "attempts": 2,
       "fallback": "Explicitly authorized Playwright stage capture harness"
     }
+  ],
+  "discoveryAttempts": [
+    {
+      "exitCode": 1,
+      "completed": false,
+      "capturesProduced": 0,
+      "error": "Stage 3 session cleanup failed; first helper masked original failure",
+      "correction": "Sequential browser cleanup with primary error retained; use established Thai test sign-in path and wait for authorized product content before querying"
+    }
   ]
 }

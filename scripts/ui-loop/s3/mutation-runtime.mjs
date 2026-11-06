@@ -303,6 +303,13 @@ try {
           name: "Packing creates exactly one owned batch/unit and terminal completion survives refresh",
           passed: true,
         });
+        await page.goBack();
+        await expect(page).toHaveURL(base + `/${locale}/finished-goods`);
+        await expect(page.getByRole("dialog")).toHaveCount(0);
+        report.checks.push({
+          name: "Completed product and packing entries do not reopen on the next native Back",
+          passed: true,
+        });
         save();
         if (forwardPending || report.pending.length)
           throw Error("Unexpected pending operation at close");
