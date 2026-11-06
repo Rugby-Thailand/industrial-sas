@@ -1,3 +1,5 @@
+import { resolveAuthRedirects } from "./auth-redirects.mjs";
+
 export const REVIEWED = Object.freeze({
   warehouseId: "nh7dx3djz6zs7tspx126prhr4h8ep4w2",
   zoneId: "n57dsg23bxprqxhfc202aa9v3s8ep571",
@@ -568,11 +570,25 @@ export async function installContextFence(
     try {
       // A redirected request can bypass Playwright's route callback. Never
       // automatically follow redirects, including for otherwise read-only URLs.
-      const response = await route.fetch({
+      let response = await route.fetch({
         maxRedirects: 0,
         maxRetries: 0,
         timeout: 30000,
       });
+      responseStatus = response.status();
+      if (responseStatus >= 300 && responseStatus < 400) {
+        phase = "auth-redirect";
+        response = await resolveAuthRedirects(
+          response,
+          { url: request.url(), method: request.method() },
+          {
+            base,
+            auth,
+            accounting,
+            fetch: (url, options) => context.request.fetch(url, options),
+          },
+        );
+      }
       const status = response.status();
       responseStatus = status;
       phase = "response";

@@ -1,0 +1,294 @@
+// Offline response doubles only. No browser, auth, network or backend writes.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  permitsAuthRedirect,
+  resolveAuthRedirects,
+} from "./auth-redirects.mjs";
+import { createAccounting, installContextFence } from "./runtime-guards.mjs";
+const base = "http://127.0.0.1:3173";
+const auth = { origin: "https://owned.clerk.accounts.dev" };
+const original =
+  base +
+  "/th/sign-in?__clerk_ticket=private%20ticket&__clerk_status=sign_in&redirect_url=%2Fth%2Ffinished-goods";
+const handshake = (returnTo = original) =>
+  auth.origin +
+  "/v1/client/handshake?format=nonce&redirect_url=" +
+  encodeURIComponent(returnTo);
+const returned = original + "&__clerk_handshake_nonce=private-nonce";
+const response = (status, location) => ({
+  status: () => status,
+  headers: () => ({ location }),
+  body: async () => Buffer.from("body"),
+});
+test("exact TEST handshake preserves original path and byte-identical query", () => {
+  assert.equal(
+    permitsAuthRedirect(original, handshake(), original, { base, auth }),
+    true,
+  );
+  assert.equal(
+    permitsAuthRedirect(handshake(), returned, original, { base, auth }),
+    true,
+  );
+  assert.equal(
+    permitsAuthRedirect(returned, original, original, { base, auth }),
+    true,
+  );
+  assert.equal(
+    permitsAuthRedirect(handshake(), returned.replace("%20", "+"), original, {
+      base,
+      auth,
+    }),
+    false,
+  );
+});
+test("backend, API, external, method override and changed origin/query redirects are denied", () => {
+  const targets = [
+    "http://127.0.0.1:3370/api/mutation",
+    base + "/api/action",
+    base + "/%61pi/action",
+    "https://foreign.clerk.accounts.dev/v1/client/handshake?format=nonce&redirect_url=" +
+      encodeURIComponent(original),
+    auth.origin + "/v1/client/sign_ins",
+    handshake().replace("https:", "http:"),
+    handshake(base + "/en/sign-in"),
+    handshake() + "&redirect_url=other",
+    handshake() + "&unknown=1",
+    original + "&_method=POST",
+    original + "&other=1",
+    original.replace("127.0.0.1", "localhost"),
+    original.replace("/th/sign-in", "/en/sign-in"),
+    returned + "&__clerk_handshake_nonce=second",
+    "https://owned.clerk.accounts.dev@foreign.example/v1/client/handshake",
+    original + "#changed",
+    "http://[",
+    base + "/%ZZ",
+  ];
+  for (const target of targets)
+    assert.equal(
+      permitsAuthRedirect(handshake(), target, original, { base, auth }),
+      false,
+      target,
+    );
+  for (const path of [
+    "/api/write",
+    "/%61pi/write",
+    "//api/write",
+    "/%5Capi/write",
+  ])
+    assert.equal(
+      permitsAuthRedirect(base + path, handshake(base + path), base + path, {
+        base,
+        auth,
+      }),
+      false,
+    );
+});
+test("bounded handshake reader never forwards original credentials or enables automatic redirects", async () => {
+  const fetched = [];
+  const accounting = createAccounting();
+  const outputs = [
+    response(302, returned),
+    response(307, original),
+    response(200),
+  ];
+  const final = await resolveAuthRedirects(
+    response(307, handshake()),
+    { url: original, method: "GET" },
+    {
+      base,
+      auth,
+      accounting,
+      fetch: async (url, options) => {
+        fetched.push(url);
+        assert.deepEqual(options, {
+          method: "GET",
+          headers: {
+            accept: "text/html",
+            "sec-fetch-dest": "document",
+            "sec-fetch-mode": "navigate",
+          },
+          maxRedirects: 0,
+          maxRetries: 0,
+          timeout: 30000,
+        });
+        return outputs.shift();
+      },
+    },
+  );
+  assert.equal(final.status(), 200);
+  assert.deepEqual(fetched, [handshake(), returned, original]);
+  assert.equal(accounting.state.authDeliveries.length, 3);
+  assert.equal(
+    accounting.state.authDeliveries.every((d) => d.status === "responded"),
+    true,
+  );
+  assert.equal(accounting.safe(), false); // Browser/session closure is still required.
+});
+test("redirected writes and unapproved second hops deliver zero unapproved requests", async () => {
+  for (const method of ["POST", "PUT", "PATCH", "DELETE", "HEAD"]) {
+    await assert.rejects(
+      resolveAuthRedirects(
+        response(307, handshake()),
+        { url: original, method },
+        {
+          base,
+          auth,
+          accounting: createAccounting(),
+          fetch: async () => assert.fail("must not fetch"),
+        },
+      ),
+    );
+  }
+  let fetched = 0;
+  await assert.rejects(
+    resolveAuthRedirects(
+      response(307, handshake()),
+      { url: original, method: "GET" },
+      {
+        base,
+        auth,
+        accounting: createAccounting(),
+        fetch: async () => {
+          fetched++;
+          return response(307, "http://127.0.0.1:3370/api/mutation");
+        },
+      },
+    ),
+  );
+  assert.equal(fetched, 1); // Only the exact auth handshake was fetched.
+});
+test("redirect cycles are bounded and timeout accounting remains unsafe", async () => {
+  let count = 0;
+  await assert.rejects(
+    resolveAuthRedirects(
+      response(307, handshake()),
+      { url: original, method: "GET" },
+      {
+        base,
+        auth,
+        accounting: createAccounting(),
+        fetch: async () => response(307, ++count % 2 ? original : handshake()),
+      },
+    ),
+  );
+  assert.equal(count, 6);
+  const accounting = createAccounting();
+  await assert.rejects(
+    resolveAuthRedirects(
+      response(307, handshake()),
+      { url: original, method: "GET" },
+      {
+        base,
+        auth,
+        accounting,
+        fetch: async () => {
+          throw Error("private transport error");
+        },
+      },
+    ),
+  );
+  accounting.closed();
+  assert.equal(accounting.state.authDeliveries[0].status, "forwarded");
+  assert.equal(accounting.safe(), false);
+});
+test("installed adapter follows only validated handshake reads and records refused later hops", async () => {
+  let handler;
+  let fetched = 0;
+  let aborted = 0;
+  const accounting = createAccounting();
+  const context = {
+    exposeBinding: async () => {},
+    addInitScript: async () => {},
+    routeWebSocket: async () => {},
+    route: async (_, fn) => {
+      handler = fn;
+    },
+    request: {
+      fetch: async () => {
+        fetched++;
+        return response(307, base + "/api/write");
+      },
+    },
+  };
+  await installContextFence(context, {
+    base,
+    auth,
+    accounting,
+    nextSocketId: () => 1,
+  });
+  await handler({
+    request: () => ({
+      url: () => original,
+      method: () => "GET",
+      postData: () => null,
+      headers: () => ({}),
+    }),
+    fetch: async (options) => {
+      assert.equal(options.maxRedirects, 0);
+      return response(307, handshake());
+    },
+    abort: async () => {
+      aborted++;
+    },
+    fulfill: async () => assert.fail("must not fulfill refused chain"),
+  });
+  assert.equal(fetched, 1);
+  assert.equal(aborted, 1);
+  assert.equal(accounting.state.refusals.length, 1);
+  assert.equal(accounting.safe(), false);
+});
+
+test("installed adapter fulfills the approved handshake chain and refuses redirected sign-in POST", async () => {
+  for (const method of ["GET", "POST"]) {
+    let handler;
+    let fetched = 0;
+    let fulfilled = 0;
+    let aborted = 0;
+    const accounting = createAccounting();
+    const context = {
+      exposeBinding: async () => {},
+      addInitScript: async () => {},
+      routeWebSocket: async () => {},
+      route: async (_, fn) => {
+        handler = fn;
+      },
+      request: {
+        fetch: async (_url, options) => {
+          assert.equal(options.maxRedirects, 0);
+          fetched++;
+          return fetched === 1 ? response(302, returned) : response(200);
+        },
+      },
+    };
+    await installContextFence(context, {
+      base,
+      auth: { ...auth, ticket: "owned-ticket", signInUsed: false },
+      accounting,
+      nextSocketId: () => 1,
+    });
+    await handler({
+      request: () => ({
+        url: () =>
+          method === "GET" ? original : auth.origin + "/v1/client/sign_ins",
+        method: () => method,
+        postData: () => "strategy=ticket&ticket=owned-ticket",
+        headers: () => ({}),
+      }),
+      fetch: async () => response(307, handshake()),
+      abort: async () => {
+        aborted++;
+      },
+      fulfill: async ({ response: final }) => {
+        assert.equal(final.status(), 200);
+        fulfilled++;
+      },
+    });
+    assert.equal(fetched, method === "GET" ? 2 : 0);
+    assert.equal(fulfilled, method === "GET" ? 1 : 0);
+    assert.equal(aborted, method === "GET" ? 0 : 1);
+    assert.equal(accounting.state.refusals.length, method === "GET" ? 0 : 1);
+    if (method === "POST")
+      assert.equal(accounting.state.uncertainties.length, 1);
+  }
+});

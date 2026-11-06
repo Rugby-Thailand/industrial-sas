@@ -685,7 +685,7 @@ test("failed HTTP diagnostics omit tickets, session IDs, headers, bodies and err
       origin: "app",
       method: "GET",
       path: "/th/sign-in",
-      phase: "response",
+      phase: "auth-redirect",
       status: 307,
     },
     {
