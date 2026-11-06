@@ -31,6 +31,15 @@
       "behavior": "Display existing trimmed lot only when supplied; existing payload already trims the same value. No field, payload, validation or lifecycle rule change.",
       "regression": "Extend existing literal caller case: shows quantities and dimensions in a confirmation dialog before one atomic create",
       "status": "Prepared only; not applied or tested. Rebase against integrated source, then test caller and capture review at both locale/viewport pairs."
+    },
+    {
+      "source": "src/features/finishedGoods/PalletScreens.tsx",
+      "sourceSha256": "71467c23e8734604130651cdee2550fa5351e1a12ec71d59df554488b6aa6cda",
+      "patch": "prepared-pallet-destination-warning.patch",
+      "patchSha256": "ed8b06cc17075f39826b43bea9245e012481a0fda882c970077b3f78f6312734",
+      "evidence": "Personally inspected frozen fg-pallet-stored__en-mobile-dark pixels; Opus fg-pallet-stored finding3. Existing unavailable destination Notice remains neutral on loop1.",
+      "behavior": "Use existing warning tone on the existing unavailable-destination Notice. Preserve title/body, stored/reservation facts, permission-gated recovery link, role/status, handlers, payloads and all destinationReady data checks. No shared component or new route/state.",
+      "status": "Prepared only; production source/build unchanged. Apply after main integration, then relevant caller checks and TH/light EN/dark phone/desktop screenshots."
     }
   ],
   "sharedFollowups": [
