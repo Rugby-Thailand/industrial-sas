@@ -962,6 +962,13 @@
           "result": "failed hop2 original-query-mismatch on same app sign-in path; exact ticket revoked; session ownership unconfirmed; safe=false",
           "diagnosticLimit": "sameOriginalQueryValues is ordered-pair comparison and does not distinguish changed ordering from changed values",
           "applicationMutationDeliveries": 0
+        },
+        {
+          "commit": "7b18f880",
+          "receipt": "output/ui-loop/s3/loop-1/auth-compatibility-1793972477133.json",
+          "result": "six accounted307 handshake GETs; repeated three-hop cycle; hop7 refused by unchanged six-hop limit; exact ticket revoked; session ownership unconfirmed; safe=false",
+          "applicationMutationDeliveries": 0,
+          "queryEvidence": "New app-return hops preserve exact unique decoded persistent key/value maps despite raw representation differences; no reclassification of historical traces"
         }
       ],
       "authHold": "No additional probe or retry authorized after diagnostic result"
