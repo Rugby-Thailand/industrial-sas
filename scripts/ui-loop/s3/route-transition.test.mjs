@@ -1,7 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
-import { createCompatibilityDocuments } from "./document-budget.mjs";
+import {
+  createCompatibilityDocuments,
+  createFocusDocuments,
+} from "./document-budget.mjs";
+import { loadFocusPlan } from "./focus-plan.mjs";
 import { createAccounting, installContextFence } from "./runtime-guards.mjs";
 const base = "http://localhost:3173",
   origin = "https://fake.clerk.accounts.dev";
@@ -11,7 +15,9 @@ const initial =
   base +
   "/th/sign-in?__clerk_ticket=FAKE_TICKET&redirect_url=%2Fth%2Ffinished-goods";
 const destination = base + "/th/finished-goods";
-async function fixture({ onEvaluate, mutableToken = false } = {}) {
+async function fixture({ onEvaluate, mutableToken = false, focusLocale } = {}) {
+  const focusPlan = focusLocale ? loadFocusPlan() : undefined;
+  const initialUrl = focusPlan ? base + focusPlan.paths[focusLocale] : initial;
   const accounting = createAccounting();
   const auth = {
     origin,
@@ -20,7 +26,9 @@ async function fixture({ onEvaluate, mutableToken = false } = {}) {
     orgId: "FAKE_ORG",
     ticket: "FAKE_TICKET",
   };
-  const documents = createCompatibilityDocuments(base, accounting, auth);
+  const documents = focusPlan
+    ? createFocusDocuments(base, accounting, auth, focusPlan, focusLocale)
+    : createCompatibilityDocuments(base, accounting, auth);
   const scripts = [];
   let sandbox,
     admit,
@@ -57,7 +65,7 @@ async function fixture({ onEvaluate, mutableToken = false } = {}) {
     for (const fn of scripts)
       vm.runInContext("(" + fn.toString() + ")()", sandbox);
   };
-  realm(first, initial);
+  realm(first, initialUrl);
   const frame = {
     url: () => sandbox.location.href,
     evaluate: async (fn, args) => {
@@ -111,10 +119,13 @@ async function fixture({ onEvaluate, mutableToken = false } = {}) {
     { base, auth, accounting, documents, nextSocketId: () => 1 },
   );
   assert.equal(
-    admit({ page, frame }, first, { origin: base, pathname: "/th/sign-in" }),
+    admit({ page, frame }, first, {
+      origin: base,
+      pathname: new URL(initialUrl).pathname,
+    }),
     true,
   );
-  const request = { frame: () => frame, url: () => initial };
+  const request = { frame: () => frame, url: () => initialUrl };
   return {
     auth,
     accounting,
@@ -430,4 +441,50 @@ test("departure and return while transition awaits cannot hide a reverse or thir
   assert.equal(f.counts().sends, 0);
   assert.equal(f.documents.summary().routePhasesConsumed, 1);
   assert.ok(f.accounting.state.refusals.length > 0);
+});
+
+test("installed focus packing token proof binds exact owned SDK and remains valid without any SPA phase allowance", async () => {
+  for (const focusLocale of ["th", "en"]) {
+    const f = await fixture({ focusLocale });
+    await f.run();
+    assert.equal(f.counts().sends, 1);
+    assert.equal(f.counts().binds, 0);
+    assert.equal(f.documents.summary().routePhasesConsumed, 1);
+    assert.equal(f.accounting.state.refusals.length, 0);
+    assert.equal(f.accounting.state.deliveries.length, 0);
+  }
+});
+test("installed focus token final boundary rejects changed SDK/org/token/document after awaits and foreign frames", async () => {
+  for (const change of [
+    "sdk",
+    "org",
+    "token",
+    "document",
+    "refusal",
+    "uncertainty",
+  ]) {
+    const f = await fixture({
+      focusLocale: "th",
+      onEvaluate: ({ fn, args, sandbox, accounting }) => {
+        if (fn.name !== "observeOwnedSdk" || args.bindSdk) return;
+        if (change === "sdk")
+          sandbox.Clerk.client = { sessions: [sandbox.Clerk.session] };
+        if (change === "org")
+          sandbox.Clerk.session.lastActiveOrganizationId = "foreign";
+        if (change === "token")
+          sandbox.Clerk.session.lastActiveToken = {
+            getRawString: () => "foreign",
+          };
+        if (change === "document")
+          sandbox.location.href = base + "/th/finished-goods";
+        if (change === "refusal") accounting.refuse("fake");
+        if (change === "uncertainty") accounting.uncertain("fake");
+      },
+    });
+    await f.run();
+    assert.equal(f.counts().sends, 0, change);
+  }
+  const f = await fixture({ focusLocale: "en" });
+  await f.run({ sourceFrame: {} });
+  assert.equal(f.counts().sends, 0);
 });

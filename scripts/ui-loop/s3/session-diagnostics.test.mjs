@@ -441,12 +441,26 @@ test("reviewed helper hashes retain only explicit offline refresh and drain chan
     "runtime-guards.mjs",
     "session-teardown.mjs",
   ]);
+  const focus = JSON.parse(
+    readFileSync(
+      new URL(
+        "../../../docs/plans/ui-improvement-loop-2026-11-04/stages/s3/focus-runtime-boundary.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  ).authorizedHelperChanges;
+  assert.deepEqual(Object.keys(focus), ["document-budget.mjs"]);
   for (const [name, hash] of Object.entries(receipt.helpers)) {
     if (name === "session.mjs") continue;
     const actual = createHash("sha256")
       .update(readFileSync(new URL("./" + name, import.meta.url)))
       .digest("hex");
-    assert.equal(actual, drain[name] ?? changes[name] ?? hash, name);
+    assert.equal(
+      actual,
+      focus[name] ?? drain[name] ?? changes[name] ?? hash,
+      name,
+    );
   }
 });
 test("frame parser limits unparseable or oversized data without retaining payloads", () => {

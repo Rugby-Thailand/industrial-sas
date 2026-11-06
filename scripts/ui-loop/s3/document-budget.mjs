@@ -1,3 +1,4 @@
+import { assertFocusPlan } from "./focus-plan.mjs";
 import {
   installSdkBindingObserver,
   matchesOwnedTicketRemoval,
@@ -18,8 +19,24 @@ import {
 // Compatibility operation only. No generic capture budget or navigation reset.
 // HTTP redirects do not execute init scripts and cannot admit another document.
 export function createCompatibilityDocuments(base, accounting, auth = {}) {
+  return createDocuments(base, accounting, auth);
+}
+export function createFocusDocuments(
+  base,
+  accounting,
+  auth,
+  focusPlan,
+  locale,
+) {
+  assertFocusPlan(focusPlan);
+  if (!["th", "en"].includes(locale)) throw Error("Unplanned focus locale");
+  return createDocuments(base, accounting, auth, focusPlan.paths[locale]);
+}
+function createDocuments(base, accounting, auth, focusPath) {
   const origin = new URL(base).origin;
-  const plan = Object.freeze(["/th/sign-in", "/th/finished-goods"]);
+  const plan = Object.freeze(
+    focusPath ? [focusPath] : ["/th/sign-in", "/th/finished-goods"],
+  );
   let ownedPage;
   const records = [];
   let current;
@@ -27,7 +44,7 @@ export function createCompatibilityDocuments(base, accounting, auth = {}) {
   let transitionKind = null;
   let transitionPromise;
   let transitionAttempted = false;
-  const destination = origin + plan[1];
+  const destination = origin + (focusPath ?? plan[1]);
   const live = (record) => {
     if (
       !record ||
@@ -44,7 +61,8 @@ export function createCompatibilityDocuments(base, accounting, auth = {}) {
     return (
       url.origin === origin &&
       url.pathname === record.path &&
-      (record.path !== plan[1] || record.frame.url() === destination) &&
+      ((!focusPath && record.path !== plan[1]) ||
+        record.frame.url() === destination) &&
       !url.username &&
       !url.password
     );
@@ -68,7 +86,7 @@ export function createCompatibilityDocuments(base, accounting, auth = {}) {
       phasesConsumed >= plan.length ||
       url.origin !== origin ||
       url.pathname !== plan[phasesConsumed] ||
-      (phasesConsumed === 1 && frame.url() !== destination) ||
+      ((focusPath || phasesConsumed === 1) && frame.url() !== destination) ||
       url.username ||
       url.password ||
       accounting.state.refusals.length ||
@@ -88,7 +106,7 @@ export function createCompatibilityDocuments(base, accounting, auth = {}) {
     };
     records.push(current);
     phasesConsumed++;
-    if (phasesConsumed === 2) transitionKind = "new-document";
+    if (!focusPath && phasesConsumed === 2) transitionKind = "new-document";
     return true;
   };
   const identity = (frame) =>
@@ -97,6 +115,7 @@ export function createCompatibilityDocuments(base, accounting, auth = {}) {
       return admitted === true ? globalThis.__s3DocumentToken : undefined;
     });
   const advanceSameDocument = async (record, token, sessionId) => {
+    if (focusPath) return false;
     const ownedSession = auth.durableSessionId;
     const orgId = auth.orgId;
     const available = () =>
@@ -254,7 +273,7 @@ export function createCompatibilityDocuments(base, accounting, auth = {}) {
         traceNavigation(frame);
         if (frame !== ownedPage.mainFrame()) return;
         if (
-          (phasesConsumed === 2 || transitionPromise) &&
+          (focusPath || phasesConsumed === 2 || transitionPromise) &&
           frame.url() !== destination
         )
           accounting.refuse(
@@ -507,6 +526,7 @@ export function createCompatibilityDocuments(base, accounting, auth = {}) {
             Boolean(view && view.url === url && frame.url() === url),
           matchesInitialTicketRemoval: (url, ticket) =>
             Boolean(
+              !focusPath &&
               view &&
               frame.url() === view.url &&
               matchesOwnedTicketRemoval(
@@ -534,7 +554,8 @@ export function createCompatibilityDocuments(base, accounting, auth = {}) {
               (expectedIntent ?? "[absent]") === touchKey &&
               !record.sessionTouches.has(touchKey),
             ),
-          signIn: () => new URL(frame.url()).pathname === "/th/sign-in",
+          signIn: () =>
+            !focusPath && new URL(frame.url()).pathname === "/th/sign-in",
           tabState: view?.tabState,
         });
         captures.set(capability, {
@@ -629,9 +650,9 @@ export function createCompatibilityDocuments(base, accounting, auth = {}) {
         intents: [...record.sessionTouches],
       })),
     summary: () => ({
-      operation: "compatibility",
+      operation: focusPath ? "focus-page" : "compatibility",
       documentBudget: plan.length,
-      plannedPaths: [...plan],
+      plannedPaths: focusPath ? ["[exact-recorded-packing-path]"] : [...plan],
       admitted: records.length,
       touches: records.filter((r) => r.used).length,
       routePhaseBudget: plan.length,

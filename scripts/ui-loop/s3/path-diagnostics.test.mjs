@@ -249,5 +249,19 @@ test("finite route policy functions and unchanged consumption remain pinned", as
     ts.forEachChild(node, walk);
   }
   walk(sf);
-  assert.deepEqual(actual, expected);
+  const focusChanges = JSON.parse(
+    readFileSync(
+      new URL(
+        "../../../docs/plans/ui-improvement-loop-2026-11-04/stages/s3/focus-runtime-boundary.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  ).authorizedDocumentFunctions;
+  assert.deepEqual(Object.keys(focusChanges).sort(), [
+    "admit",
+    "capture",
+    "live",
+  ]);
+  assert.deepEqual(actual, { ...expected, ...focusChanges });
 });

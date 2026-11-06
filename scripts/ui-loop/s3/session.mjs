@@ -9,7 +9,16 @@ import { createAccounting, createFencedContext } from "./runtime-guards.mjs";
 import { ownedAuthLifecycle } from "./auth-lifecycle.mjs";
 import { closeOwnedContext, closeOwnedRuntime } from "./session-teardown.mjs";
 import { loadReviewedCacheAction } from "./clerk-cache-action.mjs";
-import { createCompatibilityDocuments } from "./document-budget.mjs";
+import {
+  createCompatibilityDocuments,
+  createFocusDocuments,
+} from "./document-budget.mjs";
+import {
+  loadFocusPlan,
+  createFocusAllocation,
+  assertFocusBootstrap,
+} from "./focus-plan.mjs";
+import { createScopedAuthDrains } from "./context-drain.mjs";
 import { stage3AppBase } from "./recorded-build.mjs";
 import { grantAppLocalNetwork } from "./local-network.mjs";
 import { createAuthDrain } from "./auth-drain.mjs";
@@ -30,8 +39,15 @@ export async function withSession(
     onMutation,
     onDiagnostic,
     failureScreenshotPath,
+    operation = "compatibility",
   } = {},
 ) {
+  if (
+    !["compatibility", "focus"].includes(operation) ||
+    (operation === "focus" && onMutation)
+  )
+    throw Error("Unsupported session operation");
+  const focusPlan = operation === "focus" ? loadFocusPlan() : undefined;
   process.loadEnvFile(".env.local");
   const base = stage3AppBase();
   if (
@@ -75,7 +91,9 @@ export async function withSession(
     }
   };
   const progress = createSessionProgress(emitSessionDiagnostic);
-  const authDrain = createAuthDrain(accounting, emitSessionDiagnostic);
+  const authDrain = focusPlan
+    ? createScopedAuthDrains(accounting, emitSessionDiagnostic)
+    : createAuthDrain(accounting, emitSessionDiagnostic);
   const auth = {
     origin:
       "https://" +
@@ -105,28 +123,59 @@ export async function withSession(
     sessionId: undefined,
   };
   const documents = createCompatibilityDocuments(base, accounting, auth);
+  const focusAllocation = focusPlan
+    ? createFocusAllocation(focusPlan, accounting)
+    : undefined;
+  const contextRecords = new Map();
+  let focusReady = false;
   const createContext = async (
     options,
-    { readOnly = true, readFault } = {},
+    { readOnly = true, readFault, focusLocale } = {},
   ) => {
     if (readFault !== undefined && !readOnly)
       throw Error("Read fault requires a read-only context");
+    if (focusPlan && (!readOnly || readFault !== undefined))
+      throw Error("Focus requires read-only unfaulted context");
+    const role = focusLocale ?? "bootstrap";
+    if (
+      focusPlan &&
+      role !== "bootstrap" &&
+      (!focusReady ||
+        !auth.durableSessionId ||
+        auth.durableSessionId !== auth.sessionId)
+    )
+      throw Error("Focus bootstrap ownership incomplete");
+    focusAllocation?.allocate(role);
+    const scope = focusPlan ? authDrain.createScope() : undefined;
+    const contextDocuments =
+      focusPlan && role !== "bootstrap"
+        ? createFocusDocuments(base, accounting, auth, focusPlan, role)
+        : documents;
     const ownedContext = await createFencedContext(browser, options, contexts, {
       base,
       auth,
-      accounting,
+      accounting: scope?.accounting ?? accounting,
       onMutation: readOnly ? undefined : onMutation,
       readFault,
-      documents,
-      authDrain,
+      documents: contextDocuments,
+      authDrain: scope?.drain ?? authDrain,
       nextSocketId: () => ++socketId,
       diagnostic: (event) => {
         diagnostics.push(event);
         onDiagnostic?.(event);
       },
     });
+    if (scope) authDrain.bind(scope, ownedContext);
+    contextRecords.set(ownedContext, { role, documents: contextDocuments });
     await grantAppLocalNetwork(ownedContext, base);
     return ownedContext;
+  };
+  const ownPage = (ctx, ownedPage) => {
+    const record = contextRecords.get(ctx);
+    if (!record || ownedPage.context() !== ctx)
+      throw Error("Unowned focus page");
+    focusAllocation?.own(record.role, ownedPage);
+    record.documents.own(ownedPage);
   };
   try {
     if (!/^https:\/\/[a-z0-9.-]+\.clerk\.accounts\.dev$/.test(auth.origin))
@@ -144,7 +193,8 @@ export async function withSession(
       { readOnly: !onMutation },
     );
     page = await context.newPage();
-    documents.own(page);
+    if (focusPlan) ownPage(context, page);
+    else documents.own(page);
     readinessObservation = observePageReadiness(page);
     const metadata = await page.evaluate(() => ({
       locale: navigator.language,
@@ -207,6 +257,8 @@ export async function withSession(
         tokenPresent: typeof value === "string" && value.length > 0,
       }),
     );
+    if (focusPlan)
+      assertFocusBootstrap({ base, url: page.url(), token, auth, documents });
     progress.begin("callback-setup");
     const convex = new ConvexHttpClient(process.env.NEXT_PUBLIC_CONVEX_URL);
     convex.setAuth(token);
@@ -218,8 +270,11 @@ export async function withSession(
     const closeContext = (ctx) => {
       if (!contexts.includes(ctx))
         throw Error("Cannot close an unowned context");
-      return closeOwnedContext(ctx, accounting);
+      return focusPlan
+        ? authDrain.close(ctx)
+        : closeOwnedContext(ctx, accounting);
     };
+    focusReady = true;
     progress.callbackEntered();
     await run({
       context,
@@ -229,6 +284,8 @@ export async function withSession(
       query,
       createContext,
       closeContext,
+      ownPage,
+      focusPlan,
     });
     progress.callbackCompleted();
     progress.begin("post-callback");
@@ -274,6 +331,19 @@ export async function withSession(
     } catch {
       accounting.uncertain("Document diagnostic callback failed");
     }
+    if (focusPlan)
+      emitSessionDiagnostic({
+        kind: "focus-document-budget",
+        operation: "focus",
+        ...focusAllocation.summary(),
+        documentBudget: 4,
+        routePhaseBudget: 4,
+        documents: [...contextRecords.values()].map((record) => ({
+          role: record.role,
+          ...record.documents.summary(),
+          sessionTouches: record.documents.sessionTouchSummary(),
+        })),
+      });
     sessionId ??= auth.sessionId;
     const cleanup = await closeOwnedRuntime({
       contexts,

@@ -1,6 +1,6 @@
 {
   "kind": "Finite current-loop visual operation proposal; NOT release",
-  "status": "Prepared, not executed or released. Compatibility fully passed; operation-specific per-context drain/document implementation and review remain required.",
+  "status": "Focus-only offline implementation verified (198/198 checks); awaiting root inspection/release. No live focus, calibration or fixture execution.",
   "applicationSource": "585262daa9bf314b2baf1e3a135c87afd05f2367",
   "buildId": "Sj8B06ynG0pYehEEg2v5z",
   "backendSource": "4f35f6f77d936177648210c8406f36bfd6938019",
@@ -12,10 +12,7 @@
     "contexts": 3,
     "actualDocumentBudget": 4,
     "routePhaseBudget": 4,
-    "bootstrap": [
-      "/th/sign-in",
-      "/th/finished-goods"
-    ],
+    "bootstrap": ["/th/sign-in", "/th/finished-goods"],
     "bootstrapMaxDocuments": 2,
     "packing": {
       "th": {
@@ -24,11 +21,7 @@
         "contextCount": 1,
         "pageCount": 1,
         "actualDocuments": 1,
-        "widths": [
-          390,
-          1440,
-          320
-        ],
+        "widths": [390, 1440, 320],
         "theme": "light",
         "reuse": "Resize same page; no reload/navigation/cookie serialization"
       },
@@ -38,11 +31,7 @@
         "contextCount": 1,
         "pageCount": 1,
         "actualDocuments": 1,
-        "widths": [
-          390,
-          1440,
-          320
-        ],
+        "widths": [390, 1440, 320],
         "theme": "dark",
         "reuse": "Resize same page; no reload/navigation/cookie serialization"
       }
@@ -54,13 +43,11 @@
       "Zero horizontal overflow; serious/critical axe0; unexpected console/pageerror0",
       "Exact owned cleanup; stop batch on first auth/accounting failure"
     ],
-    "businessWrites": 0
+    "businessWrites": 0,
+    "offlineImplementation": "focus-runtime-boundary.json"
   },
   "firstCaptureCalibration": {
-    "definitions": [
-      "fg-catalogue",
-      "fg-new"
-    ],
+    "definitions": ["fg-catalogue", "fg-new"],
     "manifestSha256": "8e0cb79adf73dbdeaf7ef593eedf3dd78ac3be20cc53733b136de1a2c9e03853",
     "maximumDefinitions": 2,
     "shots": 8,
@@ -71,10 +58,7 @@
         "width": 390,
         "height": 844,
         "deviceScaleFactor": 2,
-        "paths": [
-          "/th/finished-goods",
-          "/th/finished-goods/new"
-        ]
+        "paths": ["/th/finished-goods", "/th/finished-goods/new"]
       },
       {
         "locale": "th",
@@ -82,10 +66,7 @@
         "width": 1440,
         "height": 900,
         "deviceScaleFactor": 1,
-        "paths": [
-          "/th/finished-goods",
-          "/th/finished-goods/new"
-        ]
+        "paths": ["/th/finished-goods", "/th/finished-goods/new"]
       },
       {
         "locale": "en",
@@ -93,10 +74,7 @@
         "width": 390,
         "height": 844,
         "deviceScaleFactor": 2,
-        "paths": [
-          "/en/finished-goods",
-          "/en/finished-goods/new"
-        ]
+        "paths": ["/en/finished-goods", "/en/finished-goods/new"]
       },
       {
         "locale": "en",
@@ -104,10 +82,7 @@
         "width": 1440,
         "height": 900,
         "deviceScaleFactor": 1,
-        "paths": [
-          "/en/finished-goods",
-          "/en/finished-goods/new"
-        ]
+        "paths": ["/en/finished-goods", "/en/finished-goods/new"]
       }
     ],
     "contexts": 9,
