@@ -797,7 +797,17 @@
       },
       "evidence": "output/ui-loop/s3/loop-0",
       "note": "Sol groups1–8 completed exit0;24/40 definitions scored with frozen script. Group9 sole bounded heavy phase. Full baseline and stage gate incomplete; all457 app source hashes unchanged. Live-source audits ended after g9; g10 and remaining groups use the immutable baseline bundle. Runtime commit f931b527 is the evidence-runner head, not a different production build: all 457 production hashes remained 435. Original runtime evidence is retained without retroactive rewriting. Missing12 remain blocked on root fixture window.",
-      "frozenBoundary": "docs/plans/ui-improvement-loop-2026-11-04/stages/s3/frozen-boundary.json"
+      "frozenBoundary": "docs/plans/ui-improvement-loop-2026-11-04/stages/s3/frozen-boundary.json",
+      "solThroughGroup11": {
+        "screenCount": 33,
+        "totalScreens": 40,
+        "minimum": 6,
+        "median": 8,
+        "complete": false,
+        "receipt": "output/ui-loop/s3/loop-0/codex-run-results-g11.json",
+        "score": "output/ui-loop/s3/loop-0/score-through-g11.json",
+        "triage": "output/ui-loop/s3/loop-0/triage-g11.json"
+      }
     },
     {
       "loop": 1,

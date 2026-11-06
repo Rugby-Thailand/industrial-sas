@@ -5,6 +5,7 @@ import { ConvexHttpClient } from "convex/browser";
 import { makeFunctionReference } from "convex/server";
 import { readFileSync } from "node:fs";
 import { createAccounting, createFencedContext } from "./runtime-guards.mjs";
+import { ownedAuthLifecycle } from "./auth-lifecycle.mjs";
 
 export async function withSession(
   run,
@@ -28,6 +29,7 @@ export async function withSession(
     readFileSync("output/local-test-data.json", "utf8"),
   );
   const clerk = createClerkClient({ secretKey: process.env.CLERK_SECRET_KEY });
+  const ownedAuth = ownedAuthLifecycle(clerk, "output/ui-loop/s3/private-auth");
   const browser = await chromium.launch();
   const contexts = [];
   let closing = false;
@@ -72,7 +74,7 @@ export async function withSession(
   try {
     if (!/^https:\/\/[a-z0-9.-]+\.clerk\.accounts\.dev$/.test(auth.origin))
       throw Error("Expected exact TEST Clerk frontend origin");
-    const ticket = await clerk.signInTokens.createSignInToken({
+    const ticket = await ownedAuth.createTicket({
       userId:
         process.env.LOCAL_TEST_CLERK_USER_ID ??
         "user_3JXrAsAOLBWzV5TTHPQjOX5WaQd",
@@ -140,18 +142,7 @@ export async function withSession(
     } catch (error) {
       cleanup.push({ resource: "browser", name: error.name });
     }
-    if (sessionId) {
-      try {
-        await clerk.sessions.revokeSession(sessionId);
-      } catch (error) {
-        cleanup.push({
-          resource: "session",
-          name: error.name,
-          status: error.status,
-          code: error.errors?.[0]?.code,
-        });
-      }
-    } else cleanup.push({ resource: "session", name: "OwnershipUnconfirmed" });
+    cleanup.push(...(await ownedAuth.close(sessionId)));
     if (cleanup.length) {
       console.error(JSON.stringify({ cleanupFailures: cleanup }));
       accounting.uncertain(
@@ -167,6 +158,7 @@ export async function withSession(
     console.error(
       JSON.stringify({
         sessionFailure: {
+          privateAuthReceipt: ownedAuth.path,
           diagnostics,
           sessionIdentityEstablished: Boolean(auth.sessionId),
           sessionsClosed: accounting.state.sessionsClosed,
