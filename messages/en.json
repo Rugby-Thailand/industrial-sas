@@ -1594,7 +1594,10 @@
       "title": "Record package storage",
       "packageFullness": "Fullness (%) for package {code}",
       "removePackage": "Remove package {code}",
-      "reviewSummary": "{count, plural, one {# package} other {# packages}} to review"
+      "reviewSummary": "{count, plural, one {# package} other {# packages}} to review",
+      "decreaseFullness": "Decrease fullness for {code}",
+      "increaseFullness": "Increase fullness for {code}",
+      "resetFullness": "Set fullness to 100% for {code}"
     }
   },
   "JobScan": {
@@ -1853,7 +1856,7 @@
     "locationSearchPaused": "Many locations checked and the search is not finished yet.",
     "keepSearching": "Keep searching",
     "buildingsFailed": "Buildings could not be loaded. Check your connection and try again.",
-    "groupCapacity": "{count, plural, one {#/{max} ticket} other {#/{max} tickets}} · {remaining, plural, =0 {Group full} one {Add # more ticket} other {Add # more tickets}}. Save this group to continue.",
+    "groupCapacity": "{count, plural, one {#/{max} ticket} other {#/{max} tickets}} · {remaining, plural, =0 {Group full. Save this group to continue.} one {Up to # more ticket} other {Up to # more tickets}}",
     "remapReviewTitle": "Review location change for {count, plural, one {# ticket} other {# tickets}}",
     "retryLocationChange": "Retry location change",
     "locationChangeRecovery": "The result is uncertain. Retry the same reviewed tickets and location to recover the change.",
@@ -1882,7 +1885,18 @@
     "savedLocationLabel": "Saved label",
     "setRecordLocation": "Set location",
     "closeLocationPhoto": "Close location photo",
-    "moreIncompleteTickets": "Also incomplete: {numbers}."
+    "moreIncompleteTickets": "Also incomplete: {numbers}.",
+    "buildingFilterLabel": "Building",
+    "cameraPermissionHelp": "Open this site's permissions in your browser settings and allow Camera, then retry.",
+    "locationDetails": "Location details for {code}",
+    "scanProgressCompletePair": "Latest → ticket #{number} · {field} read",
+    "recordsToDelete": "Records selected for deletion",
+    "moreSelectedRecords": "And {count} more selected records",
+    "dateAsPrintedHint": "Copy the date and year exactly as printed, e.g. 6/7/2569.",
+    "moreEditorFields": "Scroll for more details",
+    "moveBarcodeCrop": "Move crop with arrow keys or drag",
+    "resizeBarcodeCrop": "Resize crop with arrow keys or drag",
+    "barcodeImageOptions": "Image and scan options"
   },
   "Hr": {
     "duration": "{hours} h {minutes} min",

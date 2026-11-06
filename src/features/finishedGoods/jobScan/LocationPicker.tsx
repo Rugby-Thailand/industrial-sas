@@ -335,6 +335,7 @@ function LocationPickerSession({
         modes={[
           {
             key: "barcode",
+            primary: !camera && !ai,
             label: t(camera && !ai ? "closeScanner" : "scanCode"),
             icon: camera && !ai ? X : ScanIcon,
             pressed: camera && !ai,
@@ -896,7 +897,7 @@ type BuildingPage = {
   scanCursor?: string;
 };
 
-/** Icon-only building filter; options come from their own paged query. */
+/** Labeled building filter; options come from their own paged query. */
 function BuildingFilter({
   warehouseId,
   value,
@@ -912,22 +913,21 @@ function BuildingFilter({
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger asChild>
-        <IconButton
-          label={t("filterByBuilding")}
-          variant={value ? "active" : "ghost"}
+        <Button
+          aria-label={t("filterByBuilding")}
+          variant={value ? "active" : "outline"}
           aria-pressed={Boolean(value)}
-          // A fixed 48px box (44px on dense pointers) overrides the shared
-          // icon size's smaller dense minimum, so it is never below 44px.
-          className="relative size-12 shrink-0 dense:size-11"
+          className="relative min-h-12 shrink-0 px-3 dense:min-h-11"
         >
           <Building2 aria-hidden="true" className="size-5" />
+          {t("buildingFilterLabel")}
           {value && (
             <span
               aria-hidden="true"
               className="absolute top-2 right-2 size-2 rounded-full bg-link"
             />
           )}
-        </IconButton>
+        </Button>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content

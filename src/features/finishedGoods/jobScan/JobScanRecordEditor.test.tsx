@@ -67,6 +67,27 @@ function show() {
     { locale: "en", workspace: false, preserveProviders: true },
   );
 }
+it("explains printed date entry and saves the Buddhist year without conversion", async () => {
+  show();
+  const delivery = screen.getByRole("textbox", { name: "Delivery date" });
+  const manufacturing = screen.getByRole("textbox", {
+    name: "MFG date",
+  });
+  expect(delivery).toHaveAccessibleDescription(
+    "Copy the date and year exactly as printed, e.g. 6/7/2569.",
+  );
+  expect(manufacturing).toHaveAccessibleDescription(
+    "Copy the date and year exactly as printed, e.g. 6/7/2569.",
+  );
+  fireEvent.change(delivery, { target: { value: "6/7/2569" } });
+  fireEvent.change(manufacturing, { target: { value: "27/7/2569" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save correction" }));
+  await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
+  expect(mocks.save.mock.calls[0]![0].fields).toMatchObject({
+    deliveryDate: "6/7/2569",
+    manufacturingDate: "27/7/2569",
+  });
+});
 it("saves only ticket fields with the reviewed version and preserves correction after conflict", async () => {
   mocks.save.mockResolvedValueOnce(writeFailure("STALE_REVISION"));
   show();

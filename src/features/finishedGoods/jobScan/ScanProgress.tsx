@@ -30,6 +30,7 @@ export function ScanProgress({
     ? tickets.findIndex((ticket) => ticket.key === written.key)
     : -1;
   const ticket = index < 0 ? undefined : tickets[index];
+  const completePair = ticket && isComplete(ticket);
   const incomplete = tickets.filter((row) => !isComplete(row)).length;
   const nextIndex = tickets.findIndex((item) => !isComplete(item));
   const nextTicket = tickets[nextIndex];
@@ -46,15 +47,25 @@ export function ScanProgress({
         className="min-w-0 flex-1 space-y-0.5"
       >
         <p className={cn(row, "font-medium")}>
-          {ticket && written
-            ? t("scanProgressLatest", {
+          {completePair && written
+            ? t("scanProgressCompletePair", {
                 number: index + 1,
                 field: t(written.field),
-                code: ticket.values[written.field] ?? "",
               })
-            : t("scanProgressWaiting")}
+            : ticket && written
+              ? t("scanProgressLatest", {
+                  number: index + 1,
+                  field: t(written.field),
+                  code: ticket.values[written.field] ?? "",
+                })
+              : t("scanProgressWaiting")}
         </p>
-        <p className={cn(row, "flex gap-4 whitespace-nowrap")}>
+        <div
+          className={cn(
+            row,
+            completePair ? "grid gap-1" : "flex gap-4 whitespace-nowrap",
+          )}
+        >
           {ticket &&
             REQUIRED_FIELDS.map((field) => {
               const done = Boolean(ticket.values[field]?.trim());
@@ -63,19 +74,24 @@ export function ScanProgress({
                 <span
                   key={field}
                   className={cn(
-                    "flex items-center gap-1",
+                    "flex min-w-0 flex-wrap items-center gap-1",
                     done ? "text-success" : "text-muted",
                   )}
                 >
                   <Icon className="size-4 shrink-0" aria-hidden="true" />
                   {t(field)}
+                  {completePair && (
+                    <span className="font-mono font-medium break-all text-text">
+                      {ticket.values[field]}
+                    </span>
+                  )}
                   <span className="sr-only">
                     {t(done ? "scanProgressDone" : "scanProgressMissing")}
                   </span>
                 </span>
               );
             })}
-        </p>
+        </div>
         <p className={cn(row, "text-muted")}>
           {nextField
             ? t("scanNextField", { number: nextIndex + 1, field: t(nextField) })

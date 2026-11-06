@@ -1594,7 +1594,10 @@
       "title": "จัดเก็บบรรจุภัณฑ์ตามฉลาก",
       "packageFullness": "ความเต็ม (%) ของบรรจุภัณฑ์ {code}",
       "removePackage": "ลบบรรจุภัณฑ์ {code}",
-      "reviewSummary": "บรรจุภัณฑ์ {count} รายการที่ต้องตรวจ"
+      "reviewSummary": "บรรจุภัณฑ์ {count} รายการที่ต้องตรวจ",
+      "decreaseFullness": "ลดความเต็มของ {code}",
+      "increaseFullness": "เพิ่มความเต็มของ {code}",
+      "resetFullness": "ตั้งความเต็มของ {code} เป็น 100%"
     }
   },
   "JobScan": {
@@ -1853,7 +1856,7 @@
     "locationSearchPaused": "ตรวจตำแหน่งไปแล้วจำนวนมาก แต่ยังค้นหาไม่ครบ",
     "keepSearching": "ค้นหาต่อ",
     "buildingsFailed": "โหลดอาคารไม่ได้ กรุณาตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
-    "groupCapacity": "ใบงาน {count}/{max} ใบ · {remaining, plural, =0 {ครบจำนวนแล้ว} other {เพิ่มได้อีก # ใบ}} บันทึกชุดนี้เพื่อสแกนต่อ",
+    "groupCapacity": "ใบงาน {count}/{max} ใบ · {remaining, plural, =0 {ครบจำนวนแล้ว บันทึกชุดนี้เพื่อสแกนต่อ} other {เพิ่มได้อีกสูงสุด # ใบ}}",
     "remapReviewTitle": "ตรวจการเปลี่ยนตำแหน่งใบงาน {count} ใบ",
     "retryLocationChange": "ลองเปลี่ยนตำแหน่งเดิมอีกครั้ง",
     "locationChangeRecovery": "ยังไม่ทราบผล ลองใบงานและตำแหน่งเดิมที่ตรวจแล้วอีกครั้งเพื่อกู้ผลการเปลี่ยน",
@@ -1882,7 +1885,18 @@
     "savedLocationLabel": "ข้อความตำแหน่งที่บันทึก",
     "setRecordLocation": "ระบุตำแหน่ง",
     "closeLocationPhoto": "ปิดภาพตำแหน่ง",
-    "moreIncompleteTickets": "ใบที่ยังขาดรหัสเพิ่มเติม: {numbers}"
+    "moreIncompleteTickets": "ใบที่ยังขาดรหัสเพิ่มเติม: {numbers}",
+    "buildingFilterLabel": "อาคาร",
+    "cameraPermissionHelp": "เปิดการตั้งค่าสิทธิ์ของเว็บไซต์นี้ในเบราว์เซอร์ แล้วอนุญาตกล้องก่อนลองอีกครั้ง",
+    "locationDetails": "รายละเอียดตำแหน่ง {code}",
+    "scanProgressCompletePair": "ล่าสุด → ใบงาน #{number} · อ่าน{field}แล้ว",
+    "recordsToDelete": "รายการที่เลือกเพื่อลบ",
+    "moreSelectedRecords": "และรายการที่เลือกอีก {count} รายการ",
+    "dateAsPrintedHint": "คัดลอกวันที่และปีตามที่พิมพ์บนใบ Job เช่น 6/7/2569",
+    "moreEditorFields": "เลื่อนลงเพื่อดูข้อมูลเพิ่มเติม",
+    "moveBarcodeCrop": "ย้ายกรอบครอบภาพด้วยปุ่มลูกศรหรือลาก",
+    "resizeBarcodeCrop": "ปรับขนาดกรอบครอบภาพด้วยปุ่มลูกศรหรือลาก",
+    "barcodeImageOptions": "ตัวเลือกภาพและการสแกน"
   },
   "Hr": {
     "duration": "{hours} ชม. {minutes} น.",

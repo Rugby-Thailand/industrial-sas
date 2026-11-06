@@ -2284,7 +2284,7 @@
       "id": "src/features/finishedGoods/BarcodeImagePicker.tsx#BarcodeImagePicker:cropping",
       "policy": "presentation",
       "uses": ["branch"],
-      "expectation": "Image crop handles are an inline correction mode within the acquisition surface; they retain the selected image. The inline controls have an ID wrapper linked from the crop toggle; expanded state and primary Read image styling do not create another foreground.",
+      "expectation": "BarcodeCropOverlay and the existing sliders adjust the same normalized crop inline within acquisition and retain the selected file. The toggle remains mounted when a crop change clears a stale decoded result. Pointer or keyboard correction does not open another editor or history entry; explicit acceptance is still required.",
       "render": [
         {
           "shape": "and",
@@ -2296,7 +2296,9 @@
         },
         {
           "shape": "and",
-          "truthy": ["div"],
+          "truthy": [
+            "src/features/finishedGoods/BarcodeCropControls#BarcodeCropOverlay"
+          ],
           "falsy": []
         }
       ],
@@ -2305,6 +2307,10 @@
         {
           "file": "src/features/finishedGoods/BarcodeImagePicker.test.tsx",
           "name": "manual crop retries the selected file and still requires acceptance"
+        },
+        {
+          "file": "src/features/finishedGoods/BarcodeImagePicker.test.tsx",
+          "name": "successful image review keeps confirmation visible and preserves file and focus through repair disclosure"
         }
       ]
     },
@@ -2338,7 +2344,7 @@
       "id": "src/features/finishedGoods/BarcodeImagePicker.tsx#BarcodeImagePicker:image",
       "policy": "presentation",
       "uses": ["branch"],
-      "expectation": "Chosen image is preview data within acquisition, including inline crop controls; fullPreview owns the independent shared photo Dialog and acquisition owns scanner Back. Selected-image confirmation now precedes inline crop/re-read tools and source controls; choosing another source still cancels only its pending decode. No disclosure or route was added.",
+      "expectation": "Chosen image remains preview data within acquisition, including BarcodeCropOverlay pointer/keyboard handles over the same image and the existing inline sliders. fullPreview owns the independent shared photo Dialog and acquisition owns scanner Back. Selected-image confirmation precedes the secondary repair disclosure; choosing another source still cancels only its pending decode.",
       "render": [
         {
           "shape": "and",
@@ -2348,7 +2354,8 @@
             "next/image#default",
             "src/components/ui/dialog#Dialog",
             "src/components/ui/dialog#DialogContent",
-            "src/components/ui/dialog#DialogTitle"
+            "src/components/ui/dialog#DialogTitle",
+            "src/features/finishedGoods/BarcodeCropControls#BarcodeCropOverlay"
           ],
           "falsy": []
         },
@@ -2377,6 +2384,10 @@
         {
           "file": "src/features/finishedGoods/BarcodeImagePicker.test.tsx",
           "name": "reviews the full label as an image without navigating to file contents"
+        },
+        {
+          "file": "src/features/finishedGoods/BarcodeImagePicker.test.tsx",
+          "name": "successful image review keeps confirmation visible and preserves file and focus through repair disclosure"
         }
       ]
     },
@@ -2409,19 +2420,27 @@
     {
       "id": "src/features/finishedGoods/BarcodeImagePicker.tsx#BarcodeImagePicker:result",
       "policy": "presentation",
-      "uses": ["branch"],
-      "expectation": "Decoded barcode results stay within acquisition; they do not commit or open a separate route.",
+      "uses": ["branch", "hidden"],
+      "expectation": "Decoded barcode results stay within acquisition and require explicit acceptance. The focusable result region announces the candidate; its presence exposes a secondary disclosure button and hides the stable repair-controls div until requested. This does not commit data or create a foreground. Focus moves only from controls being hidden, never out of the separately owned fullPreview Dialog.",
       "render": [
         {
           "shape": "and",
           "truthy": [
-            "div",
+            "div[role=region]",
             "li",
             "p",
             "p[role=status]",
             "src/components/ui/Notice#Notice",
             "src/components/ui/button#Button",
             "ul"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": [
+            "lucide-react#ChevronDown",
+            "src/components/ui/button#Button"
           ],
           "falsy": []
         },
@@ -2434,6 +2453,18 @@
           "shape": "conditional",
           "truthy": ["src/components/ui/Notice#Notice"],
           "falsy": ["p[role=status]"]
+        },
+        {
+          "shape": "prop:hidden",
+          "truthy": ["div"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/finishedGoods/BarcodeImagePicker.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/BarcodeImagePicker.test.tsx",
+          "name": "successful image review keeps confirmation visible and preserves file and focus through repair disclosure"
         }
       ]
     },
@@ -2885,13 +2916,13 @@
     {
       "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWorkflow:location",
       "policy": "presentation",
-      "expectation": "Selected location data supplies status and the earlier location question only when the connected jobScanStep is inactive; jobScanStep enter/active owns the Location-to-ticket predecessor and retains ticket drafts.",
+      "expectation": "Selected location data supplies status and the earlier location question only when the connected jobScanStep is inactive; jobScanStep enter/active owns the Location-to-ticket predecessor and retains ticket drafts. The selected-location strip now places its read-only descriptive metadata in a native details/summary disclosure; its code and status remain visible and Change retains the existing workflow transition.",
       "uses": ["branch", "return"],
       "render": [
         {
-          "shape": "and",
-          "truthy": ["p"],
-          "falsy": []
+          "shape": "conditional",
+          "truthy": ["details", "lucide-react#ChevronDown", "p", "summary"],
+          "falsy": ["div"]
         },
         {
           "shape": "conditional",
@@ -2906,6 +2937,15 @@
             "src/features/finishedGoods/shared#Heading"
           ],
           "falsy": []
+        }
+      ],
+      "tests": [
+        "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx"
+      ],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx",
+          "name": "location details preserve the ticket and add no history entry before Back to the location question"
         }
       ]
     },
@@ -7671,7 +7711,7 @@
     {
       "id": "src/features/finishedGoods/PackageScanScreen.tsx#PackageAssignment:location",
       "policy": "presentation",
-      "expectation": "Resolved location identity appears as inline status in the package group form. The separately owned scanner and physical review control foreground history. The Check and StatusBadge label the already resolved identity within that same status paragraph; they do not confirm physical storage or create a foreground.",
+      "expectation": "Resolved location identity appears as inline status in the package group form. The separately owned scanner and physical review control foreground history. The Check and StatusBadge label the already resolved identity within that same status paragraph; they do not confirm physical storage or create a foreground. The same resolved-identity Check/StatusBadge also appears beside Review in the sticky action bar; physical storage still requires the owned review confirmation.",
       "uses": ["branch"],
       "render": [
         {
@@ -7680,6 +7720,14 @@
             "lucide-react#Check",
             "p[role=status]",
             "span",
+            "src/components/ui/StatusBadge#StatusBadge"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": [
+            "lucide-react#Check",
             "src/components/ui/StatusBadge#StatusBadge"
           ],
           "falsy": []
@@ -7727,7 +7775,7 @@
     {
       "id": "src/features/finishedGoods/PackageScanScreen.tsx#PackageAssignment:receiptId",
       "policy": "presentation",
-      "expectation": "Successful assignment replaces command fields with a terminal inventory receipt. Completion closes its owned review, and the receipt cannot resurrect an editable assignment on Back. The retained command form now uses the shared CheckboxField touch wrapper and an inline verified-location badge; the receipt branch, live operation completion, and separately owned scanner/review Dialogs are unchanged. The same Review action now occupies a responsive StickyActionBar within the disabled fieldset, with PageContainer reserving its height. Per-package FormField/Input controls retain the same numeric bounds and update callback while including the package code in their accessible names.",
+      "expectation": "Successful assignment replaces command fields with a terminal inventory receipt. Completion closes its owned review, and the receipt cannot resurrect an editable assignment on Back. The retained command form now uses the shared CheckboxField touch wrapper and an inline verified-location badge; the receipt branch, live operation completion, and separately owned scanner/review Dialogs are unchanged. The same Review action now occupies a responsive StickyActionBar within the disabled fieldset, with PageContainer reserving its height. Per-package FormField/Input controls retain the same numeric bounds and update callback while including the package code in their accessible names. The retained form adds Minus/Plus and reset-to-100 controls around the same fill input, with unchanged 1–100 bounds and sameSize rule. These controls do not alter the receipt or completion owner.",
       "uses": ["branch"],
       "render": [
         {
@@ -7745,6 +7793,8 @@
             "form",
             "li",
             "lucide-react#Check",
+            "lucide-react#Minus",
+            "lucide-react#Plus",
             "ol",
             "p",
             "p[role=alert]",
@@ -9149,6 +9199,48 @@
         {
           "file": "src/features/hr/ShiftsRoster.test.tsx",
           "name": "roster employees page on the server and a selection survives moving between pages"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/BarcodeImagePicker.tsx#BarcodeImagePicker:optionsOpen",
+      "policy": "presentation",
+      "uses": ["hidden"],
+      "render": [
+        {
+          "shape": "prop:hidden",
+          "truthy": ["div"],
+          "falsy": []
+        }
+      ],
+      "expectation": "The secondary image and scan options are an inline disclosure inside the existing acquisition surface. Hiding repair controls retains the selected file and decoded candidate; it creates no foreground or history entry. Scanner acquisition and the shared fullPreview Dialog retain their existing Back owners.",
+      "tests": ["src/features/finishedGoods/BarcodeImagePicker.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/BarcodeImagePicker.test.tsx",
+          "name": "successful image review keeps confirmation visible and preserves file and focus through repair disclosure"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWorkflow:locationDetailsOpen",
+      "policy": "presentation",
+      "uses": ["open"],
+      "render": [
+        {
+          "shape": "prop:open",
+          "truthy": ["details"],
+          "falsy": []
+        }
+      ],
+      "expectation": "A native details disclosure shows read-only selected-location metadata beside the existing Change action. It neither edits location nor replaces the ticket view, and does not add a history entry. The connected jobScanStep remains responsible for returning to the location question while retaining tickets.",
+      "tests": [
+        "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx"
+      ],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx",
+          "name": "location details preserve the ticket and add no history entry before Back to the location question"
         }
       ]
     }

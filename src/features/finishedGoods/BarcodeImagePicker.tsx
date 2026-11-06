@@ -2,14 +2,14 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
-import { Crop, ImagePlus } from "lucide-react";
+import { ChevronDown, Crop, ImagePlus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/IconButton";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Notice } from "@/components/ui/Notice";
 import { classifyTicketBarcode } from "./jobScan/ticketDraft";
-import { BarcodeCropControls } from "./BarcodeCropControls";
+import { BarcodeCropControls, BarcodeCropOverlay } from "./BarcodeCropControls";
 import type { BarcodeCrop } from "./barcodeDecoder";
 import {
   readBarcodeImage,
@@ -40,6 +40,12 @@ export function BarcodeImagePicker({
 }) {
   const t = useTranslations("JobScan");
   const cropControlsId = useId();
+  const optionsId = useId();
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const optionsPanel = useRef<HTMLDivElement>(null);
+  const resultPanel = useRef<HTMLDivElement>(null);
+  const focusResult = useRef(false);
+  const cropFrame = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null),
     pending = useRef<AbortController | null>(null),
     version = useRef(0);
@@ -58,6 +64,8 @@ export function BarcodeImagePicker({
     height: 0.5,
   });
   function clear() {
+    setOptionsOpen(false);
+    focusResult.current = false;
     version.current++;
     pending.current?.abort();
     pending.current = null;
@@ -81,6 +89,13 @@ export function BarcodeImagePicker({
   useEffect(() => {
     if (disabled) pending.current?.abort();
   }, [disabled]);
+  useEffect(() => {
+    if (!result || !focusResult.current) return;
+    focusResult.current = false;
+    // Only replace focus that would be hidden by the successful-read toolbar.
+    // A foreground photo preview keeps its own focus and Back ownership.
+    if (!fullPreview) resultPanel.current?.focus();
+  }, [result, fullPreview]);
   async function select(file: File, selectedCrop?: BarcodeCrop) {
     clear();
     if (!selectedCrop) {
@@ -116,8 +131,12 @@ export function BarcodeImagePicker({
         selectedCrop,
       );
       if (current !== version.current || controller.signal.aborted) return;
-      if (found.codes.length) setResult(found);
-      else setError(t("barcodeImageNotFound"));
+      if (found.codes.length) {
+        focusResult.current =
+          document.activeElement === input.current ||
+          Boolean(optionsPanel.current?.contains(document.activeElement));
+        setResult(found);
+      } else setError(t("barcodeImageNotFound"));
     } catch (cause) {
       if (current !== version.current || controller.signal.aborted) return;
       setError(
@@ -188,7 +207,10 @@ export function BarcodeImagePicker({
       />
       {image && (
         <div className="space-y-3">
-          <div className="relative w-fit overflow-hidden rounded">
+          <div
+            ref={cropFrame}
+            className="relative w-fit overflow-hidden rounded"
+          >
             <button
               type="button"
               onClick={() => setFullPreview(true)}
@@ -209,17 +231,13 @@ export function BarcodeImagePicker({
               />
             </button>
             {cropping && (
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute border-2 border-white"
-                style={{
-                  // Image pixels do not follow the app theme. Two contrasting
-                  // edges and an outside mask keep the crop visible on any label.
-                  boxShadow: "0 0 0 1px #000, 0 0 0 999px rgb(0 0 0 / 0.4)",
-                  left: `${crop.x * 100}%`,
-                  top: `${crop.y * 100}%`,
-                  width: `${crop.width * 100}%`,
-                  height: `${crop.height * 100}%`,
+              <BarcodeCropOverlay
+                frame={cropFrame}
+                crop={crop}
+                disabled={disabled || reading}
+                onChange={(value) => {
+                  setCrop(value);
+                  setResult(undefined);
                 }}
               />
             )}
@@ -269,7 +287,13 @@ export function BarcodeImagePicker({
         />
       )}
       {result && (
-        <div className="space-y-3">
+        <div
+          ref={resultPanel}
+          role="region"
+          aria-label={t("barcodeImageRead")}
+          tabIndex={-1}
+          className="space-y-3 rounded focus-ring"
+        >
           {result.reviewRequired ? (
             <Notice
               tone="warning"
@@ -327,70 +351,96 @@ export function BarcodeImagePicker({
           </Button>
         </div>
       )}
-      {image && (
-        <div className="space-y-3">
-          {!reading && (
-            <div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                variant={cropping ? "active" : "outline"}
-                aria-expanded={cropping}
-                aria-controls={cropControlsId}
-                className="min-h-12"
-                disabled={disabled}
-                onClick={() => {
-                  setCropping(!cropping);
-                  setResult(undefined);
-                }}
-              >
-                <Crop aria-hidden="true" className="size-4" />
-                {t("cropBarcodeImage")}
-              </Button>
-              <Button
-                type="button"
-                variant={result ? "outline" : "default"}
-                className="min-h-12"
-                disabled={disabled}
-                onClick={() => {
-                  if (selected.current)
-                    void select(selected.current, cropping ? crop : undefined);
-                }}
-              >
-                {t("readBarcodeImage")}
-              </Button>
-            </div>
-          )}
-          {cropping && (
-            <div id={cropControlsId}>
-              <BarcodeCropControls
-                crop={crop}
-                disabled={disabled || reading}
-                onChange={(value) => {
-                  setCrop(value);
-                  setResult(undefined);
-                }}
-              />
-            </div>
-          )}
-        </div>
-      )}
-      {sources}
-      {onReadWithAi && image && (
+      {result && (
         <Button
           type="button"
           variant="outline"
           className="min-h-12 w-full"
-          disabled={disabled}
-          onClick={() => {
-            const file = selected.current,
-              selectedCrop = cropping ? crop : undefined;
-            clear();
-            onReadWithAi(file, selectedCrop);
-          }}
+          aria-expanded={optionsOpen}
+          aria-controls={optionsId}
+          onClick={() => setOptionsOpen((open) => !open)}
         >
-          {t("readLocationAi")}
+          {t("barcodeImageOptions")}
+          <ChevronDown
+            aria-hidden="true"
+            className={optionsOpen ? "size-4 rotate-180" : "size-4"}
+          />
         </Button>
       )}
+      <div
+        ref={optionsPanel}
+        id={optionsId}
+        hidden={Boolean(result) && !optionsOpen}
+        className="space-y-3"
+      >
+        {image && (
+          <div className="space-y-3">
+            {cropping && (
+              <div id={cropControlsId}>
+                <BarcodeCropControls
+                  crop={crop}
+                  disabled={disabled || reading}
+                  onChange={(value) => {
+                    setCrop(value);
+                    setResult(undefined);
+                  }}
+                />
+              </div>
+            )}
+            {!reading && (
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant={cropping ? "active" : "outline"}
+                  aria-expanded={cropping}
+                  aria-controls={cropControlsId}
+                  className="min-h-12"
+                  disabled={disabled}
+                  onClick={() => {
+                    setCropping(!cropping);
+                    setResult(undefined);
+                  }}
+                >
+                  <Crop aria-hidden="true" className="size-4" />
+                  {t("cropBarcodeImage")}
+                </Button>
+                <Button
+                  type="button"
+                  variant={result ? "outline" : "default"}
+                  className="min-h-12"
+                  disabled={disabled}
+                  onClick={() => {
+                    if (selected.current)
+                      void select(
+                        selected.current,
+                        cropping ? crop : undefined,
+                      );
+                  }}
+                >
+                  {t("readBarcodeImage")}
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
+        {sources}
+        {onReadWithAi && image && (
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-12 w-full"
+            disabled={disabled}
+            onClick={() => {
+              const file = selected.current,
+                selectedCrop = cropping ? crop : undefined;
+              clear();
+              onReadWithAi(file, selectedCrop);
+            }}
+          >
+            {t("readLocationAi")}
+          </Button>
+        )}
+      </div>
     </div>
   );
 }

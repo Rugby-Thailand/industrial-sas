@@ -153,6 +153,9 @@ export function BarcodeCameraBox({
                   ? "flashlightError"
                   : "cameraError",
           )}
+          {...(error === "PERMISSION"
+            ? { body: t("cameraPermissionHelp") }
+            : {})}
         />
       ) : feedback || (camera && state === "ACTIVE") ? (
         <p role="status" aria-live="polite" className="min-h-5 text-sm">
@@ -177,6 +180,7 @@ export function BarcodeCameraBox({
           !camera ? (
             <Button
               type="button"
+              variant="outline"
               className="min-h-12 w-full"
               onClick={open}
               disabled={scanDisabled}

@@ -79,11 +79,13 @@ vi.mock("./LocationPicker", () => ({
     onPick,
   }: {
     warehouseId: string;
-    onPick: (location: { text: string }) => void;
+    onPick: (location: { text: string; name?: string }) => void;
   }) => (
     mocks.locations.push(warehouseId),
     (
-      <button onClick={() => onPick({ text: "DOCK-01" })}>
+      <button
+        onClick={() => onPick({ text: "DOCK-01", name: "Dock staging area" })}
+      >
         Choose dock in {warehouseId}
       </button>
     )
@@ -273,7 +275,7 @@ it("announces the 50-ticket refusal and a successful read on the barcode image p
   start();
   fireEvent.click(screen.getByRole("button", { name: "Scan code" }));
   await chooseImageCodes(["FO00001", "PRODUCT-1"]);
-  expect(await screen.findByText("Barcode read")).toBeVisible();
+  expect(await screen.findByText(/Latest → ticket #1/)).toBeVisible();
   // Fill the group through the live camera, then return to an image.
   fireEvent.click(screen.getByRole("button", { name: "Start camera" }));
   act(() => {
@@ -351,9 +353,11 @@ it("shows above the camera which ticket each scan filled, even an older one, and
   expect(progress).toHaveTextContent("Next: scan Job No. for ticket #1");
 
   act(() => mocks.camera!("FOM6909081"));
-  expect(progress).toHaveTextContent("Latest → ticket #1 · Job No. FOM6909081");
-  expect(progress).toHaveTextContent("Job No.done");
-  expect(progress).toHaveTextContent("Product barcodedone");
+  expect(progress).toHaveTextContent("Latest → ticket #1 · Job No. read");
+  expect(progress).toHaveTextContent("FOM6909081");
+  expect(progress).toHaveTextContent("OLD-SKU");
+  expect(progress).toHaveTextContent(/Job No\.FOM6909081done/);
+  expect(progress).toHaveTextContent(/Product barcodeOLD-SKUdone/);
   expect(progress).toHaveTextContent("All tickets complete");
   expect(screen.getAllByRole("textbox", { name: /Job No\./ })[0]).toHaveValue(
     "FOM6909081",
@@ -368,9 +372,13 @@ it("shows above the camera which ticket each scan filled, even an older one, and
 
   // An image pair stops the camera; its result and progress stay visible.
   await chooseImageCodes(["PRODUCT-3", "FO22222222"]);
-  expect(await screen.findByText("Barcode read")).toBeVisible();
+  expect(
+    await screen.findByText("Latest → ticket #3 · Job No. read"),
+  ).toBeVisible();
   expect(screen.getByRole("button", { name: "Start camera" })).toBeVisible();
-  expect(progress).toHaveTextContent("Latest → ticket #3 · Job No. FO22222222");
+  expect(progress).toHaveTextContent("Latest → ticket #3 · Job No. read");
+  expect(progress).toHaveTextContent("FO22222222");
+  expect(progress).toHaveTextContent("PRODUCT-3");
   expect(progress).toHaveTextContent("All tickets complete");
   expect(screen.getAllByRole("textbox", { name: /Job No\./ })).toHaveLength(3);
 
@@ -382,7 +390,7 @@ it("shows above the camera which ticket each scan filled, even an older one, and
   fireEvent.click(screen.getByRole("button", { name: "Scan code" }));
   await chooseImageCodes(["PRODUCT-4", "FO33333333"]);
   expect(
-    screen.getByText("Latest → ticket #4 · Product barcode PRODUCT-4"),
+    screen.getByText("Latest → ticket #4 · Product barcode read"),
   ).toBeVisible();
   expect(screen.getByText("All tickets complete")).toBeVisible();
 });
@@ -549,6 +557,33 @@ it("real guard retains tickets through camera Back, workflow Back and Forward be
     expect(screen.getByRole("textbox", { name: /Job No\./ })).toHaveValue(
       "FO69070073",
     ),
+  );
+  expect(mocks.save).not.toHaveBeenCalled();
+});
+
+it("location details preserve the ticket and add no history entry before Back to the location question", async () => {
+  start();
+  typeTicket();
+  await waitFor(() => expect(window.location.search).toContain("jobScanStep"));
+  const href = window.location.href;
+  const length = window.history.length;
+  const details = screen
+    .getByLabelText("Location details for DOCK-01")
+    .closest("details")!;
+  expect(screen.getByText("Dock staging area")).not.toBeVisible();
+  details.open = true;
+  fireEvent(details, new Event("toggle"));
+  expect(screen.getByText("Dock staging area")).toBeVisible();
+  expect(window.location.href).toBe(href);
+  expect(window.history.length).toBe(length);
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  await screen.findByRole("button", { name: "Choose dock in warehouse-a" });
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Choose dock in warehouse-a" }),
+  );
+  expect(screen.getByRole("textbox", { name: /Job No\./ })).toHaveValue(
+    "FO69070073",
   );
   expect(mocks.save).not.toHaveBeenCalled();
 });

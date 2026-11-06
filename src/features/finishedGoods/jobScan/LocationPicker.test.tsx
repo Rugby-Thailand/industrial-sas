@@ -849,13 +849,11 @@ it("keeps the building filter trigger at least 44px on every pointer", () => {
   render();
   const trigger = screen.getByRole("button", { name: "Filter by building" });
   const classes = trigger.className.split(/\s+/);
-  // A fixed size wins over the shared dense 36px minimum (`dense:min-h-control`),
-  // so the rendered box is 48px, or 44px on dense desktop pointers.
-  expect(classes).toEqual(expect.arrayContaining(["size-12", "dense:size-11"]));
-  expect(classes.filter((name) => /^(dense:)?(h|w|size)-/.test(name))).toEqual([
-    "size-12",
-    "dense:size-11",
-  ]);
+  // The labeled control retains a 48px minimum, including a 44px dense minimum.
+  expect(classes).toEqual(
+    expect.arrayContaining(["min-h-12", "dense:min-h-11"]),
+  );
+  expect(trigger).toHaveTextContent("Building");
 });
 
 it("restarts building options once after a reset, then offers Retry", () => {

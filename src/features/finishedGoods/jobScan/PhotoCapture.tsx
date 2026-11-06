@@ -4,7 +4,6 @@ import { useRef, type DragEvent } from "react";
 import { ImagePlus, Sparkles, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
-import { IconButton } from "@/components/ui/IconButton";
 import { Notice } from "@/components/ui/Notice";
 import { JobScanPhotoPreview } from "./JobScanPhotoPreview";
 import {
@@ -120,15 +119,17 @@ export function PhotoCapture({
         />
       )}
 
-      <div className="flex items-center gap-2">
-        <IconButton
-          label={t("choosePhotos")}
-          variant="ghost"
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          className="min-h-12"
           disabled={full}
           onClick={() => input.current?.click()}
         >
           <ImagePlus className="size-5" aria-hidden="true" />
-        </IconButton>
+          {t("choosePhotos")}
+        </Button>
         <Button
           type="button"
           className="min-h-12 min-w-0 flex-1 whitespace-normal"

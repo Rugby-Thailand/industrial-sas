@@ -1,6 +1,8 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
+import { useContentBelow } from "@/components/shell/useContentBelow";
 import { useMutation, useQuery } from "convex/react";
 import { useTranslations } from "next-intl";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
@@ -152,7 +154,37 @@ export function JobScanRecordEditor({
           }}
           className="flex min-h-0 flex-col gap-4"
         >
-          <div className="min-h-0 space-y-4 overflow-y-auto overscroll-contain px-1 pb-1">
+          <EditorScroll
+            footer={
+              <DialogFooter className="shrink-0 border-t border-border bg-popover pt-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={op.busy}
+                  onClick={close}
+                >
+                  {t("cancel")}
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={
+                    op.busy ||
+                    (!pendingCommand &&
+                      (stale ||
+                        !dirty ||
+                        !isComplete(ticket) ||
+                        hasInvalidQuantity(ticket)))
+                  }
+                >
+                  {op.busy
+                    ? t("saving")
+                    : pendingCommand
+                      ? t("retryCorrection")
+                      : t("saveCorrection")}
+                </Button>
+              </DialogFooter>
+            }
+          >
             {stale && !pendingCommand && (
               <div role="alert" className="space-y-2">
                 <p>{t("recordConflict")}</p>
@@ -196,6 +228,9 @@ export function JobScanRecordEditor({
                       : 500
                   }
                   type={NUMBER_FIELDS.has(field) ? "number" : "text"}
+                  {...(field === "deliveryDate" || field === "manufacturingDate"
+                    ? { hint: t("dateAsPrintedHint") }
+                    : {})}
                   {...(NUMBER_FIELDS.has(field) ? { min: 0, step: "any" } : {})}
                   onChange={(value) =>
                     setTicket((current) => ({
@@ -264,36 +299,41 @@ export function JobScanRecordEditor({
                 {!history.value.complete && <p>{t("recentCorrections")}</p>}
               </details>
             )}
-          </div>
-          <DialogFooter className="shrink-0 border-t border-border bg-popover pt-4">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={op.busy}
-              onClick={close}
-            >
-              {t("cancel")}
-            </Button>
-            <Button
-              type="submit"
-              disabled={
-                op.busy ||
-                (!pendingCommand &&
-                  (stale ||
-                    !dirty ||
-                    !isComplete(ticket) ||
-                    hasInvalidQuantity(ticket)))
-              }
-            >
-              {op.busy
-                ? t("saving")
-                : pendingCommand
-                  ? t("retryCorrection")
-                  : t("saveCorrection")}
-            </Button>
-          </DialogFooter>
+          </EditorScroll>
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Measure only while the dialog body is mounted; keep its footer stationary. */
+function EditorScroll({
+  children,
+  footer,
+}: {
+  children: ReactNode;
+  footer: ReactNode;
+}) {
+  const t = useTranslations("JobScan");
+  const body = useRef<HTMLDivElement>(null);
+  const more = useContentBelow(body, "input, [role=combobox], details");
+  return (
+    <>
+      <div
+        ref={body}
+        className="min-h-0 space-y-4 overflow-y-auto overscroll-contain px-1 pb-8"
+      >
+        {children}
+      </div>
+      <div className="relative shrink-0">
+        {more && (
+          <p className="pointer-events-none absolute inset-x-0 bottom-full flex items-center justify-center gap-1 border-t border-border bg-popover py-1 text-xs text-muted">
+            <ChevronDown aria-hidden="true" className="size-4" />
+            {t("moreEditorFields")}
+          </p>
+        )}
+        {footer}
+      </div>
+    </>
   );
 }

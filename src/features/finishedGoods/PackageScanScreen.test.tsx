@@ -157,6 +157,47 @@ async function review() {
     ).toBeVisible(),
   );
 }
+it("fullness touch controls keep the original bounds, manual validation and same-size choice", async () => {
+  show();
+  await add();
+  await verify();
+  const fill = screen.getByRole("spinbutton", {
+    name: /Fullness \(%\) for package/,
+  });
+  const decrease = screen.getByRole("button", {
+    name: "Decrease fullness for P-A",
+  });
+  const increase = screen.getByRole("button", {
+    name: "Increase fullness for P-A",
+  });
+  const reset = screen.getByRole("button", {
+    name: "Set fullness to 100% for P-A",
+  });
+  expect(increase).toBeDisabled();
+  fireEvent.click(decrease);
+  expect(fill).toHaveValue(99);
+  fireEvent.click(increase);
+  expect(fill).toHaveValue(100);
+  fireEvent.change(fill, { target: { value: "1" } });
+  expect(decrease).toBeDisabled();
+  fireEvent.click(increase);
+  expect(fill).toHaveValue(2);
+  fireEvent.change(fill, { target: { value: "101" } });
+  expect(decrease).toBeDisabled();
+  expect(increase).toBeDisabled();
+  expect(
+    screen.getByRole("button", { name: "Review storage assignment" }),
+  ).toBeDisabled();
+  fireEvent.click(reset);
+  expect(fill).toHaveValue(100);
+  expect(
+    screen.getByRole("button", { name: "Review storage assignment" }),
+  ).toBeEnabled();
+  expect(
+    screen.getByRole("checkbox", { name: "Packages are a similar size" }),
+  ).not.toBeChecked();
+  expect(mocks.assign).not.toHaveBeenCalled();
+});
 it("continues the real simple-packing Scan Packages action into inventory assignment", async () => {
   const view = renderWithIntl(
     <PackingCompletion

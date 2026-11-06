@@ -527,7 +527,7 @@ describe("scanned record deletion", () => {
     });
     await user.click(confirm);
     expect(await within(dialog).findByRole("alert")).toBeInTheDocument();
-    expect(screen.getByText("FO001")).toBeInTheDocument();
+    expect(within(dialog).getByText("FO001")).toBeVisible();
     expect(screen.getByLabelText("Select FO001")).toBeChecked();
     await user.click(confirm);
     await waitFor(() => expect(dialog).not.toBeInTheDocument());

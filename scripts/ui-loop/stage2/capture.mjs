@@ -10,6 +10,7 @@ const { values } = parseArgs({
     loop: { type: "string", default: "0" },
     variants: { type: "string", default: "th-light,en-dark" },
     only: { type: "string" },
+    "changes-from": { type: "string" },
   },
 });
 const manifest = JSON.parse(
@@ -58,6 +59,8 @@ for (const variant of values.variants.split(",")) {
     "--only",
     ids,
   ];
+  if (values["changes-from"])
+    command.push("--changes-from", values["changes-from"]);
   const run = spawnSync(process.execPath, command, {
     stdio: "inherit",
     env: { ...process.env, UI_LOOP_BASE_URL: "http://localhost:3172" },

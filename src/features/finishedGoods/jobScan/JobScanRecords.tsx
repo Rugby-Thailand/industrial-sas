@@ -758,6 +758,29 @@ function Records({
               </DialogTitle>
               <DialogDescription>{t("deleteDescription")}</DialogDescription>
             </DialogHeader>
+            <ul
+              aria-label={t("recordsToDelete")}
+              className="divide-y divide-border rounded-lg border border-border px-3"
+            >
+              {records
+                ?.filter((record) => deletion.ids.includes(record.id))
+                .slice(0, 3)
+                .map((record) => (
+                  <li key={record.id} className="space-y-1 py-3">
+                    <p className="font-mono font-semibold break-all">
+                      {record.factoryOrder}
+                    </p>
+                    <p className="text-sm break-words text-muted">
+                      {record.locationCode ?? record.locationText}
+                    </p>
+                  </li>
+                ))}
+            </ul>
+            {deletion.ids.length > 3 && (
+              <p className="text-sm text-muted">
+                {t("moreSelectedRecords", { count: deletion.ids.length - 3 })}
+              </p>
+            )}
             <ErrorNotice message={operation.error} />
             {!fresh && (
               <p role="status" className="text-sm text-muted">

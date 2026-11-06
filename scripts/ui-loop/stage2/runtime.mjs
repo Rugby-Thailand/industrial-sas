@@ -235,6 +235,153 @@ try {
       width,
     );
     await run(
+      "Location details disclosure adds no history entry and native Back retains both ticket codes",
+      async (p) => {
+        await p.goto(base + "/en/finished-goods/scan?qa=details#ticket");
+        await location(p);
+        await ticket(p);
+        const summary = p.locator(
+          "main summary[aria-label^='Location details for']",
+        );
+        await expect(summary).toBeVisible();
+        const before = await p.evaluate(() => ({
+          href: location.href,
+          length: history.length,
+        }));
+        await summary.click();
+        await expect(summary.locator("..")).toHaveAttribute("open", "");
+        expect(
+          await p.evaluate(() => ({
+            href: location.href,
+            length: history.length,
+          })),
+        ).toEqual(before);
+        await p.screenshot({
+          path: `${out}/runtime-a${attempt}-location-details-${width}.png`,
+          animations: "disabled",
+        });
+        await p.goBack();
+        await expect(
+          p.getByRole("textbox", { name: "Search location", exact: true }),
+        ).toBeVisible();
+        await p.goForward();
+        await expect(
+          p.getByRole("textbox", { name: "Job No.", exact: true }),
+        ).toHaveValue("FO99990001");
+        await expect(
+          p.getByRole("textbox", { name: "Product barcode", exact: true }),
+        ).toHaveValue("UILOOP-PRODUCT-01");
+      },
+      width,
+    );
+    await run(
+      "Image repair disclosure retains the selected image while direct crop handles and sliders agree before explicit acceptance",
+      async (p) => {
+        await p.goto(base + "/en/finished-goods/scan?qa=crop#label");
+        await button(p, "Scan code").click();
+        const file = p.locator('input[type=file][accept^="image/jpeg"]');
+        await file.setInputFiles("output/ui-loop/assets/location-label.jpg");
+        await expect(button(p, "Use scanned code(s)")).toBeVisible();
+        await expect(button(p, "Read image")).toBeHidden();
+        const before = p.url();
+        const previewSrc = await p.locator("main img").getAttribute("src");
+        await button(p, "Image and scan options").click();
+        await button(p, "Crop barcode").click();
+        const move = p.getByRole("button", { name: /Move crop/ });
+        const left = p.getByRole("slider", { name: /Left/ });
+        const frame = move.locator("..");
+        const frameBox = await frame.boundingBox();
+        const handle = await move.boundingBox();
+        expect(frameBox?.width).toBeGreaterThan(0);
+        expect(handle?.width).toBeGreaterThanOrEqual(44);
+        await p.mouse.move(
+          handle.x + handle.width / 2,
+          handle.y + handle.height / 2,
+        );
+        await p.mouse.down();
+        await p.mouse.move(
+          handle.x + handle.width / 2 + frameBox.width * 0.05,
+          handle.y + handle.height / 2,
+          { steps: 4 },
+        );
+        await p.mouse.up();
+        await expect
+          .poll(async () => Number(await left.inputValue()))
+          .toBeGreaterThanOrEqual(14);
+        await expect(button(p, "Use scanned code(s)")).toHaveCount(0);
+        expect(await p.locator("main img").getAttribute("src")).toBe(
+          previewSrc,
+        );
+        expect(p.url()).toBe(before);
+        // Return to the complete image using the same controls before rereading.
+        for (const [name, value] of [
+          [/Left/, "0"],
+          [/Top/, "0"],
+          [/Width/, "100"],
+          [/Height/, "100"],
+        ])
+          await p
+            .getByRole("slider", { name })
+            .press(value === "0" ? "Home" : "End");
+        await button(p, "Read image").click();
+        await expect(button(p, "Use scanned code(s)")).toBeVisible();
+        await p.screenshot({
+          path: `${out}/runtime-a${attempt}-crop-review-${width}.png`,
+          animations: "disabled",
+        });
+        await button(p, "Use scanned code(s)").click();
+        await expect(button(p, "Manual")).toBeVisible();
+      },
+      width,
+    );
+    await run(
+      "Editor continuation cue clears at the last field and footer stays reachable without changing saved data",
+      async (p) => {
+        await p.goto(base + "/en/finished-goods/scan/records?qa=scroll#editor");
+        await p
+          .locator("main ul[aria-busy] > li button[aria-haspopup=menu]")
+          .first()
+          .click();
+        await p
+          .getByRole("menuitem", { name: "Correct ticket details" })
+          .click();
+        const dialog = p.getByRole("dialog");
+        const cue = dialog.getByText("Scroll for more details", {
+          exact: true,
+        });
+        const body = dialog.locator(".overflow-y-auto");
+        const scrollable = await body.evaluate(
+          (e) => e.scrollHeight > e.clientHeight + 2,
+        );
+        if (scrollable) await expect(cue).toBeVisible();
+        await body.evaluate((e) => {
+          e.scrollTop = e.scrollHeight;
+        });
+        await expect(cue).toHaveCount(0);
+        const footer = dialog.locator('[data-slot="dialog-footer"]');
+        const lastField = body
+          .locator("input, [role=combobox], details")
+          .last();
+        await expect(lastField).toBeVisible();
+        const lastBox = await lastField.boundingBox();
+        const footerBox = await footer.boundingBox();
+        expect(lastBox.y + lastBox.height).toBeLessThanOrEqual(footerBox.y + 1);
+        await expect(
+          footer.getByRole("button", { name: "Cancel", exact: true }),
+        ).toBeInViewport();
+        await p.screenshot({
+          path: `${out}/runtime-a${attempt}-editor-bottom-${width}.png`,
+          animations: "disabled",
+        });
+        await footer
+          .getByRole("button", { name: "Cancel", exact: true })
+          .click();
+        await expect(dialog).toHaveCount(0);
+        await foregroundClosed(p);
+      },
+      width,
+    );
+    await run(
       "Explicit Change consumes location workflow before next Back to exact origin",
       async (p) => {
         const origin = base + "/en/finished-goods?qa=origin#start";
@@ -344,8 +491,24 @@ try {
         .fill("DEMO-ANNEX-F01-Z03");
       await button(p, "Verify location").click();
       await expect(
-        p.getByText("Location verified", { exact: true }),
+        p.getByText("Location verified", { exact: true }).first(),
       ).toBeVisible();
+      const fullness = p.getByRole("spinbutton", {
+        name: "Fullness (%) for package P-000006",
+        exact: true,
+      });
+      const decrease = button(p, "Decrease fullness for P-000006");
+      const increase = button(p, "Increase fullness for P-000006");
+      await expect(increase).toBeDisabled();
+      await decrease.click();
+      await expect(fullness).toHaveValue("99");
+      await button(p, "Set fullness to 100% for P-000006").click();
+      await expect(fullness).toHaveValue("100");
+      await fullness.fill("1");
+      await expect(decrease).toBeDisabled();
+      await fullness.fill("101");
+      await expect(button(p, "Review storage assignment")).toBeDisabled();
+      await button(p, "Set fullness to 100% for P-000006").click();
       await button(p, "Review storage assignment").click();
       await expect(p.getByRole("dialog")).toBeVisible();
       await p

@@ -5,6 +5,7 @@ import { useAction, useMutation } from "convex/react";
 import {
   Camera,
   CheckCircle2,
+  ChevronDown,
   CircleAlert,
   Keyboard,
   MapPin,
@@ -131,6 +132,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
   const save = useMutation(fgRefs.saveJobScans);
   const { startUpload } = useUploadThing("jobTicketImage");
   const [location, setLocation] = useState<PickedLocation>();
+  const [locationDetailsOpen, setLocationDetailsOpen] = useState(false);
   const [tickets, setTicketState] = useState<TicketDraft[]>([]);
   const ticketsRef = useRef<TicketDraft[]>([]);
   function setTickets(
@@ -637,6 +639,23 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
     location.name === locationCode ? undefined : location.name,
   ].filter(Boolean);
 
+  const locationSummary = (
+    <div className="min-w-0 flex-1 space-y-1">
+      <p className="font-mono font-semibold break-all">{locationCode}</p>
+      <StatusBadge
+        tone={mapped ? "success" : "warning"}
+        icon={
+          mapped ? (
+            <CheckCircle2 className="size-3.5" aria-hidden="true" />
+          ) : (
+            <CircleAlert className="size-3.5" aria-hidden="true" />
+          )
+        }
+        label={mapped ? t("mapped") : t("unmapped")}
+      />
+    </div>
+  );
+
   return (
     <PageContainer
       size="form"
@@ -650,32 +669,36 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
       <Panel
         padding="compact"
         aria-label={t("location")}
-        className="-mt-1 flex items-start gap-2"
+        className="-mt-1 flex items-start gap-2 p-3"
       >
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <p className="font-mono font-semibold break-all">{locationCode}</p>
-            <StatusBadge
-              tone={mapped ? "success" : "warning"}
-              icon={
-                mapped ? (
-                  <CheckCircle2 className="size-3.5" aria-hidden="true" />
-                ) : (
-                  <CircleAlert className="size-3.5" aria-hidden="true" />
-                )
-              }
-              label={mapped ? t("mapped") : t("unmapped")}
-            />
-          </div>
-          {place.length > 0 && (
-            <p className="text-sm leading-relaxed break-words text-muted">
+        {place.length > 0 ? (
+          <details
+            className="group min-w-0 flex-1"
+            open={locationDetailsOpen}
+            onToggle={(event) =>
+              setLocationDetailsOpen(event.currentTarget.open)
+            }
+          >
+            <summary
+              aria-label={t("locationDetails", { code: locationCode })}
+              className="flex min-h-12 cursor-pointer list-none items-center gap-2 rounded focus-ring [&::-webkit-details-marker]:hidden"
+            >
+              {locationSummary}
+              <ChevronDown
+                aria-hidden="true"
+                className="size-4 shrink-0 text-muted group-open:rotate-180"
+              />
+            </summary>
+            <p className="pt-2 text-sm leading-relaxed break-words text-muted">
               {place.join(" · ")}
             </p>
-          )}
-        </div>
+          </details>
+        ) : (
+          <div className="min-w-0 flex-1">{locationSummary}</div>
+        )}
         <Button
           variant="ghost"
-          className="shrink-0 px-2 text-link"
+          className="min-h-12 shrink-0 px-2 text-link"
           disabled={saving}
           onClick={locationStep.back}
         >
@@ -768,7 +791,11 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
             onCode={onBarcode}
             // The pressed Scan code mode owns closing this panel.
             closeControl={false}
-            feedback={feedback}
+            feedback={
+              lastWrite && feedback === t("barcodeImageRead")
+                ? undefined
+                : feedback
+            }
           />
         )}
         {feedback && panel !== "BARCODE" && !fieldScan && (
@@ -863,12 +890,16 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
             >
               {saving ? t("saving") : t("save", { count: tickets.length })}
             </Button>
-            <div className="mt-2 flex flex-wrap items-center gap-x-3 text-sm">
-              <p role="status" className="min-w-0 text-muted">
+            <div className="mt-2 flex items-center gap-3 text-sm">
+              <p role="status" className="min-w-0 flex-1 leading-5 text-muted">
                 {blocker?.text ?? t("locationNotStock")}
               </p>
               {blocker?.jump && (
-                <Button variant="link" className="px-0" onClick={blocker.jump}>
+                <Button
+                  variant="link"
+                  className="min-h-12 shrink-0 px-0"
+                  onClick={blocker.jump}
+                >
                   {blocker.jumpLabel}
                 </Button>
               )}

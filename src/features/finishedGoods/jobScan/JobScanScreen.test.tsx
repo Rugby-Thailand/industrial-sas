@@ -492,6 +492,10 @@ it.each([
     fireEvent.click(screen.getByRole("button", { name: choice }));
     const strip = screen.getByRole("region", { name: "Location" });
     expect(within(strip).getAllByText(code, { exact: false })).toHaveLength(1);
+    expect(within(strip).getByText(details)).not.toBeVisible();
+    fireEvent.click(
+      within(strip).getByLabelText(`Location details for ${code}`),
+    );
     expect(within(strip).getByText(details)).toBeVisible();
   },
 );

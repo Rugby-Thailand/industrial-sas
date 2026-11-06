@@ -155,6 +155,9 @@ it("manual crop retries the selected file and still requires acceptance", async 
   });
   choose();
   await screen.findByRole("button", { name: "Use scanned code(s)" });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Image and scan options" }),
+  );
   fireEvent.click(screen.getByRole("button", { name: "Crop barcode" }));
   expect(
     screen.queryByRole("button", { name: "Use scanned code(s)" }),
@@ -170,6 +173,45 @@ it("manual crop retries the selected file and still requires acceptance", async 
   expect(onCode).not.toHaveBeenCalled();
 });
 
+it("successful image review keeps confirmation visible and preserves file and focus through repair disclosure", async () => {
+  const onCode = vi.fn();
+  renderWithIntl(<BarcodeCameraBox mode="LOCATION" onCode={onCode} />, {
+    locale: "en",
+  });
+  screen.getByRole("button", { name: "Choose image" }).focus();
+  choose();
+  const review = await screen.findByRole("region", { name: "Barcode read" });
+  await waitFor(() => expect(review).toHaveFocus());
+  expect(
+    screen.queryByRole("button", { name: "Read image" }),
+  ).not.toBeInTheDocument();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Image and scan options" }),
+  );
+  const crop = screen.getByRole("button", { name: "Crop barcode" });
+  crop.focus();
+  fireEvent.click(crop);
+  expect(crop).toHaveFocus();
+  fireEvent.keyDown(screen.getByRole("button", { name: /Move crop/ }), {
+    key: "ArrowRight",
+  });
+  fireEvent.keyDown(screen.getByRole("button", { name: /Resize crop/ }), {
+    key: "ArrowDown",
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Read image" }));
+  await screen.findByRole("button", { name: "Use scanned code(s)" });
+  expect(mocks.read.mock.calls[1]![0]).toBe(mocks.read.mock.calls[0]![0]);
+  expect(mocks.read.mock.calls[1]![3]).toEqual({
+    x: 0.11,
+    y: 0.25,
+    width: 0.8,
+    height: 0.51,
+  });
+  expect(onCode).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Use scanned code(s)" }));
+  expect(onCode).toHaveBeenCalledWith("DEMO-PRODUCT");
+});
+
 it("only transfers a selected image to AI after the explicit AI action", async () => {
   const handoff = vi.fn();
   renderWithIntl(
@@ -183,6 +225,9 @@ it("only transfers a selected image to AI after the explicit AI action", async (
   choose();
   await screen.findByRole("button", { name: "Use scanned code(s)" });
   expect(handoff).not.toHaveBeenCalled();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Image and scan options" }),
+  );
   fireEvent.click(
     screen.getByRole("button", { name: "Read location with AI" }),
   );

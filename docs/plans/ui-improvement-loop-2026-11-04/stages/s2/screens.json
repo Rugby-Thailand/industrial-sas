@@ -976,6 +976,15 @@
           "click": {
             "role": "button",
             "name": {
+              "th": "ตัวเลือกภาพและการสแกน",
+              "en": "Image and scan options"
+            }
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": {
               "th": "ครอบบาร์โค้ด",
               "en": "Crop barcode"
             }

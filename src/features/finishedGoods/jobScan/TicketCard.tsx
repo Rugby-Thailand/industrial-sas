@@ -114,6 +114,7 @@ export function TicketCard({
   const filled = DETAIL_FIELDS.filter((field) =>
     ticket.values[field]?.trim(),
   ).length;
+  const formatId = useId();
   const image = ticket.imageUrl ?? ticket.previewUrl;
   const codesPresent = REQUIRED_FIELDS.filter((field) =>
     ticket.values[field]?.trim(),
@@ -197,20 +198,27 @@ export function TicketCard({
           ))}
         </div>
       </div>
-      <SelectControl
-        label={t("storageFormat")}
-        value={ticket.storageFormat ?? ""}
-        options={(["PALLET", "BOX", "OTHER"] as const).map((value) => ({
-          value,
-          label: t(`format.${value}`),
-        }))}
-        onValueChange={(value) =>
-          onFormatChange?.(value as NonNullable<TicketDraft["storageFormat"]>)
-        }
-        disabled={disabled || ticket.status === "reading"}
-        placeholder={t("formatUnspecified")}
-        emptyLabel={t("formatUnspecified")}
-      />
+      <FormField id={formatId} label={t("storageFormat")}>
+        {(control) => (
+          <SelectControl
+            id={control.id}
+            label={t("storageFormat")}
+            value={ticket.storageFormat ?? ""}
+            options={(["PALLET", "BOX", "OTHER"] as const).map((value) => ({
+              value,
+              label: t(`format.${value}`),
+            }))}
+            onValueChange={(value) =>
+              onFormatChange?.(
+                value as NonNullable<TicketDraft["storageFormat"]>,
+              )
+            }
+            disabled={disabled || ticket.status === "reading"}
+            placeholder={t("formatUnspecified")}
+            emptyLabel={t("formatUnspecified")}
+          />
+        )}
+      </FormField>
       <CollapsibleSection
         label={t("moreDetails")}
         badge={t("filledCount", { count: filled })}

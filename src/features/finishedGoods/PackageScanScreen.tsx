@@ -14,7 +14,7 @@ import { PageContainer } from "@/components/ui/PageContainer";
 import { Button } from "@/components/ui/button";
 import { CheckboxField } from "@/components/ui/CheckboxControl";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { Check } from "lucide-react";
+import { Check, Minus, Plus } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -136,6 +136,16 @@ export function PackageAssignment({
   );
   const assign = useMutation(fgRefs.confirmScanAssignment);
   const [units, setUnits] = useState<Unit[]>(restored?.units ?? []);
+  function updateFill(id: string, fill: string) {
+    setUnits((current) =>
+      current.map((row) => (row.id === id ? { ...row, fill } : row)),
+    );
+  }
+  function canAdjustFill(fill: string) {
+    return (
+      Number.isInteger(Number(fill)) && Number(fill) >= 1 && Number(fill) <= 100
+    );
+  }
   const [code, setCode] = useState("");
   const [locationCode, setLocationCode] = useState(
     restored?.location?.code ?? "",
@@ -452,28 +462,71 @@ export function PackageAssignment({
                   <FormField
                     id={`package-fill-${unit.id}`}
                     label={tr("Fullness (%)", "ความเต็ม (%)")}
+                    className="w-full sm:w-auto"
                   >
                     {(field) => (
-                      <Input
-                        {...field}
-                        aria-label={t("packageScan.packageFullness", {
-                          code: unit.code,
-                        })}
-                        type="number"
-                        min={1}
-                        max={100}
-                        step="1"
-                        value={unit.fill}
-                        onChange={(event) =>
-                          setUnits((current) =>
-                            current.map((row) =>
-                              row.id === unit.id
-                                ? { ...row, fill: event.target.value }
-                                : row,
-                            ),
-                          )
-                        }
-                      />
+                      <div className="flex items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="min-h-12 w-12 shrink-0 px-0 dense:min-h-11"
+                          aria-label={t("packageScan.decreaseFullness", {
+                            code: unit.code,
+                          })}
+                          disabled={
+                            !canAdjustFill(unit.fill) || Number(unit.fill) <= 1
+                          }
+                          onClick={() =>
+                            updateFill(unit.id, String(Number(unit.fill) - 1))
+                          }
+                        >
+                          <Minus aria-hidden="true" className="size-4" />
+                        </Button>
+                        <Input
+                          {...field}
+                          className="min-w-0 flex-1 text-center tabular-nums sm:w-24"
+                          aria-label={t("packageScan.packageFullness", {
+                            code: unit.code,
+                          })}
+                          type="number"
+                          min={1}
+                          max={100}
+                          step="1"
+                          value={unit.fill}
+                          onChange={(event) =>
+                            updateFill(unit.id, event.target.value)
+                          }
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="min-h-12 w-12 shrink-0 px-0 dense:min-h-11"
+                          aria-label={t("packageScan.increaseFullness", {
+                            code: unit.code,
+                          })}
+                          disabled={
+                            !canAdjustFill(unit.fill) ||
+                            Number(unit.fill) >= 100
+                          }
+                          onClick={() =>
+                            updateFill(unit.id, String(Number(unit.fill) + 1))
+                          }
+                        >
+                          <Plus aria-hidden="true" className="size-4" />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="min-h-12 shrink-0 px-3 dense:min-h-11"
+                          aria-label={t("packageScan.resetFullness", {
+                            code: unit.code,
+                          })}
+                          disabled={unit.fill === "100"}
+                          onClick={() => updateFill(unit.id, "100")}
+                        >
+                          100%
+                        </Button>
+                      </div>
                     )}
                   </FormField>
                   <Button
@@ -553,10 +606,19 @@ export function PackageAssignment({
               </p>
             )}
             <StickyActionBar placement="responsive" className="space-y-2">
-              <p className="text-sm text-muted">
-                {t("packageScan.reviewSummary", { count: units.length })}
-                {location ? ` · ${location.code}` : ""}
-              </p>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                <p className="text-muted">
+                  {t("packageScan.reviewSummary", { count: units.length })}
+                  {location ? ` · ${location.code}` : ""}
+                </p>
+                {location && (
+                  <StatusBadge
+                    tone="success"
+                    icon={<Check className="size-3.5" aria-hidden="true" />}
+                    label={t("packageScan.locationVerified")}
+                  />
+                )}
+              </div>
               <Button
                 className="min-h-12 w-full md:w-auto"
                 disabled={!valid}
