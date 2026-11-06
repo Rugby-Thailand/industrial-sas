@@ -149,3 +149,62 @@ test("navigation, identity replacement, refusal, uncertainty and closure invalid
     assert.equal(f.policy.summary().touches, 0);
   }
 });
+
+test("diagnostics preserve initial/current comparisons independently of earlier refusal and uncertainty", async () => {
+  const f = await fixture();
+  const initial =
+    base + "/th/sign-in?__clerk_ticket=FAKE_SECRET&redirect_url=%2Fth";
+  f.admit(initial);
+  f.frame.evaluate = async () => ({
+    documentTokenMatches: true,
+    ownedSessionMatches: true,
+    suppliedTokenPresent: false,
+    suppliedTokenMatches: false,
+    sessionMinter: true,
+  });
+  f.setUrl(base + "/th/sign-in?redirect_url=%2Fth");
+  const request = { ...f.request, url: () => initial };
+  const before = await f.policy.diagnose(request);
+  assert.equal(before.stickyRefusal, false);
+  assert.equal(before.preexistingUncertainty, false);
+  assert.equal(before.ownedPageMatches, true);
+  assert.equal(before.mainFrameMatches, true);
+  assert.equal(before.currentRecordMatches, true);
+  assert.equal(before.againstAdmittedInitial.rawUrlEqual, true);
+  assert.equal(before.againstCurrent.rawQueryEqual, false);
+  assert.deepEqual(before.againstCurrent.addedKeys, ["__clerk_ticket"]);
+  f.accounting.refuse("earlier");
+  f.accounting.uncertain("earlier");
+  const after = await f.policy.diagnose(request);
+  assert.equal(after.stickyRefusal, true);
+  assert.equal(after.preexistingUncertainty, true);
+  assert.equal(before.stickyRefusal, false);
+  assert.deepEqual(after.againstAdmittedInitial, before.againstAdmittedInitial);
+  assert.deepEqual(after.againstCurrent, before.againstCurrent);
+  assert.equal(await f.policy.capture(f.request), undefined);
+  assert.ok(!JSON.stringify([before, after]).includes("FAKE_SECRET"));
+});
+test("diagnostics distinguish foreign page and owned subframe without evaluating either", async () => {
+  const f = await fixture();
+  f.admit();
+  let evaluations = 0;
+  for (const owned of [true, false]) {
+    const frame = {
+      url: () => base + "/th/sign-in",
+      page: () => (owned ? f.page : {}),
+      evaluate: async () => {
+        evaluations++;
+      },
+    };
+    const d = await f.policy.diagnose({
+      frame: () => frame,
+      url: () => base + "/th/sign-in",
+    });
+    assert.equal(d.ownedPageMatches, owned);
+    assert.equal(d.mainFrameMatches, false);
+    assert.equal(d.currentRecordMatches, false);
+    assert.equal(d.againstAdmittedInitial.available, false);
+    assert.equal(d.againstCurrent.available, false);
+  }
+  assert.equal(evaluations, 0);
+});

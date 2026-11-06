@@ -1,0 +1,59 @@
+{
+  "baseCommit": "35872a1ffb651210d855e9d377f8a0753de5b205",
+  "kind": "diagnostics-only; permission functions unchanged",
+  "helperHashes": {
+    "document-diagnostics.mjs": "bdb0f80e07d4e52b00852142af9aec53d92919adb2664a3816c125d283d76f04",
+    "document-budget.mjs": "70cafe6c220f9753cebf28c8272ae16d80ef080453d83ecb165a3342b4cffe48",
+    "http-diagnostics.mjs": "db0a1460d7001ca9477f702f796272c1f7f7c722d5cb0e2c29828084032a025d",
+    "runtime-guards.mjs": "a80002c0ac5b3342e47a85f9a87a71599e6967ed0945eaa69a45cec44f67df39",
+    "auth-http.mjs": "93682461fbe8f1b593d05bf920adf7d3cbf0ea9b481da4e12f680db24dfeed3c",
+    "clerk-cache-action.mjs": "81a6c8f0292cb4dad8b7b93fd8c4155a52529b65c4617e50ed7ebe6f12613036",
+    "auth-lifecycle.mjs": "62b64129ff05a127c426160409cdf290491c0d643560f6791e30eb8b27cef8c6"
+  },
+  "permissionFunctionSha256": {
+    "httpPermission": "13f1eadd36d771cf1ebfdfc650f4e9dc30abd050f8c2d079729e3071470fc9ba",
+    "authHttpPermission": "3a0852f88949ccf80917183f573476430877a5d92f6d79e9e414bff9f492861b",
+    "cacheActionPermission": "cdaac97684dec62faa9fa5a429da4255be1820526836f9a1a829bf5e736174ac"
+  },
+  "sourceEvidence": {
+    "pinnedSdkPrettyFile": "output/ui-loop/s3/loop-1/vendor/clerk-js-6.41.0.pretty.js",
+    "sha256": "8bc76efc5ff6cb09b6a89ff88432199d067f975963870162a738c067581f7728",
+    "rwLines": "4222-4230 document.hasFocus, read only",
+    "tokenConstructorLines": "7990-8027 #V: sessionMinter reads config; tabState from focus/visibility; token reads lastActiveToken.getRawString; forceOrigin conditional",
+    "queryCleanupLines": "854-876 static app auth query names and history replacement",
+    "scope": "Sources support diagnostic names and passive booleans only; unknown historical fields remain unidentified."
+  },
+  "tests": {
+    "passed": 106,
+    "failed": 0,
+    "concurrency": 1,
+    "liveAuth": false,
+    "browserLaunch": false,
+    "regressions": [
+      "raw versus decoded query equality and reordered encoding",
+      "missing/added/changed static keys and duplicates without values",
+      "exact owned SDK session/token identity and independently observed sessionMinter",
+      "initial/current URL comparison unaffected by prior sticky refusal/uncertainty",
+      "unowned pages and subframes never evaluated",
+      "installed denied adapter snapshot before each refusal; zero deliveries",
+      "original cache adapter redaction with arbitrary frame double",
+      "unchanged permission function hashes"
+    ],
+    "logs": {
+      "refusal-diagnostics-eslint-2.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "refusal-diagnostics-first.log": "e1dbe7abec74bf1eb107eb19cf55cc57d008faaa4ef07bb554d67955153775b4",
+      "refusal-diagnostics-red.log": "c79b9c003a869eec984cb00d95767ac444fd81262634591b47b3031b7cf75dae",
+      "refusal-diagnostics-final.log": "23895d63bbb5cfec86efa904126bf9d3f760c3d1a9824cbf9d67872c1975ce2f",
+      "refusal-diagnostics-eslint.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "refusal-diagnostics-all.log": "68bdaeac4ae76508171b17ce27a44459170f8440cfeab8def6990693f6cdaf73",
+      "refusal-diagnostics-second.log": "d3ac9c63becf49a0dd365fa8a5ad64b4795973a09fb1ca3e3329bad5ece343a3",
+      "refusal-diagnostics-all-2.log": "c372275aaa8f8583b8391688a3758b208d41cf4e5069af164eac86ea3a07350b"
+    }
+  },
+  "limitations": [
+    "No original redacted field is reclassified.",
+    "The forthcoming single diagnostic probe cannot widen policies or retry itself.",
+    "No focus/capture/fixture release.",
+    "No production source/build changes."
+  ]
+}

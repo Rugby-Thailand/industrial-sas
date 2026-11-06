@@ -1,3 +1,7 @@
+import {
+  compareDiagnosticUrls,
+  observeOwnedSdk,
+} from "./document-diagnostics.mjs";
 // Compatibility operation only. No generic capture budget or navigation reset.
 // HTTP redirects do not execute init scripts and cannot admit another document.
 export function createCompatibilityDocuments(base, accounting) {
@@ -54,7 +58,13 @@ export function createCompatibilityDocuments(base, accounting) {
       accounting.refuse("Unplanned compatibility document");
       return false;
     }
-    current = { frame, token, path: plan[records.length], used: false };
+    current = {
+      frame,
+      token,
+      path: plan[records.length],
+      used: false,
+      initialUrl: frame.url(),
+    };
     records.push(current);
     return true;
   };
@@ -96,6 +106,76 @@ export function createCompatibilityDocuments(base, accounting) {
             .catch(() => false),
         });
       });
+    },
+    async diagnose(request, { sessionId, suppliedToken } = {}) {
+      // Snapshot before the caller adds this request's refusal. No live()/capture()
+      // dependency: prior refusal must not erase URL or identity diagnostics.
+      const record = current;
+      let frame;
+      try {
+        frame = request.frame();
+      } catch {
+        /* no document */
+      }
+      const ownedPageMatches = Boolean(
+        frame &&
+        ownedPage &&
+        (frame === ownedPage.mainFrame() || frame.page?.() === ownedPage),
+      );
+      const mainFrameMatches = Boolean(
+        frame && ownedPage && frame === ownedPage.mainFrame(),
+      );
+      const currentRecordMatches = Boolean(record && frame === record.frame);
+      const snapshot = {
+        ownedPageMatches,
+        mainFrameMatches,
+        currentRecordMatches,
+        ownedPageClosed: Boolean(ownedPage?.isClosed()),
+        stickyRefusal: accounting.state.refusals.length > 0,
+        preexistingUncertainty: accounting.state.uncertainties.length > 0,
+        transportsClosed: accounting.state.transportsClosed,
+        againstAdmittedInitial: compareDiagnosticUrls(
+          request.url(),
+          currentRecordMatches ? record.initialUrl : undefined,
+        ),
+        againstCurrent: compareDiagnosticUrls(
+          request.url(),
+          mainFrameMatches ? frame.url() : undefined,
+        ),
+      };
+      if (
+        mainFrameMatches &&
+        currentRecordMatches &&
+        !snapshot.ownedPageClosed
+      ) {
+        try {
+          const url = new URL(frame.url());
+          if (url.origin === origin && url.pathname === record.path) {
+            const observed = await frame.evaluate(observeOwnedSdk, {
+              sessionId,
+              documentToken: record.token,
+              suppliedToken,
+            });
+            // Whitelist again at the Node boundary; no arbitrary evaluated data
+            // (including a test double or unexpected SDK object) reaches logs.
+            snapshot.sdk = Object.fromEntries(
+              [
+                "documentTokenMatches",
+                "ownedSessionMatches",
+                "suppliedTokenPresent",
+                "suppliedTokenMatches",
+                "sessionMinter",
+              ].map((key) => [
+                key,
+                typeof observed?.[key] === "boolean" ? observed[key] : null,
+              ]),
+            );
+          }
+        } catch {
+          snapshot.sdkUnavailable = true;
+        }
+      }
+      return snapshot;
     },
     async capture(request, { purpose = "environment-touch" } = {}) {
       try {

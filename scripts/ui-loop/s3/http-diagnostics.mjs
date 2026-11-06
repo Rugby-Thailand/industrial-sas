@@ -1,3 +1,4 @@
+import { clerkAppQueryKeys } from "./document-diagnostics.mjs";
 // Secret-free refused-request shape only. Never participates in permission decisions.
 const methods = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"];
 const overrideHeaders = [
@@ -6,6 +7,11 @@ const overrideHeaders = [
   "x-http-method",
 ];
 const knownKeys = [
+  ...clerkAppQueryKeys,
+  "token",
+  "force_origin",
+  "debug",
+  "expired_token",
   "strategy",
   "ticket",
   "locale",

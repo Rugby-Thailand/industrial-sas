@@ -601,7 +601,19 @@ export async function installContextFence(
       { base, auth: requestAuth() },
     );
     if (permission === "deny") {
+      const tokenFields = new URLSearchParams(request.postData() ?? "");
+      const documentDiagnostic =
+        cacheRequest || tokenRequest
+          ? await documents?.diagnose?.(request, {
+              sessionId: auth.sessionId,
+              suppliedToken:
+                tokenRequest && tokenFields.getAll("token").length === 1
+                  ? tokenFields.get("token")
+                  : undefined,
+            })
+          : undefined;
       diagnostic({
+        ...(documentDiagnostic ? { documentDiagnostic } : {}),
         ...endpoint,
         phase: "permission-denied",
         ...(cacheRequest
