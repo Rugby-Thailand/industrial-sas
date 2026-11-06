@@ -752,12 +752,10 @@ test("every context blocks service workers and installs HTTP/socket fences befor
     await context.newPage();
   }
   assert.deepEqual(order, [
-    "worker-report",
     "worker-block",
     "HTTP",
     "WebSocket",
     "page",
-    "worker-report",
     "worker-block",
     "HTTP",
     "WebSocket",

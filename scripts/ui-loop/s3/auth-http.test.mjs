@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { authHttpPermission, boundDevBrowserValue } from "./auth-http.mjs";
+import { createCompatibilityDocuments } from "./document-budget.mjs";
 import { createAccounting, installContextFence } from "./runtime-guards.mjs";
 const base = "http://localhost:3173";
 const origin = "https://fake.clerk.accounts.dev";
@@ -16,7 +17,7 @@ const authState = () => ({
   ticket: "FAKE_TICKET",
   orgId: "FAKE_ORG",
   signInUsed: false,
-  environmentTouchUsed: false,
+  documentTouch: { available: () => true },
   closing: false,
   devCookieNames: names,
   browserMetadata: Object.freeze({
@@ -44,9 +45,18 @@ async function fixture(cookieRead = async () => cookies) {
   const events = [];
   const auth = authState();
   const accounting = createAccounting();
+  const documents = createCompatibilityDocuments(base, accounting);
+  let token = "11111111-1111-1111-1111-111111111111";
+  let path = "/th/sign-in";
+  const frame = { url: () => base + path, evaluate: async () => token };
+  const page = { mainFrame: () => frame, isClosed: () => false };
+  documents.own(page);
+  let admit;
   await installContextFence(
     {
-      exposeBinding: async () => {},
+      exposeBinding: async (name, handler) => {
+        if (name === "__s3AdmitDocument") admit = handler;
+      },
       addInitScript: async () => {},
       route: async (_, h) => {
         handlers.http = h;
@@ -58,11 +68,31 @@ async function fixture(cookieRead = async () => cookies) {
       base,
       auth,
       accounting,
+      documents,
       nextSocketId: () => 1,
       diagnostic: (e) => events.push(e),
     },
   );
-  return { handlers, auth, accounting, events };
+  await admit({ page, frame }, token, { origin: base, pathname: path });
+  const requestRoute = (data, options) => {
+    const r = route(data, options);
+    const request = r.request();
+    r.request = () => ({ ...request, frame: () => frame });
+    return r;
+  };
+  return {
+    handlers,
+    auth,
+    accounting,
+    events,
+    documents,
+    route: requestRoute,
+    nextDocument: async (nextPath = "/th/finished-goods") => {
+      path = nextPath;
+      token = "22222222-2222-2222-2222-222222222222";
+      await admit({ page, frame }, token, { origin: base, pathname: path });
+    },
+  };
 }
 function route(data, { fetch, fulfill = async () => {} } = {}) {
   return {
@@ -105,7 +135,10 @@ test("exact environment touch is an auth write; unique PATCH override and empty 
   ])
     assert.equal(allowed(request), "deny");
   assert.equal(
-    allowed(env(), { ...authState(), environmentTouchUsed: true }),
+    allowed(env(), {
+      ...authState(),
+      documentTouch: { available: () => false },
+    }),
     "deny",
   );
 });
@@ -198,11 +231,14 @@ test("installed adapter accounts one environment touch and one bound sign-in, ne
     return route(env()).fetch(options);
   };
   await f.handlers.http(
-    route({ ...env(), url: env().url + "&__clerk_db_jwt=FAKE_DEV" }, { fetch }),
+    f.route(
+      { ...env(), url: env().url + "&__clerk_db_jwt=FAKE_DEV" },
+      { fetch },
+    ),
   );
-  await f.handlers.http(route(sign(), { fetch }));
+  await f.handlers.http(f.route(sign(), { fetch }));
   assert.equal(fetched, 2);
-  assert.equal(f.auth.environmentTouchUsed, true);
+  assert.equal(f.documents.summary().touches, 1);
   assert.equal(f.auth.signInUsed, true);
   assert.equal(f.auth.sessionId, "sess_owned");
   assert.equal(f.accounting.state.authDeliveries.length, 2);
@@ -210,8 +246,8 @@ test("installed adapter accounts one environment touch and one bound sign-in, ne
   assert.ok(
     f.accounting.state.authDeliveries.every((x) => x.status === "responded"),
   );
-  await f.handlers.http(route(env(), { fetch }));
-  await f.handlers.http(route(sign(), { fetch }));
+  await f.handlers.http(f.route(env(), { fetch }));
+  await f.handlers.http(f.route(sign(), { fetch }));
   assert.equal(fetched, 2);
   assert.ok(!JSON.stringify(f.events).includes("FAKE_"));
 });
@@ -226,7 +262,7 @@ test("refusal, uncertainty or closure during cookie lookup prevents final auth s
     );
     let fetched = 0;
     const pending = f.handlers.http(
-      route(
+      f.route(
         { ...env(), url: env().url + "&__clerk_db_jwt=FAKE_DEV" },
         {
           fetch: async () => {
@@ -240,6 +276,7 @@ test("refusal, uncertainty or closure during cookie lookup prevents final auth s
       f.accounting.uncertain("fake uncertainty");
     else if (reason === "closing") f.auth.closing = true;
     else f.accounting.closed();
+    await new Promise((resolve) => setImmediate(resolve));
     release(cookies);
     await pending;
     assert.equal(fetched, 0);
@@ -259,12 +296,83 @@ test("POST redirect is never followed and timeout cannot be retried after an unc
         headers: () => ({ location: "https://external.example" }),
       };
     };
-    await f.handlers.http(route(env(), { fetch }));
-    await f.handlers.http(route(env(), { fetch }));
+    await f.handlers.http(f.route(env(), { fetch }));
+    await f.handlers.http(f.route(env(), { fetch }));
     assert.equal(fetches, 1);
-    assert.equal(f.auth.environmentTouchUsed, true);
+    assert.equal(f.documents.summary().touches, 1);
     assert.equal(f.accounting.state.authDeliveries.length, 1);
     assert.ok(f.accounting.state.uncertainties.length);
     assert.equal(f.accounting.safe(), false);
   }
+});
+test("installed adapter delivers one exact touch in each owned document, sign-in stays once per attempt", async () => {
+  const f = await fixture();
+  await f.handlers.http(f.route(env()));
+  await f.handlers.http(f.route(sign()));
+  await f.nextDocument();
+  await f.handlers.http(f.route(env()));
+  assert.equal(f.documents.summary().admitted, 2);
+  assert.equal(f.documents.summary().touches, 2);
+  assert.equal(f.accounting.state.authDeliveries.length, 3);
+  assert.equal(f.accounting.state.refusals.length, 0);
+  await f.handlers.http(f.route(sign()));
+  await f.handlers.http(f.route(env()));
+  assert.equal(f.accounting.state.authDeliveries.length, 3);
+});
+test("installed adapter refuses a touch whose document changed during cookie lookup", async () => {
+  let release;
+  const f = await fixture(
+    () =>
+      new Promise((resolve) => {
+        release = resolve;
+      }),
+  );
+  let fetched = 0;
+  const pending = f.handlers.http(
+    f.route(
+      { ...env(), url: env().url + "&__clerk_db_jwt=FAKE_DEV" },
+      {
+        fetch: async () => {
+          fetched++;
+        },
+      },
+    ),
+  );
+  await new Promise((resolve) => setImmediate(resolve));
+  await f.nextDocument();
+  release(cookies);
+  await pending;
+  assert.equal(fetched, 0);
+  assert.equal(f.documents.summary().touches, 0);
+  assert.equal(f.accounting.state.authDeliveries.length, 0);
+});
+test("concurrent touches in one document have one final-send winner and no duplicate delivery", async () => {
+  const f = await fixture();
+  let fetched = 0;
+  const fetch = async (options) => {
+    fetched++;
+    return route(env()).fetch(options);
+  };
+  await Promise.all([
+    f.handlers.http(f.route(env(), { fetch })),
+    f.handlers.http(f.route(env(), { fetch })),
+  ]);
+  assert.equal(fetched, 1);
+  assert.equal(f.documents.summary().touches, 1);
+  assert.equal(f.accounting.state.authDeliveries.length, 1);
+});
+test("installed adapter refuses subframe environment touch before HTTP delivery", async () => {
+  const f = await fixture();
+  const r = f.route(env(), {
+    fetch: async () => assert.fail("must not deliver"),
+  });
+  const request = r.request();
+  r.request = () => ({
+    ...request,
+    frame: () => ({ url: () => base + "/th/sign-in" }),
+  });
+  await f.handlers.http(r);
+  assert.equal(f.documents.summary().touches, 0);
+  assert.equal(f.accounting.state.authDeliveries.length, 0);
+  assert.equal(f.accounting.state.refusals.length, 1);
 });

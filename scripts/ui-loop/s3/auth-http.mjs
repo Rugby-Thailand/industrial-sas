@@ -89,7 +89,7 @@ export function authHttpPermission(
     "__clerk_db_jwt",
   ];
   if (target.pathname === "/v1/environment") {
-    return !auth.environmentTouchUsed &&
+    return auth.documentTouch?.available() === true &&
       keys(query, [...queryKeys, "_method"]) &&
       query.get("_method") === "PATCH" &&
       (body === undefined || body === null || body === "")

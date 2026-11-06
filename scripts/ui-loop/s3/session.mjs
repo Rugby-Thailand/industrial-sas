@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import { createAccounting, createFencedContext } from "./runtime-guards.mjs";
 import { ownedAuthLifecycle } from "./auth-lifecycle.mjs";
 import { closeOwnedContext, closeOwnedRuntime } from "./session-teardown.mjs";
+import { createCompatibilityDocuments } from "./document-budget.mjs";
 import { stage3AppBase } from "./recorded-build.mjs";
 
 export const CAPTURE_READ_FAULTS_FENCED = true;
@@ -64,7 +65,6 @@ export async function withSession(
       process.env.LOCAL_TEST_CLERK_ORG_ID ?? "org_3JXrDUraQjTRO3hcIzMGC9CvIXV",
     ticket: undefined,
     signInUsed: false,
-    environmentTouchUsed: false,
     closing: false,
     browserMetadata: undefined,
     devCookieNames: [
@@ -73,6 +73,7 @@ export async function withSession(
     ],
     sessionId: undefined,
   };
+  const documents = createCompatibilityDocuments(base, accounting);
   const createContext = async (
     options,
     { readOnly = true, readFault } = {},
@@ -85,6 +86,7 @@ export async function withSession(
       accounting,
       onMutation: readOnly ? undefined : onMutation,
       readFault,
+      documents,
       nextSocketId: () => ++socketId,
       diagnostic: (event) => {
         diagnostics.push(event);
@@ -108,6 +110,7 @@ export async function withSession(
       { readOnly: !onMutation },
     );
     page = await context.newPage();
+    documents.own(page);
     const metadata = await page.evaluate(() => ({
       locale: navigator.language,
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -167,6 +170,16 @@ export async function withSession(
     taskError = error;
   } finally {
     auth.closing = true;
+    const documentSummary = {
+      kind: "auth-document-budget",
+      ...documents.summary(),
+    };
+    diagnostics.push(documentSummary);
+    try {
+      onDiagnostic?.(documentSummary);
+    } catch {
+      accounting.uncertain("Document diagnostic callback failed");
+    }
     sessionId ??= auth.sessionId;
     closing = true;
     const cleanup = await closeOwnedRuntime({

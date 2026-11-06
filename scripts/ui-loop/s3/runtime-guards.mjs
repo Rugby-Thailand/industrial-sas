@@ -476,34 +476,24 @@ export async function installContextFence(
     nextSocketId,
     diagnostic = () => {},
     readFault,
+    documents,
   },
 ) {
   if (readFault !== undefined && onMutation)
     throw Error("Read simulation cannot accompany mutation capability");
   // Validate before any page or transport registration. Each socket gets its own query IDs.
   createCaptureReadFault(readFault);
-  await context.exposeBinding("__s3WorkerRefused", () =>
-    accounting.refuse("Worker creation refused"),
-  );
   await context.addInitScript(() => {
-    // Playwright's WebSocket routing is injected into page/frame globals and
-    // does not fence Worker realms. Prevent those realms before app scripts.
-    for (const name of ["Worker", "SharedWorker"]) {
+    // No Worker realm can bypass the page/frame transport routes. Pinned SDK
+    // feature detection selects its existing main-thread timer fallback.
+    for (const name of ["Worker", "SharedWorker"])
       Object.defineProperty(globalThis, name, {
         configurable: false,
         writable: false,
-        value: class BlockedWorker {
-          constructor() {
-            void globalThis.__s3WorkerRefused().catch(() => {});
-            throw new DOMException(
-              "Workers are disabled in the Stage 3 fixture window",
-              "SecurityError",
-            );
-          }
-        },
+        value: undefined,
       });
-    }
   });
+  await documents?.install(context);
   await context.route("**/*", async (route) => {
     const request = route.request();
     const target = new URL(request.url());
@@ -544,6 +534,14 @@ export async function installContextFence(
           )
           .join("/"),
     };
+    let documentTouch;
+    if (
+      target.origin === auth.origin &&
+      request.method() === "POST" &&
+      target.pathname === "/v1/environment"
+    ) {
+      documentTouch = await documents?.capture(request);
+    }
     let devBrowserValue;
     if (
       target.origin === auth.origin &&
@@ -561,7 +559,7 @@ export async function installContextFence(
         return route.abort("blockedbyclient");
       }
     }
-    const requestAuth = () => ({ ...auth, devBrowserValue });
+    const requestAuth = () => ({ ...auth, devBrowserValue, documentTouch });
     const permission = httpPermission(
       {
         url: request.url(),
@@ -597,6 +595,11 @@ export async function installContextFence(
       // Revalidate immediately before the only delivery boundary, after any
       // asynchronous context-cookie read. Refusal/uncertainty/closure is sticky.
       if (write) {
+        if (permission === "environment-touch")
+          requireThat(
+            await documents?.verify(documentTouch),
+            "Touch document changed before delivery",
+          );
         requireThat(
           !auth.closing &&
             !accounting.state.refusals.length &&
@@ -618,7 +621,7 @@ export async function installContextFence(
         );
         if (permission === "sign-in") auth.signInUsed = true;
         if (permission === "environment-touch")
-          auth.environmentTouchUsed = true;
+          documents.consume(documentTouch);
         delivery = accounting.authStart(target.pathname);
         diagnostic({
           kind: "auth-http-delivery",
