@@ -135,11 +135,25 @@ export function authHttpPermission(
   )
     return "auth";
   const prefix = `/v1/client/sessions/${auth.sessionId}`;
+  if (auth.sessionId && target.pathname === prefix + "/tokens/convex")
+    return auth.documentView?.available() === true &&
+      (body === undefined || body === null || body === "")
+      ? "auth"
+      : "deny";
+  if (auth.sessionId && target.pathname === prefix + "/tokens") {
+    const state = form.get("tab_state");
+    return auth.documentView?.available() === true &&
+      form.get("organization_id") === auth.orgId &&
+      keys(form, ["organization_id", "tab_state"]) &&
+      (!form.has("tab_state") ||
+        (["focused", "visible", "hidden"].includes(state) &&
+          state === auth.documentView.tabState))
+      ? "auth"
+      : "deny";
+  }
   if (
     auth.sessionId &&
-    [prefix + "/tokens", prefix + "/tokens/convex", prefix + "/touch"].includes(
-      target.pathname,
-    ) &&
+    target.pathname === prefix + "/touch" &&
     keys(form, ["organization_id", "active_organization_id"]) &&
     [...form.values()].every((value) => value === auth.orgId)
   )

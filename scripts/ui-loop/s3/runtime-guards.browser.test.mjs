@@ -190,6 +190,23 @@ test(
       const first = await documents.capture({ frame: () => page.mainFrame() });
       assert.equal(await documents.verify(first), true);
       documents.consume(first);
+      const cacheView = await documents.capture(
+        { frame: () => page.mainFrame() },
+        { purpose: "cache" },
+      );
+      assert.equal(cacheView.matchesUrl(base + "/th/sign-in"), true);
+      assert.equal(cacheView.signIn(), true);
+      assert.equal(await documents.verify(cacheView), true);
+      const tokenView = await documents.capture(
+        { frame: () => page.mainFrame() },
+        { purpose: "tokens" },
+      );
+      assert.ok(["focused", "visible", "hidden"].includes(tokenView.tabState));
+      assert.equal(await documents.verify(tokenView), true);
+      await page.evaluate(() => history.replaceState({}, "", "?changed=fake"));
+      assert.equal(await documents.verify(cacheView), false);
+      assert.equal(await documents.verify(tokenView), false);
+      await page.evaluate(() => history.replaceState({}, "", "/th/sign-in"));
       assert.equal(
         await documents.capture({ frame: () => page.mainFrame() }),
         undefined,

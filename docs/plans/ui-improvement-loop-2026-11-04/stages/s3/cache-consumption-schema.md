@@ -1,0 +1,39 @@
+# Offline Clerk cache action, token metadata and consumption binding
+
+Prepared under root's explicit offline authorization after the failed compatibility receipt1793980782498. No new auth ticket, cleanup retry, fixture write or production-source change accompanies this boundary. The earlier failed receipt, ticket uncertainty and historical unknown receipts remain unchanged. Probe pins deliberately still name the previous reviewed helper boundary, so this change is not executable auth release.
+
+## Exact source and recorded-build binding
+
+Installed `@clerk/nextjs` ClerkProvider registers `onBeforeSetActive` and invokes `invalidateCacheAction`. The installed server action only deletes a synthetic Clerk cache cookie. The recorded loop1 build `Sj8B06ynG0pYehEEg2v5z` has one node action exported as `invalidateCacheAction`, with57 workers. The helper verifies the complete manifest hash, exported name/source filename, action-ID hash, complete compiled chunk hash and the compiled cookie-only function/registration. It never executes the compiled server code or prints the manifest/action ID/encryption key.
+
+- Manifest SHA256: `f7b2147bf4e5bacdebebf87056d008757f0c70d249fc4213ed1facd18cf08710`
+- Compiled server chunk2318 SHA256: `e357259209bcfc934a64e1fc7fd0df481970c0b114a64fb7e19b5cf43823e825`
+- Action-ID SHA256: `5ee37b45d8a082e8625b6d4774615af94c238d11d25921841b7b50e4312801f5`
+
+The installed Next16.4.1 server-action reducer uses POST with `Next-Action`, `Accept: text/x-component`, router-state tree and the result of `encodeReply(actionArgs)`. An offline test invokes that installed encoder with zero args: the result is exactly the string `[]`. An inert webpack-loader shim prevents chunk loading; zero chunks are loaded. The first bare import failed because Node has no webpack runtime, and that failed inspection remains in the tool history. Next's installed data-security guide confirms that action IDs are build-specific and exported actions remain callable POST endpoints; the harness therefore binds the complete reviewed action, not just a header's presence.
+
+## Cache write schema
+
+Only POST to the exact app origin and `/th/sign-in`, with no credentials/fragment, is eligible. The request must come from the explicitly owned main sign-in document; its exact current URL/query is compared privately to the request URL at capture and again before delivery. The existing two-document compatibility budget is unchanged. A consumed environment-touch allowance does not prevent independent document identity checks for cache/token requests, and those checks cannot reset the touch cap.
+
+The action header must match the pinned reviewed action, body must be exactly `[]`, Origin must equal the app base, Accept must be exactly `text/x-component`, and content type must be text/plain with optional UTF-8 charset. The required router tree is bounded JSON rooted at the empty root segment. Optional next-url must match the owned current path or path/query. Duplicate query keys, method overrides, foreign actions/URLs/documents, arbitrary args and a second cache delivery are denied. The one attempt-wide cap and live refusal/uncertainty/closing checks run again at final delivery. The response must be200 RSC without Location or action-redirect headers. Redirects are never followed. This is accounted as `auth-cache-write`, separately from zero business mutations.
+
+## Session-token schema
+
+Pinned public clerk-js6.41.0, pretty lines7990–8020, builds ordinary `/tokens` with organizationId plus optional tabState. `rw` at4222 checks document.hasFocus; otherwise the SDK uses document visibility. Token.create10733–10743 POSTs the body and transport13680–13740 snake-cases the form keys.
+
+The exact returned owned session `/tokens` endpoint permits only exact owned organization_id plus optional tab_state=`focused|visible|hidden`. When present, that state must equal a private snapshot of the owned main document's focus/visibility and still match at final delivery. Unknown/unreliable state cannot authorize a supplied value. The `/tokens/convex` template endpoint permits only an empty body. Unknown keys, duplicate fields, foreign sessions/orgs, token, force_origin, debug and expired_token remain denied. The earlier redacted key is not retroactively labelled tab_state.
+
+Safe diagnostics expose only action-ID-match, empty-args-match, query-match booleans, the fixed auth purpose and a static tab-state enum. They never output request URL/query values, raw headers/body or credentials.
+
+## Confirmed consumption is distinct from revocation
+
+Clerk documents that a sign-in token can be used only once ([frontend errors](https://clerk.com/docs/guides/development/errors/frontend-api#signintokenalreadyused)); its [revoke method](https://clerk.com/docs/reference/backend/sign-in-tokens/revoke-sign-in-token) promises a revoked object. The installed backend SDK exposes create/revoke but no get method. A revoke failure therefore remains unconfirmed and does not imply consumption.
+
+For a new attempt only, the lifecycle adapter privately binds one exact current-ticket request to a fresh request nonce before delivery. A200 sign-in response with status complete and a created_session_id confirms consumption only when it matches that exact request handle/current ticket. The private0600 receipt records the request/response/session binding before browser fulfillment. No token or URL is persisted. A response persistence failure withholds fulfillment, retains the returned session identity in memory for cleanup and leaves uncertainty sticky.
+
+Cleanup accepts consumption as its explicit basis only after the exact corresponding session is revoked and verified by readback. It records `consumed-confirmed-and-session-revoked`; it does not invent a revoked ticket response or rewrite the initial pending status. The public report carries separate consumption/cleanup booleans. Incomplete, failed, duplicate, foreign or missing response ownership cannot use this alternative; existing exact ticket revoke and session cleanup paths remain, with uncertainty on failure. Old receipts are never loaded for reclassification.
+
+## Validation
+
+All104 auth-free Node tests pass in `output/ui-loop/s3/loop-1/cache-consumption-all-attempt-2.log`. They include installed-adapter positive/negative cache rules, final-send races and concurrent duplicate cap, tab-state changes, actual Next encoding, recorded-build binding, exact response persistence before fulfillment, persistence failure with session retention, consumption nonce/session tampering and failed readback. Original failed test attempts are preserved. Scoped ESLint passes. Final frozen-helper Chromium verification and hash receipt follow the already active frozen g12 audit; no live compatibility result is claimed.

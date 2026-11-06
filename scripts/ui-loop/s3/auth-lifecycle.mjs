@@ -11,6 +11,9 @@ export function ownedAuthLifecycle(clerk, directory) {
     ticket: null,
     session: null,
   };
+  let currentToken;
+  let requestHandle;
+  let consumptionDurable = false;
   const save = () =>
     writeFileSync(path, JSON.stringify(state, null, 2) + "\n", { mode: 0o600 });
   save();
@@ -24,6 +27,7 @@ export function ownedAuthLifecycle(clerk, directory) {
       };
       save();
       const result = await clerk.signInTokens.createSignInToken(params);
+      currentToken = result.token;
       // Record the returned identity before exposing credentials to navigation.
       state.ticket = {
         ...state.ticket,
@@ -37,9 +41,62 @@ export function ownedAuthLifecycle(clerk, directory) {
         throw Error("Owned ticket identity unavailable");
       return result;
     },
+    beginSignIn({ ticket, strategy }) {
+      if (
+        !state.ticket?.id ||
+        state.ticket.delivery !== "responded" ||
+        !currentToken ||
+        ticket !== currentToken ||
+        strategy !== "ticket" ||
+        requestHandle
+      )
+        throw Error("Exact owned ticket request unavailable");
+      requestHandle = Object.freeze({ nonce: randomUUID() });
+      state.ticket.signInRequest = {
+        nonce: requestHandle.nonce,
+        status: "started",
+      };
+      save();
+      return requestHandle;
+    },
+    recordSignInResponse(handle, { ticket, httpStatus, response }) {
+      if (
+        !handle ||
+        handle !== requestHandle ||
+        ticket !== currentToken ||
+        state.ticket.signInRequest.status !== "started"
+      )
+        throw Error("Owned sign-in response binding unavailable");
+      const sessionId =
+        httpStatus === 200 &&
+        typeof response?.created_session_id === "string" &&
+        /^sess_[A-Za-z0-9]+$/.test(response.created_session_id)
+          ? response.created_session_id
+          : undefined;
+      const complete = Boolean(sessionId && response?.status === "complete");
+      state.ticket.signInRequest.status = "responded";
+      state.signInResponse = {
+        requestNonce: handle.nonce,
+        httpStatus,
+        statusComplete: response?.status === "complete",
+        createdSessionId: sessionId,
+      };
+      if (complete)
+        state.ticket.consumption = {
+          status: "confirmed",
+          requestNonce: handle.nonce,
+          sessionId,
+          signInStatus: "complete",
+          confirmedAt: new Date().toISOString(),
+        };
+      // Durable before the guarded response can be fulfilled to the browser.
+      save();
+      consumptionDurable = complete;
+      return { sessionId, complete };
+    },
     async close(sessionId) {
       const failures = [];
-      if (sessionId) {
+      if (sessionId && sessionId === state.signInResponse?.createdSessionId) {
         state.session = { id: sessionId, revoke: "started" };
         save();
         try {
@@ -61,7 +118,15 @@ export function ownedAuthLifecycle(clerk, directory) {
         }
       } else
         failures.push({ resource: "session", name: "OwnershipUnconfirmed" });
-      if (state.ticket?.id) {
+      if (
+        consumptionDurable &&
+        state.ticket?.consumption?.status === "confirmed" &&
+        state.ticket.consumption.sessionId === sessionId &&
+        state.session?.verified === true
+      ) {
+        state.ticket.cleanupBasis = "consumed-confirmed-and-session-revoked";
+        save();
+      } else if (state.ticket?.id) {
         state.ticket.revoke = "started";
         save();
         try {
@@ -72,6 +137,7 @@ export function ownedAuthLifecycle(clerk, directory) {
             throw Error("Owned ticket revocation unconfirmed");
           state.ticket.revoke = "responded";
           state.ticket.status = result.status;
+          state.ticket.cleanupBasis = "revoked";
           save();
         } catch {
           // A consumed/expired token can reject revoke. Do not infer its state.
@@ -82,10 +148,36 @@ export function ownedAuthLifecycle(clerk, directory) {
         }
       } else
         failures.push({ resource: "ticket", name: "OwnershipUnconfirmed" });
+      currentToken = undefined;
       state.finishedAt = new Date().toISOString();
       state.failures = failures;
       save();
       return failures;
     },
   };
+}
+
+// Public reporting uses booleans only; private identity/nonce values never escape.
+export function confirmedConsumedCleanup(receipt) {
+  const ticket = receipt.ticket;
+  const consumed = ticket?.consumption;
+  const response = receipt.signInResponse;
+  return Boolean(
+    ticket?.id &&
+    ticket.delivery === "responded" &&
+    ticket.cleanupBasis === "consumed-confirmed-and-session-revoked" &&
+    consumed?.status === "confirmed" &&
+    consumed.signInStatus === "complete" &&
+    ticket.signInRequest?.status === "responded" &&
+    consumed.requestNonce &&
+    consumed.requestNonce === ticket.signInRequest.nonce &&
+    consumed.requestNonce === response?.requestNonce &&
+    response?.httpStatus === 200 &&
+    response.statusComplete === true &&
+    consumed.sessionId &&
+    consumed.sessionId === response.createdSessionId &&
+    consumed.sessionId === receipt.session?.id &&
+    receipt.session.revoke === "responded" &&
+    receipt.session.verified === true,
+  );
 }

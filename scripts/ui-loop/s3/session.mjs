@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import { createAccounting, createFencedContext } from "./runtime-guards.mjs";
 import { ownedAuthLifecycle } from "./auth-lifecycle.mjs";
 import { closeOwnedContext, closeOwnedRuntime } from "./session-teardown.mjs";
+import { loadReviewedCacheAction } from "./clerk-cache-action.mjs";
 import { createCompatibilityDocuments } from "./document-budget.mjs";
 import { stage3AppBase } from "./recorded-build.mjs";
 
@@ -36,6 +37,7 @@ export async function withSession(
   );
   const clerk = createClerkClient({ secretKey: process.env.CLERK_SECRET_KEY });
   const ownedAuth = ownedAuthLifecycle(clerk, "output/ui-loop/s3/private-auth");
+  const cacheAction = loadReviewedCacheAction();
   const browser = await chromium.launch();
   const contexts = [];
   let closing = false;
@@ -65,6 +67,10 @@ export async function withSession(
       process.env.LOCAL_TEST_CLERK_ORG_ID ?? "org_3JXrDUraQjTRO3hcIzMGC9CvIXV",
     ticket: undefined,
     signInUsed: false,
+    cacheUsed: false,
+    cacheAction,
+    beginSignIn: ownedAuth.beginSignIn,
+    recordSignInResponse: ownedAuth.recordSignInResponse,
     closing: false,
     browserMetadata: undefined,
     devCookieNames: [

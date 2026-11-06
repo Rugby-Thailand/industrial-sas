@@ -17,6 +17,11 @@ const authState = () => ({
   ticket: "FAKE_TICKET",
   orgId: "FAKE_ORG",
   signInUsed: false,
+  beginSignIn: () => ({}),
+  recordSignInResponse: (_, { response }) => ({
+    sessionId: response.created_session_id,
+    complete: response.status === "complete",
+  }),
   documentTouch: { available: () => true },
   closing: false,
   devCookieNames: names,
@@ -111,7 +116,7 @@ function route(data, { fetch, fulfill = async () => {} } = {}) {
           status: () => 200,
           body: async () => Buffer.from("{}"),
           json: async () => ({
-            response: { created_session_id: "sess_owned" },
+            response: { status: "complete", created_session_id: "sess_owned" },
           }),
         };
       }),

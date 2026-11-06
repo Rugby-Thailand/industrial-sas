@@ -1,3 +1,4 @@
+import { confirmedConsumedCleanup } from "./auth-lifecycle.mjs";
 // One coordinator-authorized compatibility probe. No fixture/business writes.
 // Run only after explicit auth release, under the shared heavy wrapper.
 import {
@@ -109,7 +110,9 @@ try {
           };
         if (
           event.kind === "auth-http-delivery" &&
-          ["environment-touch", "sign-in", "auth"].includes(event.purpose)
+          ["environment-touch", "sign-in", "auth", "auth-cache-write"].includes(
+            event.purpose,
+          )
         )
           report.authPurposeDiagnostics.push({
             purpose: event.purpose,
@@ -152,6 +155,14 @@ try {
       privateMode0600: (statSync(path).mode & 0o777) === 0o600,
       ticketDelivery: receipt.ticket?.delivery,
       ticketStatus: receipt.ticket?.status,
+      ticketStatusSource:
+        receipt.ticket?.cleanupBasis === "revoked"
+          ? "revoke-response"
+          : "initial-create-response",
+      ticketConsumptionConfirmed:
+        receipt.ticket?.consumption?.status === "confirmed",
+      ticketCleanupBasis: receipt.ticket?.cleanupBasis,
+      consumedCleanupVerified: confirmedConsumedCleanup(receipt),
       ticketRevoke: receipt.ticket?.revoke,
       sessionRevoke: receipt.session?.revoke,
       sessionReadbackVerified: receipt.session?.verified === true,
@@ -180,8 +191,9 @@ try {
       (item) =>
         item.privateMode0600 &&
         item.ticketDelivery === "responded" &&
-        item.ticketStatus === "revoked" &&
-        item.ticketRevoke === "responded" &&
+        ((item.ticketStatus === "revoked" &&
+          item.ticketRevoke === "responded") ||
+          item.consumedCleanupVerified) &&
         item.sessionRevoke === "responded" &&
         item.sessionReadbackVerified &&
         item.failures?.length === 0,

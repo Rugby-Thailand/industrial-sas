@@ -1,3 +1,4 @@
+import { confirmedConsumedCleanup } from "./auth-lifecycle.mjs";
 // Stage3-only <=8-definition read-only capture batch. Run under shared lock,
 // only after coordinator releases this adapter (separate from auth/focus probes).
 import { createRequire } from "node:module";
@@ -70,6 +71,7 @@ export async function captureOwnedBatch(loop, ids) {
     "runtime-guards.mjs",
     "auth-http.mjs",
     "document-budget.mjs",
+    "clerk-cache-action.mjs",
     "http-diagnostics.mjs",
     "clerk-asset.mjs",
     "recorded-build.mjs",
@@ -130,6 +132,14 @@ export async function captureOwnedBatch(loop, ids) {
         receipt: path,
         privateMode0600: (statSync(path).mode & 0o777) === 0o600,
         ticketStatus: receipt.ticket?.status,
+        ticketStatusSource:
+          receipt.ticket?.cleanupBasis === "revoked"
+            ? "revoke-response"
+            : "initial-create-response",
+        ticketConsumptionConfirmed:
+          receipt.ticket?.consumption?.status === "confirmed",
+        ticketCleanupBasis: receipt.ticket?.cleanupBasis,
+        consumedCleanupVerified: confirmedConsumedCleanup(receipt),
         ticketRevoke: receipt.ticket?.revoke,
         sessionRevoke: receipt.session?.revoke,
         sessionReadbackVerified: receipt.session?.verified === true,

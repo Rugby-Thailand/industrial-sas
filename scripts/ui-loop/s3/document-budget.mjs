@@ -10,7 +10,6 @@ export function createCompatibilityDocuments(base, accounting) {
     if (
       !record ||
       record !== current ||
-      record.used ||
       !ownedPage ||
       ownedPage.isClosed() ||
       record.frame !== ownedPage.mainFrame() ||
@@ -98,32 +97,99 @@ export function createCompatibilityDocuments(base, accounting) {
         });
       });
     },
-    async capture(request) {
+    async capture(request, { purpose = "environment-touch" } = {}) {
       try {
         const frame = request.frame();
         if (!ownedPage || frame !== ownedPage.mainFrame()) return undefined;
         const token = await identity(frame);
         const record = current;
         if (!live(record) || token !== record.token) return undefined;
-        const capability = Object.freeze({ available: () => live(record) });
-        captures.set(capability, record);
+        if (purpose === "environment-touch" && record.used) return undefined;
+        if (!["environment-touch", "cache", "tokens"].includes(purpose))
+          return undefined;
+        const view =
+          purpose === "environment-touch"
+            ? undefined
+            : await frame.evaluate(() => ({
+                token: globalThis.__s3DocumentToken,
+                url: location.href,
+                tabState:
+                  typeof document.hasFocus === "function"
+                    ? document.hasFocus()
+                      ? "focused"
+                      : document.visibilityState === "visible"
+                        ? "visible"
+                        : document.visibilityState === "hidden"
+                          ? "hidden"
+                          : undefined
+                    : undefined,
+              }));
+        if (
+          !live(record) ||
+          (view && (view.url !== frame.url() || view.token !== record.token))
+        )
+          return undefined;
+        const capability = Object.freeze({
+          available: () =>
+            live(record) && (purpose !== "environment-touch" || !record.used),
+          matchesUrl: (url) =>
+            Boolean(view && view.url === url && frame.url() === url),
+          signIn: () => new URL(frame.url()).pathname === "/th/sign-in",
+          tabState: view?.tabState,
+        });
+        captures.set(capability, { record, purpose, view });
         return capability;
       } catch {
         return undefined;
       }
     },
     async verify(capability) {
-      const record = capability && captures.get(capability);
-      if (!live(record)) return false;
+      const capture = capability && captures.get(capability);
+      const record = capture?.record;
+      if (!live(record) || !capability.available()) return false;
       try {
-        return (await identity(record.frame)) === record.token && live(record);
+        if (
+          (await identity(record.frame)) !== record.token ||
+          !capability.available()
+        )
+          return false;
+        if (capture.view) {
+          const now = await record.frame.evaluate(() => ({
+            token: globalThis.__s3DocumentToken,
+            url: location.href,
+            tabState:
+              typeof document.hasFocus === "function"
+                ? document.hasFocus()
+                  ? "focused"
+                  : document.visibilityState === "visible"
+                    ? "visible"
+                    : document.visibilityState === "hidden"
+                      ? "hidden"
+                      : undefined
+                : undefined,
+          }));
+          if (
+            now.token !== record.token ||
+            now.url !== capture.view.url ||
+            (capture.purpose === "tokens" &&
+              now.tabState !== capture.view.tabState)
+          )
+            return false;
+        }
+        return capability.available();
       } catch {
         return false;
       }
     },
     consume(capability) {
-      const record = capability && captures.get(capability);
-      if (!live(record)) throw Error("Touch document no longer available");
+      const capture = capability && captures.get(capability);
+      const record = capture?.record;
+      if (
+        capture?.purpose !== "environment-touch" ||
+        !live(record) ||
+        record.used
+      )
+        throw Error("Touch document no longer available");
       record.used = true;
     },
     summary: () => ({

@@ -1,3 +1,7 @@
+import {
+  cacheActionPermission,
+  cacheActionShape,
+} from "./clerk-cache-action.mjs";
 import { authHttpPermission, boundDevBrowserValue } from "./auth-http.mjs";
 import { describeRefusedHttp } from "./http-diagnostics.mjs";
 import { createCaptureReadFault } from "./capture-read-faults.mjs";
@@ -460,6 +464,11 @@ export function httpPermission(
   ) {
     if (target.origin !== app.origin || /^\/api(?:\/|$)/i.test(pathname))
       return "deny";
+    if (method === "POST")
+      return cacheActionPermission(
+        { url, method, body, headers },
+        { base, auth },
+      );
     return ["GET", "HEAD"].includes(method) ? "read" : "deny";
   }
   if (["GET", "HEAD"].includes(method)) return "read";
@@ -534,6 +543,23 @@ export async function installContextFence(
           )
           .join("/"),
     };
+    let documentView;
+    const cacheRequest =
+      target.origin === base &&
+      target.pathname === "/th/sign-in" &&
+      request.method() === "POST";
+    const tokenRequest =
+      target.origin === auth.origin &&
+      auth.sessionId &&
+      [
+        `/v1/client/sessions/${auth.sessionId}/tokens`,
+        `/v1/client/sessions/${auth.sessionId}/tokens/convex`,
+      ].includes(target.pathname) &&
+      request.method() === "POST";
+    if (cacheRequest || tokenRequest)
+      documentView = await documents?.capture(request, {
+        purpose: cacheRequest ? "cache" : "tokens",
+      });
     let documentTouch;
     if (
       target.origin === auth.origin &&
@@ -559,7 +585,12 @@ export async function installContextFence(
         return route.abort("blockedbyclient");
       }
     }
-    const requestAuth = () => ({ ...auth, devBrowserValue, documentTouch });
+    const requestAuth = () => ({
+      ...auth,
+      devBrowserValue,
+      documentTouch,
+      documentView,
+    });
     const permission = httpPermission(
       {
         url: request.url(),
@@ -573,6 +604,27 @@ export async function installContextFence(
       diagnostic({
         ...endpoint,
         phase: "permission-denied",
+        ...(cacheRequest
+          ? {
+              cacheAction: cacheActionShape(
+                {
+                  url: request.url(),
+                  body: request.postData(),
+                  headers: request.headers(),
+                },
+                { auth: requestAuth() },
+              ),
+            }
+          : {}),
+        ...(tokenRequest
+          ? {
+              tabState: ["focused", "visible", "hidden"].includes(
+                new URLSearchParams(request.postData() ?? "").get("tab_state"),
+              )
+                ? new URLSearchParams(request.postData() ?? "").get("tab_state")
+                : "[absent-or-unapproved]",
+            }
+          : {}),
         requestShape: describeRefusedHttp(
           {
             url: request.url(),
@@ -585,8 +637,14 @@ export async function installContextFence(
       accounting.refuse("Unapproved HTTP transport");
       return route.abort("blockedbyclient");
     }
-    const write = ["sign-in", "auth", "environment-touch"].includes(permission);
+    const write = [
+      "sign-in",
+      "auth",
+      "environment-touch",
+      "auth-cache-write",
+    ].includes(permission);
     let delivery;
+    let signInHandle;
     let responseStatus;
     let phase = "fetch";
     try {
@@ -595,6 +653,11 @@ export async function installContextFence(
       // Revalidate immediately before the only delivery boundary, after any
       // asynchronous context-cookie read. Refusal/uncertainty/closure is sticky.
       if (write) {
+        if (cacheRequest || tokenRequest)
+          requireThat(
+            await documents?.verify(documentView),
+            "Auth document changed before delivery",
+          );
         if (permission === "environment-touch")
           requireThat(
             await documents?.verify(documentTouch),
@@ -619,7 +682,20 @@ export async function installContextFence(
           ) === permission,
           "Auth request changed before delivery",
         );
-        if (permission === "sign-in") auth.signInUsed = true;
+        if (permission === "sign-in") {
+          auth.signInUsed = true;
+          requireThat(
+            typeof auth.beginSignIn === "function" &&
+              typeof auth.recordSignInResponse === "function",
+            "Owned response persistence unavailable",
+          );
+          const form = new URLSearchParams(request.postData() ?? "");
+          signInHandle = auth.beginSignIn({
+            ticket: form.get("ticket"),
+            strategy: form.get("strategy"),
+          });
+        }
+        if (permission === "auth-cache-write") auth.cacheUsed = true;
         if (permission === "environment-touch")
           documents.consume(documentTouch);
         delivery = accounting.authStart(target.pathname);
@@ -667,17 +743,39 @@ export async function installContextFence(
       const status = response.status();
       responseStatus = status;
       phase = "response";
+      if (permission === "auth-cache-write")
+        requireThat(
+          status === 200 &&
+            /^text\/x-component(?:;|$)/i.test(
+              response.headers()["content-type"] ?? "",
+            ) &&
+            !response.headers()["x-action-redirect"] &&
+            !response.headers()["location"],
+          "Cache action response refused",
+        );
       if (status >= 300 && status < 400) throw Error("HTTP redirect refused");
       await response.body();
       if (permission === "sign-in") {
         phase = "session-identity";
         const json = await response.json();
-        const sessionId = json.response?.created_session_id;
+        // Retain this exact returned identity for cleanup even if durable
+        // receipt persistence fails; fulfillment still waits for persistence.
+        auth.sessionId =
+          status === 200 &&
+          typeof json.response?.created_session_id === "string" &&
+          /^sess_[A-Za-z0-9]+$/.test(json.response.created_session_id)
+            ? json.response.created_session_id
+            : undefined;
+        const result = auth.recordSignInResponse(signInHandle, {
+          ticket: new URLSearchParams(request.postData() ?? "").get("ticket"),
+          httpStatus: status,
+          response: json.response,
+        });
+        auth.sessionId = result.sessionId;
         requireThat(
-          typeof sessionId === "string" && sessionId.startsWith("sess_"),
-          "Owned auth session identity unavailable",
+          result.complete && result.sessionId,
+          "Owned complete sign-in response unavailable",
         );
-        auth.sessionId = sessionId;
       }
       if (delivery) accounting.authRespond(delivery, status);
       phase = "fulfill";

@@ -134,6 +134,7 @@ const auth = {
   ticket: "fake-owned-ticket",
   sessionId: "sess_owned",
   signInUsed: false,
+  documentView: { available: () => true },
 };
 const sdkQuery = "__clerk_api_version=2026-08-20&_clerk_js_version=6.41.0";
 const permission = (url, method = "GET", body, headers) =>
@@ -425,7 +426,7 @@ test("all HTTP write methods and backend transports are denied; only exact owned
     permission(
       auth.origin + "/v1/client/sessions/sess_owned/tokens/convex",
       "POST",
-      "organization_id=org_owned",
+      "",
     ),
     "auth",
   );

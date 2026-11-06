@@ -67,6 +67,18 @@ test("hung context and browser reach real owned cleanup adapter for exact sessio
     directory,
   );
   await ownedAuth.createTicket({ expiresInSeconds: 300 });
+  const handle = ownedAuth.beginSignIn({
+    ticket: "private",
+    strategy: "ticket",
+  });
+  ownedAuth.recordSignInResponse(handle, {
+    ticket: "private",
+    httpStatus: 200,
+    response: {
+      status: "needs_second_factor",
+      created_session_id: "sess_owned",
+    },
+  });
   const accounting = createAccounting();
   const failures = await closeOwnedRuntime({
     contexts: [{ close: never }],

@@ -4,7 +4,10 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ownedAuthLifecycle } from "./auth-lifecycle.mjs";
+import {
+  ownedAuthLifecycle,
+  confirmedConsumedCleanup,
+} from "./auth-lifecycle.mjs";
 
 function setup(t, overrides = {}) {
   const dir = mkdtempSync(join(tmpdir(), "s3-auth-offline-"));
@@ -38,6 +41,17 @@ function setup(t, overrides = {}) {
   };
   return { lifecycle: ownedAuthLifecycle(clerk, dir), calls, clerk };
 }
+function bind(lifecycle, status = "needs_second_factor") {
+  const handle = lifecycle.beginSignIn({
+    ticket: "secret-token",
+    strategy: "ticket",
+  });
+  return lifecycle.recordSignInResponse(handle, {
+    ticket: "secret-token",
+    httpStatus: 200,
+    response: { status, created_session_id: "sess_owned" },
+  });
+}
 test("ticket identity is private and durable before navigation can receive its token", async (t) => {
   const { lifecycle } = setup(t);
   await lifecycle.createTicket({ expiresInSeconds: 300 });
@@ -50,6 +64,7 @@ test("ticket identity is private and durable before navigation can receive its t
 test("cleanup revokes and reads back only the proven owned session and ticket", async (t) => {
   const { lifecycle, calls } = setup(t);
   await lifecycle.createTicket({ expiresInSeconds: 300 });
+  bind(lifecycle);
   assert.deepEqual(await lifecycle.close("sess_owned"), []);
   assert.deepEqual(calls, [
     ["session", "sess_owned"],
@@ -72,6 +87,7 @@ test("wrong identity and stale session readback fail closed without touching ano
   ]) {
     const { lifecycle, calls } = setup(t, { getSession });
     await lifecycle.createTicket({ expiresInSeconds: 300 });
+    bind(lifecycle);
     assert.deepEqual(await lifecycle.close("sess_owned"), [
       { resource: "session", name: "OwnedRevocationUnconfirmed" },
     ]);
@@ -85,6 +101,7 @@ test("wrong identity and stale session readback fail closed without touching ano
 test("ticket revoke timeout remains unconfirmed and never infers expiration or consumption", async (t) => {
   const { lifecycle, clerk } = setup(t);
   await lifecycle.createTicket({ expiresInSeconds: 300 });
+  bind(lifecycle);
   clerk.signInTokens.revokeSignInToken = async () => {
     throw Error("private service detail");
   };
@@ -111,4 +128,123 @@ test("ticket creation timeout records uncertain delivery without inventing an id
   const receipt = JSON.parse(readFileSync(lifecycle.path, "utf8"));
   assert.equal(receipt.ticket.delivery, "started");
   assert.equal(receipt.ticket.id, undefined);
+});
+test("complete exact-ticket response persists consumption binding before fulfillment and closes via matching revoked session", async (t) => {
+  const { lifecycle, calls } = setup(t);
+  await lifecycle.createTicket({ expiresInSeconds: 300 });
+  assert.deepEqual(bind(lifecycle, "complete"), {
+    sessionId: "sess_owned",
+    complete: true,
+  });
+  const before = JSON.parse(readFileSync(lifecycle.path, "utf8"));
+  assert.equal(before.ticket.consumption.status, "confirmed");
+  assert.equal(
+    before.ticket.consumption.requestNonce,
+    before.ticket.signInRequest.nonce,
+  );
+  assert.equal(
+    before.ticket.consumption.sessionId,
+    before.signInResponse.createdSessionId,
+  );
+  assert.equal(before.ticket.revoke, undefined);
+  assert.doesNotMatch(JSON.stringify(before), /secret-token|secret-url/);
+  assert.deepEqual(await lifecycle.close("sess_owned"), []);
+  assert.deepEqual(calls, [
+    ["session", "sess_owned"],
+    ["read", "sess_owned"],
+  ]);
+  const after = JSON.parse(readFileSync(lifecycle.path, "utf8"));
+  assert.equal(
+    after.ticket.cleanupBasis,
+    "consumed-confirmed-and-session-revoked",
+  );
+  assert.equal(after.ticket.status, "pending"); // initial response remains distinct from consumption
+  assert.equal(after.session.verified, true);
+  assert.equal(confirmedConsumedCleanup(after), true);
+  for (const changed of [
+    { ...after, signInResponse: { ...after.signInResponse, httpStatus: 400 } },
+    { ...after, session: { ...after.session, id: "sess_foreign" } },
+    {
+      ...after,
+      ticket: {
+        ...after.ticket,
+        signInRequest: { ...after.ticket.signInRequest, nonce: "foreign" },
+      },
+    },
+  ])
+    assert.equal(confirmedConsumedCleanup(changed), false);
+});
+test("foreign ticket, wrong strategy, duplicate request and foreign response handle cannot confirm consumption", async (t) => {
+  const { lifecycle } = setup(t);
+  await lifecycle.createTicket({ expiresInSeconds: 300 });
+  assert.throws(() =>
+    lifecycle.beginSignIn({ ticket: "foreign", strategy: "ticket" }),
+  );
+  assert.throws(() =>
+    lifecycle.beginSignIn({ ticket: "secret-token", strategy: "password" }),
+  );
+  const h = lifecycle.beginSignIn({
+    ticket: "secret-token",
+    strategy: "ticket",
+  });
+  assert.throws(() =>
+    lifecycle.beginSignIn({ ticket: "secret-token", strategy: "ticket" }),
+  );
+  const response = {
+    ticket: "secret-token",
+    httpStatus: 200,
+    response: { status: "complete", created_session_id: "sess_owned" },
+  };
+  assert.throws(() => lifecycle.recordSignInResponse({ ...h }, response));
+  assert.throws(() =>
+    lifecycle.recordSignInResponse(h, { ...response, ticket: "foreign" }),
+  );
+  lifecycle.recordSignInResponse(h, response);
+  assert.throws(() => lifecycle.recordSignInResponse(h, response));
+});
+test("ambiguous responses never infer consumption; foreign close target is not revoked", async (t) => {
+  for (const response of [
+    undefined,
+    {},
+    { status: "complete" },
+    { status: "pending", created_session_id: "sess_owned" },
+  ]) {
+    const { lifecycle, calls } = setup(t);
+    await lifecycle.createTicket({ expiresInSeconds: 300 });
+    const h = lifecycle.beginSignIn({
+      ticket: "secret-token",
+      strategy: "ticket",
+    });
+    const result = lifecycle.recordSignInResponse(h, {
+      ticket: "secret-token",
+      httpStatus: 200,
+      response,
+    });
+    assert.equal(result.complete, false);
+    assert.equal(
+      JSON.parse(readFileSync(lifecycle.path, "utf8")).ticket.consumption,
+      undefined,
+    );
+    await lifecycle.close("sess_foreign");
+    assert.deepEqual(calls, [["ticket", "ticket_owned"]]);
+  }
+});
+test("confirmed consumption cannot claim clean closure without exact session revoke readback", async (t) => {
+  const { lifecycle, clerk } = setup(t, {
+    getSession: async () => ({ id: "sess_owned", status: "active" }),
+  });
+  await lifecycle.createTicket({ expiresInSeconds: 300 });
+  bind(lifecycle, "complete");
+  clerk.signInTokens.revokeSignInToken = async () => {
+    throw Error("private failure");
+  };
+  const failures = await lifecycle.close("sess_owned");
+  assert.deepEqual(failures, [
+    { resource: "session", name: "OwnedRevocationUnconfirmed" },
+    { resource: "ticket", name: "OwnedRevocationUnconfirmed" },
+  ]);
+  assert.equal(
+    JSON.parse(readFileSync(lifecycle.path, "utf8")).ticket.cleanupBasis,
+    undefined,
+  );
 });

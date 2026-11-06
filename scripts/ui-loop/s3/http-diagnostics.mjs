@@ -10,6 +10,7 @@ const knownKeys = [
   "ticket",
   "locale",
   "timezone",
+  "tab_state",
   "organization_id",
   "active_organization_id",
   "_method",
