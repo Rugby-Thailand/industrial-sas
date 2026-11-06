@@ -1,5 +1,5 @@
 {
-  "status": "Preparation only; no capture/auth execution authorized beyond the separately queued single probe",
+  "status": "Owned adapter implemented offline; no authenticated capture run; coordinator review remains required",
   "reason": "Current capture-batch.mjs invokes shared capture.mjs signIn, which does not use ownedAuthLifecycle; page-level error simulation would override a context socket fence if copied directly",
   "sharedHarness": {
     "path": "scripts/ui-loop/capture.mjs",
@@ -25,5 +25,18 @@
     "Offline installed adapter write-denial and read-fault tests",
     "One bounded capture batch followed by actual pixel/overflow/axe/console inspection"
   ],
-  "currentSource": "585262daa9bf314b2baf1e3a135c87afd05f2367"
+  "currentSource": "585262daa9bf314b2baf1e3a135c87afd05f2367",
+  "implemented": {
+    "runner": "scripts/ui-loop/s3/capture-owned.mjs",
+    "core": "scripts/ui-loop/s3/capture-owned-core.mjs",
+    "readFaults": "scripts/ui-loop/s3/capture-read-faults.mjs",
+    "integration": "Prepared patch applied after queued probe finished; runtime-guards/session changed only for classified read simulation",
+    "tests": "output/ui-loop/s3/loop-1/capture-fenced-offline-all.log",
+    "passed": 65,
+    "limits": [
+      "Raw diagnostics private0600; public console fingerprints still require review",
+      "No current-build pixel/capture proof yet",
+      "The historical auth probe helper pins intentionally remain stale after offline adapter integration; no auth retry authorized"
+    ]
+  }
 }

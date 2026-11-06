@@ -1,0 +1,82 @@
+--- a/scripts/ui-loop/s3/runtime-guards.mjs
++++ b/scripts/ui-loop/s3/runtime-guards.mjs
+@@ -1,3 +1,4 @@
++import { createCaptureReadFault } from "./capture-read-faults.mjs";
+ import { resolveAuthRedirects } from "./auth-redirects.mjs";
+ import {
+   clerkAssetDiagnosticPath,
+@@ -489,8 +490,11 @@
+ 
+ export async function installContextFence(
+   context,
+-  { base, auth, accounting, onMutation, nextSocketId, diagnostic = () => {} },
++  { base, auth, accounting, onMutation, nextSocketId, diagnostic = () => {}, readFault },
+ ) {
++  if (readFault !== undefined && onMutation) throw Error("Read simulation cannot accompany mutation capability");
++  // Validate before any page or transport registration. Each socket gets its own query IDs.
++  createCaptureReadFault(readFault);
+   await context.exposeBinding("__s3WorkerRefused", () =>
+     accounting.refuse("Worker creation refused"),
+   );
+@@ -653,6 +657,7 @@
+       return;
+     }
+     const socket = nextSocketId();
++    const simulation = createCaptureReadFault(readFault);
+     const server = ws.connectToServer();
+     let closed = false;
+     const close = (other) => {
+@@ -669,7 +674,14 @@
+       try {
+         const message = JSON.parse(String(raw));
+         const kind = frameKind(message);
+-        if (kind === "read") return server.send(raw);
++        if (kind === "read") {
++          if (simulation?.client(message, kind) === "close-read") {
++            close(server);
++            void ws.close().catch(() => accounting.uncertain("Socket close failed"));
++            return;
++          }
++          return server.send(raw);
++        }
+         if (kind === "mutation" && onMutation)
+           return onMutation({
+             socket,
+@@ -706,6 +718,10 @@
+           accounting.respond(socket, message);
+         if (message.type === "ActionResponse")
+           accounting.uncertain("Unexpected action response");
++        if (simulation && message.type === "Transition") {
++          ws.send(JSON.stringify(simulation.server(message)));
++          return;
++        }
+       } catch {
+         accounting.uncertain("Unparseable backend frame");
+       }
+--- a/scripts/ui-loop/s3/session.mjs
++++ b/scripts/ui-loop/s3/session.mjs
+@@ -8,6 +8,8 @@
+ import { ownedAuthLifecycle } from "./auth-lifecycle.mjs";
+ import { closeOwnedContext, closeOwnedRuntime } from "./session-teardown.mjs";
+ import { stage3AppBase } from "./recorded-build.mjs";
++
++export const CAPTURE_READ_FAULTS_FENCED = true;
+ 
+ export async function withSession(
+   run,
+@@ -63,12 +65,14 @@
+     signInUsed: false,
+     sessionId: undefined,
+   };
+-  const createContext = async (options, { readOnly = true } = {}) => {
++  const createContext = async (options, { readOnly = true, readFault } = {}) => {
++    if (readFault !== undefined && !readOnly) throw Error("Read fault requires a read-only context");
+     return createFencedContext(browser, options, contexts, {
+       base,
+       auth,
+       accounting,
+       onMutation: readOnly ? undefined : onMutation,
++      readFault,
+       nextSocketId: () => ++socketId,
+       diagnostic: (event) => {
+         diagnostics.push(event);

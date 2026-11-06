@@ -1,3 +1,4 @@
+import { createCaptureReadFault } from "./capture-read-faults.mjs";
 import { resolveAuthRedirects } from "./auth-redirects.mjs";
 import {
   clerkAssetDiagnosticPath,
@@ -489,8 +490,20 @@ export function httpPermission(
 
 export async function installContextFence(
   context,
-  { base, auth, accounting, onMutation, nextSocketId, diagnostic = () => {} },
+  {
+    base,
+    auth,
+    accounting,
+    onMutation,
+    nextSocketId,
+    diagnostic = () => {},
+    readFault,
+  },
 ) {
+  if (readFault !== undefined && onMutation)
+    throw Error("Read simulation cannot accompany mutation capability");
+  // Validate before any page or transport registration. Each socket gets its own query IDs.
+  createCaptureReadFault(readFault);
   await context.exposeBinding("__s3WorkerRefused", () =>
     accounting.refuse("Worker creation refused"),
   );
@@ -653,6 +666,7 @@ export async function installContextFence(
       return;
     }
     const socket = nextSocketId();
+    const simulation = createCaptureReadFault(readFault);
     const server = ws.connectToServer();
     let closed = false;
     const close = (other) => {
@@ -669,7 +683,16 @@ export async function installContextFence(
       try {
         const message = JSON.parse(String(raw));
         const kind = frameKind(message);
-        if (kind === "read") return server.send(raw);
+        if (kind === "read") {
+          if (simulation?.client(message, kind) === "close-read") {
+            close(server);
+            void ws
+              .close()
+              .catch(() => accounting.uncertain("Socket close failed"));
+            return;
+          }
+          return server.send(raw);
+        }
         if (kind === "mutation" && onMutation)
           return onMutation({
             socket,
@@ -706,6 +729,10 @@ export async function installContextFence(
           accounting.respond(socket, message);
         if (message.type === "ActionResponse")
           accounting.uncertain("Unexpected action response");
+        if (simulation && message.type === "Transition") {
+          ws.send(JSON.stringify(simulation.server(message)));
+          return;
+        }
       } catch {
         accounting.uncertain("Unparseable backend frame");
       }

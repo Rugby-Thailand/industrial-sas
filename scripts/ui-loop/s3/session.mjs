@@ -9,6 +9,8 @@ import { ownedAuthLifecycle } from "./auth-lifecycle.mjs";
 import { closeOwnedContext, closeOwnedRuntime } from "./session-teardown.mjs";
 import { stage3AppBase } from "./recorded-build.mjs";
 
+export const CAPTURE_READ_FAULTS_FENCED = true;
+
 export async function withSession(
   run,
   { onClosed, accounting = createAccounting(), onMutation, onDiagnostic } = {},
@@ -63,12 +65,18 @@ export async function withSession(
     signInUsed: false,
     sessionId: undefined,
   };
-  const createContext = async (options, { readOnly = true } = {}) => {
+  const createContext = async (
+    options,
+    { readOnly = true, readFault } = {},
+  ) => {
+    if (readFault !== undefined && !readOnly)
+      throw Error("Read fault requires a read-only context");
     return createFencedContext(browser, options, contexts, {
       base,
       auth,
       accounting,
       onMutation: readOnly ? undefined : onMutation,
+      readFault,
       nextSocketId: () => ++socketId,
       diagnostic: (event) => {
         diagnostics.push(event);

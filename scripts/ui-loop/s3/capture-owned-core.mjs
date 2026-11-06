@@ -1,0 +1,242 @@
+// Stage3-only adaptation of capture.mjs selectors/pixels/ARIA/axe contracts.
+// Receives only the reviewed session's fenced context and bounded close APIs.
+import { writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+export const CAPTURE_VIEWPORTS = Object.freeze({
+  mobile: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 },
+  desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
+});
+const variants = [
+  ["th", "light"],
+  ["en", "dark"],
+];
+const hash = (v) => createHash("sha256").update(v).digest("hex");
+export function validateCaptureDefinitions(screens) {
+  if (
+    !screens.length ||
+    screens.length > 8 ||
+    new Set(screens.map((s) => s.id)).size !== screens.length
+  )
+    throw Error("Expected one to eight distinct Stage3 definitions");
+  for (const s of screens) {
+    if (
+      !/^fg-[a-z-]+$/.test(s.id) ||
+      !/^\/finished-goods(?:\/|\?|$)/.test(s.path) ||
+      (s.persona && s.persona !== "admin") ||
+      (s.block && s.block !== "convex") ||
+      (s.failQuery && s.failQuery !== "finishedGoods/workflow:getProduct") ||
+      (s.camera && s.camera !== "deny") ||
+      (s.block && s.failQuery) ||
+      (s.viewports &&
+        (!s.viewports.length ||
+          new Set(s.viewports).size !== s.viewports.length)) ||
+      s.holdRequest ||
+      s.retries ||
+      (s.viewports ?? ["mobile", "desktop"]).some(
+        (v) => !Object.hasOwn(CAPTURE_VIEWPORTS, v),
+      )
+    )
+      throw Error("Unsupported Stage3 capture definition");
+    for (const step of [...(s.steps ?? []), ...(s.after ?? [])])
+      if (
+        Object.keys(step).length !== 1 ||
+        !["click", "fill", "scroll", "wait", "waitFor"].includes(
+          Object.keys(step)[0],
+        )
+      )
+        throw Error("Unsupported Stage3 setup step");
+  }
+}
+export const captureVariants = (screen) =>
+  variants.flatMap(([locale, theme]) =>
+    (screen.viewports ?? ["mobile", "desktop"]).map((viewport) => ({
+      locale,
+      theme,
+      viewport,
+    })),
+  );
+export const readFaultFor = (screen) =>
+  screen.block === "convex"
+    ? "unreachable"
+    : screen.failQuery
+      ? "product-query-error"
+      : undefined;
+export function fillFixture(text, fixture) {
+  return text.replace(/\{([\w.]+)\}/g, (_, key) => {
+    const value = key.split(".").reduce((o, k) => o?.[k], fixture);
+    if (value === undefined) throw Error("Unknown fixture placeholder");
+    return String(value);
+  });
+}
+const localized = (value, locale) =>
+  typeof value === "object" && value !== null ? value[locale] : value;
+export async function runCaptureStep(page, step, locale, fixture) {
+  const [kind, value] = Object.entries(step)[0];
+  const target = (v) =>
+    typeof v === "string"
+      ? page.locator(fillFixture(v, fixture)).first()
+      : v.text
+        ? page.getByText(localized(v.text, locale)).first()
+        : page
+            .getByRole(v.role, {
+              name: localized(v.name, locale),
+              exact: false,
+            })
+            .first();
+  switch (kind) {
+    case "click":
+      return target(value).click({ timeout: 30_000 });
+    case "fill":
+      return target(value[0]).fill(localized(value[1], locale));
+    case "scroll":
+      return target(value).scrollIntoViewIfNeeded();
+    case "wait":
+      return page.waitForTimeout(value);
+    case "waitFor":
+      return target(value).waitFor({ state: "visible", timeout: 60_000 });
+    default:
+      throw Error("Unsupported capture step");
+  }
+}
+const settle = async (page) => {
+  await page.evaluate(() => document.fonts.ready);
+  await page
+    .waitForLoadState("networkidle", { timeout: 8_000 })
+    .catch(() => {});
+  await page.waitForTimeout(600);
+};
+export async function captureOwnedState(
+  session,
+  screen,
+  variant,
+  { out, privateOut, axeSource, changes = [] },
+) {
+  const { locale, theme, viewport } = variant;
+  const { base, fixture, createContext, closeContext, storageState } = session;
+  const name = `${screen.id}__${locale}-${viewport}-${theme}`;
+  const result = { name, screen: screen.id, locale, theme, viewport };
+  const raw = { consoleErrors: [] };
+  const context = await createContext(
+    {
+      ...CAPTURE_VIEWPORTS[viewport],
+      storageState,
+      colorScheme: theme,
+      locale: locale === "th" ? "th-TH" : "en-US",
+      timezoneId: "Asia/Bangkok",
+      reducedMotion: "reduce",
+    },
+    { readOnly: true, readFault: readFaultFor(screen) },
+  );
+  let page;
+  try {
+    if (screen.camera === "deny")
+      await context.addInitScript(() => {
+        Object.defineProperty(navigator.mediaDevices, "getUserMedia", {
+          value: () =>
+            Promise.reject(new DOMException("Denied", "NotAllowedError")),
+        });
+      });
+    page = await context.newPage();
+    page.on("console", (m) => {
+      if (m.type() === "error") raw.consoleErrors.push(m.text());
+    });
+    page.on("pageerror", (e) =>
+      raw.consoleErrors.push(`pageerror: ${e.message}`),
+    );
+    const requested = new URL(
+      `/${locale}${fillFixture(screen.path, fixture)}`,
+      base,
+    );
+    await page.goto(requested.href, { timeout: 180_000 });
+    if (screen.ready)
+      await page
+        .locator(fillFixture(screen.ready, fixture))
+        .first()
+        .waitFor({ state: "visible", timeout: 90_000 });
+    await settle(page);
+    for (const step of screen.steps ?? [])
+      await runCaptureStep(page, step, locale, fixture);
+    await settle(page);
+    if (screen.captureReady)
+      await page
+        .locator(screen.captureReady)
+        .first()
+        .waitFor({ state: "visible", timeout: 10_000 });
+    const actual = new URL(page.url());
+    if (
+      actual.origin !== new URL(base).origin ||
+      !actual.pathname.startsWith(`/${locale}/finished-goods`)
+    )
+      throw Error("Capture left the authorized application surface");
+    result.url = actual.pathname;
+    result.queryKeys = [...actual.searchParams.keys()].sort();
+    result.overflowPx = await page.evaluate(
+      () => document.documentElement.scrollWidth - innerWidth,
+    );
+    const marks = changes.filter((c) => c.screen === screen.id);
+    if (marks.length)
+      result.boxes = await Promise.all(
+        marks.map(async (c) => ({
+          locator: c.locator,
+          box: await page
+            .locator(c.locator)
+            .first()
+            .boundingBox({ timeout: 2_000 })
+            .catch(() => null),
+        })),
+      );
+    await page.mouse.move(0, 0);
+    await page.screenshot({
+      path: `${out}/${name}.png`,
+      fullPage: screen.fullPage ?? false,
+      animations: "disabled",
+    });
+    writeFileSync(
+      `${out}/${name}.aria.yml`,
+      await page.locator("body").ariaSnapshot(),
+    );
+    await page.addScriptTag({ content: axeSource });
+    const axe = await page.evaluate(() =>
+      window.axe.run(document, {
+        resultTypes: ["violations"],
+        runOnly: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"],
+      }),
+    );
+    result.axe = axe.violations.map((v) => ({
+      id: v.id,
+      impact: v.impact,
+      help: v.help,
+      nodes: v.nodes.slice(0, 5).map((n) => n.target.join(" ")),
+      count: v.nodes.length,
+    }));
+    for (const step of screen.after ?? [])
+      await runCaptureStep(page, step, locale, fixture);
+  } catch (error) {
+    raw.error = String(error.stack ?? error);
+    result.error =
+      "Capture failed; exact raw error retained in private0600 receipt";
+    await page
+      ?.screenshot({ path: `${out}/${name}.failed.png` })
+      .catch(() => {});
+  } finally {
+    try {
+      await closeContext(context);
+    } catch (error) {
+      raw.closeError = String(error.stack ?? error);
+      result.error =
+        "Owned context closure failed; accounting remains uncertain";
+    }
+    // Raw diagnostics can contain SDK URLs. Keep them private, never print them.
+    const privateReceipt = `${privateOut}/${name}.json`;
+    writeFileSync(privateReceipt, JSON.stringify(raw, null, 2) + "\n", {
+      flag: "wx",
+      mode: 0o600,
+    });
+    result.rawDiagnostics = privateReceipt;
+    result.consoleErrors = raw.consoleErrors.map(
+      (message, index) =>
+        `Private console error ${index + 1}, sha256 ${hash(message)}`,
+    );
+  }
+  return result;
+}
