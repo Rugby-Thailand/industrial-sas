@@ -1,0 +1,35 @@
+{
+  "boundary": "f81315430ea9e88da8384cea4f9987ac6cf350e6",
+  "status": "Original reviewed offline boundary; persistent cleanup persistence failure gap remains open here",
+  "nodeTests": 104,
+  "browserTests": 2,
+  "authExecuted": false,
+  "helperHashes": {
+    "session.mjs": "6a8f1e304240ada1d0ae319d862d03c382778b08783049abfbe4beb7ca960bcc",
+    "runtime-guards.mjs": "99b5223a120ac2a17129995c587b5cedf2a751180ba4d9f0061b5d119c2d3e92",
+    "document-budget.mjs": "137b887f1cfbc7af9bb486c49cd25cc36477be27cdda5ef436162dc74ec48f02",
+    "auth-http.mjs": "93682461fbe8f1b593d05bf920adf7d3cbf0ea9b481da4e12f680db24dfeed3c",
+    "clerk-cache-action.mjs": "81a6c8f0292cb4dad8b7b93fd8c4155a52529b65c4617e50ed7ebe6f12613036",
+    "http-diagnostics.mjs": "0286203d0fa6cc1d1ce1c3f6fa064222abd53e152217a71bb6999af07c95383f",
+    "auth-redirects.mjs": "792222f75af615202bc28a6c8ba683a647fe50ca3aa2418e613bbb5e4058c0f8",
+    "clerk-asset.mjs": "4b80295491e65b2b02a1082ffe613745072d3a061aacd5370311c4ef53248f13",
+    "auth-lifecycle.mjs": "bfc91ff90fd608c9f285140da2c2ef16201678409bb81b54800c6899c4855a61",
+    "session-teardown.mjs": "42670bb55fe1fb273b2f89daa6bb33d94a09314bfab6eebf845b86a4d22b9137",
+    "recorded-build.mjs": "34a11f64f72ffe72ab6c14216ae54d8b2c2993062f2c6f89c77fcc62e7af2138",
+    "capture-read-faults.mjs": "e456782368ae6038c914bf6ca014a95b5e9680edcb5f33400ccd7a9afa645e6a",
+    "auth-probe.mjs": "4fe152d15781805dd123acbf5cd4c0caa3c80a91049b84ce4ea674fb0f2b946e"
+  },
+  "logs": {
+    "cache-consumption-all-final.log": "ab4177e7c37cd05de93e53b902336a689608a65edfb8c250b2f759c75327631c",
+    "cache-document-browser-final.log": "9e87b853c25e2599232e58c1a96dfbe45ac74e93a8d9b4d0ff2b9af8ce9d05b3",
+    "cache-consumption-eslint-final.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "originalProbeReceiptUnchangedSha256": "e8c967045767814e0ed61e3bdb950cf2c73305d20e500155b28f19ed7627da8e",
+  "frozenProductionSource": "585262daa9bf314b2baf1e3a135c87afd05f2367",
+  "buildId": "Sj8B06ynG0pYehEEg2v5z",
+  "limits": [
+    "No live auth release",
+    "Persistent receipt write failure must not skip cleanup; root identified this gap after original tests",
+    "Earlier unknown tickets and latest failed probe remain unknown; no retrospective consumption claim"
+  ]
+}

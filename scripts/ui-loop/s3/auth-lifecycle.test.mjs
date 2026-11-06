@@ -1,9 +1,17 @@
 // Offline SDK doubles; no network, browser, auth or backend writes.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import {
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { createAccounting } from "./runtime-guards.mjs";
+import { closeOwnedRuntime } from "./session-teardown.mjs";
+import { dirname, join } from "node:path";
 import {
   ownedAuthLifecycle,
   confirmedConsumedCleanup,
@@ -11,7 +19,7 @@ import {
 
 function setup(t, overrides = {}) {
   const dir = mkdtempSync(join(tmpdir(), "s3-auth-offline-"));
-  t.after(() => rmSync(dir, { recursive: true }));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
   const calls = [];
   const clerk = {
     signInTokens: {
@@ -247,4 +255,50 @@ test("confirmed consumption cannot claim clean closure without exact session rev
     JSON.parse(readFileSync(lifecycle.path, "utf8")).ticket.cleanupBasis,
     undefined,
   );
+});
+test("persistent receipt-write failure never skips exact in-memory session revoke/readback or ticket cleanup and stays unsafe", async (t) => {
+  for (const failAt of ["response", "cleanup"]) {
+    const { lifecycle, calls } = setup(t);
+    await lifecycle.createTicket({ expiresInSeconds: 300 });
+    const handle = lifecycle.beginSignIn({
+      ticket: "secret-token",
+      strategy: "ticket",
+    });
+    const response = {
+      ticket: "secret-token",
+      httpStatus: 200,
+      response: { status: "complete", created_session_id: "sess_owned" },
+    };
+    if (failAt === "cleanup") lifecycle.recordSignInResponse(handle, response);
+    const directory = dirname(lifecycle.path);
+    rmSync(directory, { recursive: true });
+    writeFileSync(
+      directory,
+      "Persistent ENOTDIR for every later receipt write",
+    );
+    if (failAt === "response")
+      assert.throws(() => lifecycle.recordSignInResponse(handle, response));
+    const accounting = createAccounting();
+    const failures = await closeOwnedRuntime({
+      contexts: [{ close: async () => {} }],
+      browser: { close: async () => {} },
+      ownedAuth: lifecycle,
+      sessionId: "sess_owned",
+      accounting,
+    });
+    assert.deepEqual(calls, [
+      ["session", "sess_owned"],
+      ["read", "sess_owned"],
+      ["ticket", "ticket_owned"],
+    ]);
+    assert.deepEqual(failures, [
+      { resource: "receipt", name: "PersistenceUnconfirmed" },
+    ]);
+    assert.equal(accounting.safe(), false);
+    assert.equal(accounting.state.sessionsClosed, false);
+    assert.doesNotMatch(
+      JSON.stringify(failures),
+      /secret-token|sess_owned|ENOTDIR/,
+    );
+  }
 });

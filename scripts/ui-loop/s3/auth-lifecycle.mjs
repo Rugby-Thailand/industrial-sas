@@ -14,8 +14,18 @@ export function ownedAuthLifecycle(clerk, directory) {
   let currentToken;
   let requestHandle;
   let consumptionDurable = false;
-  const save = () =>
-    writeFileSync(path, JSON.stringify(state, null, 2) + "\n", { mode: 0o600 });
+  let persistenceFailed = false;
+  const save = () => {
+    try {
+      writeFileSync(path, JSON.stringify(state, null, 2) + "\n", {
+        mode: 0o600,
+      });
+    } catch (error) {
+      persistenceFailed = true;
+      state.persistenceFailed = true;
+      throw error;
+    }
+  };
   save();
   return {
     path,
@@ -96,20 +106,37 @@ export function ownedAuthLifecycle(clerk, directory) {
     },
     async close(sessionId) {
       const failures = [];
+      const receiptFailure = () => {
+        if (!failures.some((failure) => failure.resource === "receipt"))
+          failures.push({
+            resource: "receipt",
+            name: "PersistenceUnconfirmed",
+          });
+      };
+      if (persistenceFailed) receiptFailure();
+      // Receipt failure is sticky evidence, never a reason to skip exact
+      // in-memory-owned cleanup. Every SDK attempt below remains reachable.
+      const persist = () => {
+        try {
+          save();
+        } catch {
+          receiptFailure();
+        }
+      };
       if (sessionId && sessionId === state.signInResponse?.createdSessionId) {
         state.session = { id: sessionId, revoke: "started" };
-        save();
+        persist();
         try {
           const revoked = await clerk.sessions.revokeSession(sessionId);
           if (revoked.id !== sessionId || revoked.status !== "revoked")
             throw Error("Owned session revocation unconfirmed");
           state.session.revoke = "responded";
-          save();
+          persist();
           const verified = await clerk.sessions.getSession(sessionId);
           if (verified.id !== sessionId || verified.status !== "revoked")
             throw Error("Owned session readback unconfirmed");
           state.session.verified = true;
-          save();
+          persist();
         } catch {
           failures.push({
             resource: "session",
@@ -120,15 +147,16 @@ export function ownedAuthLifecycle(clerk, directory) {
         failures.push({ resource: "session", name: "OwnershipUnconfirmed" });
       if (
         consumptionDurable &&
+        !persistenceFailed &&
         state.ticket?.consumption?.status === "confirmed" &&
         state.ticket.consumption.sessionId === sessionId &&
         state.session?.verified === true
       ) {
         state.ticket.cleanupBasis = "consumed-confirmed-and-session-revoked";
-        save();
+        persist();
       } else if (state.ticket?.id) {
         state.ticket.revoke = "started";
-        save();
+        persist();
         try {
           const result = await clerk.signInTokens.revokeSignInToken(
             state.ticket.id,
@@ -138,7 +166,7 @@ export function ownedAuthLifecycle(clerk, directory) {
           state.ticket.revoke = "responded";
           state.ticket.status = result.status;
           state.ticket.cleanupBasis = "revoked";
-          save();
+          persist();
         } catch {
           // A consumed/expired token can reject revoke. Do not infer its state.
           failures.push({
@@ -151,7 +179,7 @@ export function ownedAuthLifecycle(clerk, directory) {
       currentToken = undefined;
       state.finishedAt = new Date().toISOString();
       state.failures = failures;
-      save();
+      persist();
       return failures;
     },
   };
@@ -163,6 +191,7 @@ export function confirmedConsumedCleanup(receipt) {
   const consumed = ticket?.consumption;
   const response = receipt.signInResponse;
   return Boolean(
+    receipt.persistenceFailed !== true &&
     ticket?.id &&
     ticket.delivery === "responded" &&
     ticket.cleanupBasis === "consumed-confirmed-and-session-revoked" &&
