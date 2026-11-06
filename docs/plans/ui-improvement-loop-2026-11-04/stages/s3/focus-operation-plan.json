@@ -5,7 +5,7 @@
   "existingRunnerSha256": "7f83369609489d5a09e54a78ad9df4f0b27b8f19e16d78d092c9d9bc4babda4c",
   "currentRunner": "Six new contexts, one per locale/viewport; NOT admitted by compatibility-only policy",
   "proposedReuse": {
-    "bootstrap": "Keep existing one owned compatibility page; sign-in/catalogue maximum2 documents",
+    "bootstrap": "One owned compatibility page; exactly two route phases (sign-in then catalogue), one actual document for SPA or at most two for the full-navigation alternative.",
     "focusContexts": [
       {
         "locale": "th",
@@ -26,7 +26,9 @@
     ],
     "totalContexts": 3,
     "totalDocumentBudget": 4,
-    "reason": "Reuse each locale page across viewport changes; no reload or new ticket per viewport. Exact page/context ownership and committed path must be registered. Only one touch per admitted document."
+    "reason": "Reuse each locale packing page across viewport changes; no reload/new ticket per viewport. Route phases and actual documents remain separate. SPA does not reset environment/session touch caps. Exact page/context ownership and committed packing path must be registered.",
+    "bootstrapRoutePhases": ["/th/sign-in", "/th/finished-goods"],
+    "bootstrapMaximumDocuments": 2
   },
   "preservedProof": [
     "Height value1 and focused-field visibility by hit test",
@@ -54,12 +56,14 @@
   "exactOwnershipRequirements": [
     "Register the bootstrap page plus exactly two packing pages, each in a distinct explicitly owned context. No popup/subframe admission.",
     "Resolve the one recorded fixture product ID once from ignored local fixture, validate its route segment, and freeze the exact two packing paths before any browser navigation. No arbitrary path template match at runtime.",
-    "Keep max2 bootstrap documents (sign-in then catalogue) and max1 document for each packing page. No reload or retry can reset counts.",
+    "Keep exactly2 bootstrap route phases and max2 actual bootstrap documents (SPA uses1); max1 document and1 exact initial route for each packing page. No reload/reverse/third route or retry can reset any count.",
     "One environment touch per actually admitted JS document; overall max4. Cache action remains bootstrap sign-in only/max1. Sign-in once for operation.",
     "Token capabilities for added pages require the same durable owned session, same exact SDK identity proof, owned page/document URL/tab/org and final-send checks. No extra token fields or endpoints.",
     "Storage state is cloned in memory only from bootstrap after exact session binding; no serialized cookies/JWTs in public or private evidence.",
     "One page per locale: initialize local draft once, resize through390/1440/320 without reload, refocus/refill Height and verify value1/hit-test visibility for every shot.",
     "On any auth refusal/uncertainty or context-close failure, stop the entire batch and run existing exact owned cleanup. No catch-and-continue to another authenticated context.",
     "Public reports contain only enumerated errors and counts; secret-bearing raw browser exceptions cannot enter shared output. Retain private0600 evidence only under established redaction policy."
-  ]
+  ],
+  "latestImplementedCompatibilityBoundary": "53414163",
+  "compatibilityLiveStatus": "Single finite-route probe queued; no success assumed. This document remains a proposal and does not release six-shot execution."
 }
