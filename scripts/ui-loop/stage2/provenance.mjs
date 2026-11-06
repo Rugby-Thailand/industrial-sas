@@ -36,6 +36,18 @@ const provenance = {
     encoding: "utf8",
   }).trim(),
   productionSourceSha256: sourceHash.digest("hex"),
+  sourceHashScope:
+    "All tracked files under src, messages and convex (including tests), plus package.json, pnpm-lock.yaml and next.config.ts",
+  harnessSha256: Object.fromEntries(
+    [
+      "scripts/ui-loop/capture.mjs",
+      "scripts/ui-loop/audit.mjs",
+      "scripts/ui-loop/audit.schema.json",
+      ...readdirSync("scripts/ui-loop/stage2")
+        .filter((file) => file.endsWith(".mjs"))
+        .map((file) => `scripts/ui-loop/stage2/${file}`),
+    ].map((file) => [file, hash(file)]),
+  ),
   productionDiff: execFileSync(
     "git",
     [
@@ -55,7 +67,9 @@ const provenance = {
     .trim()
     .split("\n")
     .filter(Boolean),
-  capturedAt: new Date().toISOString(),
+  recordedAt: new Date().toISOString(),
+  capturedAt: JSON.parse(readFileSync(resolve(dir, "captures.json"), "utf8"))
+    .capturedAt,
   appPort: 3172,
   nextVersion: JSON.parse(readFileSync("node_modules/next/package.json"))
     .version,

@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stage 2: Warehouse scanning: UI loop gallery</title>
+    <style>
+      body {
+        margin: 0 auto;
+        max-width: 1200px;
+        padding: 24px;
+        font:
+          15px/1.5 -apple-system,
+          "Sukhumvit Set",
+          "Helvetica Neue",
+          sans-serif;
+        color: #17202e;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 6px 10px;
+        border-bottom: 1px solid #d6dae1;
+      }
+      .grid {
+        display: grid;
+        gap: 16px;
+      }
+      .grid img {
+        width: 100%;
+        border: 1px solid #d6dae1;
+        border-radius: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Stage 2: Warehouse scanning</h1>
+    <p>
+      Score = lowest screen score (min) / median, per auditor. Gate: every
+      screen ≥ 9 with gpt-6.1-sol, then with both auditors.
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th>Loop</th>
+          <th>Commit</th>
+          <th>gpt-6.1-sol min / median</th>
+          <th>Opus 5.5 min / median</th>
+          <th>Fixes</th>
+          <th>Note</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>0</td>
+          <td><code>43565105</code></td>
+          <td>7 / 8</td>
+          <td>– / –</td>
+          <td>0</td>
+          <td>
+            Baseline source 43565105. No dual gate claim. Current gallery
+            checkpoint is not due: stage minimum is 7.
+          </td>
+        </tr>
+        <tr>
+          <td>1</td>
+          <td><code>214ec14a</code></td>
+          <td>8 / 9</td>
+          <td>– / –</td>
+          <td>16</td>
+          <td>
+            First 8 annotated checkpoint complete. No Opus result or dual gate
+            claim. UI source 214ec14a stayed frozen throughout
+            capture, runtime verification and audit.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <section>
+      <h2>Loop 1</h2>
+      <div class="grid">
+        <a href="annotated/loop-1-package-scan__en-desktop-dark.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-1-package-scan__en-desktop-dark.jpg"
+            alt="loop-1-package-scan__en-desktop-dark.jpg" /></a
+        ><a href="annotated/loop-1-package-scan__en-mobile-dark.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-1-package-scan__en-mobile-dark.jpg"
+            alt="loop-1-package-scan__en-mobile-dark.jpg" /></a
+        ><a href="annotated/loop-1-package-scan__th-desktop-light.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-1-package-scan__th-desktop-light.jpg"
+            alt="loop-1-package-scan__th-desktop-light.jpg" /></a
+        ><a href="annotated/loop-1-package-scan__th-mobile-light.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-1-package-scan__th-mobile-light.jpg"
+            alt="loop-1-package-scan__th-mobile-light.jpg" /></a
+        ><a href="annotated/loop-1-package-scan-progress__en-mobile-dark.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-1-package-scan-progress__en-mobile-dark.jpg"
+            alt="loop-1-package-scan-progress__en-mobile-dark.jpg" /></a
+        ><a href="annotated/loop-1-package-scan-progress__th-mobile-light.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-1-package-scan-progress__th-mobile-light.jpg"
+            alt="loop-1-package-scan-progress__th-mobile-light.jpg" /></a
+        ><a href="annotated/loop-1-package-scan-review__en-mobile-dark.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-1-package-scan-review__en-mobile-dark.jpg"
+            alt="loop-1-package-scan-review__en-mobile-dark.jpg" /></a
+        ><a href="annotated/loop-1-package-scan-review__th-mobile-light.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-1-package-scan-review__th-mobile-light.jpg"
+            alt="loop-1-package-scan-review__th-mobile-light.jpg" /></a
+        ><a href="annotated/loop-1-scan-image-crop__en-mobile-dark.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-1-scan-image-crop__en-mobile-dark.jpg"
+            alt="loop-1-scan-image-crop__en-mobile-dark.jpg" /></a
+        ><a href="annotated/loop-1-scan-image-crop__th-mobile-light.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-1-scan-image-crop__th-mobile-light.jpg"
+            alt="loop-1-scan-image-crop__th-mobile-light.jpg" /></a
+        ><a href="annotated/loop-1-scan-location-camera__en-mobile-dark.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-1-scan-location-camera__en-mobile-dark.jpg"
+            alt="loop-1-scan-location-camera__en-mobile-dark.jpg" /></a
+        ><a href="annotated/loop-1-scan-location-camera__th-mobile-light.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-1-scan-location-camera__th-mobile-light.jpg"
+            alt="loop-1-scan-location-camera__th-mobile-light.jpg" /></a
+        ><a
+          href="annotated/loop-1-scan-location-camera-denied__en-mobile-dark.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-1-scan-location-camera-denied__en-mobile-dark.jpg"
+            alt="loop-1-scan-location-camera-denied__en-mobile-dark.jpg" /></a
+        ><a
+          href="annotated/loop-1-scan-location-camera-denied__th-mobile-light.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-1-scan-location-camera-denied__th-mobile-light.jpg"
+            alt="loop-1-scan-location-camera-denied__th-mobile-light.jpg" /></a
+        ><a href="annotated/loop-1-scan-location-image-read__en-mobile-dark.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-1-scan-location-image-read__en-mobile-dark.jpg"
+            alt="loop-1-scan-location-image-read__en-mobile-dark.jpg" /></a
+        ><a
+          href="annotated/loop-1-scan-location-image-read__th-mobile-light.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-1-scan-location-image-read__th-mobile-light.jpg"
+            alt="loop-1-scan-location-image-read__th-mobile-light.jpg" /></a
+        ><a href="annotated/loop-1-scan-record-editor__en-desktop-dark.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-1-scan-record-editor__en-desktop-dark.jpg"
+            alt="loop-1-scan-record-editor__en-desktop-dark.jpg" /></a
+        ><a href="annotated/loop-1-scan-record-editor__en-mobile-dark.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-1-scan-record-editor__en-mobile-dark.jpg"
+            alt="loop-1-scan-record-editor__en-mobile-dark.jpg" /></a
+        ><a href="annotated/loop-1-scan-record-editor__th-desktop-light.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-1-scan-record-editor__th-desktop-light.jpg"
+            alt="loop-1-scan-record-editor__th-desktop-light.jpg" /></a
+        ><a href="annotated/loop-1-scan-record-editor__th-mobile-light.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-1-scan-record-editor__th-mobile-light.jpg"
+            alt="loop-1-scan-record-editor__th-mobile-light.jpg" /></a
+        ><a href="annotated/loop-1-scan-save-blocked__en-mobile-dark.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-1-scan-save-blocked__en-mobile-dark.jpg"
+            alt="loop-1-scan-save-blocked__en-mobile-dark.jpg" /></a
+        ><a href="annotated/loop-1-scan-save-blocked__th-mobile-light.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-1-scan-save-blocked__th-mobile-light.jpg"
+            alt="loop-1-scan-save-blocked__th-mobile-light.jpg" /></a
+        ><a href="annotated/loop-1-scan-ticket-complete__en-mobile-dark.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-1-scan-ticket-complete__en-mobile-dark.jpg"
+            alt="loop-1-scan-ticket-complete__en-mobile-dark.jpg" /></a
+        ><a href="annotated/loop-1-scan-ticket-complete__th-mobile-light.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-1-scan-ticket-complete__th-mobile-light.jpg"
+            alt="loop-1-scan-ticket-complete__th-mobile-light.jpg" /></a
+        ><a href="annotated/loop-1-scan-ticket-incomplete__en-mobile-dark.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-1-scan-ticket-incomplete__en-mobile-dark.jpg"
+            alt="loop-1-scan-ticket-incomplete__en-mobile-dark.jpg" /></a
+        ><a href="annotated/loop-1-scan-ticket-incomplete__th-mobile-light.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-1-scan-ticket-incomplete__th-mobile-light.jpg"
+            alt="loop-1-scan-ticket-incomplete__th-mobile-light.jpg" /></a
+        ><a href="annotated/loop-1-scan-ticket-manual__en-desktop-dark.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-1-scan-ticket-manual__en-desktop-dark.jpg"
+            alt="loop-1-scan-ticket-manual__en-desktop-dark.jpg" /></a
+        ><a href="annotated/loop-1-scan-ticket-manual__en-mobile-dark.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-1-scan-ticket-manual__en-mobile-dark.jpg"
+            alt="loop-1-scan-ticket-manual__en-mobile-dark.jpg" /></a
+        ><a href="annotated/loop-1-scan-ticket-manual__th-desktop-light.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-1-scan-ticket-manual__th-desktop-light.jpg"
+            alt="loop-1-scan-ticket-manual__th-desktop-light.jpg" /></a
+        ><a href="annotated/loop-1-scan-ticket-manual__th-mobile-light.jpg"
+          ><img
+            loading="lazy"
+            src="annotated/loop-1-scan-ticket-manual__th-mobile-light.jpg"
+            alt="loop-1-scan-ticket-manual__th-mobile-light.jpg"
+        /></a>
+      </div>
+    </section>
+  </body>
+</html>

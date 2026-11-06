@@ -1,0 +1,225 @@
+{
+  "sourceCommit": "214ec14aea7b5dcd846d01ef717f1d8442c6ee60",
+  "reproduction": [
+    "Choose DEMO-ANNEX-F01-Z01",
+    "Manual: FO99990001 / UILOOP-PRODUCT-01",
+    "Open Scan code",
+    "Header Back closes scanner and retains both values",
+    "Native Back displays location question",
+    "Forward does not restore the ticket workflow"
+  ],
+  "evidence": [
+    {
+      "width": 390,
+      "lastHistoryOperations": [
+        {
+          "method": "back",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1832.7000000029802
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1833.1000000014901
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": "http://localhost:3172/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1833.2000000029802
+        },
+        {
+          "method": "back",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1833.3000000044703
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1834.3000000044703
+        },
+        {
+          "method": "pushState",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": "http://localhost:3172/en/finished-goods/scan?qa=draft#tickets",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1834.3000000044703
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": "/en/finished-goods/scan?qa=draft#tickets",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1836
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1837.1000000014901
+        }
+      ],
+      "screenshot": "runtime-a3-failure-1.png"
+    },
+    {
+      "width": 1440,
+      "lastHistoryOperations": [
+        {
+          "method": "back",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1774
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1774.7000000029802
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": "http://localhost:3172/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1774.7000000029802
+        },
+        {
+          "method": "back",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1774.8999999985099
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1779.6000000014901
+        },
+        {
+          "method": "pushState",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": "http://localhost:3172/en/finished-goods/scan?qa=draft#tickets",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1779.6000000014901
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": "/en/finished-goods/scan?qa=draft#tickets",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1781.1000000014901
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1782
+        }
+      ],
+      "screenshot": "runtime-a3-failure-2.png"
+    }
+  ],
+  "sourceInspection": "NavigationGuardProvider.tsx:560 sets rearmAfterTraversal for preserved-scope traversal; :789-791 queues arm() after traversal; arm():394-422 pushes a new same-URL buffer. New pushState after Back truncates browser forward entries. This is a source-supported inference from the real trace, not an implemented fix.",
+  "proposedSharedChange": "Preserve native forward entries while reattaching pending/dirty protection after approved workflow traversal. Do not disable JobScan dirty tracking. Add a real NavigationGuardProvider + trackAppHistory caller regression for Back then Forward and protect subsequent route departure/pending writes. Coordinator owns this shared implementation."
+}

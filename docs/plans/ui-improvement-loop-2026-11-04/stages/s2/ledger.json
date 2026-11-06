@@ -82,6 +82,137 @@
         "browser": "Attempt 1 incomplete: six passing cases, six assertion failures; harness corrections prepared, rerun held for Stage 4 priority"
       },
       "note": "Baseline source 43565105. No dual gate claim. Current gallery checkpoint is not due: stage minimum is 7."
+    },
+    {
+      "loop": 1,
+      "commit": "214ec14aea7b5dcd846d01ef717f1d8442c6ee60",
+      "scores": {
+        "sol": {
+          "min": 8,
+          "median": 9,
+          "screens": {
+            "scan-location": 9,
+            "scan-location-camera": 9,
+            "scan-location-camera-denied": 8,
+            "scan-location-image-read": 9,
+            "scan-tickets-empty": 8,
+            "scan-ticket-incomplete": 8,
+            "scan-ticket-complete": 9,
+            "scan-save-blocked": 8,
+            "scan-records": 8,
+            "scan-records-all": 8,
+            "scan-records-no-match": 9,
+            "scan-saved": 9,
+            "scan-records-delete-confirm": 9,
+            "package-scan": 9,
+            "package-scan-progress": 8,
+            "package-scan-camera": 9,
+            "scan-ticket-manual": 8,
+            "scan-ticket-photo": 8,
+            "scan-image-crop": 8,
+            "scan-record-editor": 9,
+            "scan-records-loading": 9,
+            "package-scan-review": 9
+          }
+        }
+      },
+      "sourceCommit": "214ec14aea7b5dcd846d01ef717f1d8442c6ee60",
+      "phase": "Phase 1 Sol audit complete; first 8 checkpoint",
+      "checks": {
+        "focusedTests": "336/337 initial; intended icon-only assertion updated to require the visible translated image label; affected file rerun 28/28. Across retained attempts all 337 caller cases pass.",
+        "navigation": "pnpm check:navigation passed",
+        "format": "Scoped Prettier check passed",
+        "build": "passed; build ID EpBsfcit76cJy9Gm3wJWD; tsconfig bytes restored",
+        "typecheck": "passed; pinned Bun1.4.3 / TypeScript7.0.2, 1188 files",
+        "lint": "pnpm lint passed",
+        "a11y": "20/20 tests in5 files passed; one worker",
+        "captureBatch1": "18/18 passed,0 overflow,0 axe violations,0 console errors;12/12 annotation targets resolved",
+        "captureBatch2": "20/20 new shots passed; cumulative38/56,0 errors/overflow/axe/console. Reservedfixture verified empty before and after both locales.",
+        "captures": "56/56 across 22 screen definitions; 0 errors, overflow, axe violations or console errors; all annotation bounds resolve.",
+        "browser": "12/14 reconciled passes; two reproducible Forward failures at 390/1440 with history traces. Coordinator owns the shared fix. Attempt 2 aborted before any case and is retained; attempt 3 corrected two selector/text assertions.",
+        "sol": "All five groups exited 0; 22 unique expected screens; minimum 8, median 9 from the frozen scorer."
+      },
+      "deferred": [
+        "Remaining UI findings are retained for the next bounded iteration.",
+        "English sheets-per-pallet factual unit wording needs product confirmation; no unapproved unit wording change.",
+        "Physical phone, keyboard, glare and warehouse-worker checks remain external coverage limitations."
+      ],
+      "note": "First 8 annotated checkpoint. No Opus result or dual-gate claim. UI source 214ec14a stayed frozen throughout capture, runtime verification and audit.",
+      "fixed": [
+        "S2-L0-sol-37",
+        "S2-L0-sol-04",
+        "S2-L0-sol-07",
+        "S2-L0-sol-39",
+        "S2-L0-sol-13",
+        "S2-L0-sol-16",
+        "S2-L0-sol-33",
+        "S2-L0-sol-26",
+        "S2-L0-sol-30",
+        "S2-L0-sol-47",
+        "S2-L0-sol-25",
+        "S2-L0-sol-28",
+        "S2-L0-sol-29",
+        "S2-L0-sol-48",
+        "S2-L0-sol-41",
+        "S2-L0-sol-42"
+      ],
+      "implementedGroups": [
+        {
+          "name": "crop-boundary",
+          "findings": ["S2-L0-sol-37"]
+        },
+        {
+          "name": "labeled-image-source",
+          "findings": ["S2-L0-sol-04", "S2-L0-sol-07", "S2-L0-sol-39"]
+        },
+        {
+          "name": "ticket-readiness",
+          "findings": ["S2-L0-sol-13", "S2-L0-sol-16", "S2-L0-sol-33"]
+        },
+        {
+          "name": "package-touch-targets",
+          "findings": ["S2-L0-sol-26", "S2-L0-sol-30", "S2-L0-sol-47"]
+        },
+        {
+          "name": "package-action-hierarchy",
+          "findings": ["S2-L0-sol-25", "S2-L0-sol-28"]
+        },
+        {
+          "name": "package-verification-summary",
+          "findings": ["S2-L0-sol-29", "S2-L0-sol-48"]
+        },
+        {
+          "name": "editor-footer",
+          "findings": ["S2-L0-sol-41"]
+        },
+        {
+          "name": "editor-unit-label",
+          "findings": ["S2-L0-sol-42"]
+        }
+      ],
+      "regressions": [
+        {
+          "screen": "scan-tickets-empty",
+          "before": 9,
+          "after": 8,
+          "findingIds": ["S2-L1-sol-06", "S2-L1-sol-07", "S2-L1-sol-08"]
+        },
+        {
+          "screen": "scan-ticket-photo",
+          "before": 9,
+          "after": 8,
+          "findingIds": ["S2-L1-sol-31", "S2-L1-sol-32"]
+        }
+      ],
+      "nextLoopPriorities": [
+        "Location acquisition and camera recovery controls",
+        "Completed location context and intake hierarchy (regressed empty/photo states first)",
+        "Capacity wording and required-field feedback",
+        "Saved-record maintenance actions, location badges and quantity visibility",
+        "Package progress review visibility and package-specific control names",
+        "Crop workspace action hierarchy",
+        "Integrate coordinator shared Forward fix 0e403340 and forthcoming no-save dialog-title patch; verify the actual authenticated runtime."
+      ]
     }
   ]
 }

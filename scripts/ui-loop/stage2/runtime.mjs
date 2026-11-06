@@ -16,6 +16,9 @@ if (
 )
   throw Error("Local TEST environment required");
 const loop = process.argv[2] ?? "0";
+const only = process.argv[3] ? new RegExp(process.argv[3]) : null;
+const attempt = process.argv[4] ?? "1";
+if (!/^\d+$/.test(attempt)) throw Error("Numeric attempt required");
 const out = `output/ui-loop/s2/loop-${loop}`;
 mkdirSync(out, { recursive: true });
 const client = createClerkClient({ secretKey: process.env.CLERK_SECRET_KEY });
@@ -29,6 +32,11 @@ const browser = await chromium.launch({
 const checks = [];
 let auth, session;
 const button = (p, name) => p.getByRole("button", { name, exact: true });
+const foregroundClosed = (p) =>
+  expect(p).toHaveURL(
+    (url) =>
+      ![...url.searchParams.keys()].some((key) => key.startsWith("overlay")),
+  );
 async function location(p) {
   await p
     .getByRole("textbox", { name: "Search location", exact: true })
@@ -56,6 +64,7 @@ async function addPackage(p) {
   await expect(p.getByText(/^1\. P-000006/)).toBeVisible();
 }
 async function run(name, fn, width = 390) {
+  if (only && !only.test(name) && !name.startsWith("Cleanup")) return;
   const context = await browser.newContext({
     storageState: auth,
     viewport: { width, height: width === 390 ? 844 : 900 },
@@ -63,8 +72,28 @@ async function run(name, fn, width = 390) {
     reducedMotion: "reduce",
   });
   const p = await context.newPage();
+  await p.addInitScript(() => {
+    const events = [];
+    window.__s2HistoryTrace = events;
+    const record = (method, url) =>
+      events.push({
+        method,
+        href: location.pathname + location.search + location.hash,
+        url: url == null ? null : String(url),
+        stateKeys: Object.keys(history.state ?? {}),
+        at: performance.now(),
+      });
+    for (const name of ["pushState", "replaceState", "back", "forward", "go"]) {
+      const original = history[name].bind(history);
+      history[name] = function (...args) {
+        record(name, name.endsWith("State") ? args[2] : args[0]);
+        return original(...args);
+      };
+    }
+    addEventListener("popstate", () => record("popstate"));
+  });
   p.setDefaultTimeout(15000);
-  let errors = [];
+  const errors = [];
   const urls = [];
   p.on("framenavigated", (frame) => {
     if (frame === p.mainFrame()) urls.push(frame.url().replace(base, ""));
@@ -76,7 +105,7 @@ async function run(name, fn, width = 390) {
   try {
     await fn(p);
     expect(errors).toEqual([]);
-    const screenshot = `runtime-${checks.length + 1}.png`;
+    const screenshot = `runtime-a${attempt}-${checks.length + 1}.png`;
     await p.screenshot({
       path: `${out}/${screenshot}`,
       animations: "disabled",
@@ -87,27 +116,35 @@ async function run(name, fn, width = 390) {
       case: name,
       width,
       pass: false,
+      screenshot: `runtime-a${attempt}-failure-${checks.length + 1}.png`,
       error: (e.stack ?? String(e)).replace(
         /__clerk_ticket=[^&\s]+/g,
         "__clerk_ticket=[redacted]",
       ),
       consoleErrors: errors,
       urls,
+      historyTrace: await p
+        .evaluate(() => window.__s2HistoryTrace ?? [])
+        .catch(() => []),
     });
     await p
-      .screenshot({ path: `${out}/runtime-failure-${checks.length}.png` })
+      .screenshot({
+        path: `${out}/runtime-a${attempt}-failure-${checks.length}.png`,
+      })
       .catch(() => {});
     process.exitCode = 1;
   } finally {
     await context.close();
     writeFileSync(
-      `${out}/browser-runtime.json`,
+      `${out}/browser-runtime-attempt-${attempt}.json`,
       JSON.stringify(
         {
           sourceCommit: execFileSync("git", ["rev-parse", "HEAD"], {
             encoding: "utf8",
           }).trim(),
           checks,
+          attempt: Number(attempt),
+          filter: only?.source ?? null,
           limits: [
             "Admin persona only",
             "Chromium fake camera; no physical keyboard/camera or worker field verification",
@@ -213,6 +250,7 @@ try {
         await expect(p.getByRole("dialog")).toBeVisible();
         await button(p, "Close scanner").click();
         await expect(p.getByRole("dialog")).toHaveCount(0);
+        await foregroundClosed(p);
         await expect(p.getByText(/^1\. P-000006/)).toBeVisible();
         await p.goBack();
         await expect(p).toHaveURL(origin);
@@ -281,6 +319,58 @@ try {
     },
   );
   await run(
+    "Package review Back to edit consumes review, retains group, then Back returns to exact origin",
+    async (p) => {
+      const origin = base + "/en/finished-goods?qa=review-origin#packages";
+      await p.goto(origin);
+      await expect(p.locator("main h1")).toBeVisible();
+      await p.goto(base + "/en/finished-goods/packages/scan?qa=review#group");
+      await addPackage(p);
+      await p
+        .getByRole("textbox", { name: "Storage location code", exact: true })
+        .fill("DEMO-ANNEX-F01-Z03");
+      await button(p, "Verify location").click();
+      await expect(
+        p.getByText("Location verified", { exact: true }),
+      ).toBeVisible();
+      await button(p, "Review storage assignment").click();
+      await expect(p.getByRole("dialog")).toBeVisible();
+      await p
+        .locator("[role=dialog] [data-slot=dialog-footer]")
+        .getByRole("button", { name: "Back to edit", exact: true })
+        .click();
+      await expect(p.getByRole("dialog")).toHaveCount(0);
+      await foregroundClosed(p);
+      await expect(p.getByText(/^1\. P-000006/)).toBeVisible();
+      await p.goBack();
+      await expect(p).toHaveURL(origin);
+    },
+  );
+  await run(
+    "Record delete Cancel preserves row and selection before next Back to exact origin",
+    async (p) => {
+      const origin = base + "/en/finished-goods/scan?qa=delete-origin#records";
+      await p.goto(origin);
+      await expect(p.locator("main h1")).toBeVisible();
+      await p.goto(base + "/en/finished-goods/scan/records?qa=delete#rows");
+      const row = p.locator("main ul[aria-busy] > li").first();
+      await expect(row).toBeVisible();
+      const original = await row.textContent();
+      await row.getByRole("checkbox").check();
+      await p.getByRole("button", { name: /^Delete 1 selected/ }).click();
+      await p
+        .getByRole("dialog")
+        .getByRole("button", { name: "Cancel", exact: true })
+        .click();
+      await expect(p.getByRole("dialog")).toHaveCount(0);
+      await expect(row).toHaveText(original);
+      await expect(row.getByRole("checkbox")).toBeChecked();
+      await foregroundClosed(p);
+      await p.goBack();
+      await expect(p).toHaveURL(origin);
+    },
+  );
+  await run(
     "Dirty saved-ticket Cancel keeps draft; confirmed discard consumes editor before next Back",
     async (p) => {
       const origin = base + "/en/finished-goods/scan?qa=editor#origin";
@@ -301,6 +391,7 @@ try {
       await button(p, "Cancel").last().click();
       await button(p, "Discard changes").click();
       await expect(p.getByRole("dialog")).toHaveCount(0);
+      await foregroundClosed(p);
       await p.goBack();
       await expect(p).toHaveURL(origin);
     },
@@ -334,6 +425,7 @@ try {
       await ticket(p);
       await button(p, "Save 1 ticket").click();
       await expect(button(p, "Saving…")).toBeDisabled();
+      await expect.poll(() => typeof release).toBe("function");
       await button(p, "Back").click();
       await expect(button(p, "Saving…")).toBeDisabled();
       await expect(
@@ -343,10 +435,9 @@ try {
         p.getByRole("textbox", { name: "Job No.", exact: true }),
       ).toBeDisabled();
       await p.screenshot({
-        path: `${out}/runtime-pending-save.png`,
+        path: `${out}/runtime-a${attempt}-pending-save.png`,
         animations: "disabled",
       });
-      expect(typeof release).toBe("function");
       release();
       await expect(
         p.getByRole("heading", { name: "Saved 1 ticket", exact: true }),
@@ -389,14 +480,50 @@ try {
       ).toBeVisible();
     },
   );
+} catch (error) {
+  const setupError = (error.stack ?? String(error)).replace(
+    /__clerk_ticket=[^&\s]+/g,
+    "__clerk_ticket=[redacted]",
+  );
+  console.error(setupError);
+  writeFileSync(
+    `${out}/browser-runtime-attempt-${attempt}.json`,
+    JSON.stringify({ attempt: Number(attempt), checks, setupError }, null, 2) +
+      "\n",
+  );
+  process.exitCode = 1;
 } finally {
   if (session) await client.sessions.revokeSession(session).catch(() => {});
   await browser.close();
   const callerEvidence = JSON.parse(
     readFileSync(`${out}/runtime-qa.json`, "utf8"),
   );
-  callerEvidence.browser = JSON.parse(
-    readFileSync(`${out}/browser-runtime.json`, "utf8"),
+  const currentAttempt = JSON.parse(
+    readFileSync(`${out}/browser-runtime-attempt-${attempt}.json`, "utf8"),
+  );
+  const merged = new Map(
+    (callerEvidence.browser?.checks ?? []).map((check) => [
+      `${check.case}:${check.width}`,
+      check,
+    ]),
+  );
+  for (const check of currentAttempt.checks)
+    merged.set(`${check.case}:${check.width}`, check);
+  callerEvidence.browser = {
+    ...currentAttempt,
+    checks: [...merged.values()],
+    reconciliation:
+      "Latest executed case/viewport result on this source; raw attempt reports retain all failures.",
+  };
+  callerEvidence.browserAttempts = [
+    ...new Set([
+      ...(callerEvidence.browserAttempts ?? ["browser-runtime-attempt-1.json"]),
+      `browser-runtime-attempt-${attempt}.json`,
+    ]),
+  ];
+  writeFileSync(
+    `${out}/browser-runtime.json`,
+    JSON.stringify(callerEvidence.browser, null, 2) + "\n",
   );
   callerEvidence.limits = callerEvidence.limits.filter(
     (value) =>

@@ -1,0 +1,7 @@
+{
+  "attempt": 2,
+  "checks": [],
+  "status": "aborted before first recorded case; original setup error masked by report finalizer",
+  "log": "runtime-attempt-2.log",
+  "exitCode": 1
+}

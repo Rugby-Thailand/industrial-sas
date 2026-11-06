@@ -1,0 +1,173 @@
+{
+  "sourceCommit": "214ec14aea7b5dcd846d01ef717f1d8442c6ee60",
+  "checks": [
+    {
+      "case": "Ticket scanner Header Back closes foreground; native Back and Forward retain ticket draft",
+      "width": 390,
+      "pass": false,
+      "error": "Error: expect(locator).toHaveValue(expected) failed\n\nLocator: getByRole('textbox', { name: 'Job No.', exact: true })\nExpected: \"FO99990001\"\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n  - Expect \"to.have.value\" with timeout 5000ms\n  - waiting for getByRole('textbox', { name: 'Job No.', exact: true })\n\n    at captureRawStack (/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/playwright-core@1.62.1/node_modules/playwright-core/lib/coreBundle.js:9681:17)\n    at callMatcherAsStep (/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/playwright@1.62.1/node_modules/playwright/lib/matchers/expect.js:13310:57)\n    at Object.toHaveValue (/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/playwright@1.62.1/node_modules/playwright/lib/matchers/expect.js:13300:23)\n    at /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/scripts/ui-loop/stage2/runtime.mjs:186:11\n    at async run (/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/scripts/ui-loop/stage2/runtime.mjs:82:5)\n    at async file:///Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/scripts/ui-loop/stage2/runtime.mjs:151:5",
+      "consoleErrors": [],
+      "urls": [
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1&overlay_r_d_=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1&overlay_r_d_=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1&overlay_r_d_=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1&overlay_r_d_=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1&overlay_r_d_=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets"
+      ]
+    },
+    {
+      "case": "Explicit Change consumes location workflow before next Back to exact origin",
+      "width": 390,
+      "pass": true,
+      "screenshot": "runtime-2.png"
+    },
+    {
+      "case": "Package scanner explicit Close then native Back preserves origin locale/query/hash",
+      "width": 390,
+      "pass": true,
+      "screenshot": "runtime-3.png"
+    },
+    {
+      "case": "Ticket scanner Header Back closes foreground; native Back and Forward retain ticket draft",
+      "width": 1440,
+      "pass": false,
+      "error": "Error: expect(locator).toHaveValue(expected) failed\n\nLocator: getByRole('textbox', { name: 'Job No.', exact: true })\nExpected: \"FO99990001\"\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n  - Expect \"to.have.value\" with timeout 5000ms\n  - waiting for getByRole('textbox', { name: 'Job No.', exact: true })\n\n    at captureRawStack (/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/playwright-core@1.62.1/node_modules/playwright-core/lib/coreBundle.js:9681:17)\n    at callMatcherAsStep (/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/playwright@1.62.1/node_modules/playwright/lib/matchers/expect.js:13310:57)\n    at Object.toHaveValue (/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/playwright@1.62.1/node_modules/playwright/lib/matchers/expect.js:13300:23)\n    at /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/scripts/ui-loop/stage2/runtime.mjs:186:11\n    at async run (/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/scripts/ui-loop/stage2/runtime.mjs:82:5)\n    at async file:///Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/scripts/ui-loop/stage2/runtime.mjs:151:5",
+      "consoleErrors": [],
+      "urls": [
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1&overlay_r_s_=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1&overlay_r_s_=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1&overlay_r_s_=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1&overlay_r_s_=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1&overlay_r_s_=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets"
+      ]
+    },
+    {
+      "case": "Explicit Change consumes location workflow before next Back to exact origin",
+      "width": 1440,
+      "pass": true,
+      "screenshot": "runtime-5.png"
+    },
+    {
+      "case": "Package scanner explicit Close then native Back preserves origin locale/query/hash",
+      "width": 1440,
+      "pass": true,
+      "screenshot": "runtime-6.png"
+    },
+    {
+      "case": "Nested label preview Back restores camera review, then camera Back restores location search",
+      "width": 390,
+      "pass": true,
+      "screenshot": "runtime-7.png"
+    },
+    {
+      "case": "Direct scan header uses safe parent; orphan workflow on refresh restores location question",
+      "width": 390,
+      "pass": true,
+      "screenshot": "runtime-8.png"
+    },
+    {
+      "case": "Package native Back/Forward restores scanner; refresh retains entered package",
+      "width": 390,
+      "pass": true,
+      "screenshot": "runtime-9.png"
+    },
+    {
+      "case": "Package review Back to edit consumes review, retains group, then Back returns to exact origin",
+      "width": 390,
+      "pass": false,
+      "error": "locator.click: Error: strict mode violation: getByRole('button', { name: 'Back to edit', exact: true }) resolved to 2 elements:\n    1) <button data-size=\"touch\" data-slot=\"button\" data-variant=\"outline\" class=\"group/button inline-flex shrink-0 items-center justify-center rounded-md border bg-clip-padding text-sm font-semibold whitespace-nowrap transition-colors select-none focus-ring active:not-aria-[haspopup]:not-aria-disabled:translate-y-px disabled:pointer-events-none aria-disabled:cursor-not-allowed aria-disabled:text-disabled aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-']…>Back to edit</button> aka getByRole('button', { name: 'Back to edit' }).first()\n    2) <button type=\"button\" data-size=\"icon\" data-slot=\"button\" data-variant=\"ghost\" class=\"group/button inline-flex shrink-0 items-center justify-center rounded-md border border-transparent bg-clip-padding text-sm font-semibold whitespace-nowrap transition-colors select-none focus-ring active:not-aria-[haspopup]:not-aria-disabled:translate-y-px disabled:pointer-events-none aria-disabled:cursor-not-allowed aria-disabled:text-disabled aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink…>…</button> aka getByRole('button', { name: 'Back to edit' }).nth(1)\n\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Back to edit', exact: true })\u001b[22m\n\n    at /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/scripts/ui-loop/stage2/runtime.mjs:306:39\n    at async run (/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/scripts/ui-loop/stage2/runtime.mjs:82:5)\n    at async file:///Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/scripts/ui-loop/stage2/runtime.mjs:289:3",
+      "consoleErrors": [],
+      "urls": [
+        "/en/finished-goods?qa=review-origin#packages",
+        "/en/finished-goods?qa=review-origin#packages",
+        "/en/finished-goods?qa=review-origin#packages",
+        "/en/finished-goods/packages/scan?qa=review#group",
+        "/en/finished-goods/packages/scan?qa=review#group",
+        "/en/finished-goods/packages/scan?qa=review#group",
+        "/en/finished-goods/packages/scan?qa=review&overlay_r_k_=1#group",
+        "/en/finished-goods/packages/scan?qa=review&overlay_r_k_=1#group"
+      ]
+    },
+    {
+      "case": "Record delete Cancel preserves row and selection before next Back to exact origin",
+      "width": 390,
+      "pass": false,
+      "error": "Error: expect(locator).toHaveText(expected) failed\n\nLocator: locator('main ul[aria-busy] > li').first()\nTimeout: 5000ms\n- Expected  - 8\n+ Received  + 1\n\n- FO69070999\n-\n- TG-MANUAL-001\n-\n- ประตู 5\n- Not set\n-\n- Sep 27, 2026, 6:21 PM · Manual\n+ FO69070999TG-MANUAL-001ประตู 5Not setSep 27, 2026, 6:21 PM · Manual\n\nCall log:\n  - Expect \"to.have.text\" with timeout 5000ms\n  - waiting for locator('main ul[aria-busy] > li').first()\n    14 × locator resolved to <li class=\"grid grid-cols-[1.5rem_2.75rem_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 py-3 sm:grid-cols-[1.5rem_3.5rem_minmax(0,1fr)_auto] sm:gap-x-3 lg:grid-cols-[1.5rem_3.5rem_minmax(0,1fr)_17rem_auto]\">…</li>\n       - unexpected value \"FO69070999TG-MANUAL-001ประตู 5Not setSep 27, 2026, 6:21 PM · Manual\"\n\n    at captureRawStack (/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/playwright-core@1.62.1/node_modules/playwright-core/lib/coreBundle.js:9681:17)\n    at callMatcherAsStep (/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/playwright@1.62.1/node_modules/playwright/lib/matchers/expect.js:13310:57)\n    at Object.toHaveText (/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/playwright@1.62.1/node_modules/playwright/lib/matchers/expect.js:13300:23)\n    at /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/scripts/ui-loop/stage2/runtime.mjs:331:25\n    at async run (/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/scripts/ui-loop/stage2/runtime.mjs:82:5)\n    at async file:///Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/scripts/ui-loop/stage2/runtime.mjs:314:3",
+      "consoleErrors": [],
+      "urls": [
+        "/en/finished-goods/scan?qa=delete-origin#records",
+        "/en/finished-goods/scan?qa=delete-origin#records",
+        "/en/finished-goods/scan?qa=delete-origin#records",
+        "/en/finished-goods/scan/records?qa=delete#rows",
+        "/en/finished-goods/scan/records?qa=delete#rows",
+        "/en/finished-goods/scan/records?qa=delete#rows",
+        "/en/finished-goods/scan/records?qa=delete&overlay_r_h_=1#rows",
+        "/en/finished-goods/scan/records?qa=delete&overlay_r_h_=1#rows",
+        "/en/finished-goods/scan/records?qa=delete#rows",
+        "/en/finished-goods/scan/records?qa=delete#rows",
+        "/en/finished-goods/scan/records?qa=delete#rows"
+      ]
+    },
+    {
+      "case": "Dirty saved-ticket Cancel keeps draft; confirmed discard consumes editor before next Back",
+      "width": 390,
+      "pass": true,
+      "screenshot": "runtime-12.png"
+    },
+    {
+      "case": "Held save protects pending draft; released real write completes and saved tickets cannot replay on Back",
+      "width": 390,
+      "pass": true,
+      "screenshot": "runtime-13.png"
+    },
+    {
+      "case": "Cleanup verifies no Stage 2 FO99990001 record remains",
+      "width": 390,
+      "pass": true,
+      "screenshot": "runtime-14.png"
+    }
+  ],
+  "limits": [
+    "Admin persona only",
+    "Chromium fake camera; no physical keyboard/camera or worker field verification",
+    "Pending save request held before reaching real local backend, then released; no fake success responses"
+  ]
+}
