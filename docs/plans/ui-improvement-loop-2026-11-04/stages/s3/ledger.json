@@ -27,12 +27,12 @@
             "fg-packing-review": 9,
             "fg-batch-draft": 8,
             "fg-batch-created": 8,
-            "fg-pallet-unmeasured": 8
+            "fg-pallet-unmeasured": 8,
+            "fg-pallet-ready": 9,
+            "fg-pallet-stored": 7,
+            "fg-pallet-reserved": 7
           },
           "missing": [
-            "fg-pallet-ready",
-            "fg-pallet-stored",
-            "fg-pallet-reserved",
             "fg-measurement",
             "fg-storage",
             "fg-move",
@@ -487,6 +487,78 @@
           "type": "ui",
           "status": "accepted for first UI loop",
           "plan": "Use existing CollapsibleSection with visible affordance and min-h-touch; avoid a reserved wide empty column when no destination summary exists. Preserve QR data and disclosure content."
+        },
+        {
+          "id": "S3-L0-sol-50",
+          "screen": "fg-pallet-ready",
+          "title": "Collapsed QR section resembles an empty panel",
+          "severity": "P2",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Use existing CollapsibleSection with visible chevron/touch target; keep collapsed QR content compact instead of an otherwise empty desktop column."
+        },
+        {
+          "id": "S3-L0-sol-51",
+          "screen": "fg-pallet-stored",
+          "title": "Destination warning provides instructions without a recovery action",
+          "severity": "P1",
+          "type": "ui",
+          "status": "root approved owned UI recovery link",
+          "plan": "Use localized /master-data/storage-layouts link only with useCan(masterData.storageLayout.read); preserve actual locale/query/hash origin. Add exact navigation inventory evidence after source boundary and passing caller/browser cases."
+        },
+        {
+          "id": "S3-L0-sol-52",
+          "screen": "fg-pallet-stored",
+          "title": "Repeated success messaging consumes space in the blocked state",
+          "severity": "P2",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Keep accurate Stored status and saved-record reassurance; omit redundant success banner while destination is unavailable so recovery is prominent."
+        },
+        {
+          "id": "S3-L0-sol-53",
+          "screen": "fg-pallet-stored",
+          "title": "QR disclosure has no visible expansion affordance",
+          "severity": "P2",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Use existing CollapsibleSection with visible chevron/touch target; keep collapsed QR content compact instead of an otherwise empty desktop column."
+        },
+        {
+          "id": "S3-L0-sol-54",
+          "screen": "fg-pallet-reserved",
+          "title": "Storage confirmation remains available without a displayed destination",
+          "severity": "P1",
+          "type": "behaviour",
+          "status": "root approved owned UI alignment with existing backend refusal",
+          "plan": "For settled geometric RESERVED with missing resolved destination or placement, disable Confirm stored and suppress normal blank-target ready instructions. Preserve verified/reserved facts, cancel/pending and valid payloads. Do not require supportPositionId or truthy coordinates; LOCATION_ONLY unchanged. confirmStored→validReserved already refuses unavailable context/support. Caller tests bfcba9d3:3 expected red (two missing-data cases and absent warning link),3 pass including zero-coordinate floor confirmation and unresolved pending release. No successful invalid write demonstrated."
+        },
+        {
+          "id": "S3-L0-sol-55",
+          "screen": "fg-pallet-reserved",
+          "title": "Blocked placement has no direct recovery control",
+          "severity": "P1",
+          "type": "ui",
+          "status": "root approved owned UI recovery link",
+          "plan": "Use localized /master-data/storage-layouts link only with useCan(masterData.storageLayout.read); preserve actual locale/query/hash origin. Add exact navigation inventory evidence after source boundary and passing caller/browser cases."
+        },
+        {
+          "id": "S3-L0-sol-56",
+          "screen": "fg-pallet-reserved",
+          "title": "Mobile prioritizes a pallet-only illustration over task controls",
+          "severity": "P2",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "For unavailable destination, place blocked explanation and recovery before the scene; keep generic pallet preview optional and preserve all valid placement/verification controls."
+        },
+        {
+          "id": "S3-L0-sol-57",
+          "screen": "fg-pallet-reserved",
+          "title": "Confirmation and reservation-release runtime evidence is missing",
+          "severity": "P2",
+          "type": "coverage",
+          "status": "coverage follow-up",
+          "plan": "Use owned disposable records to verify confirmation and reservation release through pending, failure and completion, including unavailable destinations, repeated submission and Back handling. Add worker-permission and camera-denied/unavailable checks. Record these separately from the captured-state dimension scores. Root snapshot window required for owned writes; no physical-device or worker permission claim."
         }
       ],
       "checks": {
@@ -505,10 +577,19 @@
           "socketEvents": 0,
           "auth": false,
           "businessWrites": 0
+        },
+        "unresolvedReservationCaller": {
+          "commit": "bfcba9d3",
+          "expectedRed": 3,
+          "passed": 3,
+          "skipped": 76,
+          "log": "output/ui-loop/s3/loop-0/unresolved-reservation-caller-red-expanded.log",
+          "writes": "mock only; no fixture mutation",
+          "uiFix": "prepared unapplied until frozen baseline boundary"
         }
       },
       "evidence": "output/ui-loop/s3/loop-0",
-      "note": "Sol groups1–6 completed exit0;18/40 definitions scored with frozen script, partial minimum7. Group7 first waiter withdrawn before child start for offline worker-guard test; restarted after that test passed and released the lock. No full-stage pass."
+      "note": "Sol groups1–7 completed exit0;21/40 definitions scored with frozen script. Group8 queued/running as sole heavy phase. Full-stage baseline and gate incomplete."
     }
   ]
 }
