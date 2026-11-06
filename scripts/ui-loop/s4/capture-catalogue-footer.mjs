@@ -1,15 +1,16 @@
 // Actual scrolled catalogue views; run one eight-shot phase under the shared lock.
 // The app scrolls inside its shell, so fullPage alone misses this lower section.
 import { expect } from "@playwright/test";
-import { readFileSync, writeFileSync } from "node:fs";
-import { createHash } from "node:crypto";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createHash, randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 import { buildEvidence } from "./build-evidence.mjs";
 import { withLocalSession, base } from "./local-session.mjs";
+import { captureConsistentPair } from "./capture-consistent-pair.mjs";
 
 const loop = process.argv[2];
-if (!/^\d+$/.test(loop ?? "") || Number(loop) < 2)
-  throw Error("Pass a loop number from 2 onwards");
+if (!/^\d+$/.test(loop ?? "") || Number(loop) < 3)
+  throw Error("Loops 0–2 are frozen; pass a new loop number from 3 onwards");
 const selected = process.argv[3];
 if (
   selected &&
@@ -25,6 +26,11 @@ const manifestPath =
   "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/screens.json";
 const manifest = readFileSync(manifestPath);
 const helper = readFileSync(new URL(import.meta.url));
+const pairHelperPath = new URL(
+  "./capture-consistent-pair.mjs",
+  import.meta.url,
+);
+const pairHelper = readFileSync(pairHelperPath);
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const axeSource = readFileSync(
   createRequire(import.meta.url).resolve("axe-core/axe.min.js"),
@@ -42,6 +48,12 @@ await withLocalSession(async ({ browser, storageState }) => {
           readFileSync(`messages/${locale}.json`, "utf8"),
         );
         const filtered = screen === "buildings-empty";
+        const search = filtered ? "S4-no-matching-building" : "";
+        const emptyBuildingText =
+          messages.StorageLayouts.noMatchesSearch.replace("{search}", search);
+        const emptyRegisteredText = filtered
+          ? messages.JobScan.noRegisteredLocations
+          : messages.StorageLayouts.layoutActions.named.empty;
         const name = `${screen}__${locale}-${viewport}-${theme}--registered`;
         if (selected && selected !== name) continue;
         const context = await browser.newContext({
@@ -81,10 +93,10 @@ await withLocalSession(async ({ browser, storageState }) => {
           if (filtered)
             await page
               .locator("[data-testid=storage-catalogue-filters] input")
-              .fill("S4-no-matching-building");
+              .fill(search);
           if (filtered)
             await expect(
-              page.getByText(messages.StorageLayouts.noMatches, {
+              page.getByText(emptyBuildingText, {
                 exact: true,
               }),
             ).toBeVisible({ timeout: 30_000 });
@@ -93,12 +105,7 @@ await withLocalSession(async ({ browser, storageState }) => {
             exact: true,
           });
           await expect(
-            section.getByText(
-              filtered
-                ? messages.JobScan.noRegisteredLocations
-                : messages.StorageLayouts.layoutActions.named.empty,
-              { exact: true },
-            ),
+            section.getByText(emptyRegisteredText, { exact: true }),
           ).toBeVisible({ timeout: 30_000 });
           await page.evaluate(() => document.fonts.ready);
           // Building and registration queries settle independently. Keep the
@@ -135,15 +142,138 @@ await withLocalSession(async ({ browser, storageState }) => {
             () => document.documentElement.scrollWidth - innerWidth,
           );
           record.boxes = [{ locator: "main section", box: sectionBox }];
-          await page.screenshot({
-            path: `${dir}/${name}.png`,
-            fullPage: true,
-            animations: "disabled",
+          const attemptDir = `${dir}/capture-attempts/${name}/${randomUUID()}`;
+          mkdirSync(attemptDir, { recursive: true });
+          record.attemptDirectory = attemptDir;
+          const readState = async () => {
+            const pending = await page
+              .locator(
+                'main [data-testid="panel-LOADING"]:visible, main [aria-busy="true"]:visible',
+              )
+              .count();
+            const rows = await page.locator("main article").count();
+            const empty = await page
+              .getByText(emptyBuildingText, { exact: true })
+              .isVisible();
+            const registeredEmpty = await section
+              .getByText(emptyRegisteredText, { exact: true })
+              .isVisible();
+            const box = await section.boundingBox();
+            return {
+              building: pending
+                ? "loading"
+                : empty
+                  ? "empty"
+                  : rows
+                    ? "data"
+                    : "unknown",
+              registered: registeredEmpty ? "empty" : "unknown",
+              pending,
+              rows,
+              search: await page
+                .locator("[data-testid=storage-catalogue-filters] input")
+                .inputValue(),
+              registeredInView: Boolean(
+                box &&
+                box.y >= 0 &&
+                box.y + box.height <= page.viewportSize().height,
+              ),
+            };
+          };
+          const ready = (state) =>
+            state.building === (filtered ? "empty" : "data") &&
+            state.registered === "empty" &&
+            state.pending === 0 &&
+            state.search === search &&
+            state.registeredInView;
+          record.stateAttempts = await captureConsistentPair({
+            waitUntilReady: async () => {
+              await expect
+                .poll(
+                  async () => {
+                    await section.evaluate((node) =>
+                      node.scrollIntoView({
+                        block: "center",
+                        inline: "nearest",
+                        behavior: "instant",
+                      }),
+                    );
+                    return ready(await readState());
+                  },
+                  { timeout: 30_000 },
+                )
+                .toBe(true);
+            },
+            readState,
+            ready,
+            readAria: () => page.locator("body").ariaSnapshot(),
+            observe: async () => {
+              const handle = await page.evaluateHandle(() => {
+                const main = document.querySelector("main");
+                if (!main) throw Error("Catalogue main element unavailable");
+                const initialText = main.textContent;
+                const state = { pendingSeen: false, textChanged: false };
+                const sample = () => {
+                  state.textChanged ||= main.textContent !== initialText;
+                  state.pendingSeen ||= [
+                    ...main.querySelectorAll(
+                      '[data-testid="panel-LOADING"], [aria-busy="true"]',
+                    ),
+                  ].some(
+                    (node) =>
+                      node.getClientRects().length > 0 &&
+                      getComputedStyle(node).visibility !== "hidden",
+                  );
+                };
+                const observer = new MutationObserver(sample);
+                observer.observe(main, {
+                  subtree: true,
+                  childList: true,
+                  characterData: true,
+                  attributes: true,
+                });
+                sample();
+                return { state, observer, sample };
+              });
+              return async () => {
+                try {
+                  return await handle.evaluate(
+                    ({ state, observer, sample }) => {
+                      sample();
+                      observer.disconnect();
+                      return state;
+                    },
+                  );
+                } finally {
+                  await handle.dispose();
+                }
+              };
+            },
+            screenshot: () =>
+              page.screenshot({ fullPage: true, animations: "disabled" }),
+            retainAttempt: async (attempt, assets) => {
+              const prefix = `${attemptDir}/attempt-${attempt.attempt}`;
+              writeFileSync(
+                `${prefix}.json`,
+                JSON.stringify(attempt, null, 2) + "\n",
+              );
+              if (assets.png) writeFileSync(`${prefix}.png`, assets.png);
+              if (assets.beforeAria !== undefined)
+                writeFileSync(`${prefix}.before.aria.yml`, assets.beforeAria);
+              if (assets.aria !== undefined)
+                writeFileSync(`${prefix}.after.aria.yml`, assets.aria);
+            },
+            accept: async ({ png, aria }) => {
+              writeFileSync(`${dir}/${name}.png`, png);
+              writeFileSync(`${dir}/${name}.aria.yml`, aria);
+            },
           });
-          writeFileSync(
-            `${dir}/${name}.aria.yml`,
-            await page.locator("body").ariaSnapshot(),
+          record.overflowPx = await page.evaluate(
+            () => document.documentElement.scrollWidth - innerWidth,
           );
+          record.boxes = [
+            { locator: "main section", box: await section.boundingBox() },
+          ];
           await page.addScriptTag({ content: axeSource });
           const axe = await page.evaluate(() =>
             window.axe.run(document, {
@@ -178,7 +308,8 @@ await withLocalSession(async ({ browser, storageState }) => {
 if (
   JSON.stringify(buildEvidence(dir)) !== JSON.stringify(build) ||
   !manifest.equals(readFileSync(manifestPath)) ||
-  !helper.equals(readFileSync(new URL(import.meta.url)))
+  !helper.equals(readFileSync(new URL(import.meta.url))) ||
+  !pairHelper.equals(readFileSync(pairHelperPath))
 )
   throw Error("Source, build, manifest or helper changed during capture");
 const capturesPath = `${dir}/captures.json`;
@@ -196,6 +327,7 @@ writeFileSync(
       build,
       manifestHash: hash(manifest),
       helperHash: hash(helper),
+      pairHelperHash: hash(pairHelper),
       sourceUnchanged: true,
       expected,
       recorded: results.length,

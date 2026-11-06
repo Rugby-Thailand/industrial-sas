@@ -16,6 +16,7 @@ import { useRef, useState } from "react";
 import { MapPinned } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/Notice";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { useCan } from "@/hooks/useCan";
 import {
   CompleteNamedLayoutDialog,
@@ -173,14 +174,16 @@ export function NamedLocationCatalogue({
                   )}
                 </ul>
               ) : (
-                <p className="text-sm text-muted">
-                  {search.trim() ||
-                  status !== "ALL" ||
-                  building !== "ALL" ||
-                  floor !== "ALL"
-                    ? t("noRegisteredLocations")
-                    : tl("empty")}
-                </p>
+                <EmptyState
+                  title={
+                    search.trim() ||
+                    status !== "ALL" ||
+                    building !== "ALL" ||
+                    floor !== "ALL"
+                      ? t("noRegisteredLocations")
+                      : tl("empty")
+                  }
+                />
               )}
               {(result.page.length > 0 ||
                 paging.canPrevious ||

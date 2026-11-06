@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ChevronRight } from "lucide-react";
 import { useStorageBuilding } from "./useStorageBuilding";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -46,10 +47,14 @@ export function BuildingAreaDetails({
           variant="ghost"
           size="touch"
           type="button"
-          className="relative z-10 h-auto w-full justify-start rounded-lg px-0 py-1 text-left outline-none hover:bg-surface focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="relative z-10 h-auto w-full min-w-0 flex-col items-stretch justify-start gap-1 rounded-lg px-0 py-1 text-left whitespace-normal outline-none hover:bg-surface focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
           aria-label={`${th ? "ดูรายละเอียดพื้นที่" : "View space details"} · ${building.name}`}
         >
           <AreaOverview {...building} />
+          <span className="inline-flex items-center gap-1 text-xs font-medium text-link">
+            {th ? "รายละเอียดพื้นที่" : "Space details"}
+            <ChevronRight aria-hidden="true" className="size-4" />
+          </span>
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-4xl" closeLabel={th ? "ปิด" : "Close"}>

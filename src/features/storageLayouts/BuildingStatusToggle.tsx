@@ -234,7 +234,7 @@ export function BuildingStatusToggle({
         label={t("statusToggleLabel", { code })}
         size="md"
       />
-      <span className="text-xs font-medium">{label}</span>
+      <span className="text-sm font-medium">{label}</span>
       <span className="flex size-12 shrink-0 items-center justify-center">
         {operation.busy || !controlLoaded ? (
           <span role="status">

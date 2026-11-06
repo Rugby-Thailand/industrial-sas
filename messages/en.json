@@ -358,6 +358,7 @@
     "statusFilter": "Filter by status",
     "allStatuses": "All statuses",
     "noMatches": "No buildings match these filters",
+    "noMatchesSearch": "No buildings match “{search}”",
     "noMatchesBody": "Change the search text or <filter>status filter</filter> to see more buildings.",
     "clearFilters": "Clear filters",
     "planningNotice": "Buildings are planning master data",
@@ -870,7 +871,11 @@
       },
       "vocab": {
         "title": "How the layout is organised",
-        "body": "Building › Floor › Storage spot › Exact position. A storage spot is one QR-addressed place on a floor. Racks, platforms and marked floor grids add exact positions inside a spot. Unavailable areas are floor space where nothing can be stored."
+        "body": "Building › Floor › Storage spot › Exact position. A storage spot is one QR-addressed place on a floor. Racks, platforms and marked floor grids add exact positions inside a spot. Unavailable areas are floor space where nothing can be stored.",
+        "path": "Building › Floor › Storage spot › Exact position.",
+        "spot": "A storage spot is one QR-addressed place on a floor.",
+        "positions": "Racks, platforms and marked floor grids add exact positions inside a spot.",
+        "unavailable": "Unavailable areas are floor space where nothing can be stored."
       },
       "openLocation": "View {label} on its floor",
       "editLocation": "Edit {label}",
@@ -916,14 +921,14 @@
       "help": {
         "open": "Layout help",
         "title": "Set up a storage layout",
-        "description": "Business setup for this building. Connection status is on the Setup page.",
+        "description": "Checklist based on this building’s saved layout, plus how its QRs work.",
         "checklist": "Checklist",
         "step": {
-          "building": "Building measured and named",
-          "floors": "Floors match the real building",
-          "spots": "Storage spots placed on each used floor",
+          "building": "Building record saved",
+          "floors": "At least one floor saved",
+          "spots": "At least one storage spot saved",
           "positions": "Exact positions added for rack, platform or grid spots (optional)",
-          "activate": "Reviewed and activated"
+          "activate": "Building activated"
         },
         "done": "Done",
         "todo": "To do",

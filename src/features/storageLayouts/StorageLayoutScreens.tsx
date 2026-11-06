@@ -1,5 +1,6 @@
 "use client";
 import { WorkspaceFloorSelector } from "./WorkspaceFloorSelector";
+import { StorageCataloguePending } from "./StorageCataloguePending";
 import { useStorageBuilding } from "./useStorageBuilding";
 import { updateBrowserQuery } from "@/lib/browser/history";
 import {
@@ -63,12 +64,14 @@ import {
   PencilLine,
   Plus,
   Ruler,
+  RotateCcw,
   Search,
   Trash2,
   Zap,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import {
+  Suspense,
   useId,
   useImperativeHandle,
   useLayoutEffect,
@@ -263,16 +266,24 @@ function BuildingUnavailable({
 
 export function StorageBuildingCatalogue() {
   const t = useTranslations("StorageLayouts");
+  const { readiness } = useWorkspace();
   return (
-    <QueryGate scope="WAREHOUSE" loadingLabel={t("loadingBuildings")}>
-      {(warehouseId) => (
-        <StorageLocationCatalogue key={warehouseId} warehouseId={warehouseId}>
-          {(filters) => (
-            <CatalogueContent warehouseId={warehouseId} {...filters} />
-          )}
-        </StorageLocationCatalogue>
+    <div className="space-y-4">
+      {readiness?.kind === "LOADING" && (
+        <Suspense fallback={null}>
+          <StorageCataloguePending />
+        </Suspense>
       )}
-    </QueryGate>
+      <QueryGate scope="WAREHOUSE" loadingLabel={t("loadingBuildings")}>
+        {(warehouseId) => (
+          <StorageLocationCatalogue key={warehouseId} warehouseId={warehouseId}>
+            {(filters) => (
+              <CatalogueContent warehouseId={warehouseId} {...filters} />
+            )}
+          </StorageLocationCatalogue>
+        )}
+      </QueryGate>
+    </div>
   );
 }
 
@@ -338,14 +349,19 @@ function CatalogueContent({
           <EmptyState title={t("emptyTitle")} body={t("emptyBody")} />
         ) : (
           <EmptyState
-            title={t("noMatches")}
+            title={
+              settled.trim()
+                ? t("noMatchesSearch", { search: settled })
+                : t("noMatches")
+            }
             body={t.rich("noMatchesBody", {
               filter: (text) => (
                 <span className="whitespace-nowrap">{text}</span>
               ),
             })}
             action={
-              <Button type="button" variant="ghost" onClick={onClearFilters}>
+              <Button type="button" variant="outline" onClick={onClearFilters}>
+                <RotateCcw aria-hidden="true" className="size-4" />
                 {t("clearFilters")}
               </Button>
             }
@@ -379,22 +395,6 @@ function CatalogueContent({
           locale={locale === "th" ? "th" : "en"}
         />
       )}
-      <div className="space-y-4 border-t border-border pt-4 text-sm leading-relaxed text-muted">
-        <div className="space-y-1">
-          <p className="font-medium">{t("planningNotice")}</p>
-          <p>
-            {t.rich("planningNoticeBody", {
-              activate: (text) => (
-                <span className="whitespace-nowrap">{text}</span>
-              ),
-            })}
-          </p>
-        </div>
-        <div className="space-y-1">
-          <p className="font-medium">{t("layoutActions.vocab.title")}</p>
-          <p>{t("layoutActions.vocab.body")}</p>
-        </div>
-      </div>
     </div>
   );
 }
@@ -411,8 +411,8 @@ function BuildingCatalogueRow({ building }: { building: StorageBuildingRow }) {
   const warehouseId = building.warehouseId;
   const outcome = useBuildingRowState(building);
   return (
-    <article className="grid min-w-0 gap-3 py-3 lg:grid-cols-[minmax(12rem,1fr)_minmax(12rem,1fr)_minmax(14rem,1fr)] lg:items-center">
-      <div className="flex min-w-0 items-start justify-between gap-3">
+    <article className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] items-center gap-3 py-3 lg:grid-cols-[minmax(12rem,1fr)_minmax(12rem,1fr)_minmax(14rem,1fr)]">
+      <div className="col-span-2 flex min-w-0 items-start justify-between gap-3 lg:col-span-1">
         <div className="min-w-0">
           <Link
             href={storageBuildingPath(building.buildingId)}
@@ -437,7 +437,7 @@ function BuildingCatalogueRow({ building }: { building: StorageBuildingRow }) {
           }}
         />
       </div>
-      <dl className="grid grid-cols-2 gap-3 text-sm">
+      <dl className="grid min-w-0 grid-cols-2 gap-2 text-sm lg:gap-3">
         <Metric label={t("floors")} value={String(building.floorCount)} />
         <Metric
           label={t("dimensions")}
@@ -483,36 +483,40 @@ export function StorageCatalogueFilters({
   return (
     <div
       data-testid="storage-catalogue-filters"
-      className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_14rem]"
+      className={`grid grid-cols-[minmax(0,1fr)_auto] gap-3 ${action ? "sm:grid-cols-[minmax(0,1fr)_14rem_auto]" : "sm:grid-cols-[minmax(0,1fr)_14rem]"}`}
     >
-      <div className="flex min-w-0 gap-2">
-        <label className="relative min-w-0 flex-1">
-          <span className="sr-only">{t("search")}</span>
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
-          <Input
-            value={search}
-            onChange={(event) => onSearchChange(event.target.value)}
-            placeholder={t("search")}
-            className="pl-10"
-          />
-        </label>
-        {action}
+      <label
+        className={`relative min-w-0 ${action ? "" : "col-span-2 sm:col-span-1"}`}
+      >
+        <span className="sr-only">{t("search")}</span>
+        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
+        <Input
+          value={search}
+          onChange={(event) => onSearchChange(event.target.value)}
+          placeholder={t("search")}
+          className="pl-10"
+        />
+      </label>
+      <div className="col-span-2 row-start-2 sm:col-span-1 sm:col-start-2 sm:row-start-1">
+        <SelectControl
+          value={status}
+          onValueChange={(value) =>
+            onStatusChange(value as StorageLayoutStatus | "ALL")
+          }
+          options={[
+            { value: "ALL", label: t("allStatuses") },
+            { value: "DRAFT", label: t("draft") },
+            { value: "ACTIVE", label: t("active") },
+            { value: "ARCHIVED", label: t("archived") },
+          ]}
+          placeholder={t("statusFilter")}
+          emptyLabel={t("allStatuses")}
+          label={t("statusFilter")}
+        />
       </div>
-      <SelectControl
-        value={status}
-        onValueChange={(value) =>
-          onStatusChange(value as StorageLayoutStatus | "ALL")
-        }
-        options={[
-          { value: "ALL", label: t("allStatuses") },
-          { value: "DRAFT", label: t("draft") },
-          { value: "ACTIVE", label: t("active") },
-          { value: "ARCHIVED", label: t("archived") },
-        ]}
-        placeholder={t("statusFilter")}
-        emptyLabel={t("allStatuses")}
-        label={t("statusFilter")}
-      />
+      {action && (
+        <div className="col-start-2 row-start-1 sm:col-start-3">{action}</div>
+      )}
     </div>
   );
 }
@@ -632,23 +636,30 @@ function NewBuildingContent({ warehouseId }: { readonly warehouseId: string }) {
           autoComplete="off"
           required
         />
-        <p
-          id="new-building-measure-hint"
-          className="text-xs leading-relaxed text-muted sm:col-span-2"
-        >
-          {t("layoutActions.measureHint")}
-        </p>
-        {(["width", "depth", "height"] as const).map((name) => (
-          <MeasureField
-            key={name}
-            label={t(name)}
-            name={name}
-            min={0.001}
-            placeholder={t("layoutActions.newBuildingMeasurePlaceholder")}
-            sharedHintId="new-building-measure-hint"
-            required
-          />
-        ))}
+        <fieldset className="min-w-0 space-y-3 sm:col-span-2">
+          <legend className="text-sm font-medium text-text">
+            {t("dimensions")}
+          </legend>
+          <p
+            id="new-building-measure-hint"
+            className="text-xs leading-relaxed text-muted"
+          >
+            {t("layoutActions.measureHint")}
+          </p>
+          <div className="grid gap-5 sm:grid-cols-3">
+            {(["width", "depth", "height"] as const).map((name) => (
+              <MeasureField
+                key={name}
+                label={t(name)}
+                name={name}
+                min={0.001}
+                placeholder={t("layoutActions.newBuildingMeasurePlaceholder")}
+                sharedHintId="new-building-measure-hint"
+                required
+              />
+            ))}
+          </div>
+        </fieldset>
         <Field
           label={t("floors")}
           name="floors"
@@ -1056,19 +1067,26 @@ function BuildingDimensionsForm({
           />
         )}
       </FormField>
-      <div className="grid gap-3 sm:grid-cols-3">
-        {(["width", "depth", "height"] as const).map((field) => (
-          <MeasureField
-            key={field}
-            label={t(field)}
-            name={field}
-            min={0.001}
-            value={draft[field]}
-            onChange={(event) => change(field)(event.target.value)}
-            required
-          />
-        ))}
-      </div>
+      <fieldset className="min-w-0 space-y-3">
+        <legend className="text-sm font-semibold">{t("dimensions")}</legend>
+        <p id="building-settings-measure-hint" className="text-sm text-muted">
+          {t("layoutActions.measureHint")}
+        </p>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {(["width", "depth", "height"] as const).map((field) => (
+            <MeasureField
+              key={field}
+              label={t(field)}
+              name={field}
+              min={0.001}
+              value={draft[field]}
+              onChange={(event) => change(field)(event.target.value)}
+              sharedHintId="building-settings-measure-hint"
+              required
+            />
+          ))}
+        </div>
+      </fieldset>
       {blocked ? (
         <BlockedImpact
           placements={placements}
@@ -1749,12 +1767,12 @@ export function BuildingModelWorkspace({
               variant={view === "storage" ? "active" : "ghost"}
               aria-label={t("storageFloorView")}
               title={t("storageFloorView")}
-              className="min-h-11 min-w-11 max-sm:aria-pressed:bg-transparent max-sm:aria-pressed:hover:bg-transparent"
+              className="min-h-11 min-w-11"
               aria-pressed={view === "storage"}
               onClick={() => select({ view: "storage" })}
             >
               <MapIcon aria-hidden="true" className="size-4" />
-              <span aria-hidden="true" className="hidden sm:inline">
+              <span aria-hidden="true">
                 {t("layoutActions.task.storageMapLabel")}
               </span>
             </Button>
@@ -1764,12 +1782,12 @@ export function BuildingModelWorkspace({
               variant={view === "building" ? "active" : "ghost"}
               aria-label={t("buildingModelView")}
               title={t("buildingModelView")}
-              className="min-h-11 min-w-11 max-sm:aria-pressed:bg-transparent max-sm:aria-pressed:hover:bg-transparent"
+              className="min-h-11 min-w-11"
               aria-pressed={view === "building"}
               onClick={() => select({ view: "building" })}
             >
               <Building2 aria-hidden="true" className="size-4" />
-              <span aria-hidden="true" className="hidden sm:inline">
+              <span aria-hidden="true">
                 {t("layoutActions.task.buildingModelLabel")}
               </span>
             </Button>

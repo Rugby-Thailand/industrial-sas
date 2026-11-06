@@ -216,7 +216,7 @@ export function LayoutHelpDialog({
                       typeof t
                     >[0],
                   )}
-                  <span className="text-muted">
+                  <span className="whitespace-nowrap text-muted">
                     {" · "}
                     {t(
                       step.state === "done"
@@ -234,7 +234,14 @@ export function LayoutHelpDialog({
         <section className="space-y-1 text-sm">
           <h3 className="font-semibold">{t("layoutActions.help.qrTitle")}</h3>
           <p className="text-muted">{t("layoutActions.help.qrBody")}</p>
-          <p className="text-muted">{t("layoutActions.vocab.body")}</p>
+          <div className="space-y-2 pt-2 text-muted">
+            <p className="font-medium text-text">
+              {t("layoutActions.vocab.path")}
+            </p>
+            <p>{t("layoutActions.vocab.spot")}</p>
+            <p>{t("layoutActions.vocab.positions")}</p>
+            <p>{t("layoutActions.vocab.unavailable")}</p>
+          </div>
         </section>
       </DialogContent>
     </Dialog>

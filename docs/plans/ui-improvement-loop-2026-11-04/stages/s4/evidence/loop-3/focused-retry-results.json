@@ -1,0 +1,27 @@
+[
+  {
+    "name": "capture-pair-guards",
+    "command": [
+      "node",
+      "--test",
+      "scripts/ui-loop/s4/capture-consistent-pair.test.mjs"
+    ],
+    "exitCode": 0
+  },
+  {
+    "name": "pending-frame-retry",
+    "command": [
+      "pnpm",
+      "exec",
+      "vitest",
+      "run",
+      "--project",
+      "unit",
+      "src/features/storageLayouts/StorageCataloguePending.test.tsx",
+      "--reporter=default",
+      "--reporter=json",
+      "--outputFile.json=output/ui-loop/s4/loop-3/pending-frame-retry.json"
+    ],
+    "exitCode": 0
+  }
+]

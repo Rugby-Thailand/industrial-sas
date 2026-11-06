@@ -5,6 +5,7 @@ import {
 } from "./useLocationCatalogueState";
 
 import { NamedLocationCatalogue } from "./NamedLocationCatalogue";
+import { StorageCatalogueGuidance } from "./StorageCatalogueGuidance";
 import { useSyncExternalStore, useState, type ReactNode } from "react";
 import { useAuth } from "@clerk/nextjs";
 import { CursorPagination } from "@/components/system/CursorPagination";
@@ -543,6 +544,7 @@ function LocationCatalogueContent({
           floor={prefs.view === "table" ? prefs.floor : "ALL"}
         />
       )}
+      {prefs.view === "cards" && <StorageCatalogueGuidance />}
       {qr && (
         <QrDialog
           open

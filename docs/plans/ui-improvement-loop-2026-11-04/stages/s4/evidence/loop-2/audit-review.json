@@ -48,10 +48,55 @@
       "effectivePromptHash": "ec400ec4932caba06402b53f1d9bd2fd7c40fa1781d173d570e52b2c77c5a823",
       "rawHash": "3b7d3dc7398328f88f835cc1f6ab3800bc4415ad34be399baf2312d650673aa9",
       "raw": "output/ui-loop/s4/loop-2/raw-sol-g3.json"
+    },
+    {
+      "model": "opus",
+      "group": 3,
+      "exitCode": 0,
+      "screens": ["buildings-error", "building-new"],
+      "effectivePromptHash": "d6485734256fe07707c4a6ad067c6f8c55ee6aafa33fd26e3f73f8f8458125f9",
+      "rawHash": "5282e929f54517396f4a6c3ab4e4994f98fa333407a8bd80a8bb6f672b52bd09",
+      "raw": "output/ui-loop/s4/loop-2/raw-opus-g3.json"
+    },
+    {
+      "model": "sol",
+      "group": 4,
+      "exitCode": 0,
+      "screens": ["building-new-dirty", "building-map", "building-table"],
+      "effectivePromptHash": "64fb8e884a446dfe4e787ebade6c490d8c03a7c9dfb5f80976c1c10d46c4e90a",
+      "rawHash": "c269479386daac8a8235e6114ce444aa718acaa0da1d7b06e36e42e41747294a",
+      "raw": "output/ui-loop/s4/loop-2/raw-sol-g4.json"
+    },
+    {
+      "model": "opus",
+      "group": 4,
+      "exitCode": 0,
+      "screens": ["building-new-dirty", "building-map", "building-table"],
+      "effectivePromptHash": "55dfacad0d4b5ca9e704de167a2f4edb36a19ffbfe920d63da0ded0aafcf0fbc",
+      "rawHash": "55bad6e1ed4ad4cb7a6a244902af3ed713ea52867fa19b1aa2e2a2a5b07a3323",
+      "raw": "output/ui-loop/s4/loop-2/raw-opus-g4.json"
+    },
+    {
+      "model": "sol",
+      "group": 5,
+      "exitCode": 0,
+      "screens": ["building-model", "building-settings", "building-help"],
+      "effectivePromptHash": "eceaa3e326138850e64d300a015e4d3670fb7fffaec0980cdfb5313bb61b344b",
+      "rawHash": "900f92fa636018fab9f791717e9a700f0f5c012329e6da7429df5817fbcbdc63",
+      "raw": "output/ui-loop/s4/loop-2/raw-sol-g5.json"
+    },
+    {
+      "model": "opus",
+      "group": 5,
+      "exitCode": 0,
+      "screens": ["building-model", "building-settings", "building-help"],
+      "effectivePromptHash": "9d787f3d4ecb0a26d92417a2d745eb45663e206ec6d8cf864f1c825badb0e3d6",
+      "rawHash": "0da35d950857528525823b6506526aebdb4575c48b88655488bd823bed6f53f9",
+      "raw": "output/ui-loop/s4/loop-2/raw-opus-g5.json"
     }
   ],
   "limits": [
-    "One of 30 screens scored per model; stage minimum remains null.",
+    "11 of 30 screens scored per model through group5; stage minimum remains null.",
     "Kiro was invoked with --effort high as requested, but CLI warned that claude-opus-5.5 offers no effort levels; high effort application is not claimed. Model remains the requested Opus 5.5.",
     "Kiro group 1 coverage finding includes screens supplied to later groups. Retain the raw finding; reconcile against complete manifest after all groups. Do not treat group-local absence as stage absence.",
     "All 32 runtime cases are navigation/read evidence; no successful business completion or status write was exercised.",
@@ -118,11 +163,21 @@
       "findings": ["S4-L2-opus-13"],
       "owner": "stage4/shared QueryGate boundary",
       "action": "Outage scored Sol9/Kiro8. Review whether a static disabled caller frame can preserve filter/view orientation without mounting gated queries or changing readiness/permission behavior. Do not edit shared QueryGate independently."
+    },
+    {
+      "groups": [4, 5],
+      "owner": "stage4",
+      "action": "Both auditors corroborate map/model labels, selected phone view, mobile stored/reserved summary, task guidance and settings/help hierarchy. Preserve geometry, counts, measurements, existing navigation handlers and factual copy. New drill-down actions and factual checklist revisions require separate contract review; no behavior inferred from auditor proposal."
+    },
+    {
+      "groups": [4],
+      "owner": "root/shared provider",
+      "action": "Root bd97ab7f implements Keep editing outline / Discard ghost danger. Pending integration at next commit boundary; actual caller pixels, keyboard/focus, Keep/Discard and pending verification still required."
     }
   ],
   "nextSourceBoundary": {
     "main": "dbf419a84b0ab082397c742b6ce4cdd88b8c4de4",
-    "previewOnly": true,
+    "previewOnly": false,
     "previewConflict": [
       "docs/plans/ui-improvement-loop-2026-11-04/shared-navigation-forward-2026-11-06.md"
     ],
@@ -136,7 +191,7 @@
       "Navigation inventory semantic entries and literal caller titles.",
       "Integrate separately validated root AnimatedToggle fix when supplied."
     ],
-    "execution": "Not performed; current app source and frozen inputs unchanged.",
+    "execution": "Completed: evidence58e2545c, main merge dbc2b757, shared toggle e1c0e1fe, annotation renderer71d81ff0. All24 bundle entries unchanged. Current implementation tests/build/captures/runtime pending; old frontend remains historical.",
     "authorization": "Explicit root authorization received: immutable Loop2 and 24 before/after bindings; include7425e9c1; no new-HEAD claims from old server; only already-dually-reviewed owned fixes until other groups finish.",
     "rootSharedToggleCommit": "7425e9c1"
   },

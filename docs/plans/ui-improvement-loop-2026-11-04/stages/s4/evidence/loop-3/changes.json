@@ -1,0 +1,76 @@
+{
+  "status": "Implementation in progress; no current-source verification or gate claim",
+  "baseCommit": "71d81ff0323bf036a9352a217df5abf5eb05c684",
+  "priorEvidence": "Loop2 frozen at d2d70fc3; remaining independent audits continue unchanged",
+  "implemented": [
+    {
+      "findings": ["S4-L2-sol-02", "S4-L2-opus-01", "S4-L2-opus-03"],
+      "change": "Compact phone building summary with readable status and visible area-details cue; preserve all metric/domain calculations and trigger behavior."
+    },
+    {
+      "findings": [
+        "S4-L2-opus-02",
+        "S4-L2-opus-07",
+        "S4-L2-opus-10",
+        "S4-L2-opus-11"
+      ],
+      "change": "Desktop filter controls adjacent, create action after them; phone search/action remain one row. Search-aware empty title and outlined Clear filters keep existing one-step reset."
+    },
+    {
+      "findings": ["S4-L2-sol-04", "S4-L2-opus-05", "S4-L2-opus-08"],
+      "change": "Registered results immediately follow buildings; both empty results use shared EmptyState. Existing reference copy moves into inline CollapsibleSection after both. New vocabulary fragments concatenate exactly to previous text."
+    },
+    {
+      "findings": ["S4-L2-opus-13"],
+      "change": "Caller-only disabled catalogue frame during LOADING. Reads existing URL codec without preference/history owner, queries or effects; create absent; unknown building ID is not exposed as a name. QueryGate/readiness/permissions/retry/banner untouched."
+    },
+    {
+      "findings": ["S4-L2-opus-16", "S4-L2-opus-17"],
+      "change": "Required dimensions grouped by fieldset/legend with the unchanged shared measurement/keyboard hint; Thai exact =1 branch avoids1–1. Geometry, min/max, conversions and submission unchanged."
+    },
+    {
+      "groups": [4, 5],
+      "change": "Map/Model labels and selected background remain visible on phones; settings dimensions share the unchanged hint via fieldset/legend and aria-describedby."
+    },
+    {
+      "groups": [5],
+      "change": "Root-approved exact saved-data help copy, paragraph separation and nonbreaking checklist status. Only production caller is BuildingContent → BuildingModelWorkspace → LayoutTaskBar → LayoutHelpDialog; useStorageBuilding layout/inventory query merge passes persisted records, no FloorForm draft. Predicates and QR/positions semantics unchanged."
+    }
+  ],
+  "pending": [
+    "Run integrated focused regressions and normal static checks; latest help/settings/phone-view changes not yet tested.",
+    "Review catalogue thrown-query failure containment without changing observability or retry protection.",
+    "Validate code-format guidance against actual domain rules before proposing factual copy.",
+    "Capture pair consistency helper implemented with partial-attempt retention; final fifth offline exception guard and actual browser validation pending.",
+    "Fresh integrated production build/captures/read+write runtime and both-model audits.",
+    "Registered fixture windows remain CLOSED."
+  ],
+  "shared": [
+    {
+      "original": "7425e9c1",
+      "integrated": "e1c0e1fe",
+      "verification": "Root component checks31/31 plus actual-component browser evidence; Stage4 full catalogue verification still pending."
+    }
+  ],
+  "limits": [
+    "No worker persona or physical keyboard/camera/field claim.",
+    "No new-HEAD claim from Loop2 server/build."
+  ],
+  "focusedInitial": {
+    "passed": 194,
+    "failed": 2,
+    "exitCode": 1,
+    "files": 7,
+    "sourceUnchanged": true,
+    "reason": "New readiness tests dropped NextIntlClientProvider on rerender; production assertions before rerender passed. Use existing renderWithIntl preserveProviders option; no timeout/assertion weakening. The focused retry passed after preserveProviders:true; no production/assertion/timeout change.",
+    "log": "output/ui-loop/s4/loop-3/focused-initial.log",
+    "raw": "output/ui-loop/s4/loop-3/focused-initial.json"
+  },
+  "focusedRetry": {
+    "exitCode": 0,
+    "capturePairGuardTests": 4,
+    "pendingFrameCases": 4,
+    "results": "output/ui-loop/s4/loop-3/focused-retry-results.json",
+    "limits": "Targeted retry only; no full-suite claim. Real browser consistency validation pending."
+  }
+}

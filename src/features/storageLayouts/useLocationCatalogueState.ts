@@ -43,14 +43,17 @@ function read(value: unknown): LocationCatalogueState {
   return initial;
 }
 
+/** Read URL intent without mounting the catalogue's preference/history owner. */
+export function decodeLocationCatalogueState(encoded: string | null) {
+  try {
+    return encoded ? read(JSON.parse(encoded)) : initial;
+  } catch {
+    return initial;
+  }
+}
+
 const codec = {
-  decode(encoded: string | null) {
-    try {
-      return encoded ? read(JSON.parse(encoded)) : initial;
-    } catch {
-      return initial;
-    }
-  },
+  decode: decodeLocationCatalogueState,
   encode: (state: LocationCatalogueState) => JSON.stringify(state),
   readPreference: read,
   writePreference: (state: LocationCatalogueState) => state,

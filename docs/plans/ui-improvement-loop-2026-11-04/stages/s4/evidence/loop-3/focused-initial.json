@@ -1,0 +1,20 @@
+{
+  "baseCommit": "71d81ff0323bf036a9352a217df5abf5eb05c684",
+  "appHash": "12e057fc7b9650b7ead8f0cb537da5772ace707dec819de08e2e63add12aabbd",
+  "testFiles": {
+    "src/features/storageLayouts/StorageLayoutScreens.test.tsx": "687f511df10c210e83b5663f8697fc3e8fc18fad643271aaff95785d133271a2",
+    "src/features/storageLayouts/StorageLocationCatalogue.test.tsx": "6051756789e1bb690b114531db2abea929559be264bdf3924d8952d1e4310558",
+    "src/features/storageLayouts/StorageCataloguePending.test.tsx": "2809bc79096242d9cdb5c7fcd9e3c505f0e671c236669b1fa8a841600e7646dc",
+    "src/features/storageLayouts/StorageLayoutNavigation.test.tsx": "b941c497710bda356827f9d94610285b19e504a8c3347412c058c98a837a0d0c",
+    "src/features/storageLayouts/BuildingStatusToggle.test.tsx": "947a91b4abfbaa4896cf3cea15126b9ff5091f3b087ab5e0087d6d22c2b0ca11",
+    "src/features/storageLayouts/BuildingAreaDetails.test.tsx": "6e85547449dfad106d836e1c7a33204d2af3291722ecd7bb295ac2903315e677",
+    "src/features/storageLayouts/AreaOverview.test.tsx": "19db052bab09155f49f3b607f9c69efbc1fcc2bc645a2f2a21ca804a33a8b93b"
+  },
+  "dirty": true,
+  "claim": "Uncommitted implementation, exact file hashes; not a commit-only verification claim.",
+  "sourceUnchanged": true,
+  "passed": 194,
+  "failed": 2,
+  "pending": 0,
+  "success": false
+}

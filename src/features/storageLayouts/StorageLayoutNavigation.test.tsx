@@ -82,6 +82,7 @@ import {
 } from "./StorageLayoutScreens";
 import { StoragePositionsDialog } from "./StoragePositionsDialog";
 import { NamedLocationCatalogue } from "./NamedLocationCatalogue";
+import { LayoutHelpDialog } from "./LayoutTaskBar";
 
 const ORIGIN = "/en/master-data/storage-layouts?search=pd#catalogue";
 const BUILDING_URL =
@@ -1033,18 +1034,51 @@ describe("layout task intent", () => {
     });
     const items = within(help).getAllByRole("listitem");
     expect(items.map((item) => item.textContent)).toEqual([
-      "Building measured and named · Done",
-      "Floors match the real building · Done",
-      "Storage spots placed on each used floor · Done",
+      "Building record saved · Done",
+      "At least one floor saved · Done",
+      "At least one storage spot saved · Done",
       "Exact positions added for rack, platform or grid spots (optional) · To do",
-      "Reviewed and activated · To do",
+      "Building activated · To do",
     ]);
     expect(help).toHaveTextContent("Spot QR and exact position QR");
-    expect(help).toHaveTextContent("Connection status is on the Setup page");
+    expect(help).toHaveTextContent(
+      "Checklist based on this building’s saved layout, plus how its QRs work.",
+    );
     await nativeBack();
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(href()).toBe(BUILDING_URL);
   });
+
+  it.each(["en", "th"] as const)(
+    "describes saved checklist facts without claiming physical verification (%s)",
+    async (locale) => {
+      const copy = messagesFor(locale).StorageLayouts.layoutActions.help;
+      renderWithIntl(<LayoutHelpDialog building={building} floors={[]} />, {
+        locale,
+        workspace: false,
+      });
+      fireEvent.click(screen.getByRole("button", { name: copy.open }));
+      const help = await screen.findByRole("dialog", { name: copy.title });
+      expect(help).toHaveAccessibleDescription(copy.description);
+      expect(
+        within(help)
+          .getAllByRole("listitem")
+          .map((item) => item.textContent),
+      ).toEqual([
+        `${copy.step.building} · ${copy.done}`,
+        `${copy.step.floors} · ${copy.todo}`,
+        `${copy.step.spots} · ${copy.todo}`,
+        `${copy.step.positions} · ${copy.notNeeded}`,
+        `${copy.step.activate} · ${copy.todo}`,
+      ]);
+      expect(help).toHaveTextContent(copy.qrBody);
+      expect(copy.description).toBe(
+        locale === "en"
+          ? "Checklist based on this building’s saved layout, plus how its QRs work."
+          : "รายการตรวจจากผังอาคารที่บันทึกไว้ และวิธีใช้ QR",
+      );
+    },
+  );
 });
 
 describe("storage foreground caller regressions", () => {

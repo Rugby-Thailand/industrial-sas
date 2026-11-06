@@ -1,0 +1,12 @@
+{
+  "checked": 24,
+  "sourceFiles": 893,
+  "allUnchanged": true,
+  "at": "2026-11-06T14:49:52.205Z",
+  "phase": "after-main-and-shared-toggle-integration",
+  "frozenSourceCommit": "d2d70fc38e5f8cb5f059045512f4b0548422c7ed",
+  "currentHead": "71d81ff0323bf036a9352a217df5abf5eb05c684",
+  "navigationCallerByteIdentical": true,
+  "sharedReportBlob": "2cc78247e7f99664852b8c68245adf6bba989c27",
+  "verification": "Scoped diff/syntax/format checks passed; integrated production tests/build/captures/runtime remain pending. Old Loop2 server/build is not current-head evidence."
+}

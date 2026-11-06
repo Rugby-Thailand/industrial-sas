@@ -170,15 +170,249 @@
       "average": 9,
       "cap": 9,
       "score": 9
+    },
+    {
+      "id": "building-new-dirty",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Discard receives more emphasis than preserving the draft",
+          "evidence": "building-new-dirty__th-mobile-light.png and building-new-dirty__en-mobile-dark.png, dialog footer: Discard is the first, outlined action while Keep editing is an unbounded text action underneath. Desktop captures retain the same emphasis. src/components/navigation/NavigationGuardProvider.tsx:197 assigns ghost to Keep editing and outline to Discard.",
+          "fix": "Use the existing Button outline variant for Keep editing and a secondary destructive treatment for Discard, retaining the current Dialog and navigation-guard handlers.",
+          "benchmark": "",
+          "id": "S4-L2-sol-09"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Give preserving the draft the clearest action treatment while keeping discard explicit and secondary.",
+      "average": 8.6,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "building-map",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Mobile controls consume most of the initial viewport",
+          "evidence": "building-map__th-mobile-light.png and building-map__en-mobile-dark.png: the canvas begins around CSS y=514, leaving approximately 39% of the viewport for the plan. Building metadata, status, view selectors, tasks, help and three toolbar rows precede it. src/features/storageLayouts/StorageLayoutScreens.tsx:1711; src/components/storageLayouts/FloorWorkspaceToolbar.module.css:112.",
+          "fix": "Compact the mobile building summary and group secondary controls using the existing Button, IconButton and display-options controls. Keep floor selection and search prominent, preserve touch sizes, and allocate more of the first viewport to the plan.",
+          "benchmark": "",
+          "id": "S4-L2-sol-10"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Find and view displays instructions for a different task",
+          "evidence": "All four building-map images show Find and view selected, but the adjacent instruction tells the user to choose a unit in Finished goods and use Store. src/features/storageLayouts/LayoutTaskBar.tsx:159 selects storeHint whenever the building is active and editing is closed.",
+          "fix": "Show the existing viewHint for Find and view, with a concise instruction to search or select a location; associate storeHint with the Store goods action or Layout help.",
+          "benchmark": "",
+          "id": "S4-L2-sol-11"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Small locations lose their visible identity at the default zoom",
+          "evidence": "building-map__th-mobile-light.png and building-map__en-mobile-dark.png: four of the six location rectangles have no visible code. Desktop images still leave the upper-left location and narrow central location unnamed. src/components/storageLayouts/FloorMapDrawing.tsx:643 conditionally removes labels; src/components/storageLayouts/planCellLabelLayout.ts:39 returns no label when the full code cannot fit.",
+          "fix": "Retain readable code sizing and add collision-aware external code callouts or a compact code key linked to the existing location selection. Use the current plan text and surface tokens rather than shrinking labels.",
+          "benchmark": "SAP EWM storage bins: readable coordinate identifiers; Graphical Warehouse Layout: identifiable floor objects with drill-down.",
+          "id": "S4-L2-sol-12"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Stored versus empty locations depend on colour",
+          "evidence": "All building-map images: stored and empty locations use solid outlines and different fill/stroke colours without a status word or symbol on the location. The legend repeats this distinction. src/components/storageLayouts/FloorMapDrawing.tsx:620 encodes these states through colour; its location accessible name at line 673 contains only the location label.",
+          "fix": "Add a compact non-colour stored indicator or distinct pattern, update the existing legend, and include the localized occupancy state in each map location's accessible description.",
+          "benchmark": "",
+          "id": "S4-L2-sol-13"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Prioritize the mobile canvas, match guidance to the selected task, and keep location identities and occupancy understandable without colour.",
+      "average": 8.1,
+      "cap": 8,
+      "score": 8
+    },
+    {
+      "id": "building-table",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Mobile rows conceal mixed stored and reserved inventory",
+          "evidence": "building-table__th-desktop-light.png and building-table__en-desktop-dark.png show Z01 with 4 total units, 2 stored and 2 reserved. The corresponding mobile images show only Stored and 4 total units, hiding the reservation. src/components/storageLayouts/FloorWorkspaceLocationList.tsx:189 prioritizes a single status whenever stored units exist.",
+          "fix": "Render the existing stored and reserved counts together when both are nonzero, for example 'Stored 2 · Reserved 2', while retaining the separately labeled total. Use existing status tokens and allow the row to grow.",
+          "benchmark": "",
+          "id": "S4-L2-sol-14"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Mobile page chrome delays access to the location list",
+          "evidence": "building-table__th-mobile-light.png and building-table__en-mobile-dark.png: the first location row begins around CSS y=492, below the building summary, status and view controls, task bar, guidance and floor/search toolbar. src/features/storageLayouts/StorageLayoutScreens.tsx:1711; src/components/storageLayouts/FloorWorkspaceToolbar.module.css:112.",
+          "fix": "Share the compact mobile building summary with the map view and consolidate secondary controls with existing disclosure controls, preserving floor selection, search and touch target sizes.",
+          "benchmark": "",
+          "id": "S4-L2-sol-15"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Browsing locations is accompanied by Store instructions",
+          "evidence": "All four building-table images show Find and view selected above instructions to choose a unit in Finished goods and use Store, rather than guidance for finding or opening a location. src/features/storageLayouts/LayoutTaskBar.tsx:159.",
+          "fix": "Use the existing viewHint while browsing and reserve Store instructions for the Store goods action or Layout help.",
+          "benchmark": "",
+          "id": "S4-L2-sol-16"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Preserve stored/reserved detail in mobile rows and bring the list forward with compact controls and browsing-specific guidance.",
+      "average": 8.3,
+      "cap": 8,
+      "score": 8
+    },
+    {
+      "id": "building-model",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The model obscures floor identity instead of providing a readable floor summary",
+          "evidence": "building-model__th-mobile-light.png and building-model__en-mobile-dark.png, diagram: only a tiny “2” is visible; floor 1's label is hidden. Both desktop captures show the same occlusion. src/features/storageLayouts/StorageLayoutScreens.tsx:1550 paints labels inside each slab group before subsequent slabs; :1574 positions them above the slab. The accessibility image name at :1523 supplies no floor summary.",
+          "fix": "Render floor labels after all slab polygons, outside the building silhouette, at a readable responsive size. Add a compact localized summary identifying the floor count and selected floor, and associate it with the SVG using aria-describedby. Reuse WorkspaceFloorSelector to make the selected floor explicit.",
+          "benchmark": "",
+          "id": "S4-L2-sol-17"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Mobile Map/Model selection relies on icon color alone",
+          "evidence": "building-model__th-mobile-light.png and building-model__en-mobile-dark.png, upper-right view switch: the selected Model icon shares its background and shape with Map. src/features/storageLayouts/StorageLayoutScreens.tsx:1752 and :1767 explicitly remove the mobile pressed background; :1757 and :1772 hide the visible labels.",
+          "fix": "Keep aria-pressed and restore the existing active Button surface on mobile, adding a selected outline or indicator so selection remains apparent without distinguishing blue from neutral.",
+          "benchmark": "",
+          "id": "S4-L2-sol-18"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Make every floor identifiable through readable labels and an accessible summary, and give the mobile view switch a non-color selected indicator.",
+      "average": 8.1,
+      "cap": 9,
+      "score": 8
+    },
+    {
+      "id": "building-settings",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Repeated measurement guidance unnecessarily lengthens the mobile editor",
+          "evidence": "building-settings__th-mobile-light.png and building-settings__en-mobile-dark.png repeat the same precision/arrow-key sentence beneath all three measurements, pushing floor management toward the bottom and lifecycle controls beyond the initial viewport. Desktop captures repeat the guidance across three columns. src/features/storageLayouts/StorageLayoutScreens.tsx:1059 creates the three fields without sharedHintId, although :648 already uses the shared-hint pattern in building creation.",
+          "fix": "Show one precision hint for the measurement group and pass its ID through MeasureField.sharedHintId to all three inputs. Retain the existing 48px mobile controls, field labels, and scrollable dialog body.",
+          "benchmark": "",
+          "id": "S4-L2-sol-19"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Settings write outcomes lack verified runtime evidence",
+          "evidence": "All four building-settings captures show the unchanged form with Save disabled. runtime-qa.json records workflowWriteActionsExercised: 0 and explicitly excludes pending and successful writes. Frozen component tests include settings precision and independent drafts in src/features/storageLayouts/StorageLayoutActions.test.tsx:122, but these are not browser execution evidence.",
+          "fix": "Provide browser evidence for pending, successful, and refused dimension/floor-count writes, retained drafts after failure, and nested removal/archive confirmation completion. Include mobile scrolling and keyboard-visible form behavior in both locales.",
+          "benchmark": "",
+          "id": "S4-L2-sol-20"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Consolidate measurement guidance using the existing shared-hint pattern; verify write outcomes separately without deducting captured-state dimensions for missing evidence.",
+      "average": 8.6,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "building-help",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 9,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Checklist wording claims more verification than its predicates establish",
+          "evidence": "All four building-help captures mark building measurement, real-building floor matching, and placement on used floors as Done. src/features/storageLayouts/LayoutTaskBar.tsx:39 hardcodes the building step to done; :40 checks only that some floors exist; :41 checks only that some spots exist. These predicates do not establish the physical-verification claims in messages/en.json:922 and messages/th.json:922.",
+          "fix": "Keep the existing rules and describe their actual evidence: building dimensions saved, floors configured, and storage spots configured. Show saved counts where useful. Reserve wording about physical verification or every used floor for criteria that actually establish it.",
+          "benchmark": "",
+          "id": "S4-L2-sol-21"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The introduction diverts storage-layout help into connection setup",
+          "evidence": "building-help__th-mobile-light.png and building-help__th-desktop-light.png introduce an untranslated “Setup” destination; both English captures say “Business setup for this building. Connection status is on the Setup page.” This occupies the opening explanation without helping interpret the checklist or QR codes. Copy originates at messages/th.json:919 and messages/en.json:919, rendered by src/features/storageLayouts/LayoutTaskBar.tsx:191.",
+          "fix": "Use the existing DialogDescription to state the dialog's purpose directly in both locales: checking saved layout setup and understanding spot versus exact-position QR codes. Remove the unrelated connection-status sentence.",
+          "benchmark": "",
+          "id": "S4-L2-sol-22"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Make checklist completion labels match their saved-data evidence and replace the connection-setup introduction with concise storage-layout guidance.",
+      "average": 8.4,
+      "cap": 9,
+      "score": 8
     }
   ],
   "missing": [
-    "building-new-dirty",
-    "building-map",
-    "building-table",
-    "building-model",
-    "building-settings",
-    "building-help",
     "building-usage",
     "floor-editor",
     "floor-dimensions",
@@ -200,10 +434,12 @@
     "building-vacant"
   ],
   "stageScore": 7,
-  "stageMedian": 9,
+  "stageMedian": 8,
   "notes": [
     "Inspected all eight images as pixels in the requested order. Application evidence came only from the frozen source directory; citations use original repository-relative paths. Runtime evidence matches the supplied commit and application hash. Thai text is readable, captured layouts have no visible horizontal overflow, and status includes text alongside colour. Missing write evidence did not lower dimension scores.",
     "Inspected all 12 images as pixels in the listed order; no pixel-inspection limitation. Application citations refer to original repository-relative paths within the supplied frozen snapshot. No shared-shell defect was established. The outage explanation, local unavailable-data labels and filtered-empty recovery are clearly distinguished. The Thai mobile registered supplement shows a building-loading skeleton, while its accessibility snapshot reports settled empty content; these represent different capture moments and do not establish a loading defect. Coverage findings did not reduce dimension scores.",
-    "Inspected all ten images as pixels in the supplied order, accounting for 2× phone density. Application citations refer only to the frozen source snapshot for commit d2d70fc38e5f8cb5f059045512f4b0548422c7ed and the stated application hash. Both screens show readable Thai and English, distinguishable error styling, no visible horizontal overflow, and appropriately sized primary phone controls. The new-building footer is present in both supplied footer captures. No additional shared-shell defect is established. The 32 passing runtime checks support navigation behavior; missing recovery and write evidence did not reduce captured-state dimension scores."
+    "Inspected all ten images as pixels in the supplied order, accounting for 2× phone density. Application citations refer only to the frozen source snapshot for commit d2d70fc38e5f8cb5f059045512f4b0548422c7ed and the stated application hash. Both screens show readable Thai and English, distinguishable error styling, no visible horizontal overflow, and appropriately sized primary phone controls. The new-building footer is present in both supplied footer captures. No additional shared-shell defect is established. The 32 passing runtime checks support navigation behavior; missing recovery and write evidence did not reduce captured-state dimension scores.",
+    "Inspected all 12 images as pixels in the supplied order. Application citations refer to original repository-relative paths within the frozen source snapshot. The mobile header density and mismatched task guidance affect both workspace presentations. Thai text is readable without visible clipping; supplied captures report no overflow, console errors or axe violations. runtime-qa.json matches commit d2d70fc38e5f8cb5f059045512f4b0548422c7ed and application SHA-256 adf3a6134702d0a51cd57aa5ce73e924b390e7ffd4eace2c8dfdf4ac9fb2db33, with 32/32 navigation checks passing. It explicitly excludes write verification. No dimension was reduced for uncaptured interaction states.",
+    "Inspected all 12 image files as pixels, in order. Source citations refer to original repository-relative paths within the frozen source snapshot at d2d70fc38e5f8cb5f059045512f4b0548422c7ed; runtime evidence identifies application SHA-256 adf3a6134702d0a51cd57aa5ce73e924b390e7ffd4eace2c8dfdf4ac9fb2db33. Thai text remains legible without evident clipping, overlays maintain clear layering, and the supplied captures report no page overflow or axe violations. The mobile view-selection issue is filed on building-model, where it is visible. Missing runtime write evidence affects coverage only. No earlier audit outputs, live application source, or other agents/models were consulted."
   ]
 }

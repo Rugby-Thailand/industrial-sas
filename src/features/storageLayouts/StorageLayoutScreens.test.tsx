@@ -147,7 +147,13 @@ describe("StorageCatalogueFilters", () => {
     const field = input.closest("label")!;
     expect(field).not.toContainElement(action);
     expect(field.parentElement).toContainElement(action);
-    expect(field.nextElementSibling).toBe(action);
+    const status = screen.getByRole("combobox", { name: "Filter by status" });
+    expect(
+      field.compareDocumentPosition(status) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      status.compareDocumentPosition(action) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("shows one New building action beside the search in each catalogue view", () => {
@@ -166,11 +172,13 @@ describe("StorageCatalogueFilters", () => {
       expect(actions[0]).toHaveTextContent(/^Building$/);
       return actions[0]!;
     };
+    const buildingSearch = screen.getByRole("textbox", {
+      name: "Search buildings",
+    });
+    expect(buildingSearch.closest("label")).not.toContainElement(only());
     expect(
-      screen
-        .getByRole("textbox", { name: "Search buildings" })
-        .closest("label")!.nextElementSibling,
-    ).toBe(only());
+      buildingSearch.closest("[data-testid=storage-catalogue-filters]"),
+    ).toContainElement(only());
     fireEvent.click(screen.getByRole("button", { name: "All locations" }));
     expect(
       screen.getByRole("textbox", { name: "Search locations" })
@@ -244,6 +252,84 @@ describe("StorageBuildingCatalogue empty states", () => {
     expect(window.history.length - before).toBeLessThanOrEqual(1);
     expect(window.location.pathname).toBe("/en/master-data/storage-layouts");
     expect(window.location.hash).toBe("#catalogue");
+  });
+
+  it.each(["en", "th"] as const)(
+    "names the unmatched search and clears both catalogue results without losing its origin (%s)",
+    async (locale) => {
+      localStorage.clear();
+      const text = messagesFor(locale);
+      const search = "S4 no-match";
+      window.history.replaceState(
+        {},
+        "",
+        `/${locale}/master-data/storage-layouts?keep=yes&locations=${encodeURIComponent(JSON.stringify({ view: "cards", search, status: "ALL", building: "ALL", floor: "ALL" }))}#catalogue`,
+      );
+      layoutAccess.query.mockReturnValue(emptyPage);
+      renderWithIntl(<StorageBuildingCatalogue />, {
+        locale,
+        workspace: false,
+      });
+      expect(
+        await screen.findByText(
+          text.StorageLayouts.noMatchesSearch.replace("{search}", search),
+        ),
+      ).toBeVisible();
+      const registered = screen.getByRole("region", {
+        name: text.JobScan.registeredLocations,
+      });
+      expect(
+        within(registered).getByText(text.JobScan.noRegisteredLocations),
+      ).toBeVisible();
+      const before = window.history.length;
+      fireEvent.click(
+        screen.getByRole("button", { name: text.StorageLayouts.clearFilters }),
+      );
+      await waitFor(() =>
+        expect(screen.getByText(text.StorageLayouts.emptyTitle)).toBeVisible(),
+      );
+      await waitFor(() =>
+        expect(
+          within(registered).getByText(
+            text.StorageLayouts.layoutActions.named.empty,
+          ),
+        ).toBeVisible(),
+      );
+      expect(window.history.length - before).toBeLessThanOrEqual(1);
+      expect(new URL(window.location.href).searchParams.get("keep")).toBe(
+        "yes",
+      );
+      expect(window.location.hash).toBe("#catalogue");
+    },
+  );
+
+  it("keeps both result sections before expandable reference guidance without adding history", () => {
+    localStorage.clear();
+    layoutAccess.query.mockReturnValue(emptyPage);
+    renderWithIntl(<StorageBuildingCatalogue />, {
+      locale: "en",
+      workspace: false,
+    });
+    const registered = screen.getByRole("region", {
+      name: messagesFor("en").JobScan.registeredLocations,
+    });
+    const guidance = screen.getByRole("button", {
+      name: en.layoutActions.vocab.title,
+    });
+    expect(
+      registered.compareDocumentPosition(guidance) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(guidance).toHaveAttribute("aria-expanded", "false");
+    const origin = window.location.href;
+    const historyLength = window.history.length;
+    fireEvent.click(guidance);
+    expect(guidance).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText(en.layoutActions.vocab.spot)).toBeVisible();
+    fireEvent.click(guidance);
+    expect(guidance).toHaveAttribute("aria-expanded", "false");
+    expect(window.location.href).toBe(origin);
+    expect(window.history.length).toBe(historyLength);
   });
 
   it("retains paging for empty scan pages and preserves automatic recovery from an empty final page", async () => {
@@ -2544,13 +2630,38 @@ describe("building creation execution", () => {
       workspace: false,
     });
     const hint = messagesFor("en").StorageLayouts.layoutActions.measureHint;
+    const dimensions = screen.getByRole("group", {
+      name: messagesFor("en").StorageLayouts.dimensions,
+    });
     expect(screen.getAllByText(hint)).toHaveLength(1);
+    expect(within(dimensions).getByText(hint)).toBeVisible();
     for (const name of ["width", "depth", "height"]) {
       const field = view.container.querySelector(`input[name="${name}"]`)!;
+      expect(dimensions).toContainElement(field);
       expect(field).toBeRequired();
       expect(field).toHaveAccessibleDescription(hint);
       expect(field).toHaveAttribute("min", "0.001");
     }
+  });
+  it("names a single Thai floor without a one-to-one range and keeps the plural range accurate", () => {
+    const text = messagesFor("th").StorageLayouts;
+    renderWithIntl(<NewStorageBuildingForm />, {
+      locale: "th",
+      workspace: false,
+    });
+    expect(
+      screen.getByText(
+        "จะสร้าง 1 ชั้น (ชั้น 1) เพิ่มชั้นภายหลังได้ ลบได้เฉพาะชั้นบนสุดที่ว่าง",
+      ),
+    ).toBeVisible();
+    fireEvent.change(screen.getByRole("spinbutton", { name: text.floors }), {
+      target: { value: "3" },
+    });
+    expect(
+      screen.getByText(
+        "จะสร้าง 3 ชั้น (ชั้น 1–3) เพิ่มชั้นภายหลังได้ ลบได้เฉพาะชั้นบนสุดที่ว่าง",
+      ),
+    ).toBeVisible();
   });
   it("preserves inputs and retry identity after a thrown response, then changes identity with the payload", async () => {
     mutation.mockRejectedValue(new Error("NETWORK_FAILURE"));
