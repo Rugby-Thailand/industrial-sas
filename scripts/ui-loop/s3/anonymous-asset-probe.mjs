@@ -5,7 +5,12 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { stage3AppBase } from "./recorded-build.mjs";
 const require = createRequire(import.meta.url);
 const sourcePath = "node_modules/@clerk/shared/dist/loadClerkJsScript.js";
-const { clerkJSScriptUrl } = require("../../../" + sourcePath);
+const { clerkJSScriptUrl, clerkUIScriptUrl } = require(
+  "../../../" + sourcePath,
+);
+const asset = process.argv[2] ?? "clerk-js";
+if (!["clerk-js", "ui"].includes(asset))
+  throw Error("Expected exact SDK entry point");
 const hash = (value) => createHash("sha256").update(value).digest("hex");
 const get = (url) =>
   fetch(url, {
@@ -19,23 +24,31 @@ try {
   const htmlResponse = await get(`${stage3AppBase()}/en/sign-in`);
   if (htmlResponse.status !== 200) throw Error("HTML status");
   const html = await htmlResponse.text();
-  const scriptTags = html.match(/<script\b[^>]*>/g) ?? [];
-  const candidates = scriptTags.flatMap((tag) => {
-    const src = tag.match(/\bsrc="([^"]+)"/)?.[1]?.replaceAll("&amp;", "&");
-    const key = tag.match(/\bdata-clerk-publishable-key="([^"]+)"/)?.[1];
-    if (!src || !key?.startsWith("pk_test_")) return [];
-    const expected = clerkJSScriptUrl({ publishableKey: key });
-    return src === expected ? [new URL(src)] : [];
+  const key = html.match(/data-clerk-publishable-key="(pk_test_[^"]+)"/)?.[1];
+  if (!key) throw Error("Expected TEST key in HTML");
+  const expected = (asset === "ui" ? clerkUIScriptUrl : clerkJSScriptUrl)({
+    publishableKey: key,
   });
-  if (candidates.length !== 1) throw Error("Expected one SDK-derived script");
-  const initial = candidates[0];
+  const tags = html.match(/<(?:script|link)\b[^>]*>/g) ?? [];
+  const matches = tags.filter((tag) =>
+    [...tag.matchAll(/(?:src|href)="([^"]+)"/g)].some(
+      (match) => match[1].replaceAll("&amp;", "&") === expected,
+    ),
+  );
+  if (matches.length !== 1)
+    throw Error("Expected one SDK-derived HTML entry point");
+  const initial = new URL(expected);
+  const expectedPath =
+    asset === "ui"
+      ? "/npm/@clerk/ui@1/dist/ui.browser.js"
+      : "/npm/@clerk/clerk-js@6/dist/clerk.browser.js";
   if (
     !/^https:\/\/[a-z0-9.-]+\.clerk\.accounts\.dev$/.test(initial.origin) ||
     initial.search ||
     initial.hash ||
     initial.username ||
     initial.password ||
-    initial.pathname !== "/npm/@clerk/clerk-js@6/dist/clerk.browser.js"
+    initial.pathname !== expectedPath
   )
     throw Error("Expected TEST script");
   const first = await get(initial.href);
@@ -43,10 +56,13 @@ try {
   const clean = !next.username && !next.password && !next.search && !next.hash;
   const sameOrigin = next.origin === initial.origin;
   const match = next.pathname.match(
-    /^\/npm\/@clerk\/clerk-js@(6\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))\/dist\/clerk\.browser\.js$/,
+    asset === "ui"
+      ? /^\/npm\/@clerk\/ui@(1\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))\/dist\/ui\.browser\.js$/
+      : /^\/npm\/@clerk\/clerk-js@(6\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))\/dist\/clerk\.browser\.js$/,
   );
   const report = {
     timestamp: new Date().toISOString(),
+    asset,
     sourcePath,
     sourceSha256: hash(readFileSync(sourcePath)),
     scriptSha256: hash(readFileSync(import.meta.filename)),

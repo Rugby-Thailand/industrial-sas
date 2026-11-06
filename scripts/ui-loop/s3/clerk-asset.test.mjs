@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   CLERK_SCRIPT,
+  CLERK_UI_SCRIPT,
   clerkAssetDiagnosticPath,
   resolveClerkAsset,
 } from "./clerk-asset.mjs";
@@ -208,9 +209,9 @@ test("installed context adapter fulfills only script body/type and preserves mut
     return script();
   };
   try {
-    const route = (method) => ({
+    const route = (method, url = original) => ({
       request: () => ({
-        url: () => original,
+        url: () => url,
         method: () => method,
         resourceType: () => "script",
         postData: () => null,
@@ -219,7 +220,9 @@ test("installed context adapter fulfills only script body/type and preserves mut
       fetch: async (options) => {
         assert.equal(options.maxRedirects, 0);
         assert.equal(options.maxRetries, 0);
-        return response();
+        return response(
+          url === original ? target : auth.origin + CLERK_UI_SCRIPT.resolved,
+        );
       },
       fulfill: async (result) => {
         fulfilled = result;
@@ -231,12 +234,106 @@ test("installed context adapter fulfills only script body/type and preserves mut
     assert.equal(fulfilled.status, 200);
     assert.equal(fulfilled.headers, undefined);
     assert.equal(fulfilled.response, undefined);
+    await handler(route("GET", auth.origin + CLERK_UI_SCRIPT.requested));
+    assert.equal(fetched, 2);
+    assert.equal(fulfilled.status, 200);
+    assert.equal(fulfilled.headers, undefined);
     await handler(route("POST"));
-    assert.equal(fetched, 1);
+    assert.equal(fetched, 2);
     assert.equal(accounting.state.refusals.length, 1);
     assert.equal(accounting.state.deliveries.length, 0);
     assert.ok(!JSON.stringify(diagnostics).includes("FAKE"));
   } finally {
     globalThis.fetch = savedFetch;
+  }
+});
+
+test("second SDK entry point resolves only the exact UI1.42.0 script with no inherited auth", async () => {
+  const uiRequest = {
+    ...request,
+    url: auth.origin + CLERK_UI_SCRIPT.requested,
+  };
+  const uiTarget = auth.origin + CLERK_UI_SCRIPT.resolved;
+  let calls = 0;
+  const opts = fixture(async (url, init) => {
+    calls++;
+    assert.equal(url, uiTarget);
+    assert.equal(init.method, "GET");
+    assert.equal(init.redirect, "manual");
+    assert.equal(init.credentials, "omit");
+    assert.deepEqual(init.headers, { accept: "application/javascript" });
+    return script();
+  });
+  const result = await resolveClerkAsset(response(uiTarget), uiRequest, opts);
+  assert.equal(calls, 1);
+  assert.equal(result.status, 200);
+  assert.equal(result.headers, undefined);
+  assert.equal(
+    clerkAssetDiagnosticPath(uiRequest.url, auth),
+    CLERK_UI_SCRIPT.requested,
+  );
+  assert.equal(
+    clerkAssetDiagnosticPath(uiTarget, auth),
+    CLERK_UI_SCRIPT.resolved,
+  );
+});
+
+test("UI allowance rejects changed version, cross-package/file, API, external, write and second-hop bypasses", async () => {
+  const uiRequest = {
+    ...request,
+    url: auth.origin + CLERK_UI_SCRIPT.requested,
+  };
+  const uiTarget = auth.origin + CLERK_UI_SCRIPT.resolved;
+  for (const location of [
+    uiTarget.replace("1.42.0", "1.42.1"),
+    uiTarget.replace("ui@", "other@"),
+    uiTarget.replace("ui.browser", "chunk"),
+    target,
+    auth.origin + "/v1/client/sessions/fake/tokens",
+    auth.origin + "/api/action",
+    uiTarget.replace("fake.clerk", "external.clerk"),
+    uiTarget + "?token=FAKE",
+    uiTarget + "#x",
+    uiTarget.replace("https://", "https://name:FAKE@"),
+  ]) {
+    await assert.rejects(
+      resolveClerkAsset(
+        response(location),
+        uiRequest,
+        fixture(() => assert.fail("must not fetch")),
+      ),
+    );
+  }
+  await assert.rejects(
+    resolveClerkAsset(
+      response(uiTarget),
+      request,
+      fixture(() => assert.fail("must not cross package")),
+    ),
+  );
+  for (const method of ["POST", "PUT", "PATCH", "DELETE", "HEAD"])
+    await assert.rejects(
+      resolveClerkAsset(
+        response(uiTarget),
+        { ...uiRequest, method },
+        fixture(() => assert.fail("must not fetch")),
+      ),
+    );
+  for (const result of [
+    script(307, "application/javascript", { location: uiTarget }),
+    script(200, "text/html"),
+  ]) {
+    let calls = 0;
+    await assert.rejects(
+      resolveClerkAsset(
+        response(uiTarget),
+        uiRequest,
+        fixture(async () => {
+          calls++;
+          return result;
+        }),
+      ),
+    );
+    assert.equal(calls, 1);
   }
 });

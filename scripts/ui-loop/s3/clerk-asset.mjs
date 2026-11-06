@@ -5,18 +5,30 @@ export const CLERK_SCRIPT = Object.freeze({
   resolved: "/npm/@clerk/clerk-js@6.41.0/dist/clerk.browser.js",
   version: "6.41.0",
 });
+// UI entry point proved by anonymous-asset-1793976153866.json.
+export const CLERK_UI_SCRIPT = Object.freeze({
+  requested: "/npm/@clerk/ui@1/dist/ui.browser.js",
+  resolved: "/npm/@clerk/ui@1.42.0/dist/ui.browser.js",
+  version: "1.42.0",
+});
+const entryPoints = Object.freeze([CLERK_SCRIPT, CLERK_UI_SCRIPT]);
 const testOrigin = (origin) =>
   /^https:\/\/[a-z0-9.-]+\.clerk\.accounts\.dev$/.test(origin);
 const exactUrl = (url, origin, path) =>
   testOrigin(origin) && url === origin + path;
 
 export function isClerkAssetRequest(request, auth) {
-  return exactUrl(request.url, auth.origin, CLERK_SCRIPT.requested);
+  return entryPoints.some((asset) =>
+    exactUrl(request.url, auth.origin, asset.requested),
+  );
 }
 
 // Full exact static path matching prevents unknown segments from being exposed.
 export function clerkAssetDiagnosticPath(url, auth) {
-  for (const path of [CLERK_SCRIPT.requested, CLERK_SCRIPT.resolved])
+  for (const path of entryPoints.flatMap((asset) => [
+    asset.requested,
+    asset.resolved,
+  ]))
     if (exactUrl(url, auth.origin, path)) return path;
   return null;
 }
@@ -26,7 +38,10 @@ export async function resolveClerkAsset(response, request, options) {
     options.diagnostic?.({ kind: "clerk-asset-rejection", reason });
     throw Error("Public script resolution refused");
   };
-  if (!isClerkAssetRequest(request, options.auth)) fail("unexpected-source");
+  const asset = entryPoints.find((entry) =>
+    exactUrl(request.url, options.auth.origin, entry.requested),
+  );
+  if (!asset) fail("unexpected-source");
   if (request.method !== "GET" || request.resourceType !== "script")
     fail("not-get-script");
   if (response.status() !== 307) fail("unexpected-redirect-status");
@@ -40,7 +55,7 @@ export async function resolveClerkAsset(response, request, options) {
   } catch {
     fail("invalid-location");
   }
-  if (!exactUrl(target.href, options.auth.origin, CLERK_SCRIPT.resolved))
+  if (!exactUrl(target.href, options.auth.origin, asset.resolved))
     fail("unexpected-resolved-resource");
   await response.body();
   const delivery = options.accounting.authStart("/public-clerk-script-read");
@@ -71,9 +86,9 @@ export async function resolveClerkAsset(response, request, options) {
       reason: "pinned-public-script-resolution",
       hop: 1,
       status: resolved.status,
-      version: CLERK_SCRIPT.version,
-      sourcePath: CLERK_SCRIPT.requested,
-      targetPath: CLERK_SCRIPT.resolved,
+      version: asset.version,
+      sourcePath: asset.requested,
+      targetPath: asset.resolved,
     });
     // Do not forward Set-Cookie or arbitrary response headers into the browser.
     return { status: 200, contentType, body };

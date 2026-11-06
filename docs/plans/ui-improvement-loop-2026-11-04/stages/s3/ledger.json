@@ -993,7 +993,7 @@
           "queryEvidence": "New app-return hops preserve exact unique decoded persistent key/value maps despite raw representation differences; no reclassification of historical traces"
         }
       ],
-      "authHold": "No additional ticket/auth probe until coordinator follow-up",
+      "authHold": "Exactly one conditional reviewed UI-script compatibility probe authorized after hash/test freeze; no retry/focus/fixture permission",
       "cookieReproduction": {
         "matrix": "output/ui-loop/s3/loop-1/cookie-handshake-1793973481881.json",
         "cases": 8,
@@ -1014,6 +1014,22 @@
         "status": "narrow adapter prepared; no authenticated retry",
         "pinnedVersion": "6.41.0",
         "offlineTests": 51
+      },
+      "reviewedScriptProbe": {
+        "receipt": "output/ui-loop/s3/loop-1/auth-compatibility-1793976006231.json",
+        "completed": false,
+        "publicScriptVersion": "6.41.0",
+        "scriptStatus": 200,
+        "refusals": 6,
+        "uncertainties": 1,
+        "applicationMutationDeliveries": 0,
+        "cleanup": "exact ticket revoked; session OwnershipUnconfirmed; safe=false"
+      },
+      "publicUiScriptResolution": {
+        "receipt": "output/ui-loop/s3/loop-1/anonymous-asset-1793976153866.json",
+        "pinnedVersion": "1.42.0",
+        "offlineTests": 53,
+        "scope": "exact second SDK entry point; no wildcard or dynamic chunks"
       }
     }
   ],

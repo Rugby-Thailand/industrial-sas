@@ -31,7 +31,7 @@ const reviewedHashes = {
   "runtime-guards.mjs":
     "b08771c6e497eb33a423c09c520f94ac29570c5402bddf736ee45f40af9e0edc",
   "clerk-asset.mjs":
-    "5b3bc68eb892fdf2444c81b42bdaab648277a7e7ea22ad09e5cd83779e13f4f5",
+    "4b80295491e65b2b02a1082ffe613745072d3a061aacd5370311c4ef53248f13",
   "auth-lifecycle.mjs":
     "2867c5fc3422ae2910d1940b1a79461aff6a8c75722f939a2313024b78435567",
   "session-teardown.mjs":
