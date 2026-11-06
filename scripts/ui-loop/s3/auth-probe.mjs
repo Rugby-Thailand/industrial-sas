@@ -11,6 +11,7 @@ import {
 import { createAccounting } from "./runtime-guards.mjs";
 import { recordedBuild, sha256, stage3AppBase } from "./recorded-build.mjs";
 import { withSession } from "./session.mjs";
+import { loadReviewedCacheAction } from "./clerk-cache-action.mjs";
 
 const loop = process.argv[2];
 if (!/^\d+$/.test(loop ?? "")) throw Error("Expected numeric loop");
@@ -39,21 +40,23 @@ const reviewedHashes = {
   "auth-redirects.mjs":
     "792222f75af615202bc28a6c8ba683a647fe50ca3aa2418e613bbb5e4058c0f8",
   "runtime-guards.mjs":
-    "a093f20bbac4952bcf0fa08d7147488ecfca8b997d1203c0f11f22b054a41667",
+    "99b5223a120ac2a17129995c587b5cedf2a751180ba4d9f0061b5d119c2d3e92",
   "clerk-asset.mjs":
     "4b80295491e65b2b02a1082ffe613745072d3a061aacd5370311c4ef53248f13",
+  "clerk-cache-action.mjs":
+    "81a6c8f0292cb4dad8b7b93fd8c4155a52529b65c4617e50ed7ebe6f12613036",
   "auth-lifecycle.mjs":
-    "2867c5fc3422ae2910d1940b1a79461aff6a8c75722f939a2313024b78435567",
+    "62b64129ff05a127c426160409cdf290491c0d643560f6791e30eb8b27cef8c6",
   "session-teardown.mjs":
     "42670bb55fe1fb273b2f89daa6bb33d94a09314bfab6eebf845b86a4d22b9137",
   "session.mjs":
-    "f75d39a1837a3c8642f5e96d190205e09f91d019e0bb39e8953b67b6ec304ba1",
+    "6a8f1e304240ada1d0ae319d862d03c382778b08783049abfbe4beb7ca960bcc",
   "auth-http.mjs":
-    "32cbc02d7d34a23dd2323ac3a40bba2fecb9ac03b02186ae30a372a117d1ebf1",
+    "93682461fbe8f1b593d05bf920adf7d3cbf0ea9b481da4e12f680db24dfeed3c",
   "document-budget.mjs":
-    "63b75f712d7f757e8b34b0774323b0e0e85c1945a9a49db5504eb64fa5b5c55e",
+    "137b887f1cfbc7af9bb486c49cd25cc36477be27cdda5ef436162dc74ec48f02",
   "http-diagnostics.mjs":
-    "9d640e1f055a55d8e45b7b16ce8f0923943a76c9690cff00fe49073d5029b6bf",
+    "0286203d0fa6cc1d1ce1c3f6fa064222abd53e152217a71bb6999af07c95383f",
   "capture-read-faults.mjs":
     "e456782368ae6038c914bf6ca014a95b5e9680edcb5f33400ccd7a9afa645e6a",
 };
@@ -63,6 +66,7 @@ const verifyHelpers = () => {
       throw Error("Reviewed auth helper changed");
 };
 verifyHelpers();
+const cacheActionIdentity = loadReviewedCacheAction().proof;
 const report = {
   startedAt: new Date().toISOString(),
   appBase: base,
@@ -70,6 +74,14 @@ const report = {
   buildId: recorded.build.buildId,
   buildFingerprint: recorded.fingerprint,
   helperHashes: reviewedHashes,
+  cacheActionIdentity,
+  preflight: {
+    sourceBuild: true,
+    servedAsset: true,
+    helperPins: true,
+    cacheIdentity: true,
+  },
+  postflight: { verified: false },
   probeSha256: sha256(readFileSync(import.meta.filename)),
   reachedCatalogue: false,
   completed: false,
@@ -169,8 +181,28 @@ try {
       failures: receipt.failures,
     };
   });
+  try {
+    recorded.verify();
+    verifyHelpers();
+    await recorded.verifyServed(base);
+    if (
+      JSON.stringify(loadReviewedCacheAction().proof) !==
+      JSON.stringify(cacheActionIdentity)
+    )
+      throw Error("Recorded cache identity changed");
+    report.postflight = {
+      verified: true,
+      sourceBuild: true,
+      servedAsset: true,
+      helperPins: true,
+      cacheIdentity: true,
+    };
+  } catch {
+    report.postflight = { verified: false };
+  }
   report.fullSuccess =
     report.completed &&
+    report.postflight.verified &&
     report.reachedCatalogue &&
     report.exactOwnedSessionBound &&
     report.documentBudget.admitted >= 1 &&
@@ -182,6 +214,9 @@ try {
     ).length === report.documentBudget.touches &&
     report.authPurposeDiagnostics.filter((event) => event.purpose === "sign-in")
       .length === 1 &&
+    report.authPurposeDiagnostics.filter(
+      (event) => event.purpose === "auth-cache-write",
+    ).length <= 1 &&
     accounting.safe() &&
     !accounting.state.refusals.length &&
     !accounting.state.uncertainties.length &&
@@ -204,8 +239,6 @@ try {
   });
   console.log(JSON.stringify({ receipt, ...report }));
 }
-recorded.verify();
-verifyHelpers();
 if (
   !report.fullSuccess ||
   !accounting.safe() ||
