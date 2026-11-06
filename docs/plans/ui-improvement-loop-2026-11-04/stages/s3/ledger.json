@@ -917,7 +917,7 @@
     },
     {
       "loop": 1,
-      "status": "Finite-route probe consumed two phases in one document; token200, zero refusals/uncertainties, exact cleanup verified. Full callback/readiness still failed; first failing assertion not captured. Source585/build preserved, focus/capture/fixture held, stage incomplete.",
+      "status": "Diagnostic probe proves exact owned auth/session binding and safe cleanup, but product-link wait times out: catalogue panel-LOADING,7 backend WebSocket errors,0 received frames. Consumers closed; new consumers held for root deployment. Full Stage3 readiness/gate incomplete.",
       "baselineBoundary": "5bc4cb6f",
       "scores": {
         "sol": {
@@ -1057,7 +1057,7 @@
           "queryEvidence": "New app-return hops preserve exact unique decoded persistent key/value maps despite raw representation differences; no reclassification of historical traces"
         }
       ],
-      "authHold": "Single finite-route compatibility authorization consumed. No automatic retry. No focus/capture/fixture release; remaining callback/readiness failure lacks phase diagnostics.",
+      "authHold": "Readiness diagnostic single authorization consumed. New auth/browser/backend consumers held until explicit root release for backend deployment. No automatic retry/focus/capture/fixture permission.",
       "cookieReproduction": {
         "matrix": "output/ui-loop/s3/loop-1/cookie-handshake-1793973481881.json",
         "cases": 8,
@@ -1100,11 +1100,11 @@
         "capabilityImplementation": "auth-capabilities-boundary.json",
         "capabilityCommit": "12d096e4",
         "probePinCommit": "3057bd66",
-        "probeStatus": "Failed full callback/readiness with no transport refusals. Same-document phase2 consumed, one admitted doc/touch, token200;10 responded auth deliveries, zero uncertainties/business writes, exact ticket-consumption/session-cleanup verified. Exact failing wait is not retained; no inferred catalogue pass.",
+        "probeStatus": "Exact catalogue URL and durable observed-session binding true;product-link TimeoutError,panel-LOADING,7 failed backend sockets/0frames.10 auth responses,0refusals/uncertainties/business writes,exact cleanup verified,consumersClosed=true. No full callback/gate pass.",
         "finiteFocusPlan": "focus-operation-plan.json",
         "historicalUnknowns": "Unchanged; do not infer cleanup for earlier unidentified tickets.",
-        "result": "route-transition-probe-result.json",
-        "receiptSha256": "17365979faf3a02e3048e9ba45185507bbf27134227ea76f776ca05e86acf1c6",
+        "result": "readiness-diagnostics-probe-result.json",
+        "receiptSha256": "1a0e0f59b6840f0ad5314c50e317dee8d3b9ba8311b3adf73fa9daae47c54662",
         "priorCapabilityResult": "owned-capability-probe-result.json",
         "touchImplementation": "session-touch-boundary.json",
         "touchCommit": "5e4b6320",
@@ -1116,7 +1116,11 @@
         "priorPathDiagnosticsResult": "path-diagnostics-probe-result.json",
         "routeTransitionImplementation": "route-transition-boundary.json",
         "routeTransitionCommit": "53414163",
-        "routeTransitionProbePinCommit": "5ef6c8c1"
+        "routeTransitionProbePinCommit": "5ef6c8c1",
+        "priorFiniteRouteResult": "route-transition-probe-result.json",
+        "readinessDiagnosticsImplementation": "readiness-diagnostics-boundary.json",
+        "readinessDiagnosticsCommit": "e7fb52f8",
+        "readinessDiagnosticsProbePinCommit": "49f04aaa"
       }
     }
   ],
