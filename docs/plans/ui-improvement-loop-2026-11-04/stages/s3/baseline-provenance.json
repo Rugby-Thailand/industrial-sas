@@ -33,6 +33,13 @@
       "tests": 163,
       "passed": true,
       "log": "output/ui-loop/s3/loop-0/remaining-caller-navigation.log"
+    },
+    {
+      "command": "VITEST_MAX_WORKERS=1 pnpm exec vitest run --project unit src/features/finishedGoods/PackingScreen.test.tsx src/features/finishedGoods/ProductScreens.test.tsx",
+      "files": 2,
+      "tests": 130,
+      "passed": true,
+      "log": "output/ui-loop/s3/loop-0/product-packing-caller.log"
     }
   ],
   "build": {

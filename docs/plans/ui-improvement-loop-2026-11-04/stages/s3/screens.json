@@ -11,14 +11,16 @@
       "title": "Product catalogue: phone list and desktop table",
       "state": "populated",
       "path": "/finished-goods",
-      "ready": "main:not(:has([data-testid=panel-LOADING])) h1"
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1",
+      "captureReady": "main a[href*='/finished-goods/products/']"
     },
     {
       "id": "fg-units",
       "title": "Storage unit catalogue",
       "state": "populated",
       "path": "/finished-goods?fg=%7B%22tab%22%3A%22pallets%22%7D",
-      "ready": "main:not(:has([data-testid=panel-LOADING])) h1"
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1",
+      "captureReady": "main a[href*='/finished-goods/pallets/']"
     },
     {
       "id": "fg-cards",
@@ -26,7 +28,8 @@
       "state": "populated",
       "path": "/finished-goods?fg=%7B%22layout%22%3A%22cards%22%7D",
       "ready": "main:not(:has([data-testid=panel-LOADING])) h1",
-      "viewports": ["desktop"]
+      "viewports": ["desktop"],
+      "captureReady": "main a[href*='/finished-goods/products/']"
     },
     {
       "id": "fg-filters",
@@ -47,14 +50,16 @@
         {
           "waitFor": "[role=dialog]"
         }
-      ]
+      ],
+      "captureReady": "[role=dialog]"
     },
     {
       "id": "fg-empty",
       "title": "Catalogue search with no matches",
       "state": "empty",
       "path": "/finished-goods?fg=%7B%22search%22%3A%22S3-NO-MATCH-20261106%22%7D",
-      "ready": "main:not(:has([data-testid=panel-LOADING])) h1"
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1",
+      "captureReady": "main h2:text-is(\"No matching records\"), main h2:text-is(\"ไม่พบรายการที่ตรงกัน\")"
     },
     {
       "id": "fg-loading",
@@ -66,7 +71,8 @@
         {
           "wait": 10000
         }
-      ]
+      ],
+      "captureReady": "[data-testid=panel-LOADING]"
     },
     {
       "id": "fg-error",
@@ -82,14 +88,16 @@
         {
           "waitFor": "[data-testid=route-error]"
         }
-      ]
+      ],
+      "captureReady": "[data-testid=route-error]"
     },
     {
       "id": "fg-new",
       "title": "New finished good form",
       "state": "empty",
       "path": "/finished-goods/new",
-      "ready": "main:not(:has([data-testid=panel-LOADING])) h1"
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1",
+      "captureReady": "main form input"
     },
     {
       "id": "fg-product",
