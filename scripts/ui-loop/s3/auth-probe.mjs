@@ -40,7 +40,7 @@ const reviewedHashes = {
   "auth-redirects.mjs":
     "792222f75af615202bc28a6c8ba683a647fe50ca3aa2418e613bbb5e4058c0f8",
   "runtime-guards.mjs":
-    "989866dfc70fe07ee2e92bc99eafd882674ee0070f5411f60e43445e47296925",
+    "91b472fe78b9ddc4182696005eccdaa34b10d86a9ab5cebe6334774e26390500",
   "clerk-asset.mjs":
     "4b80295491e65b2b02a1082ffe613745072d3a061aacd5370311c4ef53248f13",
   "clerk-cache-action.mjs":
@@ -50,19 +50,19 @@ const reviewedHashes = {
   "session-teardown.mjs":
     "42670bb55fe1fb273b2f89daa6bb33d94a09314bfab6eebf845b86a4d22b9137",
   "session.mjs":
-    "6a8f1e304240ada1d0ae319d862d03c382778b08783049abfbe4beb7ca960bcc",
+    "06fc98cf7d4e15556ccfb71589f0c9d9e091003f238c7a7eb9b1005c7820f891",
   "auth-http.mjs":
-    "b1d275997dc98d00cdc56ca16f526ff506d1e93f29c0b79f7224e01a491ab08e",
+    "a862cb160b1e3104d9418c9c2b662c05587b20e494ab070572b358cebe4c2b76",
   "document-budget.mjs":
-    "de4e23db1b08e1b3658812adc25edc6491203a982bf4cb01d193f70956d41167",
+    "5740d8dff5a5851f3ac71f46691a972d2ab79346347e5737f676444e08093c1b",
   "http-diagnostics.mjs":
-    "db0a1460d7001ca9477f702f796272c1f7f7c722d5cb0e2c29828084032a025d",
+    "97610316229551edc363382d46758fcf8ef48fcaf2446036b5403e1ecf188125",
   "capture-read-faults.mjs":
     "e456782368ae6038c914bf6ca014a95b5e9680edcb5f33400ccd7a9afa645e6a",
   "document-diagnostics.mjs":
-    "c1d0b697fa24b135cfe400e2cd62b2c7033bb9babdee08cacbc86faf21a744e8",
+    "0ccbe1f3ed18594e6e77e9f358ac22b0c14d798fd2892071c2183fa47c432f83",
   "auth-capabilities.mjs":
-    "9e35ef160a12ed164144a29e1c1c8f19c903cf61712efa9582447e1875a53407",
+    "0e46df90a7d11e8b5e4731190ff84b6f6eb7896da185810251dea2bf595cc3f2",
 };
 const verifyHelpers = () => {
   for (const [file, expected] of Object.entries(reviewedHashes))
@@ -75,7 +75,7 @@ const report = {
   startedAt: new Date().toISOString(),
   appBase: base,
   sourceCommit: recorded.build.sourceCommit,
-  capabilityBoundary: "12d096e4",
+  capabilityBoundary: "5e4b6320",
   buildId: recorded.build.buildId,
   buildFingerprint: recorded.fingerprint,
   helperHashes: reviewedHashes,
@@ -100,6 +100,7 @@ const report = {
     plannedPaths: ["/th/sign-in", "/th/finished-goods"],
     admitted: null,
     touches: null,
+    sessionTouches: [],
   },
   exactOwnedSessionBound: false,
   fullSuccess: false,
@@ -127,17 +128,30 @@ try {
             plannedPaths: event.plannedPaths,
             admitted: event.admitted,
             touches: event.touches,
+            sessionTouches: event.sessionTouches,
           };
         if (
           event.kind === "auth-http-delivery" &&
-          ["environment-touch", "sign-in", "auth", "auth-cache-write"].includes(
-            event.purpose,
-          )
+          [
+            "environment-touch",
+            "sign-in",
+            "auth",
+            "auth-cache-write",
+            "session-touch",
+          ].includes(event.purpose)
         )
           report.authPurposeDiagnostics.push({
             purpose: event.purpose,
             method: "POST",
             override: event.purpose === "environment-touch" ? "PATCH" : null,
+            intent: [
+              "select_org",
+              "select_session",
+              "focus",
+              "[absent]",
+            ].includes(event.intent)
+              ? event.intent
+              : null,
             capability: [
               "exact-current-document",
               "owned-initial-ticket-removal",
@@ -232,6 +246,26 @@ try {
     report.authPurposeDiagnostics.filter(
       (event) => event.purpose === "auth-cache-write",
     ).length <= 1 &&
+    report.documentBudget.sessionTouches.length ===
+      report.documentBudget.admitted &&
+    report.documentBudget.sessionTouches.every(
+      (entry, index) =>
+        entry.document === index + 1 &&
+        entry.intents.length <= 4 &&
+        new Set(entry.intents).size === entry.intents.length &&
+        entry.intents.every((intent) =>
+          ["select_org", "select_session", "focus", "[absent]"].includes(
+            intent,
+          ),
+        ),
+    ) &&
+    report.documentBudget.sessionTouches.reduce(
+      (total, entry) => total + entry.intents.length,
+      0,
+    ) ===
+      report.authPurposeDiagnostics.filter(
+        (event) => event.purpose === "session-touch",
+      ).length &&
     accounting.safe() &&
     !accounting.state.refusals.length &&
     !accounting.state.uncertainties.length &&
