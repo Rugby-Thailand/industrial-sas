@@ -20,9 +20,10 @@ export function emptyPosition(candidate, zone) {
     return false;
   return !zone.occupied.some(
     (p) =>
-      p.xMm < support.xMm + support.widthMm &&
-      p.xMm + p.widthMm > support.xMm &&
-      p.yMm < support.yMm + support.depthMm &&
-      p.yMm + p.depthMm > support.yMm,
+      ![p.xMm, p.yMm, p.widthMm, p.depthMm].every(Number.isFinite) ||
+      (p.xMm < support.xMm + support.widthMm &&
+        p.xMm + p.widthMm > support.xMm &&
+        p.yMm < support.yMm + support.depthMm &&
+        p.yMm + p.depthMm > support.yMm),
   );
 }
