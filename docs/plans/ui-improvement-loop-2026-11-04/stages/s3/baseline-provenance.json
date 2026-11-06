@@ -18,7 +18,7 @@
     "sol": "not run",
     "opus": "not run"
   },
-  "capture": "94 shots complete. Batch 3 requeued with fg-destination-denied skipped; batch 4 pending. Manifest now 39 definitions /154 shots. Valid reserved scanner evidence requires root-owned fixture window.",
+  "capture": "122 shots complete in four batches. 40 definitions /158 shots after pixel review added the exact coordinate/action viewport. Batch 4 pending; three reserved scanner definitions need the root-owned fixture window.",
   "checks": [
     {
       "command": "VITEST_MAX_WORKERS=1 pnpm exec vitest run --project unit src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx src/features/finishedGoods/ProductBatches.navigation.test.tsx src/features/finishedGoods/MoveScreen.test.tsx",
@@ -151,6 +151,24 @@
       "overflow": 0,
       "seriousCriticalAxe": 0,
       "unexpectedConsole": 0
+    },
+    {
+      "batch": 3,
+      "shots": 28,
+      "exitCode": 0,
+      "errors": 0,
+      "overflow": 0,
+      "seriousCriticalAxe": 0,
+      "unexpectedConsole": 0,
+      "skipped": ["fg-destination-denied"],
+      "inspectedPixels": [
+        "fg-stack__en-mobile-dark",
+        "fg-batch-storage__th-desktop-light",
+        "fg-batch-editor__en-mobile-dark",
+        "fg-destination-empty__th-mobile-light",
+        "fg-storage-editor__en-mobile-dark"
+      ],
+      "coverageFollowup": "The fieldset scroll shows the 3D placement preview but coordinates/action remain below the phone viewport. Append exact coordinate/action view."
     }
   ],
   "runtime": {

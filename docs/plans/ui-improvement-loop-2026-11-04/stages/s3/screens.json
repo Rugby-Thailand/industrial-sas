@@ -541,7 +541,7 @@
     },
     {
       "id": "fg-storage-editor",
-      "title": "Placement preview coordinates and reservation controls",
+      "title": "Placement preview and fit status",
       "state": "editor",
       "path": "/finished-goods/pallets/{s3.ready}/storage",
       "ready": "main:not(:has([data-testid=panel-LOADING])) h1",
@@ -698,6 +698,25 @@
       "path": "/finished-goods/pallets/{s3.stored}/move",
       "ready": "main:not(:has([data-testid=panel-LOADING])) h1",
       "captureReady": "main fieldset"
+    },
+    {
+      "id": "fg-storage-coordinates",
+      "title": "Exact placement coordinates and reservation action",
+      "state": "editor",
+      "path": "/finished-goods/pallets/{s3.ready}/storage",
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1",
+      "steps": [
+        {
+          "scroll": {
+            "role": "button",
+            "name": {
+              "en": "Reserve this position",
+              "th": "จองตำแหน่งนี้"
+            }
+          }
+        }
+      ],
+      "captureReady": "main input[type=number]"
     }
   ],
   "sources": [
