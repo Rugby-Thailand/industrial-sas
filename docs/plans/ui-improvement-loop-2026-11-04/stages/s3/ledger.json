@@ -24,12 +24,12 @@
             "fg-packing": 8,
             "fg-packing-filled": 8,
             "fg-packing-measured": 7,
-            "fg-packing-review": 9
+            "fg-packing-review": 9,
+            "fg-batch-draft": 8,
+            "fg-batch-created": 8,
+            "fg-pallet-unmeasured": 8
           },
           "missing": [
-            "fg-batch-draft",
-            "fg-batch-created",
-            "fg-pallet-unmeasured",
             "fg-pallet-ready",
             "fg-pallet-stored",
             "fg-pallet-reserved",
@@ -368,8 +368,8 @@
           "title": "Sticky actions cover the focused dimension input",
           "severity": "P1",
           "type": "ui",
-          "status": "shared-boundary proposal sent to root; owned solution prepared",
-          "plan": "Root owns StickyActionBar. Proposed reporting occupied height for sticky placement (remove early return), with owned action scope and focus/scroll spacing; alternatively existing responsive placement with desktop static actions. No shared edit made; runtime field visibility must verify final choice."
+          "status": "accepted wholly owned alternative confirmed by root",
+          "plan": "At next frozen-source boundary use existing StickyActionBar placement=responsive: static desktop and measured fixed phone, owned data-action-scope and input scroll margin/focus handling. Preserve pending/back/submit. Verify focused Height value in TH/light and EN/dark at both widths including wrapped actions. No shared primitive change."
         },
         {
           "id": "S3-L0-sol-37",
@@ -406,6 +406,87 @@
           "type": "coverage",
           "status": "coverage follow-up",
           "plan": "Verify creation with disposable records: capture pending feedback, failed or ambiguous writes retaining the draft, safe retry without duplicate units, and successful completion consuming the review entry. Physical phone keyboard/camera/field behavior and worker permissions remain unverified. Owned write evidence requires the root snapshot window; do not mutate existing records."
+        },
+        {
+          "id": "S3-L0-sol-41",
+          "screen": "fg-batch-draft",
+          "title": "Draft footer consumes too much phone workspace",
+          "severity": "P2",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Use the same compact responsive footer and local guidance planned for packing; preserve allocated/remaining facts and existing disabled rules."
+        },
+        {
+          "id": "S3-L0-sol-42",
+          "screen": "fg-batch-draft",
+          "title": "Disabled review does not identify the unfinished units",
+          "severity": "P2",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Derive a concise incomplete-unit count from the existing per-row measurement/confirmation checks; link selection/focus to the first actual incomplete row without changing validation or completion eligibility."
+        },
+        {
+          "id": "S3-L0-sol-43",
+          "screen": "fg-batch-draft",
+          "title": "English validation guidance implies zero dimensions are allowed",
+          "severity": "P2",
+          "type": "ui",
+          "status": "accepted after checking actual unit bounds",
+          "plan": "Correct only owned FinishedGoods English guidance to match the existing >0, millimetre precision and maximum100m rule; preserve Thai factual bounds and runtime validation."
+        },
+        {
+          "id": "S3-L0-sol-44",
+          "screen": "fg-batch-draft",
+          "title": "Draft write outcomes remain unverified",
+          "severity": "P2",
+          "type": "coverage",
+          "status": "coverage follow-up",
+          "plan": "Verify save and create with disposable records, including pending protection, failed-save retention, retry, successful completion and the next Back action. Use only new recorded owned records under root snapshot/cleanup window; no worker-persona or physical-device claim."
+        },
+        {
+          "id": "S3-L0-sol-45",
+          "screen": "fg-batch-created",
+          "title": "Phone repacking editor delays access to the unit being edited",
+          "severity": "P2",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Keep selected-unit fields and confirmation before the preview on phones; compact existing-batch settings with existing disclosure and truthful quantity/format/lot summary. Preserve pending/editable rules and batch settings."
+        },
+        {
+          "id": "S3-L0-sol-46",
+          "screen": "fg-batch-created",
+          "title": "Repacking submission outcomes remain unverified",
+          "severity": "P2",
+          "type": "coverage",
+          "status": "coverage follow-up",
+          "plan": "Use disposable created-batch records to verify repacking submission, duplicate-submit protection, retained measurements after failure, successful replacement and completion navigation. Use only new recorded owned records under root snapshot/cleanup window; no worker-persona or physical-device claim."
+        },
+        {
+          "id": "S3-L0-sol-47",
+          "screen": "fg-pallet-unmeasured",
+          "title": "Unknown dimensions are presented as a concrete pallet preview",
+          "severity": "P2",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Render a neutral existing empty/placeholder state instead of a synthetic cube when saved measurements are absent; keep invalid entered-value errors within the measurement editor."
+        },
+        {
+          "id": "S3-L0-sol-48",
+          "screen": "fg-pallet-unmeasured",
+          "title": "The status, instructions and prominent action describe different next steps",
+          "severity": "P2",
+          "type": "ui",
+          "status": "accepted presentation portion; preserve scan semantics",
+          "plan": "Bring the existing Measure pallet action above the preview and clarify current action context from verified route semantics. Do not change Scan Packages label/href, sameSize rules or scan keys. Root-approved Record storage location context applies only to AWAITING_PLACEMENT with actual packageScanPath action; do not extend it to other states without source evidence."
+        },
+        {
+          "id": "S3-L0-sol-49",
+          "screen": "fg-pallet-unmeasured",
+          "title": "Collapsed QR disclosure resembles an empty desktop column",
+          "severity": "P2",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Use existing CollapsibleSection with visible affordance and min-h-touch; avoid a reserved wide empty column when no destination summary exists. Preserve QR data and disclosure content."
         }
       ],
       "checks": {
@@ -415,10 +496,19 @@
         "unitTestsBeforeNewRegression": 362,
         "discardRegression": "red; proposed fix unapplied while baseline source frozen",
         "destinationSafetyTests": 4,
-        "runtimeGuardNegativeTests": 14
+        "runtimeGuardNegativeTests": 16,
+        "offlineWorkerAdapter": {
+          "testsPassed": 1,
+          "contexts": 2,
+          "workerAttemptsBlocked": 16,
+          "httpRequests": 0,
+          "socketEvents": 0,
+          "auth": false,
+          "businessWrites": 0
+        }
       },
       "evidence": "output/ui-loop/s3/loop-0",
-      "note": "Sol groups1–5 each exit0; scored only through frozen audit.mjs. 15 of40 definitions audited. Partial minimum7; no stage annotation threshold or pass claimed. Group6 is the sole current heavy phase."
+      "note": "Sol groups1–6 completed exit0;18/40 definitions scored with frozen script, partial minimum7. Group7 first waiter withdrawn before child start for offline worker-guard test; restarted after that test passed and released the lock. No full-stage pass."
     }
   ]
 }
