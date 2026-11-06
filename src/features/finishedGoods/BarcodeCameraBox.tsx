@@ -52,8 +52,8 @@ export function BarcodeCameraBox({
   onImageCodes?: (codes: string[]) => void;
   onReadWithAi?: (file?: File, crop?: BarcodeCrop) => void;
   /**
-   * `expanded` gives the live preview more of the viewport and reduces the
-   * image picker to an icon, for a screen whose main task is this scan.
+   * `expanded` gives the live preview more of the viewport while retaining
+   * the labeled image alternative, for a screen whose main task is this scan.
    */
   presentation?: "default" | "expanded";
   children?: (scan: { stopCamera: () => void }) => ReactNode;
@@ -185,7 +185,6 @@ export function BarcodeCameraBox({
       <BarcodeImagePicker
         key={`${imageSession}:${imageTarget}:${disabled}`}
         target={imageTarget}
-        compact={presentation === "expanded"}
         onReadWithAi={
           onReadWithAi
             ? (file, crop) => {

@@ -1586,6 +1586,11 @@
       "otherPage": "จากหน้าอื่น",
       "retry": "ลองอีกครั้ง",
       "continue": "โหลดต่อ"
+    },
+    "packageScan": {
+      "locationVerified": "ตรวจตำแหน่งแล้ว",
+      "location": "ตำแหน่ง",
+      "packageCount": "บรรจุภัณฑ์ {count} รายการ"
     }
   },
   "JobScan": {
@@ -1862,7 +1867,8 @@
     "saveCorrection": "บันทึกการแก้ไข",
     "sendPhotosFirst": "ส่งหรือลบรูปที่เลือกก่อนบันทึกกลุ่มนี้",
     "groupLimit": "กลุ่มนี้รับได้ไม่เกิน {max} ใบ บันทึกหรือลบใบงานก่อนเพิ่มรายการ",
-    "searchContinue": "หน้านี้ไม่มีรายการที่ตรงกัน ไปหน้าถัดไปเพื่อค้นหารายการเก่า"
+    "searchContinue": "หน้านี้ไม่มีรายการที่ตรงกัน ไปหน้าถัดไปเพื่อค้นหารายการเก่า",
+    "ticketCodeProgress": "รหัสที่ต้องมี {count}/{total}"
   },
   "Hr": {
     "duration": "{hours} ชม. {minutes} น.",

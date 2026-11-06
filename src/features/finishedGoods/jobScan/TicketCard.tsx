@@ -3,7 +3,7 @@
 import { Spinner } from "@/components/ui/spinner";
 
 import { useId } from "react";
-import { Trash2 } from "lucide-react";
+import { Check, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { FormField } from "@/components/ui/FormField";
@@ -109,6 +109,9 @@ export function TicketCard({
     ticket.values[field]?.trim(),
   ).length;
   const image = ticket.imageUrl ?? ticket.previewUrl;
+  const codesPresent = REQUIRED_FIELDS.filter((field) =>
+    ticket.values[field]?.trim(),
+  ).length;
   return (
     // The save blocker scrolls to and focuses this row by its key.
     <li
@@ -116,8 +119,20 @@ export function TicketCard({
       tabIndex={-1}
       className="scroll-mt-3 space-y-3 border-b border-border py-3 focus-ring"
     >
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm font-semibold text-muted">#{index + 1}</span>
+        <StatusBadge
+          tone={codesPresent === REQUIRED_FIELDS.length ? "success" : "muted"}
+          icon={
+            codesPresent === REQUIRED_FIELDS.length ? (
+              <Check className="size-3.5" aria-hidden="true" />
+            ) : undefined
+          }
+          label={t("ticketCodeProgress", {
+            count: codesPresent,
+            total: REQUIRED_FIELDS.length,
+          })}
+        />
         <StatusBadge tone="muted" label={t(`source.${ticket.source}`)} />
         {ticket.status === "reading" && (
           <span className="flex items-center gap-1 text-sm text-pending">

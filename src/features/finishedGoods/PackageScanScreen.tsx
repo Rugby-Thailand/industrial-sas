@@ -9,7 +9,9 @@ import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { Button } from "@/components/ui/button";
-import { CheckboxControl } from "@/components/ui/CheckboxControl";
+import { CheckboxField } from "@/components/ui/CheckboxControl";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { Check } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -69,7 +71,7 @@ export function PackageAssignment({
   unitId,
   batchId,
 }: Context & { warehouseId: string; scope: string }) {
-  const { tr } = useFGText();
+  const { tr, t } = useFGText();
   const canManage = useCanManage();
   const convex = useConvex();
   const key = `${scope}:${warehouseId}:${unitId ?? ""}:${batchId ?? ""}`;
@@ -412,12 +414,16 @@ export function PackageAssignment({
                 required
                 maxLength={500}
               />
-              <Button type="submit" disabled={units.length >= 50}>
+              <Button
+                type="submit"
+                variant="outline"
+                disabled={units.length >= 50}
+              >
                 {tr("Add package", "เพิ่มบรรจุภัณฑ์")}
               </Button>
               <Button
                 type="button"
-                variant="outline"
+                variant={units.length === 0 ? "default" : "outline"}
                 onClick={() => scan("PACKAGES")}
               >
                 {tr("Scan packages", "สแกนบรรจุภัณฑ์")}
@@ -470,16 +476,14 @@ export function PackageAssignment({
                 "ลำดับจากบนลงล่าง หากต้องการเปลี่ยนลำดับให้ลบแล้วสแกนใหม่",
               )}
             </p>
-            <label className="flex items-center gap-2">
-              <CheckboxControl
-                checked={sameSize}
-                onChange={(event) => setSameSize(event.target.checked)}
-              />
-              {tr(
+            <CheckboxField
+              checked={sameSize}
+              onChange={(event) => setSameSize(event.target.checked)}
+              label={tr(
                 "Packages are a similar size",
                 "บรรจุภัณฑ์มีขนาดใกล้เคียงกัน",
               )}
-            </label>
+            />
             <form
               onSubmit={(event) => {
                 event.preventDefault();
@@ -499,23 +503,34 @@ export function PackageAssignment({
                 required
                 maxLength={500}
               />
-              <Button type="submit">
+              <Button type="submit" variant="outline">
                 {tr("Verify location", "ตรวจตำแหน่ง")}
               </Button>
               <Button
                 type="button"
-                variant="outline"
+                variant={units.length > 0 && !location ? "default" : "outline"}
                 onClick={() => scan("LOCATION")}
               >
                 {tr("Scan location", "สแกนตำแหน่ง")}
               </Button>
             </form>
             {location && (
-              <p role="status">
-                {location.code} · {location.name}
+              <p
+                role="status"
+                className="flex flex-wrap items-center gap-x-3 gap-y-2"
+              >
+                <StatusBadge
+                  tone="success"
+                  icon={<Check className="size-3.5" aria-hidden="true" />}
+                  label={t("packageScan.locationVerified")}
+                />
+                <span className="min-w-0 break-words">
+                  {location.code} · {location.name}
+                </span>
               </p>
             )}
             <Button
+              className="w-full sm:w-auto"
               disabled={!valid}
               onClick={() => {
                 scan(null);
@@ -592,27 +607,39 @@ export function PackageAssignment({
               )}
             </DialogDescription>
           </DialogHeader>
-          <p>
-            {location?.code} · {units.length}
+          <dl className="space-y-1">
+            <dt className="text-sm text-muted">{t("packageScan.location")}</dt>
+            <dd className="font-mono font-semibold break-all">
+              {location?.code}
+            </dd>
+          </dl>
+          <p className="font-medium">
+            {t("packageScan.packageCount", { count: units.length })}
           </p>
-          <ol className="space-y-1 break-words">
+          <ol className="divide-y divide-border break-words">
             {units.map((unit, index) => (
-              <li key={unit.id}>
-                {index + 1}. {unit.code} · {unit.fill}%
+              <li
+                key={unit.id}
+                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2"
+              >
+                <span className="font-mono">
+                  {index + 1}. {unit.code}
+                </span>
+                <span className="text-sm text-muted">
+                  {tr("Fullness", "ความเต็ม")} {unit.fill}%
+                </span>
               </li>
             ))}
           </ol>
-          <label className="flex items-center gap-2">
-            <CheckboxControl
-              disabled={op.busy}
-              checked={physical}
-              onChange={(event) => setPhysical(event.target.checked)}
-            />
-            {tr(
+          <CheckboxField
+            disabled={op.busy}
+            checked={physical}
+            onChange={(event) => setPhysical(event.target.checked)}
+            label={tr(
               "I placed these packages at this location in the listed order.",
               "ฉันจัดเก็บบรรจุภัณฑ์ในตำแหน่งและลำดับนี้แล้ว",
             )}
-          </label>
+          />
           <ErrorNotice message={op.error} />
           {uncertain && (
             <p role="status" className="text-sm text-muted">

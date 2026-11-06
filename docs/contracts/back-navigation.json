@@ -7607,13 +7607,25 @@
     {
       "id": "src/features/finishedGoods/PackageScanScreen.tsx#PackageAssignment:location",
       "policy": "presentation",
-      "expectation": "Resolved location identity appears as inline status in the package group form. The separately owned scanner and physical review control foreground history.",
+      "expectation": "Resolved location identity appears as inline status in the package group form. The separately owned scanner and physical review control foreground history. The Check and StatusBadge label the already resolved identity within that same status paragraph; they do not confirm physical storage or create a foreground.",
       "uses": ["branch"],
       "render": [
         {
           "shape": "and",
-          "truthy": ["p[role=status]"],
+          "truthy": [
+            "lucide-react#Check",
+            "p[role=status]",
+            "span",
+            "src/components/ui/StatusBadge#StatusBadge"
+          ],
           "falsy": []
+        }
+      ],
+      "tests": ["src/features/finishedGoods/PackageScanScreen.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/PackageScanScreen.test.tsx",
+          "name": "ignores a location verification that resolves after the typed destination changes"
         }
       ]
     },
@@ -7651,7 +7663,7 @@
     {
       "id": "src/features/finishedGoods/PackageScanScreen.tsx#PackageAssignment:receiptId",
       "policy": "presentation",
-      "expectation": "Successful assignment replaces command fields with a terminal inventory receipt. Completion closes its owned review, and the receipt cannot resurrect an editable assignment on Back.",
+      "expectation": "Successful assignment replaces command fields with a terminal inventory receipt. Completion closes its owned review, and the receipt cannot resurrect an editable assignment on Back. The retained command form now uses the shared CheckboxField touch wrapper and an inline verified-location badge; the receipt branch, live operation completion, and separately owned scanner/review Dialogs are unchanged.",
       "uses": ["branch"],
       "render": [
         {
@@ -7667,18 +7679,30 @@
             "div",
             "fieldset",
             "form",
-            "label",
             "li",
+            "lucide-react#Check",
             "ol",
             "p",
             "p[role=alert]",
             "p[role=status]",
             "span",
-            "src/components/ui/CheckboxControl#CheckboxControl",
+            "src/components/ui/CheckboxControl#CheckboxField",
+            "src/components/ui/StatusBadge#StatusBadge",
             "src/components/ui/button#Button",
             "src/features/finishedGoods/shared#ErrorNotice",
             "src/features/finishedGoods/shared#Field"
           ]
+        }
+      ],
+      "tests": ["src/features/finishedGoods/PackageScanScreen.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/PackageScanScreen.test.tsx",
+          "name": "completed assignment consumes its draft so a later visit starts a fresh assignment"
+        },
+        {
+          "file": "src/features/finishedGoods/PackageScanScreen.test.tsx",
+          "name": "protects a pending package write and retains the draft when leaving is canceled"
         }
       ]
     },

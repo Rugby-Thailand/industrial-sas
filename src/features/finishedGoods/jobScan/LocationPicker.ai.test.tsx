@@ -517,7 +517,7 @@ describe("Scan job ticket location step presentation", () => {
       selector: "video",
     }).parentElement!;
 
-  it("opts in to a larger whole-frame preview and an icon image picker", () => {
+  it("opts in to a larger whole-frame preview and a labeled image picker", () => {
     setupJobScan("jobScan");
     const frame = liveFrame();
     // Same aspect-ratio frame and object-contain media, with a taller bound.
@@ -531,8 +531,8 @@ describe("Scan job ticket location step presentation", () => {
       }),
     ).toHaveClass("object-contain");
     const choose = screen.getByRole("button", { name: "Choose image" });
-    expect(choose).toHaveTextContent("");
-    expect(choose).not.toHaveClass("w-full");
+    expect(choose).toHaveTextContent("Choose image");
+    expect(choose).toHaveClass("w-full");
   });
 
   it("keeps the default preview bound and full-width picker elsewhere", () => {

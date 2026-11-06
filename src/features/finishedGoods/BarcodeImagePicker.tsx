@@ -177,7 +177,7 @@ export function BarcodeImagePicker({
       <p className="text-xs text-muted">{t("barcodeImagePrivacy")}</p>
       {image && (
         <div className="space-y-3">
-          <div className="relative w-fit">
+          <div className="relative w-fit overflow-hidden rounded">
             <button
               type="button"
               onClick={() => setFullPreview(true)}
@@ -200,8 +200,11 @@ export function BarcodeImagePicker({
             {cropping && (
               <div
                 aria-hidden="true"
-                className="border-focus pointer-events-none absolute border-2 bg-white/10"
+                className="pointer-events-none absolute border-2 border-white"
                 style={{
+                  // Image pixels do not follow the app theme. Two contrasting
+                  // edges and an outside mask keep the crop visible on any label.
+                  boxShadow: "0 0 0 1px #000, 0 0 0 999px rgb(0 0 0 / 0.4)",
                   left: `${crop.x * 100}%`,
                   top: `${crop.y * 100}%`,
                   width: `${crop.width * 100}%`,

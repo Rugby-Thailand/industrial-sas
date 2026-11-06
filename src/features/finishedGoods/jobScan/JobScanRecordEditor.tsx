@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { Button } from "@/components/ui/button";
 import { SelectControl } from "@/components/ui/SelectControl";
+import { FormField } from "@/components/ui/FormField";
 import {
   Dialog,
   type DialogCompletionHandle,
@@ -55,6 +56,7 @@ export function JobScanRecordEditor({
 }) {
   const t = useTranslations("JobScan");
   const draftScope = useId();
+  const formatId = useId();
   const completion = useRef<DialogCompletionHandle>(null);
   const closing = useRef(false);
   const op = useOperation(`${warehouseId}:ticket-correction:${record.id}`);
@@ -135,6 +137,7 @@ export function JobScanRecordEditor({
     >
       <DialogContent
         size="lg"
+        className="flex flex-col overflow-hidden"
         closeLabel={t("cancel")}
         showCloseButton={!op.busy}
       >
@@ -147,113 +150,122 @@ export function JobScanRecordEditor({
             event.preventDefault();
             void commit();
           }}
-          className="space-y-4"
+          className="flex min-h-0 flex-col gap-4"
         >
-          {stale && !pendingCommand && (
-            <div role="alert" className="space-y-2">
-              <p>{t("recordConflict")}</p>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={op.busy}
-                onClick={() => {
-                  setBaseline(record);
-                  setTicket(recordDraft(record));
-                  op.setError("");
-                  op.clearRequests();
-                }}
-              >
-                {t("reloadRecord")}
-              </Button>
-            </div>
-          )}
-          {pendingCommand && !op.busy && (
-            <p role="status" className="text-sm text-muted">
-              {t("correctionRecovery")}
-            </p>
-          )}
-          <fieldset
-            disabled={op.busy || Boolean(pendingCommand)}
-            className="grid gap-3 sm:grid-cols-2"
-          >
-            {[...REQUIRED_FIELDS, ...DETAIL_FIELDS].map((field) => (
-              <Field
-                key={field}
-                label={t(field)}
-                value={ticket.values[field] ?? ""}
-                required={REQUIRED_FIELDS.includes(
-                  field as (typeof REQUIRED_FIELDS)[number],
+          <div className="min-h-0 space-y-4 overflow-y-auto overscroll-contain px-1 pb-1">
+            {stale && !pendingCommand && (
+              <div role="alert" className="space-y-2">
+                <p>{t("recordConflict")}</p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={op.busy}
+                  onClick={() => {
+                    setBaseline(record);
+                    setTicket(recordDraft(record));
+                    op.setError("");
+                    op.clearRequests();
+                  }}
+                >
+                  {t("reloadRecord")}
+                </Button>
+              </div>
+            )}
+            {pendingCommand && !op.busy && (
+              <p role="status" className="text-sm text-muted">
+                {t("correctionRecovery")}
+              </p>
+            )}
+            <fieldset
+              disabled={op.busy || Boolean(pendingCommand)}
+              className="grid gap-3 sm:grid-cols-2"
+            >
+              {[...REQUIRED_FIELDS, ...DETAIL_FIELDS].map((field) => (
+                <Field
+                  key={field}
+                  label={t(field)}
+                  value={ticket.values[field] ?? ""}
+                  required={REQUIRED_FIELDS.includes(
+                    field as (typeof REQUIRED_FIELDS)[number],
+                  )}
+                  maxLength={
+                    field in TICKET_CODE_LIMITS
+                      ? TICKET_CODE_LIMITS[
+                          field as keyof typeof TICKET_CODE_LIMITS
+                        ]
+                      : 500
+                  }
+                  type={NUMBER_FIELDS.has(field) ? "number" : "text"}
+                  {...(NUMBER_FIELDS.has(field) ? { min: 0, step: "any" } : {})}
+                  onChange={(value) =>
+                    setTicket((current) => ({
+                      ...current,
+                      values: { ...current.values, [field]: value },
+                    }))
+                  }
+                />
+              ))}
+              <FormField id={formatId} label={t("storageFormat")}>
+                {(control) => (
+                  <SelectControl
+                    id={control.id}
+                    label={t("storageFormat")}
+                    value={ticket.storageFormat ?? "UNSET"}
+                    onValueChange={(value) =>
+                      setTicket((current) => {
+                        const next = { ...current };
+                        if (value === "UNSET") delete next.storageFormat;
+                        else
+                          next.storageFormat = value as NonNullable<
+                            TicketDraft["storageFormat"]
+                          >;
+                        return next;
+                      })
+                    }
+                    options={[
+                      { value: "UNSET", label: t("formatUnset") },
+                      ...(["PALLET", "BOX", "OTHER"] as const).map((value) => ({
+                        value,
+                        label: t(`format.${value}`),
+                      })),
+                    ]}
+                    placeholder={t("formatUnset")}
+                    emptyLabel={t("formatUnset")}
+                  />
                 )}
-                maxLength={
-                  field in TICKET_CODE_LIMITS
-                    ? TICKET_CODE_LIMITS[
-                        field as keyof typeof TICKET_CODE_LIMITS
-                      ]
-                    : 500
-                }
-                type={NUMBER_FIELDS.has(field) ? "number" : "text"}
-                {...(NUMBER_FIELDS.has(field) ? { min: 0, step: "any" } : {})}
-                onChange={(value) =>
-                  setTicket((current) => ({
-                    ...current,
-                    values: { ...current.values, [field]: value },
-                  }))
-                }
-              />
-            ))}
-            <SelectControl
-              label={t("storageFormat")}
-              value={ticket.storageFormat ?? "UNSET"}
-              onValueChange={(value) =>
-                setTicket((current) => {
-                  const next = { ...current };
-                  if (value === "UNSET") delete next.storageFormat;
-                  else
-                    next.storageFormat = value as NonNullable<
-                      TicketDraft["storageFormat"]
-                    >;
-                  return next;
-                })
-              }
-              options={[
-                { value: "UNSET", label: t("formatUnset") },
-                ...(["PALLET", "BOX", "OTHER"] as const).map((value) => ({
-                  value,
-                  label: t(`format.${value}`),
-                })),
-              ]}
-              placeholder={t("formatUnset")}
-              emptyLabel={t("formatUnset")}
-            />
-          </fieldset>
-          <ErrorNotice message={op.error} />
-          {history?.ok && history.value && history.value.items.length > 0 && (
-            <details className="text-sm">
-              <summary className="cursor-pointer font-medium">
-                {t("correctionHistory")}
-              </summary>
-              <ul className="mt-2 max-h-48 space-y-3 overflow-auto">
-                {history.value.items.map((item) => (
-                  <li key={item.id}>
-                    <time dateTime={new Date(item.at).toISOString()}>
-                      {new Date(item.at).toLocaleString()}
-                    </time>
-                    <ul>
-                      {item.changes.map((change) => (
-                        <li key={change.field}>
-                          {t(change.field as (typeof REQUIRED_FIELDS)[number])}:{" "}
-                          {String(change.from ?? "—")} →{" "}
-                          {String(change.to ?? "—")}
-                        </li>
-                      ))}
-                    </ul>
-                  </li>
-                ))}
-              </ul>
-              {!history.value.complete && <p>{t("recentCorrections")}</p>}
-            </details>
-          )}
-          <DialogFooter>
+              </FormField>
+            </fieldset>
+            <ErrorNotice message={op.error} />
+            {history?.ok && history.value && history.value.items.length > 0 && (
+              <details className="text-sm">
+                <summary className="cursor-pointer font-medium">
+                  {t("correctionHistory")}
+                </summary>
+                <ul className="mt-2 max-h-48 space-y-3 overflow-auto">
+                  {history.value.items.map((item) => (
+                    <li key={item.id}>
+                      <time dateTime={new Date(item.at).toISOString()}>
+                        {new Date(item.at).toLocaleString()}
+                      </time>
+                      <ul>
+                        {item.changes.map((change) => (
+                          <li key={change.field}>
+                            {t(
+                              change.field as (typeof REQUIRED_FIELDS)[number],
+                            )}
+                            : {String(change.from ?? "—")} →{" "}
+                            {String(change.to ?? "—")}
+                          </li>
+                        ))}
+                      </ul>
+                    </li>
+                  ))}
+                </ul>
+                {!history.value.complete && <p>{t("recentCorrections")}</p>}
+              </details>
+            )}
+          </div>
+          <DialogFooter className="shrink-0 border-t border-border bg-popover pt-4">
             <Button
               type="button"
               variant="outline"

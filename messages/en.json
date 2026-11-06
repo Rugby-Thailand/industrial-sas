@@ -1586,6 +1586,11 @@
       "otherPage": "From another page",
       "retry": "Try again",
       "continue": "Continue loading"
+    },
+    "packageScan": {
+      "locationVerified": "Location verified",
+      "location": "Location",
+      "packageCount": "{count, plural, one {# package} other {# packages}}"
     }
   },
   "JobScan": {
@@ -1862,7 +1867,8 @@
     "saveCorrection": "Save correction",
     "sendPhotosFirst": "Send or remove the collected photos before saving this group.",
     "groupLimit": "This group holds up to {max} tickets. Save or remove a ticket before adding more.",
-    "searchContinue": "No matches on this page. Continue to search older records."
+    "searchContinue": "No matches on this page. Continue to search older records.",
+    "ticketCodeProgress": "{count}/{total} required codes"
   },
   "Hr": {
     "duration": "{hours} h {minutes} min",
