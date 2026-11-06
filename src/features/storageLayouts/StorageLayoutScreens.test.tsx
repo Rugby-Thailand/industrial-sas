@@ -122,7 +122,9 @@ describe("StorageCatalogueFilters", () => {
     );
 
     expect(
-      screen.getByRole("textbox", { name: "Search buildings" }),
+      screen.getByRole("textbox", {
+        name: "Search buildings or registered locations",
+      }),
     ).toBeVisible();
     expect(
       screen.getByRole("combobox", { name: "Filter by status" }),
@@ -143,7 +145,9 @@ describe("StorageCatalogueFilters", () => {
       />,
       { locale: "en", workspace: false },
     );
-    const input = screen.getByRole("textbox", { name: "Search buildings" });
+    const input = screen.getByRole("textbox", {
+      name: "Search buildings or registered locations",
+    });
     const action = screen.getByRole("button", { name: "Building" });
     const field = input.closest("label")!;
     expect(field).not.toContainElement(action);
@@ -174,7 +178,7 @@ describe("StorageCatalogueFilters", () => {
       return actions[0]!;
     };
     const buildingSearch = screen.getByRole("textbox", {
-      name: "Search buildings",
+      name: "Search buildings or registered locations",
     });
     expect(buildingSearch.closest("label")).not.toContainElement(only());
     expect(

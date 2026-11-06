@@ -354,7 +354,7 @@
     "newBuildingShort": "Building",
     "emptyTitle": "No storage buildings yet",
     "emptyBody": "Create a building to start defining floor-by-floor capacity.",
-    "search": "Search buildings",
+    "search": "Search buildings or registered locations",
     "statusFilter": "Filter by status",
     "allStatuses": "All statuses",
     "noMatches": "No buildings match these filters",

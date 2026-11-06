@@ -60,6 +60,7 @@ import { useAuth } from "@clerk/nextjs";
 import { useMutation, useQuery } from "convex/react";
 import {
   Building2,
+  ChevronRight,
   Map as MapIcon,
   Pen,
   PencilLine,
@@ -431,19 +432,25 @@ function BuildingCatalogueRow({ building }: { building: StorageBuildingRow }) {
   const warehouseId = building.warehouseId;
   const outcome = useBuildingRowState(building);
   return (
-    <article className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] items-center gap-3 py-3 lg:grid-cols-[minmax(12rem,1fr)_minmax(12rem,1fr)_minmax(14rem,1fr)]">
-      <div className="col-span-2 flex min-w-0 items-start justify-between gap-3 lg:col-span-1">
-        <div className="min-w-0">
+    <article className="grid min-w-0 grid-cols-1 items-center gap-x-6 gap-y-2 py-3 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+      <div className="flex min-w-0 items-start justify-between gap-3 lg:col-start-1">
+        <div className="min-w-0 flex-1">
           <Link
             href={storageBuildingPath(building.buildingId)}
-            className="flex min-h-11 flex-col justify-center rounded-md hover:text-link focus-visible:outline-2 focus-visible:outline-link"
+            className="flex min-h-12 items-center gap-2 rounded-md hover:text-link focus-visible:outline-2 focus-visible:outline-link"
           >
-            <span className="font-mono text-xs break-all text-muted">
-              {building.code}
-            </span>
-            <h2 className="text-base leading-6 font-semibold break-words">
-              {building.name}
-            </h2>
+            <div className="min-w-0 flex-1">
+              <span className="block font-mono text-xs break-all text-muted">
+                {building.code}
+              </span>
+              <h2 className="text-base leading-6 font-semibold break-words">
+                {building.name}
+              </h2>
+            </div>
+            <ChevronRight
+              aria-hidden="true"
+              className="size-4 shrink-0 text-link"
+            />
           </Link>
         </div>
         <BuildingStatusToggle
@@ -457,14 +464,16 @@ function BuildingCatalogueRow({ building }: { building: StorageBuildingRow }) {
           }}
         />
       </div>
-      <dl className="grid min-w-0 grid-cols-2 gap-2 text-sm lg:gap-3">
+      <dl className="flex min-w-0 flex-wrap gap-x-6 gap-y-2 text-sm lg:col-start-1 lg:row-start-2">
         <Metric label={t("floors")} value={String(building.floorCount)} />
         <Metric
           label={t("dimensions")}
           value={`${metres(building.widthMm)} × ${metres(building.depthMm)} m`}
         />
       </dl>
-      <BuildingCatalogueOccupancy outcome={outcome} />
+      <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+        <BuildingCatalogueOccupancy outcome={outcome} />
+      </div>
     </article>
   );
 }

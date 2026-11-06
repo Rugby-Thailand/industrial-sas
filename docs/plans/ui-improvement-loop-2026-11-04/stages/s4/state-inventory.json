@@ -1892,5 +1892,35 @@
     "targets": ["ReservedAreaShape fontSize", "height-guide SVG text fontSize"],
     "behavior": "ResizeObserver changes text size only, including after returning from 2D. Existing points, projection, clamping, pointer and100mm keyboard handlers remain unchanged. No render branch or foreground owner is introduced.",
     "limits": "Current caller tests pass; actual label overlap/contrast/viewport validation pending."
+  },
+  "loop5CataloguePresentationReview": {
+    "branch": "src/features/storageLayouts/NamedLocationCatalogue.tsx#NamedLocationCatalogue: result.status===ready, empty page, active search/status/building/floor criteria",
+    "policy": "query/prop-derived inline presentation; no local history state or foreground entry",
+    "beforeTarget": "src/components/ui/EmptyState#EmptyState for both filtered and first-use emptiness",
+    "filteredTarget": "p[role=status] with existing JobScan.noRegisteredLocations text",
+    "firstUseTarget": "src/components/ui/EmptyState#EmptyState with existing StorageLayouts.layoutActions.named.empty text",
+    "retainedTargets": [
+      "DataGate loading/refusal panels before query success",
+      "p[role=status] JobScan.checkingLocation while scan is incomplete",
+      "CursorPagination under its existing page/nonfinal/previous conditions",
+      "NamedLocationCatalogue:completed success Notice and floor Link",
+      "NamedLocationCatalogue:completing delegated CompleteNamedLayoutDialog"
+    ],
+    "cases": [
+      {
+        "file": "src/features/storageLayouts/NamedLocationCataloguePresentation.test.tsx",
+        "name": "keeps first-use guidance and announces only settled filtered emptiness (%s)"
+      },
+      {
+        "file": "src/features/storageLayouts/NamedLocationCataloguePresentation.test.tsx",
+        "name": "announces filtered registered-location emptiness for %s without first-use guidance (%s, %s)"
+      },
+      {
+        "file": "src/features/storageLayouts/NamedLocationCataloguePresentation.test.tsx",
+        "name": "preserves named-location paging and automatic empty-final-page recovery (%s)"
+      }
+    ],
+    "rowPresentation": "Same building identity Link and h2,48px minimum plus aria-hidden ChevronRight; one useBuildingRowState subscription and unchanged sharedControl/occupancy consumer. Mobile identity/status, metadata, occupancy; desktop two zero-minimum columns with occupancy spanning rows. No route/closure/permission/query/domain change.",
+    "verification": "161 actual caller cases passed (151 across7 related files +10 focused catalogue cases), one worker and unchanged timeouts. Normal navigation fixtures/inventory, full ESLint, pinned Bun typecheck1201 and format passed. No actual navigation inventory state-target delta was reported; existing completed/completing entries remain unchanged. Fresh build/browser pixels still pending."
   }
 }

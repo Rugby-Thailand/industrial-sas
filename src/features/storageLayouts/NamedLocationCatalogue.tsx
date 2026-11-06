@@ -173,17 +173,15 @@ export function NamedLocationCatalogue({
                     ) : null,
                   )}
                 </ul>
+              ) : search.trim() ||
+                status !== "ALL" ||
+                building !== "ALL" ||
+                floor !== "ALL" ? (
+                <p role="status" className="py-2 text-sm text-muted">
+                  {t("noRegisteredLocations")}
+                </p>
               ) : (
-                <EmptyState
-                  title={
-                    search.trim() ||
-                    status !== "ALL" ||
-                    building !== "ALL" ||
-                    floor !== "ALL"
-                      ? t("noRegisteredLocations")
-                      : tl("empty")
-                  }
-                />
+                <EmptyState title={tl("empty")} />
               )}
               {(result.page.length > 0 ||
                 paging.canPrevious ||
