@@ -18,7 +18,7 @@
     "sol": "not run",
     "opus": "not run"
   },
-  "capture": "not run; awaiting serialized fixture discovery",
+  "capture": "batch0 queued; no pixel evidence assessed yet",
   "checks": [
     {
       "command": "VITEST_MAX_WORKERS=1 pnpm exec vitest run --project unit src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx src/features/finishedGoods/ProductBatches.navigation.test.tsx src/features/finishedGoods/MoveScreen.test.tsx",
@@ -94,5 +94,14 @@
       "error": "Stage 3 session cleanup failed; first helper masked original failure",
       "correction": "Sequential browser cleanup with primary error retained; use established Thai test sign-in path and wait for authorized product content before querying"
     }
-  ]
+  ],
+  "discovery": {
+    "exitCode": 0,
+    "writes": 0,
+    "sourceCommit": "da005bbc",
+    "log": "output/ui-loop/s3/loop-0/discovery.log",
+    "resolution": "output/ui-loop/s3/loop-0/fixture-resolution.json",
+    "priorAttempt": "output/ui-loop/s3/loop-0/discovery-attempt-2.log",
+    "priorFailure": "Fixture helper queried draft/created batch under CARTON. Correct seeded owners HOMECARE/SNACK verified in source and live queries; no application change."
+  }
 }
