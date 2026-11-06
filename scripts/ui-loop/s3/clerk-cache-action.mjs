@@ -1,13 +1,13 @@
 // One recorded-build Clerk cache-cookie action. Never print manifest contents.
 import { readFileSync } from "node:fs";
 import { sha256 } from "./recorded-build.mjs";
-const root = "output/ui-loop/s3/loop-1/app-build";
+const root = "output/ui-loop/s3/loop-2/app-build";
 const manifestHash =
-  "f7b2147bf4e5bacdebebf87056d008757f0c70d249fc4213ed1facd18cf08710";
+  "b8944b8127577498ee68b169222d85f668192e00fe143a79ce42c48d45e2b437";
 const chunkHash =
-  "e357259209bcfc934a64e1fc7fd0df481970c0b114a64fb7e19b5cf43823e825";
+  "24f380ed11433c54a80889977d205d3c08cd9054be4f9b3b4e34ed663c3d7a60";
 const idHash =
-  "5ee37b45d8a082e8625b6d4774615af94c238d11d25921841b7b50e4312801f5";
+  "756ce469b8041db4663ec445e4f85b8f0971f88f298c7b3c53042389b6909b59";
 const compiledBody =
   "async function f(){(await (0,e.UL)()).delete(`__clerk_invalidate_cache_cookie_${Date.now()}`)}";
 export function loadReviewedCacheAction() {
@@ -15,7 +15,7 @@ export function loadReviewedCacheAction() {
   const chunk = readFileSync(`${root}/server/chunks/2318.js`);
   if (
     readFileSync(`${root}/BUILD_ID`, "utf8").trim() !==
-      "Sj8B06ynG0pYehEEg2v5z" ||
+      "QqYaULJ1aGx0991a_PNSs" ||
     sha256(raw) !== manifestHash ||
     sha256(chunk) !== chunkHash
   )

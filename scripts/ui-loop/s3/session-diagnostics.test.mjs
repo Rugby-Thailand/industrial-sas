@@ -400,7 +400,7 @@ test("hung read-only DOM observation is bounded and cannot prevent caller teardo
   assert.equal(r.dom.errorType, "TimeoutError");
   assert.equal(cleaned, true);
 });
-test("reviewed helper hashes retain only explicit offline refresh and drain changes", () => {
+test("reviewed helper hashes retain only explicit refresh, drain, scoped focus and cache-build metadata changes", () => {
   const receipt = JSON.parse(
     readFileSync(
       new URL(
@@ -451,6 +451,28 @@ test("reviewed helper hashes retain only explicit offline refresh and drain chan
     ),
   ).authorizedHelperChanges;
   assert.deepEqual(Object.keys(focus), ["document-budget.mjs"]);
+  const build = JSON.parse(
+    readFileSync(
+      new URL(
+        "../../../docs/plans/ui-improvement-loop-2026-11-04/stages/s3/focus-loop2-boundary.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
+  assert.deepEqual(Object.keys(build.authorizedBuildMetadataChanges), [
+    "clerk-cache-action.mjs",
+  ]);
+  const cacheSource = readFileSync(
+    new URL("./clerk-cache-action.mjs", import.meta.url),
+    "utf8",
+  );
+  assert.equal(
+    createHash("sha256")
+      .update(cacheSource.slice(cacheSource.indexOf("const header =")))
+      .digest("hex"),
+    "10f16a84c4521a4497862c947050a3af8e9fb2a67cbddcc59efc50ead5da2906",
+  );
   for (const [name, hash] of Object.entries(receipt.helpers)) {
     if (name === "session.mjs") continue;
     const actual = createHash("sha256")
@@ -458,7 +480,11 @@ test("reviewed helper hashes retain only explicit offline refresh and drain chan
       .digest("hex");
     assert.equal(
       actual,
-      focus[name] ?? drain[name] ?? changes[name] ?? hash,
+      build.authorizedBuildMetadataChanges[name] ??
+        focus[name] ??
+        drain[name] ??
+        changes[name] ??
+        hash,
       name,
     );
   }

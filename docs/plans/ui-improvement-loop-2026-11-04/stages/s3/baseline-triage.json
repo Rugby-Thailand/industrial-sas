@@ -1,7 +1,7 @@
 {
   "baselineSource": "435651050dedb02cde4a00505da8bc1dfe248d25",
-  "currentProductionSource": "585262daa9bf314b2baf1e3a135c87afd05f2367",
-  "note": "Implementer triage only, excluded from blind prompts. All Sol/Opus groups1–13 cover37 captured baseline definitions;3 fixture definitions/12shots remain missing. No baseline score is inherited by loop1. Status is implementation/preparation, not gate closure.",
+  "currentProductionSource": "fd3d71c6",
+  "note": "Implementer triage only, excluded from blind prompts. All Sol/Opus groups1\u201313 cover37 captured baseline definitions;3 fixture definitions/12shots remain missing. No baseline score is inherited by loop1. Status is implementation/preparation, not gate closure.",
   "findings": [
     {
       "key": "sol:fg-catalogue:1",
@@ -1062,8 +1062,9 @@
       "severity": "P2",
       "type": "ui",
       "title": "Batch management actions rely on unexplained icons",
-      "status": "prepared-not-applied",
-      "action": "prepared-product-batch-actions.patch; integrate main at next source boundary first"
+      "status": "implemented-awaiting-current-runtime",
+      "action": "3a29ae1d: Existing view/edit actions now have visible text; caller/navigation checks pass. Fresh affected pixels and independent scoring pending.",
+      "previousImplementationAction": "prepared-product-batch-actions.patch; integrate main at next source boundary first"
     },
     {
       "key": "sol:fg-product-batch-card:2",
@@ -1578,8 +1579,9 @@
       "severity": "P2",
       "type": "ui",
       "title": "Storage condition select has no visible label",
-      "status": "prepared-next-boundary",
-      "action": "Owned visible storage label patch prepared; integrate main before application"
+      "status": "implemented-awaiting-current-runtime",
+      "action": "3a29ae1d: Visible storage-condition label added to existing control; translated caller case and a11y pass. Fresh affected pixels and independent scoring pending.",
+      "previousImplementationAction": "Owned visible storage label patch prepared; integrate main before application"
     },
     {
       "key": "opus:fg-new:4",
@@ -1914,8 +1916,9 @@
       "severity": "P2",
       "type": "ui",
       "title": "Review does not restate which product and lot are being created",
-      "status": "open",
-      "action": "Review against unchanged-source pixels and current owned source at next boundary; preserve existing data/navigation rules"
+      "status": "implemented-awaiting-current-runtime",
+      "action": "3a29ae1d: Existing SKU/name retained and supplied trimmed lot added to review; atomic-create caller verifies unchanged trimmed payload. Fresh review pixels pending.",
+      "previousImplementationAction": "Review against unchanged-source pixels and current owned source at next boundary; preserve existing data/navigation rules"
     },
     {
       "key": "opus:fg-packing-review:3",
@@ -2069,7 +2072,7 @@
       "rawSha256": "68712c8913f080f68e451d61f507405df37cbed345c3fc9fa3ed5db9ff938e5c",
       "severity": "P2",
       "type": "ui",
-      "title": "'QR และขนาดพาเลท' disclosure has no marker and looks like an empty panel",
+      "title": "'QR \u0e41\u0e25\u0e30\u0e02\u0e19\u0e32\u0e14\u0e1e\u0e32\u0e40\u0e25\u0e17' disclosure has no marker and looks like an empty panel",
       "status": "open",
       "action": "Review against unchanged-source pixels and current owned source at next boundary; preserve existing data/navigation rules"
     },
@@ -2117,7 +2120,7 @@
       "rawSha256": "357868e8c9fdfae919d6a3a2191176361effcd5b89d53207c696cd623b79112a",
       "severity": "P2",
       "type": "ui",
-      "title": "'QR และขนาดพาเลท' disclosure looks like an orphan heading with nothing under it",
+      "title": "'QR \u0e41\u0e25\u0e30\u0e02\u0e19\u0e32\u0e14\u0e1e\u0e32\u0e40\u0e25\u0e17' disclosure looks like an orphan heading with nothing under it",
       "status": "open",
       "action": "Review against unchanged-source pixels and current owned source at next boundary; preserve existing data/navigation rules"
     },
@@ -2202,8 +2205,9 @@
       "severity": "P2",
       "type": "ui",
       "title": "Blocked state uses the neutral Notice tone",
-      "status": "open",
-      "action": "Personally inspected baseline pixels; prepared-pallet-destination-warning.patch uses existing warning tone on existing Notice. Not applied to frozen585. Apply after main integration, run relevant caller checks and capture TH/light EN/dark phone/desktop; finding remains open until verified."
+      "status": "implemented-awaiting-current-runtime",
+      "action": "3a29ae1d: Existing unavailable-destination Notice now warning tone; destination/cancel/pending caller checks pass. Fresh affected pixels pending.",
+      "previousImplementationAction": "Personally inspected baseline pixels; prepared-pallet-destination-warning.patch uses existing warning tone on existing Notice. Not applied to frozen585. Apply after main integration, run relevant caller checks and capture TH/light EN/dark phone/desktop; finding remains open until verified."
     },
     {
       "key": "opus:fg-pallet-stored:4",
@@ -2333,7 +2337,7 @@
       "rawSha256": "46f6d42283679099e3aa32377a887973b416735621b3b583016117339851583a",
       "severity": "P2",
       "type": "ui",
-      "title": "Thai description breaks inside the word บรรจุภัณฑ์",
+      "title": "Thai description breaks inside the word \u0e1a\u0e23\u0e23\u0e08\u0e38\u0e20\u0e31\u0e13\u0e11\u0e4c",
       "status": "open",
       "action": "Review against unchanged-source pixels and current owned source at next boundary; preserve existing data/navigation rules"
     },
@@ -2669,7 +2673,7 @@
       "rawSha256": "46381044229480bc50ac7372cd90a4dd08bd7f6c97f4badb41378a22c83a08bb",
       "severity": "P2",
       "type": "ui",
-      "title": "Every field label repeats the row index ('Quantity · 1', 'Length (m) · 1', 'checked · 1')",
+      "title": "Every field label repeats the row index ('Quantity \u00b7 1', 'Length (m) \u00b7 1', 'checked \u00b7 1')",
       "status": "open",
       "action": "Review exact current owned caller at next source boundary; preserve behavior and validation"
     },
@@ -2933,7 +2937,7 @@
       "rawSha256": "d7c7c35f886fedccbbf203143a07b82f4dd8bfdb5719705de39ebe9af8c93f87",
       "severity": "P2",
       "type": "ui",
-      "title": "Phone scene toolbar wraps and leaves the overflow '…' button alone on a second row",
+      "title": "Phone scene toolbar wraps and leaves the overflow '\u2026' button alone on a second row",
       "status": "open-review",
       "action": "Review against exact current owned caller and current-source runtime at next boundary; preserve rules/navigation and no baseline score inheritance"
     },
@@ -2945,7 +2949,7 @@
       "rawSha256": "d7c7c35f886fedccbbf203143a07b82f4dd8bfdb5719705de39ebe9af8c93f87",
       "severity": "P2",
       "type": "ui",
-      "title": "Thai status label 'ตำแหน่งที่เสนอ' is set in the monospace font",
+      "title": "Thai status label '\u0e15\u0e33\u0e41\u0e2b\u0e19\u0e48\u0e07\u0e17\u0e35\u0e48\u0e40\u0e2a\u0e19\u0e2d' is set in the monospace font",
       "status": "open-review",
       "action": "Review against exact current owned caller and current-source runtime at next boundary; preserve rules/navigation and no baseline score inheritance"
     },
@@ -2981,7 +2985,7 @@
       "rawSha256": "d7c7c35f886fedccbbf203143a07b82f4dd8bfdb5719705de39ebe9af8c93f87",
       "severity": "P2",
       "type": "ui",
-      "title": "The destination shows building code and floor, but not the full path (building › floor › zone › spot)",
+      "title": "The destination shows building code and floor, but not the full path (building \u203a floor \u203a zone \u203a spot)",
       "status": "open-review",
       "action": "Review against exact current owned caller and current-source runtime at next boundary; preserve rules/navigation and no baseline score inheritance"
     },
@@ -3329,7 +3333,7 @@
       "rawSha256": "9e68fc556aaaa4396316274b079b3637ffc020a6b80da813d183fea8647ac7c8",
       "severity": "P2",
       "type": "ui",
-      "title": "'To / ไปยัง' heading is cut off from its destination by a divider",
+      "title": "'To / \u0e44\u0e1b\u0e22\u0e31\u0e07' heading is cut off from its destination by a divider",
       "status": "open-review",
       "action": "Review against exact current owned caller and current-source runtime at next boundary; preserve rules/navigation and no baseline score inheritance"
     },
@@ -3353,7 +3357,7 @@
       "rawSha256": "9e68fc556aaaa4396316274b079b3637ffc020a6b80da813d183fea8647ac7c8",
       "severity": "P3",
       "type": "ui",
-      "title": "Technical 'Location floor · Z 0 m' wording on options",
+      "title": "Technical 'Location floor \u00b7 Z 0 m' wording on options",
       "status": "open-review",
       "action": "Review against exact current owned caller and current-source runtime at next boundary; preserve rules/navigation and no baseline score inheritance"
     },
@@ -3437,7 +3441,7 @@
       "rawSha256": "dcddde10339522f59b274da00b48dbc7fb872f633c7f403701b2857b264016cb",
       "severity": "P3",
       "type": "ui",
-      "title": "Scene label 'พาเลทที่เสนอ' / 'Proposed pallet' is drawn over the cube's dashed top edge",
+      "title": "Scene label '\u0e1e\u0e32\u0e40\u0e25\u0e17\u0e17\u0e35\u0e48\u0e40\u0e2a\u0e19\u0e2d' / 'Proposed pallet' is drawn over the cube's dashed top edge",
       "status": "open-review",
       "action": "Review against exact current owned caller and current-source runtime at next boundary; preserve rules/navigation and no baseline score inheritance"
     },
@@ -3455,14 +3459,14 @@
     }
   ],
   "statusCounts": {
-    "constrained-existing-semantics": 1,
+    "implemented-awaiting-current-runtime": 68,
     "coverage-open": 53,
-    "implemented-awaiting-current-runtime": 64,
-    "open": 105,
-    "open-review": 52,
-    "partial-awaiting-current-runtime": 4,
+    "open": 103,
     "partially-implemented": 4,
-    "prepared-next-boundary": 2,
-    "prepared-not-applied": 1
-  }
+    "partial-awaiting-current-runtime": 4,
+    "prepared-next-boundary": 1,
+    "constrained-existing-semantics": 1,
+    "open-review": 52
+  },
+  "currentSourceBoundary": "loop2-source-boundary.json"
 }

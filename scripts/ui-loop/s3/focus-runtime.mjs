@@ -23,12 +23,12 @@ const base = stage3AppBase();
 process.env.UI_LOOP_BASE_URL = base;
 const recorded = recordedBuild(loop);
 if (
-  loop !== "1" ||
+  loop !== "2" ||
   base !== "http://localhost:3173" ||
-  recorded.build.sourceCommit !== "585262daa9bf314b2baf1e3a135c87afd05f2367" ||
-  recorded.build.buildId !== "Sj8B06ynG0pYehEEg2v5z" ||
+  recorded.build.sourceCommit !== "fd3d71c6b4d1d4a6cc853a175e91cdc151c3f0a8" ||
+  recorded.build.buildId !== "QqYaULJ1aGx0991a_PNSs" ||
   recorded.fingerprint !==
-    "9b35ffa3ccf89925789a37e3e81e3fd4d39e9e41d4b1525b33a4c92a7b324e4f"
+    "38ded77bca6e8dba2d3c1384d5a5958c3ed41a41820aaa5042e6d6cfe40e52c0"
 )
   throw Error("Compatibility release does not match this app/build");
 recorded.verify();
@@ -40,7 +40,7 @@ const before = new Set(
 const accounting = createAccounting();
 const boundary = JSON.parse(
   readFileSync(
-    "docs/plans/ui-improvement-loop-2026-11-04/stages/s3/focus-runtime-boundary.json",
+    "docs/plans/ui-improvement-loop-2026-11-04/stages/s3/focus-loop2-boundary.json",
     "utf8",
   ),
 );
@@ -108,7 +108,7 @@ const report = {
   authDrainBoundary: "2cbb2879",
   backendBinding,
   attemptKind:
-    "finite six-shot focus operation; bootstrap plus two exact packing pages; no calibration or fixture release",
+    "finite six-shot focus:390 normal,1440 normal,320 text200; bootstrap plus two exact packing pages; no calibration or fixture release",
   buildId: recorded.build.buildId,
   buildFingerprint: recorded.fingerprint,
   helperHashes: reviewedHashes,
@@ -157,6 +157,7 @@ const report = {
   focusBudget: null,
   focusResults: [],
   focusRouteHashes: focusPlan.routeHashes,
+  focusScenarios: focusPlan.scenarios,
   historicalUnknownTickets:
     "Unresolved; this probe cannot reclassify prior attempts",
   runtimeLimit:
@@ -396,7 +397,16 @@ try {
       ) &&
     report.focusResults.length === 6 &&
     report.focusResults.every((r) => r.passed) &&
-    report.focusResults.some((r) => r.actionsWrapped) &&
+    report.focusResults.filter((r) => r.width === 320).length === 2 &&
+    report.focusResults
+      .filter((r) => r.width === 320)
+      .every(
+        (r) =>
+          r.scenario === "text200" &&
+          r.actionsWrapped &&
+          r.textScale?.allDoubled &&
+          r.textScale.rootFontBefore === r.textScale.rootFontAfter,
+      ) &&
     report.authPurposeDiagnostics.filter(
       (event) => event.purpose === "environment-touch",
     ).length ===

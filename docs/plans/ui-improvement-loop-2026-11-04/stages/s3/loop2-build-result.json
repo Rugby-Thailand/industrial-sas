@@ -1,0 +1,29 @@
+{
+  "sourceCommit": "fd3d71c6b4d1d4a6cc853a175e91cdc151c3f0a8",
+  "build": {
+    "sourceCommit": "fd3d71c6b4d1d4a6cc853a175e91cdc151c3f0a8",
+    "buildId": "QqYaULJ1aGx0991a_PNSs",
+    "distDir": "output/ui-loop/s3/loop-2/app-build",
+    "buildExitCode": 0,
+    "typecheckExitCode": 0,
+    "tsconfigRestored": true
+  },
+  "buildSourceSha256": "91ca68cca2e382d09fc1b56d418327c9cc8227ed928782778cd2fb8aed759c22",
+  "buildIdentitySha256": "f0e9619a745b4bdd8c9fb9e034a986d4fe649c44c9aca2513d30109954fceecc",
+  "buildFileCount": 612,
+  "sourceFileCount": 911,
+  "oldBuildPreservation": "output/ui-loop/s3/frozen-loop-1-585262da",
+  "cacheAction": {
+    "manifestHash": "b8944b8127577498ee68b169222d85f668192e00fe143a79ce42c48d45e2b437",
+    "chunk": "server/chunks/2318.js",
+    "chunkHash": "24f380ed11433c54a80889977d205d3c08cd9054be4f9b3b4e34ed663c3d7a60",
+    "idHash": "756ce469b8041db4663ec445e4f85b8f0971f88f298c7b3c53042389b6909b59",
+    "bodyHash": "c8bc0d513c32a3186a8d6f46033d038b6099ad348da904dd84f074b6185e86a5",
+    "exportedName": "invalidateCacheAction",
+    "expectedFilename": true,
+    "workers": 57
+  },
+  "focusOfflineEvidence": "text200-offline-evidence.json",
+  "componentRegressionGallery": "output/ui-loop/s3/loop-2/text200-regression-gallery.html",
+  "liveStatus": "Not yet executed; unchanged auth boundaries,exactly one conditional operation"
+}

@@ -1,0 +1,114 @@
+{
+  "kind": "Exact loop2 text200 six-shot boundary",
+  "status": "All conditions passed:integrated source,caller/navigation/static/build,actual offline text200 scenario and198 pinned helper tests. Exactly one fresh live focus operation released by coordinator; not yet executed.",
+  "applicationSource": "fd3d71c6b4d1d4a6cc853a175e91cdc151c3f0a8",
+  "buildId": "QqYaULJ1aGx0991a_PNSs",
+  "fingerprint": "38ded77bca6e8dba2d3c1384d5a5958c3ed41a41820aaa5042e6d6cfe40e52c0",
+  "operation": {
+    "contexts": 3,
+    "documentsMaximum": 4,
+    "routePhases": 4,
+    "shots": 6,
+    "locales": ["th", "en"],
+    "widths": [390, 1440, 320],
+    "businessWrites": 0
+  },
+  "scenario": [
+    "390 normal",
+    "1440 normal",
+    "320 computed text200, actual wrapped actions required for both locales"
+  ],
+  "helperHashes": {
+    "auth-capabilities.mjs": "84ae887dce8a310db984760415d5272e07b890d8e1719a666f7453e9fb69ca7f",
+    "auth-drain.mjs": "940ad71f3c9f67a2a6b28327e56209b55f23fc13399eecb1f92f3286f98ae957",
+    "auth-http.mjs": "ad463a807780674e3e28fbdac4648b2fed07f8dee8de1ad0bb68f6127ee80133",
+    "auth-lifecycle.mjs": "62b64129ff05a127c426160409cdf290491c0d643560f6791e30eb8b27cef8c6",
+    "auth-redirects.mjs": "792222f75af615202bc28a6c8ba683a647fe50ca3aa2418e613bbb5e4058c0f8",
+    "capture-read-faults.mjs": "e456782368ae6038c914bf6ca014a95b5e9680edcb5f33400ccd7a9afa645e6a",
+    "clerk-asset.mjs": "4b80295491e65b2b02a1082ffe613745072d3a061aacd5370311c4ef53248f13",
+    "clerk-cache-action.mjs": "98fda17fa7407391f2b8d2cf0c136cef028794fedf2960f498bad41d4bd15024",
+    "context-drain.mjs": "b4400b6d9e8318d0e6c15b16c55ec807e930565f8e4ed8b700c6593a5f849333",
+    "document-budget.mjs": "16021cfb8dda7623f54838213b490ec09f8eb9682c9be54d796b26db769b2800",
+    "document-diagnostics.mjs": "9f70266abf44e2aadc2f4aec6be4a1c2ba43f13eef98859a0213b787a1a616d1",
+    "focus-core.mjs": "9b9ffb12f0d6c272bca1ccb0a3848887d111b4536d46ac37dd9518dc883d2b30",
+    "focus-plan.mjs": "e962f667091a95a280d728ed53817e77b59049d14df7be9d8e9c6afca648a8a7",
+    "focus-runtime.mjs": "37e98b911d58ddffd4aaf25dbe12cda63f1ec937fc0332ea20b2c84e5fd5e1b9",
+    "focus-text-scale.mjs": "9e32e3d03588a39986d50689704749db373190f68990f1e1667523f3fa0ed753",
+    "http-diagnostics.mjs": "97610316229551edc363382d46758fcf8ef48fcaf2446036b5403e1ecf188125",
+    "local-network.mjs": "4a289bbd35a1d24928899733ca0bd3a652405aa3c600e9235a8ce62bcd374edd",
+    "recorded-build.mjs": "34a11f64f72ffe72ab6c14216ae54d8b2c2993062f2c6f89c77fcc62e7af2138",
+    "route-transition.mjs": "6a08d55f42738e435ac08758cab4a5e02095c36bae283fd6f3b02e8f12dd8e15",
+    "runtime-guards.mjs": "638a263ae1f535366b22df161bf16ce21f981743307962eacd83944a033560f5",
+    "session-diagnostics.mjs": "0e077b86c79d00dcf02d2662b0bd1846030b75245aa188d814e34037f3a269f4",
+    "session-teardown.mjs": "d15a6b3d26a546202273a05b7a0af7c6e89c41b9eaeeec48e1d995456e62c2fa",
+    "session.mjs": "93d0b069a96de022c2ed5113d210ce34963570c2f5fc563cea8c9aced260dc44"
+  },
+  "unchangedReviewedHelpers": [
+    "auth-capabilities.mjs",
+    "auth-drain.mjs",
+    "auth-http.mjs",
+    "auth-lifecycle.mjs",
+    "auth-redirects.mjs",
+    "capture-read-faults.mjs",
+    "clerk-asset.mjs",
+    "context-drain.mjs",
+    "document-budget.mjs",
+    "document-diagnostics.mjs",
+    "http-diagnostics.mjs",
+    "local-network.mjs",
+    "recorded-build.mjs",
+    "route-transition.mjs",
+    "runtime-guards.mjs",
+    "session-diagnostics.mjs",
+    "session-teardown.mjs",
+    "session.mjs"
+  ],
+  "cachePolicySha256": "10f16a84c4521a4497862c947050a3af8e9fb2a67cbddcc59efc50ead5da2906",
+  "cacheCompiledIdentity": {
+    "manifestHash": "b8944b8127577498ee68b169222d85f668192e00fe143a79ce42c48d45e2b437",
+    "chunk": "server/chunks/2318.js",
+    "chunkHash": "24f380ed11433c54a80889977d205d3c08cd9054be4f9b3b4e34ed663c3d7a60",
+    "idHash": "756ce469b8041db4663ec445e4f85b8f0971f88f298c7b3c53042389b6909b59",
+    "bodyHash": "c8bc0d513c32a3186a8d6f46033d038b6099ad348da904dd84f074b6185e86a5",
+    "exportedName": "invalidateCacheAction",
+    "expectedFilename": true,
+    "workers": 57
+  },
+  "sourceIdentitySha256": "f0e9619a745b4bdd8c9fb9e034a986d4fe649c44c9aca2513d30109954fceecc",
+  "offlineScenario": "text200-offline-evidence.json",
+  "limits": [
+    "Exactly one fresh live focus operation; no retry",
+    "Same auth/transport/document/drain/cleanup policies; cache build identity only updated",
+    "Same3contexts4maximumdocuments4phases6shots;0businesswrites",
+    "Fixture windows CLOSED; no calibration or generic capture release",
+    "Historical failed receipts and unknown tickets unchanged",
+    "Full-stage dual9 gate remains incomplete"
+  ],
+  "authorizedBuildMetadataChanges": {
+    "clerk-cache-action.mjs": "98fda17fa7407391f2b8d2cf0c136cef028794fedf2960f498bad41d4bd15024"
+  },
+  "validation": {
+    "nodeOffline": 198,
+    "chromiumScenario": 1,
+    "callerAndA11yUniqueCases": 261,
+    "navigationFixtures": 68,
+    "normalEslint": "passed",
+    "buildReceipt": {
+      "sourceCommit": "fd3d71c6b4d1d4a6cc853a175e91cdc151c3f0a8",
+      "buildId": "QqYaULJ1aGx0991a_PNSs",
+      "distDir": "output/ui-loop/s3/loop-2/app-build",
+      "buildExitCode": 0,
+      "typecheckExitCode": 0,
+      "tsconfigRestored": true
+    },
+    "logs": {
+      "output/ui-loop/s3/loop-2/checks-attempt-1.json": "9e3806a4ddf72dd8f9697ae05cd338f887d8f0133358ce9566361dabf3e64dbe",
+      "output/ui-loop/s3/loop-2/checks-attempt-2.json": "fd18ccac8b78b5b0d3d8320818f0f664c6f9e73355d38da7072f28ab64fb25d4",
+      "output/ui-loop/s3/loop-2/checks-attempt-3.json": "44a5d0206f958d35b8c466409d5c6a88bba307382b3d6c4ba2dd20cdd476ac70",
+      "output/ui-loop/s3/loop-2/checks-attempt-4.json": "a40520de46341668fcdb6e20ca21cfa7cb9fc05a22e9b0cbc36da53feea3d744",
+      "output/ui-loop/s3/loop-2/build-attempt-1.log": "806cd2b2716e97c555b0cc1b9c7777458415814eadc7cb76e9c9611b09237a1f",
+      "output/ui-loop/s3/loop-2/build-receipt.json": "9e57582555aca8e6b1bb50829bb740625374f916876e2bbb4edf487737810b1e"
+    },
+    "pinnedTestCorrection": "Prior197/198 failure preserved:old cache-helper whole-file hash test updated with explicit build-metadata exception plus independently pinned unchanged permission-function hash."
+  }
+}
