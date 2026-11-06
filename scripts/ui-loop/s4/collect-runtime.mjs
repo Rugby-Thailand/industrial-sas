@@ -60,7 +60,7 @@ for (const variant of variants) {
 delete runtime.backendWrites;
 const report = {
   ...runtime,
-  nonMutationChecksBackendWrites: 0,
+  navigationChecksExerciseSave: false,
   completion,
   completionVerified: problems.length === 0,
   runtimeProblems: problems,
@@ -72,6 +72,7 @@ const report = {
     "Chromium phone emulation does not establish physical keyboard, camera or field behavior",
     "Completion uses a real unoccupied-spot label update, followed by verified restoration; revisions and audit metadata advance",
     "Completion coverage applies to the exercised spot editor only, not every storage mutation",
+    "Navigation cases exercise no save action; they do not establish a transport-wide mutation count or backend quiescence. Crons and scheduled writes are not measured.",
   ],
 };
 writeFileSync(path, JSON.stringify(report, null, 2) + "\n");

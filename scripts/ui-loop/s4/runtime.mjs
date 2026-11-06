@@ -276,11 +276,12 @@ writeFileSync(
       passed: combined.filter((c) => c.passed).length,
       total: combined.length,
       expectedTotal: 32,
-      backendWrites: 0,
+      workflowWriteActionsExercised: 0,
       limits: [
         "Admin persona only",
         "Chromium phone emulation is not physical keyboard/device testing",
         "These cases do not verify pending or successful writes; separate runtime-write reports are required for completion coverage",
+        "No save action is exercised; this is not a transport-wide mutation count or proof of backend quiescence. Crons and scheduled writes are not measured.",
       ],
     },
     null,
