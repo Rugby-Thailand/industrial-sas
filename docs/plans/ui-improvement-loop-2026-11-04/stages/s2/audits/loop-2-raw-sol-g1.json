@@ -1,0 +1,132 @@
+{
+  "screens": [
+    {
+      "id": "scan-location",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The location scan has no visually primary action",
+          "evidence": "scan-location__th-mobile-light.png and scan-location__en-mobile-dark.png, acquisition row: Scan code and Photo AI have identical outline styling. The desktop captures repeat this. src/features/finishedGoods/jobScan/LocationPicker.tsx:333 supplies neither mode with the existing primary flag.",
+          "fix": "Set the barcode mode's primary flag when acquisition is closed, using AcquisitionModes and the existing primary Button tokens; keep Photo AI outlined.",
+          "benchmark": "SAP Fiori barcode guideline: highlight scanning when it is the main interaction."
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The building filter looks like an unlabeled destination shortcut",
+          "evidence": "scan-location__th-mobile-light.png, building glyph beside the search field; scan-location__th-desktop-light.png, same control. The accessible name is Filter by building, but the visible glyph communicates only a building. src/features/finishedGoods/jobScan/LocationPicker.tsx:915.",
+          "fix": "Keep the existing Popover and replace its icon-only trigger with a compact outline Button labeled อาคาร / Building, preserving the 48px mobile target and selected-state indication.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Give location scanning a clear primary action and make the building filter visibly identifiable."
+    },
+    {
+      "id": "scan-location-camera",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Physical phone camera usability remains unverified",
+          "evidence": "scan-location-camera__th-mobile-light.png and scan-location-camera__en-mobile-dark.png show the emulated feed. output/ui-loop/s2/loop-2/runtime-qa.json explicitly limits evidence to Chromium fake camera and excludes physical camera and worker field verification.",
+          "fix": "Verify the existing CameraFrame and BarcodeCameraBox on a physical phone with real location labels, including portrait feed geometry, low light, supported flashlight controls and one-handed operation; retain this evidence separately.",
+          "benchmark": "Google ML Kit Material showcase: usable camera framing and supported flashlight controls."
+        }
+      ],
+      "bestReference": "Google ML Kit Material showcase",
+      "reachesNineIf": "The captured live-camera state already meets 9; physical-device verification remains a separate coverage requirement."
+    },
+    {
+      "id": "scan-location-camera-denied",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Permission recovery does not explain where to allow camera access",
+          "evidence": "scan-location-camera-denied__th-mobile-light.png and scan-location-camera-denied__en-mobile-dark.png, warning above Retry camera: the instruction says to allow access without identifying browser site permissions. messages/th.json:1716 and messages/en.json:1716 confirm the same incomplete instruction.",
+          "fix": "Use the existing Notice body for a short localized instruction to enable Camera in the browser's site permissions before retrying, while retaining Choose image and manual search as immediate alternatives.",
+          "benchmark": "SAP Fiori barcode guideline: explain scanner unavailability and provide actionable fallback guidance."
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Explain how to restore camera permission so the retry instruction is executable without guesswork."
+    },
+    {
+      "id": "scan-location-image-read",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Start camera competes with confirming the successfully read location",
+          "evidence": "scan-location-image-read__th-mobile-light.png and scan-location-image-read__en-mobile-dark.png: both Use scanned code(s) and Start camera are blue primary buttons. src/features/finishedGoods/BarcodeImagePicker.tsx:307 renders confirmation as primary, while src/features/finishedGoods/BarcodeCameraBox.tsx:178 independently renders Start camera as primary.",
+          "fix": "Pass the selected-image review state to the source control and render Start camera with the existing outline variant during review; reserve primary styling for accepting the code.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Successful review retains an unnecessarily large recovery toolbar",
+          "evidence": "scan-location-image-read__th-mobile-light.png and scan-location-image-read__en-mobile-dark.png, below the decoded value: confirmation is followed by Scan again, Crop barcode, Read image, Start camera, Choose image and Read location with AI. src/features/finishedGoods/BarcodeImagePicker.tsx:320, :330 and :377 keep these controls exposed after success.",
+          "fix": "Keep confirmation and one secondary Scan again action visible after success. Reveal crop, reread and acquisition alternatives through the existing CollapsibleSection pattern, keeping their current handlers and Back ownership.",
+          "benchmark": "Google ML Kit Material showcase: processing and result presentation follow the current acquisition state."
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Make accepting the location the sole primary action and progressively disclose recovery tools after a successful read."
+    },
+    {
+      "id": "scan-tickets-empty",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "SAP Fiori barcode guideline",
+      "reachesNineIf": "The captured empty state already meets 9 with a clear location, explicit status, one primary intake action and reachable alternatives."
+    }
+  ],
+  "notes": "Action emphasis varies across the workflow: location entry has no primary acquisition action, ticket entry correctly emphasizes Photo AI, and successful image review introduces a second primary action. These issues are filed on location entry and image review. Phone screenshots were assessed at 390 CSS px, accounting for 2× density. No captured Thai clipping, page overflow or axe violations were evident. Recorded navigation, draft retention and pending-save checks passed; missing physical-device evidence does not reduce captured-state dimensions. No absence was inferred for states assigned to other image groups."
+}

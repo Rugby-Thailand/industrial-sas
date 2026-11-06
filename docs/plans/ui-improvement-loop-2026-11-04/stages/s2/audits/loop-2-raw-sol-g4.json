@@ -1,0 +1,133 @@
+{
+  "screens": [
+    {
+      "id": "package-scan-camera",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Physical camera usability remains unverified",
+          "evidence": "runtime-qa.json, browser.limits: Chromium fake camera; no physical camera or worker field verification. Images package-scan-camera__th-mobile-light.png and package-scan-camera__en-mobile-dark.png establish layout with a simulated feed.",
+          "fix": "Verify the existing CameraFrame and BarcodeCameraBox on a supported phone with real package labels, including glare, autofocus, one-handed aiming and accepted-scan feedback; retain recordings of the results.",
+          "benchmark": "Google ML Kit Material showcase: usable camera framing and scanning guidance."
+        }
+      ],
+      "bestReference": "Google ML Kit Material showcase",
+      "reachesNineIf": "The captured live-camera state reaches 9; physical-device verification remains a separate coverage requirement."
+    },
+    {
+      "id": "scan-ticket-manual",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Location context pushes the actual entry task too far down",
+          "evidence": "scan-ticket-manual__th-mobile-light.png and scan-ticket-manual__en-mobile-dark.png: the location card occupies approximately 126 CSS px, and the first input begins around 500–520 CSS px down the viewport. JobScanScreen.tsx:650–684 renders the code, status and expanded location description above acquisition controls.",
+          "fix": "Compact the existing Panel on phones: keep the code, status and Change action together, and put the longer location description behind the existing CollapsibleSection pattern. Preserve readable Thai wrapping and 48 px actions.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The fixed save panel consumes excessive editing space",
+          "evidence": "scan-ticket-manual__en-mobile-dark.png: the fixed panel occupies roughly the bottom 157 CSS px, leaving only part of the unit selector visible; the Thai panel also occupies roughly 137 CSS px. JobScanScreen.tsx:856–875 places a full-width save button, blocker sentence and separate jump button inside StickyActionBar.",
+          "fix": "Keep StickyActionBar and its measured content inset, but consolidate the blocker and jump action into a compact wrapping row beneath Save. Remove redundant ticket wording while retaining the missing field names, live status and 48 px action targets.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "English capacity copy sounds like a requirement to add 49 tickets",
+          "evidence": "scan-ticket-manual__en-mobile-dark.png and scan-ticket-manual__en-desktop-dark.png: “Add 49 more tickets. Save this group to continue.” The Thai equivalent says more tickets can be added. messages/en.json:1856; messages/th.json:1856.",
+          "fix": "Change the English JobScan.groupCapacity translation to “Up to {remaining} more tickets” and make clear that the current group can be saved when its required fields are complete.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Compact the mobile context and save panel, and describe remaining capacity as optional in English."
+    },
+    {
+      "id": "scan-ticket-photo",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Expanded location context crowds the camera workflow",
+          "evidence": "scan-ticket-photo__th-mobile-light.png and scan-ticket-photo__en-mobile-dark.png: the location summary occupies approximately 126 CSS px; the camera begins around 406 CSS px and the AI submission action sits near the viewport bottom. JobScanScreen.tsx:650–684 keeps the full location summary above PhotoCapture.",
+          "fix": "Reuse a compact mobile location Panel across ticket acquisition states, retaining the location code, status and Change action while collapsing the longer description. Give the recovered space to camera and photo-review controls.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The image alternative loses its visible label",
+          "evidence": "scan-ticket-photo__th-mobile-light.png and scan-ticket-photo__en-mobile-dark.png: the gallery alternative beside the AI submission button is only an image-plus icon. PhotoCapture.tsx:123–131 uses IconButton; the accessibility snapshot names it “Choose photos,” but that text is not visible. The package and crop screens visibly label the equivalent image action.",
+          "fix": "Use the existing outline Button with the ImagePlus icon and localized choosePhotos label, wrapping the action row when necessary while retaining the dominant AI submission button.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Reduce the context above the camera and give the photo-library alternative a visible localized label."
+    },
+    {
+      "id": "scan-image-crop",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Reading the crop competes with restarting the camera",
+          "evidence": "scan-image-crop__th-mobile-light.png and scan-image-crop__en-mobile-dark.png: Read image and Start camera both use blue primary styling. Read image appears above the crop adjustments, while Start camera appears immediately after them. BarcodeImagePicker.tsx:349–377; BarcodeCameraBox.tsx:177–186.",
+          "fix": "Place Read image after BarcodeCropControls as the sole primary action for the selected image. Render Start camera and Choose image as secondary outline actions using the existing Button variants.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Adjusting the visible crop requires four indirect sliders",
+          "evidence": "scan-image-crop__th-mobile-light.png and scan-image-crop__en-mobile-dark.png: the crop rectangle is followed by separate Left, Top, Width and Height sliders. BarcodeImagePicker.tsx:211–224 makes the rectangle pointer-events-none; BarcodeCropControls.tsx:21–49 supplies the adjustment controls.",
+          "fix": "Extend the existing crop preview with touch-sized move and resize handles bound to the same crop state, using the existing contrasting crop border and focus tokens. Retain the labeled sliders as a keyboard-accessible alternative.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Make Read image the sole primary action after adjustment and allow direct touch adjustment of the crop rectangle."
+    }
+  ],
+  "notes": "The expanded location summary crowds both manual and photo acquisition; address it through their shared presentation. Image selection also shifts from a labeled button in package/crop scanning to an unlabeled icon in Photo AI. Captured Thai text remains readable, both themes preserve textual status cues, and all supplied captures report zero overflow and no axe violations. Runtime evidence records 360 reconciled passing tests and passing browser navigation/draft-retention checks. Physical-device and software-keyboard limitations are coverage only and did not reduce captured-state dimensions."
+}

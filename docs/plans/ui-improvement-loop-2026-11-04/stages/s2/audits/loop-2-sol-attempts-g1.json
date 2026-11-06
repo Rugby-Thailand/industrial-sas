@@ -1,0 +1,22 @@
+{
+  "group": 1,
+  "sourceCommit": "be2b4d0033c67006c5f6427d4398147bb8d56d87",
+  "attempts": [
+    {
+      "attempt": 1,
+      "result": "attempt-1-sol-run-results-g1.json",
+      "log": "attempt-1-codex-sol-g1.log",
+      "wrapperLog": "attempt-1-sol-group-1.log",
+      "accepted": false,
+      "reason": "Process ended with exitCode null; no raw output; cannot score. Exact termination cause not established."
+    },
+    {
+      "attempt": 2,
+      "result": "sol-run-results-g1.json",
+      "log": "codex-sol-g1.log",
+      "wrapperLog": "sol-group-1.log",
+      "raw": "raw-sol-g1.json",
+      "accepted": true
+    }
+  ]
+}

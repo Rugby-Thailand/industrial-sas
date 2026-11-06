@@ -1,0 +1,681 @@
+{
+  "auditor": "gpt-6.1-sol",
+  "stage": 2,
+  "loop": "2",
+  "capturedAt": "2026-11-06T09:24:00.538Z",
+  "screens": [
+    {
+      "id": "scan-location",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The location scan has no visually primary action",
+          "evidence": "scan-location__th-mobile-light.png and scan-location__en-mobile-dark.png, acquisition row: Scan code and Photo AI have identical outline styling. The desktop captures repeat this. src/features/finishedGoods/jobScan/LocationPicker.tsx:333 supplies neither mode with the existing primary flag.",
+          "fix": "Set the barcode mode's primary flag when acquisition is closed, using AcquisitionModes and the existing primary Button tokens; keep Photo AI outlined.",
+          "benchmark": "SAP Fiori barcode guideline: highlight scanning when it is the main interaction.",
+          "id": "S2-L2-sol-01"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The building filter looks like an unlabeled destination shortcut",
+          "evidence": "scan-location__th-mobile-light.png, building glyph beside the search field; scan-location__th-desktop-light.png, same control. The accessible name is Filter by building, but the visible glyph communicates only a building. src/features/finishedGoods/jobScan/LocationPicker.tsx:915.",
+          "fix": "Keep the existing Popover and replace its icon-only trigger with a compact outline Button labeled อาคาร / Building, preserving the 48px mobile target and selected-state indication.",
+          "benchmark": "",
+          "id": "S2-L2-sol-02"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Give location scanning a clear primary action and make the building filter visibly identifiable.",
+      "average": 8.6,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "scan-location-camera",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Physical phone camera usability remains unverified",
+          "evidence": "scan-location-camera__th-mobile-light.png and scan-location-camera__en-mobile-dark.png show the emulated feed. output/ui-loop/s2/loop-2/runtime-qa.json explicitly limits evidence to Chromium fake camera and excludes physical camera and worker field verification.",
+          "fix": "Verify the existing CameraFrame and BarcodeCameraBox on a physical phone with real location labels, including portrait feed geometry, low light, supported flashlight controls and one-handed operation; retain this evidence separately.",
+          "benchmark": "Google ML Kit Material showcase: usable camera framing and supported flashlight controls.",
+          "id": "S2-L2-sol-03"
+        }
+      ],
+      "bestReference": "Google ML Kit Material showcase",
+      "reachesNineIf": "The captured live-camera state already meets 9; physical-device verification remains a separate coverage requirement.",
+      "average": 9,
+      "cap": 10,
+      "score": 9
+    },
+    {
+      "id": "scan-location-camera-denied",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Permission recovery does not explain where to allow camera access",
+          "evidence": "scan-location-camera-denied__th-mobile-light.png and scan-location-camera-denied__en-mobile-dark.png, warning above Retry camera: the instruction says to allow access without identifying browser site permissions. messages/th.json:1716 and messages/en.json:1716 confirm the same incomplete instruction.",
+          "fix": "Use the existing Notice body for a short localized instruction to enable Camera in the browser's site permissions before retrying, while retaining Choose image and manual search as immediate alternatives.",
+          "benchmark": "SAP Fiori barcode guideline: explain scanner unavailability and provide actionable fallback guidance.",
+          "id": "S2-L2-sol-04"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Explain how to restore camera permission so the retry instruction is executable without guesswork.",
+      "average": 8.7,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "scan-location-image-read",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Start camera competes with confirming the successfully read location",
+          "evidence": "scan-location-image-read__th-mobile-light.png and scan-location-image-read__en-mobile-dark.png: both Use scanned code(s) and Start camera are blue primary buttons. src/features/finishedGoods/BarcodeImagePicker.tsx:307 renders confirmation as primary, while src/features/finishedGoods/BarcodeCameraBox.tsx:178 independently renders Start camera as primary.",
+          "fix": "Pass the selected-image review state to the source control and render Start camera with the existing outline variant during review; reserve primary styling for accepting the code.",
+          "benchmark": "",
+          "id": "S2-L2-sol-05"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Successful review retains an unnecessarily large recovery toolbar",
+          "evidence": "scan-location-image-read__th-mobile-light.png and scan-location-image-read__en-mobile-dark.png, below the decoded value: confirmation is followed by Scan again, Crop barcode, Read image, Start camera, Choose image and Read location with AI. src/features/finishedGoods/BarcodeImagePicker.tsx:320, :330 and :377 keep these controls exposed after success.",
+          "fix": "Keep confirmation and one secondary Scan again action visible after success. Reveal crop, reread and acquisition alternatives through the existing CollapsibleSection pattern, keeping their current handlers and Back ownership.",
+          "benchmark": "Google ML Kit Material showcase: processing and result presentation follow the current acquisition state.",
+          "id": "S2-L2-sol-06"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Make accepting the location the sole primary action and progressively disclose recovery tools after a successful read.",
+      "average": 8.4,
+      "cap": 9,
+      "score": 8
+    },
+    {
+      "id": "scan-tickets-empty",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "SAP Fiori barcode guideline",
+      "reachesNineIf": "The captured empty state already meets 9 with a clear location, explicit status, one primary intake action and reachable alternatives.",
+      "average": 9,
+      "cap": 10,
+      "score": 9
+    },
+    {
+      "id": "scan-ticket-incomplete",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Capacity guidance sounds like a completion requirement",
+          "evidence": "scan-ticket-incomplete__en-mobile-dark.png, between location and acquisition modes: “1/50 ticket · Add 49 more tickets. Save this group to continue.” The Thai image also says to save to continue despite remaining capacity. messages/en.json:1856; messages/th.json:1856.",
+          "fix": "Describe capacity explicitly: “1 ticket · Up to 49 more / ใบงาน 1 ใบ · เพิ่มได้อีกสูงสุด 49 ใบ”. Show the instruction to save before continuing only when the group reaches its limit.",
+          "benchmark": "",
+          "id": "S2-L2-sol-07"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Repeated intake guidance pushes the missing field below the initial viewport",
+          "evidence": "scan-ticket-incomplete__th-mobile-light.png and scan-ticket-incomplete__en-mobile-dark.png: the location panel, capacity text, progress card, separate “Barcode read” message and image guidance precede the ticket. Neither capture shows the missing Job No. input above the fixed action bar. src/features/finishedGoods/jobScan/JobScanScreen.tsx:650; src/features/finishedGoods/BarcodeCameraBox.tsx:157.",
+          "fix": "Compact the existing location Panel on phones, retain ScanProgress as the acceptance and next-step summary, and suppress the duplicate generic success message there. Put detailed file requirements behind the existing CollapsibleSection while keeping the local-processing explanation visible.",
+          "benchmark": "",
+          "id": "S2-L2-sol-08"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Physical scanning ergonomics remain unverified",
+          "evidence": "output/ui-loop/s2/loop-2/runtime-qa.json explicitly limits browser evidence to an admin persona, an emulated camera and viewport, with no physical camera, software-keyboard or worker field verification.",
+          "fix": "Verify the partial-ticket flow on a physical phone: scan the missing Job No., check camera framing in warehouse lighting, and confirm that manual correction remains visible above the software keyboard. Record touch usability with gloves.",
+          "benchmark": "Google ML Kit Material showcase: usable camera framing and live scanning guidance.",
+          "id": "S2-L2-sol-09"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Make capacity unambiguously optional and compact the repeated guidance so the incomplete ticket is easier to inspect and correct.",
+      "average": 8.3,
+      "cap": 9,
+      "score": 8
+    },
+    {
+      "id": "scan-ticket-complete",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Ready-state capacity copy competes with completion",
+          "evidence": "scan-ticket-complete__en-mobile-dark.png simultaneously shows “Add 49 more tickets”, “Save this group to continue” and “All tickets complete”. The Thai capture likewise combines remaining capacity with an instruction to save before scanning more. messages/en.json:1856; messages/th.json:1856.",
+          "fix": "Use optional capacity wording in both locales and reserve the save-to-continue instruction for a full group. Keep the completed-pair message as the readiness statement.",
+          "benchmark": "",
+          "id": "S2-L2-sol-10"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Camera restart competes visually with saving the completed ticket",
+          "evidence": "scan-ticket-complete__th-mobile-light.png and scan-ticket-complete__en-mobile-dark.png: Start camera and Save 1 ticket both use saturated blue primary styling after all required codes are complete. src/features/finishedGoods/BarcodeCameraBox.tsx:178; src/features/finishedGoods/jobScan/JobScanScreen.tsx:859.",
+          "fix": "When every ticket is complete, retain Save as the primary Button and render camera restart with the existing outline variant. Keep adding further tickets available.",
+          "benchmark": "",
+          "id": "S2-L2-sol-11"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The completed pair cannot be reviewed together in the initial viewport",
+          "evidence": "scan-ticket-complete__th-mobile-light.png shows only the Job No. label above the fixed footer; the English capture reaches only the ticket badges. Acquisition controls and repeated success guidance occupy the space above them. src/features/finishedGoods/jobScan/JobScanScreen.tsx:650; src/features/finishedGoods/jobScan/JobScanScreen.tsx:756.",
+          "fix": "Compact the location summary and duplicate success guidance, then show the completed Job No. and product-barcode pair in the existing ScanProgress area or a compact TicketCard summary above Save.",
+          "benchmark": "",
+          "id": "S2-L2-sol-12"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Make Save the clear primary action, clarify optional remaining capacity, and expose both completed codes for review without initial scrolling.",
+      "average": 8.3,
+      "cap": 8,
+      "score": 8
+    },
+    {
+      "id": "scan-save-blocked",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Unit-type selectors have no visible field label",
+          "evidence": "scan-save-blocked__th-mobile-light.png and scan-save-blocked__en-mobile-dark.png: each selector displays only “พาเลท / Pallet”, unlike the visibly labelled code fields. The accessibility snapshot names it “Unit type”; TicketCard.tsx:200 supplies label to SelectControl, but src/components/ui/SelectControl.tsx:89 renders that label only as aria-label.",
+          "fix": "Wrap each unit-type SelectControl in the existing FormField with the visible localized storageFormat label, using the same text-xs, text-muted label treatment as adjacent fields.",
+          "benchmark": "",
+          "id": "S2-L2-sol-13"
+        }
+      ],
+      "bestReference": "SAP Fiori",
+      "reachesNineIf": "Give the unit-type selector a visible label matching the surrounding form fields; the captured blocker and recovery presentation otherwise meets the standard.",
+      "average": 8.7,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "scan-records",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "",
+      "reachesNineIf": "The captured populated state already meets 9, with explicit location status, readable record identifiers and directly reachable location actions.",
+      "average": 9,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "scan-records-all",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "",
+      "reachesNineIf": "The captured All-filter state already meets 9, clearly distinguishing mapped locations from saved labels awaiting assignment.",
+      "average": 9,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "scan-records-no-match",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "Shopify Polaris",
+      "reachesNineIf": "Already meets 9 for the captured state: the query, search scope and recovery action are clear.",
+      "average": 9,
+      "cap": 10,
+      "score": 9
+    },
+    {
+      "id": "scan-saved",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "NetSuite WMS mobile",
+      "reachesNineIf": "Already meets 9 for the captured state with explicit success, saved count, destination and a dominant continuation action.",
+      "average": 9,
+      "cap": 10,
+      "score": 9
+    },
+    {
+      "id": "scan-records-delete-confirm",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 9,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Permanent deletion confirmation does not identify the selected record",
+          "evidence": "scan-records-delete-confirm__th-mobile-light.png and scan-records-delete-confirm__en-mobile-dark.png: the dialog shows only a count and generic consequences while the selected row is blurred. src/features/finishedGoods/jobScan/JobScanRecords.tsx:755–759 renders no record identifiers.",
+          "fix": "Add a compact selected-record summary inside the existing DialogContent, showing the Job No. and saved location using existing text and border tokens; truncate bulk summaries with an explicit remaining count. Preserve the current confirmation and navigation guards.",
+          "benchmark": "",
+          "id": "S2-L2-sol-14"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Show the selected record identities inside the irreversible-action dialog so workers can verify exactly what will be removed.",
+      "average": 8.7,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "package-scan",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Physical phone scanning and manual-entry operation remain unverified",
+          "evidence": "output/ui-loop/s2/loop-2/runtime-qa.json explicitly limits evidence to emulated viewports and a Chromium fake camera, without physical keyboard/camera or worker field verification.",
+          "fix": "Verify the existing scan and manual-entry paths on a physical phone, including camera permission recovery, real label acquisition, software-keyboard visibility and access to the StickyActionBar; record device and results.",
+          "benchmark": "",
+          "id": "S2-L2-sol-15"
+        }
+      ],
+      "bestReference": "SAP Fiori",
+      "reachesNineIf": "The captured interface already meets 9; physical-device verification remains a coverage task without a dimension deduction.",
+      "average": 9,
+      "cap": 10,
+      "score": 9
+    },
+    {
+      "id": "package-scan-progress",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Verified destination status is absent from the visible review summary",
+          "evidence": "package-scan-progress__th-mobile-light.png and package-scan-progress__en-mobile-dark.png: the fixed footer shows the count and destination code, but no verification status; the English capture also cuts through the Scan location control. The accessibility snapshot contains 'Location verified' below that control. src/features/finishedGoods/PackageScanScreen.tsx:540–558 places the StatusBadge outside the persistent summary.",
+          "fix": "Include the existing success StatusBadge with check icon in the StickyActionBar when the location is verified, keeping the destination and review action together. Retain the existing scroll inset so lower controls remain reachable.",
+          "benchmark": "SAP EWM RF: destination verification is explicit before completing putaway.",
+          "id": "S2-L2-sol-16"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Fullness adjustments lack visible touch controls",
+          "evidence": "package-scan-progress__th-mobile-light.png and package-scan-progress__en-mobile-dark.png: each fullness value is presented only as a numeric field beside Remove. src/features/finishedGoods/PackageScanScreen.tsx:452–477 provides a number Input without visible increment, decrement or reset actions.",
+          "fix": "Keep the labeled Input and add accessible outline Buttons for decrement and increment plus a 100% reset, using existing touch-size and spacing tokens and preserving the 1–100 validation.",
+          "benchmark": "Odoo 18 Barcode: direct numeric adjustment controls reduce keyboard use during warehouse work.",
+          "id": "S2-L2-sol-17"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Keep verified destination status visible beside Review and allow routine fullness adjustments through touch controls.",
+      "average": 8.4,
+      "cap": 9,
+      "score": 8
+    },
+    {
+      "id": "package-scan-camera",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Physical camera usability remains unverified",
+          "evidence": "runtime-qa.json, browser.limits: Chromium fake camera; no physical camera or worker field verification. Images package-scan-camera__th-mobile-light.png and package-scan-camera__en-mobile-dark.png establish layout with a simulated feed.",
+          "fix": "Verify the existing CameraFrame and BarcodeCameraBox on a supported phone with real package labels, including glare, autofocus, one-handed aiming and accepted-scan feedback; retain recordings of the results.",
+          "benchmark": "Google ML Kit Material showcase: usable camera framing and scanning guidance.",
+          "id": "S2-L2-sol-18"
+        }
+      ],
+      "bestReference": "Google ML Kit Material showcase",
+      "reachesNineIf": "The captured live-camera state reaches 9; physical-device verification remains a separate coverage requirement.",
+      "average": 9,
+      "cap": 10,
+      "score": 9
+    },
+    {
+      "id": "scan-ticket-manual",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Location context pushes the actual entry task too far down",
+          "evidence": "scan-ticket-manual__th-mobile-light.png and scan-ticket-manual__en-mobile-dark.png: the location card occupies approximately 126 CSS px, and the first input begins around 500–520 CSS px down the viewport. JobScanScreen.tsx:650–684 renders the code, status and expanded location description above acquisition controls.",
+          "fix": "Compact the existing Panel on phones: keep the code, status and Change action together, and put the longer location description behind the existing CollapsibleSection pattern. Preserve readable Thai wrapping and 48 px actions.",
+          "benchmark": "",
+          "id": "S2-L2-sol-19"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The fixed save panel consumes excessive editing space",
+          "evidence": "scan-ticket-manual__en-mobile-dark.png: the fixed panel occupies roughly the bottom 157 CSS px, leaving only part of the unit selector visible; the Thai panel also occupies roughly 137 CSS px. JobScanScreen.tsx:856–875 places a full-width save button, blocker sentence and separate jump button inside StickyActionBar.",
+          "fix": "Keep StickyActionBar and its measured content inset, but consolidate the blocker and jump action into a compact wrapping row beneath Save. Remove redundant ticket wording while retaining the missing field names, live status and 48 px action targets.",
+          "benchmark": "",
+          "id": "S2-L2-sol-20"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "English capacity copy sounds like a requirement to add 49 tickets",
+          "evidence": "scan-ticket-manual__en-mobile-dark.png and scan-ticket-manual__en-desktop-dark.png: “Add 49 more tickets. Save this group to continue.” The Thai equivalent says more tickets can be added. messages/en.json:1856; messages/th.json:1856.",
+          "fix": "Change the English JobScan.groupCapacity translation to “Up to {remaining} more tickets” and make clear that the current group can be saved when its required fields are complete.",
+          "benchmark": "",
+          "id": "S2-L2-sol-21"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Compact the mobile context and save panel, and describe remaining capacity as optional in English.",
+      "average": 8.4,
+      "cap": 8,
+      "score": 8
+    },
+    {
+      "id": "scan-ticket-photo",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Expanded location context crowds the camera workflow",
+          "evidence": "scan-ticket-photo__th-mobile-light.png and scan-ticket-photo__en-mobile-dark.png: the location summary occupies approximately 126 CSS px; the camera begins around 406 CSS px and the AI submission action sits near the viewport bottom. JobScanScreen.tsx:650–684 keeps the full location summary above PhotoCapture.",
+          "fix": "Reuse a compact mobile location Panel across ticket acquisition states, retaining the location code, status and Change action while collapsing the longer description. Give the recovered space to camera and photo-review controls.",
+          "benchmark": "",
+          "id": "S2-L2-sol-22"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The image alternative loses its visible label",
+          "evidence": "scan-ticket-photo__th-mobile-light.png and scan-ticket-photo__en-mobile-dark.png: the gallery alternative beside the AI submission button is only an image-plus icon. PhotoCapture.tsx:123–131 uses IconButton; the accessibility snapshot names it “Choose photos,” but that text is not visible. The package and crop screens visibly label the equivalent image action.",
+          "fix": "Use the existing outline Button with the ImagePlus icon and localized choosePhotos label, wrapping the action row when necessary while retaining the dominant AI submission button.",
+          "benchmark": "",
+          "id": "S2-L2-sol-23"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Reduce the context above the camera and give the photo-library alternative a visible localized label.",
+      "average": 8.4,
+      "cap": 9,
+      "score": 8
+    },
+    {
+      "id": "scan-image-crop",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Reading the crop competes with restarting the camera",
+          "evidence": "scan-image-crop__th-mobile-light.png and scan-image-crop__en-mobile-dark.png: Read image and Start camera both use blue primary styling. Read image appears above the crop adjustments, while Start camera appears immediately after them. BarcodeImagePicker.tsx:349–377; BarcodeCameraBox.tsx:177–186.",
+          "fix": "Place Read image after BarcodeCropControls as the sole primary action for the selected image. Render Start camera and Choose image as secondary outline actions using the existing Button variants.",
+          "benchmark": "",
+          "id": "S2-L2-sol-24"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Adjusting the visible crop requires four indirect sliders",
+          "evidence": "scan-image-crop__th-mobile-light.png and scan-image-crop__en-mobile-dark.png: the crop rectangle is followed by separate Left, Top, Width and Height sliders. BarcodeImagePicker.tsx:211–224 makes the rectangle pointer-events-none; BarcodeCropControls.tsx:21–49 supplies the adjustment controls.",
+          "fix": "Extend the existing crop preview with touch-sized move and resize handles bound to the same crop state, using the existing contrasting crop border and focus tokens. Retain the labeled sliders as a keyboard-accessible alternative.",
+          "benchmark": "",
+          "id": "S2-L2-sol-25"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Make Read image the sole primary action after adjustment and allow direct touch adjustment of the crop rectangle.",
+      "average": 8.4,
+      "cap": 9,
+      "score": 8
+    },
+    {
+      "id": "scan-record-editor",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Mobile form continuation is poorly signalled above the fixed footer",
+          "evidence": "scan-record-editor__th-mobile-light.png and scan-record-editor__en-mobile-dark.png, bottom of form: Quantity is cut off immediately above the action footer, with no continuation label or scroll indicator. JobScanRecordEditor.tsx:155 defines the internal scrolling region; lines 208–236 contain additional fields beneath it.",
+          "fix": "Keep the existing scrolling body and DialogFooter, but add a border-token scroll shadow and localized continuation cue while fields remain below the viewport. Allow sufficient bottom padding to reveal the final control fully.",
+          "benchmark": "",
+          "id": "S2-L2-sol-26"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Date inputs give no guidance about the expected representation",
+          "evidence": "All four editor images show empty Delivery date and Manufacturing date fields without examples or instructions. src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx:198 renders them as text inputs, with no hint supplied to Field.",
+          "fix": "Use the existing Field hint/FormField description to explain whether workers should copy the date exactly as printed, including its year convention. Preserve the current text values and avoid introducing calendar conversion as a UI-only change.",
+          "benchmark": "",
+          "id": "S2-L2-sol-27"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Editor layout with the phone keyboard remains unverified",
+          "evidence": "The mobile editor captures show the keyboard closed. runtime-qa.json explicitly limits browser evidence to an emulated viewport without physical keyboard verification; the supplied editor checks cover dirty Cancel and completion navigation.",
+          "fix": "Capture the editor with the phone keyboard open, focus the lowest fields, and verify scrolling, visible focus, Save/Cancel reachability, and draft retention through keyboard dismissal and Back.",
+          "benchmark": "",
+          "id": "S2-L2-sol-28"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Clearly signal the remaining mobile fields and provide localized guidance for entering ticket dates.",
+      "average": 8.4,
+      "cap": 9,
+      "score": 8
+    },
+    {
+      "id": "scan-records-loading",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "",
+      "reachesNineIf": "The captured unavailable state already reaches 9, with a clear connection explanation, automatic-retry message, and reachable reload action.",
+      "average": 9,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "package-scan-review",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "NetSuite WMS mobile",
+      "reachesNineIf": "The captured review state already reaches 9: destination, package count, physical order, acknowledgement, and return-to-edit action are clear.",
+      "average": 9,
+      "cap": 10,
+      "score": 9
+    }
+  ],
+  "missing": [],
+  "stageScore": 8,
+  "stageMedian": 9,
+  "notes": [
+    "Action emphasis varies across the workflow: location entry has no primary acquisition action, ticket entry correctly emphasizes Photo AI, and successful image review introduces a second primary action. These issues are filed on location entry and image review. Phone screenshots were assessed at 390 CSS px, accounting for 2× density. No captured Thai clipping, page overflow or axe violations were evident. Recorded navigation, draft retention and pending-save checks passed; missing physical-device evidence does not reduce captured-state dimensions. No absence was inferred for states assigned to other image groups.",
+    "Capacity wording and intake density are shared between partial and ready states and are filed on both affected screens. The record views consistently distinguish location assignment from confirmed pallet storage, with readable Thai and English presentation and status text in both themes. Supplied captures report no overflow, console errors or axe violations. All 14 browser runtime checks report passing, including Back/Forward, retained drafts, cancellation and pending-save completion. The physical-device coverage finding does not reduce captured-state dimension scores.",
+    "Reviewed all 12 supplied images in order. Thai text is unclipped, light/dark states remain readable, and supplied captures report no overflow or axe violations. Runtime evidence reports 360 passing tests and 14 passing browser checks; physical-device limits are coverage only. The package progress footer usefully keeps Review reachable, but should also carry verification status. No deductions were made for states covered by other image groups or for accepted product decisions.",
+    "The expanded location summary crowds both manual and photo acquisition; address it through their shared presentation. Image selection also shifts from a labeled button in package/crop scanning to an unlabeled icon in Photo AI. Captured Thai text remains readable, both themes preserve textual status cues, and all supplied captures report zero overflow and no axe violations. Runtime evidence records 360 reconciled passing tests and passing browser navigation/draft-retention checks. Physical-device and software-keyboard limitations are coverage only and did not reduce captured-state dimensions.",
+    "Both dialogs use consistent action placement and 48 CSS px mobile targets; the package checkbox has a full-label touch target despite its smaller glyph. Thai text remains readable without visible clipping, and both themes preserve hierarchy. The unavailable shell follows the accepted banner-owned recovery pattern; its quiet unknown-name placeholders and short local status labels are not defects. Missing keyboard evidence is recorded as coverage only and does not reduce dimensions."
+  ]
+}

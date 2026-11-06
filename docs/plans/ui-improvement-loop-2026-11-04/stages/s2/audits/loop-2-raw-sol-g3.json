@@ -1,0 +1,115 @@
+{
+  "screens": [
+    {
+      "id": "scan-records-no-match",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "Shopify Polaris",
+      "reachesNineIf": "Already meets 9 for the captured state: the query, search scope and recovery action are clear."
+    },
+    {
+      "id": "scan-saved",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "NetSuite WMS mobile",
+      "reachesNineIf": "Already meets 9 for the captured state with explicit success, saved count, destination and a dominant continuation action."
+    },
+    {
+      "id": "scan-records-delete-confirm",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 9,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Permanent deletion confirmation does not identify the selected record",
+          "evidence": "scan-records-delete-confirm__th-mobile-light.png and scan-records-delete-confirm__en-mobile-dark.png: the dialog shows only a count and generic consequences while the selected row is blurred. src/features/finishedGoods/jobScan/JobScanRecords.tsx:755–759 renders no record identifiers.",
+          "fix": "Add a compact selected-record summary inside the existing DialogContent, showing the Job No. and saved location using existing text and border tokens; truncate bulk summaries with an explicit remaining count. Preserve the current confirmation and navigation guards.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Show the selected record identities inside the irreversible-action dialog so workers can verify exactly what will be removed."
+    },
+    {
+      "id": "package-scan",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Physical phone scanning and manual-entry operation remain unverified",
+          "evidence": "output/ui-loop/s2/loop-2/runtime-qa.json explicitly limits evidence to emulated viewports and a Chromium fake camera, without physical keyboard/camera or worker field verification.",
+          "fix": "Verify the existing scan and manual-entry paths on a physical phone, including camera permission recovery, real label acquisition, software-keyboard visibility and access to the StickyActionBar; record device and results.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "SAP Fiori",
+      "reachesNineIf": "The captured interface already meets 9; physical-device verification remains a coverage task without a dimension deduction."
+    },
+    {
+      "id": "package-scan-progress",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Verified destination status is absent from the visible review summary",
+          "evidence": "package-scan-progress__th-mobile-light.png and package-scan-progress__en-mobile-dark.png: the fixed footer shows the count and destination code, but no verification status; the English capture also cuts through the Scan location control. The accessibility snapshot contains 'Location verified' below that control. src/features/finishedGoods/PackageScanScreen.tsx:540–558 places the StatusBadge outside the persistent summary.",
+          "fix": "Include the existing success StatusBadge with check icon in the StickyActionBar when the location is verified, keeping the destination and review action together. Retain the existing scroll inset so lower controls remain reachable.",
+          "benchmark": "SAP EWM RF: destination verification is explicit before completing putaway."
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Fullness adjustments lack visible touch controls",
+          "evidence": "package-scan-progress__th-mobile-light.png and package-scan-progress__en-mobile-dark.png: each fullness value is presented only as a numeric field beside Remove. src/features/finishedGoods/PackageScanScreen.tsx:452–477 provides a number Input without visible increment, decrement or reset actions.",
+          "fix": "Keep the labeled Input and add accessible outline Buttons for decrement and increment plus a 100% reset, using existing touch-size and spacing tokens and preserving the 1–100 validation.",
+          "benchmark": "Odoo 18 Barcode: direct numeric adjustment controls reduce keyboard use during warehouse work."
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Keep verified destination status visible beside Review and allow routine fullness adjustments through touch controls."
+    }
+  ],
+  "notes": "Reviewed all 12 supplied images in order. Thai text is unclipped, light/dark states remain readable, and supplied captures report no overflow or axe violations. Runtime evidence reports 360 passing tests and 14 passing browser checks; physical-device limits are coverage only. The package progress footer usefully keeps Review reachable, but should also carry verification status. No deductions were made for states covered by other image groups or for accepted product decisions."
+}

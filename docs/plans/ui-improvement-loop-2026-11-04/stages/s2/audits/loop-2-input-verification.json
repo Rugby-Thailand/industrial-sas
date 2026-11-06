@@ -1,0 +1,122 @@
+{
+  "sourceCommit": "be2b4d0033c67006c5f6427d4398147bb8d56d87",
+  "groups": [
+    {
+      "prompt": "prompt-sol-g1.md",
+      "sha256": "23a8e61c7ab830f5b0c14d01716d0fa7233671521481a0d42bfe56d992489fa8",
+      "screens": [
+        "scan-location",
+        "scan-location-camera",
+        "scan-location-camera-denied",
+        "scan-location-image-read",
+        "scan-tickets-empty"
+      ],
+      "images": 12
+    },
+    {
+      "prompt": "prompt-sol-g2.md",
+      "sha256": "4309691bf7c233f5ab7b371f4b0fa4f14c62ef033cd71d53070cf9442f288b80",
+      "screens": [
+        "scan-ticket-incomplete",
+        "scan-ticket-complete",
+        "scan-save-blocked",
+        "scan-records",
+        "scan-records-all"
+      ],
+      "images": 12
+    },
+    {
+      "prompt": "prompt-sol-g3.md",
+      "sha256": "45323e4c5849caa7b202762f2ad42ed529d6ce5e1db2f4807fb87a491b0d60f5",
+      "screens": [
+        "scan-records-no-match",
+        "scan-saved",
+        "scan-records-delete-confirm",
+        "package-scan",
+        "package-scan-progress"
+      ],
+      "images": 12
+    },
+    {
+      "prompt": "prompt-sol-g4.md",
+      "sha256": "ed8851de1012a58c165d0fc41b87ed8a8352358b71b0038b1c439ec2cae2069e",
+      "screens": [
+        "package-scan-camera",
+        "scan-ticket-manual",
+        "scan-ticket-photo",
+        "scan-image-crop"
+      ],
+      "images": 10
+    },
+    {
+      "prompt": "prompt-sol-g5.md",
+      "sha256": "a36875f7cef3bc6851a6098df93499cb82f74cb7f2e70be9677abd7569048fc8",
+      "screens": [
+        "scan-record-editor",
+        "scan-records-loading",
+        "package-scan-review"
+      ],
+      "images": 10
+    },
+    {
+      "prompt": "prompt-opus-g1.md",
+      "sha256": "23a8e61c7ab830f5b0c14d01716d0fa7233671521481a0d42bfe56d992489fa8",
+      "screens": [
+        "scan-location",
+        "scan-location-camera",
+        "scan-location-camera-denied",
+        "scan-location-image-read",
+        "scan-tickets-empty"
+      ],
+      "images": 12
+    },
+    {
+      "prompt": "prompt-opus-g2.md",
+      "sha256": "4309691bf7c233f5ab7b371f4b0fa4f14c62ef033cd71d53070cf9442f288b80",
+      "screens": [
+        "scan-ticket-incomplete",
+        "scan-ticket-complete",
+        "scan-save-blocked",
+        "scan-records",
+        "scan-records-all"
+      ],
+      "images": 12
+    },
+    {
+      "prompt": "prompt-opus-g3.md",
+      "sha256": "45323e4c5849caa7b202762f2ad42ed529d6ce5e1db2f4807fb87a491b0d60f5",
+      "screens": [
+        "scan-records-no-match",
+        "scan-saved",
+        "scan-records-delete-confirm",
+        "package-scan",
+        "package-scan-progress"
+      ],
+      "images": 12
+    },
+    {
+      "prompt": "prompt-opus-g4.md",
+      "sha256": "ed8851de1012a58c165d0fc41b87ed8a8352358b71b0038b1c439ec2cae2069e",
+      "screens": [
+        "package-scan-camera",
+        "scan-ticket-manual",
+        "scan-ticket-photo",
+        "scan-image-crop"
+      ],
+      "images": 10
+    },
+    {
+      "prompt": "prompt-opus-g5.md",
+      "sha256": "a36875f7cef3bc6851a6098df93499cb82f74cb7f2e70be9677abd7569048fc8",
+      "screens": [
+        "scan-record-editor",
+        "scan-records-loading",
+        "package-scan-review"
+      ],
+      "images": 10
+    }
+  ],
+  "runtimeEvidenceSha256": "51a4700810d515a3f03693839f0cebe630e9c56544ae8bfb8e1f7f83966b5e39",
+  "capturesSha256": "a0b938aa0f6fae95b26ad50c18a2f57ab0a13524f751a75c3be00807efccd486",
+  "validation": "Both auditors have five independent groups covering exactly 22 definitions and 56 unique current-source captures; every image exists and each group has at most 12 images."
+}

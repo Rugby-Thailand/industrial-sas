@@ -1,0 +1,60 @@
+{
+  "sourceCommit": "be2b4d0033c67006c5f6427d4398147bb8d56d87",
+  "checks": {
+    "focusedTests": {
+      "distinctCases": 360,
+      "effectivePassed": 360,
+      "attempts": [
+        {
+          "report": "tests.json",
+          "passed": 349,
+          "failed": 11
+        },
+        {
+          "report": "tests-rerun.json",
+          "passed": 96,
+          "failed": 3
+        },
+        {
+          "report": "tests-rerun-2.json",
+          "passed": 43,
+          "failed": 0
+        }
+      ],
+      "note": "Latest result per test file; failed attempts retained. A real row-menu Delete focus regression was corrected before the final affected caller rerun."
+    },
+    "typecheck": {
+      "passed": true,
+      "toolchain": "Bun 1.4.3 / TypeScript 7.0.2",
+      "files": 1191,
+      "priorFailure": "exactOptionalPropertyTypes rejected an undefined optional inset; corrected with conditional property spread; original logs retained."
+    },
+    "lint": "Normal pnpm lint passed",
+    "a11y": "20/20 tests in five files passed with one worker",
+    "navigation": "61 routes / 312 owners / 26 actions passed; 68 Node fixtures passed",
+    "format": "Scoped Prettier and git diff --check passed",
+    "productionBuild": {
+      "passed": true,
+      "nextVersion": "16.4.1",
+      "engine": "Turbopack",
+      "buildId": "9lJ5hNDdONizl9SXUTXV3",
+      "tsconfigRestoredSha256": "152abf174d3c86c4cbb0ea24999dac98d3cd5647496ee70fc23c13d1c4300239"
+    },
+    "captures": "56/56 unique captures across all 22 definitions; no errors, overflow, axe violations or console errors; all annotation targets resolved",
+    "runtime": "14/14 authenticated checks passed; three Back/Forward round trips at both 390 and 1440 retain both scanned codes and exact origin query/hash; bulk and row-menu Delete Cancel preserves rows/selection and restores focus; held real save protects pending state and cleans reserved fixture",
+    "fullCheck": "Not yet run on this stage source",
+    "audit": "All five Sol groups exit 0; unchanged schema valid; exactly 22 unique expected screens; frozen scorer minimum 8, median 9. Group 1 null-exit first attempt retained and not scored."
+  },
+  "sharedIntegration": {
+    "parentCommits": ["0e403340", "9af8f445"],
+    "localCommits": ["2209f3e2", "304c885a"]
+  },
+  "limitations": [
+    "Admin persona only; worker permission coverage not established.",
+    "Emulated camera and viewports do not establish physical camera, keyboard, glare or field usability.",
+    "Destination context remains 126.5 CSS px tall in the inspected Thai Photo AI view; no compactness fix is claimed.",
+    "English quantity-per-pallet factual unit wording remains unchanged pending product confirmation.",
+    "Authenticated completion/pending-write proof is the job-scan save. Package scanner/review/draft navigation is covered in the browser, but package-assignment completion is not claimed as real-backend coverage; existing shared package fixture was not mutated."
+  ],
+  "scope": "No barcode classification, production AI model, acceptance rule, sameSize, API, storage lifecycle, routing or validation changes."
+}

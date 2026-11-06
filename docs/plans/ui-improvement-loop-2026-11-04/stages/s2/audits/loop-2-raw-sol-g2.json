@@ -1,0 +1,139 @@
+{
+  "screens": [
+    {
+      "id": "scan-ticket-incomplete",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Capacity guidance sounds like a completion requirement",
+          "evidence": "scan-ticket-incomplete__en-mobile-dark.png, between location and acquisition modes: “1/50 ticket · Add 49 more tickets. Save this group to continue.” The Thai image also says to save to continue despite remaining capacity. messages/en.json:1856; messages/th.json:1856.",
+          "fix": "Describe capacity explicitly: “1 ticket · Up to 49 more / ใบงาน 1 ใบ · เพิ่มได้อีกสูงสุด 49 ใบ”. Show the instruction to save before continuing only when the group reaches its limit.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Repeated intake guidance pushes the missing field below the initial viewport",
+          "evidence": "scan-ticket-incomplete__th-mobile-light.png and scan-ticket-incomplete__en-mobile-dark.png: the location panel, capacity text, progress card, separate “Barcode read” message and image guidance precede the ticket. Neither capture shows the missing Job No. input above the fixed action bar. src/features/finishedGoods/jobScan/JobScanScreen.tsx:650; src/features/finishedGoods/BarcodeCameraBox.tsx:157.",
+          "fix": "Compact the existing location Panel on phones, retain ScanProgress as the acceptance and next-step summary, and suppress the duplicate generic success message there. Put detailed file requirements behind the existing CollapsibleSection while keeping the local-processing explanation visible.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Physical scanning ergonomics remain unverified",
+          "evidence": "output/ui-loop/s2/loop-2/runtime-qa.json explicitly limits browser evidence to an admin persona, an emulated camera and viewport, with no physical camera, software-keyboard or worker field verification.",
+          "fix": "Verify the partial-ticket flow on a physical phone: scan the missing Job No., check camera framing in warehouse lighting, and confirm that manual correction remains visible above the software keyboard. Record touch usability with gloves.",
+          "benchmark": "Google ML Kit Material showcase: usable camera framing and live scanning guidance."
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Make capacity unambiguously optional and compact the repeated guidance so the incomplete ticket is easier to inspect and correct."
+    },
+    {
+      "id": "scan-ticket-complete",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Ready-state capacity copy competes with completion",
+          "evidence": "scan-ticket-complete__en-mobile-dark.png simultaneously shows “Add 49 more tickets”, “Save this group to continue” and “All tickets complete”. The Thai capture likewise combines remaining capacity with an instruction to save before scanning more. messages/en.json:1856; messages/th.json:1856.",
+          "fix": "Use optional capacity wording in both locales and reserve the save-to-continue instruction for a full group. Keep the completed-pair message as the readiness statement.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Camera restart competes visually with saving the completed ticket",
+          "evidence": "scan-ticket-complete__th-mobile-light.png and scan-ticket-complete__en-mobile-dark.png: Start camera and Save 1 ticket both use saturated blue primary styling after all required codes are complete. src/features/finishedGoods/BarcodeCameraBox.tsx:178; src/features/finishedGoods/jobScan/JobScanScreen.tsx:859.",
+          "fix": "When every ticket is complete, retain Save as the primary Button and render camera restart with the existing outline variant. Keep adding further tickets available.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The completed pair cannot be reviewed together in the initial viewport",
+          "evidence": "scan-ticket-complete__th-mobile-light.png shows only the Job No. label above the fixed footer; the English capture reaches only the ticket badges. Acquisition controls and repeated success guidance occupy the space above them. src/features/finishedGoods/jobScan/JobScanScreen.tsx:650; src/features/finishedGoods/jobScan/JobScanScreen.tsx:756.",
+          "fix": "Compact the location summary and duplicate success guidance, then show the completed Job No. and product-barcode pair in the existing ScanProgress area or a compact TicketCard summary above Save.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Make Save the clear primary action, clarify optional remaining capacity, and expose both completed codes for review without initial scrolling."
+    },
+    {
+      "id": "scan-save-blocked",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Unit-type selectors have no visible field label",
+          "evidence": "scan-save-blocked__th-mobile-light.png and scan-save-blocked__en-mobile-dark.png: each selector displays only “พาเลท / Pallet”, unlike the visibly labelled code fields. The accessibility snapshot names it “Unit type”; TicketCard.tsx:200 supplies label to SelectControl, but src/components/ui/SelectControl.tsx:89 renders that label only as aria-label.",
+          "fix": "Wrap each unit-type SelectControl in the existing FormField with the visible localized storageFormat label, using the same text-xs, text-muted label treatment as adjacent fields.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "SAP Fiori",
+      "reachesNineIf": "Give the unit-type selector a visible label matching the surrounding form fields; the captured blocker and recovery presentation otherwise meets the standard."
+    },
+    {
+      "id": "scan-records",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "",
+      "reachesNineIf": "The captured populated state already meets 9, with explicit location status, readable record identifiers and directly reachable location actions."
+    },
+    {
+      "id": "scan-records-all",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "",
+      "reachesNineIf": "The captured All-filter state already meets 9, clearly distinguishing mapped locations from saved labels awaiting assignment."
+    }
+  ],
+  "notes": "Capacity wording and intake density are shared between partial and ready states and are filed on both affected screens. The record views consistently distinguish location assignment from confirmed pallet storage, with readable Thai and English presentation and status text in both themes. Supplied captures report no overflow, console errors or axe violations. All 14 browser runtime checks report passing, including Back/Forward, retained drafts, cancellation and pending-save completion. The physical-device coverage finding does not reduce captured-state dimension scores."
+}

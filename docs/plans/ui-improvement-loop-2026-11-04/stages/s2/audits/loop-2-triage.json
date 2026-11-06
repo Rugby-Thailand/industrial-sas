@@ -1,0 +1,213 @@
+{
+  "sourceCommit": "be2b4d0033c67006c5f6427d4398147bb8d56d87",
+  "phase": "Phase 1 Sol audit complete; gate not passed",
+  "checks": {
+    "focusedTests": {
+      "distinctCases": 360,
+      "effectivePassed": 360,
+      "attempts": [
+        {
+          "report": "tests.json",
+          "passed": 349,
+          "failed": 11
+        },
+        {
+          "report": "tests-rerun.json",
+          "passed": 96,
+          "failed": 3
+        },
+        {
+          "report": "tests-rerun-2.json",
+          "passed": 43,
+          "failed": 0
+        }
+      ],
+      "note": "Latest result per test file; failed attempts retained. A real row-menu Delete focus regression was corrected before the final affected caller rerun."
+    },
+    "typecheck": {
+      "passed": true,
+      "toolchain": "Bun 1.4.3 / TypeScript 7.0.2",
+      "files": 1191,
+      "priorFailure": "exactOptionalPropertyTypes rejected an undefined optional inset; corrected with conditional property spread; original logs retained."
+    },
+    "lint": "Normal pnpm lint passed",
+    "a11y": "20/20 tests in five files passed with one worker",
+    "navigation": "61 routes / 312 owners / 26 actions passed; 68 Node fixtures passed",
+    "format": "Scoped Prettier and git diff --check passed",
+    "productionBuild": {
+      "passed": true,
+      "nextVersion": "16.4.1",
+      "engine": "Turbopack",
+      "buildId": "9lJ5hNDdONizl9SXUTXV3",
+      "tsconfigRestoredSha256": "152abf174d3c86c4cbb0ea24999dac98d3cd5647496ee70fc23c13d1c4300239"
+    },
+    "captures": "56/56 unique captures across all 22 definitions; no errors, overflow, axe violations or console errors; all annotation targets resolved",
+    "runtime": "14/14 authenticated checks passed; three Back/Forward round trips at both 390 and 1440 retain both scanned codes and exact origin query/hash; bulk and row-menu Delete Cancel preserves rows/selection and restores focus; held real save protects pending state and cleans reserved fixture",
+    "fullCheck": "Not yet run on this stage source",
+    "audit": "All five Sol groups exit 0; unchanged schema valid; exactly 22 unique expected screens; frozen scorer minimum 8, median 9. Group 1 null-exit first attempt retained and not scored."
+  },
+  "implementedGroups": [
+    {
+      "name": "Location acquisition and recovery",
+      "findings": [
+        "S2-L1-sol-01",
+        "S2-L1-sol-02",
+        "S2-L1-sol-03",
+        "S2-L1-sol-04"
+      ]
+    },
+    {
+      "name": "Compact completed context and empty intake",
+      "findings": [
+        "S2-L1-sol-06",
+        "S2-L1-sol-07",
+        "S2-L1-sol-08",
+        "S2-L1-sol-27",
+        "S2-L1-sol-29",
+        "S2-L1-sol-31",
+        "S2-L1-sol-32"
+      ]
+    },
+    {
+      "name": "Specific missing-code feedback",
+      "findings": ["S2-L1-sol-10", "S2-L1-sol-14", "S2-L1-sol-28"]
+    },
+    {
+      "name": "Compact ticket acquisition",
+      "findings": ["S2-L1-sol-11", "S2-L1-sol-12"]
+    },
+    {
+      "name": "Record maintenance actions",
+      "findings": ["S2-L1-sol-15", "S2-L1-sol-19"]
+    },
+    {
+      "name": "Recorded quantity and mapping clarity",
+      "findings": ["S2-L1-sol-16", "S2-L1-sol-17", "S2-L1-sol-18"]
+    },
+    {
+      "name": "Package review reach and identification",
+      "findings": [
+        "S2-L1-sol-21",
+        "S2-L1-sol-23",
+        "S2-L1-sol-24",
+        "S2-L1-sol-25"
+      ]
+    },
+    {
+      "name": "Selected image and crop hierarchy",
+      "findings": ["S2-L1-sol-05", "S2-L1-sol-33", "S2-L1-sol-34"]
+    }
+  ],
+  "regressions": [
+    {
+      "screen": "scan-location-image-read",
+      "before": 9,
+      "after": 8,
+      "findingIds": ["S2-L2-sol-05", "S2-L2-sol-06"]
+    },
+    {
+      "screen": "scan-ticket-complete",
+      "before": 9,
+      "after": 8,
+      "findingIds": ["S2-L2-sol-10", "S2-L2-sol-11", "S2-L2-sol-12"]
+    },
+    {
+      "screen": "scan-record-editor",
+      "before": 9,
+      "after": 8,
+      "findingIds": ["S2-L2-sol-26", "S2-L2-sol-27", "S2-L2-sol-28"]
+    }
+  ],
+  "improvements": [
+    {
+      "screen": "scan-location-camera-denied",
+      "before": 8,
+      "after": 9
+    },
+    {
+      "screen": "scan-tickets-empty",
+      "before": 8,
+      "after": 9
+    },
+    {
+      "screen": "scan-save-blocked",
+      "before": 8,
+      "after": 9
+    },
+    {
+      "screen": "scan-records",
+      "before": 8,
+      "after": 9
+    },
+    {
+      "screen": "scan-records-all",
+      "before": 8,
+      "after": 9
+    }
+  ],
+  "nextLoopGroups": [
+    {
+      "name": "Location acquisition and permission recovery",
+      "findings": ["S2-L2-sol-01", "S2-L2-sol-02", "S2-L2-sol-04"]
+    },
+    {
+      "name": "Compact location context, capacity and save guidance",
+      "findings": [
+        "S2-L2-sol-07",
+        "S2-L2-sol-08",
+        "S2-L2-sol-10",
+        "S2-L2-sol-19",
+        "S2-L2-sol-20",
+        "S2-L2-sol-21",
+        "S2-L2-sol-22"
+      ]
+    },
+    {
+      "name": "Ticket code-pair review and visible unit label",
+      "findings": ["S2-L2-sol-12", "S2-L2-sol-13"]
+    },
+    {
+      "name": "Image confirmation, action hierarchy and direct crop adjustment",
+      "findings": [
+        "S2-L2-sol-05",
+        "S2-L2-sol-06",
+        "S2-L2-sol-11",
+        "S2-L2-sol-24",
+        "S2-L2-sol-25"
+      ]
+    },
+    {
+      "name": "Labeled Photo AI image alternative",
+      "findings": ["S2-L2-sol-23"]
+    },
+    {
+      "name": "Record deletion identity",
+      "findings": ["S2-L2-sol-14"]
+    },
+    {
+      "name": "Record editor continuation and date guidance",
+      "findings": ["S2-L2-sol-26", "S2-L2-sol-27"]
+    },
+    {
+      "name": "Package verification and fullness controls",
+      "findings": ["S2-L2-sol-16", "S2-L2-sol-17"]
+    }
+  ],
+  "openObservations": [
+    "Full destination wrapping offsets the intended height reduction: the selected-location card is 126.5 CSS px and TH Photo AI camera still starts around 406 CSS px. The compact-context finding is not claimed resolved."
+  ],
+  "deferred": [
+    "Admin persona only; worker permission coverage not established.",
+    "Emulated camera and viewports do not establish physical camera, keyboard, glare or field usability.",
+    "Destination context remains 126.5 CSS px tall in the inspected Thai Photo AI view; no compactness fix is claimed.",
+    "English quantity-per-pallet factual unit wording remains unchanged pending product confirmation.",
+    "Authenticated completion/pending-write proof is the job-scan save. Package scanner/review/draft navigation is covered in the browser, but package-assignment completion is not claimed as real-backend coverage; existing shared package fixture was not mutated."
+  ],
+  "note": "No Opus result or dual-gate claim. Source be2b4d00 remained frozen throughout capture, runtime and audit. The first eight checkpoint was loop 1; the next two-loop annotation checkpoint is loop 3 unless a gate passes earlier. Backend recovery is recorded separately and does not relabel the pre-recovery runtime.",
+  "auditCounts": {
+    "screens": 22,
+    "atLeastNine": 14,
+    "belowNine": 8,
+    "uiP0P1": 0
+  }
+}

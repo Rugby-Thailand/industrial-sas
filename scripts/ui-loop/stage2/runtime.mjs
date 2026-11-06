@@ -110,7 +110,15 @@ async function run(name, fn, width = 390) {
       path: `${out}/${screenshot}`,
       animations: "disabled",
     });
-    checks.push({ case: name, width, pass: true, screenshot });
+    checks.push({
+      case: name,
+      width,
+      pass: true,
+      screenshot,
+      consoleErrors: errors,
+      urls,
+      historyTrace: await p.evaluate(() => window.__s2HistoryTrace ?? []),
+    });
   } catch (e) {
     checks.push({
       case: name,
@@ -352,7 +360,7 @@ try {
     },
   );
   await run(
-    "Record delete Cancel preserves row and selection before next Back to exact origin",
+    "Record bulk and menu delete Cancel preserve row, selection and focus before next Back to exact origin",
     async (p) => {
       const origin = base + "/en/finished-goods/scan?qa=delete-origin#records";
       await p.goto(origin);
@@ -368,6 +376,18 @@ try {
         .getByRole("button", { name: "Cancel", exact: true })
         .click();
       await expect(p.getByRole("dialog")).toHaveCount(0);
+      await expect(row).toHaveText(original);
+      await expect(row.getByRole("checkbox")).toBeChecked();
+      await foregroundClosed(p);
+      const actions = row.getByRole("button", { name: /^Actions for record/ });
+      await actions.click();
+      await p.getByRole("menuitem", { name: /^Delete record/ }).click();
+      await p
+        .getByRole("dialog")
+        .getByRole("button", { name: "Cancel", exact: true })
+        .click();
+      await expect(p.getByRole("dialog")).toHaveCount(0);
+      await expect(actions).toBeFocused();
       await expect(row).toHaveText(original);
       await expect(row.getByRole("checkbox")).toBeChecked();
       await foregroundClosed(p);

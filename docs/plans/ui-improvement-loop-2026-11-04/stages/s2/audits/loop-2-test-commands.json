@@ -1,0 +1,74 @@
+[
+  {
+    "file": "output/ui-loop/s2/loop-2/tests.json",
+    "command": [
+      "python3",
+      "/tmp/industrial-ui-heavy.py",
+      "env",
+      "VITEST_MAX_WORKERS=1",
+      "pnpm",
+      "exec",
+      "vitest",
+      "run",
+      "src/features/finishedGoods/jobScan",
+      "src/features/finishedGoods/BarcodeCameraBox.test.tsx",
+      "src/features/finishedGoods/BarcodeImagePicker.test.tsx",
+      "src/features/finishedGoods/PackageScanScreen.test.tsx",
+      "src/features/finishedGoods/DestinationScanner.test.tsx",
+      "--reporter=json",
+      "--outputFile=output/ui-loop/s2/loop-2/tests.json"
+    ],
+    "log": "output/ui-loop/s2/loop-2/tests.log",
+    "passed": 349,
+    "total": 360,
+    "failed": 11,
+    "startTime": 1793954321671
+  },
+  {
+    "file": "output/ui-loop/s2/loop-2/tests-rerun.json",
+    "command": [
+      "python3",
+      "/tmp/industrial-ui-heavy.py",
+      "env",
+      "VITEST_MAX_WORKERS=1",
+      "pnpm",
+      "exec",
+      "vitest",
+      "run",
+      "src/features/finishedGoods/jobScan/JobScanRecords.test.tsx",
+      "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx",
+      "src/features/finishedGoods/jobScan/LocationPicker.ai.test.tsx",
+      "src/features/finishedGoods/jobScan/LocationPicker.navigation.test.tsx",
+      "src/features/finishedGoods/BarcodeImagePicker.test.tsx",
+      "--reporter=json",
+      "--outputFile=output/ui-loop/s2/loop-2/tests-rerun.json"
+    ],
+    "log": "output/ui-loop/s2/loop-2/tests-rerun.log",
+    "passed": 96,
+    "total": 99,
+    "failed": 3,
+    "startTime": 1793954889498
+  },
+  {
+    "file": "output/ui-loop/s2/loop-2/tests-rerun-2.json",
+    "command": [
+      "python3",
+      "/tmp/industrial-ui-heavy.py",
+      "env",
+      "VITEST_MAX_WORKERS=1",
+      "pnpm",
+      "exec",
+      "vitest",
+      "run",
+      "src/features/finishedGoods/jobScan/JobScanRecords.test.tsx",
+      "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx",
+      "--reporter=json",
+      "--outputFile=output/ui-loop/s2/loop-2/tests-rerun-2.json"
+    ],
+    "log": "output/ui-loop/s2/loop-2/tests-rerun-2.log",
+    "passed": 43,
+    "total": 43,
+    "failed": 0,
+    "startTime": 1793955370981
+  }
+]

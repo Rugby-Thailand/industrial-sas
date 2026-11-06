@@ -1,0 +1,20 @@
+{
+  "recordedAt": "2026-11-06T11:47:39.544514+00:00",
+  "captureAndRuntimeBackend": {
+    "sourceCommit": "435651050dedb02cde4a00505da8bc1dfe248d25",
+    "cloudPort": 3370,
+    "sitePort": 3371,
+    "ownerPid": 97381,
+    "fixture": "/Users/macbook/Development/industrial-sas-ui-loop/output/local-test-data.json"
+  },
+  "recoveredBackendReceipt": {
+    "sourceCommit": "435651050dedb02cde4a00505da8bc1dfe248d25",
+    "cloudPort": 3370,
+    "sitePort": 3371,
+    "ownerPid": 37095,
+    "fixture": "/Users/macbook/Development/industrial-sas-ui-loop/output/local-test-data.json",
+    "recovery": "restarted same pinned binary and existing database; no deploy or seed"
+  },
+  "coordinatorReport": "Same pinned binary and existing sqlite/storage; identity validated, SQLite quick_check ok; no deploy, seed or import.",
+  "evidenceBoundary": "Frozen captures/runtime predate recovery. This record does not relabel them as a post-recovery run."
+}

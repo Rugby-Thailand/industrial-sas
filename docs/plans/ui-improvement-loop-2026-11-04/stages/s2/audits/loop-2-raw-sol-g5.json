@@ -1,0 +1,75 @@
+{
+  "screens": [
+    {
+      "id": "scan-record-editor",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Mobile form continuation is poorly signalled above the fixed footer",
+          "evidence": "scan-record-editor__th-mobile-light.png and scan-record-editor__en-mobile-dark.png, bottom of form: Quantity is cut off immediately above the action footer, with no continuation label or scroll indicator. JobScanRecordEditor.tsx:155 defines the internal scrolling region; lines 208–236 contain additional fields beneath it.",
+          "fix": "Keep the existing scrolling body and DialogFooter, but add a border-token scroll shadow and localized continuation cue while fields remain below the viewport. Allow sufficient bottom padding to reveal the final control fully.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Date inputs give no guidance about the expected representation",
+          "evidence": "All four editor images show empty Delivery date and Manufacturing date fields without examples or instructions. src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx:198 renders them as text inputs, with no hint supplied to Field.",
+          "fix": "Use the existing Field hint/FormField description to explain whether workers should copy the date exactly as printed, including its year convention. Preserve the current text values and avoid introducing calendar conversion as a UI-only change.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Editor layout with the phone keyboard remains unverified",
+          "evidence": "The mobile editor captures show the keyboard closed. runtime-qa.json explicitly limits browser evidence to an emulated viewport without physical keyboard verification; the supplied editor checks cover dirty Cancel and completion navigation.",
+          "fix": "Capture the editor with the phone keyboard open, focus the lowest fields, and verify scrolling, visible focus, Save/Cancel reachability, and draft retention through keyboard dismissal and Back.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Clearly signal the remaining mobile fields and provide localized guidance for entering ticket dates."
+    },
+    {
+      "id": "scan-records-loading",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "",
+      "reachesNineIf": "The captured unavailable state already reaches 9, with a clear connection explanation, automatic-retry message, and reachable reload action."
+    },
+    {
+      "id": "package-scan-review",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "NetSuite WMS mobile",
+      "reachesNineIf": "The captured review state already reaches 9: destination, package count, physical order, acknowledgement, and return-to-edit action are clear."
+    }
+  ],
+  "notes": "Both dialogs use consistent action placement and 48 CSS px mobile targets; the package checkbox has a full-label touch target despite its smaller glyph. Thai text remains readable without visible clipping, and both themes preserve hierarchy. The unavailable shell follows the accepted banner-owned recovery pattern; its quiet unknown-name placeholders and short local status labels are not defects. Missing keyboard evidence is recorded as coverage only and does not reduce dimensions."
+}
