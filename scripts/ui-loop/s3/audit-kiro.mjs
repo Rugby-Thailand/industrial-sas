@@ -8,10 +8,13 @@ import {
 } from "node:fs";
 import { resolve } from "node:path";
 const loop = process.argv[2];
+const selectedGroup = process.argv[3];
 if (!loop || !/^[\w-]+$/.test(loop)) throw Error("Expected loop identifier");
+if (!/^[1-9]\d*$/.test(selectedGroup ?? ""))
+  throw Error("Expected one positive group number for this bounded phase");
 const dir = resolve(`output/ui-loop/s3/loop-${loop}`);
 const prompts = readdirSync(dir)
-  .filter((p) => /^prompt-opus-g\d+\.md$/.test(p))
+  .filter((p) => p === `prompt-opus-g${selectedGroup}.md`)
   .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 if (!prompts.length) throw Error("Generate frozen audit prompts first");
 const results = await Promise.allSettled(
@@ -65,7 +68,7 @@ const results = await Promise.allSettled(
   ),
 );
 writeFileSync(
-  resolve(dir, "kiro-run-results.json"),
+  resolve(dir, `kiro-run-results-g${selectedGroup}.json`),
   JSON.stringify(
     results.map((r) =>
       r.status === "fulfilled"
