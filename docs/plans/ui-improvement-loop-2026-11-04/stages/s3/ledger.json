@@ -4,7 +4,7 @@
     {
       "loop": 0,
       "commit": "435651050dedb02cde4a00505da8bc1dfe248d25",
-      "status": "baseline capture and audit incomplete; no stage score asserted",
+      "status": "All37 captured baseline definitions audited by both models; three definitions/twelve fixture shots missing; whole-stage gate incomplete",
       "buildId": "IJP3Vn0d77ghC3sHgQq8F",
       "scores": {
         "sol": {
@@ -83,10 +83,20 @@
             "fg-move": 6,
             "fg-stack": 7,
             "fg-batch-storage": 7,
-            "fg-batch-editor": 7
+            "fg-batch-editor": 7,
+            "fg-destination-empty": 7,
+            "fg-product-actions": 7,
+            "fg-measurement-fields": 7,
+            "fg-storage-editor": 7,
+            "fg-stack-controls": 7,
+            "fg-product-batch-card": 7,
+            "fg-packing-dimensions": 7,
+            "fg-pallet-stored-resolved": 7,
+            "fg-move-editor": 6,
+            "fg-storage-coordinates": 8
           },
-          "throughGroup": 9,
-          "evidence": "output/ui-loop/s3/loop-0/score-opus-through-g9.log",
+          "throughGroup": 13,
+          "evidence": "output/ui-loop/s3/loop-0/score-opus-through-g13.log",
           "scopeCorrection": "output/ui-loop/s3/loop-0/kiro-g1-scope-correction.json",
           "stageMinimumSoFar": 6,
           "stageMedianSoFar": 7
@@ -875,6 +885,18 @@
         "frozenSource": "435651050dedb02cde4a00505da8bc1dfe248d25",
         "receiptPattern": "output/ui-loop/s3/loop-0/kiro-run-results-g{1..8}.json",
         "remainingGroups": [9, 10, 11, 12, 13],
+        "missingFixtureShots": 12,
+        "loop1ScoreInheritance": false
+      },
+      "opusThroughGroup13": {
+        "exitCodes": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        "frozenSource": "435651050dedb02cde4a00505da8bc1dfe248d25",
+        "receiptPattern": "output/ui-loop/s3/loop-0/kiro-run-results-g{1..13}.json",
+        "missingDefinitions": [
+          "fg-destination-denied",
+          "fg-destination-manual",
+          "fg-pallet-reserved-resolved"
+        ],
         "missingFixtureShots": 12,
         "loop1ScoreInheritance": false
       }
