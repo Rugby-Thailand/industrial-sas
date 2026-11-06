@@ -1,0 +1,25 @@
+{
+  "helper": "scripts/ui-loop/s4/catalogue-geometry.mjs",
+  "sha256": "9d4d7cb52a3dba32da9340889cf83fdfc30eacb58f0c56bc2b59506b149657f4",
+  "checks": [
+    {
+      "command": [
+        "node",
+        "--check",
+        "scripts/ui-loop/s4/catalogue-geometry.mjs"
+      ],
+      "exitCode": 0
+    },
+    {
+      "command": [
+        "pnpm",
+        "exec",
+        "eslint",
+        "scripts/ui-loop/s4/catalogue-geometry.mjs"
+      ],
+      "exitCode": 0
+    }
+  ],
+  "runtimeExecuted": false,
+  "implementationCommit": "6b891b6427df43ab1f5e0152abb4d455fcffa8ec"
+}

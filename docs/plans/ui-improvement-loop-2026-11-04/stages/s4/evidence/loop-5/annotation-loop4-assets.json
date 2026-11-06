@@ -1,0 +1,57 @@
+{
+  "files": [
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/annotated/loop-4-targeted/review-th-mobile-direct-header.jpg",
+      "sha256": "43bc07667d47deb20d75d8b00a4027cf99b7262c02d0e8b95d813c8b7750d62a"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/annotated/loop-4-targeted/review-th-mobile-native-origin.jpg",
+      "sha256": "bbfbdce870eabee14f987c0c6c7d157c352a2744629555b3e4243f636570b86c"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/annotated/loop-4-targeted/no-save-th-mobile.jpg",
+      "sha256": "273e7b083f4835b5f413df69686e90ee29466f470b163c405b01b085c9a41f48"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/annotated/loop-4-targeted/review-th-desktop-direct-header.jpg",
+      "sha256": "d9cd08d1a69dbea3ba9a217948dcd72a11bcfb8eaabf445295f4ed17d6494418"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/annotated/loop-4-targeted/review-th-desktop-native-origin.jpg",
+      "sha256": "a5f94f3e4aa4b009750c023dbe30fee022400e4540f54bf4f2b2adc3e0615c88"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/annotated/loop-4-targeted/no-save-th-desktop.jpg",
+      "sha256": "fa58c6ba68a4fc4294bec214117310dd0fe03de943315e5fea35a548f2c20eb0"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/annotated/loop-4-targeted/review-en-mobile-direct-header.jpg",
+      "sha256": "21f472c9f591e1e313f72999f630a178eeeff8012a9d67ab391fc1ef052ca1ff"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/annotated/loop-4-targeted/review-en-mobile-native-origin.jpg",
+      "sha256": "56f9c9678a58f1ce9a3417fe6d537217ff550f193adf9f2153308c3a186eadbb"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/annotated/loop-4-targeted/no-save-en-mobile.jpg",
+      "sha256": "38011205cc8f5102a11004e8eaecc7f475aba23baeed01dad9848af855965ab4"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/annotated/loop-4-targeted/review-en-desktop-direct-header.jpg",
+      "sha256": "d268632eba0c794967563d2dc3c1e95b5a6f56a5e410d6afacb04d4a545fb8d2"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/annotated/loop-4-targeted/review-en-desktop-native-origin.jpg",
+      "sha256": "cc16806967f92fe4f0d5b9d607c41d0a7dc92c4ace03f53c32656076dd17bcd1"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/annotated/loop-4-targeted/no-save-en-desktop.jpg",
+      "sha256": "0bf4415c2728ed97d57ce11cc0bf43b5b2cb67d2b928c3cac2a602912f9344bb"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/annotated/loop-4-targeted/index.html",
+      "sha256": "014136f11f143b7cea3536e597d2d2f6efa2e1c0800f11667aa2f1750b4e0fb0"
+    }
+  ],
+  "scope": "12 current-vs-failed/old-copy comparisons; no source/evidence inputs changed"
+}

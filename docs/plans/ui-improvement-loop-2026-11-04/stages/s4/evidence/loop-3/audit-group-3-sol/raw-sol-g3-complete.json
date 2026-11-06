@@ -1,0 +1,61 @@
+{
+  "screens": [
+    {
+      "id": "buildings-error",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Error copy describes a technical read rather than the failed task",
+          "evidence": "All four buildings-error PNGs, error heading and bordered alert: “อ่านข้อมูลไม่สำเร็จ / The read did not complete” repeats the generic failure without naming the building list. Confirmed in src/features/storageLayouts/StorageLocationCatalogue.tsx:181–189 and messages/en.json:174, messages/th.json:174.",
+          "fix": "Keep the existing Notice and Button. Use contextual copy such as “โหลดรายการอาคารไม่สำเร็จ / Couldn't load buildings” and label the existing full-page recovery “โหลดหน้าใหม่ / Reload page”. Explain a specific cause only when reliably known.",
+          "benchmark": "SAP Fiori: contextual error explanations with a clear recovery action."
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Retry recovery is not demonstrated",
+          "evidence": "The four buildings-error captures show the failure before retry. runtime-qa.json contains no catalogue retry outcome; StorageCatalogueFailure.test.tsx covers retained intent and recovery through scope changes, rather than the visible Reload action.",
+          "fix": "Record the existing recovery action through restored results and repeated failure, verifying retained search, filters, locale, query and hash.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Replace the generic read-failure wording with a clear building-list failure and an accurately named recovery action."
+    },
+    {
+      "id": "building-new",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Successful creation lacks browser runtime evidence",
+          "evidence": "runtime-qa.json heldPending verifies held create submissions in all four variants but explicitly excludes successful backend writes and completion. The six building-new PNGs show the empty editor and footer. Mocked failure retention and success navigation are covered in src/features/storageLayouts/StorageLayoutScreens.test.tsx:2885–3062.",
+          "fix": "In an authorized fixture window, verify real creation, resulting dimensions and floors, completion navigation, and the next Back restoring the actual catalogue origin; capture the resulting state.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The captured empty editor already reaches 9; successful creation and completion remain a runtime coverage requirement."
+    }
+  ],
+  "notes": "INPUT_ATTESTATION: complete. Fully read rubric.md (91 lines), decisions.md (34), PRODUCT.md (35), design-system.md (274), runtime-qa.json (1893), and audit.schema.json to EOF; bounded rereads resolved initially truncated output. Read benchmark section 2, Warehouse desktop audit anchors, and cross-cutting anchors in full. Inspected all ten listed PNGs as pixels in numerical order, accounting for 2× phone density. Read all eight distinct ARIA snapshots in full. SHA-256 comparison and direct byte equality verified that each mobile building-new footer snapshot equals its corresponding initial snapshot; only those two duplicates were deduplicated. Reviewed relevant frozen catalogue fallback, creation, measurement, shared-control and caller-test source under output/ui-loop/s4/loop-3/source, bound to the supplied commit and application hash. Source citations use original repository-relative paths. No mandatory input was unavailable. No other auditors, earlier scores, live application source, git diff, secrets or environment files were inspected; no agents or other models were run. Shared shell presentation is consistent across this group, with no material shell defect observed. Thai text remains readable, mobile actions are adequately sized, and footer captures establish reachable form actions. Supplied captures report zero overflow and no axe violations. Coverage findings do not reduce captured-state dimensions. Runtime evidence is explicitly an incomplete stage gate; unrelated screen failures were not transferred to these screens."
+}

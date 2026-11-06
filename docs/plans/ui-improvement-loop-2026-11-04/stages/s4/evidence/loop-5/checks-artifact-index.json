@@ -1,0 +1,91 @@
+{
+  "sourceAppHash": "5e1afa2e9efb7c44c3b2be673a34cfd9f9980b2da57e26576db4bcf7efcce112",
+  "baseCommit": "91663130fcd2b49fb9f1fa415a554f61710285b0",
+  "checkedUncommittedChanges": true,
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-5/main-integration.json",
+      "archive": "main-integration.json",
+      "sourceSha256": "f533b9c8b0a679c537296c8473326cea638b837b4ad4d89c01692566f4293e2b",
+      "archiveSha256": "f533b9c8b0a679c537296c8473326cea638b837b4ad4d89c01692566f4293e2b"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-5/after-main-loop2-binding.json",
+      "archive": "after-main-loop2-binding.json",
+      "sourceSha256": "ffbc6e43260fe034be9434124872bbae9a32e5731648c8d192ac67c3342c7f43",
+      "archiveSha256": "ffbc6e43260fe034be9434124872bbae9a32e5731648c8d192ac67c3342c7f43"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-5/after-main-loop3-binding.json",
+      "archive": "after-main-loop3-binding.json",
+      "sourceSha256": "3d7853cce200486726adfa54333ac917148c3b3ac28248d9027a5ebd70135e34",
+      "archiveSha256": "3d7853cce200486726adfa54333ac917148c3b3ac28248d9027a5ebd70135e34"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-5/catalogue-checks.json",
+      "archive": "catalogue-checks.json",
+      "sourceSha256": "ca7239c8e11c0224d13db100fa60edeb9a4d5c78ce210f631db02dfaa6071cb9",
+      "archiveSha256": "ca7239c8e11c0224d13db100fa60edeb9a4d5c78ce210f631db02dfaa6071cb9"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-5/static-checks.json",
+      "archive": "static-checks.json",
+      "sourceSha256": "9b32da1a298a58c7d84b9bbc1131f17f0be4d02d13835fc4bafffae2a2d4b088",
+      "archiveSha256": "9b32da1a298a58c7d84b9bbc1131f17f0be4d02d13835fc4bafffae2a2d4b088"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-5/catalogue-checks.log",
+      "archive": "catalogue-checks.log.gz",
+      "sourceSha256": "22048046226b910a1be87f1c9c33438209aad6e22d30cc28668b85a91febb7e3",
+      "archiveSha256": "ce100f0556ef20305ef3f265dcf9d372032a25871c1e8808e8d4c3afda29360b"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-5/navigation.log",
+      "archive": "navigation.log.gz",
+      "sourceSha256": "102611929f922df7dc6884ccc73ed0eb7e62e758fd2e1c1f37f8721d761cf337",
+      "archiveSha256": "b8f77ce6543204952728f0eb74aaca7c01c85177434c2ba3f8963d477fa3fea1"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-5/lint.log",
+      "archive": "lint.log.gz",
+      "sourceSha256": "3ede213c0623b76bf4c1a8e277927d221db416fb636c6b207735a6e236918113",
+      "archiveSha256": "945b074cad27b53af72092ec5a21c43935299e20e744c3f36ae502fc5de73fcd"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-5/typecheck.log",
+      "archive": "typecheck.log.gz",
+      "sourceSha256": "0fa266a2d4ed6c8b27ca37d87e67c2914862782ad1e26773a3f6690a47e46cd9",
+      "archiveSha256": "6b9136c65848277f44eabcaa53e6a8cc5c4ae65b7ea8abdbf9a1466f449aa0ec"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-5/format.log",
+      "archive": "format.log.gz",
+      "sourceSha256": "9f221c644bf0140a8cebbc1f1877d2a6eb075268d8e37fc9faf686b310a113c3",
+      "archiveSha256": "aca22b68041af520983934ddd63e0c0c81963caac03f26bc870f71781bb1d104"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-5/catalogue-checks.mjs",
+      "archive": "catalogue-checks.mjs.txt",
+      "sourceSha256": "9b1e652cad1abfbb70a4c49e14d3e9712f50a6f0a6492853da041d0153298f33",
+      "archiveSha256": "9b1e652cad1abfbb70a4c49e14d3e9712f50a6f0a6492853da041d0153298f33"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-5/layout-before.json",
+      "archive": "layout-before.json",
+      "sourceSha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "archiveSha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-5/root-pr128-merged.json",
+      "archive": "root-pr128-merged.json",
+      "sourceSha256": "93e8534535b6df262ca8aeb91d2ad2120af62678a406bebd2269e9ce964dbd34",
+      "archiveSha256": "93e8534535b6df262ca8aeb91d2ad2120af62678a406bebd2269e9ce964dbd34"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-5/check-attempt-1/source-identity.json",
+      "archive": "checked-source-identity.json",
+      "sourceSha256": "0a385f5b34c4a7bc69fde3ff941616e2fbab62706c5c482017f8310c2e26503c",
+      "archiveSha256": "0a385f5b34c4a7bc69fde3ff941616e2fbab62706c5c482017f8310c2e26503c"
+    }
+  ]
+}

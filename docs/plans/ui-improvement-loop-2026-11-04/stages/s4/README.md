@@ -27,8 +27,12 @@ After a capture, `node scripts/ui-loop/s4/snapshot-source.mjs DIR` freezes track
 
 Generate blind prompts with the unchanged `scripts/ui-loop/audit.mjs --stage 4 --loop N --auditor sol --prompt-only` (and `opus`). Run one model group per slot with `s4/sol-audit.mjs DIR GROUP` or `s4/kiro-audit.mjs DIR GROUP`. The latter uses only Kiro CLI with `claude-opus-5.5 --effort high`. The group runners record input hashes and reject incomplete or mismatched output. Aggregate and score only with the frozen shared `audit.mjs --score` implementation.
 
+## Recovery checkpoint
+
+[The targeted Loop 4 before/after gallery](annotated/loop-4-targeted/index.html) compares the eight genuine malformed-review failures on `639032f6` with the accepted not-found captures on `9efe6609`, plus four no-save description variants. Its source-bound runtime passed 32 navigation, 24 malformed-route, four no-save and four held-pending cases. This is a targeted checkpoint: only 32 of the 146 canonical matrix views were captured, with 114 missing and full-matrix completeness correctly false. Original failures and audit scores remain unchanged. See [readiness recovery](readiness-recovery-2026-11-07.md) and the [subsequent catalogue implementation](catalogue-hierarchy-2026-11-07.md).
+
 ## Evidence limits
 
-The harness uses the existing admin persona. Phone screenshots use Chromium emulation, not physical cameras, keyboards or warehouse field conditions. The invalid-building-link screen intentionally uses an invalid ID and demonstrates error recovery; it does not establish live missing-record coverage. Missing-record, permission, and other unexercised branches must remain explicit coverage limits even when their component tests pass.
+The harness uses the existing admin persona. Phone screenshots use Chromium emulation, not physical cameras, keyboards or warehouse field conditions. The malformed-building-link checks intentionally use an invalid ID. The targeted9efe run establishes the authenticated not-found presentation and Back/Forward/reload for those malformed routes, not every deleted-record or cross-tenant browser case. Permission and other unexercised branches remain explicit coverage limits even when component tests pass.
 
 No audit score or gate pass is claimed until its current-source model output, process status, complete screen membership, diagnostics, and runtime evidence have been checked. Annotation checkpoints follow the frozen plan: first stage minimum 8, then every two loops and each gate pass.

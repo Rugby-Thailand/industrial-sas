@@ -1,0 +1,40 @@
+{
+  "checks": [
+    {
+      "command": [
+        "pnpm",
+        "exec",
+        "vitest",
+        "run",
+        "src/features/storageLayouts/NamedLocationCataloguePresentation.test.tsx",
+        "src/features/storageLayouts/BuildingCatalogueIdentity.test.tsx",
+        "src/features/storageLayouts/BuildingStatusToggle.test.tsx",
+        "src/features/storageLayouts/StorageCataloguePending.test.tsx",
+        "src/features/storageLayouts/StorageCatalogueFailure.test.tsx",
+        "src/features/storageLayouts/StorageLayoutActions.test.tsx",
+        "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+        "--maxWorkers=1"
+      ],
+      "exitCode": 0
+    },
+    {
+      "command": [
+        "pnpm",
+        "exec",
+        "vitest",
+        "run",
+        "src/features/storageLayouts/StorageLayoutScreens.test.tsx",
+        "-t",
+        "StorageCatalogueFilters|StorageBuildingCatalogue empty states",
+        "--maxWorkers=1"
+      ],
+      "exitCode": 0
+    }
+  ],
+  "appHash": "5e1afa2e9efb7c44c3b2be673a34cfd9f9980b2da57e26576db4bcf7efcce112",
+  "sourceUnchanged": true,
+  "workers": 1,
+  "timeout": "unchanged repository default",
+  "sourceSnapshot": "output/ui-loop/s4/loop-5/check-attempt-1/source-identity.json",
+  "helperSha256": "9b1e652cad1abfbb70a4c49e14d3e9712f50a6f0a6492853da041d0153298f33"
+}

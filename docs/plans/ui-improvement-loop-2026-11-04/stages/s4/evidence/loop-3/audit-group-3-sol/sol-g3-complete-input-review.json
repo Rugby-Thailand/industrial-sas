@@ -1,0 +1,14 @@
+{
+  "accepted": true,
+  "processExitCode": 0,
+  "mandatoryInputsAttested": true,
+  "basis": "Full mandatory docs/runtime read to EOF after bounded rereads;10PNGpixels,8distinct completeARIAs after SHA256+byte equality of footer duplicates. Frozen source only; runner validation and frozen scorer succeeded.",
+  "files": {
+    "raw-sol-g3-complete.json": "9f69185f7655e3303f7cd77748dffa09772023e836a3a12bb1e51942958cb0f3",
+    "sol-run-results-g3-complete.json": "01eca5037719f80f9a47d00496d82cea222b37d1e2e8f5d544c1fa7c9a5c73ca",
+    "audit-sol-g3-complete.json": "db2863e6eff9a5f1d244ea1787725c576ad7856b38891ad9a172459b4d72af49",
+    "codex-sol-g3-complete.log": "afe62086951b3f8c78671a65adcc33cab5af6c68d7f9c74b4cc23fab4aa1f0de",
+    "effective-sol-g3-complete.md": "d5067dd818e745cb135053d8204e80f10572ed3410c8a561c2e8054938ee760e"
+  },
+  "notes": "INPUT_ATTESTATION: complete. Fully read rubric.md (91 lines), decisions.md (34), PRODUCT.md (35), design-system.md (274), runtime-qa.json (1893), and audit.schema.json to EOF; bounded rereads resolved initially truncated output. Read benchmark section 2, Warehouse desktop audit anchors, and cross-cutting anchors in full. Inspected all ten listed PNGs as pixels in numerical order, accounting for 2× phone density. Read all eight distinct ARIA snapshots in full. SHA-256 comparison and direct byte equality verified that each mobile building-new footer snapshot equals its corresponding initial snapshot; only those two duplicates were deduplicated. Reviewed relevant frozen catalogue fallback, creation, measurement, shared-control and caller-test source under output/ui-loop/s4/loop-3/source, bound to the supplied commit and application hash. Source citations use original repository-relative paths. No mandatory input was unavailable. No other auditors, earlier scores, live application source, git diff, secrets or environment files were inspected; no agents or other models were run. Shared shell presentation is consistent across this group, with no material shell defect observed. Thai text remains readable, mobile actions are adequately sized, and footer captures establish reachable form actions. Supplied captures report zero overflow and no axe violations. Coverage findings do not reduce captured-state dimensions. Runtime evidence is explicitly an incomplete stage gate; unrelated screen failures were not transferred to these screens."
+}

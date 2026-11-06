@@ -1,0 +1,50 @@
+{
+  "parentMain": "17de256e8dd5aa72cafaa44700f056ea3bb6e656",
+  "evidenceCommit": "6bcfb62c",
+  "integrationCommit": "91663130fcd2b49fb9f1fa415a554f61710285b0",
+  "conflicts": [],
+  "automaticMerge": [
+    "src/components/navigation/NavigationGuardProvider.tsx"
+  ],
+  "sharedFinalBytes": [
+    {
+      "path": ".prettierignore",
+      "mainBytesEqual": true,
+      "sha256": "0ef85a2eac9ac6773c1c845b4d297941f2f92102e6df0fb24c6b3a6c813f315f"
+    },
+    {
+      "path": "src/components/navigation/NavigationGuardProvider.tsx",
+      "mainBytesEqual": true,
+      "sha256": "32fd29acd693545dfa9ab3d28efd6763602dff1c8ddde5fbe9047574c224744f"
+    },
+    {
+      "path": "src/components/navigation/navigationDraft.ts",
+      "mainBytesEqual": true,
+      "sha256": "7bd2e70e5346459500357fe3434a419549497ccf7e3803779dacf7b4d188bb6b"
+    },
+    {
+      "path": "scripts/ui-loop/annotate.mjs",
+      "mainBytesEqual": true,
+      "sha256": "6d7c5dc64dc44f66c67a6e4ecf8c0a9a034bb01c2e72da1ae754cce49821072a"
+    },
+    {
+      "path": "scripts/ui-loop/capture.mjs",
+      "mainBytesEqual": true,
+      "sha256": "682aa456d03c0883e296cd97548d495c38be3874543885da583f5d3e575cff27"
+    }
+  ],
+  "rootReceipt": {
+    "path": "/Users/macbook/Development/industrial-sas-ui-loop/output/ui-loop/coordination/pr128-merged.json",
+    "sha256": "93e8534535b6df262ca8aeb91d2ad2120af62678a406bebd2269e9ce964dbd34"
+  },
+  "retainedCallerCase": "clean native Forward reopens the floor editor without a duplicate entry",
+  "retainedWaits": [
+    "editing becomes null after nativeBack",
+    "editing becomes1 after nativeForward"
+  ],
+  "limits": [
+    "No backend deployment or fixture window opened.",
+    "Old9efe build stopped; no current-source build or browser claim yet.",
+    "Loop2/3 audit bindings and Loop4targeted179inputs independently verified unchanged."
+  ]
+}

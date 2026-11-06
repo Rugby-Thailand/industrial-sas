@@ -1,0 +1,21 @@
+{
+  "pr": "https://github.com/Rugby-Thailand/industrial-sas/pull/128",
+  "head": "13dd9b6e72fe6be2bb8eae17491f60c3828fbda8",
+  "mergeCommit": "17de256e8dd5aa72cafaa44700f056ea3bb6e656",
+  "mergedAt": "2026-11-06T23:15:10Z",
+  "mergeMethod": "merge; exact head matched; no bypass",
+  "checks": "all3 test shards,4 browser lanes,static,contracts,dependency,CodeQL and aggregate check SUCCESS; release jobs skipped on PR",
+  "reviews": "no comments/reviews outstanding at readiness check",
+  "localChecks": {
+    "guardTests": 97,
+    "hrCopyTests": 32,
+    "navigation": "passed",
+    "normalEslint": "passed",
+    "pinnedBunTypecheck": "passed"
+  },
+  "limits": [
+    "No Stage2\u20134 gate claim",
+    "No backend deployment performed",
+    "Stage source integration requires fresh evidence when UI changes"
+  ]
+}
