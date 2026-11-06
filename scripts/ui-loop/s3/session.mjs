@@ -7,13 +7,14 @@ import { readFileSync } from "node:fs";
 import { createAccounting, createFencedContext } from "./runtime-guards.mjs";
 import { ownedAuthLifecycle } from "./auth-lifecycle.mjs";
 import { closeOwnedContext, closeOwnedRuntime } from "./session-teardown.mjs";
+import { stage3AppBase } from "./recorded-build.mjs";
 
 export async function withSession(
   run,
   { onClosed, accounting = createAccounting(), onMutation, onDiagnostic } = {},
 ) {
   process.loadEnvFile(".env.local");
-  const base = process.env.UI_LOOP_BASE_URL ?? "http://127.0.0.1:3173";
+  const base = stage3AppBase();
   if (
     ![base, process.env.NEXT_PUBLIC_CONVEX_URL].every((url) =>
       /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(url ?? ""),

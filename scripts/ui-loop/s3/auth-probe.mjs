@@ -8,20 +8,24 @@ import {
   writeFileSync,
 } from "node:fs";
 import { createAccounting } from "./runtime-guards.mjs";
-import { recordedBuild, sha256 } from "./recorded-build.mjs";
+import { recordedBuild, sha256, stage3AppBase } from "./recorded-build.mjs";
 import { withSession } from "./session.mjs";
 
 const loop = process.argv[2];
 if (!/^\d+$/.test(loop ?? "")) throw Error("Expected numeric loop");
+const base = stage3AppBase();
+process.env.UI_LOOP_BASE_URL = base;
 const recorded = recordedBuild(loop);
 recorded.verify();
-await recorded.verifyServed(process.env.UI_LOOP_BASE_URL);
+await recorded.verifyServed(base);
 const privateDirectory = "output/ui-loop/s3/private-auth";
 const before = new Set(
   existsSync(privateDirectory) ? readdirSync(privateDirectory) : [],
 );
 const accounting = createAccounting();
 const reviewedHashes = {
+  "recorded-build.mjs":
+    "34a11f64f72ffe72ab6c14216ae54d8b2c2993062f2c6f89c77fcc62e7af2138",
   "auth-redirects.mjs":
     "792222f75af615202bc28a6c8ba683a647fe50ca3aa2418e613bbb5e4058c0f8",
   "runtime-guards.mjs":
@@ -31,7 +35,7 @@ const reviewedHashes = {
   "session-teardown.mjs":
     "42670bb55fe1fb273b2f89daa6bb33d94a09314bfab6eebf845b86a4d22b9137",
   "session.mjs":
-    "9d633a765724b96b81421864b12236b05c38cf7f087f8cb1dd5b9f589045ab00",
+    "6c816428fc51775460dd1ab8e9336de00fc3f08935d2e9e9ad910895e958b008",
 };
 const verifyHelpers = () => {
   for (const [file, expected] of Object.entries(reviewedHashes))
@@ -41,6 +45,7 @@ const verifyHelpers = () => {
 verifyHelpers();
 const report = {
   startedAt: new Date().toISOString(),
+  appBase: base,
   sourceCommit: recorded.build.sourceCommit,
   buildId: recorded.build.buildId,
   buildFingerprint: recorded.fingerprint,

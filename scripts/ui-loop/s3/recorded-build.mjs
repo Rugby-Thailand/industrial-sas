@@ -3,6 +3,14 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createHash } from "node:crypto";
 export const sha256 = (data) => createHash("sha256").update(data).digest("hex");
+// Playwright's request cookie filtering accepts HTTP Secure cookies on
+// localhost, but not 127.0.0.1. Keep the browser and request client on one base.
+export function stage3AppBase(override = process.env.UI_LOOP_BASE_URL) {
+  const base = override ?? "http://localhost:3173";
+  if (!/^http:\/\/(127\.0\.0\.1|localhost):3173$/.test(base))
+    throw Error("Stage 3 app must use loopback port 3173");
+  return base;
+}
 export function recordedBuild(loop) {
   const dir = resolve(`output/ui-loop/s3/loop-${loop}`);
   const build = JSON.parse(readFileSync(`${dir}/build-source.json`, "utf8"));
@@ -38,7 +46,7 @@ export function recordedBuild(loop) {
       }
     }
   }
-  async function verifyServed(base = "http://127.0.0.1:3173") {
+  async function verifyServed(base = stage3AppBase()) {
     if (!/^http:\/\/(127\.0\.0\.1|localhost):3173$/.test(base))
       throw Error("Stage 3 app must use loopback port 3173");
     const asset = `static/${build.buildId}/_buildManifest.js`;

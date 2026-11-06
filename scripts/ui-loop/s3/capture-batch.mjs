@@ -1,7 +1,7 @@
 // Bounded capture phase; invoke this process under the shared machine lock.
 import { spawnSync, execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { recordedBuild } from "./recorded-build.mjs";
+import { recordedBuild, stage3AppBase } from "./recorded-build.mjs";
 import {
   readFileSync,
   writeFileSync,
@@ -43,7 +43,8 @@ const buildSource = JSON.parse(
 );
 const sha = (data) => createHash("sha256").update(data).digest("hex");
 const recorded = recordedBuild(loop);
-await recorded.verifyServed(process.env.UI_LOOP_BASE_URL);
+const base = stage3AppBase();
+await recorded.verifyServed(base);
 const verifyBuildSource = recorded.verify;
 verifyBuildSource();
 const buildFingerprint = sha(JSON.stringify(buildSource));
@@ -71,7 +72,7 @@ const result = spawnSync(
     part,
   ],
   {
-    env: { ...process.env, UI_LOOP_BASE_URL: "http://127.0.0.1:3173" },
+    env: { ...process.env, UI_LOOP_BASE_URL: base },
     stdio: "inherit",
   },
 );

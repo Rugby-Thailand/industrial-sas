@@ -827,6 +827,15 @@
         "receipt": "output/ui-loop/s3/loop-0/codex-run-results-g13.json",
         "score": "output/ui-loop/s3/loop-0/score-through-g13.json",
         "note": "All existing146 baseline captures audited by Sol; missing3fixture definitions/12shots remain absent. Storage coordinates8: persistent origin/axes and warning prominence remain next-boundary candidates. Opus not run; no gate pass."
+      },
+      "opusThroughGroup1": {
+        "screenCount": 3,
+        "totalScreens": 40,
+        "minimum": 8,
+        "median": 8,
+        "complete": false,
+        "receipt": "output/ui-loop/s3/loop-0/kiro-run-results-g1.json",
+        "promptProvenance": "output/ui-loop/s3/loop-0/opus-original-prompt-provenance.json"
       }
     },
     {
@@ -971,7 +980,16 @@
           "queryEvidence": "New app-return hops preserve exact unique decoded persistent key/value maps despite raw representation differences; no reclassification of historical traces"
         }
       ],
-      "authHold": "No additional probe or retry authorized after diagnostic result"
+      "authHold": "No additional probe or retry authorized after diagnostic result",
+      "cookieReproduction": {
+        "matrix": "output/ui-loop/s3/loop-1/cookie-handshake-1793973481881.json",
+        "cases": 8,
+        "passed": 8,
+        "selectedBase": "http://localhost:3173",
+        "provenance": "output/ui-loop/s3/loop-1/cookie-base-selection.json",
+        "noAuthOrBackend": true,
+        "liveCause": "Inference pending one authorized compatibility probe"
+      }
     }
   ],
   "nextSourceBoundary": {
