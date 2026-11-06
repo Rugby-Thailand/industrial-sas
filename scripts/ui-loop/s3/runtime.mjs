@@ -169,11 +169,23 @@ await withSession(async ({ browser, context, base, fixture }) => {
     ).toBeVisible();
   }
   await run(
-    "Packing review native Back retains measured quantities",
+    "Packing review Back, Forward and refresh preserve the retained measured draft",
     async (page) => {
       await packingReview(page);
       await page.goBack();
       await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(
+        page.getByRole("spinbutton", {
+          name: "Batch total quantity",
+          exact: true,
+        }),
+      ).toHaveValue("50");
+      await page.goForward();
+      await expect(
+        page.getByRole("dialog", { name: "Review storage units" }),
+      ).toBeVisible();
+      await page.goBack();
+      await page.reload();
       await expect(
         page.getByRole("spinbutton", {
           name: "Batch total quantity",
@@ -196,9 +208,10 @@ await withSession(async ({ browser, context, base, fixture }) => {
     },
   );
   await run(
-    "Batch manager native Back restores product; Forward restores owned foreground",
+    "Batch manager Forward after conditional closure removes its invisible foreground entry",
     async (page) => {
       const batchProduct = `/en/finished-goods/products/${fixture.s3.createdProduct}`;
+      await goto(page, origin);
       await goto(page, batchProduct);
       const batch = page
         .locator("main article")
@@ -211,9 +224,10 @@ await withSession(async ({ browser, context, base, fixture }) => {
       await expect(page.getByRole("dialog")).toHaveCount(0);
       await expect(page).toHaveURL(base + batchProduct);
       await page.goForward();
-      await expect(
-        page.getByRole("dialog", { name: "Batch details" }),
-      ).toBeVisible();
+      await expect(page).toHaveURL(base + batchProduct);
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await page.goBack();
+      await expect(page).toHaveURL(base + origin);
     },
   );
 });
