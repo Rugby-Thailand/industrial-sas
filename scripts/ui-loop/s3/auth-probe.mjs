@@ -40,11 +40,11 @@ const reviewedHashes = {
   "auth-redirects.mjs":
     "792222f75af615202bc28a6c8ba683a647fe50ca3aa2418e613bbb5e4058c0f8",
   "runtime-guards.mjs":
-    "a80002c0ac5b3342e47a85f9a87a71599e6967ed0945eaa69a45cec44f67df39",
+    "989866dfc70fe07ee2e92bc99eafd882674ee0070f5411f60e43445e47296925",
   "clerk-asset.mjs":
     "4b80295491e65b2b02a1082ffe613745072d3a061aacd5370311c4ef53248f13",
   "clerk-cache-action.mjs":
-    "81a6c8f0292cb4dad8b7b93fd8c4155a52529b65c4617e50ed7ebe6f12613036",
+    "ccd9d62f37781960fd053dae08b21662294518b400ff0c24d5568fc32c7606a2",
   "auth-lifecycle.mjs":
     "62b64129ff05a127c426160409cdf290491c0d643560f6791e30eb8b27cef8c6",
   "session-teardown.mjs":
@@ -52,15 +52,17 @@ const reviewedHashes = {
   "session.mjs":
     "6a8f1e304240ada1d0ae319d862d03c382778b08783049abfbe4beb7ca960bcc",
   "auth-http.mjs":
-    "93682461fbe8f1b593d05bf920adf7d3cbf0ea9b481da4e12f680db24dfeed3c",
+    "b1d275997dc98d00cdc56ca16f526ff506d1e93f29c0b79f7224e01a491ab08e",
   "document-budget.mjs":
-    "70cafe6c220f9753cebf28c8272ae16d80ef080453d83ecb165a3342b4cffe48",
+    "de4e23db1b08e1b3658812adc25edc6491203a982bf4cb01d193f70956d41167",
   "http-diagnostics.mjs":
     "db0a1460d7001ca9477f702f796272c1f7f7c722d5cb0e2c29828084032a025d",
   "capture-read-faults.mjs":
     "e456782368ae6038c914bf6ca014a95b5e9680edcb5f33400ccd7a9afa645e6a",
   "document-diagnostics.mjs":
-    "bdb0f80e07d4e52b00852142af9aec53d92919adb2664a3816c125d283d76f04",
+    "c1d0b697fa24b135cfe400e2cd62b2c7033bb9babdee08cacbc86faf21a744e8",
+  "auth-capabilities.mjs":
+    "9e35ef160a12ed164144a29e1c1c8f19c903cf61712efa9582447e1875a53407",
 };
 const verifyHelpers = () => {
   for (const [file, expected] of Object.entries(reviewedHashes))
@@ -73,6 +75,7 @@ const report = {
   startedAt: new Date().toISOString(),
   appBase: base,
   sourceCommit: recorded.build.sourceCommit,
+  capabilityBoundary: "12d096e4",
   buildId: recorded.build.buildId,
   buildFingerprint: recorded.fingerprint,
   helperHashes: reviewedHashes,
@@ -135,6 +138,13 @@ try {
             purpose: event.purpose,
             method: "POST",
             override: event.purpose === "environment-touch" ? "PATCH" : null,
+            capability: [
+              "exact-current-document",
+              "owned-initial-ticket-removal",
+              "unique-durable-owned-sdk-token",
+            ].includes(event.capability)
+              ? event.capability
+              : null,
           });
         if (event.kind?.startsWith("auth-redirect-"))
           report.redirectDiagnostics.push(event);
