@@ -35,12 +35,6 @@ const before = new Set(
 );
 const accounting = createAccounting();
 const reviewedHashes = {
-  "local-network.mjs":
-    "4a289bbd35a1d24928899733ca0bd3a652405aa3c600e9235a8ce62bcd374edd",
-  "session-diagnostics.mjs":
-    "0e077b86c79d00dcf02d2662b0bd1846030b75245aa188d814e34037f3a269f4",
-  "route-transition.mjs":
-    "6a08d55f42738e435ac08758cab4a5e02095c36bae283fd6f3b02e8f12dd8e15",
   "recorded-build.mjs":
     "34a11f64f72ffe72ab6c14216ae54d8b2c2993062f2c6f89c77fcc62e7af2138",
   "auth-redirects.mjs":
@@ -55,20 +49,26 @@ const reviewedHashes = {
     "62b64129ff05a127c426160409cdf290491c0d643560f6791e30eb8b27cef8c6",
   "session-teardown.mjs":
     "42670bb55fe1fb273b2f89daa6bb33d94a09314bfab6eebf845b86a4d22b9137",
-  "session.mjs":
-    "59905b1ef00577806f771cdbd51b3b3bb1d8ff866048273a5e4ea15a985bc320",
   "auth-http.mjs":
-    "a862cb160b1e3104d9418c9c2b662c05587b20e494ab070572b358cebe4c2b76",
+    "ad463a807780674e3e28fbdac4648b2fed07f8dee8de1ad0bb68f6127ee80133",
   "document-budget.mjs":
-    "e9e1d8c4ecfebc87341ba261c40f6064b037656e202626709c533bf470c15157",
+    "5595683a22ce4640253471be13a8cf322dc52fc7d6671fd91ee9ba21cf6e3cfb",
   "http-diagnostics.mjs":
     "97610316229551edc363382d46758fcf8ef48fcaf2446036b5403e1ecf188125",
   "capture-read-faults.mjs":
     "e456782368ae6038c914bf6ca014a95b5e9680edcb5f33400ccd7a9afa645e6a",
   "document-diagnostics.mjs":
-    "f86329c3b0d17dfaf9574295a0e793f79e8d8c4064ef419cb645b3b5e738c1c7",
+    "9f70266abf44e2aadc2f4aec6be4a1c2ba43f13eef98859a0213b787a1a616d1",
   "auth-capabilities.mjs":
-    "0e46df90a7d11e8b5e4731190ff84b6f6eb7896da185810251dea2bf595cc3f2",
+    "84ae887dce8a310db984760415d5272e07b890d8e1719a666f7453e9fb69ca7f",
+  "route-transition.mjs":
+    "6a08d55f42738e435ac08758cab4a5e02095c36bae283fd6f3b02e8f12dd8e15",
+  "session.mjs":
+    "59905b1ef00577806f771cdbd51b3b3bb1d8ff866048273a5e4ea15a985bc320",
+  "session-diagnostics.mjs":
+    "0e077b86c79d00dcf02d2662b0bd1846030b75245aa188d814e34037f3a269f4",
+  "local-network.mjs":
+    "4a289bbd35a1d24928899733ca0bd3a652405aa3c600e9235a8ce62bcd374edd",
 };
 const verifyHelpers = () => {
   for (const [file, expected] of Object.entries(reviewedHashes))
@@ -128,9 +128,10 @@ const report = {
   capabilityBoundary: "53414163",
   diagnosticsBoundary: "e7fb52f8",
   localNetworkBoundary: "affec941",
+  tokenRefreshBoundary: "f8d89942",
   backendBinding,
   attemptKind:
-    "single readiness verification with exact app-origin LNA grant; existing route/auth permissions unchanged",
+    "single readiness verification with reviewed exact owned refresh pair and app-origin LNA grant; template debug remains denied",
   buildId: recorded.build.buildId,
   buildFingerprint: recorded.fingerprint,
   helperHashes: reviewedHashes,
