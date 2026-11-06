@@ -49,6 +49,7 @@ verifyBuildSource();
 const buildFingerprint = sha(JSON.stringify(buildSource));
 const capturedSource =
   recorded.sourceCommit ??
+  buildSource.sourceCommit ??
   execFileSync("git", ["rev-parse", "HEAD"], {
     encoding: "utf8",
   }).trim();
