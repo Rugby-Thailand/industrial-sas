@@ -1,0 +1,226 @@
+{
+  "auditor": "opus-5.5",
+  "stage": 4,
+  "loop": "2",
+  "capturedAt": "2026-11-06T13:29:38.689Z",
+  "screens": [
+    {
+      "id": "buildings",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 7,
+        "language": 8,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Phone building cards are tall, so only about two buildings fit per screen",
+          "evidence": "buildings__th-mobile-light.png and buildings__en-mobile-dark.png: each article (code/name + switch, floors/dimensions pair, then a separate 60 px occupancy ring block) takes about 210 CSS px, so the first viewport shows only DEMO-ANNEX and LOCAL-DRAFT below the 340 px toolbar. With 20 rows per page the list becomes a long scroll. StorageLayoutScreens.tsx:425-449 stacks three grid rows below lg.",
+          "fix": "Below lg, put the occupancy ring and its 'ว่าง 1,013 ตร.ม.' line in the same row as floors and dimensions (a 3-column dl, or a smaller ring beside the name). This gets each card to about 130 px while the code, name and status stay first.",
+          "benchmark": "Odoo Inventory location list: one dense row per location with an Is Empty column",
+          "id": "S4-L2-opus-01"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The Add building button sits between the search field and the status filter on desktop",
+          "evidence": "buildings__th-desktop-light.png and buildings__en-desktop-dark.png, toolbar at y≈217: search (312–1086), '+ อาคาร' (1094–1180), then 'ทุกสถานะ' (1192–1416). The primary action splits the two filter controls. StorageLayoutScreens.tsx:478-509 places the action inside the search flex, ahead of the SelectControl column.",
+          "fix": "At sm and wider, order the controls as search, status filter, then the primary '+ อาคาร' Button at the far right (or move it into the page header row beside the h1). On phone, keep the current search+button row.",
+          "benchmark": "",
+          "id": "S4-L2-opus-02"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Building status and metric labels are 12 px muted text on desktop, weaker than the row's primary facts",
+          "evidence": "buildings__th-desktop-light.png rows: 'ใช้งานอยู่'/'ฉบับร่าง' next to the switch and the 'จำนวนชั้น'/'ขนาดอาคาร' labels render at about 11–12 px. Status is the record's main state but it is the smallest text in the row. BuildingStatusToggle.tsx:237 uses text-xs for the label.",
+          "fix": "Use text-sm font-medium for the status label next to the switch, matching the 14 px metric values, and keep text-xs only for the metric term labels.",
+          "benchmark": "",
+          "id": "S4-L2-opus-03"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "In dark mode, the off-state switch track barely shows against the canvas",
+          "evidence": "buildings__en-desktop-dark.png, 'Draft' rows (LOCAL-DRAFT, PAGINATION-0000/0003/0015): the off track is a very dark grey on the black canvas, and its thumb is also dark. Its boundary looks well below the 3:1 non-text contrast it needs. The 'Draft' text label carries the state, so the meaning is not lost, but the control is hard to see. The on-state thumb is also dark on blue, the reverse of the light theme's white thumb.",
+          "fix": "In dark mode, give the Switch off track a border-strong outline (or the input-border token used by the Input fields above) and a light thumb in both states, so the control reaches 3:1 against the canvas.",
+          "benchmark": "",
+          "id": "S4-L2-opus-04"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The Thai layout-vocabulary paragraph runs the hierarchy path and two definitions together without sentence breaks",
+          "evidence": "buildings__th-mobile-light--registered.png, 'โครงสร้างผัง' block: 'อาคาร › ชั้น › จุดจัดเก็บ › ตำแหน่งย่อย จุดจัดเก็บคือที่เก็บหนึ่งจุดบนชั้นที่มี QR แร็ก แท่น และตารางบนพื้นเพิ่มตำแหน่งย่อย…'. It can be read as 'a floor that has QR racks'. The English version has full stops ('…Exact position. A storage spot is…'). The a11y snapshot puts it all in one paragraph.",
+          "fix": "Split the Thai copy into separate lines: the path on its own line, then 'จุดจัดเก็บ = ที่เก็บหนึ่งจุดบนชั้น มี QR ของตัวเอง', 'แร็ก แท่น หรือช่องตารางบนพื้น ใช้แบ่งตำแหน่งย่อยในจุด', 'พื้นที่ห้ามจัดเก็บ = พื้นที่ที่วางของไม่ได้'. Render them as a short dl, or as separate <p> elements.",
+          "benchmark": "",
+          "id": "S4-L2-opus-05"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Loading, first-use empty, filtered no-match, query failure, occupancy-unavailable and the status-change confirmation are not captured",
+          "evidence": "Only populated captures were provided. The source has a LoadingCard, an EmptyState (emptyTitle), a noMatches EmptyState with Clear filters, QueryFailure (StorageLayoutScreens.tsx:331-353), a per-row LedgerPanelStatus ERROR (StorageLayoutScreens.tsx:461-468), and a ConfirmDialog with an impact summary (BuildingStatusToggle.tsx:264-381).",
+          "fix": "Capture these at 390 px th light and 1440 px en dark: list loading, no buildings, filtered to nothing, query failure, one row with occupancy unavailable, the activate/draft confirmation dialog with impact loading and loaded, and the locked-reason popover from the lock button.",
+          "benchmark": "",
+          "id": "S4-L2-opus-06"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Make the phone cards compact enough to show 3–4 buildings per screen, give the status label and the dark-mode switch enough weight and contrast, keep the primary action out of the middle of the filter row, and capture the empty, error and confirmation states.",
+      "average": 7.9,
+      "cap": 8,
+      "score": 8
+    },
+    {
+      "id": "buildings-empty",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 7,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "No-match empty state does not repeat the search term",
+          "evidence": "buildings-empty__th-desktop-light.png and buildings-empty__en-mobile-dark.png, dashed empty card: the title is the generic 'ไม่มีอาคารที่ตรงกับตัวกรอง' / 'No buildings match these filters', and only the input shows what was searched. StorageLayoutScreens.tsx:340-352; messages/th.json:360-361. The sibling finished-goods search empty state names the query: messages/th.json:1814 'ไม่พบรายการที่ตรงกับ “{search}”'.",
+          "fix": "When settled search is non-empty, pass the existing interpolated pattern to the EmptyState title, for example 'ไม่มีอาคารที่ตรงกับ “{search}”' / 'No buildings match “{search}”'. Keep the status-filter wording for the status-only case.",
+          "benchmark": "",
+          "id": "S4-L2-opus-07"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Glossary prose separates the two search results, and the second result uses a weaker empty style",
+          "evidence": "buildings-empty__th-mobile-light.png: the building result card ends near y≈1090 (2× px). Two always-on help paragraphs follow ('อาคารเป็นข้อมูลหลัก…', 'โครงสร้างผัง…'). The 'จุดจัดเก็บที่ลงทะเบียน' result for the same search starts at the fold. buildings-empty__en-mobile-dark--registered.png shows that section ending in a plain muted line 'No registered locations match these filters.' with no Clear filters action. On desktop (buildings-empty__en-desktop-dark.png) the 'How the layout is organised' paragraph runs about 1,070 px wide. StorageLayoutScreens.tsx:382-397; NamedLocationCatalogue.tsx:176-183; StorageLocationCatalogue.tsx:538.",
+          "fix": "Place the registered-locations section directly after the building results, and move the planning and vocabulary text below both or into a collapsible 'เกี่ยวกับผัง / About layouts' disclosure. Cap that text at max-w-prose. Render the registered no-match line with the same EmptyState component in compact form, or let the single Clear filters action clear both sections.",
+          "benchmark": "",
+          "id": "S4-L2-opus-08"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "English mixes 'spots' and 'locations' for one concept that Thai calls จุดจัดเก็บ",
+          "evidence": "buildings-empty__en-desktop-dark.png: the title says 'Buildings & spots' and the body says 'storage spot', but the tab says 'All locations' and the section heading says 'Registered locations'. Thai uses 'จุดจัดเก็บ' in all four places (buildings-empty__th-desktop-light.png). messages/en.json:351, messages/en.json:1766.",
+          "fix": "Pick one English term (for example 'storage spots') and use it for the page title, the tab ('All spots'), the section heading ('Registered spots') and the empty lines. Reserve 'location' for the full building › floor › spot path.",
+          "benchmark": "",
+          "id": "S4-L2-opus-09"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Clear filters, the only recovery action, reads as bold text",
+          "evidence": "buildings-empty__th-mobile-light.png and buildings-empty__en-desktop-dark.png, inside the dashed card: 'ล้างตัวกรอง' / 'Clear filters' renders as variant=\"ghost\" with no border, fill or icon, so it looks like a third line of copy. StorageLayoutScreens.tsx:348.",
+          "fix": "Use Button variant=\"outline\" with an X or RotateCcw icon, at min-h-12 on phones. This keeps it secondary to '+ อาคาร' but makes it read as a control.",
+          "benchmark": "Polaris empty state: one clear call to action",
+          "id": "S4-L2-opus-10"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Create button sits between the search field and the status filter on desktop",
+          "evidence": "buildings-empty__th-desktop-light.png, toolbar at y≈217: the order is search field, then primary '+ อาคาร', then 'ทุกสถานะ' select. The page's main action splits the two filter controls. StorageLayoutScreens.tsx:486-496 places `action` inside the search flex row, followed by the status select.",
+          "fix": "At sm and wider, put the search and status filter in one filter group, and right-align NewBuildingAction after them or move it into the PageHeader actions slot. The phone stacking can stay as it is.",
+          "benchmark": "",
+          "id": "S4-L2-opus-11"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "One 'registered' capture shows a mid-reload skeleton that its accessibility snapshot does not",
+          "evidence": "buildings-empty__th-mobile-light--registered.png shows the 'กำลังโหลดรายการอาคาร…' skeleton with pagination ('หน้า 1 …'). In the same capture the registered section already says 'ไม่มีจุดจัดเก็บที่ลงทะเบียนตรงกับตัวกรอง'. buildings-empty__th-mobile-light--registered.aria.yml shows the settled no-match status instead. Pagination is rendered while not ready (StorageLayoutScreens.tsx:364-381), so it appears and then disappears for an empty result.",
+          "fix": "Recapture after the building query settles. Separately, consider hiding CursorPagination while loading when there is no previous page, so an empty result does not shift the layout.",
+          "benchmark": "",
+          "id": "S4-L2-opus-12"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The empty state names the searched text and offers a visible Clear control, both result sections sit together above the help prose with one empty treatment, English uses one term for จุดจัดเก็บ, and the desktop toolbar groups both filters away from the create action.",
+      "average": 7.9,
+      "cap": 8,
+      "score": 8
+    },
+    {
+      "id": "buildings-loading",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "During the outage the whole catalogue frame becomes one status card",
+          "evidence": "buildings-loading__th-mobile-light.png and buildings-loading__en-desktop-dark.png: below the h1 only the 'ยังโหลดข้อมูลไม่ได้' / 'Data not loaded' card renders. The Buildings/All locations switch, search, status filter and registered-locations section, all present in buildings-empty__*.png, are missing. The page reflows when the connection returns. QueryGate.tsx:26-33 returns LedgerPanelStatus in place of all children; StorageLayoutScreens.tsx:266-275 wraps the whole catalogue in QueryGate.",
+          "fix": "Keep the accepted banner and short label, but render the view switch and StorageCatalogueFilters outside the gate in a disabled state (inputs disabled, '+ อาคาร' hidden or disabled), with the status card in the results slot. Recovery then fills the results without moving the controls.",
+          "benchmark": "Cross-cutting anchor: preserve the layout while loading instead of swapping in a blank screen",
+          "id": "S4-L2-opus-13"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Normal first load and the query-failure state are not captured as named states",
+          "evidence": "Only the sustained-outage variant is captured (buildings-loading__*.png). The labelled skeleton 'กำลังโหลดรายการอาคาร…' appears only incidentally in buildings-empty__th-mobile-light--registered.png. The QueryFailure notice (StorageLayoutScreens.tsx:197-200, used at :330-332) has no capture in either locale or theme.",
+          "fix": "Add deliberate captures of the initial skeleton and the QueryFailure notice, in th light and en dark, at both widths.",
+          "benchmark": "",
+          "id": "S4-L2-opus-14"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The catalogue keeps its view switch and filter row in place (disabled) during an outage, so recovery only fills the results area.",
+      "average": 8.3,
+      "cap": 9,
+      "score": 8
+    }
+  ],
+  "missing": [
+    "buildings-error",
+    "building-new",
+    "building-new-dirty",
+    "building-map",
+    "building-table",
+    "building-model",
+    "building-settings",
+    "building-help",
+    "building-usage",
+    "floor-editor",
+    "floor-dimensions",
+    "floor-area-new",
+    "floor-location-new",
+    "review-active",
+    "building-unavailable",
+    "locations",
+    "locations-empty",
+    "floor-offset",
+    "floor-empty-search",
+    "building-loading",
+    "building-new-pending",
+    "floor-selection",
+    "floor-spot-edit",
+    "floor-positions",
+    "building-status-confirm",
+    "review-draft",
+    "building-vacant"
+  ],
+  "stageScore": 8,
+  "stageMedian": 8,
+  "notes": [
+    "I read all 8 images as pixels. Page overflow is 0, axe is clean, and Thai tone marks are not clipped in buttons, switches, the select, or the ring labels in either theme. Strengths: each row's link has the code and name as its accessible name; the switch has a per-building accessible name; a lock button explains why DEMO-ANNEX cannot change status; and the occupancy ring has a full text alternative (free/stored/reserved/unavailable m²). Minor items not filed: on desktop the registered captures show a blank band with a doubled rule between the list's border-y and the pagination; English phone pagination wraps onto two rows while Thai fits on one; and 'หน้า 1' gives no total count. Benchmark capacity, empty-spot and full-path anchors apply mainly to the location and floor screens covered by other groups.",
+    "I read all 12 images as pixels. Image pairs #2/#6 and #4/#7 are byte-identical sizes and look the same: the 1440 viewport already shows the registered-locations section, so the '--registered' desktop variants add no new evidence. Image #5 does not match its own aria snapshot: the pixels show a loading skeleton, the snapshot shows the settled empty state. I filed this as coverage. I found no Thai clipping in tabs, buttons, select, empty card or help text. One Thai single-syllable orphan appears in the mobile help copy ('…ภายหลัง / ได้', image #1 bottom): P3, not filed. Phone controls measure about 48 CSS px (tabs, search, '+ อาคาร', status select, pagination buttons), and there is no page overflow. The outage shell (quiet org slot, 'องค์กร —', 'ยังโหลดเมนูไม่ได้', banner with Reload) follows the loading-presentation resolution in decisions.md and was not scored down. The back-arrow difference between the empty captures (arrow shown) and the outage captures (no arrow) depends on the navigation origin under D5 and was not reported. Shared shell cross-screen point: QueryGate drops the page's own controls for every gated catalogue, so the frame-preservation finding probably applies to sibling catalogues too."
+  ]
+}

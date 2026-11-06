@@ -40,13 +40,16 @@ export function auditInputs(dir, model, group) {
     provenance: {
       sourceCommit: identity.sourceCommit,
       appHash: identity.appHash,
-      effectivePromptHash: createHash("sha256").update(prompt).digest("hex"),
+      relocatedPromptHash: createHash("sha256").update(prompt).digest("hex"),
       files: Object.fromEntries(
         [
           path,
           identityPath,
           ...images,
+          ...images.map((file) => file.replace(/\.png$/, ".aria.yml")),
           ...(runtimePath ? [runtimePath] : []),
+          "scripts/ui-loop/s4/audit-evidence.mjs",
+          `scripts/ui-loop/s4/${model === "sol" ? "sol-audit" : "kiro-audit"}.mjs`,
           "PRODUCT.md",
           "docs/plans/design-system.md",
           "scripts/ui-loop/audit.schema.json",

@@ -5,6 +5,7 @@ import { makeFunctionReference } from "convex/server";
 import { expect } from "@playwright/test";
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
+import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { buildEvidence } from "./build-evidence.mjs";
 import { withLocalSession, base, fixture } from "./local-session.mjs";
@@ -20,6 +21,7 @@ if (selected && !states.includes(selected))
 const dir = resolve(`output/ui-loop/s4/loop-${loop}`);
 mkdirSync(dir, { recursive: true });
 const build = loop === "0" ? null : buildEvidence(dir);
+const helperBytes = readFileSync(new URL(import.meta.url));
 const axeSource = readFileSync(
   createRequire(import.meta.url).resolve("axe-core/axe.min.js"),
   "utf8",
@@ -228,7 +230,7 @@ await withLocalSession(
                   ? "Hold named query delivery"
                   : "Hold outbound create mutation without sending",
               held,
-              backendWrites: 0,
+              matchingCreateCommandsForwarded: 0,
             });
           } catch (e) {
             record.error = String(e.message).slice(0, 500);
@@ -253,6 +255,8 @@ await withLocalSession(
 );
 if (build && JSON.stringify(buildEvidence(dir)) !== JSON.stringify(build))
   throw Error("Build/server identity changed during held-state capture");
+if (!helperBytes.equals(readFileSync(new URL(import.meta.url))))
+  throw Error("Supplemental capture helper changed during execution");
 const path = `${dir}/captures.json`;
 const captures = JSON.parse(readFileSync(path, "utf8"));
 const ids = new Set(results.map((r) => r.name));
@@ -277,10 +281,12 @@ writeFileSync(
   JSON.stringify(
     {
       build,
+      helperHash: createHash("sha256").update(helperBytes).digest("hex"),
       checks: [...previousChecks, ...checks],
-      catalogueUnchanged: true,
+      filteredTestMarkerCatalogueUnchanged: true,
       limits: [
         "Pending state is a real UI state with its outbound command held in the browser. This batch proves presentation only and does not establish completion coverage.",
+        "Only the named WebSocket create command is held. The unchanged catalogue check uses the S4-NEVER-SENT filter; it is not a full database comparison or proof of backend quiescence. Crons and scheduled writes are not measured.",
       ],
     },
     null,

@@ -2,6 +2,7 @@
 // Generate prompts with scripts/ui-loop/audit.mjs --auditor sol --prompt-only.
 // Score all groups afterward with that same script's --score arguments.
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { createWriteStream, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { auditInputs, blindGuard, validateAudit } from "./audit-evidence.mjs";
@@ -63,7 +64,10 @@ writeFileSync(
       exitCode: code,
       images: images.length,
       screens,
-      provenance: inputs.provenance,
+      provenance: {
+        ...inputs.provenance,
+        effectivePromptHash: createHash("sha256").update(prompt).digest("hex"),
+      },
     },
     null,
     2,

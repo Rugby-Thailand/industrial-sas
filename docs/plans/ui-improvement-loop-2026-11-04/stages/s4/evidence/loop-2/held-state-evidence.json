@@ -1,0 +1,77 @@
+{
+  "build": {
+    "sourceCommit": "d2d70fc38e5f8cb5f059045512f4b0548422c7ed",
+    "appHash": "adf3a6134702d0a51cd57aa5ce73e924b390e7ffd4eace2c8dfdf4ac9fb2db33",
+    "buildId": "-Qvc3kKUs7GOUfrpHv8-M",
+    "serverPid": 96173,
+    "serverStartedAt": "2026-11-06T12:51:53.128Z"
+  },
+  "helperHash": "19ad282070f84b86cccbd77ce2ecce397f19bb5b8994874fc8e87d817942e706",
+  "checks": [
+    {
+      "name": "building-loading__th-mobile-light",
+      "interception": "Hold named query delivery",
+      "held": 1,
+      "matchingCreateCommandsForwarded": 0
+    },
+    {
+      "name": "building-loading__th-desktop-light",
+      "interception": "Hold named query delivery",
+      "held": 1,
+      "matchingCreateCommandsForwarded": 0
+    },
+    {
+      "name": "building-loading__en-mobile-dark",
+      "interception": "Hold named query delivery",
+      "held": 1,
+      "matchingCreateCommandsForwarded": 0
+    },
+    {
+      "name": "building-loading__en-desktop-dark",
+      "interception": "Hold named query delivery",
+      "held": 1,
+      "matchingCreateCommandsForwarded": 0
+    },
+    {
+      "name": "building-new-pending__th-mobile-light",
+      "interception": "Hold outbound create mutation without sending",
+      "held": 1,
+      "matchingCreateCommandsForwarded": 0
+    },
+    {
+      "name": "building-new-pending__th-desktop-light",
+      "interception": "Hold outbound create mutation without sending",
+      "held": 1,
+      "matchingCreateCommandsForwarded": 0
+    },
+    {
+      "name": "building-new-pending__en-mobile-dark",
+      "interception": "Hold outbound create mutation without sending",
+      "held": 1,
+      "matchingCreateCommandsForwarded": 0
+    },
+    {
+      "name": "building-new-pending__en-desktop-dark",
+      "interception": "Hold outbound create mutation without sending",
+      "held": 1,
+      "matchingCreateCommandsForwarded": 0
+    },
+    {
+      "name": "building-new__th-mobile-light--footer",
+      "interception": "Scroll the real new-building form action row into view; no interception",
+      "held": 0,
+      "matchingCreateCommandsForwarded": 0
+    },
+    {
+      "name": "building-new__en-mobile-dark--footer",
+      "interception": "Scroll the real new-building form action row into view; no interception",
+      "held": 0,
+      "matchingCreateCommandsForwarded": 0
+    }
+  ],
+  "filteredTestMarkerCatalogueUnchanged": true,
+  "limits": [
+    "Pending state is a real UI state with its outbound command held in the browser. This batch proves presentation only and does not establish completion coverage.",
+    "Only the named WebSocket create command is held. The unchanged catalogue check uses the S4-NEVER-SENT filter; it is not a full database comparison or proof of backend quiescence. Crons and scheduled writes are not measured."
+  ]
+}

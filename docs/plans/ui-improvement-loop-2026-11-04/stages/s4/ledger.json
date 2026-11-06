@@ -132,13 +132,51 @@
     {
       "loop": 2,
       "baseCommit": "3a1cd95c",
-      "status": "implementation pending remaining verification and capture",
-      "scores": {},
+      "status": "frozen Loop 2 audits in progress: Sol3/12, Opus2/12",
+      "scores": {
+        "sol": {
+          "complete": false,
+          "auditedScreens": 5,
+          "expectedScreens": 30,
+          "min": null,
+          "observedMinimum": 7,
+          "screens": {
+            "buildings": 7,
+            "buildings-empty": 8,
+            "buildings-loading": 9,
+            "buildings-error": 9,
+            "building-new": 9
+          }
+        },
+        "opus": {
+          "complete": false,
+          "auditedScreens": 3,
+          "expectedScreens": 30,
+          "min": null,
+          "observedMinimum": 8,
+          "screens": {
+            "buildings": 8,
+            "buildings-empty": 8,
+            "buildings-loading": 8
+          }
+        }
+      },
       "gatePassed": false,
       "triage": "evidence/loop-2/triage.json",
       "changes": "evidence/loop-2/changes.json",
       "checks": "evidence/loop-2/focused-checks.json",
-      "note": "Loop 2 presentation and shared Forward/no-save changes implemented. Navigation file 53/53 and recovery 11/11 passed; focused initial failures and scoped retries retained. All normal static checks now pass, including pinned Bun 1.4.3 typecheck after removing unsupported role-query test options. Production build, current-source capture/runtime and dual audits remain pending."
+      "note": "All 130 current captures validated, with no overflow, serious/critical axe or unexpected console errors; eight intentional diagnostics retained. All 32 read/navigation runtime cases passed across TH/light and EN/dark phone/desktop. Frozen 893-file source matches build. Twelve blind groups per auditor, interleaved one model group per shared-lock slot. Registered fixture CLOSED and live completion unverified. No stage score/gate claim; merged main dbf419a8 required at next application-source boundary.",
+      "commit": "d2d70fc38e5f8cb5f059045512f4b0548422c7ed",
+      "appHash": "adf3a6134702d0a51cd57aa5ce73e924b390e7ffd4eace2c8dfdf4ac9fb2db33",
+      "verification": {
+        "focusedChecks": "evidence/loop-2/focused-checks.json",
+        "static": "evidence/loop-2/static-checks.json",
+        "build": "evidence/loop-2/build-result.json",
+        "captures": "evidence/loop-2/evidence-validation.json",
+        "runtime": "evidence/loop-2/runtime-qa.json",
+        "heldStates": "evidence/loop-2/held-state-evidence.json",
+        "supplementRetries": "evidence/loop-2/catalogue-footer-attempts.json"
+      }
     }
   ]
 }

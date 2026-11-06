@@ -1,0 +1,56 @@
+{
+  "build": {
+    "sourceCommit": "d2d70fc38e5f8cb5f059045512f4b0548422c7ed",
+    "appHash": "adf3a6134702d0a51cd57aa5ce73e924b390e7ffd4eace2c8dfdf4ac9fb2db33",
+    "buildId": "-Qvc3kKUs7GOUfrpHv8-M",
+    "serverPid": 96173,
+    "serverStartedAt": "2026-11-06T12:51:53.128Z"
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "exitCode": 1,
+      "expected": 8,
+      "passed": 7,
+      "failed": 1,
+      "receipt": "output/ui-loop/s4/loop-2/catalogue-footer-evidence.json",
+      "receiptSha256": "351984fd30494ddf6485f8539bb1d47ea569eca132af04322dc23a640a121df4",
+      "log": "output/ui-loop/s4/loop-2/catalogue-footer-capture.log",
+      "logSha256": "056147f24a41e93d4f1ce3c10ab18de47bf3fbfcee12112bf05f1e100bf0e08e",
+      "helperSource": "output/ui-loop/s4/loop-2/capture-helper-sources/catalogue-footer-attempt-1.mjs",
+      "helperHash": "852aac75d573601b94a388c1b24fae24ad9606c4c0759738ace85441cf770cb3"
+    },
+    {
+      "attempt": 2,
+      "exitCode": 1,
+      "expected": 1,
+      "passed": 0,
+      "failed": 1,
+      "receipt": "output/ui-loop/s4/loop-2/catalogue-footer-evidence-buildings-empty__en-mobile-dark--registered-attempt-2.json",
+      "receiptSha256": "6a859f52b49f07f3c4ccdb60c8f598bd4a67e4e62297e885542187c1e87fdf77",
+      "log": "output/ui-loop/s4/loop-2/catalogue-footer-retry.log",
+      "logSha256": "5a41600b2d73ee7c17af8ac8f1c0f25566599c1d9a2d80a993b41f9763dd106d",
+      "helperSource": "output/ui-loop/s4/loop-2/capture-helper-sources/catalogue-footer-attempt-2.mjs",
+      "helperHash": "36c6a94d21d222e43e4bf002876e762e576c260e26ffca84e43cd5d023b83f04"
+    },
+    {
+      "attempt": 3,
+      "exitCode": 0,
+      "expected": 1,
+      "passed": 1,
+      "failed": 0,
+      "receipt": "output/ui-loop/s4/loop-2/catalogue-footer-evidence-buildings-empty__en-mobile-dark--registered.json",
+      "receiptSha256": "c4f38e5e77ab095935943788b5e8d3f33786ff0d88bc3f1ff46639d205797108",
+      "log": "output/ui-loop/s4/loop-2/catalogue-footer-retry-2.log",
+      "logSha256": "edf831593da31e802784deffb34b3b469460415c410cc9eae0abecdb95b1845e",
+      "helperSource": "output/ui-loop/s4/loop-2/capture-helper-sources/catalogue-footer-attempt-3.mjs",
+      "helperHash": "bcdc4772348d9a7ef2469f9d7b354be46ff15195b134a24587c5824ccd4e3312"
+    }
+  ],
+  "currentViews": 8,
+  "currentViewsPassed": 8,
+  "resolution": "Initial full-view assertion failed; waiting alone did not fix it. Diagnostic bounds on attempt 2 showed 844.25px bottom at 844px viewport. Explicit centered DOM scrolling passed the unchanged exact geometry assertion on attempt 3. Only the failed view was retried.",
+  "helperArchive": "Prior helper versions reconstructed from the scoped edits and verified byte-for-byte by matching the pre-existing SHA-256 receipts; archived read-only.",
+  "applicationSourceUnchanged": true,
+  "fixtureCreated": false
+}

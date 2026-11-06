@@ -1,0 +1,21 @@
+{
+  "screen": "buildings-empty",
+  "view": "registered",
+  "variant": "th-mobile-light",
+  "sourceCommit": "d2d70fc38e5f8cb5f059045512f4b0548422c7ed",
+  "png": "output/ui-loop/s4/loop-2/buildings-empty__th-mobile-light--registered.png",
+  "pngSha256": "e4cd37efbd1d2a43844146f440664eb44a791aee8754b19dc437da6665944b6e",
+  "aria": "output/ui-loop/s4/loop-2/buildings-empty__th-mobile-light--registered.aria.yml",
+  "ariaSha256": "33d3092eb4b536685e5e4f59475fa9b4db06a010871586498cb43106c3bc51f7",
+  "pixelObservation": {
+    "buildingList": "Loading spinner, กำลังโหลดรายการอาคาร… and skeleton rows; no settled no-match panel is visible.",
+    "registeredSection": "Registered heading, explanatory text, and ไม่มีจุดจัดเก็บที่ลงทะเบียนตรงกับตัวกรอง are visible.",
+    "approximateImagePixelRegion": [24, 442, 732, 374]
+  },
+  "laterAriaObservation": {
+    "buildingList": "ไม่มีอาคารที่ตรงกับตัวกรอง … with ล้างตัวกรอง button; no loading skeleton reported.",
+    "registeredSection": "Same visible registered empty message is reported."
+  },
+  "conclusion": "Different building-list states were recorded. PNG proves loading at that moment; later ARIA cannot establish settled-empty pixels. Preserve original pair. Objective asset health is separate from simultaneous semantic state.",
+  "nextBoundaryRequirement": "Immediately before screenshot and after ARIA, require the intended named loading/empty/data indicators and no pending refresh; if transition occurs, retain the failed attempt and retry capture only. Final candidate must use a fresh consistent pair."
+}

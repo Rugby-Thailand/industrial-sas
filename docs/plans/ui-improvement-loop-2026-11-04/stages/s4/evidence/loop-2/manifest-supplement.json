@@ -1,0 +1,12 @@
+{
+  "sourceCommit": "d2d70fc38e5f8cb5f059045512f4b0548422c7ed",
+  "appHash": "adf3a6134702d0a51cd57aa5ce73e924b390e7ffd4eace2c8dfdf4ac9fb2db33",
+  "afterCompletedBatch": 0,
+  "priorManifestHash": "4924eebef7fc58329f5c7a769481c55c7057da46b088e045ef368cd3a59ac88e",
+  "currentManifestHash": "bc6f0a0f714a41cdd9b5e7e6597126ffd8cd1eca067833fdc88d2b8939e9eae5",
+  "change": "Add registered lower-section scrolled views for buildings and buildings-empty from Loop 2, all four existing variants. Existing screen definitions and first batch images unchanged.",
+  "reason": "Actual TH phone empty-catalogue screenshot placed the registered empty message below the viewport inside the scrolling app shell.",
+  "expectedAdditionalShots": 8,
+  "stageExpectedShots": 130,
+  "noFixtureCreation": true
+}

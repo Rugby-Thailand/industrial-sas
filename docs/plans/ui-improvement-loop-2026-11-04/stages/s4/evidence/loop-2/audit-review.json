@@ -1,0 +1,177 @@
+{
+  "sourceCommit": "d2d70fc38e5f8cb5f059045512f4b0548422c7ed",
+  "appHash": "adf3a6134702d0a51cd57aa5ce73e924b390e7ffd4eace2c8dfdf4ac9fb2db33",
+  "complete": false,
+  "registeredFixture": "CLOSED; no runner execution or registered auth",
+  "auditGroups": [
+    {
+      "model": "sol",
+      "group": 1,
+      "exitCode": 0,
+      "screens": ["buildings"],
+      "effectivePromptHash": "d4941defedb881ab3b3357cfd20ad76b871ba2018d71269a9448647c17a26159",
+      "rawHash": "98661e0194f1f731a288209c85ed8c75cb7ad6f8084eacd5a6adc9a79db3bb38",
+      "raw": "output/ui-loop/s4/loop-2/raw-sol-g1.json"
+    },
+    {
+      "model": "opus",
+      "group": 1,
+      "exitCode": 0,
+      "screens": ["buildings"],
+      "effectivePromptHash": "a2b080a635f183c5d527be067390e4e77a55c9d81a0752bc77abe00850cba84e",
+      "rawHash": "63f4380d3816398a9007b24ab7f59f6fe319c60ec096326238369d9f3db6e690",
+      "raw": "output/ui-loop/s4/loop-2/raw-opus-g1.json"
+    },
+    {
+      "model": "sol",
+      "group": 2,
+      "exitCode": 0,
+      "screens": ["buildings-empty", "buildings-loading"],
+      "effectivePromptHash": "a0bfb1d459635d68f7b2ea2fd8affb3b0cd7c0e1bc66c6966cd8f649975f42b5",
+      "rawHash": "a6f4319a65d1f7fc94361ebfc82badb529616e1474b662e35853d71d446a25ee",
+      "raw": "output/ui-loop/s4/loop-2/raw-sol-g2.json"
+    },
+    {
+      "model": "opus",
+      "group": 2,
+      "exitCode": 0,
+      "screens": ["buildings-empty", "buildings-loading"],
+      "effectivePromptHash": "3836d42b5711af785f47b40c1fd1db2ea0b197635b485e16632408732921b695",
+      "rawHash": "7887a33db784a5a6be5d9ef98e7f1e25d2bedda677e40168d5f2e0915167d2a9",
+      "raw": "output/ui-loop/s4/loop-2/raw-opus-g2.json"
+    },
+    {
+      "model": "sol",
+      "group": 3,
+      "exitCode": 0,
+      "screens": ["buildings-error", "building-new"],
+      "effectivePromptHash": "ec400ec4932caba06402b53f1d9bd2fd7c40fa1781d173d570e52b2c77c5a823",
+      "rawHash": "3b7d3dc7398328f88f835cc1f6ab3800bc4415ad34be399baf2312d650673aa9",
+      "raw": "output/ui-loop/s4/loop-2/raw-sol-g3.json"
+    }
+  ],
+  "limits": [
+    "One of 30 screens scored per model; stage minimum remains null.",
+    "Kiro was invoked with --effort high as requested, but CLI warned that claude-opus-5.5 offers no effort levels; high effort application is not claimed. Model remains the requested Opus 5.5.",
+    "Kiro group 1 coverage finding includes screens supplied to later groups. Retain the raw finding; reconcile against complete manifest after all groups. Do not treat group-local absence as stage absence.",
+    "All 32 runtime cases are navigation/read evidence; no successful business completion or status write was exercised.",
+    "Supplemental buildings-empty__th-mobile-light--registered.png visibly contains a refreshing building list; its later ARIA snapshot contains settled no-match content. Confirmed by direct pixel inspection. Registered-location lower section is settled and visible, but this pair does not prove simultaneous settled state for both catalogues. Existing 130/130 health means assets/overflow/axe/console checks, not atomic PNG/ARIA state equality. Preserve frozen evidence.",
+    "Kiro g2 query-failure coverage item is group-local: buildings-error is intentionally in group3. Normal initial catalogue skeleton still lacks its own deliberate named capture. Raw finding is preserved, not silently corrected."
+  ],
+  "nextLoopTriage": [
+    {
+      "findings": ["S4-L2-sol-01", "S4-L2-opus-04"],
+      "owner": "root/shared primitive",
+      "action": "Proposed non-layout border-strong inset boundary and conditional primary-foreground/foreground thumb for AnimatedToggle. Sent precise proposal to coordinator; no shared edits. Both auditors independently reported low dark contrast."
+    },
+    {
+      "findings": ["S4-L2-sol-02"],
+      "owner": "stage4",
+      "action": "Add visible localized details disclosure to existing occupancy dialog trigger; preserve handler, role, measurements and domain logic."
+    },
+    {
+      "findings": ["S4-L2-opus-01", "S4-L2-opus-03"],
+      "owner": "stage4",
+      "action": "Review phone card compaction together with clearer status label; preserve every fact and readable labels, do not prescribe a target height without capture evidence."
+    },
+    {
+      "findings": ["S4-L2-opus-02"],
+      "owner": "stage4",
+      "action": "Keep search and status controls adjacent on desktop, action at end, preserve current phone layout and component props."
+    },
+    {
+      "findings": ["S4-L2-opus-05"],
+      "owner": "stage4",
+      "action": "Separate existing Thai vocabulary clauses visually while preserving factual copy; auditor wording is a proposal, not approved product copy."
+    },
+    {
+      "findings": ["S4-L2-sol-04"],
+      "owner": "stage4",
+      "action": "Keep building and registered-location search results adjacent; place optional reference guidance after both. Consider existing CollapsibleSection with proper semantic inventory review; do not add untracked foreground state."
+    },
+    {
+      "findings": ["S4-L2-sol-05"],
+      "owner": "stage4 coverage",
+      "action": "Add read-only outage/reconnection and Reload runtime paths without business writes. Preserve origin locale/query/hash. Current frozen runtime remains unchanged."
+    },
+    {
+      "evidence": "buildings-empty__th-mobile-light--registered.png and .aria.yml",
+      "owner": "stage4 capture helper",
+      "action": "At next capture boundary require both catalogues settled and matching before/after ARIA around screenshot. Current helper waits are insufficient to exclude a second list refresh. Do not replace frozen images or silently relabel this attempt."
+    },
+    {
+      "findings": ["S4-L2-opus-07", "S4-L2-opus-10"],
+      "owner": "stage4",
+      "action": "Show non-empty settled search in the no-match title without changing search behavior. Make existing Clear filters action visibly outlined with existing reset icon and touch size; retain handler."
+    },
+    {
+      "findings": ["S4-L2-opus-08"],
+      "owner": "stage4",
+      "action": "Both models request adjacent result sections and optional guidance below. Preserve registered workflow and shared clear-filter behavior; assess compact consistent empty presentation."
+    },
+    {
+      "findings": ["S4-L2-opus-09"],
+      "owner": "cross-stage terminology",
+      "action": "Report English spots/locations inconsistency to coordinator. Do not independently edit JobScan/shared namespaces or redefine the domain; continue owned visual fixes."
+    },
+    {
+      "findings": ["S4-L2-opus-13"],
+      "owner": "stage4/shared QueryGate boundary",
+      "action": "Outage scored Sol9/Kiro8. Review whether a static disabled caller frame can preserve filter/view orientation without mounting gated queries or changing readiness/permission behavior. Do not edit shared QueryGate independently."
+    }
+  ],
+  "nextSourceBoundary": {
+    "main": "dbf419a84b0ab082397c742b6ce4cdd88b8c4de4",
+    "previewOnly": true,
+    "previewConflict": [
+      "docs/plans/ui-improvement-loop-2026-11-04/shared-navigation-forward-2026-11-06.md"
+    ],
+    "rootAuthorizedResolution": {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/shared-navigation-forward-2026-11-06.md",
+      "blob": "2cc78247e7f99664852b8c68245adf6bba989c27",
+      "instruction": "Use full origin/main blob at boundary if exact diff/blob remains; preserve appended HR synchronization. Report additional conflicts or changed main."
+    },
+    "reviewAfterMerge": [
+      "Semantic caller auto-merge; preserve native Back exact destination wait and both root Forward waits.",
+      "Navigation inventory semantic entries and literal caller titles.",
+      "Integrate separately validated root AnimatedToggle fix when supplied."
+    ],
+    "execution": "Not performed; current app source and frozen inputs unchanged.",
+    "authorization": "Explicit root authorization received: immutable Loop2 and 24 before/after bindings; include7425e9c1; no new-HEAD claims from old server; only already-dually-reviewed owned fixes until other groups finish.",
+    "rootSharedToggleCommit": "7425e9c1"
+  },
+  "ownedCatalogueProposal": {
+    "status": "Promote existing status label text-xs to text-sm; retain live loading, disabled and reason controls.",
+    "row": "Two phone columns beneath one full-width identity/status row: floor/dimension metrics in one, existing occupancy disclosure in the other. Retain 64px ring and all measurements; judge actual width/height after capture, not an asserted target height.",
+    "details": "Add visible existing localized space-details wording and chevron inside the same DialogTrigger Button. Preserve accessible name and handlers.",
+    "filters": "Responsive grid can place search, status, action in that desktop order while phone keeps search/action first row and status second; retain props and DOM event connections.",
+    "vocabulary": "Existing body key also appears in LayoutTaskBar. Add owned phrase structure preserving exact factual strings rather than globally rewriting the body or accepting auditor alternative copy."
+  },
+  "coordinatorDisposition": {
+    "ownedHierarchy": "Authorized at next source boundary. Preserve existing factual copy and result/filter semantics.",
+    "outageFrame": "Caller-only investigation authorized. Preserve accepted banner, retry semantics, existing filter/view state, permission/readiness. Disabled controls genuinely noninteractive; no extra queries/effects or duplicate mounted consumers; pending/error navigation contract unchanged. Shared QueryGate API remains untouched unless concrete necessity reported.",
+    "terminology": "Observation only. Inspect domain distinctions before any canonical rename; no global replacement or JobScan namespace change.",
+    "captureGate": "Require named semantic loading/empty/data indicators immediately before PNG and after ARIA, no pending refresh. Retain transitioned attempt and retry capture only. Final evidence must be fresh and consistent."
+  },
+  "terminologySourceNotes": {
+    "status": "Read-only domain inspection; no canonical rename proposed.",
+    "evidence": [
+      {
+        "file": "convex/finishedGoods/jobScanLocations.ts",
+        "lines": [103, 182, 187],
+        "fact": "The scanner locations reader dispatches NAMED_STORAGE separately from physicalTarget; physical targets include zones and positions."
+      },
+      {
+        "file": "convex/storageLayouts/zones.ts",
+        "lines": [391, 409, 927, 970],
+        "fact": "Zone/position writes keep a separate location identity and typed FLOOR_BLOCK or RACK_BIN location. Location is used as a broader record identity than the UI spot label."
+      },
+      {
+        "file": "messages/en.json",
+        "key": "StorageLayouts.layoutActions.vocab.body",
+        "fact": "Existing product text distinguishes storage spot (QR-addressed place) from exact positions within a spot."
+      }
+    ],
+    "limit": "Backend type distinctions do not by themselves establish the best English UI wording. Retain both auditor finding and established terminology; no blanket replacement."
+  }
+}

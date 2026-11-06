@@ -1,0 +1,29 @@
+{
+  "releasedAt": "2026-11-06T13:22:04.979Z",
+  "checks": {
+    "loopback": true,
+    "clerkTest": true,
+    "localTestFlag": true,
+    "quarantineClear": true
+  },
+  "backendPid": 31361,
+  "backendSource": "435651050dedb02cde4a00505da8bc1dfe248d25",
+  "build": {
+    "sourceCommit": "d2d70fc38e5f8cb5f059045512f4b0548422c7ed",
+    "appHash": "adf3a6134702d0a51cd57aa5ce73e924b390e7ffd4eace2c8dfdf4ac9fb2db33",
+    "buildId": "-Qvc3kKUs7GOUfrpHv8-M",
+    "serverPid": 96173,
+    "serverStartedAt": "2026-11-06T12:51:53.128Z"
+  },
+  "fixtureWindow": "CLOSED",
+  "registeredRunnerExecuted": false,
+  "coordinatorLifecycleReceipt": {
+    "path": "/Users/macbook/Development/industrial-sas-ui-loop/output/ui-loop/coordination/fixture-lifecycle-rehearsal.json",
+    "sha256": "159c780bfff6260c8724cbd0dde64662fdf047fd7e6ab499dd8ca3f53aef04e1"
+  },
+  "nextSourceBoundary": {
+    "requiredMain": "dbf419a84b0ab082397c742b6ce4cdd88b8c4de4",
+    "prBase": "main",
+    "instruction": "Keep current built Loop 2 untouched; integrate main at next source boundary before final gate/PR. Report shared conflicts to coordinator. Refresh affected evidence on integrated source."
+  }
+}

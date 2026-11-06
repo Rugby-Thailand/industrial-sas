@@ -1,5 +1,5 @@
 {
-  "status": "Implemented in owned source; focused runtime tests and fresh captures pending. Shared Forward/no-save fixes integrated separately.",
+  "status": "Implemented and verified with passing scoped caller tests, normal static checks, production build, 130 current captures and 32 read/navigation runtime cases. Independent current-source audits starting; real completion remains unverified.",
   "accepted": [
     {
       "findingIds": ["S4-L0-sol-03", "S4-L0-opus-07"],

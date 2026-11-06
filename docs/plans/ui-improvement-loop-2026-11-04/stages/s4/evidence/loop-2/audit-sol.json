@@ -1,0 +1,209 @@
+{
+  "auditor": "gpt-6.1-sol",
+  "stage": 4,
+  "loop": "2",
+  "capturedAt": "2026-11-06T13:29:38.689Z",
+  "screens": [
+    {
+      "id": "buildings",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 7,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P1",
+          "type": "ui",
+          "title": "Enabled Draft switches have insufficient contrast in dark mode",
+          "evidence": "buildings__en-mobile-dark.png, LOCAL-DRAFT switch; buildings__en-desktop-dark.png, Draft rows. Sampled track pixels are #323232 against #000000, approximately 1.64:1; the black thumb also lacks sufficient contrast against the track. The accessibility snapshot confirms these Draft switches are enabled. src/components/ui/animated-toggle.tsx:106 uses muted foreground at 30% opacity; line 128 uses the canvas background for the thumb.",
+          "fix": "Update AnimatedToggle with an explicit border using the existing border-strong token and a contrasting thumb using the text token. Verify meaningful switch boundaries and thumb contrast reach 3:1 in both states and themes; retain the extended touch target and visible status text.",
+          "benchmark": "",
+          "id": "S4-L2-sol-01"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Space breakdown looks like a static metric",
+          "evidence": "buildings__th-mobile-light.png and buildings__en-desktop-dark.png, each row’s donut and remaining-space text have no visible action label or disclosure cue. The accessibility node is nevertheless a button named 'View space details'. src/features/storageLayouts/BuildingAreaDetails.tsx:44–52 confirms the metric is a ghost Button opening a dialog, with the action wording only in aria-label.",
+          "fix": "Keep the existing DialogTrigger and Button, but add a visible localized 'รายละเอียดพื้นที่ / Space details' cue with a chevron and the existing text-link token so sighted users can discover the breakdown.",
+          "benchmark": "Odoo Inventory: explicitly labelled smart buttons make detail drill-downs discoverable.",
+          "id": "S4-L2-sol-02"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Catalogue status writes lack verified browser evidence",
+          "evidence": "runtime-qa.json reports 32 passing navigation checks but workflowWriteActionsExercised is 0 and explicitly excludes pending and successful writes. The eight captures show settled catalogue states. src/features/storageLayouts/BuildingStatusToggle.test.tsx:96, :187 and :241 contain unit cases for authoritative status, transport failure and repeated-write prevention.",
+          "fix": "Add browser evidence for catalogue activation and return-to-Draft confirmation, pending submission protection, successful authoritative updates, and failed-write recovery in Thai/light and English/dark. Preserve the existing confirmation and completion ownership.",
+          "benchmark": "",
+          "id": "S4-L2-sol-03"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Give enabled status switches sufficient non-text contrast and make the space-breakdown action visibly discoverable.",
+      "average": 8.4,
+      "cap": 7,
+      "score": 7
+    },
+    {
+      "id": "buildings-empty",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Expanded reference guidance separates the two search-result sections",
+          "evidence": "buildings-empty__th-mobile-light.png and buildings-empty__en-mobile-dark.png, below the dashed empty-state panel: planning and vocabulary paragraphs push Registered locations to the viewport bottom, with its result below the fold. buildings-empty__en-mobile-dark--registered.png confirms the intervening text remains expanded. Frozen source: src/features/storageLayouts/StorageLayoutScreens.tsx:382 renders this guidance unconditionally; src/features/storageLayouts/StorageLocationCatalogue.tsx:538 places NamedLocationCatalogue afterward.",
+          "fix": "Keep building and registered-location results together. Move the planning and vocabulary guidance after both result sections and place it inside the existing CollapsibleSection, initially collapsed, retaining the shared text-sm, text-muted and spacing tokens.",
+          "benchmark": "",
+          "id": "S4-L2-sol-04"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Both result sections precede optional, collapsed planning guidance so mobile users can assess the search without scrolling through reference material.",
+      "average": 8.4,
+      "cap": 9,
+      "score": 8
+    },
+    {
+      "id": "buildings-loading",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Outage recovery is not demonstrated by the supplied runtime checks",
+          "evidence": "buildings-loading__th-mobile-light.png, buildings-loading__th-desktop-light.png, buildings-loading__en-mobile-dark.png and buildings-loading__en-desktop-dark.png show the sustained outage and Reload action. runtime-qa.json contains 32 navigation/editor checks, with no check exercising this catalogue's automatic reconnection or Reload recovery.",
+          "fix": "Add read-only runtime checks that restore connectivity and exercise Reload separately, verifying that QueryGate replaces the unavailable state with catalogue content in the same locale and URL context.",
+          "benchmark": "",
+          "id": "S4-L2-sol-05"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The captured outage presentation already meets 9; recovery needs runtime evidence without lowering the captured-state dimensions.",
+      "average": 9,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "buildings-error",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The failed page’s identity is relegated to support metadata",
+          "evidence": "buildings-error__th-mobile-light.png and buildings-error__en-mobile-dark.png: the heading names only a generic page failure; Buildings & spots appears below Retry and the reference controls. With the sidebar collapsed, the main heading provides no module context. src/app/[locale]/(desktop)/error.tsx:50 resolves the page name, but line 77 supplies a generic title.",
+          "fix": "Use the resolved page name in the existing PageFailure/PageHeader title, such as “เปิดรายการอาคารไม่ได้ / Couldn't load buildings”; retain the Notice, Retry action and reference metadata.",
+          "benchmark": "",
+          "id": "S4-L2-sol-06"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Catalogue recovery after Retry lacks browser evidence",
+          "evidence": "Images #1–4 show only the settled failure. runtime-qa.json contains navigation checks but no error-recovery case. src/app/[locale]/(desktop)/error.test.tsx:309 verifies retry feedback with a mocked callback, rather than recovery of the catalogue query.",
+          "fix": "Record a browser check that removes the simulated read failure, activates the existing Retry button and confirms the catalogue returns; also capture a repeated failure with readable feedback and retained focus.",
+          "benchmark": "",
+          "id": "S4-L2-sol-07"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Name the failed catalogue in the heading so mobile users see their task context before recovery instructions and support metadata.",
+      "average": 8.7,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "building-new",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Creation states lack browser verification",
+          "evidence": "Images #5–10 capture the empty form and its footer. runtime-qa.json explicitly reports workflowWriteActionsExercised: 0 and excludes pending/successful writes. src/features/storageLayouts/StorageLayoutScreens.test.tsx:2555 covers mocked failure, retry identity and success navigation, but does not establish their rendered browser behavior.",
+          "fix": "Verify the existing form with invalid measurements, pending creation, a failed response retaining entered values, retry and successful completion; confirm the next Back restores the actual catalogue origin without reopening the completed form.",
+          "benchmark": "",
+          "id": "S4-L2-sol-08"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The captured empty-editor state already reaches 9; the remaining creation-state evidence is a coverage requirement.",
+      "average": 9,
+      "cap": 9,
+      "score": 9
+    }
+  ],
+  "missing": [
+    "building-new-dirty",
+    "building-map",
+    "building-table",
+    "building-model",
+    "building-settings",
+    "building-help",
+    "building-usage",
+    "floor-editor",
+    "floor-dimensions",
+    "floor-area-new",
+    "floor-location-new",
+    "review-active",
+    "building-unavailable",
+    "locations",
+    "locations-empty",
+    "floor-offset",
+    "floor-empty-search",
+    "building-loading",
+    "building-new-pending",
+    "floor-selection",
+    "floor-spot-edit",
+    "floor-positions",
+    "building-status-confirm",
+    "review-draft",
+    "building-vacant"
+  ],
+  "stageScore": 7,
+  "stageMedian": 9,
+  "notes": [
+    "Inspected all eight images as pixels in the requested order. Application evidence came only from the frozen source directory; citations use original repository-relative paths. Runtime evidence matches the supplied commit and application hash. Thai text is readable, captured layouts have no visible horizontal overflow, and status includes text alongside colour. Missing write evidence did not lower dimension scores.",
+    "Inspected all 12 images as pixels in the listed order; no pixel-inspection limitation. Application citations refer to original repository-relative paths within the supplied frozen snapshot. No shared-shell defect was established. The outage explanation, local unavailable-data labels and filtered-empty recovery are clearly distinguished. The Thai mobile registered supplement shows a building-loading skeleton, while its accessibility snapshot reports settled empty content; these represent different capture moments and do not establish a loading defect. Coverage findings did not reduce dimension scores.",
+    "Inspected all ten images as pixels in the supplied order, accounting for 2× phone density. Application citations refer only to the frozen source snapshot for commit d2d70fc38e5f8cb5f059045512f4b0548422c7ed and the stated application hash. Both screens show readable Thai and English, distinguishable error styling, no visible horizontal overflow, and appropriately sized primary phone controls. The new-building footer is present in both supplied footer captures. No additional shared-shell defect is established. The 32 passing runtime checks support navigation behavior; missing recovery and write evidence did not reduce captured-state dimension scores."
+  ]
+}

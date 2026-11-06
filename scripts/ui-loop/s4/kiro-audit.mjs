@@ -1,5 +1,6 @@
 // Stage 4 independent Opus audit runner. Run through /tmp/industrial-ui-heavy.py.
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   createWriteStream,
   readdirSync,
@@ -63,7 +64,12 @@ const results = await Promise.allSettled(
               group,
               exitCode: code,
               screens,
-              provenance: inputs.provenance,
+              provenance: {
+                ...inputs.provenance,
+                effectivePromptHash: createHash("sha256")
+                  .update(prompt)
+                  .digest("hex"),
+              },
             });
           } catch (error) {
             fail(error);

@@ -22,7 +22,15 @@
       "state": "populated",
       "path": "/master-data/storage-layouts",
       "ready": "main article",
-      "fullPage": true
+      "fullPage": true,
+      "supplementalViews": [
+        {
+          "id": "registered",
+          "fromLoop": 2,
+          "viewports": ["mobile", "desktop"],
+          "description": "Actual scrolled registered-location section, including its settled unfiltered or filtered empty message."
+        }
+      ]
     },
     {
       "id": "buildings-empty",
@@ -46,7 +54,15 @@
           }
         }
       ],
-      "fullPage": true
+      "fullPage": true,
+      "supplementalViews": [
+        {
+          "id": "registered",
+          "fromLoop": 2,
+          "viewports": ["mobile", "desktop"],
+          "description": "Actual scrolled registered-location section, including its settled unfiltered or filtered empty message."
+        }
+      ]
     },
     {
       "id": "buildings-loading",
