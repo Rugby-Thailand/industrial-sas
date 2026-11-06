@@ -13,7 +13,9 @@
       "packing review Back preserves dimensions",
       "packing commit pending Back protection",
       "real one-unit completion, refresh and next Back"
-    ]
+    ],
+    "enteredSku": "UIL3-20261106-0-en-phone-P01",
+    "persistedSku": "UIL3-20261106-0-EN-PHONE-P01"
   },
   "requiredRootEnvironment": [
     "UI_LOOP_S3_SNAPSHOT_WINDOW=open",
@@ -27,5 +29,6 @@
     "No actual physical placement or worker permission evidence",
     "This first pass does not claim live move/stack writes",
     "Snapshot restore has not been run or verified by this child"
-  ]
+  ],
+  "skuCanonicalization": "Existing saveProduct uppercases SKU. Name and lot keep the exact designated mixed-case run key; absence/readback checks also cover the uppercase persisted SKU. Root cleanup must check both forms."
 }

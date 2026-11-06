@@ -21,6 +21,10 @@ if (
 const owner = readFileSync("/tmp/industrial-sas-ui-heavy.owner", "utf8");
 if (!owner.trim()) throw Error("Missing root heavy-lock ownership");
 const run = `UIL3-20261106-${loop}-${locale}-${viewport}`;
+// The existing saveProduct handler canonicalizes SKU to uppercase. Preserve
+// the designated run marker in the name/lot and record its persisted SKU form.
+const enteredSku = run + "-P01";
+const persistedSku = enteredSku.toUpperCase();
 const dir = resolve(`output/ui-loop/s3/mutation-${run}`);
 mkdirSync(dir, { recursive: true });
 const messages = JSON.parse(readFileSync(`messages/${locale}.json`, "utf8"));
@@ -33,6 +37,8 @@ const report = {
   snapshotId: process.env.UI_LOOP_S3_SNAPSHOT_ID,
   locale,
   viewport,
+  enteredSku,
+  persistedSku,
   destinations: [],
   products: [],
   batches: [],
@@ -51,7 +57,7 @@ const save = () =>
 save();
 try {
   await withSession(
-    async ({ page, base, query }) => {
+    async ({ page, base, query, fixture }) => {
       await page.setViewportSize(
         viewport === "phone"
           ? { width: 390, height: 844 }
@@ -64,7 +70,9 @@ try {
       if (
         !existing.ok ||
         existing.value.products.some(
-          (p) => p.sku.startsWith(run) || p.name.startsWith(run),
+          (p) =>
+            p.sku.toUpperCase().startsWith(run.toUpperCase()) ||
+            p.name.startsWith(run),
         )
       )
         throw Error("Run prefix is not absent");
@@ -89,13 +97,15 @@ try {
             if (parsed.type === "Mutation") {
               const path = parsed.udfPath.replace(".js:", ":");
               const args = parsed.args[0];
+              if (args.warehouseId !== fixture.warehouseId)
+                return refuse("Warehouse ownership refusal");
               if (!allowed.has(path))
                 return refuse(`Unexpected mutation ${path}`);
               if (
                 path.endsWith(":saveProduct") &&
                 (args.productId ||
-                  args.sku !== run + "-P01" ||
-                  !args.name.startsWith(run))
+                  args.sku !== enteredSku ||
+                  args.name !== run + " product")
               )
                 return refuse("Product ownership refusal");
               if (
@@ -103,7 +113,10 @@ try {
                 (args.productId !== report.products[0] ||
                   args.lot !== run + "-B01" ||
                   args.batchId ||
-                  args.packages.length !== 1)
+                  args.totalQuantity !== 1 ||
+                  !Array.isArray(args.packages) ||
+                  args.packages.length !== 1 ||
+                  args.packages[0].quantity !== 1)
               )
                 return refuse("Batch ownership refusal");
               report.requests.push({
@@ -172,7 +185,7 @@ try {
           .click();
         await page
           .getByRole("textbox", { name: fg("sku"), exact: true })
-          .fill(run + "-P01");
+          .fill(enteredSku);
         await page
           .getByRole("textbox", { name: fg("product-name"), exact: true })
           .fill(run + " product");
@@ -186,7 +199,11 @@ try {
         const product = await query("finishedGoods/workflow:getProduct", {
           productId,
         });
-        if (!product.ok || product.value.sku !== run + "-P01")
+        if (
+          !product.ok ||
+          product.value.sku !== persistedSku ||
+          product.value.name !== run + " product"
+        )
           throw Error("Created product readback mismatch");
         report.checks.push({
           name: "Product completion reaches owned packing route and saved data reads back",
