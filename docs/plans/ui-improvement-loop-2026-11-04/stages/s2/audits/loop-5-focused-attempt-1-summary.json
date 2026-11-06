@@ -1,0 +1,29 @@
+{
+  "sourceBoundary": "a1b4c6aa",
+  "dirtyOwnedSource": true,
+  "passed": 98,
+  "failed": 4,
+  "total": 102,
+  "failures": [
+    {
+      "file": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/DestinationScanner.test.tsx",
+      "case": "DestinationScanner keeps manual entry and retry available when camera permission fails"
+    },
+    {
+      "file": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/DestinationScanner.test.tsx",
+      "case": "retries denied camera access through the camera box's Retry camera action"
+    },
+    {
+      "file": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/DestinationScanner.test.tsx",
+      "case": "shows only the current camera denial after a failed verification, then retries without losing the entered code"
+    },
+    {
+      "file": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx",
+      "case": "names the incomplete tickets in the save blocker and jumps to the first one"
+    }
+  ],
+  "disposition": "Three DestinationScanner assertions expected existing English permission phrase; preserve that phrase as concise title while removing duplicated instructions. One blocker assertion expected sentence punctuation; strip trailing field-label period before adding template period, preserving sentence boundary. No Stage3 source/test edits.",
+  "newPackageCloseCases": "Both parameter cases passed, along with accepted/rejected identity test",
+  "exitCode": 1,
+  "reportSha256": "96ae5b58f1fb37482a44004a973e84cff675f77607f46fb3ffd56bba9c9c1182"
+}

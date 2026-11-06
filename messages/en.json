@@ -1599,7 +1599,7 @@
       "increaseFullness": "Increase fullness for {code}",
       "resetFullness": "Set fullness to 100% for {code}",
       "scannerAccepted": "{count, plural, one {# package added} other {# packages added}}",
-      "latestPackage": "Latest package:",
+      "latestPackage": "Latest accepted package:",
       "instructions": "Scan packages from top to bottom, then verify their storage location.",
       "nextPackages": "Add a package to begin.",
       "nextLocation": "Next, scan or enter the storage location.",
@@ -1607,7 +1607,29 @@
       "nextReview": "Ready to review the packages and their order.",
       "recordingHelp": "What this records",
       "recordingExplanation": "This records a location without measured coordinates.",
-      "topToBottom": "Top to bottom"
+      "topToBottom": "Top to bottom",
+      "resolveError": {
+        "PACKAGES": {
+          "NOT_FOUND": "No package found for this code. Check the package label and try again.",
+          "INVALID_IDENTITY": "This package code is invalid. Check the label and enter the code again.",
+          "AMBIGUOUS_IDENTITY": "This code matches more than one package. Check the label with a warehouse administrator.",
+          "WRONG_ENTITY_TYPE": "This label is not a package for this scan. Check the required package label and try again.",
+          "UNIT_UNAVAILABLE": "This package is not available for storage assignment. Check its inventory status.",
+          "ACCESS_DENIED": "You do not have access to verify this package. Contact a warehouse administrator.",
+          "UNKNOWN": "Could not verify this package. Check the code and try again."
+        },
+        "LOCATION": {
+          "NOT_FOUND": "No storage location found for this code. Check the location label and try again.",
+          "INVALID_IDENTITY": "This location code is invalid. Check the label and enter the code again.",
+          "AMBIGUOUS_IDENTITY": "This code matches more than one location. Check the label with a warehouse administrator.",
+          "WRONG_ENTITY_TYPE": "This is not a storage location label. Scan or enter a storage location code.",
+          "UNIT_UNAVAILABLE": "This location is not available. Check it with a warehouse administrator.",
+          "ACCESS_DENIED": "You do not have access to verify this location. Contact a warehouse administrator.",
+          "UNKNOWN": "Could not verify this location. Check the code and try again."
+        }
+      },
+      "typeInstead": "Type the code instead",
+      "doneScanning": "Done scanning"
     }
   },
   "JobScan": {
@@ -1623,7 +1645,7 @@
     "location": "Location",
     "locationStepTitle": "Where are we?",
     "locationStepHint": "Step 1 of 2 · Find or scan the storage location.",
-    "palletStepTitle": "Scan pallet",
+    "palletStepTitle": "Scan job tickets",
     "palletStepHint": "Step 2 of 2 · Capture each pallet’s job ticket.",
     "searchLocation": "Search location",
     "searchPlaceholder": "Location code or name",
@@ -1665,7 +1687,7 @@
     "filledCount": "{count, plural, other {# filled}}",
     "remove": "Remove",
     "required": "Required",
-    "noTickets": "No tickets yet. Take a photo of a job ticket or scan its barcode.",
+    "noTickets": "No tickets yet. Scan a barcode or take a photo of a job ticket to start.",
     "save": "Save {count, plural, one {# ticket} other {# tickets}}",
     "saving": "Saving…",
     "saveBlocked": "Every ticket needs a Job No. and a product barcode.",
@@ -1676,7 +1698,7 @@
     "scanMore": "Keep scanning at {location}",
     "viewRecords": "View records",
     "all": "All",
-    "search": "Search Job No., barcode, part or location",
+    "search": "Search scanned records",
     "empty": "No records.",
     "mapSelected": "Set location for {count, plural, one {# record} other {# records}}",
     "delete": "Delete",
@@ -1691,7 +1713,7 @@
     "statusMapped": "Set",
     "statusUnmapped": "Not set",
     "deleteTitle": "Delete {count, plural, one {# scanned record} other {# scanned records}}?",
-    "deleteDescription": "The selected job tickets and the location details saved in those records will be permanently removed. This cannot be undone.",
+    "deleteDescription": "{count, plural, one {The selected job ticket and its saved location details will be permanently removed. This cannot be undone.} other {The selected job tickets and their saved location details will be permanently removed. This cannot be undone.}}",
     "deleting": "Deleting…",
     "selectLocation": "Choose a location",
     "cancel": "Cancel",
@@ -1731,7 +1753,7 @@
     "flashlight": "Flashlight",
     "flashlightError": "Flashlight unavailable. You can continue scanning.",
     "retryCamera": "Retry camera",
-    "cameraPermission": "Camera access was denied. Allow access and retry, or close and type the code.",
+    "cameraPermission": "Camera access was denied",
     "cameraDecoderError": "The camera could not read the code. Retry, or close and type the code.",
     "locationLookupFailed": "Could not check the location. Retry scanning or search by code.",
     "locationScanNotFound": "This label is not a known location in this warehouse. Scan again or search by code.",
@@ -1800,7 +1822,7 @@
     "locationAiRetry": "Retry reading",
     "locationAiOpenCamera": "Take another photo",
     "locationAiDeviceCamera": "Use device camera",
-    "barcodeImagePrivacy": "Read barcode or QR on this device. No AI or image upload. JPEG, PNG or WebP, up to 25 MB.",
+    "barcodeImagePrivacy": "On-device barcode/QR read; no AI or upload. JPEG, PNG or WebP, up to 25 MB.",
     "barcodeImageView": "View full label image",
     "barcodeImageReading": "Reading barcodes…",
     "barcodeImageNotFound": "Could not read a barcode",
@@ -1871,7 +1893,7 @@
     "locationSearchPaused": "Many locations checked and the search is not finished yet.",
     "keepSearching": "Keep searching",
     "buildingsFailed": "Buildings could not be loaded. Check your connection and try again.",
-    "groupCapacity": "{count, plural, one {#/{max} ticket} other {#/{max} tickets}}{remaining, plural, =0 { · Group full. Save to continue.} other {}}",
+    "groupCapacity": "{count, plural, one {# ticket} other {# tickets}} · up to {max}{remaining, plural, =0 { · Group full. Save to continue.} other {}}",
     "remapReviewTitle": "Review location change for {count, plural, one {# ticket} other {# tickets}}",
     "retryLocationChange": "Retry location change",
     "locationChangeRecovery": "The result is uncertain. Retry the same reviewed tickets and location to recover the change.",
@@ -1914,7 +1936,8 @@
     "moreEditorFields": "Scroll for more details",
     "moveBarcodeCrop": "Move crop with arrow keys or drag",
     "resizeBarcodeCrop": "Resize crop with arrow keys or drag",
-    "barcodeImageOptions": "Image and scan options"
+    "barcodeImageOptions": "Image and scan options",
+    "recordsShown": "{count, plural, one {# record shown} other {# records shown}}"
   },
   "Hr": {
     "duration": "{hours} h {minutes} min",

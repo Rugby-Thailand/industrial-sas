@@ -268,7 +268,7 @@ it("rejects a package from another batch without losing the selected group", asy
   fireEvent.click(screen.getByRole("button", { name: "Add package" }));
   await waitFor(() =>
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "This label cannot be assigned",
+      "This label is not a package for this scan",
     ),
   );
   expect(screen.getAllByRole("spinbutton")).toHaveLength(1);
@@ -337,12 +337,16 @@ it("open package scanner announces accepted identity and rejected feedback while
   );
   await act(async () => mocks.decode!("UNKNOWN"));
   expect(within(dialog).getByRole("alert")).toHaveTextContent(
-    "This label cannot be assigned",
+    "No package found for this code",
   );
+  expect(within(dialog).getByRole("alert")).toHaveTextContent("UNKNOWN");
+  expect(within(dialog).getByRole("alert")).not.toHaveTextContent("P-A");
   expect(within(dialog).getByRole("status")).toHaveTextContent(
     "1 package added",
   );
-  expect(within(dialog).getByRole("status")).toHaveTextContent("P-A");
+  expect(within(dialog).getByRole("status")).toHaveTextContent(
+    "Latest accepted package: P-A",
+  );
   fireEvent.click(
     within(dialog).getByRole("button", { name: "Close scanner" }),
   );
@@ -616,7 +620,7 @@ it("direct unit package scanning rejects a different first package identity", as
   fireEvent.click(screen.getByRole("button", { name: "Add package" }));
   await waitFor(() =>
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "This label cannot be assigned",
+      "This label is not a package for this scan",
     ),
   );
   expect(
@@ -630,3 +634,48 @@ it("direct batch package scan Header Back uses its safe batch parent", async () 
   fireEvent.click(screen.getByRole("button", { name: "Back" }));
   expect(mocks.replace).toHaveBeenCalledWith("/finished-goods/batches/batch-a");
 });
+
+it.each(["Type the code instead", "Done scanning"])(
+  "%s closes package scanning, retains accepted packages and consumes its entry before exact-origin Back",
+  async (action) => {
+    window.history.replaceState(
+      { __NA: true, appNavigationIndex: 0 },
+      "",
+      "/en/finished-goods?view=packages#origin",
+    );
+    stopHistory = trackAppHistory();
+    window.history.pushState(
+      { __NA: true },
+      "",
+      "/en/finished-goods/packages/scan?batchId=batch-a#queue",
+    );
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Scan packages" }));
+    const dialog = await screen.findByRole("dialog", { name: "Scan packages" });
+    await act(async () => mocks.decode!("P-A"));
+    fireEvent.click(within(dialog).getByRole("button", { name: action }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() =>
+      expect(window.location.search).toBe("?batchId=batch-a"),
+    );
+    if (action === "Type the code instead") {
+      await waitFor(() =>
+        expect(
+          screen.getByRole("textbox", { name: "Package code" }),
+        ).toHaveFocus(),
+      );
+    }
+    expect(
+      screen.getByRole("spinbutton", { name: /Fullness \(%\) for package/ }),
+    ).toHaveValue(100);
+    act(() => window.history.back());
+    await waitFor(() =>
+      expect(
+        window.location.pathname +
+          window.location.search +
+          window.location.hash,
+      ).toBe("/en/finished-goods?view=packages#origin"),
+    );
+    expect(mocks.assign).not.toHaveBeenCalled();
+  },
+);

@@ -335,7 +335,7 @@ function Records({
 
   return (
     <>
-      <div className="space-y-3">
+      <div className="space-y-2">
         <div
           role="group"
           aria-label={t("recordList.status")}
@@ -433,8 +433,13 @@ function Records({
         </div>
       )}
       <div>
+        {records && (
+          <p role="status" className="pt-2 text-sm text-muted">
+            {t("recordsShown", { count: records.length })}
+          </p>
+        )}
         {canManage && records && records.length > 0 && (
-          <div className="flex min-h-12 items-center justify-between gap-3 border-b border-border py-2">
+          <div className="flex min-h-12 items-center justify-between gap-3 border-b border-border">
             <label className="flex min-h-touch min-w-0 cursor-pointer items-center gap-4 text-sm sm:text-base">
               <CheckboxControl
                 className="size-6 shrink-0 accent-primary"
@@ -756,7 +761,9 @@ function Records({
               <DialogTitle>
                 {t("deleteTitle", { count: deletion.ids.length })}
               </DialogTitle>
-              <DialogDescription>{t("deleteDescription")}</DialogDescription>
+              <DialogDescription>
+                {t("deleteDescription", { count: deletion.ids.length })}
+              </DialogDescription>
             </DialogHeader>
             <ul
               aria-label={t("recordsToDelete")}

@@ -1,0 +1,9 @@
+{
+  "total": 383,
+  "passed": 383,
+  "files": 27,
+  "reconciliation": "Latest executed suite per file; attempts1\u20133 preserved. Attempt3 changes test selectors only; production source unchanged after static attempt2.",
+  "destinationScanner": 22,
+  "testWorkers": 1,
+  "staticSourceReceipt": "static-attempt-2-source.json"
+}

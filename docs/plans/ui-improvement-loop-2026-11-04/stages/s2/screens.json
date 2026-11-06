@@ -159,7 +159,7 @@
           "waitFor": {
             "role": "button",
             "name": {
-              "th": "เพิ่มใบงานเอง",
+              "th": "เพิ่มใบ Jobเอง",
               "en": "Add manual ticket"
             }
           }
@@ -202,7 +202,7 @@
           "waitFor": {
             "role": "button",
             "name": {
-              "th": "เพิ่มใบงานเอง",
+              "th": "เพิ่มใบ Jobเอง",
               "en": "Add manual ticket"
             }
           }
@@ -290,7 +290,7 @@
           "waitFor": {
             "role": "button",
             "name": {
-              "th": "เพิ่มใบงานเอง",
+              "th": "เพิ่มใบ Jobเอง",
               "en": "Add manual ticket"
             }
           }
@@ -378,7 +378,7 @@
           "waitFor": {
             "role": "button",
             "name": {
-              "th": "เพิ่มใบงานเอง",
+              "th": "เพิ่มใบ Jobเอง",
               "en": "Add manual ticket"
             }
           }
@@ -549,7 +549,7 @@
           "waitFor": {
             "role": "button",
             "name": {
-              "th": "เพิ่มใบงานเอง",
+              "th": "เพิ่มใบ Jobเอง",
               "en": "Add manual ticket"
             }
           }
@@ -842,7 +842,7 @@
           "waitFor": {
             "role": "button",
             "name": {
-              "th": "เพิ่มใบงานเอง",
+              "th": "เพิ่มใบ Jobเอง",
               "en": "Add manual ticket"
             }
           }
@@ -851,7 +851,7 @@
           "click": {
             "role": "button",
             "name": {
-              "th": "เพิ่มใบงานเอง",
+              "th": "เพิ่มใบ Jobเอง",
               "en": "Add manual ticket"
             }
           }
@@ -894,7 +894,7 @@
           "waitFor": {
             "role": "button",
             "name": {
-              "th": "เพิ่มใบงานเอง",
+              "th": "เพิ่มใบ Jobเอง",
               "en": "Add manual ticket"
             }
           }
@@ -1018,7 +1018,7 @@
           "click": {
             "role": "menuitem",
             "name": {
-              "th": "แก้ข้อมูลใบงาน",
+              "th": "แก้ข้อมูลใบ Job",
               "en": "Correct ticket details"
             }
           }
@@ -1184,7 +1184,7 @@
           "waitFor": {
             "role": "button",
             "name": {
-              "th": "เพิ่มใบงานเอง",
+              "th": "เพิ่มใบ Jobเอง",
               "en": "Add manual ticket"
             }
           }
@@ -1194,7 +1194,7 @@
             "role": "button",
             "name": {
               "en": "Add manual ticket",
-              "th": "เพิ่มใบงานเอง"
+              "th": "เพิ่มใบ Jobเอง"
             }
           }
         },
@@ -1266,7 +1266,7 @@
           "click": {
             "role": "menuitem",
             "name": {
-              "th": "แก้ข้อมูลใบงาน",
+              "th": "แก้ข้อมูลใบ Job",
               "en": "Correct ticket details"
             }
           }

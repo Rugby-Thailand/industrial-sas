@@ -79,13 +79,13 @@ export function PhotoCapture({
       />
 
       {photos.length > 0 && (
-        <div className="flex items-center gap-3">
+        <div className="space-y-1">
           <ul
             aria-label={t("collectedPhotos")}
-            className="flex min-w-0 flex-1 gap-3 overflow-x-auto pt-3 pr-3 pb-1"
+            className="flex min-w-0 flex-1 gap-3 overflow-x-auto pb-1"
           >
             {photos.map((photo, index) => (
-              <li key={photo.id} className="relative shrink-0">
+              <li key={photo.id} className="flex shrink-0 items-start gap-1">
                 <JobScanPhotoPreview
                   src={photo.preview}
                   thumbnailClassName="h-20 w-16 rounded-md border border-border object-cover"
@@ -94,7 +94,7 @@ export function PhotoCapture({
                   type="button"
                   onClick={() => remove(photo.id)}
                   aria-label={t("removePhoto", { index: index + 1 })}
-                  className="absolute -top-3 -right-3 flex size-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-ring"
+                  className="flex size-12 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   <span className="flex size-6 items-center justify-center rounded-full bg-black/70 text-white">
                     <X className="size-4" aria-hidden="true" />

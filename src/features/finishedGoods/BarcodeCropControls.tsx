@@ -124,10 +124,10 @@ export function BarcodeCropOverlay({
             aria-label={t(
               action === "move" ? "moveBarcodeCrop" : "resizeBarcodeCrop",
             )}
-            className="absolute z-10 flex size-11 touch-none items-center justify-center rounded-md text-text focus-ring disabled:opacity-50"
+            className="absolute z-10 flex size-12 touch-none items-center justify-center rounded-md text-text focus-ring disabled:opacity-50"
             style={{
-              left: `clamp(0px, calc(${x * 100}% - 22px), calc(100% - 44px))`,
-              top: `clamp(0px, calc(${y * 100}% - 22px), calc(100% - 44px))`,
+              left: `clamp(0px, calc(${x * 100}% - 24px), calc(100% - 48px))`,
+              top: `clamp(0px, calc(${y * 100}% - 24px), calc(100% - 48px))`,
               cursor: action === "move" ? "move" : "nwse-resize",
             }}
             onPointerDown={(event) => start(event, action)}

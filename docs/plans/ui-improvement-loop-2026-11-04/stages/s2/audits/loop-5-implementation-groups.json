@@ -1,0 +1,114 @@
+{
+  "groups": [
+    {
+      "group": 1,
+      "name": "Package rejection identity",
+      "findings": [
+        "S2-L4-sol-26",
+        "S2-L4-opus-62",
+        "S2-L4-opus-64",
+        "S2-L4-opus-65"
+      ],
+      "scope": "Show the rejected raw value separately from latest accepted identity; map only verified existing resolver codes to honest reasons. Preserve resolver calls, permission envelope, dedup and assignment. Stabilize modal feedback layout and retain atomic status/alert.",
+      "status": "implemented subset; verification pending"
+    },
+    {
+      "group": 2,
+      "name": "Camera and acquisition hierarchy",
+      "findings": [
+        "S2-L4-sol-02",
+        "S2-L4-sol-05",
+        "S2-L4-sol-17",
+        "S2-L4-sol-19",
+        "S2-L4-opus-06",
+        "S2-L4-opus-16",
+        "S2-L4-opus-44",
+        "S2-L4-opus-50"
+      ],
+      "scope": "Shorten permission reason; keep existing fallback help. Make source actions secondary when reviewing a selected image or complete tickets, with backward-compatible defaults for Stage3. Label active Photo close explicitly.",
+      "status": "implemented subset; verification pending"
+    },
+    {
+      "group": 3,
+      "name": "Ticket density and capacity",
+      "findings": [
+        "S2-L4-sol-03",
+        "S2-L4-sol-06",
+        "S2-L4-sol-07",
+        "S2-L4-opus-15",
+        "S2-L4-opus-46",
+        "S2-L4-opus-48"
+      ],
+      "scope": "Compact latest-scan information and acquisition gaps while preserving identities/Undo. Express capacity as a limit, consistent across modes; fix blocker punctuation. Do not change readiness or validation.",
+      "status": "implemented subset; verification pending"
+    },
+    {
+      "group": 4,
+      "name": "Records scanability",
+      "findings": [
+        "S2-L4-sol-08",
+        "S2-L4-sol-09",
+        "S2-L4-sol-10",
+        "S2-L4-sol-11",
+        "S2-L4-opus-20",
+        "S2-L4-opus-21",
+        "S2-L4-opus-22",
+        "S2-L4-opus-25",
+        "S2-L4-opus-26"
+      ],
+      "scope": "Reduce surplus toolbar padding, show honest loaded/page count (never inferred total/status totals), use body font for free-text locations and a stable desktop column layout.",
+      "status": "implemented subset; verification pending"
+    },
+    {
+      "group": 5,
+      "name": "Crop and photo controls",
+      "findings": [
+        "S2-L4-sol-20",
+        "S2-L4-opus-47",
+        "S2-L4-opus-51",
+        "S2-L4-opus-52"
+      ],
+      "scope": "Use48px crop targets with matching clamps; inspect actual photo remove target before changing. Compact existing controls and surface actual decoder state only. Do not invent failure or move AI lifecycle.",
+      "status": "implemented subset; verification pending"
+    },
+    {
+      "group": 6,
+      "name": "Receipt and correction identities",
+      "findings": ["S2-L4-opus-29", "S2-L4-opus-54", "S2-L4-opus-58"],
+      "scope": "Label saved identities/location consistently, use distinguishable code zero glyphs, carry existing location name into review. No new data fetch or completion path.",
+      "status": "implemented subset; verification pending"
+    },
+    {
+      "group": 7,
+      "name": "Package scanner closure and footer",
+      "findings": [
+        "S2-L4-sol-12",
+        "S2-L4-opus-38",
+        "S2-L4-opus-41",
+        "S2-L4-opus-42"
+      ],
+      "scope": "Compact duplicated verification summary. Add explicit scanner finish and manual recovery using existing close event and existing field focus, with exact Close/next Back caller evidence. Preserve sameSize/fullness rules.",
+      "status": "implemented subset; verification pending"
+    },
+    {
+      "group": 8,
+      "name": "Scoped language consistency",
+      "findings": [
+        "S2-L4-opus-11",
+        "S2-L4-opus-12",
+        "S2-L4-opus-27",
+        "S2-L4-opus-32",
+        "S2-L4-opus-45"
+      ],
+      "scope": "Align owned Thai job-ticket terms and heading with existing nav; match empty-state action order/search terminology, pluralize delete description. Preserve factual storage distinction.",
+      "status": "implemented subset; verification pending"
+    }
+  ],
+  "limits": [
+    "No early location lookup, scan routing or decoder-signal change.",
+    "Crop-state missing-decode claim does not justify a fabricated failure after the user edits a successful crop; actual decode errors already use Notice.",
+    "Photo remove was44px hit target with24px glyph; changed to48px beside thumbnail.",
+    "No new quantitative data or queue totals inferred; loaded records count only.",
+    "Real package assignment remains CLOSED."
+  ]
+}

@@ -7731,7 +7731,7 @@
     {
       "id": "src/features/finishedGoods/PackageScanScreen.tsx#PackageAssignment:location",
       "policy": "presentation",
-      "expectation": "Resolved location identity appears as inline status in the package group form. The separately owned scanner and physical review control foreground history. The Check and StatusBadge label the already resolved identity within that same status paragraph; they do not confirm physical storage or create a foreground. The same resolved-identity Check/StatusBadge also appears beside Review in the sticky action bar; physical storage still requires the owned review confirmation. The already resolved location is also announced inside the existing scanner Dialog; this status adds no workflow or history entry.",
+      "expectation": "Resolved location identity appears as inline status in the package group form. The separately owned scanner and physical review control foreground history. The Check and StatusBadge label the already resolved identity within that same status paragraph; they do not confirm physical storage or create a foreground. The same resolved-identity Check/StatusBadge also appears beside Review in the sticky action bar; physical storage still requires the owned review confirmation. The already resolved location is also announced inside the existing scanner Dialog; this status adds no workflow or history entry. The repeated sticky verified badge is removed; the invalid-review paragraph remains inline. Review also carries the existing location name without another query.",
       "uses": ["branch"],
       "render": [
         {
@@ -7746,10 +7746,7 @@
         },
         {
           "shape": "and",
-          "truthy": [
-            "lucide-react#Check",
-            "src/components/ui/StatusBadge#StatusBadge"
-          ],
+          "truthy": ["p"],
           "falsy": []
         },
         {
@@ -8039,7 +8036,7 @@
     {
       "id": "src/features/finishedGoods/jobScan/JobScanRecords.tsx#Records:shown",
       "policy": "presentation",
-      "expectation": "Retained server rows drive same-page list readiness, pagination and read-only continuation, and supply the current record baseline to the separately owned correction Dialog. Selecting or closing correction is independently owned by editing; a reactive row update does not create another foreground. Loading uses the aria-hidden shared Spinner in the existing inline status; it adds no foreground or history entry.",
+      "expectation": "Retained server rows drive same-page list readiness, pagination and read-only continuation, and supply the current record baseline to the separately owned correction Dialog. Selecting or closing correction is independently owned by editing; a reactive row update does not create another foreground. Loading uses the aria-hidden shared Spinner in the existing inline status; it adds no foreground or history entry. A localized status paragraph reports records currently shown, not an authoritative queue total; it does not alter pagination, criteria or selection.",
       "uses": ["branch"],
       "render": [
         {
@@ -8089,6 +8086,11 @@
         {
           "shape": "and",
           "truthy": ["p[role=status]", "src/components/ui/spinner#Spinner"],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": ["p[role=status]"],
           "falsy": []
         },
         {
@@ -8440,7 +8442,7 @@
     {
       "id": "src/features/finishedGoods/PackageScanScreen.tsx#PackageAssignment:scanner",
       "policy": "overlay",
-      "expectation": "The actual package scanner Dialog owns Back/Close and late decoder delivery; dismissal retains the selected group, original query/hash and draft. Accepted count/latest identity and the existing operation error remain visible inside the same open Dialog; accepted/rejected resolution does not close it or change assignment rules.",
+      "expectation": "The actual package scanner Dialog owns Back/Close and late decoder delivery; dismissal retains the selected group, original query/hash and draft. Accepted count/latest identity and the existing operation error remain visible inside the same open Dialog; accepted/rejected resolution does not close it or change assignment rules. Done uses the same close event; Type the code instead closes then focuses the existing package/location field. Both consume the same Dialog entry and retain units.",
       "integration": "dialog",
       "tests": ["src/features/finishedGoods/PackageScanScreen.test.tsx"],
       "cases": [
@@ -8451,13 +8453,17 @@
         {
           "file": "src/features/finishedGoods/PackageScanScreen.test.tsx",
           "name": "open package scanner announces accepted identity and rejected feedback while Close and the next Back retain the draft"
+        },
+        {
+          "file": "src/features/finishedGoods/PackageScanScreen.test.tsx",
+          "name": "%s closes package scanning, retains accepted packages and consumes its entry before exact-origin Back"
         }
       ]
     },
     {
       "id": "src/features/finishedGoods/PackageScanScreen.tsx#PackageAssignment:$overlay:Dialog:scanner",
       "policy": "overlay",
-      "expectation": "The actual package scanner Dialog owns Back/Close and late decoder delivery; dismissal retains the selected group, original query/hash and draft. Accepted count/latest identity and the existing operation error remain visible inside the same open Dialog; accepted/rejected resolution does not close it or change assignment rules.",
+      "expectation": "The actual package scanner Dialog owns Back/Close and late decoder delivery; dismissal retains the selected group, original query/hash and draft. Accepted count/latest identity and the existing operation error remain visible inside the same open Dialog; accepted/rejected resolution does not close it or change assignment rules. Done uses the same close event; Type the code instead closes then focuses the existing package/location field. Both consume the same Dialog entry and retain units.",
       "integration": "dialog",
       "tests": ["src/features/finishedGoods/PackageScanScreen.test.tsx"],
       "cases": [
@@ -8468,6 +8474,10 @@
         {
           "file": "src/features/finishedGoods/PackageScanScreen.test.tsx",
           "name": "open package scanner announces accepted identity and rejected feedback while Close and the next Back retain the draft"
+        },
+        {
+          "file": "src/features/finishedGoods/PackageScanScreen.test.tsx",
+          "name": "%s closes package scanning, retains accepted packages and consumes its entry before exact-origin Back"
         }
       ]
     },
@@ -9283,14 +9293,39 @@
       "id": "src/features/finishedGoods/PackageScanScreen.tsx#PackageAssignment:units",
       "policy": "presentation",
       "uses": ["branch"],
-      "expectation": "The latest retained package identity appears in p/span inside the already owned scanner Dialog, beside its atomic accepted count. An accepted resolution leaves the Dialog open; a later rejected resolution retains that same units data and displays the existing error inside the Dialog. No resolver, deduplication, assignment or foreground lifecycle changes. Close and the next Back retain the package draft and exact origin.",
+      "expectation": "The latest retained package identity appears in p/span inside the already owned scanner Dialog, beside its atomic accepted count. An accepted resolution leaves the Dialog open; a later rejected resolution retains that same units data and displays the existing error inside the Dialog. No resolver, deduplication, assignment or foreground lifecycle changes. Close and the next Back retain the package draft and exact origin. The invalid-review helper paragraph is shown only while prerequisites are missing; it is inline guidance, not a new step. Valid review keeps its existing button and guard.",
       "render": [
         {
           "shape": "and",
           "truthy": ["p", "span"],
           "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": ["p"],
+          "falsy": []
         }
       ],
+      "tests": ["src/features/finishedGoods/PackageScanScreen.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/PackageScanScreen.test.tsx",
+          "name": "open package scanner announces accepted identity and rejected feedback while Close and the next Back retain the draft"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/PackageScanScreen.tsx#PackageAssignment:rejectedCode",
+      "policy": "presentation",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "and",
+          "truthy": ["p"],
+          "falsy": []
+        }
+      ],
+      "expectation": "The rejected label value is a bounded plain-text paragraph inside the existing scanner error Notice. It is separate from accepted units and is cleared by a successful resolver response. It adds no foreground or history entry, never changes resolution/dedup/assignment, and the shared scanner Dialog retains Close/Back ownership.",
       "tests": ["src/features/finishedGoods/PackageScanScreen.test.tsx"],
       "cases": [
         {

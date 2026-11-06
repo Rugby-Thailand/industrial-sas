@@ -48,8 +48,8 @@ export function JobScanRecordRow({
       className={cn(
         "grid items-start gap-x-3 gap-y-2 py-3",
         record.imageUrl
-          ? "grid-cols-[1.5rem_2.75rem_minmax(0,1fr)_auto] sm:grid-cols-[1.5rem_3.5rem_minmax(0,1fr)_auto] lg:grid-cols-[1.5rem_3.5rem_minmax(0,1fr)_17rem_auto]"
-          : "grid-cols-[1.5rem_minmax(0,1fr)_auto] lg:grid-cols-[1.5rem_minmax(0,1fr)_17rem_auto]",
+          ? "grid-cols-[1.5rem_2.75rem_minmax(0,1fr)_auto] sm:grid-cols-[1.5rem_3.5rem_minmax(0,1fr)_auto] lg:grid-cols-[1.5rem_3.5rem_minmax(0,1fr)_minmax(0,1fr)_auto]"
+          : "grid-cols-[1.5rem_minmax(0,1fr)_auto] lg:grid-cols-[1.5rem_minmax(0,1fr)_minmax(0,1fr)_auto]",
       )}
     >
       {canManage && (
@@ -110,7 +110,12 @@ export function JobScanRecordRow({
                   {t("savedLocationLabel")}
                 </span>
               )}
-              <span className="font-mono font-semibold break-all">
+              <span
+                className={cn(
+                  "font-semibold break-words",
+                  record.mapped && "font-mono slashed-zero",
+                )}
+              >
                 {locationCode}
               </span>
             </span>

@@ -428,7 +428,7 @@ try {
         await input.setInputFiles("output/ui-loop/assets/package-rejected.png");
         await button(dialog, "Use scanned code(s)").click();
         await expect(dialog.getByRole("alert")).toContainText(
-          "This label cannot be assigned",
+          "No package found for this code",
         );
         await expect(accepted).toContainText("P-000006");
         await expect(dialog).toBeVisible();

@@ -36,7 +36,7 @@ export function BarcodeImagePicker({
   /** Offer the picker as a left-aligned icon action instead of a full-width button. */
   compact?: boolean;
   /** Existing camera action laid out alongside the image source, after selected-image review. */
-  sourceControl?: ReactNode;
+  sourceControl?: ReactNode | ((reviewingImage: boolean) => ReactNode);
 }) {
   const t = useTranslations("JobScan");
   const cropControlsId = useId();
@@ -164,7 +164,9 @@ export function BarcodeImagePicker({
   const sources = (
     <div className="space-y-2">
       <div className={sourceControl ? "grid grid-cols-2 gap-2" : ""}>
-        {sourceControl}
+        {typeof sourceControl === "function"
+          ? sourceControl(Boolean(image))
+          : sourceControl}
         {compact ? (
           <IconButton
             label={t("chooseBarcodeImage")}

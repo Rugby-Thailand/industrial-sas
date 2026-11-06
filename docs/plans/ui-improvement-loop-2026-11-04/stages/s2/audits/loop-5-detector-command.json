@@ -1,0 +1,19 @@
+{
+  "command": [
+    "python3",
+    "/tmp/industrial-ui-heavy.py",
+    ".agents/skills/impeccable/scripts/impeccable",
+    "detect",
+    "src/features/finishedGoods/BarcodeCameraBox.tsx",
+    "src/features/finishedGoods/BarcodeCropControls.tsx",
+    "src/features/finishedGoods/BarcodeImagePicker.tsx",
+    "src/features/finishedGoods/PackageScanScreen.tsx",
+    "src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx",
+    "src/features/finishedGoods/jobScan/JobScanRecordRow.tsx",
+    "src/features/finishedGoods/jobScan/JobScanRecords.tsx",
+    "src/features/finishedGoods/jobScan/JobScanScreen.tsx",
+    "src/features/finishedGoods/jobScan/PhotoCapture.tsx",
+    "src/features/finishedGoods/jobScan/ScanProgress.tsx"
+  ],
+  "scope": "One manual source detector pass; modified owned production UI files only. No ignore/config changes authorized."
+}

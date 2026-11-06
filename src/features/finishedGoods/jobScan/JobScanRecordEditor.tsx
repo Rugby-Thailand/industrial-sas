@@ -223,7 +223,7 @@ export function JobScanRecordEditor({
             <div className="space-y-1 text-sm text-muted">
               <p>
                 {t("originalRecord")}{" "}
-                <span className="font-mono font-semibold text-foreground">
+                <span className="font-mono font-semibold text-foreground slashed-zero">
                   {baseline.factoryOrder}
                 </span>
               </p>

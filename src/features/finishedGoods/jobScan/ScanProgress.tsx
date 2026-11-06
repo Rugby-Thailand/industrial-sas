@@ -39,7 +39,7 @@ export function ScanProgress({
     REQUIRED_FIELDS.find((field) => !nextTicket.values[field]?.trim());
   const row = "min-h-5 break-words leading-5";
   return (
-    <div className="flex items-center gap-2 rounded-md border border-border py-2 pr-2 pl-3 text-sm">
+    <div className="flex items-start gap-2 py-1 text-sm">
       <div
         role="status"
         aria-live="polite"
@@ -60,12 +60,7 @@ export function ScanProgress({
                 })
               : t("scanProgressWaiting")}
         </p>
-        <div
-          className={cn(
-            row,
-            completePair ? "grid gap-1" : "flex gap-4 whitespace-nowrap",
-          )}
-        >
+        <div className={cn(row, "flex flex-wrap gap-x-3 gap-y-1")}>
           {ticket &&
             REQUIRED_FIELDS.map((field) => {
               const done = Boolean(ticket.values[field]?.trim());
@@ -81,9 +76,7 @@ export function ScanProgress({
                   <Icon className="size-4 shrink-0" aria-hidden="true" />
                   {t(field)}
                   {completePair && (
-                    <span className="font-mono font-medium break-all text-text">
-                      {ticket.values[field]}
-                    </span>
+                    <span className="sr-only">{ticket.values[field]}</span>
                   )}
                   <span className="sr-only">
                     {t(done ? "scanProgressDone" : "scanProgressMissing")}

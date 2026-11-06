@@ -495,12 +495,9 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
           backFallbackHref={FG_PATH}
           title={t("saved", { count: saved.count })}
         />
-        <Panel className="space-y-3 text-center">
-          <CheckCircle2
-            className="mx-auto size-12 text-success"
-            aria-hidden="true"
-          />
-          <p className="text-muted">
+        <Panel className="space-y-3">
+          <CheckCircle2 className="size-12 text-success" aria-hidden="true" />
+          <p className="font-mono font-semibold break-all slashed-zero">
             {t("savedAt", {
               location: saved.location.code ?? saved.location.text,
             })}
@@ -519,17 +516,21 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
           >
             {saved.identities.map((identity, index) => (
               <li key={index} className="py-2">
+                <p className="text-xs text-muted">{t("factoryOrder")}</p>
                 <p className="font-mono font-semibold break-all slashed-zero">
                   {identity.job}
                 </p>
-                <p className="font-mono text-sm break-all text-muted">
+                <p className="mt-1 text-xs text-muted">
+                  {t("productBarcodeText")}
+                </p>
+                <p className="font-mono text-sm break-all slashed-zero">
                   {identity.product}
                 </p>
               </li>
             ))}
           </ul>
           <p className="text-sm text-muted">{t("locationNotStock")}</p>
-          <div className="flex flex-wrap justify-center gap-3 pt-2">
+          <div className="flex flex-wrap gap-3 pt-2">
             <Button
               className="min-h-12 max-w-full break-words whitespace-normal"
               onClick={() => {
@@ -572,6 +573,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
 
   const reading = tickets.some((ticket) => ticket.status === "reading");
   const blocker = saveBlocker();
+  const ready = tickets.length > 0 && !blocker;
   /** What stops saving, naming the tickets to fix and where to go. */
   function saveBlocker(): {
     text: string;
@@ -606,7 +608,9 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
         text: [
           t("ticketNeedsFields", {
             number: tickets.indexOf(first) + 1,
-            fields: missing.map((field) => t(field)).join(" · "),
+            fields: missing
+              .map((field) => t(field).replace(/\.$/, ""))
+              .join(" · "),
           }),
           incompleteRows.length > 1
             ? t("moreIncompleteTickets", {
@@ -734,10 +738,10 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
       <fieldset
         disabled={saving}
         aria-busy={saving}
-        className="min-w-0 space-y-3"
+        className="min-w-0 space-y-2"
       >
         <p role="status" className="text-sm text-muted">
-          {t(tickets.length ? "groupCapacity" : "groupCapacityEmpty", {
+          {t("groupCapacity", {
             count: tickets.length,
             max: MAX_JOB_SCAN_ITEMS,
             remaining: MAX_JOB_SCAN_ITEMS - tickets.length,
@@ -748,7 +752,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
           modes={[
             {
               key: "BARCODE",
-              primary: !panel && tickets.length === 0,
+              primary: !panel && !ready,
               label: t("scanCode"),
               icon: ScanIcon,
               pressed: panel === "BARCODE",
@@ -759,7 +763,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
               key: "PHOTO",
               disabled:
                 tickets.length >= MAX_JOB_SCAN_ITEMS && !photos.photos.length,
-              label: t("photoAi"),
+              label: t(panel === "PHOTO" ? "closePhotoAi" : "photoAi"),
               icon: Camera,
               pressed: panel === "PHOTO",
               onSelect: () => changePanel(panel === "PHOTO" ? null : "PHOTO"),
@@ -811,6 +815,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
         {panel === "BARCODE" && !saving && (
           <BarcodeCameraBox
             mode="PACKAGES"
+            primaryAction={!ready}
             imageTarget="TICKET"
             onImageCodes={onImageCodes}
             onCode={onBarcode}

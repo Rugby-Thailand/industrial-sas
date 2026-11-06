@@ -67,9 +67,9 @@ test("camera denial still allows local location QR and paired ticket intake thro
   await expect(page.getByText(/Camera access was denied/)).toBeVisible();
   await choose(page, ["F2-L28-18"], true);
   await expect(page.getByRole("button", { name: "Use 1 code" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Scan pallet" })).toHaveCount(
-    0,
-  );
+  await expect(
+    page.getByRole("heading", { name: "Scan job tickets" }),
+  ).toHaveCount(0);
   await accept(page);
   await page.getByRole("button", { name: "Scan code", exact: true }).click();
   await choose(page, ["FO12345678", "DEMO-PRODUCT"]);
@@ -201,7 +201,7 @@ test("pending image cancellation releases its worker and cannot resolve a locati
   await choose(page, ["F2-L28-18"]);
   await accept(page);
   await expect(
-    page.getByRole("heading", { name: "Scan pallet" }),
+    page.getByRole("heading", { name: "Scan job tickets" }),
   ).toBeVisible();
 });
 

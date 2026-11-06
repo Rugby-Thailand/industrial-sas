@@ -14,6 +14,7 @@ import { PageContainer } from "@/components/ui/PageContainer";
 import { Button } from "@/components/ui/button";
 import { CheckboxField } from "@/components/ui/CheckboxControl";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { Notice } from "@/components/ui/Notice";
 import { Check, Minus, Plus } from "lucide-react";
 import {
   Dialog,
@@ -147,6 +148,10 @@ export function PackageAssignment({
     );
   }
   const [code, setCode] = useState("");
+  const [rejectedCode, setRejectedCode] = useState("");
+  const packageForm = useRef<HTMLFormElement>(null);
+  const locationForm = useRef<HTMLFormElement>(null);
+  const manualFocus = useRef<HTMLFormElement | null>(null);
   const [locationCode, setLocationCode] = useState(
     restored?.location?.code ?? "",
   );
@@ -284,14 +289,22 @@ export function PackageAssignment({
         setPhysical(false);
       }
       op.setError("");
-    } catch {
+      setRejectedCode("");
+    } catch (error) {
       if (token !== generation.current) return;
-      op.setError(
-        tr(
-          "This label cannot be assigned. Check the package or storage code and try again.",
-          "ไม่สามารถจัดเก็บด้วยฉลากนี้ ตรวจรหัสบรรจุภัณฑ์หรือพื้นที่แล้วลองอีกครั้ง",
-        ),
-      );
+      setRejectedCode(raw.length > 500 ? `${raw.slice(0, 500)}…` : raw);
+      const reason = error instanceof Error ? error.message : "";
+      const known = [
+        "NOT_FOUND",
+        "INVALID_IDENTITY",
+        "AMBIGUOUS_IDENTITY",
+        "WRONG_ENTITY_TYPE",
+        "UNIT_UNAVAILABLE",
+        "ACCESS_DENIED",
+      ].includes(reason)
+        ? reason
+        : "UNKNOWN";
+      op.setError(t(`packageScan.resolveError.${target}.${known}`));
     } finally {
       resolving.current = false;
     }
@@ -421,6 +434,7 @@ export function PackageAssignment({
               {tr("Scan packages", "สแกนบรรจุภัณฑ์")}
             </Button>
             <form
+              ref={packageForm}
               onSubmit={(event) => {
                 event.preventDefault();
                 void resolve(code, "PACKAGES");
@@ -561,6 +575,7 @@ export function PackageAssignment({
               )}
             />
             <form
+              ref={locationForm}
               onSubmit={(event) => {
                 event.preventDefault();
                 void resolve(locationCode, "LOCATION");
@@ -612,25 +627,20 @@ export function PackageAssignment({
                   {t("packageScan.reviewSummary", { count: units.length })}
                   {location ? ` · ${location.code}` : ""}
                 </p>
-                {location && (
-                  <StatusBadge
-                    tone="success"
-                    icon={<Check className="size-3.5" aria-hidden="true" />}
-                    label={t("packageScan.locationVerified")}
-                  />
-                )}
               </div>
-              <p className="text-sm text-muted">
-                {t(
-                  units.length === 0
-                    ? "packageScan.nextPackages"
-                    : !location
-                      ? "packageScan.nextLocation"
-                      : !valid
-                        ? "packageScan.nextFullness"
-                        : "packageScan.nextReview",
-                )}
-              </p>
+              {!valid && (
+                <p className="text-sm text-muted">
+                  {t(
+                    units.length === 0
+                      ? "packageScan.nextPackages"
+                      : !location
+                        ? "packageScan.nextLocation"
+                        : !valid
+                          ? "packageScan.nextFullness"
+                          : "packageScan.nextReview",
+                  )}
+                </p>
+              )}
               <Button
                 className="min-h-12 w-full md:w-auto"
                 disabled={!valid}
@@ -671,7 +681,17 @@ export function PackageAssignment({
           if (!op.busy && !receiptId) scan(open ? lastScanner.current : null);
         }}
       >
-        <DialogContent closeLabel={tr("Close scanner", "ปิดเครื่องสแกน")}>
+        <DialogContent
+          closeLabel={tr("Close scanner", "ปิดเครื่องสแกน")}
+          className="top-[max(1rem,env(safe-area-inset-top))] translate-y-0 sm:top-1/2 sm:-translate-y-1/2"
+          onCloseAutoFocus={(event) => {
+            if (manualFocus.current) {
+              event.preventDefault();
+              manualFocus.current.querySelector("input")?.focus();
+              manualFocus.current = null;
+            }
+          }}
+        >
           <DialogHeader>
             <DialogTitle>
               {scanner === "LOCATION"
@@ -687,9 +707,13 @@ export function PackageAssignment({
           </DialogHeader>
           {scanner === "PACKAGES" && (
             <div role="status" aria-atomic="true" className="space-y-1">
-              <p className="font-medium">
-                {t("packageScan.scannerAccepted", { count: units.length })}
-              </p>
+              <StatusBadge
+                tone={units.length ? "success" : "muted"}
+                icon={<Check className="size-3.5" aria-hidden="true" />}
+                label={t("packageScan.scannerAccepted", {
+                  count: units.length,
+                })}
+              />
               {units.at(-1) && (
                 <p className="text-sm text-muted">
                   {t("packageScan.latestPackage")}{" "}
@@ -707,17 +731,49 @@ export function PackageAssignment({
               {location.name}
             </p>
           )}
-          <ErrorNotice message={op.error} />
-          {scanner && (
-            <BarcodeCameraBox
-              key={scanner}
-              mode={scanner}
-              onCode={(raw) => void resolve(raw, scanner, true)}
-              onClose={() => scan(null)}
-              disabled={op.busy}
-              closeControl={false}
-            />
+          <div className="space-y-2">
+            {scanner && (
+              <BarcodeCameraBox
+                key={scanner}
+                mode={scanner}
+                onCode={(raw) => void resolve(raw, scanner, true)}
+                onClose={() => scan(null)}
+                disabled={op.busy}
+                closeControl={false}
+              />
+            )}
+          </div>
+          {op.error && (
+            <Notice tone="danger" role="alert" title={op.error}>
+              {rejectedCode && (
+                <p className="mt-2 font-mono break-all slashed-zero">
+                  {rejectedCode}
+                </p>
+              )}
+            </Notice>
           )}
+          <DialogFooter>
+            <Button
+              variant="outline"
+              disabled={op.busy}
+              onClick={() => {
+                manualFocus.current =
+                  scanner === "LOCATION"
+                    ? locationForm.current
+                    : packageForm.current;
+                scan(null);
+              }}
+            >
+              {t("packageScan.typeInstead")}
+            </Button>
+            <Button
+              variant="outline"
+              disabled={op.busy}
+              onClick={() => scan(null)}
+            >
+              {t("packageScan.doneScanning")}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
       <Dialog
@@ -744,6 +800,7 @@ export function PackageAssignment({
             <dd className="font-mono font-semibold break-all">
               {location?.code}
             </dd>
+            <dd className="text-sm break-words text-muted">{location?.name}</dd>
           </dl>
           <StatusBadge
             tone="success"

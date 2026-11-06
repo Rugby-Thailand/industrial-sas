@@ -473,7 +473,9 @@ it("manual edits close image intake and reject its late results", () => {
 
 it("shows the selected location with its real status and offers save only once a ticket exists", () => {
   start();
-  expect(screen.getByRole("heading", { name: "Scan pallet" })).toBeVisible();
+  expect(
+    screen.getByRole("heading", { name: "Scan job tickets" }),
+  ).toBeVisible();
   const strip = screen.getByRole("region", { name: "Location" });
   expect(strip).toHaveTextContent("DEMO-L01");
   expect(strip).toHaveTextContent("Needs location");
@@ -562,9 +564,10 @@ it("the pressed Photo AI mode is the photo panel's only close, retaining photos 
   fireEvent.click(photo);
   const shutter = screen.getByRole("button", { name: "Take photo" });
   await waitFor(() => expect(shutter).toBeEnabled());
-  expect(
-    screen.queryByRole("button", { name: "Close Photo AI" }),
-  ).not.toBeInTheDocument();
+  expect(screen.getAllByRole("button", { name: "Close Photo AI" })).toEqual([
+    photo,
+  ]);
+  expect(photo).toHaveAttribute("aria-pressed", "true");
   const file = new File(["retained"], "retained.jpg", { type: "image/jpeg" });
   fireEvent.change(
     screen.getByLabelText("Choose photos", { selector: "input" }),
@@ -650,10 +653,9 @@ it("preserves the photo collection when adding a manual ticket", async () => {
   expect(screen.getByRole("button", { name: "Submit demo photo" })).toBe(
     collection,
   );
-  expect(screen.getByRole("button", { name: "Photo AI" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  expect(
+    screen.getByRole("button", { name: "Close Photo AI" }),
+  ).toHaveAttribute("aria-pressed", "true");
   fireEvent.click(collection);
   await waitFor(() =>
     expect(screen.getAllByRole("textbox", { name: /Job No\./ })).toHaveLength(

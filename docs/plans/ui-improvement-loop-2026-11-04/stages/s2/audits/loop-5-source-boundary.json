@@ -1,0 +1,19 @@
+{
+  "integratedMain": "4f35f6f77d936177648210c8406f36bfd6938019",
+  "mergeCommit": "ff4db5ff",
+  "sharedGuardCopySource": "bb530423",
+  "sharedGuardCherryPick": "a1b4c6aa",
+  "conflicts": [],
+  "loop4Checkpoint": "07bfc3eb",
+  "loop4FrozenSource": "858dd5d97b953ccdc318e4fd6fa0f8d8efc04098",
+  "loop4FrozenEvidenceUnchanged": true,
+  "localBackendDeploymentReceipt": "/Users/macbook/Development/industrial-sas-ui-loop/output/ui-loop/coordination/backend-pr127-deployment.json",
+  "packageWindow": "CLOSED",
+  "frontend": "PID35398 still serves old Loop4 production build; not yet rebuilt/restarted",
+  "observations": [
+    "Existing shared annotation/guard bytes preserved by clean merge.",
+    "No backend action performed by Stage2.",
+    "Photo remove visual glyph24px but source hit target44px; raw audit claim qualified,48px placement improvement selected."
+  ],
+  "recordedAt": "2026-11-06T20:33:48.931527+00:00"
+}

@@ -1,0 +1,22 @@
+{
+  "recordedAt": "2026-11-06T20:41:00.099948+00:00",
+  "head": "a1b4c6aad8b788e664bf0df038cc3fdaff926cfd",
+  "phase": "static-check attempt2 queued; no source changes during its queue/run",
+  "files": {
+    "docs/contracts/back-navigation.json": "5630b0b66505ffa609ecd946b239a38e3cc32069be7bdf2799fe1c61f7487137",
+    "messages/en.json": "610572eb4538c8613bf4c4c2d647909c0c3bad3c9105dc1a06d5c8a0b0e20098",
+    "messages/th.json": "97ccd915d29060c44849f8ab3585e77d04b4ee9a8e1d66e777eaafef9ecdfe3a",
+    "src/features/finishedGoods/BarcodeCameraBox.tsx": "882bc524c99b0ddf756c97613fce28c64510bf63eb06ea22414f7b94f8c0b5b5",
+    "src/features/finishedGoods/BarcodeCropControls.tsx": "7ad2cceac74fc894cf0c7076f614beab77d2a4627f45f1d28eb7b45305185271",
+    "src/features/finishedGoods/BarcodeImagePicker.tsx": "deab0bf7e6bae38f6c03f3e345357b7346b982376ec90f30a9b7d112a0008e04",
+    "src/features/finishedGoods/PackageScanScreen.test.tsx": "4759db898bcc3280d46133a0799522bd2f5891d856fe2077342d3a780df861ff",
+    "src/features/finishedGoods/PackageScanScreen.tsx": "0c533b949a64786cce8d33496d29005a210f54a95f6533cabbaadf861ebbc6ed",
+    "src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx": "0af5d3c5e11fecf4331c2bd17e509137f9a936c801b1493cdddd03e63f67fe45",
+    "src/features/finishedGoods/jobScan/JobScanRecordRow.tsx": "ec4a3bfa47174afe7578d3f326575926dcce56da5cf3371a31b8d83ef4dbc90b",
+    "src/features/finishedGoods/jobScan/JobScanRecords.tsx": "17069a624c650594d00c548227ab03013f35330afcb49ff377bce4a1531fd3e5",
+    "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx": "34220bbfe28ad6fe6781ae7f16ecac70e7877da25cb0a4b8532d0d775b40ce58",
+    "src/features/finishedGoods/jobScan/JobScanScreen.tsx": "3efe44084bb3a992d21a68bdf68a0a00dbee017e1ce04f1fdc2175ee88b493e0",
+    "src/features/finishedGoods/jobScan/PhotoCapture.tsx": "9f77d60b76a8c2b47c6382acd3a7ed4f2c06072f4ef152d3e99f06b37f3486c3",
+    "src/features/finishedGoods/jobScan/ScanProgress.tsx": "070ab2a70073b7a2b7969e072e909c938229483e00454fcac1da6b8846da5a2e"
+  }
+}

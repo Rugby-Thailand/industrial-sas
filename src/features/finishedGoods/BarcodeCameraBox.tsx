@@ -34,6 +34,7 @@ export function BarcodeCameraBox({
   onImageCodes,
   onReadWithAi,
   presentation = "default",
+  primaryAction = true,
   children,
 }: {
   mode: "PACKAGES" | "LOCATION";
@@ -56,6 +57,8 @@ export function BarcodeCameraBox({
    * the labeled image alternative, for a screen whose main task is this scan.
    */
   presentation?: "default" | "expanded";
+  /** Let the owning review/save action take priority; acquisition lifecycle is unchanged. */
+  primaryAction?: boolean;
   children?: (scan: { stopCamera: () => void }) => ReactNode;
 }) {
   const t = useTranslations("JobScan");
@@ -176,11 +179,11 @@ export function BarcodeCameraBox({
       <BarcodeImagePicker
         key={`${imageSession}:${imageTarget}:${disabled}`}
         target={imageTarget}
-        sourceControl={
+        sourceControl={(reviewingImage) =>
           !camera ? (
             <Button
               type="button"
-              variant="default"
+              variant={primaryAction && !reviewingImage ? "default" : "outline"}
               className="min-h-12 w-full"
               onClick={open}
               disabled={scanDisabled}

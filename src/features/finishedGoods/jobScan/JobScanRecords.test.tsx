@@ -365,7 +365,10 @@ describe("scanned record deletion", () => {
     ))
       expect(next).toBeDisabled();
     expect(
-      screen.getByRole("textbox", { name: /Search Job No/, hidden: true }),
+      screen.getByRole("textbox", {
+        name: /Search scanned records/,
+        hidden: true,
+      }),
     ).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "Change 1 ticket" }));
     expect(mocks.assign).toHaveBeenCalledTimes(1);
@@ -646,7 +649,10 @@ describe("saved record search and paging", () => {
       preserveProviders: true,
     });
     await user.type(
-      screen.getByRole("textbox", { name: /Search Job No/, hidden: true }),
+      screen.getByRole("textbox", {
+        name: /Search scanned records/,
+        hidden: true,
+      }),
       "tray",
     );
     // No request for partial keystrokes; feedback starts immediately.
@@ -701,7 +707,10 @@ describe("saved record search and paging", () => {
       workspace: false,
     });
     await user.type(
-      screen.getByRole("textbox", { name: /Search Job No/, hidden: true }),
+      screen.getByRole("textbox", {
+        name: /Search scanned records/,
+        hidden: true,
+      }),
       "zzz",
     );
     expect(
@@ -709,9 +718,9 @@ describe("saved record search and paging", () => {
     ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Clear search" }));
     expect(await screen.findByText("FO001")).toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: /Search Job No/ })).toHaveValue(
-      "",
-    );
+    expect(
+      screen.getByRole("textbox", { name: /Search scanned records/ }),
+    ).toHaveValue("");
   });
 
   it("restores status and search from the URL after Back or refresh", async () => {
@@ -722,7 +731,10 @@ describe("saved record search and paging", () => {
     });
     await user.click(screen.getByRole("button", { name: "All" }));
     await user.type(
-      screen.getByRole("textbox", { name: /Search Job No/, hidden: true }),
+      screen.getByRole("textbox", {
+        name: /Search scanned records/,
+        hidden: true,
+      }),
       "FO00",
     );
     await waitFor(() =>
@@ -739,9 +751,9 @@ describe("saved record search and paging", () => {
       "aria-pressed",
       "true",
     );
-    expect(screen.getByRole("textbox", { name: /Search Job No/ })).toHaveValue(
-      "FO00",
-    );
+    expect(
+      screen.getByRole("textbox", { name: /Search scanned records/ }),
+    ).toHaveValue("FO00");
     await waitFor(() =>
       expect(mocks.listCalls.at(-1)).toMatchObject({
         filter: "ALL",
@@ -1257,7 +1269,7 @@ it("a delayed picker focus must not steal a user's newly focused search field", 
       screen.getByRole("button", { name: "Set location for 1 record" }),
     );
     const search = screen.getByRole("textbox", {
-      name: /Search Job No/,
+      name: /Search scanned records/,
       hidden: true,
     });
     act(() => search.focus());
