@@ -26,6 +26,13 @@
       "tests": 69,
       "passed": true,
       "log": "output/ui-loop/s3/loop-0/caller-navigation.log"
+    },
+    {
+      "command": "VITEST_MAX_WORKERS=1 pnpm exec vitest run --project unit src/features/finishedGoods/PalletScreens.test.tsx src/features/finishedGoods/BatchManager.test.tsx src/features/finishedGoods/StackScreen.test.tsx src/features/finishedGoods/DestinationScanner.test.tsx",
+      "files": 4,
+      "tests": 163,
+      "passed": true,
+      "log": "output/ui-loop/s3/loop-0/remaining-caller-navigation.log"
     }
   ]
 }

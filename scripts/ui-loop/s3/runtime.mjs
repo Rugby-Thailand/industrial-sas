@@ -1,0 +1,217 @@
+// Read-only server QA: real app history and browser-local drafts. Run under shared lock.
+import { expect } from "@playwright/test";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { withSession } from "./session.mjs";
+const loop = process.argv[2];
+if (!loop || !/^[\w-]+$/.test(loop)) throw Error("Expected loop identifier");
+const dir = `output/ui-loop/s3/loop-${loop}`;
+mkdirSync(dir, { recursive: true });
+const results = [];
+await withSession(async ({ browser, context, base, fixture }) => {
+  const auth = await context.storageState();
+  const product = `/en/finished-goods/products/${fixture.s3.product}`;
+  const origin =
+    "/en/finished-goods?fg=" +
+    encodeURIComponent(JSON.stringify({ search: "DEMO" })) +
+    "#s3-origin";
+  async function run(name, fn) {
+    const ctx = await browser.newContext({
+      storageState: auth,
+      viewport: { width: 390, height: 844 },
+      reducedMotion: "reduce",
+    });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    try {
+      await fn(page);
+      expect(errors).toEqual([]);
+      results.push({ name, passed: true, pageErrors: errors });
+    } catch (error) {
+      results.push({
+        name,
+        passed: false,
+        error: String(error.message).slice(0, 900),
+        pageErrors: errors,
+      });
+      await page
+        .screenshot({ path: `${dir}/runtime-${results.length}-failed.png` })
+        .catch(() => {});
+    } finally {
+      await ctx.close();
+    }
+  }
+  const goto = async (page, path) => {
+    await page.goto(base + path);
+    await expect(page.locator("main h1")).toBeVisible();
+  };
+  const button = (page, name) =>
+    page.getByRole("button", { name, exact: true });
+  const newProduct = async (page) => {
+    await goto(page, origin);
+    await page
+      .getByRole("link", { name: "Add finished good", exact: true })
+      .click();
+    await expect(
+      page.getByRole("textbox", { name: "SKU", exact: true }),
+    ).toBeVisible();
+  };
+  await run(
+    "Direct new-product header Back uses the safe catalogue parent",
+    async (page) => {
+      await goto(page, "/en/finished-goods/new");
+      await button(page, "Back").click();
+      await expect(page).toHaveURL(base + "/en/finished-goods");
+    },
+  );
+  await run(
+    "Pristine product Cancel restores actual query and hash origin",
+    async (page) => {
+      await newProduct(page);
+      await button(page, "Cancel").click();
+      await expect(page).toHaveURL(base + origin);
+    },
+  );
+  await run(
+    "Dirty product Cancel opens confirmation; native Back retains form values",
+    async (page) => {
+      await newProduct(page);
+      await page
+        .getByRole("textbox", { name: "SKU", exact: true })
+        .fill("S3-LOCAL-DRAFT");
+      await button(page, "Cancel").click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await page.goBack();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(
+        page.getByRole("textbox", { name: "SKU", exact: true }),
+      ).toHaveValue("S3-LOCAL-DRAFT");
+    },
+  );
+  await run(
+    "Product draft survives refresh and explicit discard restores origin",
+    async (page) => {
+      await newProduct(page);
+      await page
+        .getByRole("textbox", { name: "SKU", exact: true })
+        .fill("S3-REFRESH-DRAFT");
+      await page.reload();
+      await expect(
+        page.getByRole("textbox", { name: "SKU", exact: true }),
+      ).toHaveValue("S3-REFRESH-DRAFT");
+      await button(page, "Cancel").click();
+      await button(page, "Discard changes").click();
+      await expect(page).toHaveURL(base + origin);
+    },
+  );
+  await run(
+    "Catalogue filters dismiss on native Back without losing search",
+    async (page) => {
+      await goto(page, origin);
+      await button(page, "Filters").click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await page.goBack();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(
+        page.getByRole("textbox", { name: "Search finished goods" }),
+      ).toHaveValue("DEMO");
+      await expect(page).toHaveURL(base + origin);
+    },
+  );
+  async function packingReview(page) {
+    await goto(page, product);
+    await button(page, "Prepare more goods").click();
+    await button(page, "Exact measurements (optional)").click();
+    for (const [name, value] of [
+      ["Batch total quantity", "50"],
+      ["Quantity per pallet", "50"],
+      ["Length (m)", "1"],
+      ["Width (m)", "1"],
+      ["Height (m)", "1"],
+    ])
+      await page.getByRole("spinbutton", { name, exact: true }).fill(value);
+    await page.getByRole("checkbox", { name: /I checked this unit/ }).check();
+    await button(page, "Review and create").click();
+    await expect(
+      page.getByRole("dialog", { name: "Review storage units" }),
+    ).toBeVisible();
+  }
+  await run(
+    "Packing review native Back retains measured quantities",
+    async (page) => {
+      await packingReview(page);
+      await page.goBack();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(
+        page.getByRole("spinbutton", {
+          name: "Batch total quantity",
+          exact: true,
+        }),
+      ).toHaveValue("50");
+    },
+  );
+  await run(
+    "Packing review explicit Close consumes entry before next Back",
+    async (page) => {
+      await packingReview(page);
+      await page
+        .getByRole("dialog")
+        .getByRole("button", { name: "Close", exact: true })
+        .click();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await page.goBack();
+      await expect(page).toHaveURL(base + product);
+    },
+  );
+  await run(
+    "Batch manager native Back restores product; Forward restores owned foreground",
+    async (page) => {
+      await goto(page, product);
+      const batch = page
+        .locator("main article")
+        .filter({ hasText: "DEMO-R26-CREATED" });
+      await batch.getByRole("button", { name: /View storage/ }).click();
+      await expect(
+        page.getByRole("dialog", { name: "Batch details" }),
+      ).toBeVisible();
+      await page.goBack();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(page).toHaveURL(base + product);
+      await page.goForward();
+      await expect(
+        page.getByRole("dialog", { name: "Batch details" }),
+      ).toBeVisible();
+    },
+  );
+});
+const evidence = {
+  commit: execFileSync("git", ["rev-parse", "HEAD"], {
+    encoding: "utf8",
+  }).trim(),
+  checkedAt: new Date().toISOString(),
+  serverWrites: 0,
+  persona: "admin",
+  results,
+  limits: [
+    "No worker-permission browser persona",
+    "No physical camera or software keyboard",
+    "Pending/completion mutations require separately owned disposable records; not established by this read-only batch",
+  ],
+};
+writeFileSync(
+  `${dir}/runtime-qa.json`,
+  JSON.stringify(evidence, null, 2) + "\n",
+);
+console.log(
+  JSON.stringify(
+    {
+      passed: results.filter((r) => r.passed).length,
+      total: results.length,
+      failed: results.filter((r) => !r.passed),
+    },
+    null,
+    2,
+  ),
+);
+if (results.some((r) => !r.passed)) process.exitCode = 1;
