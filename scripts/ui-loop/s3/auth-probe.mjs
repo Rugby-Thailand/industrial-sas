@@ -40,7 +40,7 @@ const reviewedHashes = {
   "auth-redirects.mjs":
     "792222f75af615202bc28a6c8ba683a647fe50ca3aa2418e613bbb5e4058c0f8",
   "runtime-guards.mjs":
-    "91b472fe78b9ddc4182696005eccdaa34b10d86a9ab5cebe6334774e26390500",
+    "638a263ae1f535366b22df161bf16ce21f981743307962eacd83944a033560f5",
   "clerk-asset.mjs":
     "4b80295491e65b2b02a1082ffe613745072d3a061aacd5370311c4ef53248f13",
   "clerk-cache-action.mjs":
@@ -48,7 +48,7 @@ const reviewedHashes = {
   "auth-lifecycle.mjs":
     "62b64129ff05a127c426160409cdf290491c0d643560f6791e30eb8b27cef8c6",
   "session-teardown.mjs":
-    "42670bb55fe1fb273b2f89daa6bb33d94a09314bfab6eebf845b86a4d22b9137",
+    "d15a6b3d26a546202273a05b7a0af7c6e89c41b9eaeeec48e1d995456e62c2fa",
   "auth-http.mjs":
     "ad463a807780674e3e28fbdac4648b2fed07f8dee8de1ad0bb68f6127ee80133",
   "document-budget.mjs":
@@ -64,11 +64,13 @@ const reviewedHashes = {
   "route-transition.mjs":
     "6a08d55f42738e435ac08758cab4a5e02095c36bae283fd6f3b02e8f12dd8e15",
   "session.mjs":
-    "59905b1ef00577806f771cdbd51b3b3bb1d8ff866048273a5e4ea15a985bc320",
+    "1d4965b88ffeb54fbb1ac8a63b504b0b94b22004bb4ee52bc5fd57a529dcb6d1",
   "session-diagnostics.mjs":
     "0e077b86c79d00dcf02d2662b0bd1846030b75245aa188d814e34037f3a269f4",
   "local-network.mjs":
     "4a289bbd35a1d24928899733ca0bd3a652405aa3c600e9235a8ce62bcd374edd",
+  "auth-drain.mjs":
+    "940ad71f3c9f67a2a6b28327e56209b55f23fc13399eecb1f92f3286f98ae957",
 };
 const verifyHelpers = () => {
   for (const [file, expected] of Object.entries(reviewedHashes))
@@ -129,9 +131,10 @@ const report = {
   diagnosticsBoundary: "e7fb52f8",
   localNetworkBoundary: "affec941",
   tokenRefreshBoundary: "f8d89942",
+  authDrainBoundary: "2cbb2879",
   backendBinding,
   attemptKind:
-    "single readiness verification with reviewed exact owned refresh pair and app-origin LNA grant; template debug remains denied",
+    "single readiness verification with reviewed bounded final-session auth drain; unchanged exact refresh pair and app-origin LNA; no per-context capture release",
   buildId: recorded.build.buildId,
   buildFingerprint: recorded.fingerprint,
   helperHashes: reviewedHashes,
