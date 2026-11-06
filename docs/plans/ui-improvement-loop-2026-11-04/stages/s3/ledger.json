@@ -12,12 +12,12 @@
           "auditedScreens": {
             "fg-catalogue": 8,
             "fg-units": 8,
-            "fg-cards": 9
+            "fg-cards": 9,
+            "fg-filters": 8,
+            "fg-empty": 9,
+            "fg-loading": 9
           },
           "missing": [
-            "fg-filters",
-            "fg-empty",
-            "fg-loading",
             "fg-error",
             "fg-new",
             "fg-product",
@@ -105,8 +105,8 @@
           "screen": "fg-units",
           "title": "Placement status and generic scan action leave the workflow connection unclear",
           "severity": "P2",
-          "status": "cross-stage clarification pending",
-          "plan": "Preserve unitNextAction routes, barcode recognition and Stage2 package-scan translation keys. Review an adjacent Stage3-owned existing Choose storage cue for this existing package-scan action before implementation."
+          "status": "accepted with root-aligned copy",
+          "plan": "Add plain action context Record storage location / บันทึกตำแหน่งจัดเก็บ only for AWAITING_PLACEMENT whose actual href equals packageScanPath(unitId). Preserve Scan Packages label/href, sameSize rule, all scan keys and API/lifecycle behavior. No second CTA."
         },
         {
           "id": "S3-L0-sol-07",
@@ -115,6 +115,54 @@
           "severity": "P2",
           "status": "accepted for first UI loop",
           "plan": "Keep the existing card surface and Status component, but make the numeric quantity foreground semibold with tabular numerals and group its unit count/progress beneath it on a consistent alignment; reserve muted text for explanatory labels."
+        },
+        {
+          "id": "S3-L0-sol-08",
+          "screen": "fg-filters",
+          "title": "Quantity fields appear available before their prerequisite is selected",
+          "severity": "P2",
+          "status": "accepted for first UI loop",
+          "plan": "Disable RangeFields until a counting unit is selected, preserving the existing validation rule. Put the prerequisite explanation before the fields and associate it through FormField descriptions and aria-describedby. Use existing disabled Input tokens. Existing counting-unit selection already clears quantity when set to All units. Preserve that exact handler and filtersValid; only disable unavailable numeric controls and associate the existing prerequisite explanation."
+        },
+        {
+          "id": "S3-L0-sol-09",
+          "screen": "fg-filters",
+          "title": "The introduction explains table mechanics instead of the filter task",
+          "severity": "P2",
+          "status": "accepted for first UI loop",
+          "plan": "Use a short task introduction such as 'เลือกเงื่อนไขเพื่อจำกัดรายการสินค้า / Choose filters to narrow the product list.' If matching logic needs explanation, refer to the visible groups and explain that any selected value within a group can match, using the existing DetailsPanel description."
+        },
+        {
+          "id": "S3-L0-sol-10",
+          "screen": "fg-filters",
+          "title": "Filter editing and keyboard recovery lack runtime evidence",
+          "severity": "P2",
+          "status": "coverage follow-up",
+          "plan": "Verify those actions with a changed filter draft, including a quantity range and scrolling to the final group. Confirm applied chips/results, cancellation without applying, focus return, and reachable footer controls with the keyboard open. Emulated browser checks cannot establish physical phone software-keyboard usability; retain that limitation."
+        },
+        {
+          "id": "S3-L0-sol-11",
+          "screen": "fg-empty",
+          "title": "Warehouse totals dominate the mobile no-results workflow",
+          "severity": "P2",
+          "status": "accepted for first UI loop",
+          "plan": "On phones, move the existing totals below the results or place them in an existing CollapsibleSection with a compact summary. Keep the search, active filters, result count, and recovery message together while retaining 48px controls."
+        },
+        {
+          "id": "S3-L0-sol-12",
+          "screen": "fg-empty",
+          "title": "No-results recovery is shown but not exercised",
+          "severity": "P2",
+          "status": "coverage follow-up",
+          "plan": "Exercise the recovery controls and confirm they remove the intended criteria, restore matching records, update the URL, and retain the selected catalogue tab."
+        },
+        {
+          "id": "S3-L0-sol-13",
+          "screen": "fg-loading",
+          "title": "Connection recovery remains unverified",
+          "severity": "P2",
+          "status": "coverage follow-up",
+          "plan": "Restore connectivity and verify automatic recovery, then separately exercise Reload page. Confirm that organization, warehouse navigation, and catalogue data return without briefly presenting unavailable data as zero or empty."
         }
       ],
       "checks": {
@@ -126,7 +174,7 @@
         "destinationSafetyTests": 4
       },
       "evidence": "output/ui-loop/s3/loop-0",
-      "note": "Sol group1 exit0; raw output scored only through frozen scripts/ui-loop/audit.mjs. Group2 queued. Partial group minimum8 does not mean full stage has reached the annotation threshold."
+      "note": "Sol groups1/2 each exit0; scored only through frozen audit.mjs. Group3 queued. Six of40 definitions audited; partial minimum8 does not establish the stage annotation threshold."
     }
   ]
 }
