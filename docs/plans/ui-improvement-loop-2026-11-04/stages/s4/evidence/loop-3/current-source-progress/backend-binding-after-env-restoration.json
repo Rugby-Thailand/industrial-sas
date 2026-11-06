@@ -1,0 +1,22 @@
+{
+  "build": {
+    "sourceCommit": "639032f66cdf9b22687b91f8bac413e165f619cc",
+    "appHash": "a8899b86cad6f8151b0941905d6e5b6bd09350e4230042b8cf786b3e7500f5c6",
+    "buildId": "G7VTenJd9bqHEKC2q4QhB",
+    "serverPid": 42869,
+    "serverStartedAt": "2026-11-06T20:27:27.565Z"
+  },
+  "backendSource": "4f35f6f77d936177648210c8406f36bfd6938019",
+  "codeSource": "c9f71cff5a48577d04e832b869f9ff7c5a10a9e8",
+  "receiptPath": "output/ui-loop/s4/loop-3/backend-pr127-deployment-current.json",
+  "receiptSha256": "45db94ece72374f06bf835a14870b0020f28973f885f164f604ba8f2d5beb731",
+  "verifiedLocalTestFlags": true,
+  "fixtureWindow": "CLOSED",
+  "limits": "Current restored env hash only; no env hash was recorded at build or earlier captures. Backend code source remains unchanged; historical binding retained.",
+  "coordinatorReceiptPath": "/Users/macbook/Development/industrial-sas-ui-loop/output/ui-loop/coordination/backend-pr127-deployment.json",
+  "previousReceiptSha256": "70aa59a678efaa569e13dac8ad93ff1c0b06d49b97f8caf736250ed99cb43a2e",
+  "envReceiptPath": "output/ui-loop/s4/loop-3/env-pr127-restoration.json",
+  "envReceiptSha256": "ba48db7f9935b6b0afe54cfefc212ece1f759bf6342fe39aece8f13185c9f08c",
+  "currentEnvSha256": "05bf8f4dac991ee2ec287aad1cfe0625d55405453111dbbd1f3d9d4801c29d88",
+  "envHashMeasuredAt": "2026-11-06T20:48:20.364Z"
+}

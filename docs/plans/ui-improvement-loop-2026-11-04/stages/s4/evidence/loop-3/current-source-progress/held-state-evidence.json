@@ -1,0 +1,82 @@
+{
+  "build": {
+    "sourceCommit": "639032f66cdf9b22687b91f8bac413e165f619cc",
+    "appHash": "a8899b86cad6f8151b0941905d6e5b6bd09350e4230042b8cf786b3e7500f5c6",
+    "buildId": "G7VTenJd9bqHEKC2q4QhB",
+    "serverPid": 42869,
+    "serverStartedAt": "2026-11-06T20:27:27.565Z"
+  },
+  "helperHash": "fef2333c9d1c94b199e5c2f0e8308f3e02992f076870fc4e0684c49b8aef483f",
+  "pairHelpers": {
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/scripts/ui-loop/s4/capture-pair.mjs": "83f5338daf07d419901ee302d965c7b2d7b35b9cfa92140628ce6c6902f67547",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/scripts/ui-loop/s4/capture-consistent-pair.mjs": "3221ff0576bab9046765843a66f96cd03211af58ca3e907d88fca85a27543d97"
+  },
+  "manifestHash": "43230c3c24e409ac0f464d5f1afd7db9aa50b874229755df3486e9fc7982815e",
+  "checks": [
+    {
+      "name": "building-loading__th-mobile-light",
+      "interception": "Hold named query delivery",
+      "held": 1,
+      "matchingCreateCommandsForwarded": 0
+    },
+    {
+      "name": "building-loading__th-desktop-light",
+      "interception": "Hold named query delivery",
+      "held": 1,
+      "matchingCreateCommandsForwarded": 0
+    },
+    {
+      "name": "building-loading__en-mobile-dark",
+      "interception": "Hold named query delivery",
+      "held": 1,
+      "matchingCreateCommandsForwarded": 0
+    },
+    {
+      "name": "building-loading__en-desktop-dark",
+      "interception": "Hold named query delivery",
+      "held": 1,
+      "matchingCreateCommandsForwarded": 0
+    },
+    {
+      "name": "building-new-pending__th-mobile-light",
+      "interception": "Hold outbound create mutation without sending",
+      "held": 1,
+      "matchingCreateCommandsForwarded": 0
+    },
+    {
+      "name": "building-new-pending__th-desktop-light",
+      "interception": "Hold outbound create mutation without sending",
+      "held": 1,
+      "matchingCreateCommandsForwarded": 0
+    },
+    {
+      "name": "building-new-pending__en-mobile-dark",
+      "interception": "Hold outbound create mutation without sending",
+      "held": 1,
+      "matchingCreateCommandsForwarded": 0
+    },
+    {
+      "name": "building-new-pending__en-desktop-dark",
+      "interception": "Hold outbound create mutation without sending",
+      "held": 1,
+      "matchingCreateCommandsForwarded": 0
+    },
+    {
+      "name": "building-new__th-mobile-light--footer",
+      "interception": "Scroll the real new-building form action row into view; no interception",
+      "held": 0,
+      "matchingCreateCommandsForwarded": 0
+    },
+    {
+      "name": "building-new__en-mobile-dark--footer",
+      "interception": "Scroll the real new-building form action row into view; no interception",
+      "held": 0,
+      "matchingCreateCommandsForwarded": 0
+    }
+  ],
+  "filteredTestMarkerCatalogueUnchanged": true,
+  "limits": [
+    "Pending state is a real UI state with its outbound command held in the browser. This batch proves presentation only and does not establish completion coverage.",
+    "Only the named WebSocket create command is held. The unchanged catalogue check uses the S4-NEVER-SENT filter; it is not a full database comparison or proof of backend quiescence. Crons and scheduled writes are not measured."
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "reports": [
+    {
+      "variant": "th-mobile",
+      "file": "output/ui-loop/s4/loop-3/geometry-runtime-th-mobile.json",
+      "sha256": "156ab8dc8cdfa0dc0cb64cbbc9f3eb085f4836607df1277b0ebe212d68427299",
+      "passed": true,
+      "states": 4,
+      "blockedMutations": 0
+    },
+    {
+      "variant": "en-mobile",
+      "file": "output/ui-loop/s4/loop-3/geometry-runtime-en-mobile.json",
+      "sha256": "2c8597da5de54aa9814581b2f2e455c70b951a2e16a6afa7b7845bd32e011c2e",
+      "passed": true,
+      "states": 4,
+      "blockedMutations": 0
+    },
+    {
+      "variant": "th-desktop",
+      "file": "output/ui-loop/s4/loop-3/geometry-runtime-th-desktop.json",
+      "sha256": "7b3c86b5e7cfb89cf80c15543fd9629c406b0c7aaad9e0a77e61bfb7f06f2a70",
+      "passed": true,
+      "states": 4,
+      "blockedMutations": 0
+    },
+    {
+      "variant": "en-desktop",
+      "file": "output/ui-loop/s4/loop-3/geometry-runtime-en-desktop.json",
+      "sha256": "6b0bd46fd434aa44041f4b6459507ecff7f12c8874d13937b3bac4d461e3fb32",
+      "passed": true,
+      "states": 4,
+      "blockedMutations": 0
+    }
+  ],
+  "allPassed": true,
+  "states": 16,
+  "limits": [
+    "Existing 10m fixture, four fit/zoom/pan states per variant; no tiny-floor browser claim.",
+    "At 200% zoom labels clipped outside viewport are not claimed visible.",
+    "No physical device or camera coverage."
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "precedingRecordedManifestSha256": "43230c3c24e409ac0f464d5f1afd7db9aa50b874229755df3486e9fc7982815e",
+  "currentManifestSha256": "71a19928c41be2779b457b2c1232aa95a421a13b19a64151671dddd1200f4016",
+  "change": "Adds four pending Back guard supplemental views and applies repository JSON formatting; existing named state checks unchanged.",
+  "byteArchiveLimit": "The complete preceding manifest was not copied at this helper-only boundary. Attempts to reconstruct its exact whitespace from current parsed JSON did not match the historical hash; no byte-identical reconstruction is claimed. Earlier failed capture manifest and all frozen Loop2 bindings remain preserved.",
+  "applicationSource": "639032f66cdf9b22687b91f8bac413e165f619cc",
+  "applicationSourceUnchanged": true
+}

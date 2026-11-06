@@ -1,0 +1,6 @@
+{
+  "issue": "Runtime phone context defaulted to 1x density while audit manifest describes mobile as 2x.",
+  "navigationResults": "All eight actual runtime cases passed; retained unchanged.",
+  "action": "Set phone context density2, preserve first attempt and recapture before blind audit freeze.",
+  "sourceUnchanged": "639032f66cdf9b22687b91f8bac413e165f619cc"
+}

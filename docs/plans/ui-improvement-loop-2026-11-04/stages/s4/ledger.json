@@ -229,6 +229,94 @@
         "heldStates": "evidence/loop-2/held-state-evidence.json",
         "supplementRetries": "evidence/loop-2/catalogue-footer-attempts.json"
       }
+    },
+    {
+      "loop": 3,
+      "commit": "639032f66cdf9b22687b91f8bac413e165f619cc",
+      "appHash": "a8899b86cad6f8151b0941905d6e5b6bd09350e4230042b8cf786b3e7500f5c6",
+      "buildId": "G7VTenJd9bqHEKC2q4QhB",
+      "status": "frozen-auditing",
+      "scores": {},
+      "gatePassed": false,
+      "note": "Frozen 639032f6 source900 files, runtime86 artifacts and146 healthy canonical PNG/ARIA pairs. Independent Loop3 audits queued, no scores inherited. Eight malformed-review readiness failures remain genuine; overallPassed=false. New app boundary fixes are separate.",
+      "checks": {
+        "productionBuild": "passed; source unchanged, exact tsconfig restoration",
+        "relatedG12Tests": {
+          "passed": 77,
+          "failed": 0,
+          "files": 7
+        },
+        "static": "Application navigation/full ESLint/pinned Bun typecheck passed; formatter receipt patch then normal format check passed. New evidence helper final checks still pending.",
+        "captures": {
+          "healthy": 146,
+          "expected": 146,
+          "complete": true,
+          "unexpectedConsoleErrors": 0,
+          "intentionalDiagnostics": 4,
+          "seriousOrCriticalAxeShots": 0,
+          "overflowShots": 0
+        },
+        "navigationRuntime": {
+          "passed": 32,
+          "expected": 32,
+          "completedVariants": [
+            "th-mobile",
+            "en-mobile",
+            "th-desktop",
+            "en-desktop"
+          ]
+        },
+        "malformedRuntime": {
+          "passed": 16,
+          "attempted": 24,
+          "expected": 24,
+          "failed": 8,
+          "finding": "Both review arrivals in all4variants reject malformed ID at unconditional layoutReadiness v.id validator; genuine route error retained. Next-boundary owned skip fix approved but not applied."
+        },
+        "geometry": {
+          "passed": 16,
+          "expected": 16,
+          "fixture": "Existing10m PAGINATION-0001 only; no tiny-floor browser claim; clipped zoom200 labels not claimed visible."
+        },
+        "offsetRuntime": {
+          "variants": 4,
+          "passed": 24,
+          "persistedLayoutUnchanged": true,
+          "scope": "Local unsaved drafts only; zero observed mutation attempts is scoped transport evidence, not global write proof."
+        },
+        "heldPendingRuntime": {
+          "passed": 4,
+          "expected": 4,
+          "observedCreateCommandsHeld": 4,
+          "matchingCompletionResponsesObserved": 0,
+          "filteredMarkerCatalogueUnchanged": true,
+          "scope": "Observed HTTP/WebSocket transport and filtered query only; no successful write or global quiescence claim."
+        },
+        "dialogFocusRuntime": {
+          "variants": 4,
+          "passed": 16,
+          "cases": 8,
+          "scope": "Actual focus/Tab/ShiftTab field visibility, invalid-position feedback, Cancel/Close Keep/Discard exact-origin restoration; no successful save."
+        },
+        "evidenceHelpers": "Normal format, scoped ESLint, syntax and12 pair-guard cases passed; helper bytes unchanged."
+      },
+      "retainedAttempts": [
+        "capture-contract-attempt-1",
+        "capture-contract-retry.json",
+        "dirty-phone-density-attempt-1",
+        "malformed-attempt-1",
+        "dialog-focus-attempt-1",
+        "dialog-focus-attempt-2"
+      ],
+      "limits": [
+        "Registered fixture/business-write windows CLOSED; CompleteNamedLayoutDialog and real successful backend completion remain unexecuted.",
+        "Admin TEST persona and browser emulation only; no worker-role, physical camera, touch or keyboard coverage.",
+        "Zero intercepted mutation attempts or named held commands do not prove global backend write quiescence.",
+        "Loop2 PNG/ARIA mismatch remains frozen; current registered footer uses fresh accepted semantic pairs."
+      ],
+      "evidence": "output/ui-loop/s4/loop-3",
+      "frozenEvidence": "evidence/loop-3/frozen-runtime/artifact-index.json",
+      "auditBinding": "evidence/loop-3/audit-freeze/audit-bundle-binding.json"
     }
   ]
 }

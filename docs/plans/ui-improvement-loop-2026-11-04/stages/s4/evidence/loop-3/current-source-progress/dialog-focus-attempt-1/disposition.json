@@ -1,0 +1,5 @@
+{
+  "failure": "Footer helper incorrectly nested an absolute dialog locator inside a scoped has filter; no footer measurement or field visibility result established.",
+  "correction": "Use actual Add-to-floor-draft button immediate DialogFooter parent, confirmed in owned caller source. Visibility/overlap/keyboard assertions unchanged.",
+  "scope": "Helper only; application639 unchanged."
+}

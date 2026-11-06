@@ -2,15 +2,25 @@
 import { expect } from "@playwright/test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
+import { createRequire } from "node:module";
+import { createHash } from "node:crypto";
 import { buildEvidence } from "./build-evidence.mjs";
+import { capturePair } from "./capture-pair.mjs";
 import { withLocalSession, fixture, base } from "./local-session.mjs";
 const loop = process.argv[2] ?? "0";
 const dir = `output/ui-loop/s4/loop-${loop}`;
 const build = buildEvidence(dir);
+const helperBytes = readFileSync(new URL(import.meta.url));
+const helperSha256 = createHash("sha256").update(helperBytes).digest("hex");
 const selected = process.argv[3];
 if (!/^(th|en)-(mobile|desktop)$/.test(selected ?? ""))
   throw Error("Pass one locale-viewport variant per bounded phase");
 const checks = [];
+const runtimeCaptures = [];
+const axeSource = readFileSync(
+  createRequire(import.meta.url).resolve("axe-core/axe.min.js"),
+  "utf8",
+);
 const labels = Object.fromEntries(
   ["th", "en"].map((locale) => [
     locale,
@@ -40,6 +50,7 @@ await withLocalSession(async ({ browser, storageState }) => {
             viewport === "mobile"
               ? { width: 390, height: 844 }
               : { width: 1440, height: 900 },
+          deviceScaleFactor: viewport === "mobile" ? 2 : 1,
           colorScheme: theme,
           locale: locale === "th" ? "th-TH" : "en-US",
           timezoneId: "Asia/Bangkok",
@@ -54,7 +65,7 @@ await withLocalSession(async ({ browser, storageState }) => {
         });
         const record = { name, locale, theme, viewport, passed: false };
         try {
-          await run(page);
+          await run(page, record, errors);
           expect(errors).toEqual([]);
           record.passed = true;
         } catch (error) {
@@ -210,22 +221,109 @@ await withLocalSession(async ({ browser, storageState }) => {
         await back(page);
         await expect.poll(() => editing(page)).toBeNull();
       });
-      await test("Dirty floor Back asks consent, Keep editing retains dimensions, Discard closes only editing", async (page) => {
+      await test("Dirty floor Back asks consent, Keep editing retains dimensions, Discard closes only editing", async (page, _record, errors) => {
         await openBuilding(page);
         await edit(page);
-        await page
-          .getByRole("button", { name: t("floorDimensions"), exact: false })
-          .click();
+        const disclosure = page.getByTestId("floor-dimensions-toggle");
+        if ((await disclosure.getAttribute("aria-expanded")) !== "true")
+          await disclosure.click();
+        await expect(disclosure).toHaveAttribute("aria-expanded", "true");
         const width = page.getByLabel(t("width"), { exact: true });
         await width.fill("19.999");
         await back(page);
         const guard = page.getByRole("dialog");
-        await guard
-          .getByRole("button", {
-            name: locale === "th" ? "แก้ไขต่อ" : "Keep editing",
+        const keep = guard.getByRole("button", {
+          name: locale === "th" ? "แก้ไขต่อ" : "Keep editing",
+          exact: true,
+        });
+        await keep.focus();
+        await expect(keep).toBeFocused();
+        await page.keyboard.press("Tab");
+        await expect(
+          guard.getByRole("button", {
+            name: locale === "th" ? "ละทิ้งการเปลี่ยนแปลง" : "Discard changes",
             exact: true,
-          })
-          .click();
+          }),
+        ).toBeFocused();
+        await page.keyboard.press("Shift+Tab");
+        await expect(keep).toBeFocused();
+        expect(
+          await keep.evaluate((element) => element.matches(":focus-visible")),
+        ).toBe(true);
+        if (Number(loop) >= 3) {
+          const name = `floor-editor__${locale}-${viewport}-${theme}--dirty`;
+          const pair = await capturePair({
+            page,
+            locale,
+            name,
+            out: dir,
+            screen: {
+              id: "floor-editor",
+              state: "dirty-floor-dialog",
+              captureState: {
+                name: "dirty-floor-dialog",
+                checks: [
+                  { name: "dirty-guard", selector: "[role=dialog]", max: 1 },
+                  {
+                    name: "retained-draft",
+                    selector:
+                      "[data-testid=floor-dimensions-toggle] + div > div:first-child input",
+                    value: "19.999",
+                    max: 1,
+                  },
+                  {
+                    name: "keep-action",
+                    selector: "[role=dialog] button",
+                    text: locale === "th" ? "แก้ไขต่อ" : "Keep editing",
+                    exactText: true,
+                    max: 1,
+                  },
+                ],
+                forbidden: [
+                  "main [aria-busy=true]",
+                  "main [data-testid=panel-LOADING]",
+                ],
+              },
+            },
+            screenshotOptions: {
+              path: `${dir}/${name}.png`,
+              fullPage: false,
+              animations: "disabled",
+            },
+          });
+          await page.addScriptTag({ content: axeSource });
+          const axe = await page.evaluate(() =>
+            window.axe.run(document, {
+              resultTypes: ["violations"],
+              runOnly: [
+                "wcag2a",
+                "wcag2aa",
+                "wcag21aa",
+                "wcag22aa",
+                "best-practice",
+              ],
+            }),
+          );
+          runtimeCaptures.push({
+            name,
+            screen: "floor-editor",
+            locale,
+            theme,
+            viewport,
+            view: "dirty",
+            ...pair.measurements,
+            capturePair: pair,
+            consoleErrors: errors,
+            axe: axe.violations.map((v) => ({
+              id: v.id,
+              impact: v.impact,
+              help: v.help,
+              nodes: v.nodes.map((n) => n.target.join(" ")),
+              count: v.nodes.length,
+            })),
+          });
+        }
+        await page.keyboard.press("Enter");
         await expect(width).toHaveValue("19.999");
         await page
           .getByRole("button", {
@@ -246,7 +344,10 @@ await withLocalSession(async ({ browser, storageState }) => {
       });
     }
 });
-if (JSON.stringify(buildEvidence(dir)) !== JSON.stringify(build))
+if (
+  JSON.stringify(buildEvidence(dir)) !== JSON.stringify(build) ||
+  !helperBytes.equals(readFileSync(new URL(import.meta.url)))
+)
   throw Error("Build/server identity changed during runtime checks");
 let previous = [];
 try {
@@ -272,6 +373,7 @@ writeFileSync(
         encoding: "utf8",
       }).trim(),
       build,
+      helperSha256,
       checks: combined,
       passed: combined.filter((c) => c.passed).length,
       total: combined.length,
@@ -288,4 +390,14 @@ writeFileSync(
     2,
   ) + "\n",
 );
+if (runtimeCaptures.length) {
+  const path = `${dir}/captures.json`;
+  const captures = JSON.parse(readFileSync(path, "utf8"));
+  const names = new Set(runtimeCaptures.map((r) => r.name));
+  captures.results = [
+    ...captures.results.filter((r) => !names.has(r.name)),
+    ...runtimeCaptures,
+  ];
+  writeFileSync(path, JSON.stringify(captures, null, 2) + "\n");
+}
 if (checks.some((c) => !c.passed)) process.exitCode = 1;

@@ -1,0 +1,32 @@
+{
+  "build": {
+    "sourceCommit": "639032f66cdf9b22687b91f8bac413e165f619cc",
+    "appHash": "a8899b86cad6f8151b0941905d6e5b6bd09350e4230042b8cf786b3e7500f5c6",
+    "buildId": "G7VTenJd9bqHEKC2q4QhB",
+    "serverPid": 42869,
+    "serverStartedAt": "2026-11-06T20:27:27.565Z"
+  },
+  "sourceCommit": "639032f66cdf9b22687b91f8bac413e165f619cc",
+  "appHash": "a8899b86cad6f8151b0941905d6e5b6bd09350e4230042b8cf786b3e7500f5c6",
+  "sourceUnchanged": true,
+  "manifestHash": "250bdb8777879a40d2cae30b23f3bd128fbb517d5d055cfcfc844f76f221db11",
+  "manifestUnchanged": true,
+  "helpers": {
+    "scripts/ui-loop/capture.mjs": "682aa456d03c0883e296cd97548d495c38be3874543885da583f5d3e575cff27",
+    "scripts/ui-loop/s4/capture-batch.mjs": "a969e798b03fadeab1a94402c68b646a48d9204fefff7e925deeb57a331ed732",
+    "scripts/ui-loop/s4/capture-pair.mjs": "83f5338daf07d419901ee302d965c7b2d7b35b9cfa92140628ce6c6902f67547",
+    "scripts/ui-loop/s4/capture-consistent-pair.mjs": "59b46a9d56ed8b1a5396ef4012996e4897515847e4de3f2c18bcc6d87f29cde0"
+  },
+  "helpersUnchanged": true,
+  "screens": [
+    "buildings",
+    "buildings-empty",
+    "buildings-loading",
+    "buildings-error",
+    "building-new",
+    "building-new-dirty",
+    "building-map",
+    "building-table"
+  ],
+  "exitCode": 0
+}

@@ -1,0 +1,67 @@
+{
+  "build": {
+    "sourceCommit": "639032f66cdf9b22687b91f8bac413e165f619cc",
+    "appHash": "a8899b86cad6f8151b0941905d6e5b6bd09350e4230042b8cf786b3e7500f5c6",
+    "buildId": "G7VTenJd9bqHEKC2q4QhB",
+    "serverPid": 42869,
+    "serverStartedAt": "2026-11-06T20:27:27.565Z"
+  },
+  "helperSha256": "6e46a7626e4f52f9a7033ad9985e0ad695dc46be9a8224a7925df4712dc3e8ba",
+  "checks": [
+    {
+      "name": "Saved override collapse-expand retains all dimension values",
+      "passed": true
+    },
+    {
+      "name": "Full-footprint phone controls disabled; desktop phone controls hidden",
+      "passed": true
+    },
+    {
+      "name": "X Arrow steps clamp at 1.5m and zero; phone buttons give identical positions",
+      "passed": true
+    },
+    {
+      "name": "Y Arrow steps clamp at 1.5m and zero; phone buttons give identical positions",
+      "passed": true
+    },
+    {
+      "name": "Actual draft offset keyboard focus/pixels/axe",
+      "passed": true,
+      "pair": {
+        "name": "offset-local-draft",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "output/ui-loop/s4/loop-3/pair-attempts/floor-offset__en-mobile-dark--local-draft-bd433992-289b-4825-a9bd-79b295b6e51e",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts/mn71aynyq7zdhjfzhy7a42ezpd8epb3v?editing=1&floorOffset=1",
+          "overflowPx": 0,
+          "boxes": [
+            {
+              "locator": "figure",
+              "box": {
+                "x": 12,
+                "y": 275,
+                "width": 366,
+                "height": 650
+              }
+            }
+          ]
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": []
+    },
+    {
+      "name": "Offset header Close retains local floor draft; Keep retains then Discard consumes editor before next exact-origin Back",
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "blockedMutations": 0,
+  "persistedLayoutUnchanged": true,
+  "limits": [
+    "Local unsaved draft only; no business writes or completion coverage.",
+    "Admin TEST emulation only; no physical touch/keyboard coverage.",
+    "Pending/no-callback protection covered by caller tests, not this browser probe."
+  ]
+}

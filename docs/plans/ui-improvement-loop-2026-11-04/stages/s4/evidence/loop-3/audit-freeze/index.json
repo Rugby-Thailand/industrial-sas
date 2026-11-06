@@ -1,0 +1,137 @@
+[
+  {
+    "source": "output/ui-loop/s4/loop-3/audit-bundle-binding.json",
+    "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-3/audit-freeze/audit-bundle-binding.json",
+    "sha256": "864d5a408271723bee067eb37bc94d9bae97f381c4be31e39887a7f7913b1547"
+  },
+  {
+    "source": "output/ui-loop/s4/loop-3/prompt-opus-g13.md",
+    "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-3/audit-freeze/prompt-opus-g13.md.gz",
+    "sha256": "740e2a0ba2fc285f7f4f34a2be59ada9ed8d99510f48dc49e2f1f48b4fb1e828"
+  },
+  {
+    "source": "output/ui-loop/s4/loop-3/prompt-sol-g10.md",
+    "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-3/audit-freeze/prompt-sol-g10.md.gz",
+    "sha256": "1a03f44cf9a7b84e09cece3c6dc0064d1f74602a3c38cc5ee0219889b1cf5788"
+  },
+  {
+    "source": "output/ui-loop/s4/loop-3/prompt-opus-g8.md",
+    "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-3/audit-freeze/prompt-opus-g8.md.gz",
+    "sha256": "1600a7ec7fb3cdd400eb4bfa9a114640315b811817622b022f705e81f358f763"
+  },
+  {
+    "source": "output/ui-loop/s4/loop-3/prompt-sol-g11.md",
+    "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-3/audit-freeze/prompt-sol-g11.md.gz",
+    "sha256": "cc7a94f517f1dff561639faa49fc21e1d89e7db3e95d229ccdfbf7bf95262cb2"
+  },
+  {
+    "source": "output/ui-loop/s4/loop-3/prompt-opus-g9.md",
+    "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-3/audit-freeze/prompt-opus-g9.md.gz",
+    "sha256": "e64895c50e5e878e2f57853817905fa76ffde0722d71cfe6f7620191bb0c126d"
+  },
+  {
+    "source": "output/ui-loop/s4/loop-3/prompt-opus-g12.md",
+    "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-3/audit-freeze/prompt-opus-g12.md.gz",
+    "sha256": "94674fae8c0b34dfe2ed7c113dd4aa1f26ca9da717ac63440a923d84c9917aa9"
+  },
+  {
+    "source": "output/ui-loop/s4/loop-3/prompt-opus-g6.md",
+    "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-3/audit-freeze/prompt-opus-g6.md.gz",
+    "sha256": "db9f7c9871717ecf801f0f168970e3590d96cea93b57a0934f2940710588c14e"
+  },
+  {
+    "source": "output/ui-loop/s4/loop-3/prompt-sol-g4.md",
+    "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-3/audit-freeze/prompt-sol-g4.md.gz",
+    "sha256": "5fdac6b29b9e56c9431c48e5ca1f62200ad4a8a2ad751ced7c79f9d91572329a"
+  },
+  {
+    "source": "output/ui-loop/s4/loop-3/prompt-opus-g2.md",
+    "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-3/audit-freeze/prompt-opus-g2.md.gz",
+    "sha256": "88aa0d3f18f3061137c817c29e76e2732a748fe5d8acb427e4499a5e0eea319c"
+  },
+  {
+    "source": "output/ui-loop/s4/loop-3/prompt-sol-g5.md",
+    "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-3/audit-freeze/prompt-sol-g5.md.gz",
+    "sha256": "648d9f138aab9613dadf452e0e92386da7d1e64545aeaecf16ae3ffbfc24debc"
+  },
+  {
+    "source": "output/ui-loop/s4/loop-3/prompt-opus-g3.md",
+    "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-3/audit-freeze/prompt-opus-g3.md.gz",
+    "sha256": "9d0778df25a1e61675541eac311095693e96fd23cc9f7f72dd95b562daf979e8"
+  },
+  {
+    "source": "output/ui-loop/s4/loop-3/prompt-sol-g1.md",
+    "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-3/audit-freeze/prompt-sol-g1.md.gz",
+    "sha256": "1e9754cd87e419f97bee687ba6e26fb46877599ccce8e957a8d6060f4d6c4f50"
+  },
+  {
+    "source": "output/ui-loop/s4/loop-3/prompt-opus-g7.md",
+    "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-3/audit-freeze/prompt-opus-g7.md.gz",
+    "sha256": "51bd85764a7f6d07bda74f68e78be3d6a0c5e20d3ece9ec2f908240764991850"
+  },
+  {
+    "source": "output/ui-loop/s4/loop-3/prompt-sol-g6.md",
+    "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-3/audit-freeze/prompt-sol-g6.md.gz",
+    "sha256": "db9f7c9871717ecf801f0f168970e3590d96cea93b57a0934f2940710588c14e"
+  },
+  {
+    "source": "output/ui-loop/s4/loop-3/prompt-sol-g2.md",
+    "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-3/audit-freeze/prompt-sol-g2.md.gz",
+    "sha256": "88aa0d3f18f3061137c817c29e76e2732a748fe5d8acb427e4499a5e0eea319c"
+  },
+  {
+    "source": "output/ui-loop/s4/loop-3/prompt-opus-g4.md",
+    "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-3/audit-freeze/prompt-opus-g4.md.gz",
+    "sha256": "5fdac6b29b9e56c9431c48e5ca1f62200ad4a8a2ad751ced7c79f9d91572329a"
+  },
+  {
+    "source": "output/ui-loop/s4/loop-3/prompt-sol-g3.md",
+    "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-3/audit-freeze/prompt-sol-g3.md.gz",
+    "sha256": "9d0778df25a1e61675541eac311095693e96fd23cc9f7f72dd95b562daf979e8"
+  },
+  {
+    "source": "output/ui-loop/s4/loop-3/prompt-opus-g5.md",
+    "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-3/audit-freeze/prompt-opus-g5.md.gz",
+    "sha256": "648d9f138aab9613dadf452e0e92386da7d1e64545aeaecf16ae3ffbfc24debc"
+  },
+  {
+    "source": "output/ui-loop/s4/loop-3/prompt-sol-g7.md",
+    "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-3/audit-freeze/prompt-sol-g7.md.gz",
+    "sha256": "51bd85764a7f6d07bda74f68e78be3d6a0c5e20d3ece9ec2f908240764991850"
+  },
+  {
+    "source": "output/ui-loop/s4/loop-3/prompt-opus-g1.md",
+    "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-3/audit-freeze/prompt-opus-g1.md.gz",
+    "sha256": "1e9754cd87e419f97bee687ba6e26fb46877599ccce8e957a8d6060f4d6c4f50"
+  },
+  {
+    "source": "output/ui-loop/s4/loop-3/prompt-sol-g12.md",
+    "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-3/audit-freeze/prompt-sol-g12.md.gz",
+    "sha256": "94674fae8c0b34dfe2ed7c113dd4aa1f26ca9da717ac63440a923d84c9917aa9"
+  },
+  {
+    "source": "output/ui-loop/s4/loop-3/prompt-opus-g11.md",
+    "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-3/audit-freeze/prompt-opus-g11.md.gz",
+    "sha256": "cc7a94f517f1dff561639faa49fc21e1d89e7db3e95d229ccdfbf7bf95262cb2"
+  },
+  {
+    "source": "output/ui-loop/s4/loop-3/prompt-sol-g8.md",
+    "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-3/audit-freeze/prompt-sol-g8.md.gz",
+    "sha256": "1600a7ec7fb3cdd400eb4bfa9a114640315b811817622b022f705e81f358f763"
+  },
+  {
+    "source": "output/ui-loop/s4/loop-3/prompt-opus-g10.md",
+    "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-3/audit-freeze/prompt-opus-g10.md.gz",
+    "sha256": "1a03f44cf9a7b84e09cece3c6dc0064d1f74602a3c38cc5ee0219889b1cf5788"
+  },
+  {
+    "source": "output/ui-loop/s4/loop-3/prompt-sol-g9.md",
+    "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-3/audit-freeze/prompt-sol-g9.md.gz",
+    "sha256": "e64895c50e5e878e2f57853817905fa76ffde0722d71cfe6f7620191bb0c126d"
+  },
+  {
+    "source": "output/ui-loop/s4/loop-3/prompt-sol-g13.md",
+    "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-3/audit-freeze/prompt-sol-g13.md.gz",
+    "sha256": "740e2a0ba2fc285f7f4f34a2be59ada9ed8d99510f48dc49e2f1f48b4fb1e828"
+  }
+]

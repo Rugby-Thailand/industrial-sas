@@ -1,0 +1,10 @@
+{
+  "verifiedAt": "2026-11-06T22:02:37.251771+00:00",
+  "checked": 50,
+  "failed": [],
+  "allExactDecodedBytes": true,
+  "limits": [
+    "Helper snapshots are source artifacts; only matching execution receipt hashes establish which versions actually ran.",
+    "This is an artifact integrity check, not stage or visual gate approval."
+  ]
+}

@@ -1,0 +1,24 @@
+- status
+- dialog "Exact positions · DEMO-ANNEX-F01-Z03":
+  - heading "Exact positions · DEMO-ANNEX-F01-Z03" [level=2]
+  - paragraph: Each exact position has its own code and QR. Editing size or name keeps both.
+  - paragraph: Coordinates are on the floor and must stay inside the spot (X 0–6 m, Y 10–12 m).
+  - status:
+    - paragraph: No exact positions yet. Scanning this spot's QR has nothing to choose.
+  - form "Add exact position":
+    - text: Position marker / code
+    - textbox "Position marker / code": S4-LOCAL-ONLY
+    - paragraph: "Code: 1–48 letters A–Z, digits or hyphens; start with a letter or digit. Code DEMO-ANNEX-F01-Z03-S4-LOCAL-ONLY"
+    - text: Position label
+    - textbox "Position label"
+    - text: X position (m)
+    - spinbutton "X position (m)": "0"
+    - text: Y position (m)
+    - spinbutton "Y position (m)": "10"
+    - text: Width (m)
+    - spinbutton "Width (m)": "99"
+    - text: Depth (m)
+    - spinbutton "Depth (m)": "1"
+    - status: The exact position must stay inside its spot.
+    - button "Add exact position" [disabled]
+  - button "Close dialog"

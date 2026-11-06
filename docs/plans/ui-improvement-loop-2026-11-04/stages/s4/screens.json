@@ -470,12 +470,61 @@
             "max": 1
           },
           {
-            "name": "save-floor",
+            "name": "active-floor-editor",
+            "selector": "button[aria-pressed=true]",
+            "text": {
+              "en": "Edit floor 1",
+              "th": "แก้ไขชั้น 1"
+            },
+            "exactText": true,
+            "max": 1
+          },
+          {
+            "name": "saved-dimensions-disclosure",
+            "selector": "[data-testid=floor-dimensions-toggle]",
+            "attributes": {
+              "aria-expanded": "true"
+            },
+            "max": 1
+          },
+          {
+            "name": "saved-width",
+            "selector": "[data-testid=floor-dimensions-toggle] + div > div:nth-child(1) input",
+            "value": "30",
+            "max": 1
+          },
+          {
+            "name": "saved-depth",
+            "selector": "[data-testid=floor-dimensions-toggle] + div > div:nth-child(2) input",
+            "value": "20",
+            "max": 1
+          },
+          {
+            "name": "saved-height",
+            "selector": "[data-testid=floor-dimensions-toggle] + div > div:nth-child(3) input",
+            "value": "4",
+            "max": 1
+          },
+          {
+            "name": "no-unsaved-floor-status",
+            "selector": "p[role=status]",
+            "text": {
+              "en": "Unsaved floor draft",
+              "th": "ร่างชั้นที่ยังไม่บันทึก"
+            },
+            "min": 0,
+            "max": 0
+          },
+          {
+            "name": "no-save-action-for-clean-floor",
             "selector": "button",
             "text": {
               "en": "Save floor",
               "th": "บันทึกชั้น"
-            }
+            },
+            "exactText": true,
+            "min": 0,
+            "max": 0
           }
         ],
         "forbidden": [
@@ -483,7 +532,16 @@
           "main [aria-busy=true]",
           "main [data-testid=workspace-query-error]"
         ]
-      }
+      },
+      "supplementalViews": [
+        {
+          "id": "dirty",
+          "fromLoop": 3,
+          "viewports": ["mobile", "desktop"],
+          "runner": "s4/runtime.mjs",
+          "description": "Actual dirty floor Back guard, focused Keep editing, before keyboard Keep/Discard navigation checks."
+        }
+      ]
     },
     {
       "id": "floor-dimensions",
@@ -540,9 +598,22 @@
         "name": "editor",
         "checks": [
           {
-            "name": "area-label",
+            "name": "new-area-dialog-heading",
+            "selector": "[role=dialog] h2",
+            "text": {
+              "en": "Add unavailable area",
+              "th": "เพิ่มพื้นที่ห้ามจัดเก็บ"
+            },
+            "exactText": true,
+            "max": 1
+          },
+          {
+            "name": "initialized-area-label",
             "selector": "[role=dialog] #reserved-zone-dialog-label",
-            "value": "",
+            "value": {
+              "en": "Unavailable area 3",
+              "th": "พื้นที่ห้ามจัดเก็บ 3"
+            },
             "max": 1
           }
         ],
@@ -871,7 +942,16 @@
           }
         ],
         "forbidden": ["[role=dialog]"]
-      }
+      },
+      "supplementalViews": [
+        {
+          "id": "guard",
+          "fromLoop": 3,
+          "viewports": ["mobile", "desktop"],
+          "runner": "output/ui-loop/s4/loop-3/pending-runtime.mjs",
+          "description": "Actual native/header Back while the create command is held: pending guard, disabled Discard, keyboard Keep editing and retained disabled form values. No success response or business write is delivered by the observed guarded transport."
+        }
+      ]
     },
     {
       "id": "floor-selection",
@@ -1053,7 +1133,16 @@
           "main [aria-busy=true]",
           "main [data-testid=workspace-query-error]"
         ]
-      }
+      },
+      "supplementalViews": [
+        {
+          "id": "table",
+          "fromLoop": 3,
+          "viewports": ["mobile", "desktop"],
+          "runner": "s4/capture-detail-scroll.mjs",
+          "description": "Actual floor review table scrolled into the application viewport; full-page PNG does not expose inner scroll content."
+        }
+      ]
     },
     {
       "id": "building-vacant",
@@ -1080,7 +1169,16 @@
           "main [aria-busy=true]",
           "main [data-testid=workspace-query-error]"
         ]
-      }
+      },
+      "supplementalViews": [
+        {
+          "id": "footer",
+          "fromLoop": 3,
+          "viewports": ["mobile", "desktop"],
+          "runner": "s4/capture-detail-scroll.mjs",
+          "description": "Actual lower vacant floor and retained legend/footer scrolled into the application viewport."
+        }
+      ]
     }
   ]
 }

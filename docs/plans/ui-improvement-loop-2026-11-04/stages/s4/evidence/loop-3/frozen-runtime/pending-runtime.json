@@ -1,0 +1,88 @@
+{
+  "build": {
+    "sourceCommit": "639032f66cdf9b22687b91f8bac413e165f619cc",
+    "appHash": "a8899b86cad6f8151b0941905d6e5b6bd09350e4230042b8cf786b3e7500f5c6",
+    "buildId": "G7VTenJd9bqHEKC2q4QhB",
+    "serverPid": 42869,
+    "serverStartedAt": "2026-11-06T20:27:27.565Z"
+  },
+  "helperSha256": "8de167846b7a5b82608f772da4e216e922cd7b23238d95b1eb37d40eb69e4b14",
+  "checks": [
+    {
+      "locale": "th",
+      "viewport": "mobile",
+      "theme": "light",
+      "passed": true,
+      "observed": [
+        {
+          "type": "Mutation",
+          "path": "storageLayouts/writes:createStorageBuilding",
+          "requestId": 0,
+          "disposition": "held"
+        }
+      ],
+      "pendingUrl": "/th/master-data/storage-layouts/new",
+      "httpWritesRefused": 0,
+      "matchedResponsesRefused": 0
+    },
+    {
+      "locale": "th",
+      "viewport": "desktop",
+      "theme": "light",
+      "passed": true,
+      "observed": [
+        {
+          "type": "Mutation",
+          "path": "storageLayouts/writes:createStorageBuilding",
+          "requestId": 0,
+          "disposition": "held"
+        }
+      ],
+      "pendingUrl": "/th/master-data/storage-layouts/new",
+      "httpWritesRefused": 0,
+      "matchedResponsesRefused": 0
+    },
+    {
+      "locale": "en",
+      "viewport": "mobile",
+      "theme": "dark",
+      "passed": true,
+      "observed": [
+        {
+          "type": "Mutation",
+          "path": "storageLayouts/writes:createStorageBuilding",
+          "requestId": 0,
+          "disposition": "held"
+        }
+      ],
+      "pendingUrl": "/en/master-data/storage-layouts/new",
+      "httpWritesRefused": 0,
+      "matchedResponsesRefused": 0
+    },
+    {
+      "locale": "en",
+      "viewport": "desktop",
+      "theme": "dark",
+      "passed": true,
+      "observed": [
+        {
+          "type": "Mutation",
+          "path": "storageLayouts/writes:createStorageBuilding",
+          "requestId": 0,
+          "disposition": "held"
+        }
+      ],
+      "pendingUrl": "/en/master-data/storage-layouts/new",
+      "httpWritesRefused": 0,
+      "matchedResponsesRefused": 0
+    }
+  ],
+  "baselineUnchanged": true,
+  "passed": true,
+  "limits": [
+    "Observed HTTP/WebSocket mutation/action traffic is refused; no synthetic success or completion is sent.",
+    "Filtered S4-NEVER-SENT catalogue equality is not full database equality or global write quiescence.",
+    "No successful write/completion or registered fixture window exercised.",
+    "Admin TEST emulation only."
+  ]
+}

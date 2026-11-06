@@ -1,0 +1,27 @@
+// Existing-state read-only malformed route/header/native Back probe, one variant.
+import{readFileSync,writeFileSync}from'node:fs';import{createHash}from'node:crypto';import{resolve}from'node:path';import{pathToFileURL}from'node:url';import{expect}from'@playwright/test';
+const rootImport=p=>import(pathToFileURL(resolve(p)).href);const{buildEvidence}=await rootImport('scripts/ui-loop/s4/build-evidence.mjs');const dir='output/ui-loop/s4/loop-3',variant=process.argv[2];if(!/^(th|en)-(mobile|desktop)$/.test(variant??''))throw Error('Pass one locale/viewport');
+const build=buildEvidence(dir),helperBytes=readFileSync(new URL(import.meta.url));const binding=JSON.parse(readFileSync(`${dir}/backend-binding-after-env-restoration.json`));if(createHash('sha256').update(readFileSync(binding.receiptPath)).digest('hex')!==binding.receiptSha256)throw Error('Backend deployment receipt changed');const ready=JSON.parse(readFileSync('/tmp/industrial-sas-ui-backend-ready.json'));if(ready.sourceCommit!==binding.backendSource||ready.codeSource!==binding.codeSource)throw Error('Backend code binding changed');
+const[locale,viewport]=variant.split('-'),theme=locale==='th'?'light':'dark',messages=JSON.parse(readFileSync(`messages/${locale}.json`));const checks=[];let failure;
+const{withLocalSession,base}=await rootImport('scripts/ui-loop/s4/local-session.mjs');
+await withLocalSession(async({browser,storageState})=>{
+ for(const route of ['detail','floor','review'])for(const arrival of ['direct-header','native-origin']){
+  const context=await browser.newContext({storageState,viewport:viewport==='mobile'?{width:390,height:844}:{width:1440,height:900},colorScheme:theme,locale:locale==='th'?'th-TH':'en-US',timezoneId:'Asia/Bangkok',reducedMotion:'reduce'});const page=await context.newPage(),errors=[],trace=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,1000))});
+  const catalogue=`${base}/${locale}/master-data/storage-layouts`,invalid=`${catalogue}/s4-nonexistent-building`,url=invalid+(route==='floor'?'/floors/1':route==='review'?'/review':'')+'?s4-invalid=1#retained',origin=catalogue+'?s4-invalid-origin=1#catalogue',canonical=route==='floor'?invalid+'?floor=1&editing=1':url;
+  const state=()=>{const u=new URL(page.url());trace.push({path:u.pathname,query:u.search,hash:u.hash})};const record={route,arrival,passed:false,trace};
+  try{
+   if(arrival==='native-origin'){await page.goto(origin,{timeout:120000});await page.locator('main article').first().waitFor()}
+   await page.goto(url,{timeout:120000});await page.locator('[data-testid=building-not-found]').waitFor();await expect(page.locator('[data-testid=workspace-query-error]')).toHaveCount(0);state();
+   if(arrival==='direct-header'){
+    const header=()=>page.locator('main').getByRole('button',{name:messages.App.back,exact:true}).first().click();await header();await expect(page).toHaveURL(route==='review'?invalid:catalogue);state();
+    if(route==='review'){await page.locator('[data-testid=building-not-found]').waitFor();await header();await expect(page).toHaveURL(catalogue);state()}
+    await page.locator('main article').first().waitFor();
+   }else{
+    await page.goBack();await expect(page).toHaveURL(origin);await page.locator('main article').first().waitFor();state();await page.goForward();await expect(page).toHaveURL(canonical);await page.locator('[data-testid=building-not-found]').waitFor();state();await page.reload();await page.locator('[data-testid=building-not-found]').waitFor();await expect(page).toHaveURL(canonical);state();
+   }
+   expect(errors).toEqual([]);record.passed=true;
+  }catch(e){record.error=String(e.message).slice(0,1500);record.consoleErrors=errors;await page.screenshot({path:`${dir}/malformed-failed-${variant}-${route}-${arrival}.png`}).catch(()=>{});process.exitCode=1}finally{await context.close()}
+  checks.push(record);console.log(`${record.passed?'PASS':'FAIL'} ${variant} ${route} ${arrival}${record.error?' '+record.error:''}`);
+ }
+}).catch(e=>{failure=String(e.message).slice(0,1500);process.exitCode=1});
+expect(buildEvidence(dir)).toEqual(build);expect(readFileSync(new URL(import.meta.url))).toEqual(helperBytes);writeFileSync(`${dir}/malformed-runtime-${variant}.json`,JSON.stringify({build,backendBinding:binding,helperSha256:createHash('sha256').update(helperBytes).digest('hex'),checks,failure,passed:!failure&&checks.length===6&&checks.every(c=>c.passed),limits:['Admin TEST persona only; no permission-role coverage inferred.','Read-only routes and navigation; no business mutation or registered fixture window.','The existing legacy floor route canonicalizes to ?floor=1&editing=1; it does not retain arbitrary inbound query/hash. The actual earlier catalogue origin query/hash is tested exactly.']},null,2)+'\n');

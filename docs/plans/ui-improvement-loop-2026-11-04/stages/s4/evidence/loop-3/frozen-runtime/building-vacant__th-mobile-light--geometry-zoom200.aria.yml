@@ -1,0 +1,51 @@
+- link "ข้ามไปยังเนื้อหาหลัก":
+  - /url: "#main-content"
+- banner:
+  - button "เปิดเมนู"
+  - paragraph: Industrial SAS Local Demo
+  - paragraph: "คลังที่ใช้งาน: LOCAL-DEMO · คลังทดสอบ Local Demo"
+  - button "ค้นหาเมนูหรือพนักงาน"
+  - button "เปลี่ยนภาษาเป็น English"
+  - button "ธีมมืด"
+- main:
+  - button "ย้อนกลับ"
+  - heading "Pagination building 1" [level=1]
+  - button "แก้ไขการตั้งค่าอาคาร"
+  - paragraph: "PAGINATION-0001 ขนาดอาคาร: 10 × 10 m · ความสูงรวม: 4 m"
+  - 'switch "สถานะอาคาร: PAGINATION-0001" [checked]'
+  - text: ใช้งานอยู่
+  - group "มุมมองอาคาร":
+    - button "แผนผังจัดเก็บ" [pressed]
+    - button "โมเดลอาคาร"
+  - group "งาน":
+    - button "ค้นหาและดู" [pressed]
+    - link "จัดเก็บสินค้า":
+      - /url: /th/finished-goods
+    - button "แก้ไขชั้น 1"
+  - paragraph: ดูจุดจัดเก็บและสินค้า ไม่มีการเปลี่ยนแปลง
+  - paragraph: เลือกหน่วยสินค้าในสินค้าสำเร็จรูป แล้วกด จัดเก็บ เพื่อเลือกจุดในอาคารนี้
+  - button "วิธีใช้ผัง"
+  - button "ชั้นอาคาร": ชั้น 1
+  - text: 10 × 10 × 4 m
+  - searchbox "ค้นหาจุดจัดเก็บ"
+  - button "ตัวกรอง"
+  - group "แผนผังจัดเก็บ":
+    - button "มุมมองแผนผัง" [pressed]
+    - button "มุมมองตาราง"
+  - group "มุมมองชั้น":
+    - button "ผัง 2D" [pressed]: 2D
+    - button "มุมมอง 3D": 3D
+  - button "ย่อภาพ"
+  - button "ขยายภาพ"
+  - button "พอดีกับชั้นนี้"
+  - button "การแสดงผล"
+  - region "แผนผังชั้นแบบโต้ตอบ":
+    - region "มุมมองแผนผัง":
+      - group "แผนผังชั้นแบบโต้ตอบ":
+        - button "เลือกจุดจัดเก็บ Pagination spot 1-1"
+        - button "เลือกจุดจัดเก็บ Pagination spot 1-2"
+        - button "เลือกจุดจัดเก็บ Pagination spot 1-3"
+      - text: ว่าง จัดเก็บแล้ว จองแล้ว
+      - paragraph: ผัง 2D · 200%
+- status
+- alert

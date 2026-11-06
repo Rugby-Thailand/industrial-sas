@@ -1,0 +1,18 @@
+{
+  "build": {
+    "sourceCommit": "639032f66cdf9b22687b91f8bac413e165f619cc",
+    "appHash": "a8899b86cad6f8151b0941905d6e5b6bd09350e4230042b8cf786b3e7500f5c6",
+    "buildId": "G7VTenJd9bqHEKC2q4QhB",
+    "serverPid": 42869,
+    "serverStartedAt": "2026-11-06T20:27:27.565Z"
+  },
+  "helperSha256": "f1c15bc4c96efbe25250528e2bdc5899d05fa0776cee74fac91b5f0bdd0855c6",
+  "checks": [],
+  "failure": "locator.boundingBox: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('dialog').locator('div').filter({ has: getByRole('dialog').getByRole('button', { name: 'ยกเลิก', exact: true }) }).filter({ has: getByRole('dialog').getByRole('button', { name: 'เพิ่มในร่างชั้น', exact: true }) }).last()\u001b[22m\n",
+  "passed": false,
+  "blockedMutations": 0,
+  "limits": [
+    "No backend save/add action exercised; only local unsaved values and discard.",
+    "Viewport emulation and browser focus only, not physical keyboard or mobile keyboard."
+  ]
+}

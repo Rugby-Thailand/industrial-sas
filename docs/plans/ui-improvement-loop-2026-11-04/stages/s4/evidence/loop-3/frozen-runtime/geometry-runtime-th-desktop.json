@@ -1,0 +1,1024 @@
+{
+  "build": {
+    "sourceCommit": "639032f66cdf9b22687b91f8bac413e165f619cc",
+    "appHash": "a8899b86cad6f8151b0941905d6e5b6bd09350e4230042b8cf786b3e7500f5c6",
+    "buildId": "G7VTenJd9bqHEKC2q4QhB",
+    "serverPid": 42869,
+    "serverStartedAt": "2026-11-06T20:27:27.565Z"
+  },
+  "passed": true,
+  "helperSha256": "9d5443bfc048ed39c37f62f33ee7340a75d65e915de582a03431998391da1c03",
+  "checks": [
+    {
+      "state": "fit",
+      "name": "building-vacant__th-desktop-light--geometry-fit",
+      "before": {
+        "scene": {
+          "x": 313,
+          "y": 319,
+          "width": 1102,
+          "height": 584,
+          "top": 319,
+          "bottom": 903,
+          "left": 313,
+          "right": 1415
+        },
+        "row": {
+          "x": 313,
+          "y": 291,
+          "width": 1102,
+          "height": 28,
+          "top": 291,
+          "bottom": 319,
+          "left": 313,
+          "right": 1415
+        },
+        "rowPosition": "static",
+        "bar": {
+          "x": 1153,
+          "y": 309,
+          "width": 238,
+          "height": 6,
+          "top": 309,
+          "bottom": 315,
+          "left": 1153,
+          "right": 1391
+        },
+        "barWidth": 238,
+        "linePixels": 236,
+        "actualLinePixels": 236,
+        "millimetres": 5000,
+        "label": "5 m",
+        "floorWidthPixels": 472.0000284609587,
+        "footer": {
+          "x": 325,
+          "y": 855,
+          "width": 1078,
+          "height": 40,
+          "top": 855,
+          "bottom": 895,
+          "left": 325,
+          "right": 1403
+        },
+        "dimension": {
+          "left": 849.6094179899796,
+          "right": 878.3906551195228,
+          "top": 331.00000617607776,
+          "bottom": 347.0000059210735
+        },
+        "dimensionText": "10 m",
+        "transform": "translate(0 0) scale(1)",
+        "labels": [
+          {
+            "code": "PAGINATION-0001-Z1",
+            "text": "0001-Z1",
+            "box": {
+              "left": 645.817191878609,
+              "right": 704.5828200796377,
+              "top": 405.2000041795813,
+              "bottom": 423.20000460666154
+            },
+            "face": {
+              "x": 628,
+              "y": 367,
+              "width": 94.4000244140625,
+              "height": 94.4000244140625,
+              "top": 367,
+              "bottom": 461.4000244140625,
+              "left": 628,
+              "right": 722.4000244140625
+            },
+            "fontPixels": 14
+          },
+          {
+            "code": "PAGINATION-0001-Z2",
+            "text": "0001-Z2",
+            "box": {
+              "left": 787.4172113833221,
+              "right": 846.1828395843506,
+              "top": 405.2000041795813,
+              "bottom": 423.20000460666154
+            },
+            "face": {
+              "x": 769.5999755859375,
+              "y": 367,
+              "width": 94.4000244140625,
+              "height": 94.4000244140625,
+              "top": 367,
+              "bottom": 461.4000244140625,
+              "left": 769.5999755859375,
+              "right": 864
+            },
+            "fontPixels": 14
+          },
+          {
+            "code": "PAGINATION-0001-Z3",
+            "text": "0001-Z3",
+            "box": {
+              "left": 929.0171577785327,
+              "right": 987.7827859795613,
+              "top": 405.2000041795813,
+              "bottom": 423.20000460666154
+            },
+            "face": {
+              "x": 911.2000122070312,
+              "y": 367,
+              "width": 94.4000244140625,
+              "height": 94.4000244140625,
+              "top": 367,
+              "bottom": 461.4000244140625,
+              "left": 911.2000122070312,
+              "right": 1005.6000366210938
+            },
+            "fontPixels": 14
+          }
+        ],
+        "overflow": 0,
+        "rowOverflow": 0
+      },
+      "after": {
+        "scene": {
+          "x": 313,
+          "y": 319,
+          "width": 1102,
+          "height": 584,
+          "top": 319,
+          "bottom": 903,
+          "left": 313,
+          "right": 1415
+        },
+        "row": {
+          "x": 313,
+          "y": 291,
+          "width": 1102,
+          "height": 28,
+          "top": 291,
+          "bottom": 319,
+          "left": 313,
+          "right": 1415
+        },
+        "rowPosition": "static",
+        "bar": {
+          "x": 1153,
+          "y": 309,
+          "width": 238,
+          "height": 6,
+          "top": 309,
+          "bottom": 315,
+          "left": 1153,
+          "right": 1391
+        },
+        "barWidth": 238,
+        "linePixels": 236,
+        "actualLinePixels": 236,
+        "millimetres": 5000,
+        "label": "5 m",
+        "floorWidthPixels": 472.0000284609587,
+        "footer": {
+          "x": 325,
+          "y": 855,
+          "width": 1078,
+          "height": 40,
+          "top": 855,
+          "bottom": 895,
+          "left": 325,
+          "right": 1403
+        },
+        "dimension": {
+          "left": 849.6094179899796,
+          "right": 878.3906551195228,
+          "top": 331.00000617607776,
+          "bottom": 347.0000059210735
+        },
+        "dimensionText": "10 m",
+        "transform": "translate(0 0) scale(1)",
+        "labels": [
+          {
+            "code": "PAGINATION-0001-Z1",
+            "text": "0001-Z1",
+            "box": {
+              "left": 645.817191878609,
+              "right": 704.5828200796377,
+              "top": 405.2000041795813,
+              "bottom": 423.20000460666154
+            },
+            "face": {
+              "x": 628,
+              "y": 367,
+              "width": 94.4000244140625,
+              "height": 94.4000244140625,
+              "top": 367,
+              "bottom": 461.4000244140625,
+              "left": 628,
+              "right": 722.4000244140625
+            },
+            "fontPixels": 14
+          },
+          {
+            "code": "PAGINATION-0001-Z2",
+            "text": "0001-Z2",
+            "box": {
+              "left": 787.4172113833221,
+              "right": 846.1828395843506,
+              "top": 405.2000041795813,
+              "bottom": 423.20000460666154
+            },
+            "face": {
+              "x": 769.5999755859375,
+              "y": 367,
+              "width": 94.4000244140625,
+              "height": 94.4000244140625,
+              "top": 367,
+              "bottom": 461.4000244140625,
+              "left": 769.5999755859375,
+              "right": 864
+            },
+            "fontPixels": 14
+          },
+          {
+            "code": "PAGINATION-0001-Z3",
+            "text": "0001-Z3",
+            "box": {
+              "left": 929.0171577785327,
+              "right": 987.7827859795613,
+              "top": 405.2000041795813,
+              "bottom": 423.20000460666154
+            },
+            "face": {
+              "x": 911.2000122070312,
+              "y": 367,
+              "width": 94.4000244140625,
+              "height": 94.4000244140625,
+              "top": 367,
+              "bottom": 461.4000244140625,
+              "left": 911.2000122070312,
+              "right": 1005.6000366210938
+            },
+            "fontPixels": 14
+          }
+        ],
+        "overflow": 0,
+        "rowOverflow": 0
+      },
+      "pair": {
+        "name": "geometry-fit",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "output/ui-loop/s4/loop-3/pair-attempts/building-vacant__th-desktop-light--geometry-fit-d6c1b8d2-a165-46ec-a87d-a21dacf6c509",
+        "measurements": {
+          "url": "/th/master-data/storage-layouts/mn72ns56rr6kyd5b7nf2xh4yxd8eqtb8",
+          "overflowPx": 0,
+          "boxes": [
+            {
+              "locator": "[data-map-scale-row]",
+              "box": {
+                "x": 313,
+                "y": 291,
+                "width": 1102,
+                "height": 28
+              }
+            },
+            {
+              "locator": "svg[role=group]",
+              "box": {
+                "x": 313,
+                "y": 319,
+                "width": 1102,
+                "height": 584
+              }
+            }
+          ]
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      }
+    },
+    {
+      "state": "zoom125",
+      "name": "building-vacant__th-desktop-light--geometry-zoom125",
+      "before": {
+        "scene": {
+          "x": 313,
+          "y": 319,
+          "width": 1102,
+          "height": 584,
+          "top": 319,
+          "bottom": 903,
+          "left": 313,
+          "right": 1415
+        },
+        "row": {
+          "x": 313,
+          "y": 291,
+          "width": 1102,
+          "height": 28,
+          "top": 291,
+          "bottom": 319,
+          "left": 313,
+          "right": 1415
+        },
+        "rowPosition": "static",
+        "bar": {
+          "x": 1241.5,
+          "y": 309,
+          "width": 149.5,
+          "height": 6,
+          "top": 309,
+          "bottom": 315,
+          "left": 1241.5,
+          "right": 1391
+        },
+        "barWidth": 149.5,
+        "linePixels": 147.5,
+        "actualLinePixels": 147.5,
+        "millimetres": 2500,
+        "label": "2.5 m",
+        "floorWidthPixels": 590.0000355761985,
+        "footer": {
+          "x": 325,
+          "y": 855,
+          "width": 1078,
+          "height": 40,
+          "top": 855,
+          "bottom": 895,
+          "left": 325,
+          "right": 1403
+        },
+        "dimension": {
+          "left": 846.0000292736552,
+          "right": 882.000016419784,
+          "top": 271.0000105593515,
+          "bottom": 290.0000121842259
+        },
+        "dimensionText": "10 m",
+        "transform": "translate(-115 -52.595281306715094) scale(1.25)",
+        "labels": [
+          {
+            "code": "PAGINATION-0001-Z1",
+            "text": "0001-Z1",
+            "box": {
+              "left": 598.5937720589015,
+              "right": 657.4062714473062,
+              "top": 366.000007260364,
+              "bottom": 384.00000797302823
+            },
+            "face": {
+              "x": 569,
+              "y": 316,
+              "width": 118,
+              "height": 118,
+              "top": 316,
+              "bottom": 434,
+              "left": 569,
+              "right": 687
+            },
+            "fontPixels": 14.000000000000004
+          },
+          {
+            "code": "PAGINATION-0001-Z2",
+            "text": "0001-Z2",
+            "box": {
+              "left": 775.5937507463539,
+              "right": 834.4062501347584,
+              "top": 366.000007260364,
+              "bottom": 384.00000797302823
+            },
+            "face": {
+              "x": 746,
+              "y": 316,
+              "width": 118,
+              "height": 118,
+              "top": 316,
+              "bottom": 434,
+              "left": 746,
+              "right": 864
+            },
+            "fontPixels": 14.000000000000004
+          },
+          {
+            "code": "PAGINATION-0001-Z3",
+            "text": "0001-Z3",
+            "box": {
+              "left": 952.5937294338062,
+              "right": 1011.4062288222107,
+              "top": 366.000007260364,
+              "bottom": 384.00000797302823
+            },
+            "face": {
+              "x": 923,
+              "y": 316,
+              "width": 118,
+              "height": 118,
+              "top": 316,
+              "bottom": 434,
+              "left": 923,
+              "right": 1041
+            },
+            "fontPixels": 14.000000000000004
+          }
+        ],
+        "overflow": 0,
+        "rowOverflow": 0
+      },
+      "after": {
+        "scene": {
+          "x": 313,
+          "y": 319,
+          "width": 1102,
+          "height": 584,
+          "top": 319,
+          "bottom": 903,
+          "left": 313,
+          "right": 1415
+        },
+        "row": {
+          "x": 313,
+          "y": 291,
+          "width": 1102,
+          "height": 28,
+          "top": 291,
+          "bottom": 319,
+          "left": 313,
+          "right": 1415
+        },
+        "rowPosition": "static",
+        "bar": {
+          "x": 1241.5,
+          "y": 309,
+          "width": 149.5,
+          "height": 6,
+          "top": 309,
+          "bottom": 315,
+          "left": 1241.5,
+          "right": 1391
+        },
+        "barWidth": 149.5,
+        "linePixels": 147.5,
+        "actualLinePixels": 147.5,
+        "millimetres": 2500,
+        "label": "2.5 m",
+        "floorWidthPixels": 590.0000355761985,
+        "footer": {
+          "x": 325,
+          "y": 855,
+          "width": 1078,
+          "height": 40,
+          "top": 855,
+          "bottom": 895,
+          "left": 325,
+          "right": 1403
+        },
+        "dimension": {
+          "left": 846.0000292736552,
+          "right": 882.000016419784,
+          "top": 271.0000105593515,
+          "bottom": 290.0000121842259
+        },
+        "dimensionText": "10 m",
+        "transform": "translate(-115 -52.595281306715094) scale(1.25)",
+        "labels": [
+          {
+            "code": "PAGINATION-0001-Z1",
+            "text": "0001-Z1",
+            "box": {
+              "left": 598.5937720589015,
+              "right": 657.4062714473062,
+              "top": 366.000007260364,
+              "bottom": 384.00000797302823
+            },
+            "face": {
+              "x": 569,
+              "y": 316,
+              "width": 118,
+              "height": 118,
+              "top": 316,
+              "bottom": 434,
+              "left": 569,
+              "right": 687
+            },
+            "fontPixels": 14.000000000000004
+          },
+          {
+            "code": "PAGINATION-0001-Z2",
+            "text": "0001-Z2",
+            "box": {
+              "left": 775.5937507463539,
+              "right": 834.4062501347584,
+              "top": 366.000007260364,
+              "bottom": 384.00000797302823
+            },
+            "face": {
+              "x": 746,
+              "y": 316,
+              "width": 118,
+              "height": 118,
+              "top": 316,
+              "bottom": 434,
+              "left": 746,
+              "right": 864
+            },
+            "fontPixels": 14.000000000000004
+          },
+          {
+            "code": "PAGINATION-0001-Z3",
+            "text": "0001-Z3",
+            "box": {
+              "left": 952.5937294338062,
+              "right": 1011.4062288222107,
+              "top": 366.000007260364,
+              "bottom": 384.00000797302823
+            },
+            "face": {
+              "x": 923,
+              "y": 316,
+              "width": 118,
+              "height": 118,
+              "top": 316,
+              "bottom": 434,
+              "left": 923,
+              "right": 1041
+            },
+            "fontPixels": 14.000000000000004
+          }
+        ],
+        "overflow": 0,
+        "rowOverflow": 0
+      },
+      "pair": {
+        "name": "geometry-zoom125",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "output/ui-loop/s4/loop-3/pair-attempts/building-vacant__th-desktop-light--geometry-zoom125-d37c7d81-c0cd-40eb-8c06-07a22e78ce93",
+        "measurements": {
+          "url": "/th/master-data/storage-layouts/mn72ns56rr6kyd5b7nf2xh4yxd8eqtb8",
+          "overflowPx": 0,
+          "boxes": [
+            {
+              "locator": "[data-map-scale-row]",
+              "box": {
+                "x": 313,
+                "y": 291,
+                "width": 1102,
+                "height": 28
+              }
+            },
+            {
+              "locator": "svg[role=group]",
+              "box": {
+                "x": 313,
+                "y": 319,
+                "width": 1102,
+                "height": 584
+              }
+            }
+          ]
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      }
+    },
+    {
+      "state": "zoom200",
+      "name": "building-vacant__th-desktop-light--geometry-zoom200",
+      "before": {
+        "scene": {
+          "x": 313,
+          "y": 319,
+          "width": 1102,
+          "height": 584,
+          "top": 319,
+          "bottom": 903,
+          "left": 313,
+          "right": 1415
+        },
+        "row": {
+          "x": 313,
+          "y": 291,
+          "width": 1102,
+          "height": 28,
+          "top": 291,
+          "bottom": 319,
+          "left": 313,
+          "right": 1415
+        },
+        "rowPosition": "static",
+        "bar": {
+          "x": 1153,
+          "y": 309,
+          "width": 238,
+          "height": 6,
+          "top": 309,
+          "bottom": 315,
+          "left": 1153,
+          "right": 1391
+        },
+        "barWidth": 238,
+        "linePixels": 236,
+        "actualLinePixels": 236,
+        "millimetres": 2500,
+        "label": "2.5 m",
+        "floorWidthPixels": 944.0000569219176,
+        "footer": {
+          "x": 325,
+          "y": 855,
+          "width": 1078,
+          "height": 40,
+          "top": 855,
+          "bottom": 895,
+          "left": 325,
+          "right": 1403
+        },
+        "dimension": {
+          "left": 835.2031905464505,
+          "right": 892.7969556725545,
+          "top": 67.00000867014342,
+          "bottom": 98.00000724792477
+        },
+        "dimensionText": "10 m",
+        "transform": "translate(-460 -230.4174228675136) scale(2)",
+        "labels": [],
+        "overflow": 0,
+        "rowOverflow": 0
+      },
+      "after": {
+        "scene": {
+          "x": 313,
+          "y": 319,
+          "width": 1102,
+          "height": 584,
+          "top": 319,
+          "bottom": 903,
+          "left": 313,
+          "right": 1415
+        },
+        "row": {
+          "x": 313,
+          "y": 291,
+          "width": 1102,
+          "height": 28,
+          "top": 291,
+          "bottom": 319,
+          "left": 313,
+          "right": 1415
+        },
+        "rowPosition": "static",
+        "bar": {
+          "x": 1153,
+          "y": 309,
+          "width": 238,
+          "height": 6,
+          "top": 309,
+          "bottom": 315,
+          "left": 1153,
+          "right": 1391
+        },
+        "barWidth": 238,
+        "linePixels": 236,
+        "actualLinePixels": 236,
+        "millimetres": 2500,
+        "label": "2.5 m",
+        "floorWidthPixels": 944.0000569219176,
+        "footer": {
+          "x": 325,
+          "y": 855,
+          "width": 1078,
+          "height": 40,
+          "top": 855,
+          "bottom": 895,
+          "left": 325,
+          "right": 1403
+        },
+        "dimension": {
+          "left": 835.2031905464505,
+          "right": 892.7969556725545,
+          "top": 67.00000867014342,
+          "bottom": 98.00000724792477
+        },
+        "dimensionText": "10 m",
+        "transform": "translate(-460 -230.4174228675136) scale(2)",
+        "labels": [],
+        "overflow": 0,
+        "rowOverflow": 0
+      },
+      "pair": {
+        "name": "geometry-zoom200",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "output/ui-loop/s4/loop-3/pair-attempts/building-vacant__th-desktop-light--geometry-zoom200-a4319d6b-6ff1-421b-9e64-1196229e99da",
+        "measurements": {
+          "url": "/th/master-data/storage-layouts/mn72ns56rr6kyd5b7nf2xh4yxd8eqtb8",
+          "overflowPx": 0,
+          "boxes": [
+            {
+              "locator": "[data-map-scale-row]",
+              "box": {
+                "x": 313,
+                "y": 291,
+                "width": 1102,
+                "height": 28
+              }
+            },
+            {
+              "locator": "svg[role=group]",
+              "box": {
+                "x": 313,
+                "y": 319,
+                "width": 1102,
+                "height": 584
+              }
+            }
+          ]
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      }
+    },
+    {
+      "state": "retained-pan125",
+      "name": "building-vacant__th-desktop-light--geometry-retained-pan125",
+      "before": {
+        "scene": {
+          "x": 313,
+          "y": 319,
+          "width": 1102,
+          "height": 584,
+          "top": 319,
+          "bottom": 903,
+          "left": 313,
+          "right": 1415
+        },
+        "row": {
+          "x": 313,
+          "y": 291,
+          "width": 1102,
+          "height": 28,
+          "top": 291,
+          "bottom": 319,
+          "left": 313,
+          "right": 1415
+        },
+        "rowPosition": "static",
+        "bar": {
+          "x": 1241.5,
+          "y": 309,
+          "width": 149.5,
+          "height": 6,
+          "top": 309,
+          "bottom": 315,
+          "left": 1241.5,
+          "right": 1391
+        },
+        "barWidth": 149.5,
+        "linePixels": 147.5,
+        "actualLinePixels": 147.5,
+        "millimetres": 2500,
+        "label": "2.5 m",
+        "floorWidthPixels": 590.0000355761983,
+        "footer": {
+          "x": 325,
+          "y": 855,
+          "width": 1078,
+          "height": 40,
+          "top": 855,
+          "bottom": 895,
+          "left": 325,
+          "right": 1403
+        },
+        "dimension": {
+          "left": 895.3750251935876,
+          "right": 931.3750123397165,
+          "top": 271.0000105593515,
+          "bottom": 290.0000121842259
+        },
+        "dimensionText": "10 m",
+        "transform": "translate(-73.77949183303087 -52.595281306715094) scale(1.25)",
+        "labels": [
+          {
+            "code": "PAGINATION-0001-Z1",
+            "text": "0001-Z1",
+            "box": {
+              "left": 647.9687679788341,
+              "right": 706.7812673672386,
+              "top": 366.000007260364,
+              "bottom": 384.00000797302823
+            },
+            "face": {
+              "x": 618.375,
+              "y": 316,
+              "width": 118,
+              "height": 118,
+              "top": 316,
+              "bottom": 434,
+              "left": 618.375,
+              "right": 736.375
+            },
+            "fontPixels": 14.000000000000004
+          },
+          {
+            "code": "PAGINATION-0001-Z2",
+            "text": "0001-Z2",
+            "box": {
+              "left": 824.9687466662863,
+              "right": 883.7812460546909,
+              "top": 366.000007260364,
+              "bottom": 384.00000797302823
+            },
+            "face": {
+              "x": 795.375,
+              "y": 316,
+              "width": 118,
+              "height": 118,
+              "top": 316,
+              "bottom": 434,
+              "left": 795.375,
+              "right": 913.375
+            },
+            "fontPixels": 14.000000000000004
+          },
+          {
+            "code": "PAGINATION-0001-Z3",
+            "text": "0001-Z3",
+            "box": {
+              "left": 1001.9687253537386,
+              "right": 1060.7812247421432,
+              "top": 366.000007260364,
+              "bottom": 384.00000797302823
+            },
+            "face": {
+              "x": 972.3750610351562,
+              "y": 316,
+              "width": 117.99993896484375,
+              "height": 118,
+              "top": 316,
+              "bottom": 434,
+              "left": 972.3750610351562,
+              "right": 1090.375
+            },
+            "fontPixels": 14.000000000000004
+          }
+        ],
+        "overflow": 0,
+        "rowOverflow": 0
+      },
+      "after": {
+        "scene": {
+          "x": 313,
+          "y": 319,
+          "width": 1102,
+          "height": 584,
+          "top": 319,
+          "bottom": 903,
+          "left": 313,
+          "right": 1415
+        },
+        "row": {
+          "x": 313,
+          "y": 291,
+          "width": 1102,
+          "height": 28,
+          "top": 291,
+          "bottom": 319,
+          "left": 313,
+          "right": 1415
+        },
+        "rowPosition": "static",
+        "bar": {
+          "x": 1241.5,
+          "y": 309,
+          "width": 149.5,
+          "height": 6,
+          "top": 309,
+          "bottom": 315,
+          "left": 1241.5,
+          "right": 1391
+        },
+        "barWidth": 149.5,
+        "linePixels": 147.5,
+        "actualLinePixels": 147.5,
+        "millimetres": 2500,
+        "label": "2.5 m",
+        "floorWidthPixels": 590.0000355761983,
+        "footer": {
+          "x": 325,
+          "y": 855,
+          "width": 1078,
+          "height": 40,
+          "top": 855,
+          "bottom": 895,
+          "left": 325,
+          "right": 1403
+        },
+        "dimension": {
+          "left": 895.3750251935876,
+          "right": 931.3750123397165,
+          "top": 271.0000105593515,
+          "bottom": 290.0000121842259
+        },
+        "dimensionText": "10 m",
+        "transform": "translate(-73.77949183303087 -52.595281306715094) scale(1.25)",
+        "labels": [
+          {
+            "code": "PAGINATION-0001-Z1",
+            "text": "0001-Z1",
+            "box": {
+              "left": 647.9687679788341,
+              "right": 706.7812673672386,
+              "top": 366.000007260364,
+              "bottom": 384.00000797302823
+            },
+            "face": {
+              "x": 618.375,
+              "y": 316,
+              "width": 118,
+              "height": 118,
+              "top": 316,
+              "bottom": 434,
+              "left": 618.375,
+              "right": 736.375
+            },
+            "fontPixels": 14.000000000000004
+          },
+          {
+            "code": "PAGINATION-0001-Z2",
+            "text": "0001-Z2",
+            "box": {
+              "left": 824.9687466662863,
+              "right": 883.7812460546909,
+              "top": 366.000007260364,
+              "bottom": 384.00000797302823
+            },
+            "face": {
+              "x": 795.375,
+              "y": 316,
+              "width": 118,
+              "height": 118,
+              "top": 316,
+              "bottom": 434,
+              "left": 795.375,
+              "right": 913.375
+            },
+            "fontPixels": 14.000000000000004
+          },
+          {
+            "code": "PAGINATION-0001-Z3",
+            "text": "0001-Z3",
+            "box": {
+              "left": 1001.9687253537386,
+              "right": 1060.7812247421432,
+              "top": 366.000007260364,
+              "bottom": 384.00000797302823
+            },
+            "face": {
+              "x": 972.3750610351562,
+              "y": 316,
+              "width": 117.99993896484375,
+              "height": 118,
+              "top": 316,
+              "bottom": 434,
+              "left": 972.3750610351562,
+              "right": 1090.375
+            },
+            "fontPixels": 14.000000000000004
+          }
+        ],
+        "overflow": 0,
+        "rowOverflow": 0
+      },
+      "pair": {
+        "name": "geometry-retained-pan125",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "output/ui-loop/s4/loop-3/pair-attempts/building-vacant__th-desktop-light--geometry-retained-pan125-a97624e0-17b6-4487-b2b5-07a21e4497c4",
+        "measurements": {
+          "url": "/th/master-data/storage-layouts/mn72ns56rr6kyd5b7nf2xh4yxd8eqtb8",
+          "overflowPx": 0,
+          "boxes": [
+            {
+              "locator": "[data-map-scale-row]",
+              "box": {
+                "x": 313,
+                "y": 291,
+                "width": 1102,
+                "height": 28
+              }
+            },
+            {
+              "locator": "svg[role=group]",
+              "box": {
+                "x": 313,
+                "y": 319,
+                "width": 1102,
+                "height": 584
+              }
+            }
+          ]
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      }
+    }
+  ],
+  "blockedMutations": 0,
+  "forwardedMutations": 0,
+  "limits": [
+    "Admin TEST persona; pointer emulation is not physical touch or camera coverage.",
+    "Existing10m fixture only; tiny-floor cases are offline unit evidence.",
+    "No business writes; registered fixture window remains CLOSED."
+  ]
+}

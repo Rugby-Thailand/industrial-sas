@@ -1,0 +1,111 @@
+- link "Skip to main content":
+  - /url: "#main-content"
+- complementary "Primary navigation":
+  - paragraph: Yongkit
+  - button "Collapse sidebar" [expanded]
+  - region "Current warehouse":
+    - text: Current warehouse
+    - combobox "Current warehouse": LOCAL-DEMO · คลังทดสอบ Local Demo
+  - list:
+    - listitem:
+      - button "Search pages or employees (⌘K)": Pages or employees… ⌘K
+  - navigation "Primary navigation":
+    - text: Warehouse
+    - list "Warehouse":
+      - listitem:
+        - link "Finished goods":
+          - /url: /en/finished-goods
+      - listitem:
+        - link "Scan job tickets":
+          - /url: /en/finished-goods/scan
+      - listitem:
+        - link "Scanned records":
+          - /url: /en/finished-goods/scan/records
+      - listitem:
+        - link "Buildings & spots":
+          - /url: /en/master-data/storage-layouts
+    - text: People
+    - list "People":
+      - listitem:
+        - button "Attendance"
+      - listitem:
+        - link "My requests":
+          - /url: /en/hr/requests
+      - listitem:
+        - button "Leave"
+      - listitem:
+        - button "Announcements"
+      - listitem:
+        - button "Payslips"
+      - listitem:
+        - button "HR administration"
+  - button "Open account menu Local Tester"
+  - text: Local Tester
+- banner:
+  - paragraph: Industrial SAS Local Demo
+  - paragraph: "Current warehouse: LOCAL-DEMO · คลังทดสอบ Local Demo"
+  - button "Switch language to ไทย"
+  - button "Dark theme" [pressed]
+- main:
+  - navigation "Breadcrumb":
+    - list:
+      - listitem:
+        - link "Buildings & spots":
+          - /url: /en/master-data/storage-layouts
+      - listitem:
+        - link "อาคารร่างสำหรับทดสอบ" [disabled]
+  - button "Back"
+  - heading "อาคารร่างสำหรับทดสอบ" [level=1]
+  - paragraph: "LOCAL-DRAFT Building dimensions: 10 × 10 m · Total height: 4 m"
+  - 'switch "Building status: LOCAL-DRAFT"'
+  - text: Draft
+  - link "Review and activate":
+    - /url: /en/master-data/storage-layouts/mn71aynyq7zdhjfzhy7a42ezpd8epb3v/review
+  - group "Building view":
+    - button "Storage map" [pressed]
+    - button "Building model"
+  - group "Task":
+    - button "Find and view"
+    - button "Store goods" [disabled]
+    - button "Edit floor 1" [pressed]
+  - paragraph: Change floor size, unavailable areas and storage spots.
+  - paragraph: Storing is available after the building is activated.
+  - button "Layout help"
+  - button "Back to location map"
+  - figure "Edit floor offset 8.5 × 8.5 × 4 m Building footprint · 10 × 10 m Floor view":
+    - paragraph: Edit floor offset
+    - paragraph: 8.5 × 8.5 × 4 m
+    - paragraph: Building footprint · 10 × 10 m
+    - group "Floor view":
+      - button "2D plan": 2D
+      - button "3D view" [pressed]: 3D
+    - paragraph: Drag the floor on the grid to position it. Placement snaps to 1 m; arrow keys also move the selected floor.
+    - group "3D floor volume":
+      - button "Drag floor 1": Z01 · 0
+      - text: W 8.5 m D 8.5 m H 4 m
+    - text: X 1 m · Y 1 m Available storage Storage spots Building footprint
+  - button "Floor dimensions" [expanded]
+  - text: Width (m)
+  - spinbutton "Width (m)": "8.5"
+  - text: Depth (m)
+  - spinbutton "Depth (m)": "8.5"
+  - text: Floor height (m)
+  - spinbutton "Floor height (m)": "4"
+  - status:
+    - img "Free 72.25 m² · Stored 0 m² · Reserved 0 m² · Unavailable 0 m²"
+    - paragraph: "Remaining floor space : 100%"
+    - paragraph: Free 72.25 m²
+    - term: Stored
+    - definition: 0 m²
+    - term: Reserved
+    - definition: 0 m²
+    - term: Unavailable
+    - definition: 0 m²
+  - heading "Unavailable areas" [level=2]
+  - button "Add unavailable area"
+  - complementary:
+    - status: Unsaved floor draft
+    - button "Save floor"
+    - button "Cancel"
+- status
+- alert

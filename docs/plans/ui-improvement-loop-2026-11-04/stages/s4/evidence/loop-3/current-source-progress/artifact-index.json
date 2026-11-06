@@ -1,0 +1,354 @@
+{
+  "sourceCommit": "639032f66cdf9b22687b91f8bac413e165f619cc",
+  "status": "Progress artifacts only, not final frozen Loop3 audit bundle; runtime/captures remain incomplete and malformed review failure remains genuine.",
+  "entries": [
+    {
+      "source": "output/ui-loop/s4/loop-3/build-result.json",
+      "artifact": "build-result.json",
+      "sha256": "8fd65c9a10a3138d70836fa9cbf7fa2d4a5e956a6e0e888c869b0beeccc467fc",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/geometry-summary.json",
+      "artifact": "geometry-summary.json",
+      "sha256": "ad274aec4fba4f28f3e8d29dac8edeb0e6fa7fad291abf47c7192785ee23b553",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/geometry-runtime-th-mobile.json",
+      "artifact": "geometry-runtime-th-mobile.json",
+      "sha256": "156ab8dc8cdfa0dc0cb64cbbc9f3eb085f4836607df1277b0ebe212d68427299",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/geometry-runtime-en-mobile.json",
+      "artifact": "geometry-runtime-en-mobile.json",
+      "sha256": "2c8597da5de54aa9814581b2f2e455c70b951a2e16a6afa7b7845bd32e011c2e",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/geometry-runtime-th-desktop.json",
+      "artifact": "geometry-runtime-th-desktop.json",
+      "sha256": "7b3c86b5e7cfb89cf80c15543fd9629c406b0c7aaad9e0a77e61bfb7f06f2a70",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/geometry-runtime-en-desktop.json",
+      "artifact": "geometry-runtime-en-desktop.json",
+      "sha256": "6b0bd46fd434aa44041f4b6459507ecff7f12c8874d13937b3bac4d461e3fb32",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/capture-batch-0.json",
+      "artifact": "capture-batch-0.json",
+      "sha256": "7b046a4278c61ac397840659534b467b1ca181f29b4522116054189e50eaef7d",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/capture-batch-8.json",
+      "artifact": "capture-batch-8.json",
+      "sha256": "5db800e15b00f9484a7c01fd083a046c52611f8f2e14e168f809fbf22040e2eb",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/capture-batch-12.json",
+      "artifact": "capture-batch-12.json",
+      "sha256": "1ae64c44f758e7514ab6715ad1a020b7665a9f31c56cca70c586c6cbe24dca05",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/capture-batch-14.json",
+      "artifact": "capture-batch-14.json",
+      "sha256": "d52fe4d20bdbfff5b066a7e65ba73b0ca636b388e7bb39b4f5bd7630165874fe",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/capture-batch-16.json",
+      "artifact": "capture-batch-16.json",
+      "sha256": "98cbbc5fce1b87261ea35e147a7b3185560c11263b9ef8b7cb4f702a19e76332",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/capture-batch-24.json",
+      "artifact": "capture-batch-24.json",
+      "sha256": "51490fd15bfeae3a542a57d160a690baff43137ff3fa14a87e0fedb2f7f9e67d",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/capture-contract-retry.json",
+      "artifact": "capture-contract-retry.json",
+      "sha256": "80c2e3343456f48eae7f25ea80ad6ee4a948bbcdfcbe8b6736c194d4312ea1f1",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/scroll-view-evidence.json",
+      "artifact": "scroll-view-evidence.json",
+      "sha256": "7d82f490d61c1666e38e0a2c0b72d353ea6bcde92ee0d9b8daee3fd0f1e5a4fd",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/held-state-evidence.json",
+      "artifact": "held-state-evidence.json",
+      "sha256": "3f733a038366dad48a7644a6e51d5c1c6b7e6fe2c9336c868f858681e9c75983",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/offset-runtime-th-mobile.json",
+      "artifact": "offset-runtime-th-mobile.json",
+      "sha256": "0009354b884ff778ba8f18f1d4a10cf34f380580edcc7ec0d98b80d349733587",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/helper-checks.json",
+      "artifact": "helper-checks.json",
+      "sha256": "b112558cc2538c655b00ad587fd8a425dc4aa0838240e873f744e456429b0626",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/health-standard-112.json",
+      "artifact": "health-standard-112.json",
+      "sha256": "e4b09a8f922e71a052e1ace5cad549c91a28e4e5736936dc12fa14a23f857539",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/health-after-supplements.json",
+      "artifact": "health-after-supplements.json",
+      "sha256": "1f68588b5a300ffa7d244afdd1892c6d7495809e0c2b8d1c96879f4360a6caeb",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/frozen-bindings-after-standard-captures.json",
+      "artifact": "frozen-bindings-after-standard-captures.json",
+      "sha256": "e35df6dcf851612928df5311c9382aac66d018e09242c61b9eea6bd477afca9e",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/frozen-bindings-during-runtime.json",
+      "artifact": "frozen-bindings-during-runtime.json",
+      "sha256": "b9e7bd625c1f7b65815129af5b9807e4b7638d609bdc8b72aa7ae32d27ceb0c7",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/backend-binding-after-env-restoration.json",
+      "artifact": "backend-binding-after-env-restoration.json",
+      "sha256": "143550102b0162995ee5c5b0898a2106c948962316016dab478c1238d5666025",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/manifest-pending-view-boundary.json",
+      "artifact": "manifest-pending-view-boundary.json",
+      "sha256": "8ca534b0953d181564530f195227d2a9230236db073f92e1609efd1533f20a01",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/kiro-model-availability.json",
+      "artifact": "kiro-model-availability.json",
+      "sha256": "976f501887360df7227db41548e6a5e11615349f3ccebbfd21e7f219448778be",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/geometry-runtime.mjs",
+      "artifact": "geometry-runtime.mjs.txt",
+      "sha256": "9d5443bfc048ed39c37f62f33ee7340a75d65e915de582a03431998391da1c03",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/malformed-runtime.mjs",
+      "artifact": "malformed-runtime.mjs.txt",
+      "sha256": "6d315c128766b696f708c10000f7dbb37fd2d5756581e5f4926ecf1b05d10ab6",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/offset-runtime.mjs",
+      "artifact": "offset-runtime.mjs.txt",
+      "sha256": "6e46a7626e4f52f9a7033ad9985e0ad695dc46be9a8224a7925df4712dc3e8ba",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/dialog-focus-runtime.mjs",
+      "artifact": "dialog-focus-runtime.mjs.txt",
+      "sha256": "55eef442c2c60382e4cb35ebd67d8507579806b8aa082ce2ddeaa60ef4d5fde5",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/runtime-variant.mjs",
+      "artifact": "runtime-variant.mjs.txt",
+      "sha256": "4c26810e9906d3c2e7bafaf7c318ebe648c9be903fba178007e2a0f129e23278",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/capture-contract-attempt-1/captures.json",
+      "artifact": "capture-contract-attempt-1/captures.json",
+      "sha256": "cb8dccf7055b013fcc0b7f33f37160afec56fcaf84e2acdf8b73457dc77c5868",
+      "artifactSha256": "cb8dccf7055b013fcc0b7f33f37160afec56fcaf84e2acdf8b73457dc77c5868",
+      "encoding": "raw",
+      "exactDecodedBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/capture-contract-attempt-1/capture-batch-8.log",
+      "artifact": "capture-contract-attempt-1/capture-batch-8.log.gz",
+      "sha256": "1c60b47d0f7c00bd1bc0090ab88fecad877f3041dbd24b3cc46c293b050a38d4",
+      "artifactSha256": "2bb2033eb0ee849f34512bf221e35ffca6f368e6dd7ab0bf0d3cdd904c1012c9",
+      "encoding": "gzip",
+      "exactDecodedBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/capture-contract-attempt-1/screens.json",
+      "artifact": "capture-contract-attempt-1/screens.json",
+      "sha256": "250bdb8777879a40d2cae30b23f3bd128fbb517d5d055cfcfc844f76f221db11",
+      "artifactSha256": "250bdb8777879a40d2cae30b23f3bd128fbb517d5d055cfcfc844f76f221db11",
+      "encoding": "raw",
+      "exactDecodedBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/capture-contract-attempt-1/capture-consistent-pair.mjs",
+      "artifact": "capture-contract-attempt-1/capture-consistent-pair.mjs.gz",
+      "sha256": "59b46a9d56ed8b1a5396ef4012996e4897515847e4de3f2c18bcc6d87f29cde0",
+      "artifactSha256": "bff9775f0a65a796d09d83c6301c7617f65b05861442322f36816a2cb39f0b44",
+      "encoding": "gzip",
+      "exactDecodedBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/capture-contract-attempt-1/capture-batch-8.json",
+      "artifact": "capture-contract-attempt-1/capture-batch-8.json",
+      "sha256": "5db800e15b00f9484a7c01fd083a046c52611f8f2e14e168f809fbf22040e2eb",
+      "artifactSha256": "5db800e15b00f9484a7c01fd083a046c52611f8f2e14e168f809fbf22040e2eb",
+      "encoding": "raw",
+      "exactDecodedBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/capture-contract-attempt-1/capture-pair.mjs",
+      "artifact": "capture-contract-attempt-1/capture-pair.mjs.gz",
+      "sha256": "83f5338daf07d419901ee302d965c7b2d7b35b9cfa92140628ce6c6902f67547",
+      "artifactSha256": "43754597a1c7244283619813606abe345d04566ca8edd47546c9043659911cd0",
+      "encoding": "gzip",
+      "exactDecodedBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/dirty-phone-density-attempt-1/capture-record.json",
+      "artifact": "dirty-phone-density-attempt-1/capture-record.json",
+      "sha256": "1b1d4c3dfe6ac4279426cce2ffee9a2161f690e4ad9cec0ad642451c0dc6d8de",
+      "artifactSha256": "1b1d4c3dfe6ac4279426cce2ffee9a2161f690e4ad9cec0ad642451c0dc6d8de",
+      "encoding": "raw",
+      "exactDecodedBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/dirty-phone-density-attempt-1/floor-editor__th-mobile-light--dirty.aria.yml",
+      "artifact": "dirty-phone-density-attempt-1/floor-editor__th-mobile-light--dirty.aria.yml.gz",
+      "sha256": "f8d56e0fc2891877cabfc0acc10a68e551fedaf259a70b9ae9f8f97c72fcae48",
+      "artifactSha256": "166598f7ad0a413336c36697a6d59edb831b74d0d6b9abd47750b998321ebd10",
+      "encoding": "gzip",
+      "exactDecodedBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/dirty-phone-density-attempt-1/disposition.json",
+      "artifact": "dirty-phone-density-attempt-1/disposition.json",
+      "sha256": "82e94d0f081e00857e9695839a349b31f86527fc4181eb0f8574d7ef6a9f3418",
+      "artifactSha256": "82e94d0f081e00857e9695839a349b31f86527fc4181eb0f8574d7ef6a9f3418",
+      "encoding": "raw",
+      "exactDecodedBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/dirty-phone-density-attempt-1/runtime-th-mobile.json",
+      "artifact": "dirty-phone-density-attempt-1/runtime-th-mobile.json",
+      "sha256": "04dde3ba73f20daac44fa0eda666ddc63db5fac8c211bed0672b6e8574c648ed",
+      "artifactSha256": "04dde3ba73f20daac44fa0eda666ddc63db5fac8c211bed0672b6e8574c648ed",
+      "encoding": "raw",
+      "exactDecodedBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/dirty-phone-density-attempt-1/runtime.mjs",
+      "artifact": "dirty-phone-density-attempt-1/runtime.mjs.gz",
+      "sha256": "23973435baed3129025828d2f37157a857d8caf8ea465e838b7f7b37b41a15fe",
+      "artifactSha256": "88e11d7b16a6bec605b329e12edf87b4e03eb3dbb2a2769e71cd5b708bd0b9d4",
+      "encoding": "gzip",
+      "exactDecodedBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/dirty-phone-density-attempt-1/runtime-qa.json",
+      "artifact": "dirty-phone-density-attempt-1/runtime-qa.json",
+      "sha256": "04dde3ba73f20daac44fa0eda666ddc63db5fac8c211bed0672b6e8574c648ed",
+      "artifactSha256": "04dde3ba73f20daac44fa0eda666ddc63db5fac8c211bed0672b6e8574c648ed",
+      "encoding": "raw",
+      "exactDecodedBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/malformed-attempt-1/malformed-runtime-th-mobile.json",
+      "artifact": "malformed-attempt-1/malformed-runtime-th-mobile.json",
+      "sha256": "1bb3ab552238136bd9cf2c0618555df3981a31fc342a37731c54edca60b183b7",
+      "artifactSha256": "1bb3ab552238136bd9cf2c0618555df3981a31fc342a37731c54edca60b183b7",
+      "encoding": "raw",
+      "exactDecodedBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/malformed-attempt-1/malformed-runtime-th-mobile.log",
+      "artifact": "malformed-attempt-1/malformed-runtime-th-mobile.log.gz",
+      "sha256": "fe8d01bc0dedd8098fd46a0eb070a3e1a1b7877142d827f55b1144f435361ec1",
+      "artifactSha256": "ee30f5bb2608374c24e3fddce0a2fcb3081c3a437772c7867c7b3dc7319a2955",
+      "encoding": "gzip",
+      "exactDecodedBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/malformed-attempt-1/disposition.json",
+      "artifact": "malformed-attempt-1/disposition.json",
+      "sha256": "4f67502d3ab46db254b734dc27a07cffc9eeb246fbba48b99ddab1f1ef760ff2",
+      "artifactSha256": "4f67502d3ab46db254b734dc27a07cffc9eeb246fbba48b99ddab1f1ef760ff2",
+      "encoding": "raw",
+      "exactDecodedBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/malformed-attempt-1/malformed-runtime.mjs",
+      "artifact": "malformed-attempt-1/malformed-runtime.mjs.gz",
+      "sha256": "f417c96ebb39e4acf36902ca24b689b644bd8d05c31e8b051f09a0ec39b5965b",
+      "artifactSha256": "fd7cb4b4409474aa87c1a53c0ca0a893feb7e507efb7f3a2b8d5ba70563a3477",
+      "encoding": "gzip",
+      "exactDecodedBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/dialog-focus-attempt-1/local-draft-variant-th-mobile.log",
+      "artifact": "dialog-focus-attempt-1/local-draft-variant-th-mobile.log.gz",
+      "sha256": "aa575b21b464f0e714ae74c5e726ddb51297f7b7f51ad37c7751403d86929d16",
+      "artifactSha256": "5880c0f4ccbcfeed53ab0eb36f366ea577272b851fef7561abc30c2d626b5017",
+      "encoding": "gzip",
+      "exactDecodedBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/dialog-focus-attempt-1/disposition.json",
+      "artifact": "dialog-focus-attempt-1/disposition.json",
+      "sha256": "eb33c7063526dfe3f1a1cc7cbb70202b580d9c4514f3e998ddbff9989254e973",
+      "artifactSha256": "eb33c7063526dfe3f1a1cc7cbb70202b580d9c4514f3e998ddbff9989254e973",
+      "encoding": "raw",
+      "exactDecodedBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/dialog-focus-attempt-1/dialog-focus-runtime.mjs",
+      "artifact": "dialog-focus-attempt-1/dialog-focus-runtime.mjs.gz",
+      "sha256": "f1c15bc4c96efbe25250528e2bdc5899d05fa0776cee74fac91b5f0bdd0855c6",
+      "artifactSha256": "4b6ed7d898e3756defe16dc64a28aa2dd1c29be1d42d1d05c7885a70411f2217",
+      "encoding": "gzip",
+      "exactDecodedBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/dialog-focus-attempt-1/local-draft-variant-th-mobile.json",
+      "artifact": "dialog-focus-attempt-1/local-draft-variant-th-mobile.json",
+      "sha256": "f0a5bb8509b4022161da21f1305f6d57e7325c84c19d6c2d1f059c3bd509e4c6",
+      "artifactSha256": "f0a5bb8509b4022161da21f1305f6d57e7325c84c19d6c2d1f059c3bd509e4c6",
+      "encoding": "raw",
+      "exactDecodedBytes": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/dialog-focus-attempt-1/dialog-focus-runtime-th-mobile.json",
+      "artifact": "dialog-focus-attempt-1/dialog-focus-runtime-th-mobile.json",
+      "sha256": "fdbaeca67bd9ea6b7e11dbc044155a9df12f3647065bad7baee400778137c3d4",
+      "artifactSha256": "fdbaeca67bd9ea6b7e11dbc044155a9df12f3647065bad7baee400778137c3d4",
+      "encoding": "raw",
+      "exactDecodedBytes": true
+    }
+  ],
+  "limits": [
+    "Actual PNG/ARIA artifacts remain at recorded output paths. Their final complete asset hash manifest will follow after remaining phases.",
+    "No historic env bytes/hash inferred from restoration receipt.",
+    "Exact preceding full142-view manifest bytes were not archived at the pending-view boundary; historical receipt hash and explicit limitation retained.",
+    "Current helper snapshots are labeled with exact byte hash; archived failed attempts retain their distinct helper versions."
+  ]
+}

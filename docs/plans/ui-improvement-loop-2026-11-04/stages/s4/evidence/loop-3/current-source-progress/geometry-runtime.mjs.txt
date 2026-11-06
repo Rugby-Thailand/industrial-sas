@@ -1,0 +1,61 @@
+// Bounded read-only current-build probe: one locale/viewport per shared slot.
+import {readFileSync,writeFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {expect} from '@playwright/test';
+const rootImport=p=>import(pathToFileURL(resolve(p)).href);
+const {buildEvidence}=await rootImport('scripts/ui-loop/s4/build-evidence.mjs');
+const {capturePair}=await rootImport('scripts/ui-loop/s4/capture-pair.mjs');
+const dir='output/ui-loop/s4/loop-3';
+const variant=process.argv[2];
+if(!/^(th|en)-(mobile|desktop)$/.test(variant??''))throw Error('Pass one locale/viewport');
+const build=buildEvidence(dir);
+const helperBytes=readFileSync(new URL(import.meta.url));
+const [locale,viewport]=variant.split('-'); const theme=locale==='th'?'light':'dark';
+const t=JSON.parse(readFileSync(`messages/${locale}.json`)).StorageLayouts;
+const spec=JSON.parse(readFileSync('docs/plans/ui-improvement-loop-2026-11-04/stages/s4/screens.json')).screens.find(s=>s.id==='building-vacant');
+const checks=[]; let blockedMutations=0; let failure;
+const {withLocalSession,fixture,base}=await rootImport('scripts/ui-loop/s4/local-session.mjs');
+function readGeometry(){
+ const svg=document.querySelector('svg[role=group]');const row=document.querySelector('[data-map-scale-row]');const ruler=row?.querySelector('svg');const path=ruler?.querySelector('path');const floor=svg?.querySelector(':scope > g > polygon');const footer=document.querySelector('[data-floor-map-footer]');
+ if(!svg||!row||!ruler||!path||!floor||!footer)throw Error('Missing measured map/ruler');
+ const rect=e=>{const b=e.getBoundingClientRect();return{x:b.x,y:b.y,width:b.width,height:b.height,top:b.top,bottom:b.bottom,left:b.left,right:b.right}};
+ const projected=e=>{const b=e.getBBox(),m=e.getScreenCTM();const points=[[b.x,b.y],[b.x+b.width,b.y],[b.x,b.y+b.height],[b.x+b.width,b.y+b.height]].map(([x,y])=>new DOMPoint(x,y).matrixTransform(m));return{left:Math.min(...points.map(p=>p.x)),right:Math.max(...points.map(p=>p.x)),top:Math.min(...points.map(p=>p.y)),bottom:Math.max(...points.map(p=>p.y))}};
+ const points=floor.points;const m=floor.getScreenCTM();const a=new DOMPoint(points[0].x,points[0].y).matrixTransform(m),b=new DOMPoint(points[1].x,points[1].y).matrixTransform(m);const floorWidth=Math.hypot(b.x-a.x,b.y-a.y);
+ const mm=Number(ruler.getAttribute('data-scale-mm'));const d=path.getAttribute('d');const line=Number(d.match(/h([\d.e+-]+)/)[1]);
+ return{scene:rect(svg),row:rect(row),rowPosition:getComputedStyle(row).position,bar:rect(ruler),barWidth:Number(ruler.getAttribute('width')),linePixels:line,actualLinePixels:line*Math.abs(path.getScreenCTM().a),millimetres:mm,label:row.textContent.trim(),floorWidthPixels:floorWidth,footer:rect(footer),dimension:projected(svg.querySelector('[data-floor-dimension=width]')),dimensionText:svg.querySelector('[data-floor-dimension=width]').textContent,transform:svg.querySelector(':scope > g').getAttribute('transform'),labels:[...svg.querySelectorAll('[data-floor-zone-name]')].map(e=>({code:e.getAttribute('data-floor-zone-name'),text:e.textContent,box:projected(e),face:rect(e.previousElementSibling),fontPixels:Number(e.getAttribute('font-size'))*Math.abs(e.getScreenCTM().a)})),overflow:document.documentElement.scrollWidth-innerWidth,rowOverflow:row.scrollWidth-row.clientWidth};
+}
+await withLocalSession(async({browser,storageState,convex})=>{
+ const layout=await convex.query('storageLayouts/catalogue:getStorageBuildingLayout',{warehouseId:fixture.warehouseId,buildingId:fixture.stage4.emptyBuildingId});
+ const floors=layout?.value?.floors??layout?.floors; // Fail closed if actual public result differs.
+ const data=layout?.value??layout;const floor=floors?.find(f=>f.floorNumber===1);if(data.building?.code!=='PAGINATION-0001'||!floor||floor.widthMm!==10000||floor.depthMm!==10000||floor.storageZones.length!==3||floor.storageZones.some((z,i)=>z.code!==`PAGINATION-0001-Z${i+1}`||z.xMm!==i*3000||z.yMm!==0||z.widthMm!==2000||z.depthMm!==2000))throw Error('Fresh exact10m/three-zone fixture profile not established');
+ const context=await browser.newContext({storageState,viewport:viewport==='mobile'?{width:390,height:844}:{width:1440,height:900},deviceScaleFactor:viewport==='mobile'?2:1,colorScheme:theme,locale:locale==='th'?'th-TH':'en-US',timezoneId:'Asia/Bangkok',reducedMotion:'reduce'});
+ const errors=[];
+ await context.route('**/api/mutation',route=>{blockedMutations++;return route.abort();});
+ await context.routeWebSocket(/127\.0\.0\.1:3370|localhost:3370/,ws=>{const server=ws.connectToServer();ws.onMessage(message=>{let v;try{v=JSON.parse(message)}catch{server.send(message);return}if(v.type==='Mutation'){blockedMutations++;return}server.send(message)});server.onMessage(message=>ws.send(message));});
+ const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,1000))});
+ try{
+  await page.goto(`${base}/${locale}/master-data/storage-layouts/${fixture.stage4.emptyBuildingId}`,{timeout:120000});await page.locator('[data-map-scale-bar]').waitFor();await page.evaluate(()=>document.fonts.ready);
+  const button=key=>page.getByRole('button',{name:t[key],exact:true});
+  async function sample(state){
+   await page.locator('[data-map-scale-row]').scrollIntoViewIfNeeded();await expect.poll(async()=>await page.evaluate(()=>document.querySelector('[data-map-scale-bar]')?.getBoundingClientRect().width??0)).toBeGreaterThan(0);
+   const before=await page.evaluate(readGeometry);
+   expect(before.overflow).toBe(0);expect(before.rowOverflow).toBeLessThanOrEqual(0);expect(before.rowPosition).toBe('static');expect(before.row.bottom).toBeLessThanOrEqual(before.scene.top+.75);expect(before.bar.width).toBeCloseTo(before.barWidth,2);expect(before.actualLinePixels).toBeCloseTo(before.linePixels,2);expect(before.linePixels).toBeCloseTo(before.floorWidthPixels*before.millimetres/10000,2);expect(before.dimensionText).toBe('10 m');
+   for(const label of before.labels){expect(label.box.left).toBeGreaterThanOrEqual(label.face.left-.75);expect(label.box.right).toBeLessThanOrEqual(label.face.right+.75);expect(label.box.bottom).toBeLessThanOrEqual(before.footer.top+.75)}
+   if(state==='fit'){expect(before.labels.map(l=>l.text)).toEqual(['0001-Z1','0001-Z2','0001-Z3']);}
+   const name=`building-vacant__${locale}-${viewport}-${theme}--geometry-${state}`;
+   const paired={...spec,state:`geometry-${state}`,captureState:{...spec.captureState,name:`geometry-${state}`,checks:[...spec.captureState.checks,{name:'measured-scale',selector:'[data-map-scale-bar]',max:1},{name:'exact-camera-transform',selector:'svg[role=group] > g',attributes:{transform:before.transform},max:1}]}};
+   const pair=await capturePair({page,screen:paired,locale,name,out:dir,screenshotOptions:{path:`${dir}/${name}.png`,fullPage:false,animations:'disabled'}});
+   const after=await page.evaluate(readGeometry);expect(after).toEqual(before);checks.push({state,name,before,after,pair});
+  }
+  await sample('fit');await button('mapZoomIn').click();await sample('zoom125');
+  for(let i=0;i<3;i++)await button('mapZoomIn').click();
+  await sample('zoom200');const r=await page.locator('svg[role=group]').boundingBox();const x=r.x+r.width*.5,y=Math.min(r.y+r.height*.55,750);await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+110,y,{steps:8});await page.mouse.up();
+  for(let i=0;i<3;i++)await button('mapZoomOut').click();await sample('retained-pan125');
+  expect(errors).toEqual([]);expect(blockedMutations).toBe(0);
+ }finally{await context.close()}
+}).catch(error=>{failure=String(error.message).slice(0,1500);process.exitCode=1;});
+expect(buildEvidence(dir)).toEqual(build);expect(readFileSync(new URL(import.meta.url))).toEqual(helperBytes);
+writeFileSync(`${dir}/geometry-runtime-${variant}.json`,JSON.stringify({build,failure,passed:!failure,helperSha256:createHash('sha256').update(helperBytes).digest('hex'),checks,blockedMutations,forwardedMutations:0,limits:['Admin TEST persona; pointer emulation is not physical touch or camera coverage.','Existing10m fixture only; tiny-floor cases are offline unit evidence.','No business writes; registered fixture window remains CLOSED.']},null,2)+'\n');
+console.log(`${failure?'FAIL':'PASS'} ${variant}: ${checks.length} measured geometry pairs${failure?' '+failure:''}`);

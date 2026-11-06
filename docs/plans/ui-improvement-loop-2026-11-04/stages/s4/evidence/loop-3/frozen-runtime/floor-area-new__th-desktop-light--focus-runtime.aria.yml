@@ -1,0 +1,53 @@
+- status
+- dialog "เพิ่มพื้นที่ห้ามจัดเก็บ":
+  - heading "เพิ่มพื้นที่ห้ามจัดเก็บ" [level=2]
+  - paragraph: พื้นที่จะถูกเพิ่มในร่างของชั้นนี้ กด บันทึกชั้น เพื่อบันทึกจริง
+  - figure "พื้นที่ห้ามจัดเก็บ 3D แบบเรียลไทม์ X 0 · Y 0 m อยู่ภายในขอบเขตชั้น มุมมองชั้น":
+    - paragraph: พื้นที่ห้ามจัดเก็บ 3D แบบเรียลไทม์
+    - paragraph: X 0 · Y 0 m
+    - text: อยู่ภายในขอบเขตชั้น
+    - group "มุมมองชั้น":
+      - button "ผัง 2D": 2D
+      - button "มุมมอง 3D" [pressed]: 3D
+    - group "พื้นที่ห้ามจัดเก็บ 3D แบบเรียลไทม์":
+      - text: DEMO · ทางเดินหลัก · ชั้น 1 DEMO · ทางเดินขวาง · ชั้น 1
+      - button "ลากพื้นที่ห้ามจัดเก็บ": S4 local unsaved area
+      - text: H 4 m
+    - list:
+      - listitem: DEMO · ทางเดินหลัก · ชั้น 1
+      - listitem: DEMO · ทางเดินขวาง · ชั้น 1
+      - listitem: S4 local unsaved area
+    - text: W
+    - strong: 1 m
+    - text: D
+    - strong: 1 m
+    - text: H
+    - strong: 4 m
+    - paragraph: ลากพื้นที่ห้ามจัดเก็บเพื่อกำหนดตำแหน่ง · ปุ่มลูกศรขยับครั้งละ 0.1 ม.
+  - text: ชื่อ
+  - textbox "ชื่อ": S4 local unsaved area
+  - group "สีพื้นที่":
+    - text: สีพื้นที่
+    - button "ค่าเริ่มต้น" [pressed]
+    - button "ทางเดิน"
+    - button "สำนักงาน"
+    - button "บันได"
+    - button "ช่องว่างหน้าลิฟต์"
+    - button "โต๊ะทำงาน"
+    - button "ที่จอดอุปกรณ์"
+    - button "ประตูคลังสินค้า"
+    - button "สีเพิ่มเติม"
+    - paragraph: "สีที่เลือก: #46566A"
+  - text: ประเภทพื้นที่
+  - combobox "ประเภทพื้นที่": ห้ามจัดเก็บ
+  - text: ตำแหน่ง X (ม.)
+  - spinbutton "ตำแหน่ง X (ม.)": "0"
+  - text: ตำแหน่ง Y (ม.)
+  - spinbutton "ตำแหน่ง Y (ม.)": "0"
+  - text: ความกว้าง (ม.)
+  - spinbutton "ความกว้าง (ม.)": "1"
+  - text: ความลึก (ม.)
+  - spinbutton "ความลึก (ม.)": "1"
+  - button "ยกเลิก"
+  - button "เพิ่มในร่างชั้น"
+  - button "ปิดหน้าต่าง"

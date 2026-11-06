@@ -1,0 +1,249 @@
+{
+  "build": {
+    "sourceCommit": "639032f66cdf9b22687b91f8bac413e165f619cc",
+    "appHash": "a8899b86cad6f8151b0941905d6e5b6bd09350e4230042b8cf786b3e7500f5c6",
+    "buildId": "G7VTenJd9bqHEKC2q4QhB",
+    "serverPid": 42869,
+    "serverStartedAt": "2026-11-06T20:27:27.565Z"
+  },
+  "helperSha256": "068b0f18f6231a35176f202e7cffa99b100b09154d969436362cc1d556a4658c",
+  "checks": [
+    {
+      "name": "area: Tab/ShiftTab focus returns to every input above sticky actions without scripted scrolling",
+      "passed": true,
+      "positions": [
+        {
+          "key": "label",
+          "field": {
+            "x": 33,
+            "y": 155,
+            "width": 324,
+            "height": 48
+          },
+          "footer": {
+            "x": 17,
+            "y": 698,
+            "width": 356,
+            "height": 129
+          }
+        },
+        {
+          "key": "x",
+          "field": {
+            "x": 33,
+            "y": 549,
+            "width": 324,
+            "height": 48
+          },
+          "footer": {
+            "x": 17,
+            "y": 698,
+            "width": 356,
+            "height": 129
+          }
+        },
+        {
+          "key": "y",
+          "field": {
+            "x": 33,
+            "y": 240,
+            "width": 324,
+            "height": 48
+          },
+          "footer": {
+            "x": 17,
+            "y": 698,
+            "width": 356,
+            "height": 129
+          }
+        },
+        {
+          "key": "width",
+          "field": {
+            "x": 33,
+            "y": 326,
+            "width": 324,
+            "height": 48
+          },
+          "footer": {
+            "x": 17,
+            "y": 698,
+            "width": 356,
+            "height": 129
+          }
+        },
+        {
+          "key": "depth",
+          "field": {
+            "x": 33,
+            "y": 69,
+            "width": 324,
+            "height": 48
+          },
+          "footer": {
+            "x": 17,
+            "y": 698,
+            "width": 356,
+            "height": 129
+          }
+        }
+      ]
+    },
+    {
+      "name": "area: dirty Cancel/Close Keep retains draft and Discard consumes dialog back to exact query/hash",
+      "passed": true,
+      "pair": {
+        "name": "area-focus",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "output/ui-loop/s4/loop-3/pair-attempts/floor-area-new__en-mobile-dark--focus-runtime-dcda6c66-8537-473b-975d-f95b68ec19f7",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?floor=1&editing=1&overlay_r_27_=1#focus-origin",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": []
+    },
+    {
+      "name": "position: Tab/ShiftTab focus returns to every input above sticky actions without scripted scrolling",
+      "passed": true,
+      "positions": [
+        {
+          "key": "code",
+          "field": {
+            "x": 46,
+            "y": 347,
+            "width": 298,
+            "height": 48
+          },
+          "footer": {
+            "x": 34,
+            "y": 711,
+            "width": 322,
+            "height": 73
+          }
+        },
+        {
+          "key": "label",
+          "field": {
+            "x": 46,
+            "y": 489.5,
+            "width": 298,
+            "height": 48
+          },
+          "footer": {
+            "x": 34,
+            "y": 709.5,
+            "width": 322,
+            "height": 73
+          }
+        },
+        {
+          "key": "x",
+          "field": {
+            "x": 46,
+            "y": 569.5,
+            "width": 143,
+            "height": 48
+          },
+          "footer": {
+            "x": 34,
+            "y": 709.5,
+            "width": 322,
+            "height": 73
+          }
+        },
+        {
+          "key": "y",
+          "field": {
+            "x": 201,
+            "y": 569.5,
+            "width": 143,
+            "height": 48
+          },
+          "footer": {
+            "x": 34,
+            "y": 709.5,
+            "width": 322,
+            "height": 73
+          }
+        },
+        {
+          "key": "width",
+          "field": {
+            "x": 46,
+            "y": 649.5,
+            "width": 143,
+            "height": 48
+          },
+          "footer": {
+            "x": 34,
+            "y": 709.5,
+            "width": 322,
+            "height": 73
+          }
+        },
+        {
+          "key": "depth",
+          "field": {
+            "x": 201,
+            "y": 649.5,
+            "width": 143,
+            "height": 48
+          },
+          "footer": {
+            "x": 34,
+            "y": 709.5,
+            "width": 322,
+            "height": 73
+          }
+        }
+      ]
+    },
+    {
+      "name": "position: dirty Cancel/Close Keep retains draft and Discard consumes dialog back to exact query/hash",
+      "passed": true,
+      "pair": {
+        "name": "position-focus",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "output/ui-loop/s4/loop-3/pair-attempts/floor-positions__en-mobile-dark--focus-runtime-d26b1932-4b3b-451d-a329-9d2f10e6cbc4",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?floor=1&panel=list&overlay_r_1l_=1#focus-origin",
+          "overflowPx": 0,
+          "boxes": [
+            {
+              "locator": "[role=dialog] form",
+              "box": {
+                "x": 33,
+                "y": 278,
+                "width": 324,
+                "height": 505.5
+              }
+            }
+          ]
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": []
+    }
+  ],
+  "cases": [
+    {
+      "kind": "area",
+      "passed": true
+    },
+    {
+      "kind": "position",
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "blockedMutations": 0,
+  "limits": [
+    "No backend save/add action exercised; only local unsaved values and discard.",
+    "Viewport emulation and browser focus only, not physical keyboard or mobile keyboard."
+  ]
+}

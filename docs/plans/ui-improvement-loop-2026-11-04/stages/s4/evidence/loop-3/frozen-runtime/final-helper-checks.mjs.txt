@@ -1,0 +1,21 @@
+// One bounded helper verification phase; no application or evidence mutation.
+import { spawnSync } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+const names=['capture-consistent-pair.mjs','capture-consistent-pair.test.mjs','runtime.mjs','capture-detail-scroll.mjs','capture-health.mjs','collect-runtime-loop3.mjs','audit-loop3.mjs','annotate-batch.mjs'];
+const files=names.map(name=>`scripts/ui-loop/s4/${name}`);
+const hashes=()=>Object.fromEntries(files.map(path=>[path,createHash('sha256').update(readFileSync(path)).digest('hex')]));
+const before=hashes(),checks=[];
+for(const [name,command,args] of [
+ ['format','pnpm',['format:check']],
+ ['scoped-eslint','node',['node_modules/eslint/bin/eslint.js',...files,'--max-warnings=0']],
+ ['pair-guards','node',['--test','scripts/ui-loop/s4/capture-consistent-pair.test.mjs','scripts/ui-loop/s4/capture-pair.test.mjs']],
+ ...files.map(path=>[`syntax:${path}`,'node',['--check',path]])
+]){
+ const started=Date.now();const result=spawnSync(command,args,{stdio:'inherit',env:{...process.env,VITEST_MAX_WORKERS:'1'}});
+ checks.push({name,command,args,exitCode:result.status,elapsedMs:Date.now()-started,error:result.error?.message});
+ if(result.status!==0){process.exitCode=1;break;}
+}
+const unchanged=JSON.stringify(before)===JSON.stringify(hashes());
+writeFileSync('output/ui-loop/s4/loop-3/final-helper-checks.json',JSON.stringify({checks,hashes:before,unchanged},null,2)+'\n');
+if(!unchanged)process.exitCode=1;

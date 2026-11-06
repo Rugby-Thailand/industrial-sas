@@ -1,0 +1,8 @@
+// Two local-draft probes, one variant, no business writes; one shared slot.
+import {spawnSync} from 'node:child_process';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+const variant=process.argv[2];if(!/^(th|en)-(mobile|desktop)$/.test(variant??''))throw Error('One variant required');
+const dir='output/ui-loop/s4/loop-3',results=[];
+for(const name of ['offset-runtime','dialog-focus-runtime']){const script=`${dir}/${name}.mjs`,bytes=readFileSync(script);const r=spawnSync('node',[script,variant],{stdio:'inherit'});if(!bytes.equals(readFileSync(script)))throw Error('Helper changed');results.push({name,helperSha256:createHash('sha256').update(bytes).digest('hex'),exitCode:r.status});}
+writeFileSync(`${dir}/local-draft-variant-${variant}.json`,JSON.stringify({variant,results},null,2)+'\n');if(results.some(r=>r.exitCode!==0))process.exitCode=1;

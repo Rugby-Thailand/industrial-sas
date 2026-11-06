@@ -1,0 +1,53 @@
+- status
+- dialog "Add unavailable area":
+  - heading "Add unavailable area" [level=2]
+  - paragraph: The area is added to this floor's draft. Use Save floor to store it.
+  - figure "Live 3D unavailable area X 0 · Y 0 m Fits within floor Floor view":
+    - paragraph: Live 3D unavailable area
+    - paragraph: X 0 · Y 0 m
+    - text: Fits within floor
+    - group "Floor view":
+      - button "2D plan": 2D
+      - button "3D view" [pressed]: 3D
+    - group "Live 3D unavailable area":
+      - text: DEMO · ทางเดินหลัก · ชั้น 1 DEMO · ทางเดินขวาง · ชั้น 1
+      - button "Drag unavailable area": S4 local unsaved area
+      - text: H 4 m
+    - list:
+      - listitem: DEMO · ทางเดินหลัก · ชั้น 1
+      - listitem: DEMO · ทางเดินขวาง · ชั้น 1
+      - listitem: S4 local unsaved area
+    - text: W
+    - strong: 1 m
+    - text: D
+    - strong: 1 m
+    - text: H
+    - strong: 4 m
+    - paragraph: Drag the unavailable area to position it · Arrow keys move 0.1 m
+  - text: Name
+  - textbox "Name": S4 local unsaved area
+  - group "Area color":
+    - text: Area color
+    - button "Default" [pressed]
+    - button "Walkway"
+    - button "Office"
+    - button "Stairs"
+    - button "Lift clearance"
+    - button "Worktable"
+    - button "Equipment parking"
+    - button "Warehouse door"
+    - button "More colors"
+    - paragraph: "Selected color: #46566A"
+  - text: Area type
+  - combobox "Area type": No storage
+  - text: X position (m)
+  - spinbutton "X position (m)": "0"
+  - text: Y position (m)
+  - spinbutton "Y position (m)": "0"
+  - text: Width (m)
+  - spinbutton "Width (m)": "1"
+  - text: Depth (m)
+  - spinbutton "Depth (m)": "1"
+  - button "Cancel"
+  - button "Add to floor draft"
+  - button "Close dialog"

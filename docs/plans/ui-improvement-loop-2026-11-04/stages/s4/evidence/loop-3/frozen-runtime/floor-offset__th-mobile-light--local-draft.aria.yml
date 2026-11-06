@@ -1,0 +1,70 @@
+- link "ข้ามไปยังเนื้อหาหลัก":
+  - /url: "#main-content"
+- banner:
+  - button "เปิดเมนู"
+  - paragraph: Industrial SAS Local Demo
+  - paragraph: "คลังที่ใช้งาน: LOCAL-DEMO · คลังทดสอบ Local Demo"
+  - button "ค้นหาเมนูหรือพนักงาน"
+  - button "เปลี่ยนภาษาเป็น English"
+  - button "ธีมมืด"
+- main:
+  - button "ย้อนกลับ"
+  - heading "อาคารร่างสำหรับทดสอบ" [level=1]
+  - paragraph: "LOCAL-DRAFT ขนาดอาคาร: 10 × 10 m · ความสูงรวม: 4 m"
+  - 'switch "สถานะอาคาร: LOCAL-DRAFT"'
+  - text: ฉบับร่าง
+  - link "ตรวจและเปิดใช้งาน":
+    - /url: /th/master-data/storage-layouts/mn71aynyq7zdhjfzhy7a42ezpd8epb3v/review
+  - group "มุมมองอาคาร":
+    - button "แผนผังจัดเก็บ" [pressed]
+    - button "โมเดลอาคาร"
+  - group "งาน":
+    - button "ค้นหาและดู"
+    - button "จัดเก็บสินค้า" [disabled]
+    - button "แก้ไขชั้น 1" [pressed]
+  - paragraph: เปลี่ยนขนาดชั้น พื้นที่ห้ามจัดเก็บ และจุดจัดเก็บ
+  - paragraph: จัดเก็บได้หลังเปิดใช้งานอาคาร
+  - button "วิธีใช้ผัง"
+  - button "กลับไปแผนผังจุดจัดเก็บ"
+  - figure "แก้ไขระยะเยื้องของชั้น 8.5 × 8.5 × 4 m พื้นที่ฐานอาคาร · 10 × 10 m มุมมองชั้น":
+    - paragraph: แก้ไขระยะเยื้องของชั้น
+    - paragraph: 8.5 × 8.5 × 4 m
+    - paragraph: พื้นที่ฐานอาคาร · 10 × 10 m
+    - group "มุมมองชั้น":
+      - button "ผัง 2D": 2D
+      - button "มุมมอง 3D" [pressed]: 3D
+    - paragraph: ลากชั้นบนตารางเพื่อกำหนดตำแหน่ง ระบบจะยึดระยะทุก 1 ม. และใช้ปุ่มลูกศรเพื่อเลื่อนชั้นที่เลือกได้
+    - group "ปริมาตรชั้นแบบ 3 มิติ":
+      - button "ลากชั้น 1": Z01 · 0
+      - text: ก 8.5 m ล 8.5 m ส 4 m
+    - text: X 1 m · Y 1 m
+    - button "เลื่อนชั้นตามแกน X ในทิศทางลบ 1 เมตร": X −1 m
+    - button "เลื่อนชั้นตามแกน X ในทิศทางบวก 1 เมตร": X +1 m
+    - button "เลื่อนชั้นตามแกน Y ในทิศทางลบ 1 เมตร": Y −1 m
+    - button "เลื่อนชั้นตามแกน Y ในทิศทางบวก 1 เมตร": Y +1 m
+    - text: พื้นที่จัดเก็บที่ใช้ได้ จุดจัดเก็บ พื้นที่ฐานอาคาร
+  - button "ขนาดชั้น" [expanded]
+  - text: ความกว้าง (ม.)
+  - spinbutton "ความกว้าง (ม.)": "8.5"
+  - text: ความลึก (ม.)
+  - spinbutton "ความลึก (ม.)": "8.5"
+  - text: ความสูงต่อชั้น (ม.)
+  - spinbutton "ความสูงต่อชั้น (ม.)": "4"
+  - status:
+    - img "ว่าง 72.25 ตร.ม. · จัดเก็บแล้ว 0 ตร.ม. · จองแล้ว 0 ตร.ม. · ใช้งานไม่ได้ 0 ตร.ม."
+    - paragraph: "พื้นที่ว่างคงเหลือ : 100%"
+    - paragraph: ว่าง 72.25 ตร.ม.
+    - term: จัดเก็บแล้ว
+    - definition: 0 ตร.ม.
+    - term: จองแล้ว
+    - definition: 0 ตร.ม.
+    - term: ใช้งานไม่ได้
+    - definition: 0 ตร.ม.
+  - heading "พื้นที่ห้ามจัดเก็บ" [level=2]
+  - button "เพิ่มพื้นที่ห้ามจัดเก็บ"
+  - complementary:
+    - status: ร่างชั้นที่ยังไม่บันทึก
+    - button "บันทึกชั้น"
+    - button "ยกเลิก"
+- status
+- alert

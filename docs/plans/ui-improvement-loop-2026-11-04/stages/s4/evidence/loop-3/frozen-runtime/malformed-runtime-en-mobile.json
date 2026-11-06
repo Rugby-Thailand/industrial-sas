@@ -1,0 +1,148 @@
+{
+  "build": {
+    "sourceCommit": "639032f66cdf9b22687b91f8bac413e165f619cc",
+    "appHash": "a8899b86cad6f8151b0941905d6e5b6bd09350e4230042b8cf786b3e7500f5c6",
+    "buildId": "G7VTenJd9bqHEKC2q4QhB",
+    "serverPid": 42869,
+    "serverStartedAt": "2026-11-06T20:27:27.565Z"
+  },
+  "backendBinding": {
+    "build": {
+      "sourceCommit": "639032f66cdf9b22687b91f8bac413e165f619cc",
+      "appHash": "a8899b86cad6f8151b0941905d6e5b6bd09350e4230042b8cf786b3e7500f5c6",
+      "buildId": "G7VTenJd9bqHEKC2q4QhB",
+      "serverPid": 42869,
+      "serverStartedAt": "2026-11-06T20:27:27.565Z"
+    },
+    "backendSource": "4f35f6f77d936177648210c8406f36bfd6938019",
+    "codeSource": "c9f71cff5a48577d04e832b869f9ff7c5a10a9e8",
+    "receiptPath": "output/ui-loop/s4/loop-3/backend-pr127-deployment-current.json",
+    "receiptSha256": "45db94ece72374f06bf835a14870b0020f28973f885f164f604ba8f2d5beb731",
+    "verifiedLocalTestFlags": true,
+    "fixtureWindow": "CLOSED",
+    "limits": "Current restored env hash only; no env hash was recorded at build or earlier captures. Backend code source remains unchanged; historical binding retained.",
+    "coordinatorReceiptPath": "/Users/macbook/Development/industrial-sas-ui-loop/output/ui-loop/coordination/backend-pr127-deployment.json",
+    "previousReceiptSha256": "70aa59a678efaa569e13dac8ad93ff1c0b06d49b97f8caf736250ed99cb43a2e",
+    "envReceiptPath": "output/ui-loop/s4/loop-3/env-pr127-restoration.json",
+    "envReceiptSha256": "ba48db7f9935b6b0afe54cfefc212ece1f759bf6342fe39aece8f13185c9f08c",
+    "currentEnvSha256": "05bf8f4dac991ee2ec287aad1cfe0625d55405453111dbbd1f3d9d4801c29d88",
+    "envHashMeasuredAt": "2026-11-06T20:48:20.364Z"
+  },
+  "helperSha256": "6d315c128766b696f708c10000f7dbb37fd2d5756581e5f4926ecf1b05d10ab6",
+  "checks": [
+    {
+      "route": "detail",
+      "arrival": "direct-header",
+      "passed": true,
+      "trace": [
+        {
+          "path": "/en/master-data/storage-layouts/s4-nonexistent-building",
+          "query": "?s4-invalid=1",
+          "hash": "#retained"
+        },
+        {
+          "path": "/en/master-data/storage-layouts",
+          "query": "",
+          "hash": ""
+        }
+      ]
+    },
+    {
+      "route": "detail",
+      "arrival": "native-origin",
+      "passed": true,
+      "trace": [
+        {
+          "path": "/en/master-data/storage-layouts/s4-nonexistent-building",
+          "query": "?s4-invalid=1",
+          "hash": "#retained"
+        },
+        {
+          "path": "/en/master-data/storage-layouts",
+          "query": "?s4-invalid-origin=1",
+          "hash": "#catalogue"
+        },
+        {
+          "path": "/en/master-data/storage-layouts/s4-nonexistent-building",
+          "query": "?s4-invalid=1",
+          "hash": "#retained"
+        },
+        {
+          "path": "/en/master-data/storage-layouts/s4-nonexistent-building",
+          "query": "?s4-invalid=1",
+          "hash": "#retained"
+        }
+      ]
+    },
+    {
+      "route": "floor",
+      "arrival": "direct-header",
+      "passed": true,
+      "trace": [
+        {
+          "path": "/en/master-data/storage-layouts/s4-nonexistent-building",
+          "query": "?floor=1&editing=1",
+          "hash": ""
+        },
+        {
+          "path": "/en/master-data/storage-layouts",
+          "query": "",
+          "hash": ""
+        }
+      ]
+    },
+    {
+      "route": "floor",
+      "arrival": "native-origin",
+      "passed": true,
+      "trace": [
+        {
+          "path": "/en/master-data/storage-layouts/s4-nonexistent-building",
+          "query": "?floor=1&editing=1",
+          "hash": ""
+        },
+        {
+          "path": "/en/master-data/storage-layouts",
+          "query": "?s4-invalid-origin=1",
+          "hash": "#catalogue"
+        },
+        {
+          "path": "/en/master-data/storage-layouts/s4-nonexistent-building",
+          "query": "?floor=1&editing=1",
+          "hash": ""
+        },
+        {
+          "path": "/en/master-data/storage-layouts/s4-nonexistent-building",
+          "query": "?floor=1&editing=1",
+          "hash": ""
+        }
+      ]
+    },
+    {
+      "route": "review",
+      "arrival": "direct-header",
+      "passed": false,
+      "trace": [],
+      "error": "locator.waitFor: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=building-not-found]') to be visible\u001b[22m\n",
+      "consoleErrors": [
+        "Error: [CONVEX Q(storageLayouts/writes:layoutReadiness)] [Request ID: 4c2e5a2e8fee1e8a] Server Error\nArgumentValidationError: Value does not match validator.\nPath: .buildingId\nValue: \"s4-nonexistent-building\"\nValidator: v.id(\"storageBuildings\")\n\n\n  Called by client\n    at k.queryResult (http://127.0.0.1:3174/_next/static/chunks/8633-f280956776e6f2ac.js:2:10096)\n    at B.localQueryResult (http://127.0.0.1:3174/_next/static/chunks/8633-f280956776e6f2ac.js:2:40734)\n    at Object.localQueryResult (http://127.0.0.1:3174/_next/static/chunks/8633-f280956776e6f2ac.js:1:21974)\n    at h.getLocalResults (http://127.0.0.1:3174/_next/static/chunks/8633-f280956776e6f2ac.js:2:58054)\n    at getCurrentValue (http://127.0.0.1:3174/_next/static/chunks/8633-f280956776e6f2ac.js:2:59517)\n    at http://127.0.0.1:3174/_next/static/chunks/8633-f280956776e6f2ac.js:1:19063\n    at aV (http://127.0.0.1:3174/_next/static/chunks/ca46dad7-4ef08e6639e10285.js:1:56857)\n    at aB (http://127.0.0.1:3174/_next/static/chun"
+      ]
+    },
+    {
+      "route": "review",
+      "arrival": "native-origin",
+      "passed": false,
+      "trace": [],
+      "error": "locator.waitFor: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=building-not-found]') to be visible\u001b[22m\n",
+      "consoleErrors": [
+        "Error: [CONVEX Q(storageLayouts/writes:layoutReadiness)] [Request ID: 3af3319ab24e0b52] Server Error\nArgumentValidationError: Value does not match validator.\nPath: .buildingId\nValue: \"s4-nonexistent-building\"\nValidator: v.id(\"storageBuildings\")\n\n\n  Called by client\n    at k.queryResult (http://127.0.0.1:3174/_next/static/chunks/8633-f280956776e6f2ac.js:2:10096)\n    at B.localQueryResult (http://127.0.0.1:3174/_next/static/chunks/8633-f280956776e6f2ac.js:2:40734)\n    at Object.localQueryResult (http://127.0.0.1:3174/_next/static/chunks/8633-f280956776e6f2ac.js:1:21974)\n    at h.getLocalResults (http://127.0.0.1:3174/_next/static/chunks/8633-f280956776e6f2ac.js:2:58054)\n    at getCurrentValue (http://127.0.0.1:3174/_next/static/chunks/8633-f280956776e6f2ac.js:2:59517)\n    at http://127.0.0.1:3174/_next/static/chunks/8633-f280956776e6f2ac.js:1:19063\n    at aV (http://127.0.0.1:3174/_next/static/chunks/ca46dad7-4ef08e6639e10285.js:1:56857)\n    at aB (http://127.0.0.1:3174/_next/static/chun"
+      ]
+    }
+  ],
+  "passed": false,
+  "limits": [
+    "Admin TEST persona only; no permission-role coverage inferred.",
+    "Read-only routes and navigation; no business mutation or registered fixture window.",
+    "The existing legacy floor route canonicalizes to ?floor=1&editing=1; it does not retain arbitrary inbound query/hash. The actual earlier catalogue origin query/hash is tested exactly."
+  ]
+}

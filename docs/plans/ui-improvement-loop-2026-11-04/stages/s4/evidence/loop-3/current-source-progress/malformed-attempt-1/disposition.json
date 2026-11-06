@@ -1,0 +1,5 @@
+{
+  "helperFailure": "Legacy floor Forward expected pre-redirect URL; source explicitly redirects to canonical building?floor=1&editing=1. Origin Back query/hash passed.",
+  "realApplicationFailure": "Both malformed review arrivals fail the still v.id layoutReadiness query and render route error. Retained for next application-source boundary; no frontend/backend fix applied during frozen loop.",
+  "unchangedExpectations": "Exact origin Back remains; detail/review full query/hash and canonical floor Forward/reload remain asserted. No timeout increase."
+}

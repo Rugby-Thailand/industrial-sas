@@ -1,0 +1,1184 @@
+{
+  "stage": 4,
+  "title": "Storage layouts",
+  "module": "Storage buildings, floors, locations and readiness",
+  "sources": [
+    "src/features/storageLayouts/StorageLayoutScreens.tsx",
+    "src/features/storageLayouts/StorageZonesPanel.tsx",
+    "src/features/storageLayouts/LayoutTaskBar.tsx",
+    "src/features/storageLayouts/BuildingAreaDetails.tsx",
+    "src/components/storageLayouts/FloorMap.tsx",
+    "src/components/storageLayouts/FloorWorkspaceToolbar.tsx",
+    "src/features/storageLayouts/StoragePositionsDialog.tsx",
+    "src/features/storageLayouts/BuildingStatusToggle.tsx",
+    "src/features/storageLayouts/StorageLocationCatalogue.tsx",
+    "src/components/storageLayouts/StorageZoneDraftPreview.tsx",
+    "src/components/storageLayouts/FloorWorkspaceLocationList.tsx"
+  ],
+  "screens": [
+    {
+      "id": "buildings",
+      "title": "Building catalogue",
+      "state": "populated",
+      "path": "/master-data/storage-layouts",
+      "ready": "main article",
+      "fullPage": true,
+      "supplementalViews": [
+        {
+          "id": "registered",
+          "fromLoop": 2,
+          "viewports": ["mobile", "desktop"],
+          "description": "Actual scrolled registered-location section, including its settled unfiltered or filtered empty message."
+        }
+      ],
+      "captureState": {
+        "name": "populated",
+        "checks": [
+          {
+            "name": "building-rows",
+            "selector": "main article",
+            "min": 1
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "id": "buildings-empty",
+      "title": "Building catalogue with no search matches",
+      "state": "empty-filter",
+      "path": "/master-data/storage-layouts",
+      "ready": "main article",
+      "steps": [
+        {
+          "fill": [
+            "[data-testid=storage-catalogue-filters] input",
+            "S4-no-matching-building"
+          ]
+        },
+        {
+          "waitFor": {
+            "text": {
+              "en": "No buildings match “S4-no-matching-building”",
+              "th": "ไม่มีอาคารที่ตรงกับ “S4-no-matching-building”"
+            }
+          }
+        }
+      ],
+      "fullPage": true,
+      "supplementalViews": [
+        {
+          "id": "registered",
+          "fromLoop": 2,
+          "viewports": ["mobile", "desktop"],
+          "description": "Actual scrolled registered-location section, including its settled unfiltered or filtered empty message."
+        }
+      ],
+      "captureState": {
+        "name": "empty-filter",
+        "checks": [
+          {
+            "name": "no-building-matches",
+            "selector": "main [data-slot=empty-title]",
+            "text": {
+              "en": "No buildings match “S4-no-matching-building”",
+              "th": "ไม่มีอาคารที่ตรงกับ “S4-no-matching-building”"
+            }
+          },
+          {
+            "name": "search",
+            "selector": "[data-testid=storage-catalogue-filters] input",
+            "value": "S4-no-matching-building"
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "id": "buildings-loading",
+      "title": "Building catalogue during backend outage",
+      "state": "loading/offline",
+      "path": "/master-data/storage-layouts",
+      "block": "convex",
+      "steps": [
+        {
+          "wait": 10000
+        }
+      ],
+      "captureState": {
+        "name": "loading/offline",
+        "checks": [
+          {
+            "name": "pending-data",
+            "selector": "main [data-testid=panel-LOADING]",
+            "max": 1
+          },
+          {
+            "name": "pending-controls",
+            "selector": "[data-testid=storage-catalogue-pending]",
+            "max": 1
+          }
+        ],
+        "forbidden": ["main article", "[data-workspace-toolbar]"]
+      }
+    },
+    {
+      "id": "buildings-error",
+      "title": "Building catalogue query failure",
+      "state": "error",
+      "path": "/master-data/storage-layouts",
+      "failQuery": "storageLayouts/catalogue:listStorageBuildingsPage",
+      "steps": [
+        {
+          "wait": 2000
+        }
+      ],
+      "captureState": {
+        "name": "error",
+        "checks": [
+          {
+            "name": "query-failure",
+            "selector": "[data-testid=workspace-query-error]",
+            "max": 1
+          },
+          {
+            "name": "retained-catalogue-controls",
+            "selector": "[data-testid=storage-catalogue-pending]",
+            "max": 1
+          }
+        ],
+        "forbidden": ["main article", "main [aria-busy=true]"]
+      }
+    },
+    {
+      "id": "building-new",
+      "title": "New building form",
+      "state": "empty-editor",
+      "path": "/master-data/storage-layouts/new",
+      "ready": "input[name=code]",
+      "fullPage": true,
+      "supplementalViews": [
+        {
+          "id": "footer",
+          "fromLoop": 1,
+          "viewports": ["mobile"],
+          "runner": "s4/capture-supplement.mjs"
+        }
+      ],
+      "captureState": {
+        "name": "empty-editor",
+        "checks": [
+          {
+            "name": "empty-code",
+            "selector": "input[name=code]",
+            "value": "",
+            "max": 1
+          },
+          {
+            "name": "empty-name",
+            "selector": "input[name=name]",
+            "value": "",
+            "max": 1
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "id": "building-new-dirty",
+      "title": "New building unsaved-exit confirmation",
+      "state": "dirty-dialog",
+      "path": "/master-data/storage-layouts/new",
+      "ready": "input[name=code]",
+      "steps": [
+        {
+          "fill": ["input[name=code]", "S4-UNSAVED"]
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": {
+              "th": "กลับไปอาคารทั้งหมด",
+              "en": "Back to buildings"
+            }
+          }
+        }
+      ],
+      "captureReady": "[role=alertdialog], [role=dialog]",
+      "captureState": {
+        "name": "dirty-dialog",
+        "checks": [
+          {
+            "name": "discard-confirmation",
+            "selector": "[role=dialog]",
+            "text": {
+              "en": "Discard changes?",
+              "th": "ละทิ้งการเปลี่ยนแปลง?"
+            },
+            "max": 1
+          },
+          {
+            "name": "retained-unsent-code",
+            "selector": "input[name=code]",
+            "value": "S4-UNSAVED",
+            "max": 1
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "id": "building-map",
+      "title": "Building floor workspace",
+      "state": "populated",
+      "path": "/master-data/storage-layouts/{buildingId}",
+      "ready": "[data-workspace-toolbar]",
+      "captureState": {
+        "name": "populated",
+        "checks": [
+          {
+            "name": "workspace-toolbar",
+            "selector": "[data-workspace-toolbar]",
+            "max": 1
+          },
+          {
+            "name": "storage-spots",
+            "selector": "[data-zone-id]",
+            "min": 1
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "id": "building-table",
+      "title": "Building floor table",
+      "state": "populated",
+      "path": "/master-data/storage-layouts/{buildingId}",
+      "ready": "[data-workspace-toolbar]",
+      "steps": [
+        {
+          "click": {
+            "role": "button",
+            "name": {
+              "th": "มุมมองตาราง",
+              "en": "Table view"
+            }
+          }
+        }
+      ],
+      "captureState": {
+        "name": "populated",
+        "checks": [
+          {
+            "name": "workspace-toolbar",
+            "selector": "[data-workspace-toolbar]",
+            "max": 1
+          },
+          {
+            "name": "location-rows",
+            "selector": "[data-location-row]",
+            "min": 1
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "id": "building-model",
+      "title": "Building model and floor summary",
+      "state": "populated",
+      "path": "/master-data/storage-layouts/{buildingId}?view=building",
+      "ready": "main svg[role=img]",
+      "fullPage": true,
+      "captureState": {
+        "name": "populated",
+        "checks": [
+          {
+            "name": "building-model",
+            "selector": "main svg[role=img]",
+            "attributes": {
+              "aria-label": {
+                "en": "Isometric building model",
+                "th": "แบบจำลองอาคารไอโซเมตริก"
+              }
+            },
+            "max": 1
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "id": "building-settings",
+      "title": "Building measurement and lifecycle settings",
+      "state": "editor",
+      "path": "/master-data/storage-layouts/{buildingId}",
+      "ready": "[data-workspace-toolbar]",
+      "steps": [
+        {
+          "click": {
+            "role": "button",
+            "name": {
+              "th": "แก้ไขการตั้งค่าอาคาร",
+              "en": "Edit building settings"
+            }
+          }
+        }
+      ],
+      "captureReady": "[role=dialog]",
+      "fullPage": true,
+      "captureState": {
+        "name": "editor",
+        "checks": [
+          {
+            "name": "settings-dialog",
+            "selector": "[role=dialog]",
+            "max": 1
+          },
+          {
+            "name": "saved-name",
+            "selector": "[role=dialog] input[name=name]",
+            "min": 1
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "id": "building-help",
+      "title": "Building setup checklist and QR help",
+      "state": "dialog",
+      "path": "/master-data/storage-layouts/{buildingId}",
+      "ready": "[data-workspace-toolbar]",
+      "steps": [
+        {
+          "click": {
+            "role": "button",
+            "name": {
+              "th": "วิธีใช้ผัง",
+              "en": "Layout help"
+            }
+          }
+        }
+      ],
+      "captureReady": "[role=dialog]",
+      "fullPage": true,
+      "captureState": {
+        "name": "dialog",
+        "checks": [
+          {
+            "name": "help-dialog",
+            "selector": "[role=dialog]",
+            "max": 1
+          },
+          {
+            "name": "help-description",
+            "selector": "[role=dialog]",
+            "text": {
+              "en": "Checklist based on this building’s saved layout, plus how its QRs work.",
+              "th": "รายการตรวจจากผังอาคารที่บันทึกไว้ และวิธีใช้ QR"
+            }
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "id": "building-usage",
+      "title": "Building occupancy breakdown",
+      "state": "populated-dialog",
+      "path": "/master-data/storage-layouts",
+      "ready": "main article",
+      "steps": [
+        {
+          "click": "main article button[aria-label*=\" · \"]"
+        }
+      ],
+      "captureReady": "[role=dialog]",
+      "fullPage": true,
+      "captureState": {
+        "name": "populated-dialog",
+        "checks": [
+          {
+            "name": "area-dialog",
+            "selector": "[role=dialog]",
+            "max": 1
+          },
+          {
+            "name": "area-chart",
+            "selector": "[role=dialog] svg[role=img]",
+            "max": 1
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "id": "floor-editor",
+      "title": "Floor editor from bookmarked floor route",
+      "state": "editor",
+      "path": "/master-data/storage-layouts/{buildingId}/floors/1",
+      "ready": "[data-workspace-toolbar]",
+      "fullPage": true,
+      "captureState": {
+        "name": "editor",
+        "checks": [
+          {
+            "name": "workspace-toolbar",
+            "selector": "[data-workspace-toolbar]",
+            "max": 1
+          },
+          {
+            "name": "active-floor-editor",
+            "selector": "button[aria-pressed=true]",
+            "text": {
+              "en": "Edit floor 1",
+              "th": "แก้ไขชั้น 1"
+            },
+            "exactText": true,
+            "max": 1
+          },
+          {
+            "name": "saved-dimensions-disclosure",
+            "selector": "[data-testid=floor-dimensions-toggle]",
+            "attributes": {
+              "aria-expanded": "true"
+            },
+            "max": 1
+          },
+          {
+            "name": "saved-width",
+            "selector": "[data-testid=floor-dimensions-toggle] + div > div:nth-child(1) input",
+            "value": "30",
+            "max": 1
+          },
+          {
+            "name": "saved-depth",
+            "selector": "[data-testid=floor-dimensions-toggle] + div > div:nth-child(2) input",
+            "value": "20",
+            "max": 1
+          },
+          {
+            "name": "saved-height",
+            "selector": "[data-testid=floor-dimensions-toggle] + div > div:nth-child(3) input",
+            "value": "4",
+            "max": 1
+          },
+          {
+            "name": "no-unsaved-floor-status",
+            "selector": "p[role=status]",
+            "text": {
+              "en": "Unsaved floor draft",
+              "th": "ร่างชั้นที่ยังไม่บันทึก"
+            },
+            "min": 0,
+            "max": 0
+          },
+          {
+            "name": "no-save-action-for-clean-floor",
+            "selector": "button",
+            "text": {
+              "en": "Save floor",
+              "th": "บันทึกชั้น"
+            },
+            "exactText": true,
+            "min": 0,
+            "max": 0
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      },
+      "supplementalViews": [
+        {
+          "id": "dirty",
+          "fromLoop": 3,
+          "viewports": ["mobile", "desktop"],
+          "runner": "s4/runtime.mjs",
+          "description": "Actual dirty floor Back guard, focused Keep editing, before keyboard Keep/Discard navigation checks."
+        }
+      ]
+    },
+    {
+      "id": "floor-dimensions",
+      "title": "Floor dimension overrides",
+      "state": "editor",
+      "path": "/master-data/storage-layouts/{buildingId}?floor=1&editing=1",
+      "ready": "[data-workspace-toolbar]",
+      "fullPage": true,
+      "captureState": {
+        "name": "editor",
+        "checks": [
+          {
+            "name": "expanded-dimensions",
+            "selector": "[data-testid=floor-dimensions-toggle]",
+            "attributes": {
+              "aria-expanded": "true"
+            },
+            "max": 1
+          },
+          {
+            "name": "dimension-fields",
+            "selector": "[data-testid=floor-dimensions-toggle] + div input[type=number]",
+            "min": 3,
+            "max": 3
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "id": "floor-area-new",
+      "title": "Unavailable area editor",
+      "state": "editor",
+      "path": "/master-data/storage-layouts/{buildingId}?floor=1&editing=1",
+      "ready": "[data-workspace-toolbar]",
+      "steps": [
+        {
+          "click": {
+            "role": "button",
+            "name": {
+              "th": "เพิ่มพื้นที่ห้ามจัดเก็บ",
+              "en": "Add unavailable area"
+            }
+          }
+        }
+      ],
+      "captureReady": "#reserved-zone-dialog-label",
+      "fullPage": true,
+      "captureState": {
+        "name": "editor",
+        "checks": [
+          {
+            "name": "new-area-dialog-heading",
+            "selector": "[role=dialog] h2",
+            "text": {
+              "en": "Add unavailable area",
+              "th": "เพิ่มพื้นที่ห้ามจัดเก็บ"
+            },
+            "exactText": true,
+            "max": 1
+          },
+          {
+            "name": "initialized-area-label",
+            "selector": "[role=dialog] #reserved-zone-dialog-label",
+            "value": {
+              "en": "Unavailable area 3",
+              "th": "พื้นที่ห้ามจัดเก็บ 3"
+            },
+            "max": 1
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "id": "floor-location-new",
+      "title": "Storage spot creation",
+      "state": "editor",
+      "path": "/master-data/storage-layouts/{buildingId}?floor=1&editing=1",
+      "ready": "[data-workspace-toolbar]",
+      "steps": [
+        {
+          "click": {
+            "role": "button",
+            "name": {
+              "th": "เพิ่มจุดจัดเก็บ",
+              "en": "Add storage spot"
+            }
+          }
+        }
+      ],
+      "captureReady": "[role=dialog]",
+      "fullPage": true,
+      "captureState": {
+        "name": "editor",
+        "checks": [
+          {
+            "name": "spot-label",
+            "selector": "[role=dialog] #new-storage-zone-label",
+            "value": "",
+            "max": 1
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "id": "review-active",
+      "title": "Active building readiness review",
+      "state": "populated",
+      "path": "/master-data/storage-layouts/{buildingId}/review",
+      "ready": "[data-testid=readiness-ready], [data-testid=readiness-blocking]",
+      "fullPage": true,
+      "captureState": {
+        "name": "populated",
+        "checks": [
+          {
+            "name": "readiness-result",
+            "selector": "[data-testid=readiness-ready], [data-testid=readiness-blocking]",
+            "max": 1
+          },
+          {
+            "name": "active-notice",
+            "selector": "main",
+            "text": {
+              "en": "This building is active. The checks below still apply to every later change.",
+              "th": "อาคารนี้เปิดใช้งานแล้ว การตรวจด้านล่างยังใช้กับการแก้ไขครั้งต่อไป"
+            }
+          },
+          {
+            "name": "floor-review-table",
+            "selector": "main table",
+            "max": 1
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "id": "building-unavailable",
+      "title": "Invalid building link recovery",
+      "state": "invalid-id-error",
+      "path": "/master-data/storage-layouts/s4-nonexistent-building",
+      "ready": "main",
+      "steps": [
+        {
+          "wait": 2000
+        }
+      ],
+      "fullPage": true,
+      "captureState": {
+        "name": "invalid-id-error",
+        "checks": [
+          {
+            "name": "not-found",
+            "selector": "[data-testid=building-not-found]",
+            "max": 1
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "id": "locations",
+      "title": "All locations catalogue with registered locations",
+      "state": "populated",
+      "path": "/master-data/storage-layouts",
+      "ready": "main article",
+      "steps": [
+        {
+          "click": {
+            "role": "button",
+            "name": {
+              "en": "All locations",
+              "th": "จุดจัดเก็บทั้งหมด"
+            }
+          }
+        }
+      ],
+      "captureReady": "[data-testid=location-filters]",
+      "fullPage": true,
+      "captureState": {
+        "name": "populated",
+        "checks": [
+          {
+            "name": "location-filters",
+            "selector": "[data-testid=location-filters]",
+            "max": 1
+          },
+          {
+            "name": "location-results",
+            "selector": "main table tbody tr",
+            "min": 1
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "id": "locations-empty",
+      "title": "All locations catalogue with no matches",
+      "state": "empty-filter",
+      "path": "/master-data/storage-layouts",
+      "ready": "main article",
+      "steps": [
+        {
+          "click": {
+            "role": "button",
+            "name": {
+              "en": "All locations",
+              "th": "จุดจัดเก็บทั้งหมด"
+            }
+          }
+        },
+        {
+          "fill": [
+            "[data-testid=location-filters] input",
+            "S4-no-matching-location"
+          ]
+        },
+        {
+          "waitFor": {
+            "text": {
+              "en": "No matching locations",
+              "th": "ไม่พบจุดจัดเก็บที่ตรงกัน"
+            }
+          }
+        }
+      ],
+      "fullPage": true,
+      "captureState": {
+        "name": "empty-filter",
+        "checks": [
+          {
+            "name": "no-location-matches",
+            "selector": "main [data-slot=empty-title]",
+            "text": {
+              "en": "No matching locations",
+              "th": "ไม่พบจุดจัดเก็บที่ตรงกัน"
+            }
+          },
+          {
+            "name": "search",
+            "selector": "[data-testid=location-filters] input",
+            "value": "S4-no-matching-location",
+            "max": 1
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "id": "floor-offset",
+      "title": "Floor offset editor",
+      "state": "editor",
+      "path": "/master-data/storage-layouts/{buildingId}?floor=1&editing=1",
+      "ready": "[data-workspace-toolbar]",
+      "steps": [
+        {
+          "click": {
+            "role": "button",
+            "name": {
+              "th": "แก้ไขระยะเยื้องของชั้น",
+              "en": "Edit floor offset"
+            }
+          }
+        }
+      ],
+      "fullPage": true,
+      "captureReady": "svg[aria-label=\"3D floor volume\"], svg[aria-label=\"ปริมาตรชั้นแบบ 3 มิติ\"]",
+      "captureState": {
+        "name": "editor",
+        "checks": [
+          {
+            "name": "floor-volume",
+            "selector": "svg[role=group]",
+            "attributes": {
+              "aria-label": {
+                "en": "3D floor volume",
+                "th": "ปริมาตรชั้นแบบ 3 มิติ"
+              }
+            },
+            "max": 1
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "id": "floor-empty-search",
+      "title": "Floor workspace no matching spots",
+      "state": "empty-filter",
+      "path": "/master-data/storage-layouts/{buildingId}",
+      "ready": "[data-workspace-toolbar]",
+      "steps": [
+        {
+          "fill": ["[data-workspace-toolbar] input", "S4-no-matching-spot"]
+        }
+      ],
+      "fullPage": true,
+      "captureState": {
+        "name": "empty-filter",
+        "checks": [
+          {
+            "name": "no-map-matches",
+            "selector": "[role=status]",
+            "text": {
+              "en": "No matching locations",
+              "th": "ไม่พบจุดจัดเก็บที่ตรงกัน"
+            }
+          },
+          {
+            "name": "search",
+            "selector": "[data-workspace-toolbar] input",
+            "value": "S4-no-matching-spot",
+            "max": 1
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "id": "building-loading",
+      "title": "Building workspace while layout query is pending",
+      "state": "loading",
+      "path": "/master-data/storage-layouts/{buildingId}",
+      "runner": "s4/capture-supplement.mjs",
+      "captureState": {
+        "name": "loading",
+        "checks": [
+          {
+            "name": "pending-layout",
+            "selector": "main [data-testid=panel-LOADING]",
+            "max": 1
+          }
+        ],
+        "forbidden": ["main article", "[data-workspace-toolbar]"]
+      }
+    },
+    {
+      "id": "building-new-pending",
+      "title": "New building create awaiting response",
+      "state": "pending",
+      "path": "/master-data/storage-layouts/new",
+      "runner": "s4/capture-supplement.mjs",
+      "captureState": {
+        "name": "pending",
+        "checks": [
+          {
+            "name": "pending-form",
+            "selector": "main form[aria-busy=true]",
+            "max": 1
+          },
+          {
+            "name": "held-code",
+            "selector": "input[name=code]",
+            "value": "S4-NEVER-SENT",
+            "attributes": {
+              "disabled": ""
+            },
+            "max": 1
+          }
+        ],
+        "forbidden": ["[role=dialog]"]
+      },
+      "supplementalViews": [
+        {
+          "id": "guard",
+          "fromLoop": 3,
+          "viewports": ["mobile", "desktop"],
+          "runner": "output/ui-loop/s4/loop-3/pending-runtime.mjs",
+          "description": "Actual native/header Back while the create command is held: pending guard, disabled Discard, keyboard Keep editing and retained disabled form values. No success response or business write is delivered by the observed guarded transport."
+        }
+      ]
+    },
+    {
+      "id": "floor-selection",
+      "title": "Selected storage spot and its inventory in the floor list",
+      "state": "populated-detail",
+      "path": "/master-data/storage-layouts/{buildingId}?floor=1&panel=list",
+      "ready": "[data-location-row]",
+      "steps": [
+        {
+          "click": "[data-location-row]"
+        }
+      ],
+      "captureReady": "[data-location-row][aria-pressed=true], [data-location-row][data-state=selected]",
+      "fullPage": true,
+      "captureState": {
+        "name": "populated-detail",
+        "checks": [
+          {
+            "name": "selected-location",
+            "selector": "[data-location-row][aria-pressed=true], [data-location-row][data-state=selected]",
+            "max": 1
+          },
+          {
+            "name": "inventory-counts",
+            "selector": "[data-testid=zone-inventory-counts]",
+            "max": 1
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "id": "floor-spot-edit",
+      "title": "Edit an unoccupied storage spot",
+      "state": "editor",
+      "path": "/master-data/storage-layouts/{buildingId}?floor=1&editing=1&editZone={stage4.unoccupiedZoneId}",
+      "ready": "#new-storage-zone-label",
+      "fullPage": true,
+      "captureState": {
+        "name": "editor",
+        "checks": [
+          {
+            "name": "spot-editor",
+            "selector": "[role=dialog] #new-storage-zone-label",
+            "max": 1
+          },
+          {
+            "name": "saved-identity",
+            "selector": "[data-testid=zone-editor-identity]",
+            "max": 1
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "id": "floor-positions",
+      "title": "Exact position manager for an unoccupied spot",
+      "state": "empty-editor",
+      "path": "/master-data/storage-layouts/{buildingId}?floor=1&panel=list",
+      "ready": "[data-location-row]",
+      "steps": [
+        {
+          "click": "[data-location-row] button[aria-label*=\"DEMO-ANNEX-F01-Z03\"],button[data-location-row][aria-label*=\"DEMO-ANNEX-F01-Z03\"]"
+        },
+        {
+          "click": "#storage-zone-{stage4.unoccupiedZoneId} details > summary:first-child"
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": {
+              "th": "ตำแหน่งย่อย",
+              "en": "Exact positions"
+            }
+          }
+        }
+      ],
+      "captureReady": "[role=dialog]",
+      "fullPage": true,
+      "captureState": {
+        "name": "empty-editor",
+        "checks": [
+          {
+            "name": "position-manager",
+            "selector": "[role=dialog]",
+            "max": 1
+          },
+          {
+            "name": "empty-position-code",
+            "selector": "#position-code",
+            "value": "",
+            "attributes": {
+              "aria-required": "true"
+            },
+            "max": 1
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "id": "building-status-confirm",
+      "title": "Return an empty active building to draft confirmation",
+      "state": "confirmation",
+      "path": "/master-data/storage-layouts/{stage4.emptyBuildingId}",
+      "ready": "main button[role=switch]:not([disabled])",
+      "steps": [
+        {
+          "click": "main button[role=switch]"
+        }
+      ],
+      "captureReady": "[role=dialog], [role=alertdialog]",
+      "fullPage": true,
+      "captureState": {
+        "name": "confirmation",
+        "checks": [
+          {
+            "name": "status-dialog",
+            "selector": "[role=dialog], [role=alertdialog]",
+            "max": 1
+          },
+          {
+            "name": "impact",
+            "selector": "[data-testid=status-impact]",
+            "max": 1
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "id": "review-draft",
+      "title": "Draft building readiness and activation",
+      "state": "ready",
+      "path": "/master-data/storage-layouts/{stage4.draftBuildingId}/review",
+      "ready": "[data-testid=readiness-ready], [data-testid=readiness-blocking]",
+      "fullPage": true,
+      "captureState": {
+        "name": "ready",
+        "checks": [
+          {
+            "name": "ready-result",
+            "selector": "[data-testid=readiness-ready]",
+            "max": 1
+          },
+          {
+            "name": "activate-action",
+            "selector": "button",
+            "text": {
+              "en": "Activate layout",
+              "th": "เปิดใช้งานผัง"
+            }
+          },
+          {
+            "name": "floor-review-table",
+            "selector": "main table",
+            "max": 1
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      },
+      "supplementalViews": [
+        {
+          "id": "table",
+          "fromLoop": 3,
+          "viewports": ["mobile", "desktop"],
+          "runner": "s4/capture-detail-scroll.mjs",
+          "description": "Actual floor review table scrolled into the application viewport; full-page PNG does not expose inner scroll content."
+        }
+      ]
+    },
+    {
+      "id": "building-vacant",
+      "title": "Floor with defined storage spots and no stored stock",
+      "state": "empty-stock",
+      "path": "/master-data/storage-layouts/{stage4.emptyBuildingId}",
+      "ready": "[data-workspace-toolbar]",
+      "captureState": {
+        "name": "empty-stock",
+        "checks": [
+          {
+            "name": "workspace-toolbar",
+            "selector": "[data-workspace-toolbar]",
+            "max": 1
+          },
+          {
+            "name": "storage-spots",
+            "selector": "[data-zone-id]",
+            "min": 1
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      },
+      "supplementalViews": [
+        {
+          "id": "footer",
+          "fromLoop": 3,
+          "viewports": ["mobile", "desktop"],
+          "runner": "s4/capture-detail-scroll.mjs",
+          "description": "Actual lower vacant floor and retained legend/footer scrolled into the application viewport."
+        }
+      ]
+    }
+  ]
+}

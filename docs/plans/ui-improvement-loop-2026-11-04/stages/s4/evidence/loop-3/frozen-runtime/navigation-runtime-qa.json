@@ -1,0 +1,247 @@
+{
+  "sourceCommit": "639032f66cdf9b22687b91f8bac413e165f619cc",
+  "build": {
+    "sourceCommit": "639032f66cdf9b22687b91f8bac413e165f619cc",
+    "appHash": "a8899b86cad6f8151b0941905d6e5b6bd09350e4230042b8cf786b3e7500f5c6",
+    "buildId": "G7VTenJd9bqHEKC2q4QhB",
+    "serverPid": 42869,
+    "serverStartedAt": "2026-11-06T20:27:27.565Z"
+  },
+  "helperSha256": "20441e3c507a020ecb25fad2f825bdd852fa63a236fdb56e73ab3d697dcb3d90",
+  "checks": [
+    {
+      "name": "Loading building keeps its heading and header Back restores the actual origin",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "passed": true
+    },
+    {
+      "name": "New form Cancel consumes the task and restores locale/query/hash",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "passed": true
+    },
+    {
+      "name": "Native Back closes floor editing before restoring the actual catalogue origin",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "passed": true
+    },
+    {
+      "name": "Explicit Find and view consumes editing before the next native Back",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "passed": true
+    },
+    {
+      "name": "Header Back closes offset editor then floor editor then returns to the catalogue",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "passed": true
+    },
+    {
+      "name": "Direct editor closure preserves floor/query/hash on the same building",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "passed": true
+    },
+    {
+      "name": "Forward and refresh retain owned editor state; Back consumes it",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "passed": true
+    },
+    {
+      "name": "Dirty floor Back asks consent, Keep editing retains dimensions, Discard closes only editing",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "passed": true
+    },
+    {
+      "name": "Loading building keeps its heading and header Back restores the actual origin",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "passed": true
+    },
+    {
+      "name": "New form Cancel consumes the task and restores locale/query/hash",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "passed": true
+    },
+    {
+      "name": "Native Back closes floor editing before restoring the actual catalogue origin",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "passed": true
+    },
+    {
+      "name": "Explicit Find and view consumes editing before the next native Back",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "passed": true
+    },
+    {
+      "name": "Header Back closes offset editor then floor editor then returns to the catalogue",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "passed": true
+    },
+    {
+      "name": "Direct editor closure preserves floor/query/hash on the same building",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "passed": true
+    },
+    {
+      "name": "Forward and refresh retain owned editor state; Back consumes it",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "passed": true
+    },
+    {
+      "name": "Dirty floor Back asks consent, Keep editing retains dimensions, Discard closes only editing",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "passed": true
+    },
+    {
+      "name": "Loading building keeps its heading and header Back restores the actual origin",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "desktop",
+      "passed": true
+    },
+    {
+      "name": "New form Cancel consumes the task and restores locale/query/hash",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "desktop",
+      "passed": true
+    },
+    {
+      "name": "Native Back closes floor editing before restoring the actual catalogue origin",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "desktop",
+      "passed": true
+    },
+    {
+      "name": "Explicit Find and view consumes editing before the next native Back",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "desktop",
+      "passed": true
+    },
+    {
+      "name": "Header Back closes offset editor then floor editor then returns to the catalogue",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "desktop",
+      "passed": true
+    },
+    {
+      "name": "Direct editor closure preserves floor/query/hash on the same building",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "desktop",
+      "passed": true
+    },
+    {
+      "name": "Forward and refresh retain owned editor state; Back consumes it",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "desktop",
+      "passed": true
+    },
+    {
+      "name": "Dirty floor Back asks consent, Keep editing retains dimensions, Discard closes only editing",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "desktop",
+      "passed": true
+    },
+    {
+      "name": "Loading building keeps its heading and header Back restores the actual origin",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "desktop",
+      "passed": true
+    },
+    {
+      "name": "New form Cancel consumes the task and restores locale/query/hash",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "desktop",
+      "passed": true
+    },
+    {
+      "name": "Native Back closes floor editing before restoring the actual catalogue origin",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "desktop",
+      "passed": true
+    },
+    {
+      "name": "Explicit Find and view consumes editing before the next native Back",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "desktop",
+      "passed": true
+    },
+    {
+      "name": "Header Back closes offset editor then floor editor then returns to the catalogue",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "desktop",
+      "passed": true
+    },
+    {
+      "name": "Direct editor closure preserves floor/query/hash on the same building",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "desktop",
+      "passed": true
+    },
+    {
+      "name": "Forward and refresh retain owned editor state; Back consumes it",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "desktop",
+      "passed": true
+    },
+    {
+      "name": "Dirty floor Back asks consent, Keep editing retains dimensions, Discard closes only editing",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "desktop",
+      "passed": true
+    }
+  ],
+  "passed": 32,
+  "total": 32,
+  "expectedTotal": 32,
+  "workflowWriteActionsExercised": 0,
+  "limits": [
+    "Admin persona only",
+    "Chromium phone emulation is not physical keyboard/device testing",
+    "These cases do not verify pending or successful writes; separate runtime-write reports are required for completion coverage",
+    "No save action is exercised; this is not a transport-wide mutation count or proof of backend quiescence. Crons and scheduled writes are not measured."
+  ]
+}

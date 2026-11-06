@@ -1,0 +1,1024 @@
+{
+  "build": {
+    "sourceCommit": "639032f66cdf9b22687b91f8bac413e165f619cc",
+    "appHash": "a8899b86cad6f8151b0941905d6e5b6bd09350e4230042b8cf786b3e7500f5c6",
+    "buildId": "G7VTenJd9bqHEKC2q4QhB",
+    "serverPid": 42869,
+    "serverStartedAt": "2026-11-06T20:27:27.565Z"
+  },
+  "passed": true,
+  "helperSha256": "9d5443bfc048ed39c37f62f33ee7340a75d65e915de582a03431998391da1c03",
+  "checks": [
+    {
+      "state": "fit",
+      "name": "building-vacant__en-mobile-dark--geometry-fit",
+      "before": {
+        "scene": {
+          "x": 13,
+          "y": 562,
+          "width": 364,
+          "height": 432,
+          "top": 562,
+          "bottom": 994,
+          "left": 13,
+          "right": 377
+        },
+        "row": {
+          "x": 13,
+          "y": 534,
+          "width": 364,
+          "height": 28,
+          "top": 534,
+          "bottom": 562,
+          "left": 13,
+          "right": 377
+        },
+        "rowPosition": "static",
+        "bar": {
+          "x": 201,
+          "y": 552,
+          "width": 152,
+          "height": 6,
+          "top": 552,
+          "bottom": 558,
+          "left": 201,
+          "right": 353
+        },
+        "barWidth": 152,
+        "linePixels": 150,
+        "actualLinePixels": 150,
+        "millimetres": 5000,
+        "label": "5 m",
+        "floorWidthPixels": 300.00000347137444,
+        "footer": {
+          "x": 21,
+          "y": 938,
+          "width": 348,
+          "height": 48,
+          "top": 938,
+          "bottom": 986,
+          "left": 21,
+          "right": 369
+        },
+        "dimension": {
+          "left": 180.59375430305792,
+          "right": 209.4062595824399,
+          "top": 583.9999971071879,
+          "bottom": 599.9999976857504
+        },
+        "dimensionText": "10 m",
+        "transform": "translate(0 0) scale(1)",
+        "labels": [
+          {
+            "code": "PAGINATION-0001-Z1",
+            "text": "0001-Z1",
+            "box": {
+              "left": 49.79687020878002,
+              "right": 100.20312284847103,
+              "top": 642.0000046284993,
+              "bottom": 658.0000052070617
+            },
+            "face": {
+              "x": 45.000003814697266,
+              "y": 620,
+              "width": 60.000003814697266,
+              "height": 60,
+              "top": 620,
+              "bottom": 680,
+              "left": 45.000003814697266,
+              "right": 105.00000762939453
+            },
+            "fontPixels": 11.999999847412111
+          },
+          {
+            "code": "PAGINATION-0001-Z2",
+            "text": "0001-Z2",
+            "box": {
+              "left": 139.79688409427789,
+              "right": 190.20313673396888,
+              "top": 642.0000046284993,
+              "bottom": 658.0000052070617
+            },
+            "face": {
+              "x": 135,
+              "y": 620,
+              "width": 60,
+              "height": 60,
+              "top": 620,
+              "bottom": 680,
+              "left": 135,
+              "right": 195
+            },
+            "fontPixels": 11.999999847412111
+          },
+          {
+            "code": "PAGINATION-0001-Z3",
+            "text": "0001-Z3",
+            "box": {
+              "left": 229.7968493805332,
+              "right": 280.2031020202242,
+              "top": 642.0000046284993,
+              "bottom": 658.0000052070617
+            },
+            "face": {
+              "x": 225,
+              "y": 620,
+              "width": 60,
+              "height": 60,
+              "top": 620,
+              "bottom": 680,
+              "left": 225,
+              "right": 285
+            },
+            "fontPixels": 11.999999847412111
+          }
+        ],
+        "overflow": 0,
+        "rowOverflow": 0
+      },
+      "after": {
+        "scene": {
+          "x": 13,
+          "y": 562,
+          "width": 364,
+          "height": 432,
+          "top": 562,
+          "bottom": 994,
+          "left": 13,
+          "right": 377
+        },
+        "row": {
+          "x": 13,
+          "y": 534,
+          "width": 364,
+          "height": 28,
+          "top": 534,
+          "bottom": 562,
+          "left": 13,
+          "right": 377
+        },
+        "rowPosition": "static",
+        "bar": {
+          "x": 201,
+          "y": 552,
+          "width": 152,
+          "height": 6,
+          "top": 552,
+          "bottom": 558,
+          "left": 201,
+          "right": 353
+        },
+        "barWidth": 152,
+        "linePixels": 150,
+        "actualLinePixels": 150,
+        "millimetres": 5000,
+        "label": "5 m",
+        "floorWidthPixels": 300.00000347137444,
+        "footer": {
+          "x": 21,
+          "y": 938,
+          "width": 348,
+          "height": 48,
+          "top": 938,
+          "bottom": 986,
+          "left": 21,
+          "right": 369
+        },
+        "dimension": {
+          "left": 180.59375430305792,
+          "right": 209.4062595824399,
+          "top": 583.9999971071879,
+          "bottom": 599.9999976857504
+        },
+        "dimensionText": "10 m",
+        "transform": "translate(0 0) scale(1)",
+        "labels": [
+          {
+            "code": "PAGINATION-0001-Z1",
+            "text": "0001-Z1",
+            "box": {
+              "left": 49.79687020878002,
+              "right": 100.20312284847103,
+              "top": 642.0000046284993,
+              "bottom": 658.0000052070617
+            },
+            "face": {
+              "x": 45.000003814697266,
+              "y": 620,
+              "width": 60.000003814697266,
+              "height": 60,
+              "top": 620,
+              "bottom": 680,
+              "left": 45.000003814697266,
+              "right": 105.00000762939453
+            },
+            "fontPixels": 11.999999847412111
+          },
+          {
+            "code": "PAGINATION-0001-Z2",
+            "text": "0001-Z2",
+            "box": {
+              "left": 139.79688409427789,
+              "right": 190.20313673396888,
+              "top": 642.0000046284993,
+              "bottom": 658.0000052070617
+            },
+            "face": {
+              "x": 135,
+              "y": 620,
+              "width": 60,
+              "height": 60,
+              "top": 620,
+              "bottom": 680,
+              "left": 135,
+              "right": 195
+            },
+            "fontPixels": 11.999999847412111
+          },
+          {
+            "code": "PAGINATION-0001-Z3",
+            "text": "0001-Z3",
+            "box": {
+              "left": 229.7968493805332,
+              "right": 280.2031020202242,
+              "top": 642.0000046284993,
+              "bottom": 658.0000052070617
+            },
+            "face": {
+              "x": 225,
+              "y": 620,
+              "width": 60,
+              "height": 60,
+              "top": 620,
+              "bottom": 680,
+              "left": 225,
+              "right": 285
+            },
+            "fontPixels": 11.999999847412111
+          }
+        ],
+        "overflow": 0,
+        "rowOverflow": 0
+      },
+      "pair": {
+        "name": "geometry-fit",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "output/ui-loop/s4/loop-3/pair-attempts/building-vacant__en-mobile-dark--geometry-fit-bf5120c8-744b-45f2-988d-e001d89a5d8a",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts/mn72ns56rr6kyd5b7nf2xh4yxd8eqtb8",
+          "overflowPx": 0,
+          "boxes": [
+            {
+              "locator": "[data-map-scale-row]",
+              "box": {
+                "x": 13,
+                "y": 534,
+                "width": 364,
+                "height": 28
+              }
+            },
+            {
+              "locator": "svg[role=group]",
+              "box": {
+                "x": 13,
+                "y": 562,
+                "width": 364,
+                "height": 432
+              }
+            }
+          ]
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      }
+    },
+    {
+      "state": "zoom125",
+      "name": "building-vacant__en-mobile-dark--geometry-zoom125",
+      "before": {
+        "scene": {
+          "x": 13,
+          "y": 562,
+          "width": 364,
+          "height": 432,
+          "top": 562,
+          "bottom": 994,
+          "left": 13,
+          "right": 377
+        },
+        "row": {
+          "x": 13,
+          "y": 534,
+          "width": 364,
+          "height": 28,
+          "top": 534,
+          "bottom": 562,
+          "left": 13,
+          "right": 377
+        },
+        "rowPosition": "static",
+        "bar": {
+          "x": 257.25,
+          "y": 552,
+          "width": 95.75,
+          "height": 6,
+          "top": 552,
+          "bottom": 558,
+          "left": 257.25,
+          "right": 353
+        },
+        "barWidth": 95.75,
+        "linePixels": 93.75,
+        "actualLinePixels": 93.75,
+        "millimetres": 2500,
+        "label": "2.5 m",
+        "floorWidthPixels": 375.00000433921804,
+        "footer": {
+          "x": 21,
+          "y": 938,
+          "width": 348,
+          "height": 48,
+          "top": 938,
+          "bottom": 986,
+          "left": 21,
+          "right": 369
+        },
+        "dimension": {
+          "left": 176.99998611450212,
+          "right": 212.99997917175313,
+          "top": 545.4999973964691,
+          "bottom": 564.4999971071879
+        },
+        "dimensionText": "10 m",
+        "transform": "translate(-50 -48.35164835164835) scale(1.25)",
+        "labels": [
+          {
+            "code": "PAGINATION-0001-Z1",
+            "text": "0001-Z1",
+            "box": {
+              "left": 15.617180005808756,
+              "right": 74.38280697653695,
+              "top": 619.0000034713744,
+              "bottom": 637.000004339218
+            },
+            "face": {
+              "x": 7.500004291534424,
+              "y": 590.5,
+              "width": 75,
+              "height": 75,
+              "top": 590.5,
+              "bottom": 665.5,
+              "left": 7.500004291534424,
+              "right": 82.50000429153442
+            },
+            "fontPixels": 13.999999821980795
+          },
+          {
+            "code": "PAGINATION-0001-Z2",
+            "text": "0001-Z2",
+            "box": {
+              "left": 128.11720170189915,
+              "right": 186.88282867262734,
+              "top": 619.0000034713744,
+              "bottom": 637.000004339218
+            },
+            "face": {
+              "x": 120,
+              "y": 590.5,
+              "width": 75,
+              "height": 75,
+              "top": 590.5,
+              "bottom": 665.5,
+              "left": 120,
+              "right": 195
+            },
+            "fontPixels": 13.999999821980795
+          },
+          {
+            "code": "PAGINATION-0001-Z3",
+            "text": "0001-Z3",
+            "box": {
+              "left": 240.61717566659064,
+              "right": 299.38280263731883,
+              "top": 619.0000034713744,
+              "bottom": 637.000004339218
+            },
+            "face": {
+              "x": 232.5,
+              "y": 590.5,
+              "width": 75,
+              "height": 75,
+              "top": 590.5,
+              "bottom": 665.5,
+              "left": 232.5,
+              "right": 307.5
+            },
+            "fontPixels": 13.999999821980795
+          }
+        ],
+        "overflow": 0,
+        "rowOverflow": 0
+      },
+      "after": {
+        "scene": {
+          "x": 13,
+          "y": 562,
+          "width": 364,
+          "height": 432,
+          "top": 562,
+          "bottom": 994,
+          "left": 13,
+          "right": 377
+        },
+        "row": {
+          "x": 13,
+          "y": 534,
+          "width": 364,
+          "height": 28,
+          "top": 534,
+          "bottom": 562,
+          "left": 13,
+          "right": 377
+        },
+        "rowPosition": "static",
+        "bar": {
+          "x": 257.25,
+          "y": 552,
+          "width": 95.75,
+          "height": 6,
+          "top": 552,
+          "bottom": 558,
+          "left": 257.25,
+          "right": 353
+        },
+        "barWidth": 95.75,
+        "linePixels": 93.75,
+        "actualLinePixels": 93.75,
+        "millimetres": 2500,
+        "label": "2.5 m",
+        "floorWidthPixels": 375.00000433921804,
+        "footer": {
+          "x": 21,
+          "y": 938,
+          "width": 348,
+          "height": 48,
+          "top": 938,
+          "bottom": 986,
+          "left": 21,
+          "right": 369
+        },
+        "dimension": {
+          "left": 176.99998611450212,
+          "right": 212.99997917175313,
+          "top": 545.4999973964691,
+          "bottom": 564.4999971071879
+        },
+        "dimensionText": "10 m",
+        "transform": "translate(-50 -48.35164835164835) scale(1.25)",
+        "labels": [
+          {
+            "code": "PAGINATION-0001-Z1",
+            "text": "0001-Z1",
+            "box": {
+              "left": 15.617180005808756,
+              "right": 74.38280697653695,
+              "top": 619.0000034713744,
+              "bottom": 637.000004339218
+            },
+            "face": {
+              "x": 7.500004291534424,
+              "y": 590.5,
+              "width": 75,
+              "height": 75,
+              "top": 590.5,
+              "bottom": 665.5,
+              "left": 7.500004291534424,
+              "right": 82.50000429153442
+            },
+            "fontPixels": 13.999999821980795
+          },
+          {
+            "code": "PAGINATION-0001-Z2",
+            "text": "0001-Z2",
+            "box": {
+              "left": 128.11720170189915,
+              "right": 186.88282867262734,
+              "top": 619.0000034713744,
+              "bottom": 637.000004339218
+            },
+            "face": {
+              "x": 120,
+              "y": 590.5,
+              "width": 75,
+              "height": 75,
+              "top": 590.5,
+              "bottom": 665.5,
+              "left": 120,
+              "right": 195
+            },
+            "fontPixels": 13.999999821980795
+          },
+          {
+            "code": "PAGINATION-0001-Z3",
+            "text": "0001-Z3",
+            "box": {
+              "left": 240.61717566659064,
+              "right": 299.38280263731883,
+              "top": 619.0000034713744,
+              "bottom": 637.000004339218
+            },
+            "face": {
+              "x": 232.5,
+              "y": 590.5,
+              "width": 75,
+              "height": 75,
+              "top": 590.5,
+              "bottom": 665.5,
+              "left": 232.5,
+              "right": 307.5
+            },
+            "fontPixels": 13.999999821980795
+          }
+        ],
+        "overflow": 0,
+        "rowOverflow": 0
+      },
+      "pair": {
+        "name": "geometry-zoom125",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "output/ui-loop/s4/loop-3/pair-attempts/building-vacant__en-mobile-dark--geometry-zoom125-1c6a226c-5928-4501-acc7-329e54232896",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts/mn72ns56rr6kyd5b7nf2xh4yxd8eqtb8",
+          "overflowPx": 0,
+          "boxes": [
+            {
+              "locator": "[data-map-scale-row]",
+              "box": {
+                "x": 13,
+                "y": 534,
+                "width": 364,
+                "height": 28
+              }
+            },
+            {
+              "locator": "svg[role=group]",
+              "box": {
+                "x": 13,
+                "y": 562,
+                "width": 364,
+                "height": 432
+              }
+            }
+          ]
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      }
+    },
+    {
+      "state": "zoom200",
+      "name": "building-vacant__en-mobile-dark--geometry-zoom200",
+      "before": {
+        "scene": {
+          "x": 13,
+          "y": 562,
+          "width": 364,
+          "height": 432,
+          "top": 562,
+          "bottom": 994,
+          "left": 13,
+          "right": 377
+        },
+        "row": {
+          "x": 13,
+          "y": 534,
+          "width": 364,
+          "height": 28,
+          "top": 534,
+          "bottom": 562,
+          "left": 13,
+          "right": 377
+        },
+        "rowPosition": "static",
+        "bar": {
+          "x": 201,
+          "y": 552,
+          "width": 152,
+          "height": 6,
+          "top": 552,
+          "bottom": 558,
+          "left": 201,
+          "right": 353
+        },
+        "barWidth": 152,
+        "linePixels": 150,
+        "actualLinePixels": 150,
+        "millimetres": 2500,
+        "label": "2.5 m",
+        "floorWidthPixels": 600.0000069427489,
+        "footer": {
+          "x": 21,
+          "y": 938,
+          "width": 348,
+          "height": 48,
+          "top": 938,
+          "bottom": 986,
+          "left": 21,
+          "right": 369
+        },
+        "dimension": {
+          "left": 166.18750860611587,
+          "right": 223.81251916487983,
+          "top": 406.0000034713745,
+          "bottom": 437.0000057856241
+        },
+        "dimensionText": "10 m",
+        "transform": "translate(-200 -219.7802197802198) scale(2)",
+        "labels": [],
+        "overflow": 0,
+        "rowOverflow": 0
+      },
+      "after": {
+        "scene": {
+          "x": 13,
+          "y": 562,
+          "width": 364,
+          "height": 432,
+          "top": 562,
+          "bottom": 994,
+          "left": 13,
+          "right": 377
+        },
+        "row": {
+          "x": 13,
+          "y": 534,
+          "width": 364,
+          "height": 28,
+          "top": 534,
+          "bottom": 562,
+          "left": 13,
+          "right": 377
+        },
+        "rowPosition": "static",
+        "bar": {
+          "x": 201,
+          "y": 552,
+          "width": 152,
+          "height": 6,
+          "top": 552,
+          "bottom": 558,
+          "left": 201,
+          "right": 353
+        },
+        "barWidth": 152,
+        "linePixels": 150,
+        "actualLinePixels": 150,
+        "millimetres": 2500,
+        "label": "2.5 m",
+        "floorWidthPixels": 600.0000069427489,
+        "footer": {
+          "x": 21,
+          "y": 938,
+          "width": 348,
+          "height": 48,
+          "top": 938,
+          "bottom": 986,
+          "left": 21,
+          "right": 369
+        },
+        "dimension": {
+          "left": 166.18750860611587,
+          "right": 223.81251916487983,
+          "top": 406.0000034713745,
+          "bottom": 437.0000057856241
+        },
+        "dimensionText": "10 m",
+        "transform": "translate(-200 -219.7802197802198) scale(2)",
+        "labels": [],
+        "overflow": 0,
+        "rowOverflow": 0
+      },
+      "pair": {
+        "name": "geometry-zoom200",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "output/ui-loop/s4/loop-3/pair-attempts/building-vacant__en-mobile-dark--geometry-zoom200-66710002-87a7-44eb-a9fb-3e376068bb07",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts/mn72ns56rr6kyd5b7nf2xh4yxd8eqtb8",
+          "overflowPx": 0,
+          "boxes": [
+            {
+              "locator": "[data-map-scale-row]",
+              "box": {
+                "x": 13,
+                "y": 534,
+                "width": 364,
+                "height": 28
+              }
+            },
+            {
+              "locator": "svg[role=group]",
+              "box": {
+                "x": 13,
+                "y": 562,
+                "width": 364,
+                "height": 432
+              }
+            }
+          ]
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      }
+    },
+    {
+      "state": "retained-pan125",
+      "name": "building-vacant__en-mobile-dark--geometry-retained-pan125",
+      "before": {
+        "scene": {
+          "x": 13,
+          "y": 562,
+          "width": 364,
+          "height": 432,
+          "top": 562,
+          "bottom": 994,
+          "left": 13,
+          "right": 377
+        },
+        "row": {
+          "x": 13,
+          "y": 534,
+          "width": 364,
+          "height": 28,
+          "top": 534,
+          "bottom": 562,
+          "left": 13,
+          "right": 377
+        },
+        "rowPosition": "static",
+        "bar": {
+          "x": 257.25,
+          "y": 552,
+          "width": 95.75,
+          "height": 6,
+          "top": 552,
+          "bottom": 558,
+          "left": 257.25,
+          "right": 353
+        },
+        "barWidth": 95.75,
+        "linePixels": 93.75,
+        "actualLinePixels": 93.75,
+        "millimetres": 2500,
+        "label": "2.5 m",
+        "floorWidthPixels": 375.0000043392181,
+        "footer": {
+          "x": 21,
+          "y": 938,
+          "width": 348,
+          "height": 48,
+          "top": 938,
+          "bottom": 986,
+          "left": 21,
+          "right": 369
+        },
+        "dimension": {
+          "left": 245.7499846680961,
+          "right": 281.7499777253471,
+          "top": 545.4999973964691,
+          "bottom": 564.4999971071879
+        },
+        "dimensionText": "10 m",
+        "transform": "translate(25.54945054945054 -48.35164835164835) scale(1.25)",
+        "labels": [
+          {
+            "code": "PAGINATION-0001-Z1",
+            "text": "0001-Z1",
+            "box": {
+              "left": 84.36717855940273,
+              "right": 143.13280553013092,
+              "top": 619.0000034713744,
+              "bottom": 637.000004339218
+            },
+            "face": {
+              "x": 76.25,
+              "y": 590.5,
+              "width": 75,
+              "height": 75,
+              "top": 590.5,
+              "bottom": 665.5,
+              "left": 76.25,
+              "right": 151.25
+            },
+            "fontPixels": 13.999999821980795
+          },
+          {
+            "code": "PAGINATION-0001-Z2",
+            "text": "0001-Z2",
+            "box": {
+              "left": 196.86720025549312,
+              "right": 255.6328272262213,
+              "top": 619.0000034713744,
+              "bottom": 637.000004339218
+            },
+            "face": {
+              "x": 188.75,
+              "y": 590.5,
+              "width": 75,
+              "height": 75,
+              "top": 590.5,
+              "bottom": 665.5,
+              "left": 188.75,
+              "right": 263.75
+            },
+            "fontPixels": 13.999999821980795
+          },
+          {
+            "code": "PAGINATION-0001-Z3",
+            "text": "0001-Z3",
+            "box": {
+              "left": 309.3671742201846,
+              "right": 368.1328011909128,
+              "top": 619.0000034713744,
+              "bottom": 637.000004339218
+            },
+            "face": {
+              "x": 301.25,
+              "y": 590.5,
+              "width": 75,
+              "height": 75,
+              "top": 590.5,
+              "bottom": 665.5,
+              "left": 301.25,
+              "right": 376.25
+            },
+            "fontPixels": 13.999999821980795
+          }
+        ],
+        "overflow": 0,
+        "rowOverflow": 0
+      },
+      "after": {
+        "scene": {
+          "x": 13,
+          "y": 562,
+          "width": 364,
+          "height": 432,
+          "top": 562,
+          "bottom": 994,
+          "left": 13,
+          "right": 377
+        },
+        "row": {
+          "x": 13,
+          "y": 534,
+          "width": 364,
+          "height": 28,
+          "top": 534,
+          "bottom": 562,
+          "left": 13,
+          "right": 377
+        },
+        "rowPosition": "static",
+        "bar": {
+          "x": 257.25,
+          "y": 552,
+          "width": 95.75,
+          "height": 6,
+          "top": 552,
+          "bottom": 558,
+          "left": 257.25,
+          "right": 353
+        },
+        "barWidth": 95.75,
+        "linePixels": 93.75,
+        "actualLinePixels": 93.75,
+        "millimetres": 2500,
+        "label": "2.5 m",
+        "floorWidthPixels": 375.0000043392181,
+        "footer": {
+          "x": 21,
+          "y": 938,
+          "width": 348,
+          "height": 48,
+          "top": 938,
+          "bottom": 986,
+          "left": 21,
+          "right": 369
+        },
+        "dimension": {
+          "left": 245.7499846680961,
+          "right": 281.7499777253471,
+          "top": 545.4999973964691,
+          "bottom": 564.4999971071879
+        },
+        "dimensionText": "10 m",
+        "transform": "translate(25.54945054945054 -48.35164835164835) scale(1.25)",
+        "labels": [
+          {
+            "code": "PAGINATION-0001-Z1",
+            "text": "0001-Z1",
+            "box": {
+              "left": 84.36717855940273,
+              "right": 143.13280553013092,
+              "top": 619.0000034713744,
+              "bottom": 637.000004339218
+            },
+            "face": {
+              "x": 76.25,
+              "y": 590.5,
+              "width": 75,
+              "height": 75,
+              "top": 590.5,
+              "bottom": 665.5,
+              "left": 76.25,
+              "right": 151.25
+            },
+            "fontPixels": 13.999999821980795
+          },
+          {
+            "code": "PAGINATION-0001-Z2",
+            "text": "0001-Z2",
+            "box": {
+              "left": 196.86720025549312,
+              "right": 255.6328272262213,
+              "top": 619.0000034713744,
+              "bottom": 637.000004339218
+            },
+            "face": {
+              "x": 188.75,
+              "y": 590.5,
+              "width": 75,
+              "height": 75,
+              "top": 590.5,
+              "bottom": 665.5,
+              "left": 188.75,
+              "right": 263.75
+            },
+            "fontPixels": 13.999999821980795
+          },
+          {
+            "code": "PAGINATION-0001-Z3",
+            "text": "0001-Z3",
+            "box": {
+              "left": 309.3671742201846,
+              "right": 368.1328011909128,
+              "top": 619.0000034713744,
+              "bottom": 637.000004339218
+            },
+            "face": {
+              "x": 301.25,
+              "y": 590.5,
+              "width": 75,
+              "height": 75,
+              "top": 590.5,
+              "bottom": 665.5,
+              "left": 301.25,
+              "right": 376.25
+            },
+            "fontPixels": 13.999999821980795
+          }
+        ],
+        "overflow": 0,
+        "rowOverflow": 0
+      },
+      "pair": {
+        "name": "geometry-retained-pan125",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "output/ui-loop/s4/loop-3/pair-attempts/building-vacant__en-mobile-dark--geometry-retained-pan125-4a304868-0606-45bd-a4b4-8f52244ff5b8",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts/mn72ns56rr6kyd5b7nf2xh4yxd8eqtb8",
+          "overflowPx": 0,
+          "boxes": [
+            {
+              "locator": "[data-map-scale-row]",
+              "box": {
+                "x": 13,
+                "y": 534,
+                "width": 364,
+                "height": 28
+              }
+            },
+            {
+              "locator": "svg[role=group]",
+              "box": {
+                "x": 13,
+                "y": 562,
+                "width": 364,
+                "height": 432
+              }
+            }
+          ]
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      }
+    }
+  ],
+  "blockedMutations": 0,
+  "forwardedMutations": 0,
+  "limits": [
+    "Admin TEST persona; pointer emulation is not physical touch or camera coverage.",
+    "Existing10m fixture only; tiny-floor cases are offline unit evidence.",
+    "No business writes; registered fixture window remains CLOSED."
+  ]
+}

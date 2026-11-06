@@ -1,0 +1,41 @@
+{
+  "build": {
+    "sourceCommit": "639032f66cdf9b22687b91f8bac413e165f619cc",
+    "appHash": "a8899b86cad6f8151b0941905d6e5b6bd09350e4230042b8cf786b3e7500f5c6",
+    "buildId": "G7VTenJd9bqHEKC2q4QhB",
+    "serverPid": 42869,
+    "serverStartedAt": "2026-11-06T20:27:27.565Z"
+  },
+  "helperSha256": "8b2a45f5b5827d32c390eb1cdf5a3e13014ec583030b7153438b0b0385491746",
+  "manifestSha256": "43230c3c24e409ac0f464d5f1afd7db9aa50b874229755df3486e9fc7982815e",
+  "results": [
+    {
+      "name": "review-draft__th-mobile-light--table"
+    },
+    {
+      "name": "review-draft__th-desktop-light--table"
+    },
+    {
+      "name": "review-draft__en-mobile-dark--table"
+    },
+    {
+      "name": "review-draft__en-desktop-dark--table"
+    },
+    {
+      "name": "building-vacant__th-mobile-light--footer"
+    },
+    {
+      "name": "building-vacant__th-desktop-light--footer"
+    },
+    {
+      "name": "building-vacant__en-mobile-dark--footer"
+    },
+    {
+      "name": "building-vacant__en-desktop-dark--footer"
+    }
+  ],
+  "limits": [
+    "Actual scrolled application viewport, not inferred content below an earlier PNG.",
+    "Read-only admin TEST persona; no business writes or physical device coverage."
+  ]
+}

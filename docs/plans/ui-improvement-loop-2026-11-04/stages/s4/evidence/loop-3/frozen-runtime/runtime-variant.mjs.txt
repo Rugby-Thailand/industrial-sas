@@ -1,0 +1,13 @@
+// One locale/viewport, bounded read-navigation and malformed-route groups.
+import { spawnSync } from 'node:child_process';
+import { readFileSync, writeFileSync, copyFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+const variant=process.argv[2];if(!/^(th|en)-(mobile|desktop)$/.test(variant??''))throw Error('Pass one variant');
+const dir='output/ui-loop/s4/loop-3',results=[];
+for(const [name,script,args] of [['navigation','scripts/ui-loop/s4/runtime.mjs',['3',variant]],['malformed',`${dir}/malformed-runtime.mjs`,[variant]]]){
+ const bytes=readFileSync(script);const result=spawnSync('node',[script,...args],{stdio:'inherit'});
+ if(!bytes.equals(readFileSync(script)))throw Error('Runtime helper changed');
+ results.push({name,script,helperSha256:createHash('sha256').update(bytes).digest('hex'),exitCode:result.status});
+ if(name==='navigation')copyFileSync(`${dir}/runtime-qa.json`,`${dir}/runtime-${variant}.json`);
+}
+writeFileSync(`${dir}/runtime-variant-${variant}.json`,JSON.stringify({variant,results},null,2)+'\n');if(results.some(r=>r.exitCode!==0))process.exitCode=1;

@@ -1,0 +1,22 @@
+{
+  "manifestSha256": "43230c3c24e409ac0f464d5f1afd7db9aa50b874229755df3486e9fc7982815e",
+  "steps": [
+    {
+      "args": [
+        "--test",
+        "scripts/ui-loop/s4/capture-consistent-pair.test.mjs",
+        "scripts/ui-loop/s4/capture-pair.test.mjs"
+      ],
+      "exitCode": 0
+    },
+    {
+      "args": [
+        "scripts/ui-loop/s4/capture-batch.mjs",
+        "3",
+        "12",
+        "1"
+      ],
+      "exitCode": 1
+    }
+  ]
+}

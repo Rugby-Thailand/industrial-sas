@@ -1,0 +1,133 @@
+{
+  "checks": [
+    {
+      "name": "format",
+      "command": "pnpm",
+      "args": [
+        "format:check"
+      ],
+      "exitCode": 0,
+      "elapsedMs": 26901
+    },
+    {
+      "name": "scoped-eslint",
+      "command": "node",
+      "args": [
+        "node_modules/eslint/bin/eslint.js",
+        "scripts/ui-loop/s4/capture-consistent-pair.mjs",
+        "scripts/ui-loop/s4/capture-consistent-pair.test.mjs",
+        "scripts/ui-loop/s4/runtime.mjs",
+        "scripts/ui-loop/s4/capture-detail-scroll.mjs",
+        "scripts/ui-loop/s4/capture-health.mjs",
+        "scripts/ui-loop/s4/collect-runtime-loop3.mjs",
+        "scripts/ui-loop/s4/audit-loop3.mjs",
+        "scripts/ui-loop/s4/annotate-batch.mjs",
+        "--max-warnings=0"
+      ],
+      "exitCode": 0,
+      "elapsedMs": 1996
+    },
+    {
+      "name": "pair-guards",
+      "command": "node",
+      "args": [
+        "--test",
+        "scripts/ui-loop/s4/capture-consistent-pair.test.mjs",
+        "scripts/ui-loop/s4/capture-pair.test.mjs"
+      ],
+      "exitCode": 0,
+      "elapsedMs": 2347
+    },
+    {
+      "name": "syntax:scripts/ui-loop/s4/capture-consistent-pair.mjs",
+      "command": "node",
+      "args": [
+        "--check",
+        "scripts/ui-loop/s4/capture-consistent-pair.mjs"
+      ],
+      "exitCode": 0,
+      "elapsedMs": 41
+    },
+    {
+      "name": "syntax:scripts/ui-loop/s4/capture-consistent-pair.test.mjs",
+      "command": "node",
+      "args": [
+        "--check",
+        "scripts/ui-loop/s4/capture-consistent-pair.test.mjs"
+      ],
+      "exitCode": 0,
+      "elapsedMs": 41
+    },
+    {
+      "name": "syntax:scripts/ui-loop/s4/runtime.mjs",
+      "command": "node",
+      "args": [
+        "--check",
+        "scripts/ui-loop/s4/runtime.mjs"
+      ],
+      "exitCode": 0,
+      "elapsedMs": 40
+    },
+    {
+      "name": "syntax:scripts/ui-loop/s4/capture-detail-scroll.mjs",
+      "command": "node",
+      "args": [
+        "--check",
+        "scripts/ui-loop/s4/capture-detail-scroll.mjs"
+      ],
+      "exitCode": 0,
+      "elapsedMs": 41
+    },
+    {
+      "name": "syntax:scripts/ui-loop/s4/capture-health.mjs",
+      "command": "node",
+      "args": [
+        "--check",
+        "scripts/ui-loop/s4/capture-health.mjs"
+      ],
+      "exitCode": 0,
+      "elapsedMs": 39
+    },
+    {
+      "name": "syntax:scripts/ui-loop/s4/collect-runtime-loop3.mjs",
+      "command": "node",
+      "args": [
+        "--check",
+        "scripts/ui-loop/s4/collect-runtime-loop3.mjs"
+      ],
+      "exitCode": 0,
+      "elapsedMs": 44
+    },
+    {
+      "name": "syntax:scripts/ui-loop/s4/audit-loop3.mjs",
+      "command": "node",
+      "args": [
+        "--check",
+        "scripts/ui-loop/s4/audit-loop3.mjs"
+      ],
+      "exitCode": 0,
+      "elapsedMs": 41
+    },
+    {
+      "name": "syntax:scripts/ui-loop/s4/annotate-batch.mjs",
+      "command": "node",
+      "args": [
+        "--check",
+        "scripts/ui-loop/s4/annotate-batch.mjs"
+      ],
+      "exitCode": 0,
+      "elapsedMs": 39
+    }
+  ],
+  "hashes": {
+    "scripts/ui-loop/s4/capture-consistent-pair.mjs": "3221ff0576bab9046765843a66f96cd03211af58ca3e907d88fca85a27543d97",
+    "scripts/ui-loop/s4/capture-consistent-pair.test.mjs": "5aeaaeba5a714738b9f478dafa980a2bddd5a4699d716a3e2e799ae2dc68d560",
+    "scripts/ui-loop/s4/runtime.mjs": "20441e3c507a020ecb25fad2f825bdd852fa63a236fdb56e73ab3d697dcb3d90",
+    "scripts/ui-loop/s4/capture-detail-scroll.mjs": "8b2a45f5b5827d32c390eb1cdf5a3e13014ec583030b7153438b0b0385491746",
+    "scripts/ui-loop/s4/capture-health.mjs": "56c76a67f0090aa0950d34d0fe44dcd99e7a653a0527eb2ae9aa303bf1d94652",
+    "scripts/ui-loop/s4/collect-runtime-loop3.mjs": "0d027c57cf6e7b56ea7e05b58f9ac1f1506c7771c2c0e4a73901e33af8dc52af",
+    "scripts/ui-loop/s4/audit-loop3.mjs": "26ba5bf45bbbe814018709e805cb5279acc2f01194b20fb4740b0ce42f4f5717",
+    "scripts/ui-loop/s4/annotate-batch.mjs": "c7ce542a01b448ca29eef4ff1f959ef160cd6b0bb74cfdd309add3d9a7f14a6b"
+  },
+  "unchanged": true
+}

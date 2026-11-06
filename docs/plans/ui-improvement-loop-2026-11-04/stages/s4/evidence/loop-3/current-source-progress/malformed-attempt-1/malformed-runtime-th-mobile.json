@@ -1,0 +1,139 @@
+{
+  "build": {
+    "sourceCommit": "639032f66cdf9b22687b91f8bac413e165f619cc",
+    "appHash": "a8899b86cad6f8151b0941905d6e5b6bd09350e4230042b8cf786b3e7500f5c6",
+    "buildId": "G7VTenJd9bqHEKC2q4QhB",
+    "serverPid": 42869,
+    "serverStartedAt": "2026-11-06T20:27:27.565Z"
+  },
+  "backendBinding": {
+    "build": {
+      "sourceCommit": "639032f66cdf9b22687b91f8bac413e165f619cc",
+      "appHash": "a8899b86cad6f8151b0941905d6e5b6bd09350e4230042b8cf786b3e7500f5c6",
+      "buildId": "G7VTenJd9bqHEKC2q4QhB",
+      "serverPid": 42869,
+      "serverStartedAt": "2026-11-06T20:27:27.565Z"
+    },
+    "backendSource": "4f35f6f77d936177648210c8406f36bfd6938019",
+    "codeSource": "c9f71cff5a48577d04e832b869f9ff7c5a10a9e8",
+    "receiptPath": "output/ui-loop/s4/loop-3/backend-pr127-deployment-current.json",
+    "receiptSha256": "45db94ece72374f06bf835a14870b0020f28973f885f164f604ba8f2d5beb731",
+    "verifiedLocalTestFlags": true,
+    "fixtureWindow": "CLOSED",
+    "limits": "Current restored env hash only; no env hash was recorded at build or earlier captures. Backend code source remains unchanged; historical binding retained.",
+    "coordinatorReceiptPath": "/Users/macbook/Development/industrial-sas-ui-loop/output/ui-loop/coordination/backend-pr127-deployment.json",
+    "previousReceiptSha256": "70aa59a678efaa569e13dac8ad93ff1c0b06d49b97f8caf736250ed99cb43a2e",
+    "envReceiptPath": "output/ui-loop/s4/loop-3/env-pr127-restoration.json",
+    "envReceiptSha256": "ba48db7f9935b6b0afe54cfefc212ece1f759bf6342fe39aece8f13185c9f08c",
+    "currentEnvSha256": "05bf8f4dac991ee2ec287aad1cfe0625d55405453111dbbd1f3d9d4801c29d88",
+    "envHashMeasuredAt": "2026-11-06T20:48:20.364Z"
+  },
+  "helperSha256": "f417c96ebb39e4acf36902ca24b689b644bd8d05c31e8b051f09a0ec39b5965b",
+  "checks": [
+    {
+      "route": "detail",
+      "arrival": "direct-header",
+      "passed": true,
+      "trace": [
+        {
+          "path": "/th/master-data/storage-layouts/s4-nonexistent-building",
+          "query": "?s4-invalid=1",
+          "hash": "#retained"
+        },
+        {
+          "path": "/th/master-data/storage-layouts",
+          "query": "",
+          "hash": ""
+        }
+      ]
+    },
+    {
+      "route": "detail",
+      "arrival": "native-origin",
+      "passed": true,
+      "trace": [
+        {
+          "path": "/th/master-data/storage-layouts/s4-nonexistent-building",
+          "query": "?s4-invalid=1",
+          "hash": "#retained"
+        },
+        {
+          "path": "/th/master-data/storage-layouts",
+          "query": "?s4-invalid-origin=1",
+          "hash": "#catalogue"
+        },
+        {
+          "path": "/th/master-data/storage-layouts/s4-nonexistent-building",
+          "query": "?s4-invalid=1",
+          "hash": "#retained"
+        },
+        {
+          "path": "/th/master-data/storage-layouts/s4-nonexistent-building",
+          "query": "?s4-invalid=1",
+          "hash": "#retained"
+        }
+      ]
+    },
+    {
+      "route": "floor",
+      "arrival": "direct-header",
+      "passed": true,
+      "trace": [
+        {
+          "path": "/th/master-data/storage-layouts/s4-nonexistent-building",
+          "query": "?floor=1&editing=1",
+          "hash": ""
+        },
+        {
+          "path": "/th/master-data/storage-layouts",
+          "query": "",
+          "hash": ""
+        }
+      ]
+    },
+    {
+      "route": "floor",
+      "arrival": "native-origin",
+      "passed": false,
+      "trace": [
+        {
+          "path": "/th/master-data/storage-layouts/s4-nonexistent-building",
+          "query": "?floor=1&editing=1",
+          "hash": ""
+        },
+        {
+          "path": "/th/master-data/storage-layouts",
+          "query": "?s4-invalid-origin=1",
+          "hash": "#catalogue"
+        }
+      ],
+      "error": "expect(page).toHaveURL(expected) failed\n\nExpected: \"http://127.0.0.1:3174/th/master-data/storage-layouts/s4-nonexistent-building/floors/1?s4-invalid=1#retained\"\nReceived: \"http://127.0.0.1:3174/th/master-data/storage-layouts/s4-nonexistent-building?floor=1&editing=1\"\nTimeout:  5000ms\n\nCall log:\n  - Expect \"to.have.url\" with timeout 5000ms\n    14 × locator resolved to <html lang=\"th\" class=\"__variable_8eaea4 __variable_8c25df __variable_5af305 light\">…</html>\n       - unexpected value \"http://127.0.0.1:3174/th/master-data/storage-layouts/s4-nonexistent-building?floor=1&editing=1\"\n",
+      "consoleErrors": []
+    },
+    {
+      "route": "review",
+      "arrival": "direct-header",
+      "passed": false,
+      "trace": [],
+      "error": "locator.waitFor: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=building-not-found]') to be visible\u001b[22m\n",
+      "consoleErrors": [
+        "Error: [CONVEX Q(storageLayouts/writes:layoutReadiness)] [Request ID: bc7e4634872998d1] Server Error\nArgumentValidationError: Value does not match validator.\nPath: .buildingId\nValue: \"s4-nonexistent-building\"\nValidator: v.id(\"storageBuildings\")\n\n\n  Called by client\n    at k.queryResult (http://127.0.0.1:3174/_next/static/chunks/8633-f280956776e6f2ac.js:2:10096)\n    at B.localQueryResult (http://127.0.0.1:3174/_next/static/chunks/8633-f280956776e6f2ac.js:2:40734)\n    at Object.localQueryResult (http://127.0.0.1:3174/_next/static/chunks/8633-f280956776e6f2ac.js:1:21974)\n    at h.getLocalResults (http://127.0.0.1:3174/_next/static/chunks/8633-f280956776e6f2ac.js:2:58054)\n    at getCurrentValue (http://127.0.0.1:3174/_next/static/chunks/8633-f280956776e6f2ac.js:2:59517)\n    at http://127.0.0.1:3174/_next/static/chunks/8633-f280956776e6f2ac.js:1:19063\n    at aV (http://127.0.0.1:3174/_next/static/chunks/ca46dad7-4ef08e6639e10285.js:1:56857)\n    at aB (http://127.0.0.1:3174/_next/static/chun"
+      ]
+    },
+    {
+      "route": "review",
+      "arrival": "native-origin",
+      "passed": false,
+      "trace": [],
+      "error": "locator.waitFor: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=building-not-found]') to be visible\u001b[22m\n",
+      "consoleErrors": [
+        "Error: [CONVEX Q(storageLayouts/writes:layoutReadiness)] [Request ID: 8e3cebe0c69e2775] Server Error\nArgumentValidationError: Value does not match validator.\nPath: .buildingId\nValue: \"s4-nonexistent-building\"\nValidator: v.id(\"storageBuildings\")\n\n\n  Called by client\n    at k.queryResult (http://127.0.0.1:3174/_next/static/chunks/8633-f280956776e6f2ac.js:2:10096)\n    at B.localQueryResult (http://127.0.0.1:3174/_next/static/chunks/8633-f280956776e6f2ac.js:2:40734)\n    at Object.localQueryResult (http://127.0.0.1:3174/_next/static/chunks/8633-f280956776e6f2ac.js:1:21974)\n    at h.getLocalResults (http://127.0.0.1:3174/_next/static/chunks/8633-f280956776e6f2ac.js:2:58054)\n    at getCurrentValue (http://127.0.0.1:3174/_next/static/chunks/8633-f280956776e6f2ac.js:2:59517)\n    at http://127.0.0.1:3174/_next/static/chunks/8633-f280956776e6f2ac.js:1:19063\n    at aV (http://127.0.0.1:3174/_next/static/chunks/ca46dad7-4ef08e6639e10285.js:1:56857)\n    at aB (http://127.0.0.1:3174/_next/static/chun"
+      ]
+    }
+  ],
+  "passed": false,
+  "limits": [
+    "Admin TEST persona only; no permission-role coverage inferred.",
+    "Read-only routes and navigation; no business mutation or registered fixture window."
+  ]
+}

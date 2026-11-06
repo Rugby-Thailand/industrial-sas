@@ -1,0 +1,16 @@
+{
+  "checks": [
+    {
+      "name": "format",
+      "exitCode": 0
+    },
+    {
+      "name": "lint",
+      "exitCode": 0
+    },
+    {
+      "name": "pair-guards",
+      "exitCode": 0
+    }
+  ]
+}

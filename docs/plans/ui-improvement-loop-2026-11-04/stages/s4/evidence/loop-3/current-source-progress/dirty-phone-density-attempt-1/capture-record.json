@@ -1,0 +1,25 @@
+{
+  "name": "floor-editor__th-mobile-light--dirty",
+  "screen": "floor-editor",
+  "locale": "th",
+  "theme": "light",
+  "viewport": "mobile",
+  "view": "dirty",
+  "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?editing=1",
+  "overflowPx": 0,
+  "boxes": [],
+  "capturePair": {
+    "name": "dirty-floor-dialog",
+    "accepted": true,
+    "attempts": 1,
+    "attemptDir": "output/ui-loop/s4/loop-3/pair-attempts/floor-editor__th-mobile-light--dirty-a484e0ad-12e6-4d71-b154-dee60f433d40",
+    "measurements": {
+      "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?editing=1",
+      "overflowPx": 0,
+      "boxes": []
+    },
+    "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+  },
+  "consoleErrors": [],
+  "axe": []
+}

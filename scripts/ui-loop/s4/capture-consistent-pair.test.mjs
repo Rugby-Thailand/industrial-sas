@@ -119,3 +119,19 @@ test("retains partial pixels when the following ARIA read fails and stops observ
   assert.equal(f.retained[0].assets.beforeAria, "empty");
   assert.equal(f.retained[0].assets.aria, undefined);
 });
+
+test("retains named readiness failure without taking or publishing a PNG", async () => {
+  const f = fixture([loading], ["Loading"]);
+  f.options.waitUntilReady = async () => {
+    throw new Error("Named gate timed out");
+  };
+  await assert.rejects(
+    captureConsistentPair(f.options),
+    /Named gate timed out/,
+  );
+  assert.equal(f.counts().shots, 0);
+  assert.equal(f.accepted.length, 0);
+  assert.equal(f.retained.length, 1);
+  assert.equal(f.retained[0].record.before.building, "loading");
+  assert.equal(f.retained[0].record.accepted, false);
+});

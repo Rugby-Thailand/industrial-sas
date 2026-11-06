@@ -13,7 +13,25 @@ export async function captureConsistentPair({
 }) {
   const records = [];
   for (let attempt = 1; attempt <= attempts; attempt++) {
-    await waitUntilReady();
+    try {
+      await waitUntilReady();
+    } catch (error) {
+      // The named gate refused before any PNG. Preserve its actual timeout
+      // observations without publishing an image or treating later ARIA as pixels.
+      const before = await readState();
+      const beforeAria = await readAria();
+      await retainAttempt(
+        {
+          attempt,
+          accepted: false,
+          reason: "Named capture state did not become ready",
+          before,
+          error: error instanceof Error ? error.message : String(error),
+        },
+        { beforeAria },
+      );
+      throw error;
+    }
     const stop = await observe();
     let stopped = false;
     let retained = false;

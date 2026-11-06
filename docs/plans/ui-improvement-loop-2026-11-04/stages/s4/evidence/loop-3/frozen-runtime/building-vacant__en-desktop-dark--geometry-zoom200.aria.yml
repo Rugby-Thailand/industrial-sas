@@ -1,0 +1,98 @@
+- link "Skip to main content":
+  - /url: "#main-content"
+- complementary "Primary navigation":
+  - paragraph: Yongkit
+  - button "Collapse sidebar" [expanded]
+  - region "Current warehouse":
+    - text: Current warehouse
+    - combobox "Current warehouse": LOCAL-DEMO · คลังทดสอบ Local Demo
+  - list:
+    - listitem:
+      - button "Search pages or employees (⌘K)": Pages or employees… ⌘K
+  - navigation "Primary navigation":
+    - text: Warehouse
+    - list "Warehouse":
+      - listitem:
+        - link "Finished goods":
+          - /url: /en/finished-goods
+      - listitem:
+        - link "Scan job tickets":
+          - /url: /en/finished-goods/scan
+      - listitem:
+        - link "Scanned records":
+          - /url: /en/finished-goods/scan/records
+      - listitem:
+        - link "Buildings & spots":
+          - /url: /en/master-data/storage-layouts
+    - text: People
+    - list "People":
+      - listitem:
+        - button "Attendance"
+      - listitem:
+        - link "My requests":
+          - /url: /en/hr/requests
+      - listitem:
+        - button "Leave"
+      - listitem:
+        - button "Announcements"
+      - listitem:
+        - button "Payslips"
+      - listitem:
+        - button "HR administration"
+  - button "Open account menu Local Tester"
+  - text: Local Tester
+- banner:
+  - paragraph: Industrial SAS Local Demo
+  - paragraph: "Current warehouse: LOCAL-DEMO · คลังทดสอบ Local Demo"
+  - button "Switch language to ไทย"
+  - button "Dark theme" [pressed]
+- main:
+  - navigation "Breadcrumb":
+    - list:
+      - listitem:
+        - link "Buildings & spots":
+          - /url: /en/master-data/storage-layouts
+      - listitem:
+        - link "Pagination building 1" [disabled]
+  - button "Back"
+  - heading "Pagination building 1" [level=1]
+  - button "Edit building settings"
+  - paragraph: "PAGINATION-0001 Building dimensions: 10 × 10 m · Total height: 4 m"
+  - 'switch "Building status: PAGINATION-0001" [checked]'
+  - text: Active
+  - group "Building view":
+    - button "Storage map" [pressed]
+    - button "Building model"
+  - group "Task":
+    - button "Find and view" [pressed]
+    - link "Store goods":
+      - /url: /en/finished-goods
+    - button "Edit floor 1"
+  - paragraph: Browse spots and stock. Nothing is changed.
+  - paragraph: Choose a unit in Finished goods, then use Store to pick its spot here.
+  - button "Layout help"
+  - button "Building floors": Floor 1
+  - text: 10 × 10 × 4 m
+  - searchbox "Search storage locations"
+  - button "Filter locations"
+  - group "Storage map":
+    - button "Map view" [pressed]
+    - button "Table view"
+    - button "Split view"
+  - group "Floor view":
+    - button "2D plan" [pressed]: 2D
+    - button "3D view": 3D
+  - button "Zoom out"
+  - button "Zoom in"
+  - button "Fit floor to view"
+  - button "Display options"
+  - region "Interactive floor map":
+    - region "Map view":
+      - group "Interactive floor map":
+        - button "Select location Pagination spot 1-1"
+        - button "Select location Pagination spot 1-2"
+        - button "Select location Pagination spot 1-3"
+      - text: Empty Stored Reserved PAGINATION-0001 / Floor 01
+      - paragraph: 2D plan · 200%
+- status
+- alert
