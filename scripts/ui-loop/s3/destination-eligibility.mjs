@@ -27,3 +27,14 @@ export function emptyPosition(candidate, zone) {
         p.yMm + p.depthMm > support.yMm),
   );
 }
+
+export function emptyFloor(candidate, zone) {
+  return Boolean(
+    candidate.zoneId &&
+    !candidate.supportPositionId &&
+    !candidate.supportPalletId &&
+    !candidate.measuredAreaPartial &&
+    !zone.unmeasuredPalletCount &&
+    zone.occupied.length === 0,
+  );
+}

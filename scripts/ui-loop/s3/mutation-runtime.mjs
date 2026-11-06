@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { withSession } from "./session.mjs";
 import { captureReserved } from "./reserved-captures.mjs";
-import { emptyPosition } from "./destination-eligibility.mjs";
+import { emptyPosition, emptyFloor } from "./destination-eligibility.mjs";
 const [loop, locale, viewport] = process.argv.slice(2);
 if (
   !/^[0-9]+$/.test(loop ?? "") ||
@@ -24,20 +24,27 @@ if (
 const owner = readFileSync("/tmp/industrial-sas-ui-heavy.owner", "utf8");
 if (!owner.trim()) throw Error("Missing root heavy-lock ownership");
 const reservePosition = process.env.UI_LOOP_S3_RESERVE_POSITION;
-const proposal = reservePosition
+const reserveZone = process.env.UI_LOOP_S3_RESERVE_ZONE;
+if (reservePosition && reserveZone)
+  throw Error("Designate exactly one position or one empty floor zone");
+const reserveRequested = Boolean(reservePosition || reserveZone);
+const proposal = reserveRequested
   ? JSON.parse(
       readFileSync("output/ui-loop/s3/destination-proposal.json", "utf8"),
     )
   : undefined;
-const proposedDestination = proposal?.candidates.find(
-  (c) => c.supportPositionId === reservePosition,
+const proposedDestination = proposal?.candidates.find((c) =>
+  reservePosition
+    ? c.supportPositionId === reservePosition
+    : c.zoneId === reserveZone && !c.supportPositionId && !c.supportPalletId,
 );
-if (reservePosition && !proposedDestination)
-  throw Error("Requested position is not in the reviewed proposal");
+if (reserveRequested && !proposedDestination)
+  throw Error("Requested destination is not in the reviewed proposal");
 if (
-  reservePosition &&
+  reserveRequested &&
   (!proposal.selectorsVerified ||
-    proposal.selectorPositionId !== reservePosition)
+    proposal.selectorDestinationKey !==
+      `${proposedDestination.zoneId}:${reservePosition ?? "floor"}`)
 )
   throw Error("Exact reservation selectors are not verified");
 const run = `UIL3-20261106-${loop}-${locale}-${viewport}`;
@@ -124,11 +131,17 @@ try {
           palletId,
           zoneId: candidate.zoneId,
         });
-        if (!zone.ok || !zone.value || !emptyPosition(candidate, zone.value))
+        if (
+          !zone.ok ||
+          !zone.value ||
+          !(reservePosition
+            ? emptyPosition(candidate, zone.value)
+            : emptyFloor(candidate, zone.value))
+        )
           throw Error("Exact reviewed destination is not freshly empty");
         return { ...candidate, ...zone.value };
       }
-      if (reservePosition) {
+      if (reserveRequested) {
         report.destinationBaseline = await verifiedDestination(
           fixture.s3.ready,
         );
@@ -156,7 +169,7 @@ try {
       const allowed = new Set([
         "finishedGoods/workflow:saveProduct",
         "finishedGoods/batches:commitBatch",
-        ...(reservePosition ? ["finishedGoods/workflow:reserve"] : []),
+        ...(reserveRequested ? ["finishedGoods/workflow:reserve"] : []),
       ]);
       let held = null;
       let release = null;
@@ -419,7 +432,7 @@ try {
           passed: true,
         });
         save();
-        if (reservePosition) {
+        if (reserveRequested) {
           const unitId = report.units[0].id;
           const destination = await verifiedDestination(unitId);
           report.destinations.push(destination);
@@ -438,14 +451,19 @@ try {
             exact: true,
           });
           await search.fill(
-            destination.supportLabel ?? destination.supportCode,
+            destination.supportLabel ??
+              destination.supportCode ??
+              destination.locationName,
           );
           const option = page
             .getByRole("region", { name: fg("location-options"), exact: true })
             .getByRole("button")
             .filter({ hasText: destination.locationName })
             .filter({
-              hasText: destination.supportLabel ?? destination.supportCode,
+              hasText:
+                destination.supportLabel ??
+                destination.supportCode ??
+                destination.locationName,
             });
           await expect(option).toHaveCount(1);
           await option.click();

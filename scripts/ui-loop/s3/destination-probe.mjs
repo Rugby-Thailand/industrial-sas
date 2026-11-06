@@ -1,7 +1,7 @@
 // Read-only proposal. Root must repeat these checks inside its snapshot window.
 import { writeFileSync } from "node:fs";
 import { withSession } from "./session.mjs";
-import { emptyPosition } from "./destination-eligibility.mjs";
+import { emptyPosition, emptyFloor } from "./destination-eligibility.mjs";
 import { expect } from "@playwright/test";
 await withSession(async ({ fixture, query, page, base }) => {
   const result = await query("finishedGoods/workflow:recommend", {
@@ -52,6 +52,37 @@ await withSession(async ({ fixture, query, page, base }) => {
     candidates.push({ ...candidate, ...zone });
     if (candidates.length === 2) break;
   }
+  // SIMPLE floor destinations have no storagePositions row. Propose only a
+  // wholly empty zone and its exact geometry for root's explicit review.
+  if (!candidates.length) {
+    for (const candidate of result.value.candidates
+      .filter((c) => !c.supportPositionId && !c.supportPalletId)
+      .slice(0, 20)) {
+      const response = await query(
+        "finishedGoods/workflow:recommendationZone",
+        { palletId: fixture.s3.ready, zoneId: candidate.zoneId },
+      );
+      if (!response.ok || !response.value) continue;
+      const zone = response.value;
+      const empty = emptyFloor(candidate, zone);
+      inspected.push({
+        zoneId: candidate.zoneId,
+        kind: "entire-floor-zone",
+        empty,
+        checks: candidate.checks,
+      });
+      if (
+        !empty ||
+        !candidate.checks.boundary ||
+        !candidate.checks.height ||
+        !candidate.checks.collision ||
+        candidate.checks.storageCondition === "MISMATCH"
+      )
+        continue;
+      candidates.push({ ...candidate, ...zone });
+      if (candidates.length === 2) break;
+    }
+  }
   const report = {
     checkedAt: new Date().toISOString(),
     warehouseId: fixture.warehouseId,
@@ -101,12 +132,21 @@ await withSession(async ({ fixture, query, page, base }) => {
     );
     await page
       .getByRole("textbox", { name: "Search storage locations", exact: true })
-      .fill(candidate.supportLabel ?? candidate.supportCode);
+      .fill(
+        candidate.supportLabel ??
+          candidate.supportCode ??
+          candidate.locationName,
+      );
     const option = page
       .getByRole("region", { name: "Location options", exact: true })
       .getByRole("button")
       .filter({ hasText: candidate.locationName })
-      .filter({ hasText: candidate.supportLabel ?? candidate.supportCode });
+      .filter({
+        hasText:
+          candidate.supportLabel ??
+          candidate.supportCode ??
+          candidate.locationName,
+      });
     await expect(option).toHaveCount(1);
     await option.click();
     await expect(
@@ -119,6 +159,7 @@ await withSession(async ({ fixture, query, page, base }) => {
     });
     report.selectorsVerified = true;
     report.selectorPositionId = candidate.supportPositionId;
+    report.selectorDestinationKey = `${candidate.zoneId}:${candidate.supportPositionId ?? "floor"}`;
   }
   writeFileSync(
     "output/ui-loop/s3/destination-proposal.json",
