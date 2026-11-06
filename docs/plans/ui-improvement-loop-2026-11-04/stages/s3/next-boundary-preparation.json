@@ -1,6 +1,6 @@
 {
   "status": "Prepared only; NOT applied to frozen loop1 source",
-  "integrateMainFirst": "dbf419a84b0ab082397c742b6ce4cdd88b8c4de4",
+  "integrateMainFirst": "4f35f6f77d936177648210c8406f36bfd6938019",
   "source": "src/features/finishedGoods/ProductBatches.tsx",
   "sourceSha256": "f9b0287485590dfa69c82d7e9f848a86e45fd217c90a5039ac09ae2ed8c8a70e",
   "patch": "prepared-product-batch-actions.patch",
@@ -54,15 +54,35 @@
     }
   ],
   "mergePreview": {
-    "head": "9637200b28d92f45bc3ad3bc57c6bea6b40d36bb",
-    "target": "dbf419a84b0ab082397c742b6ce4cdd88b8c4de4",
-    "command": "git merge-tree --write-tree HEAD dbf419a84b0ab082397c742b6ce4cdd88b8c4de4",
+    "head": "5783561a26904cfdd455c121776cb80db008cdaf",
+    "target": "4f35f6f77d936177648210c8406f36bfd6938019",
+    "command": "git merge-tree --write-tree HEAD 4f35f6f77d936177648210c8406f36bfd6938019",
     "exitCode": 0,
-    "log": "output/ui-loop/s3/loop-1/main-boundary-merge-preview.log",
-    "logSha256": "da7ed2871793b84a22a38af48a7de4391ca2eecdedcfb33d1f9947ff39b0f795",
+    "log": "output/ui-loop/s3/loop-1/main-pr127-merge-preview.log",
+    "logSha256": "744b544a08503ad91f5f90f67d121d5d5c5ff2130b41f07d3b28805870cbb6e2",
     "conflicts": [],
     "checkoutChanged": false,
-    "warning": "Tree preview only; actual next source boundary must integrate and rerun affected checks/build/runtime/audits. Shared follow-up bd97ab7f is a separate subsequent integration."
+    "warning": "Preview only, no source/build/backend switch. Final gate requires actual main integration and refreshed affected checks/captures/runtime/audits."
   },
-  "preparedPatchesRecheckedAt": "9637200b28d92f45bc3ad3bc57c6bea6b40d36bb"
+  "preparedPatchesRecheckedAt": "9637200b28d92f45bc3ad3bc57c6bea6b40d36bb",
+  "priorMergePreviews": [
+    {
+      "head": "9637200b28d92f45bc3ad3bc57c6bea6b40d36bb",
+      "target": "dbf419a84b0ab082397c742b6ce4cdd88b8c4de4",
+      "command": "git merge-tree --write-tree HEAD dbf419a84b0ab082397c742b6ce4cdd88b8c4de4",
+      "exitCode": 0,
+      "log": "output/ui-loop/s3/loop-1/main-boundary-merge-preview.log",
+      "logSha256": "da7ed2871793b84a22a38af48a7de4391ca2eecdedcfb33d1f9947ff39b0f795",
+      "conflicts": [],
+      "checkoutChanged": false,
+      "warning": "Tree preview only; actual next source boundary must integrate and rerun affected checks/build/runtime/audits. Shared follow-up bd97ab7f is a separate subsequent integration."
+    }
+  ],
+  "mainUpdate": {
+    "pr": "https://github.com/Rugby-Thailand/industrial-sas/pull/127",
+    "merge": "4f35f6f77d936177648210c8406f36bfd6938019",
+    "mergedAt": "2026-11-06T17:41:22Z",
+    "backendDeployment": "Not implied; local backend unchanged",
+    "sharedFollowups": "Preserve final integrated toggle/guard/annotation/capture-hook/contract bytes; do not blindly cherry-pick commits already present."
+  }
 }
