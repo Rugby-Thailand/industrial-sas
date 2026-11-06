@@ -18,7 +18,7 @@
     "sol": "not run",
     "opus": "not run"
   },
-  "capture": "batch0 queued; no pixel evidence assessed yet",
+  "capture": "batch0: 30/30 captured; batch1 queued; remaining screens not captured or audited",
   "checks": [
     {
       "command": "VITEST_MAX_WORKERS=1 pnpm exec vitest run --project unit src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx src/features/finishedGoods/ProductBatches.navigation.test.tsx src/features/finishedGoods/MoveScreen.test.tsx",
@@ -103,5 +103,30 @@
     "resolution": "output/ui-loop/s3/loop-0/fixture-resolution.json",
     "priorAttempt": "output/ui-loop/s3/loop-0/discovery-attempt-2.log",
     "priorFailure": "Fixture helper queried draft/created batch under CARTON. Correct seeded owners HOMECARE/SNACK verified in source and live queries; no application change."
-  }
+  },
+  "captureBatches": [
+    {
+      "batch": 0,
+      "shots": 30,
+      "exitCode": 0,
+      "errors": 0,
+      "overflow": 0,
+      "seriousCriticalAxe": 0,
+      "unexpectedConsole": 0,
+      "intentionalConsole": 4,
+      "review": "output/ui-loop/s3/loop-0/console-review.json",
+      "buildFingerprint": "313d26391cfd0c0228498510b1c5625500de3fddc6cc438f7c25bfc20fd1d827",
+      "inspectedPixels": [
+        "fg-catalogue__th-mobile-light",
+        "fg-catalogue__en-desktop-dark",
+        "fg-filters__en-mobile-dark",
+        "fg-error__en-mobile-dark",
+        "fg-new__th-mobile-light",
+        "fg-units__th-mobile-light",
+        "fg-cards__en-desktop-dark",
+        "fg-empty__en-mobile-dark",
+        "fg-loading__th-mobile-light"
+      ]
+    }
+  ]
 }

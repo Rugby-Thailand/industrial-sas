@@ -20,6 +20,11 @@ const expected = spec.screens.flatMap((s) =>
 );
 const results = captures.results;
 const problems = [];
+const reviewPath = `${dir}/console-review.json`;
+const consoleReview = existsSync(reviewPath)
+  ? JSON.parse(readFileSync(reviewPath, "utf8"))
+  : undefined;
+const expectedConsole = [];
 if (
   !captures.batchSources?.length ||
   captures.batchSources.some(
@@ -46,12 +51,27 @@ for (const r of results) {
   for (const v of r.axe ?? [])
     if (["serious", "critical"].includes(v.impact))
       problems.push({ name: r.name, kind: "accessibility", violation: v });
-  for (const error of r.consoleErrors ?? [])
-    problems.push({
-      name: r.name,
-      kind: "console-review-required",
-      detail: error,
-    });
+  for (const error of r.consoleErrors ?? []) {
+    const review = consoleReview?.entries?.find(
+      (entry) => entry.name === r.name && entry.message === error,
+    );
+    if (
+      consoleReview?.buildFingerprint === captures.buildFingerprint &&
+      review?.reason &&
+      spec.screens.find((screen) => screen.id === r.screen)?.failQuery
+    )
+      expectedConsole.push({
+        name: r.name,
+        detail: error,
+        reason: review.reason,
+      });
+    else
+      problems.push({
+        name: r.name,
+        kind: "console-review-required",
+        detail: error,
+      });
+  }
 }
 const audits = {};
 for (const auditor of ["sol", "opus"]) {
@@ -82,6 +102,7 @@ const report = {
   expected: expected.length,
   captured: results.length,
   problems,
+  expectedConsole,
   audits,
   objectiveCapturePass: problems.length === 0,
   // Runtime coverage and coordinator-verified restore are separate required
