@@ -23,8 +23,15 @@ const spec = JSON.parse(
     "utf8",
   ),
 );
+const skipped = new Set(
+  (process.env.UI_LOOP_SKIP_SCREENS ?? "").split(",").filter(Boolean),
+);
+for (const id of skipped)
+  if (!spec.screens.some((screen) => screen.id === id))
+    throw Error(`Unknown skipped screen: ${id}`);
 const ids = spec.screens
   .slice(Number(batch) * 8, Number(batch) * 8 + 8)
+  .filter((screen) => !skipped.has(screen.id))
   .map((s) => s.id);
 if (!ids.length) throw Error("Empty batch");
 const dir = `output/ui-loop/s3/loop-${loop}`;

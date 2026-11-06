@@ -398,16 +398,16 @@
     },
     {
       "id": "fg-pallet-stored",
-      "title": "Stored pallet with location and move history",
-      "state": "populated",
-      "path": "/finished-goods/pallets/{s3.stored}",
+      "title": "Stored unit with unavailable destination",
+      "state": "blocked",
+      "path": "/finished-goods/pallets/{s3.storedUnavailable}",
       "ready": "main:not(:has([data-testid=panel-LOADING])) h1"
     },
     {
       "id": "fg-pallet-reserved",
-      "title": "Reserved pallet with destination verification",
-      "state": "populated",
-      "path": "/finished-goods/pallets/{s3.reserved}",
+      "title": "Reserved unit with unavailable destination",
+      "state": "blocked",
+      "path": "/finished-goods/pallets/{s3.reservedUnavailable}",
       "ready": "main:not(:has([data-testid=panel-LOADING])) h1"
     },
     {
@@ -426,9 +426,9 @@
     },
     {
       "id": "fg-move",
-      "title": "Move destination selection and placement preview",
-      "state": "editor",
-      "path": "/finished-goods/pallets/{s3.stored}/move",
+      "title": "Move blocked by unavailable source destination",
+      "state": "blocked",
+      "path": "/finished-goods/pallets/{s3.storedUnavailable}/move",
       "ready": "main:not(:has([data-testid=panel-LOADING])) h1"
     },
     {
@@ -673,6 +673,27 @@
           }
         }
       ]
+    },
+    {
+      "id": "fg-pallet-stored-resolved",
+      "title": "Stored unit with resolved destination",
+      "state": "populated",
+      "path": "/finished-goods/pallets/{s3.stored}",
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1"
+    },
+    {
+      "id": "fg-pallet-reserved-resolved",
+      "title": "Reserved unit awaiting destination verification",
+      "state": "populated",
+      "path": "/finished-goods/pallets/{s3.reserved}",
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1"
+    },
+    {
+      "id": "fg-move-editor",
+      "title": "Move destination editor for a valid stored unit",
+      "state": "editor",
+      "path": "/finished-goods/pallets/{s3.stored}/move",
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1"
     }
   ],
   "sources": [
