@@ -1,5 +1,5 @@
 "use client";
-import { Fragment, type ReactNode } from "react";
+import { Fragment, useId, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import {
   ArrowDown,
@@ -61,6 +61,7 @@ export function FloorWorkspaceLocationList({
   thai: boolean;
 }) {
   const t = useTranslations("StorageLayouts");
+  const factsId = useId();
   function changeSort(key: LocationSort["key"]) {
     sorting.onChange({
       key,
@@ -178,6 +179,7 @@ export function FloorWorkspaceLocationList({
                     selection.id === zone.zoneId && !!selection.details
                   }
                   aria-label={`${thai ? "เลือกจุดจัดเก็บ" : "Select location"} ${zone.code} · ${zone.label}`}
+                  aria-describedby={`${factsId}-${zone.zoneId}`}
                   onClick={() => selection.onSelect(zone.zoneId)}
                   className={styles.row}
                 >
@@ -186,20 +188,29 @@ export function FloorWorkspaceLocationList({
                     {zone.label !== zone.code && <span>{zone.label}</span>}
                     <span>{dimensions(zone)} m</span>
                   </span>
-                  <span className={styles.status}>
-                    <span>
-                      {counts.incomplete
-                        ? labels.unmeasured
-                        : counts.stored > 0
-                          ? labels.stored
-                          : counts.reserved > 0
-                            ? labels.reserved
-                            : labels.vacant}
-                    </span>
+                  <span
+                    className={styles.status}
+                    id={`${factsId}-${zone.zoneId}`}
+                  >
                     <span className={styles.units}>
-                      {value(counts.units, counts.totalIncomplete)}{" "}
-                      {labels.units}
+                      {labels.units}:{" "}
+                      {value(counts.units, counts.totalIncomplete)}
                     </span>
+                    <span>
+                      {labels.stored}: {value(counts.stored, counts.incomplete)}
+                    </span>
+                    <span>
+                      {labels.reserved}:{" "}
+                      {value(counts.reserved, counts.incomplete)}
+                    </span>
+                    {counts.unmeasured > 0 && (
+                      <span>
+                        {labels.unmeasured}: {value(counts.unmeasured)}
+                      </span>
+                    )}
+                    {counts.units === 0 && !counts.incomplete && (
+                      <span>{labels.vacant}</span>
+                    )}
                   </span>
                 </button>
                 {selection.id === zone.zoneId && selection.details && details()}

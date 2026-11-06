@@ -156,13 +156,18 @@ export function LayoutTaskBar({
           </Button>
         ) : null}
       </div>
-      <p id="layout-store-hint" className="text-xs text-muted">
-        {editing
-          ? t("layoutActions.task.editHint")
-          : active
+      <div className="text-xs text-muted">
+        <p>
+          {editing
+            ? t("layoutActions.task.editHint")
+            : t("layoutActions.task.viewHint")}
+        </p>
+        <p id="layout-store-hint" className={active ? "sr-only" : undefined}>
+          {active
             ? t("layoutActions.task.storeHint")
             : t("layoutActions.task.storeInactive")}
-      </p>
+        </p>
+      </div>
       <LayoutHelpDialog building={building} floors={floors} />
     </div>
   );

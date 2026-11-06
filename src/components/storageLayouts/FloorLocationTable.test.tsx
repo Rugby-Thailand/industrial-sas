@@ -1,6 +1,7 @@
 import { chooseOption } from "@tests/fixtures/select-control";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
+import { messagesFor } from "@/i18n/messages";
 import type { ReactElement } from "react";
 import type { AppLocale } from "@/i18n/routing";
 import userEvent from "@testing-library/user-event";
@@ -369,6 +370,60 @@ describe("FloorLocationTable", () => {
     view.rerender(<FloorLocationTable zones={[partial]} onSelect={select} />);
     expect(within(rows()[0]!).getAllByRole("cell")[3]).toHaveTextContent("≥ 3");
   });
+
+  it.each(["en", "th"] as const)(
+    "keeps stored and reserved facts together in the %s workspace phone list, including known minimums",
+    async (locale) => {
+      intl.locale = locale;
+      const text = messagesFor(locale).StorageLayouts.locationTable;
+      const original = window.matchMedia;
+      const phone = vi
+        .spyOn(window, "matchMedia")
+        .mockImplementation((query) => ({
+          ...original(query),
+          matches: query === "(max-width: 580px)",
+        }));
+      const mixed: StorageZoneRow = {
+        ...zones[0]!,
+        placements: [
+          placement("stored", "unit1", "STORED"),
+          placement("move-hold", "unit1", "RESERVED"),
+          placement("reserved", "unit2", "RESERVED"),
+        ],
+      };
+      try {
+        const view = render(
+          <FloorLocationTable workspace zones={[mixed]} onSelect={select} />,
+        );
+        const name = `${locale === "th" ? "เลือกจุดจัดเก็บ" : "Select location"} ${mixed.code} · ${mixed.label}`;
+        const row = screen.getByRole("button", { name });
+        expect(within(row).getByText(`${text.units}: 2`)).toBeVisible();
+        expect(within(row).getByText(`${text.stored}: 1`)).toBeVisible();
+        expect(within(row).getByText(`${text.reserved}: 2`)).toBeVisible();
+        expect(row).toHaveAccessibleDescription(
+          new RegExp(`${text.stored}: 1.*${text.reserved}: 2`),
+        );
+        row.focus();
+        await userEvent.keyboard("{Enter}");
+        expect(select).toHaveBeenCalledExactlyOnceWith(mixed.zoneId);
+        view.rerender(
+          <FloorLocationTable
+            workspace
+            zones={[{ ...mixed, unmeasuredPalletCount: 3 }]}
+            onSelect={select}
+          />,
+        );
+        expect(within(row).getByText(`${text.units}: ≥ 3`)).toBeVisible();
+        expect(within(row).getByText(`${text.stored}: ≥ 1`)).toBeVisible();
+        expect(within(row).getByText(`${text.reserved}: ≥ 2`)).toBeVisible();
+        expect(within(row).getByText(`${text.unmeasured}: 3`)).toBeVisible();
+        expect(within(row).queryByText(text.vacant)).toBeNull();
+        view.unmount();
+      } finally {
+        phone.mockRestore();
+      }
+    },
+  );
 
   it.each(["en", "th"] as const)(
     "shows an equal name and code once in the %s phone list and grid while keeping distinct names",

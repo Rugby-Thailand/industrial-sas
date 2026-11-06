@@ -671,12 +671,219 @@
       "average": 7.4,
       "cap": 8,
       "score": 7
+    },
+    {
+      "id": "building-usage",
+      "dimensions": {
+        "taskFocus": 7,
+        "hierarchy": 7,
+        "feedback": 7,
+        "ergonomics": 7,
+        "language": 7,
+        "accessibility": 6,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P1",
+          "type": "ui",
+          "title": "Stored and Unavailable use the same colour in light mode, so the pie cannot be read",
+          "evidence": "building-usage__th-mobile-light.png legend rows 'จัดเก็บแล้ว' and 'ใช้งานไม่ได้' (y≈830 and y≈958) have identical slate dots, and the 3.42% and 12% pie slices are the same slate fill; same in building-usage__th-desktop-light.png pie and legend at x≈520 y≈234/298. Source: src/components/storageScene/sceneColors.ts:4 (stored = var(--muted-foreground)) vs :18 (unavailable = #46566a); BuildingAreaDetails.tsx:142-152. In dark mode (building-usage__en-mobile-dark.png) the Unavailable slate slice sits on the near-black dialog at roughly 2.6:1, below the 3:1 non-text minimum.",
+          "fix": "Give Stored its own status token (for example var(--token-info) or the primary token) distinct from Unavailable in both themes, draw Unavailable with the same hatch pattern the floor map uses, and give the 0.17% Reserved slice a minimum visible arc so every legend row has a visible slice.",
+          "benchmark": "",
+          "id": "S4-L2-opus-52"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "On phones the Placement / status column is pushed off-screen inside a nested scroll box",
+          "evidence": "building-usage__th-mobile-light.png and building-usage__en-mobile-dark.png table (y≈1430 onward) show only 'สินค้า / พาเลต' and 'จัดเก็บที่'; the status badge column needs horizontal scrolling inside a max-h-80 box that is itself inside the scrolling dialog. BuildingAreaDetails.tsx:262 (max-h-80 overflow-auto), :297, :312, :333 (min-w-40, min-w-40, min-w-36).",
+          "fix": "Below sm, render each placement as a stacked row (pallet link + status badge on the first line, product, then location path), and let the dialog body be the only scroll container.",
+          "benchmark": "",
+          "id": "S4-L2-opus-53"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Location cell repeats the zone code inside the spot code and breaks codes mid-token on phones",
+          "evidence": "building-usage__th-desktop-light.png row 1 location: 'DEMO-ANNEX-F01-Z01 · DEMO-ANNEX-F01-Z01-P-0870'; building-usage__th-mobile-light.png wraps 'DEMO-ANNEX-R26-/0870' and 'DEMO-ANNEX-F01-Z01-/…'. BuildingAreaDetails.tsx:316-318.",
+          "fix": "Show the path once as floor › zone › spot (link text 'ชั้น 1 › พื้นที่รับเข้า › P-0870') with the full spot code on one non-breaking monospace line, truncated with a title on narrow widths.",
+          "benchmark": "SAP EWM storage bins: one readable coordinate code per bin; Odoo: full hierarchical location name",
+          "id": "S4-L2-opus-54"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Thai dialog mixes ตร.ม. with Latin 'm' and uneven percentage precision",
+          "evidence": "building-usage__th-desktop-light.png: area rows use 'ตร.ม.' but table rows show 'X 1 · Y 5 m' and 'ระดับฐาน 0 m'; legend shows '84.42%' next to '12%'. BuildingAreaDetails.tsx:319-321, :338 (hard-coded 'm'), :187-190 (Intl.NumberFormat(undefined) ignores the page locale).",
+          "fix": "Use the locale's metre unit ('ม.' in Thai, 'm' in English) for coordinates and base height, and format percentages with the page locale and a fixed one-decimal precision.",
+          "benchmark": "",
+          "id": "S4-L2-opus-55"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Description promises a per-floor breakdown that the chart does not give",
+          "evidence": "building-usage__en-desktop-dark.png subtitle 'Floor space and inventory by floor and storage area', but the pie and legend show only building totals (1,200 m² across two 600 m² floors); BuildingAreaDetails.tsx:65-67 vs :101 (usage summed over all floors).",
+          "fix": "Add a compact per-floor row under the totals (Floor 1 / Floor 2 with free/stored/reserved bars and m²), or change the description to say it is the building total.",
+          "benchmark": "",
+          "id": "S4-L2-opus-56"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Partial-measurement, filtered-to-nothing, loading and error states of the dialog are not captured",
+          "evidence": "Only the populated dialog is captured; source has the partial notice (BuildingAreaDetails.tsx:154-178), empty filter text (:256-259), loading and error Notices (:69-84).",
+          "fix": "Capture the dialog with location-only placements (unknown remainder), with the Reserved filter returning no rows, and with loading/error results in th and en.",
+          "benchmark": "",
+          "id": "S4-L2-opus-57"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Every legend series has its own visible colour and slice in both themes, phone rows show status without horizontal scrolling, and locations read as one floor › zone › spot path with consistent Thai units.",
+      "average": 6.9,
+      "cap": 7,
+      "score": 7
+    },
+    {
+      "id": "floor-editor",
+      "dimensions": {
+        "taskFocus": 7,
+        "hierarchy": 7,
+        "feedback": 8,
+        "ergonomics": 7,
+        "language": 7,
+        "accessibility": 8,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Unavailable-area cards are squeezed into two columns in the side rail; 'Remove' overflows the card",
+          "evidence": "floor-editor__en-desktop-dark.png right rail y≈560-705: 'Remove' runs past the card and panel edge at x≈1415; names wrap to 'DEMO · ทาง / เดินหลัก · ชั้น 1' and dimensions split 'W 30 × D / 2 m'. floor-editor__th-desktop-light.png shows the same wrap. StorageLayoutScreens.tsx:3659 (md:grid-cols-2 keyed to viewport, not rail width), :3676, :3680.",
+          "fix": "Use one column inside the rail (container query or grid-cols-1), keep the X/Y/W/D line on non-breaking segments, and put Edit/Remove on their own row with the existing outline Button sizes.",
+          "benchmark": "",
+          "id": "S4-L2-opus-58"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Map legend omits unavailable (hatched) areas, and the area card swatch does not match the map",
+          "evidence": "floor-editor__th-mobile-light.png legend y≈1617 lists only ว่าง / จัดเก็บแล้ว / จองแล้ว while the hatched aisle bands dominate the plan; the area cards in floor-editor__th-desktop-light.png show a dark slate dot for areas drawn as light grey hatching. FloorMap.tsx:697-708.",
+          "fix": "Add a hatched swatch 'ใช้งานไม่ได้ / Unavailable' to the canvas legend and draw the card swatch with the same hatch fill used on the plan.",
+          "benchmark": "",
+          "id": "S4-L2-opus-59"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Several plan zones have no visible code, so spots cannot be read from the plan",
+          "evidence": "floor-editor__th-mobile-light.png: only ANNEX-F01-Z11 and Z12 are labelled; the dashed reserved zone, narrow green zone, grey zone and both left-column zones are blank. Desktop (floor-editor__th-desktop-light.png) still leaves three zones unlabelled. The accessibility snapshot lists eight selectable zones (floor-editor__th-mobile-light.aria.yml lines 46-53).",
+          "fix": "When a zone is too small for its code, show a short suffix (Z03) or a numbered marker keyed to the location list, and keep the full code in the tap target's name.",
+          "benchmark": "SAP EWM GWL: every bin readable on the plan, with bin-level view",
+          "id": "S4-L2-opus-60"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Three stacked view switchers, two with the same map icon, compete with the edit task",
+          "evidence": "floor-editor__th-mobile-light.png: page-level icon-only Map/Model toggle (y≈315-410), panel map/list toggle (y≈745), and 2D/3D toggle (y≈968); the map icon appears in both of the first two. aria snapshot lines 19-20, 33-34, 36-37.",
+          "fix": "Merge Map/Model into the 2D/3D control or move it into the '…' display menu, and give the panel list/map toggle a distinct table icon with a visible label on phones.",
+          "benchmark": "",
+          "id": "S4-L2-opus-61"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Thai screen mixes ม. and m for the same measurements",
+          "evidence": "floor-editor__th-desktop-light.png: 'ขนาดอาคาร: 30 × 20 m', '30 × 20 × 4 m' and plan rulers in 'm', while the dimension labels read 'ความกว้าง (ม.)' and the free space reads 'ว่าง 481 ตร.ม.'. StorageLayoutScreens.tsx:2497-2498 hard-codes 'm'; messages/th.json:367 uses 'ม.'.",
+          "fix": "Pick one Thai metre unit (ม.) for summaries, rulers and labels, through a single locale-aware length formatter.",
+          "benchmark": "",
+          "id": "S4-L2-opus-62"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "At 1440×900 the plan runs below the fold, hiding its legend, scale footer and bottom zones",
+          "evidence": "floor-editor__th-desktop-light.png and floor-editor__en-desktop-dark.png: the canvas starts at y≈400 and is cut at y=900 through ANNEX-F01-Z13; the legend is off-screen while the right rail ends at y≈705.",
+          "fix": "Cap the canvas height to the remaining viewport (for example calc(100dvh - header and toolbar)) and fit the floor inside it by default, keeping the legend visible.",
+          "benchmark": "SAP EWM GWL: whole layout in view with zoom/pan controls",
+          "id": "S4-L2-opus-63"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Selected-spot details, dirty draft with Save/Cancel, and impact review are not captured",
+          "evidence": "Only the pristine editor is captured; the unsaved bar, Save/Review impact and Cancel (StorageLayoutScreens.tsx:2449-2534) and the spot inspector are not in any image.",
+          "fix": "Capture a selected zone's inspector on the plan, a dirty floor with the unsaved bar, and the BlockedImpact review in th/en, phone and desktop.",
+          "benchmark": "SAP EWM GWL: clicking an object opens a details pop-up on the plan",
+          "id": "S4-L2-opus-64"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The plan fits the desktop viewport with a complete legend, every zone is identifiable on the plan, the rail cards fit their column, and one view switcher and one Thai unit are used.",
+      "average": 7.3,
+      "cap": 8,
+      "score": 7
+    },
+    {
+      "id": "floor-dimensions",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 7,
+        "ergonomics": 8,
+        "language": 7,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Dimension fields do not say whether they override the building or what the limits are",
+          "evidence": "floor-dimensions__th-mobile-light.png y≈1000-1460: inputs show 30 / 20 / 4, the same as the building's 30 × 20 m footprint, with no 'inherits' badge, no building reference and no reset. Source shows the inherits hint only when all fields are empty (StorageLayoutScreens.tsx:2403-2409, :2565 placeholder).",
+          "fix": "Under each field show the building value as helper text ('อาคาร 30 ม.'), mark overridden fields, and add a 'ใช้ขนาดอาคาร / Use building size' text button that clears the override.",
+          "benchmark": "",
+          "id": "S4-L2-opus-65"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Remaining-space ring repeats the colour clash and gives no breakdown",
+          "evidence": "floor-dimensions__th-mobile-light.png y≈1530-1650 and floor-dimensions__en-mobile-dark.png: the 80.2% ring has small slate and grey segments with no legend; only 'ว่าง 481 ตร.ม.' is labelled. Stored uses var(--muted-foreground) and unavailable #46566a (src/components/storageScene/sceneColors.ts:4, :18).",
+          "fix": "Add one line under the ring for stored, reserved and unavailable m², using distinct status tokens and the hatch pattern for unavailable, so a dimension change shows its effect in numbers.",
+          "benchmark": "",
+          "id": "S4-L2-opus-66"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Unavailable-area cards in the desktop rail wrap mid-value and 'Remove' overflows",
+          "evidence": "floor-dimensions__en-desktop-dark.png right rail y≈560-705 (same rail as floor-editor); StorageLayoutScreens.tsx:3659, :3680.",
+          "fix": "Use one column in the rail and put the card actions on their own row.",
+          "benchmark": "",
+          "id": "S4-L2-opus-67"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Dirty, validation and blocked-impact states for a dimension change are not captured",
+          "evidence": "Only pristine values are shown; the unsaved bar, Review impact and BlockedImpact with current vs proposed plan (StorageLayoutScreens.tsx:2449-2479, :2514-2522) are not in any image.",
+          "fix": "Capture shrinking the floor below a stocked zone so the blocked impact states the current and proposed sizes and the affected pallets, plus the saving and saved states.",
+          "benchmark": "NetSuite bins: mismatch errors state the numbers",
+          "id": "S4-L2-opus-68"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Each field shows its inherited building value and a reset, the ring states stored/reserved/unavailable areas in distinct colours, and the rail cards fit their column.",
+      "average": 7.7,
+      "cap": 8,
+      "score": 8
     }
   ],
   "missing": [
-    "building-usage",
-    "floor-editor",
-    "floor-dimensions",
     "floor-area-new",
     "floor-location-new",
     "review-active",
@@ -701,6 +908,7 @@
     "I read all 12 images as pixels. Image pairs #2/#6 and #4/#7 are byte-identical sizes and look the same: the 1440 viewport already shows the registered-locations section, so the '--registered' desktop variants add no new evidence. Image #5 does not match its own aria snapshot: the pixels show a loading skeleton, the snapshot shows the settled empty state. I filed this as coverage. I found no Thai clipping in tabs, buttons, select, empty card or help text. One Thai single-syllable orphan appears in the mobile help copy ('…ภายหลัง / ได้', image #1 bottom): P3, not filed. Phone controls measure about 48 CSS px (tabs, search, '+ อาคาร', status select, pagination buttons), and there is no page overflow. The outage shell (quiet org slot, 'องค์กร —', 'ยังโหลดเมนูไม่ได้', banner with Reload) follows the loading-presentation resolution in decisions.md and was not scored down. The back-arrow difference between the empty captures (arrow shown) and the outage captures (no arrow) depends on the navigation origin under D5 and was not reported. Shared shell cross-screen point: QueryGate drops the page's own controls for every gated catalogue, so the frame-preservation finding probably applies to sibling catalogues too.",
     "I read all ten images as pixels. Across both screens the shell is consistent: the sidebar highlights 'อาคารและจุดจัดเก็บ / Buildings & spots', the header shows the organisation, and dark mode keeps readable contrast for the error accent and the inputs. Thai renders without clipped tone marks in titles, labels, inputs and buttons at 390 px and 1440 px, and there is no page overflow. Phone primary controls (Retry, Create building, Back to buildings, inputs) measure about 48 CSS px tall. The catalogue error is the one place where this module drops its page frame. Sibling building pages keep the heading and Back on failure (BuildingUnavailable, SS-02), but the catalogue falls through to the generic route error. On the new-building form, the breadcrumb, the header Back arrow and the 'กลับไปอาคารทั้งหมด' button all lead to the same place. Runtime QA confirms the Cancel and Back behaviour, so I did not score that.",
     "Cross-screen observations. (1) The building header stacks a Map/Model switch above the card's map/list switch and the toolbar's 2D/3D switch on both the map and table screens; this is filed on building-map. (2) The status switch is disabled, and its reason is only available behind a lock icon button ('สาเหตุที่เปลี่ยนสถานะไม่ได้'). In light mode the disabled track is pale periwinkle, which reads as off or broken until the lock is tapped. A short visible reason next to the label would help, but the screenshot cannot show what the popover says. (3) Code format drifts across views: the plan shows 'ANNEX-F01-Z11', the list shows 'DEMO-ANNEX-F01-Z11', and the stamp shows 'ชั้น 01' while the selector shows 'ชั้น 1'. (4) Unsaved-change guards use different wording in different places ('Keep editing' vs ProductScreen's 'Continue editing'; 'Discard changes?' vs 'Discard unsaved changes?'). (5) P3, not filed: at the default fit on the desktop map, the '30 m' dimension label touches the toolbar divider at the top edge (building-map__th-desktop-light.png, x≈860 y≈295). All 12 images were read as pixels. axe reported no violations and there was no page overflow in any capture.",
-    "All twelve images were read as pixels. No overflow, clipping of Thai tone marks or axe issues seen; status icons pair with text. Cross-screen: (1) the same measurement is written \"m\" on the Thai page and model but \"ม.\" in the settings dialog (filed on building-model); (2) entry points and dialog titles disagree in both dialogs (pencil \"แก้ไขการตั้งค่าอาคาร\" opens \"ขนาดอาคาร\"; \"วิธีใช้ผัง\" opens \"ตั้งค่าผังจัดเก็บ\"); (3) the disabled Active switch in dark mode has a near-black thumb on a navy track that is hard to read, though the lock button explains why it is locked (disabled controls are WCAG-exempt, so not filed). Runtime QA covers Back/editor closure only; no write states were exercised, which is filed as coverage on building-settings."
+    "All twelve images were read as pixels. No overflow, clipping of Thai tone marks or axe issues seen; status icons pair with text. Cross-screen: (1) the same measurement is written \"m\" on the Thai page and model but \"ม.\" in the settings dialog (filed on building-model); (2) entry points and dialog titles disagree in both dialogs (pencil \"แก้ไขการตั้งค่าอาคาร\" opens \"ขนาดอาคาร\"; \"วิธีใช้ผัง\" opens \"ตั้งค่าผังจัดเก็บ\"); (3) the disabled Active switch in dark mode has a near-black thumb on a navy track that is hard to read, though the lock button explains why it is locked (disabled controls are WCAG-exempt, so not filed). Runtime QA covers Back/editor closure only; no write states were exercised, which is filed as coverage on building-settings.",
+    "All 12 images were read as pixels. The floor-editor and floor-dimensions desktop captures are pixel-identical (same URL and scroll), so desktop findings for floor-dimensions repeat the floor-editor rail issue. Cross-screen issues: (1) sceneColors gives Stored (var(--muted-foreground)) and Unavailable (#46566a) near-identical slate fills in light mode, which shows most in the building-usage pie and also in the floor ring; filed as P1 on building-usage. (2) Thai pages mix 'ม.', 'ตร.ม.' and Latin 'm' for lengths across the dialog, the header summary, rulers and field labels; filed on building-usage and floor-editor. (3) Unavailable areas are hatched grey on the plan, a dark slate dot on the rail cards, and slate in the pie, with no legend entry on the plan. Thai text showed no clipped tone marks or vowels in buttons, badges, inputs or headings. The building status switch is disabled with a lock reason button (aria 'สาเหตุที่เปลี่ยนสถานะไม่ได้'), so its pale track was not scored as a contrast failure. sceneColors.ts was read from the frozen source snapshot via shell because the workspace search excludes output/."
   ]
 }

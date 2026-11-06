@@ -35,6 +35,15 @@
     {
       "groups": [5],
       "change": "Root-approved exact saved-data help copy, paragraph separation and nonbreaking checklist status. Only production caller is BuildingContent → BuildingModelWorkspace → LayoutTaskBar → LayoutHelpDialog; useStorageBuilding layout/inventory query merge passes persisted records, no FloorForm draft. Predicates and QR/positions semantics unchanged."
+    },
+    {
+      "groups": [4, 6],
+      "change": "Phone workspace rows expose stored and reserved counts together, preserve unique-unit totals and incomplete lower bounds, attach facts to existing identity button. Task hint follows current view/edit mode; Store retains existing accessible description."
+    },
+    {
+      "groups": [6],
+      "authorization": "Root independently confirmed functional defect and explicitly authorized fix before paired opinion.",
+      "change": "Floor dimensions now has owned controlled disclosure state initialized from saved override presence. Toggle preserves draft values and history; two caller regressions and exact presentation inventory recorded. No shared primitive or pending/domain change."
     }
   ],
   "pending": [
@@ -50,6 +59,11 @@
       "original": "7425e9c1",
       "integrated": "e1c0e1fe",
       "verification": "Root component checks31/31 plus actual-component browser evidence; Stage4 full catalogue verification still pending."
+    },
+    {
+      "original": "bd97ab7f",
+      "integrated": "3ad12179",
+      "verification": "Root91/91 provider cases and normal static passed; Stage4 integrated caller checks queued, fresh real dialog pixels/runtime still required."
     }
   ],
   "limits": [
@@ -72,5 +86,22 @@
     "pendingFrameCases": 4,
     "results": "output/ui-loop/s4/loop-3/focused-retry-results.json",
     "limits": "Targeted retry only; no full-suite claim. Real browser consistency validation pending."
+  },
+  "integratedFocused": {
+    "passed": 251,
+    "failed": 1,
+    "files": 9,
+    "offlineCaptureGuardsPassed": 5,
+    "sourceUnchanged": true,
+    "receipt": "evidence/loop-3/focused-integrated-results.json",
+    "failure": "New inherited disclosure test counted across first dirty edit, including a legitimate guard entry. Test now checks clean opening and dirty collapse/reopen independently, retaining native Back/Keep assertion. Production unchanged by this test correction; 57/57 navigation retry passed.",
+    "retry": {
+      "passed": 57,
+      "failed": 0,
+      "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+      "raw": "output/ui-loop/s4/loop-3/navigation-retry.json",
+      "log": "output/ui-loop/s4/loop-3/navigation-retry.log",
+      "reason": "Separate history assertions before typing and after the dirty guard registers. Both collapse/reopen and native Back/Keep behavior remain asserted; no production or timeout change."
+    }
   }
 }

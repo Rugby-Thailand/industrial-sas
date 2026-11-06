@@ -1,0 +1,40 @@
+{
+  "sourceCommit": "5270229df090ab15a33176b308f8c58519f31d78",
+  "sourceHash": "7f2587ef8ea58c055b654e1123b265f548c9fd34b777096e673c33aabb1837bc",
+  "sourceUnchanged": true,
+  "checks": [
+    {
+      "name": "capture-pair-guards",
+      "command": [
+        "node",
+        "--test",
+        "scripts/ui-loop/s4/capture-consistent-pair.test.mjs"
+      ],
+      "exitCode": 0
+    },
+    {
+      "name": "integrated-callers",
+      "command": [
+        "pnpm",
+        "exec",
+        "vitest",
+        "run",
+        "--project",
+        "unit",
+        "src/features/storageLayouts/StorageLayoutScreens.test.tsx",
+        "src/features/storageLayouts/StorageLocationCatalogue.test.tsx",
+        "src/features/storageLayouts/StorageCataloguePending.test.tsx",
+        "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+        "src/features/storageLayouts/BuildingStatusToggle.test.tsx",
+        "src/features/storageLayouts/BuildingAreaDetails.test.tsx",
+        "src/features/storageLayouts/AreaOverview.test.tsx",
+        "src/features/storageLayouts/StorageLayoutActions.test.tsx",
+        "src/components/storageLayouts/FloorLocationTable.test.tsx",
+        "--reporter=default",
+        "--reporter=json",
+        "--outputFile.json=output/ui-loop/s4/loop-3/focused-integrated.json"
+      ],
+      "exitCode": 1
+    }
+  ]
+}

@@ -1964,6 +1964,11 @@ function FloorForm({
   const [height, setHeight] = useState(
     floor.heightMm === undefined ? "" : String(metres(floor.heightMm)),
   );
+  const [dimensionsOpen, setDimensionsOpen] = useState(
+    savedFloor.widthMm !== undefined ||
+      savedFloor.depthMm !== undefined ||
+      savedFloor.heightMm !== undefined,
+  );
   const previousFloor = geometryContext.floors.find(
     (candidate) => candidate.floorNumber === floor.floorNumber - 1,
   );
@@ -2423,9 +2428,11 @@ function FloorForm({
             <CollapsibleSection
               label={t("floorDimensions")}
               icon={Ruler}
+              open={dimensionsOpen}
+              onToggle={setDimensionsOpen}
               {...(width === "" && depth === "" && height === ""
                 ? { badge: t("inherits") }
-                : { open: true })}
+                : {})}
               contentClassName="grid gap-4 sm:grid-cols-3"
             >
               <OverrideField

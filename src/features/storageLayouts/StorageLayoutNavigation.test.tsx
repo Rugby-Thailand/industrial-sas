@@ -300,6 +300,75 @@ describe("floor editor workflow step", () => {
     );
   });
 
+  it("saved floor overrides collapse and expand in place with every value retained", async () => {
+    guarded(
+      workspace([floor({ widthMm: 19_995, depthMm: 10_500, heightMm: 3_600 })]),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Edit floor 1" }));
+    await waitFor(() => expect(params().get("editing")).toBe("1"));
+    const origin = href(),
+      length = window.history.length;
+    const disclosure = screen.getByRole("button", { name: "Floor dimensions" });
+    expect(disclosure).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(disclosure);
+    expect(disclosure).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("spinbutton", { name: "Width (m)" })).toBeNull();
+    fireEvent.click(disclosure);
+    expect(screen.getByRole("spinbutton", { name: "Width (m)" })).toHaveValue(
+      19.995,
+    );
+    expect(screen.getByRole("spinbutton", { name: "Depth (m)" })).toHaveValue(
+      10.5,
+    );
+    expect(
+      screen.getByRole("spinbutton", { name: "Floor height (m)" }),
+    ).toHaveValue(3.6);
+    expect(href()).toBe(origin);
+    expect(window.history.length).toBe(length);
+    await nativeBack();
+    await waitFor(() => expect(href()).toBe(BUILDING_URL));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("inherited floor dimensions open, retain typed overrides through collapse, and remain dirty for Back", async () => {
+    guarded(workspace());
+    fireEvent.click(screen.getByRole("button", { name: "Edit floor 1" }));
+    await waitFor(() => expect(params().get("editing")).toBe("1"));
+    const length = window.history.length;
+    const disclosure = screen.getByRole("button", { name: /Floor dimensions/ });
+    expect(disclosure).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(disclosure);
+    const width = screen.getByRole("spinbutton", { name: "Width (m)" });
+    expect(width).toHaveValue(null);
+    expect(width).toHaveAttribute("placeholder", "Uses building default");
+    expect(window.history.length).toBe(length);
+    fireEvent.change(width, { target: { value: "19.995" } });
+    // The dirty guard may add its protection entry; disclosure toggles must not.
+    const dirtyLength = window.history.length;
+    fireEvent.click(disclosure);
+    expect(disclosure).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(disclosure);
+    expect(screen.getByRole("spinbutton", { name: "Width (m)" })).toHaveValue(
+      19.995,
+    );
+    expect(screen.getByRole("spinbutton", { name: "Depth (m)" })).toHaveValue(
+      null,
+    );
+    expect(
+      screen.getByRole("spinbutton", { name: "Floor height (m)" }),
+    ).toHaveValue(null);
+    expect(window.history.length).toBe(dirtyLength);
+    await nativeBack();
+    await prompt();
+    fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+    await waitFor(() => expect(params().get("editing")).toBe("1"));
+    expect(screen.getByRole("spinbutton", { name: "Width (m)" })).toHaveValue(
+      19.995,
+    );
+    expect(params().get("kept")).toBe("yes");
+    expect(window.location.hash).toBe("#map");
+  });
+
   it("remount with an owned editor entry restores the editor and Back still consumes it", async () => {
     const first = guarded(workspace());
     fireEvent.click(screen.getByRole("button", { name: "Edit floor 1" }));
@@ -1020,6 +1089,9 @@ describe("layout task intent", () => {
     expect(store).toHaveAccessibleDescription(
       "Choose a unit in Finished goods, then use Store to pick its spot here.",
     );
+    expect(
+      screen.getByText("Browse spots and stock. Nothing is changed."),
+    ).toBeVisible();
   });
 
   it("opens layout help with the business checklist and QR explanation", async () => {

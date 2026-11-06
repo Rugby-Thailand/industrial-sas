@@ -5297,6 +5297,30 @@
       ]
     },
     {
+      "id": "src/features/storageLayouts/StorageLayoutScreens.tsx#FloorForm:dimensionsOpen",
+      "policy": "presentation",
+      "expectation": "The named Floor dimensions CollapsibleSection expands or collapses only its inline width, depth and height inputs. It initializes open for saved overrides, retains every draft value while collapsed and adds no history entry; Back still belongs to the floor editor and its dirty/pending draft guard. A keyed floor remount initializes from that floor's saved overrides.",
+      "uses": ["open"],
+      "render": [
+        {
+          "shape": "prop:open",
+          "truthy": ["src/components/ui/CollapsibleSection#CollapsibleSection"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/storageLayouts/StorageLayoutNavigation.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "saved floor overrides collapse and expand in place with every value retained"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "inherited floor dimensions open, retain typed overrides through collapse, and remain dirty for Back"
+        }
+      ]
+    },
+    {
       "id": "src/features/storageLayouts/StorageLayoutScreens.tsx#FloorForm:baseline",
       "policy": "presentation",
       "expectation": "The original version/geometry baseline drives inline conflict and reload choices while preserving the unsaved floor draft; it is not a foreground editor.",

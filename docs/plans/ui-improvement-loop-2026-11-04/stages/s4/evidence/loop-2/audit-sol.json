@@ -410,12 +410,165 @@
       "average": 8.4,
       "cap": 9,
       "score": 8
+    },
+    {
+      "id": "building-usage",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Stored and unavailable space are difficult to distinguish",
+          "evidence": "building-usage__th-mobile-light.png, pie and legend; building-usage__th-desktop-light.png, upper summary: Stored and Unavailable have almost identical slate swatches. src/components/storageScene/sceneColors.ts:4 assigns Stored the muted foreground; :18 assigns Unavailable #46566a. src/features/storageLayouts/BuildingAreaDetails.tsx:138 and :148 use these colors.",
+          "fix": "Give unavailable space a distinct hatch in the SVG and matching legend swatch, retaining the numeric labels. Define the treatment centrally alongside sceneColors and reuse it in AreaOverview.",
+          "benchmark": "",
+          "id": "S4-L2-sol-23"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The mobile summary leaves almost no inventory visible",
+          "evidence": "building-usage__th-mobile-light.png and building-usage__en-mobile-dark.png: the inventory table begins around 715–735 CSS px, leaving only its header and part of the first row visible. The 192px chart is specified at src/features/storageLayouts/BuildingAreaDetails.tsx:193; the table adds its own vertical scroll container at :284 inside the scrolling DialogContent at src/components/ui/dialog.tsx:155.",
+          "fix": "Use a smaller mobile chart beside a compact numeric legend, preserving readable Thai labels. Remove the table's vertical height cap on phones so DialogContent owns vertical scrolling; retain contained horizontal scrolling for table columns.",
+          "benchmark": "",
+          "id": "S4-L2-sol-24"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Make the chart categories clearly distinguishable and compact the mobile summary so inventory is easier to reach.",
+      "average": 8.4,
+      "cap": 9,
+      "score": 8
+    },
+    {
+      "id": "floor-editor",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 7,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P1",
+          "type": "ui",
+          "title": "Empty and stored locations depend on color alone",
+          "evidence": "floor-editor__th-mobile-light.png and floor-editor__en-mobile-dark.png, map: empty and stored locations use the same solid-outline geometry and display codes without state text or symbols. src/components/storageLayouts/FloorMapDrawing.tsx:620 distinguishes these states through fill and stroke; :633 adds a non-color outline only for reserved/mixed states. The selectable node's accessible name at :673 contains the location name without its state.",
+          "fix": "Add a distinct stored-state glyph or pattern using the existing plan tokens, and include the localized inventory state in each map object's accessible name. Preserve reserved and unknown patterns and mirror the cues in the existing legend.",
+          "benchmark": "",
+          "id": "S4-L2-sol-25"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Mobile editing tools sit beyond the initial viewport",
+          "evidence": "floor-editor__th-mobile-light.png and floor-editor__en-mobile-dark.png: the map begins around 513 CSS px after the building controls, task bar and three toolbar rows; no dimension or unavailable-area editing controls are visible. src/features/storageLayouts/StorageLayoutScreens.tsx:2323 renders FloorPlan before the editing panel at :2395. src/components/storageLayouts/FloorWorkspaceToolbar.module.css:112 defines the three-row toolbar.",
+          "fix": "Reduce mobile toolbar spacing while retaining touch targets, and provide a labeled shortcut beside the selected Edit floor action that scrolls and focuses the existing dimension/unavailable-area panel. Keep the shared map and draft guards.",
+          "benchmark": "",
+          "id": "S4-L2-sol-26"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "English area actions extend outside their cards",
+          "evidence": "floor-editor__en-desktop-dark.png, Unavailable areas panel: Remove extends beyond both narrow cards, with the rightmost action clipped at the panel edge. The Thai version fits. src/features/storageLayouts/StorageLayoutScreens.tsx:3659 forces two columns based on viewport width, while :3680 keeps each action group non-shrinking.",
+          "fix": "Make the card grid respond to the panel's available width. Use one column in the 22rem sidebar, or wrap the existing Edit and Remove Buttons into separate rows with adequate padding.",
+          "benchmark": "",
+          "id": "S4-L2-sol-27"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The expanded dimension disclosure cannot collapse",
+          "evidence": "floor-editor__th-desktop-light.png and floor-editor__en-desktop-dark.png show the expanded Floor dimensions control. src/features/storageLayouts/StorageLayoutScreens.tsx:2408 passes open: true whenever any override exists, without onToggle. src/components/ui/CollapsibleSection.tsx:30 treats that value as controlled, so its internal toggle at :32 cannot change the rendered state.",
+          "fix": "Own the disclosure state in the floor editor and pass both open and onToggle to CollapsibleSection, initializing it from the override state without forcing it open after every toggle.",
+          "benchmark": "",
+          "id": "S4-L2-sol-28"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Give map states non-color cues, make mobile editing tools easier to reach, contain English actions, and repair the dimension disclosure.",
+      "average": 7.9,
+      "cap": 7,
+      "score": 7
+    },
+    {
+      "id": "floor-dimensions",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 7,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P1",
+          "type": "ui",
+          "title": "The adjacent map communicates empty versus stored only through color",
+          "evidence": "floor-dimensions__th-mobile-light.png and floor-dimensions__en-mobile-dark.png, map above the fields: solid green/teal and neutral locations have no non-color occupancy cue. src/components/storageLayouts/FloorMapDrawing.tsx:620 uses fill/stroke for these states; the accessible location name at :673 omits occupancy state.",
+          "fix": "Add the shared stored-state glyph or pattern to map objects and the legend, and include localized state in their accessible names.",
+          "benchmark": "",
+          "id": "S4-L2-sol-29"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Dimension overrides do not explain inheritance or how to restore it",
+          "evidence": "All four floor-dimensions images show Width, Depth and Height values without an override indicator, inherited default values or reset guidance. src/features/storageLayouts/StorageLayoutScreens.tsx:2408 shows an inheritance badge only when every override is empty. OverrideField at :2573 supplies no FormField hint; inheritance appears only as an empty-input placeholder at :2580.",
+          "fix": "Use FormField hints to identify overrides and show the building default. Add a secondary Use building default action that clears the existing override value through its current setter and preserves the normal dirty/save workflow.",
+          "benchmark": "",
+          "id": "S4-L2-sol-30"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The dimension section advertises a collapse action that does nothing",
+          "evidence": "floor-dimensions__th-mobile-light.png and floor-dimensions__en-mobile-dark.png show an expanded disclosure with an upward chevron; the accessibility snapshot exposes an expanded Floor dimensions button. src/features/storageLayouts/StorageLayoutScreens.tsx:2410 forces open: true without onToggle; src/components/ui/CollapsibleSection.tsx:30 keeps that controlled value authoritative.",
+          "fix": "Pass a working open/onToggle pair to the existing CollapsibleSection so users can collapse the section while retaining their values.",
+          "benchmark": "",
+          "id": "S4-L2-sol-31"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The desktop sidebar clips localized area actions",
+          "evidence": "floor-dimensions__en-desktop-dark.png, Unavailable areas cards: Remove overflows the cards and the rightmost label is clipped. src/features/storageLayouts/StorageLayoutScreens.tsx:3659 uses two viewport-driven columns; :3680 prevents the action group from shrinking.",
+          "fix": "Stack cards at this sidebar width or wrap their existing action Buttons according to container width, allowing both English labels to remain fully visible.",
+          "benchmark": "",
+          "id": "S4-L2-sol-32"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Browser evidence does not exercise floor saves",
+          "evidence": "runtime-qa.json reports 32/32 passing navigation checks but workflowWriteActionsExercised: 0 and explicitly excludes pending and successful writes. Frozen tests include failed save-and-switch and retry cases, but the supplied captures show clean editor states only.",
+          "fix": "Provide browser evidence for a changed dimension, pending save protection, refused/failed save with retained values, successful completion, and refresh after saving or clearing an override. Include mobile Thai/light and English/dark checks.",
+          "benchmark": "",
+          "id": "S4-L2-sol-33"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Clarify override inheritance, repair disclosure behavior, contain localized actions, and make map occupancy understandable without color.",
+      "average": 8,
+      "cap": 7,
+      "score": 7
     }
   ],
   "missing": [
-    "building-usage",
-    "floor-editor",
-    "floor-dimensions",
     "floor-area-new",
     "floor-location-new",
     "review-active",
@@ -440,6 +593,7 @@
     "Inspected all 12 images as pixels in the listed order; no pixel-inspection limitation. Application citations refer to original repository-relative paths within the supplied frozen snapshot. No shared-shell defect was established. The outage explanation, local unavailable-data labels and filtered-empty recovery are clearly distinguished. The Thai mobile registered supplement shows a building-loading skeleton, while its accessibility snapshot reports settled empty content; these represent different capture moments and do not establish a loading defect. Coverage findings did not reduce dimension scores.",
     "Inspected all ten images as pixels in the supplied order, accounting for 2× phone density. Application citations refer only to the frozen source snapshot for commit d2d70fc38e5f8cb5f059045512f4b0548422c7ed and the stated application hash. Both screens show readable Thai and English, distinguishable error styling, no visible horizontal overflow, and appropriately sized primary phone controls. The new-building footer is present in both supplied footer captures. No additional shared-shell defect is established. The 32 passing runtime checks support navigation behavior; missing recovery and write evidence did not reduce captured-state dimension scores.",
     "Inspected all 12 images as pixels in the supplied order. Application citations refer to original repository-relative paths within the frozen source snapshot. The mobile header density and mismatched task guidance affect both workspace presentations. Thai text is readable without visible clipping; supplied captures report no overflow, console errors or axe violations. runtime-qa.json matches commit d2d70fc38e5f8cb5f059045512f4b0548422c7ed and application SHA-256 adf3a6134702d0a51cd57aa5ce73e924b390e7ffd4eace2c8dfdf4ac9fb2db33, with 32/32 navigation checks passing. It explicitly excludes write verification. No dimension was reduced for uncaptured interaction states.",
-    "Inspected all 12 image files as pixels, in order. Source citations refer to original repository-relative paths within the frozen source snapshot at d2d70fc38e5f8cb5f059045512f4b0548422c7ed; runtime evidence identifies application SHA-256 adf3a6134702d0a51cd57aa5ce73e924b390e7ffd4eace2c8dfdf4ac9fb2db33. Thai text remains legible without evident clipping, overlays maintain clear layering, and the supplied captures report no page overflow or axe violations. The mobile view-selection issue is filed on building-model, where it is visible. Missing runtime write evidence affects coverage only. No earlier audit outputs, live application source, or other agents/models were consulted."
+    "Inspected all 12 image files as pixels, in order. Source citations refer to original repository-relative paths within the frozen source snapshot at d2d70fc38e5f8cb5f059045512f4b0548422c7ed; runtime evidence identifies application SHA-256 adf3a6134702d0a51cd57aa5ce73e924b390e7ffd4eace2c8dfdf4ac9fb2db33. Thai text remains legible without evident clipping, overlays maintain clear layering, and the supplied captures report no page overflow or axe violations. The mobile view-selection issue is filed on building-model, where it is visible. Missing runtime write evidence affects coverage only. No earlier audit outputs, live application source, or other agents/models were consulted.",
+    "Inspected all 12 images as pixels in the listed order, accounting for 2× phone density. Source citations use original repository-relative paths and refer only to the frozen source snapshot. Shared map accessibility, disclosure and card-layout defects affect both editor views. The usage chart also assigns green to Free while the floor map assigns green/teal to Stored, weakening shared occupancy semantics. Reported axe and overflow checks are clean; they do not resolve these visual and control defects. Runtime navigation evidence passes 32/32 checks; missing write evidence is coverage and did not reduce dimension scores. Seeded names and accepted decisions were excluded from findings."
   ]
 }

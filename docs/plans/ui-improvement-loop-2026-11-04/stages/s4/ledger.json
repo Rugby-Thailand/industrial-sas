@@ -132,11 +132,11 @@
     {
       "loop": 2,
       "baseCommit": "3a1cd95c",
-      "status": "Frozen Loop 2 audits continuing after authorized main boundary; Sol5/12 groups, Opus5/12",
+      "status": "Frozen audits: Sol6/12 groups, Opus6/12. Integrated caller checks queued between paired audit groups; no gate pass.",
       "scores": {
         "sol": {
           "complete": false,
-          "auditedScreens": 11,
+          "auditedScreens": 14,
           "expectedScreens": 30,
           "min": null,
           "observedMinimum": 7,
@@ -151,12 +151,15 @@
             "building-table": 8,
             "building-model": 8,
             "building-settings": 9,
-            "building-help": 8
+            "building-help": 8,
+            "building-usage": 8,
+            "floor-editor": 7,
+            "floor-dimensions": 7
           }
         },
         "opus": {
           "complete": false,
-          "auditedScreens": 11,
+          "auditedScreens": 14,
           "expectedScreens": 30,
           "min": null,
           "observedMinimum": 7,
@@ -171,7 +174,10 @@
             "building-table": 8,
             "building-model": 7,
             "building-settings": 7,
-            "building-help": 7
+            "building-help": 7,
+            "building-usage": 7,
+            "floor-editor": 7,
+            "floor-dimensions": 8
           }
         }
       },

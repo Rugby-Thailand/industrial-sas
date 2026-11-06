@@ -1866,5 +1866,15 @@
     "Admin persona only; warehouse worker permission coverage not claimed.",
     "Emulation does not establish physical phone keyboard, camera or field usability.",
     "Baseline manifest contains 30 representative states / 120 captures. Registered-layout completion has caller-test coverage but no real fixture-backed pixels yet; no registered/unmeasured locations appeared in the discovered catalogue. Live pending/completion coverage remains pending and is not inferred from held-command captures."
-  ]
+  ],
+  "loop3PresentationReview": {
+    "state": "src/features/storageLayouts/StorageLayoutScreens.tsx#FloorForm:dimensionsOpen",
+    "target": "src/components/ui/CollapsibleSection#CollapsibleSection open prop",
+    "behavior": "Inline disclosure only; saved overrides initialize open. Values remain in FloorForm through collapse, no disclosure history entry. Dirty/pending editor guard remains authoritative; keyed floor remount initializes from saved floor.",
+    "cases": [
+      "saved floor overrides collapse and expand in place with every value retained",
+      "inherited floor dimensions open, retain typed overrides through collapse, and remain dirty for Back"
+    ],
+    "check": "57/57 navigation caller tests passed after retaining the initial history-accounting test failure; actual browser verification pending."
+  }
 }

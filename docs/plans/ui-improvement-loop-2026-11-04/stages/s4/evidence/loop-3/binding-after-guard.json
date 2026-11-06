@@ -1,0 +1,14 @@
+{
+  "checked": 24,
+  "sourceFiles": 893,
+  "allUnchanged": true,
+  "phase": "after-shared-guard-and-renderer",
+  "currentHead": "5270229df090ab15a33176b308f8c58519f31d78",
+  "at": "2026-11-06T15:44:05.489Z",
+  "integrated": {
+    "guard": "3ad12179",
+    "renderer": "5270229d"
+  },
+  "nativeBackForwardWaitsPreserved": true,
+  "limits": "Shared upstream checks do not replace current caller pixels and runtime. Loop2 remains historical evidence."
+}
