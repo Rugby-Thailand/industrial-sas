@@ -18,7 +18,7 @@
     "sol": "not run",
     "opus": "not run"
   },
-  "capture": "batches0/1 complete: 62 shots; read-only runtime queued; remaining screens not captured or audited",
+  "capture": "batches0/1/2 complete: 94 shots; batch3 queued; remaining screens not captured or audited",
   "checks": [
     {
       "command": "VITEST_MAX_WORKERS=1 pnpm exec vitest run --project unit src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx src/features/finishedGoods/ProductBatches.navigation.test.tsx src/features/finishedGoods/MoveScreen.test.tsx",
@@ -142,6 +142,26 @@
         "fg-packing-filled__en-desktop-dark"
       ],
       "coverageFollowup": "Append batch-card and dimension-input views: automatic scroll left those important controls outside the existing captured viewport."
+    },
+    {
+      "batch": 2,
+      "shots": 32,
+      "exitCode": 0,
+      "errors": 0,
+      "overflow": 0,
+      "seriousCriticalAxe": 0,
+      "unexpectedConsole": 0
     }
-  ]
+  ],
+  "runtime": {
+    "path": "output/ui-loop/s3/loop-0/runtime-qa.json",
+    "passed": 11,
+    "total": 12,
+    "serverWrites": 0,
+    "failed": "Product dirty discard overshoots catalogue origin to about:blank",
+    "focusedBrowserProbe": "output/ui-loop/s3/loop-0-discard-probe/runtime-qa.json",
+    "probeVerdict": "Both refresh and no-refresh cases fail. history.go(-2) followed by history.back() 2ms later; origin metadata retained.",
+    "callerRegression": "output/ui-loop/s3/loop-0/discard-regression-red.log",
+    "callerRegressionPassed": false
+  }
 }
