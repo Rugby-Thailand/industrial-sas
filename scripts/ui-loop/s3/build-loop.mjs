@@ -29,6 +29,26 @@ const attempt = {
   tsconfigSha256: sha256(tsconfig),
 };
 writeFileSync(attemptPath, JSON.stringify(attempt, null, 2) + "\n");
+const checker = resolve(".cache/bun-checker/bun-v1.4.3-bun-darwin-aarch64/bun");
+const preflight = spawnSync(checker, ["--check", "--no-pretty"], {
+  stdio: "inherit",
+  timeout: 120_000,
+});
+if (preflight.status !== 0) {
+  writeFileSync(
+    attemptPath,
+    JSON.stringify(
+      {
+        ...attempt,
+        preflightExitCode: preflight.status,
+        tsconfigRestored: true,
+      },
+      null,
+      2,
+    ) + "\n",
+  );
+  throw Error(`Pinned typecheck preflight failed: ${preflight.status}`);
+}
 let code;
 try {
   const build = spawnSync("pnpm", ["exec", "next", "build", "--webpack"], {

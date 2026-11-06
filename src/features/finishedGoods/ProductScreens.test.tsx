@@ -2217,7 +2217,7 @@ describe("storage action context preserves existing routing", () => {
         );
         if (layout !== "phone") {
           fireEvent.click(
-            screen.getByRole("button", { name: "Storage units", exact: true }),
+            screen.getByRole("button", { name: "Storage units" }),
           );
           fireEvent.click(
             screen.getByRole("button", {
