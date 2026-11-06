@@ -23,12 +23,12 @@ const base = stage3AppBase();
 process.env.UI_LOOP_BASE_URL = base;
 const recorded = recordedBuild(loop);
 if (
-  loop !== "2" ||
+  loop !== "3" ||
   base !== "http://localhost:3173" ||
-  recorded.build.sourceCommit !== "fd3d71c6b4d1d4a6cc853a175e91cdc151c3f0a8" ||
-  recorded.build.buildId !== "QqYaULJ1aGx0991a_PNSs" ||
+  recorded.build.sourceCommit !== "d169b178f3ef493da9242e74986fed18f205eb8b" ||
+  recorded.build.buildId !== "wltILnCJUNe6RyKun7mA_" ||
   recorded.fingerprint !==
-    "38ded77bca6e8dba2d3c1384d5a5958c3ed41a41820aaa5042e6d6cfe40e52c0"
+    "fe39ee966b870c0ff9177842f72d115d296b8f5811c872f5a27945398c5cdedb"
 )
   throw Error("Compatibility release does not match this app/build");
 recorded.verify();
@@ -40,7 +40,7 @@ const before = new Set(
 const accounting = createAccounting();
 const boundary = JSON.parse(
   readFileSync(
-    "docs/plans/ui-improvement-loop-2026-11-04/stages/s3/focus-loop2-boundary.json",
+    "docs/plans/ui-improvement-loop-2026-11-04/stages/s3/focus-loop3-boundary.json",
     "utf8",
   ),
 );

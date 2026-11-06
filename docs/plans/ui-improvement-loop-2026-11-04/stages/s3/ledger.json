@@ -1148,15 +1148,27 @@
       "priorEvidencePreserved": "output/ui-loop/s3/frozen-loop-1-585262da",
       "focusScenario": "390 normal,1440 normal,320 computed text200; each locale must wrap actions; no browser zoom/physical keyboard claim",
       "missingBaselineFixtureShots": 12
+    },
+    {
+      "loop": 3,
+      "commit": "d169b178f3ef493da9242e74986fed18f205eb8b",
+      "buildId": "wltILnCJUNe6RyKun7mA_",
+      "status": "Owned packing fieldset text reflow correction passes actual offline geometry/caller/static/build checks. One authorized live focus queued next; no full stage capture/audit score.",
+      "scores": null,
+      "gatePass": false,
+      "sourceBoundary": "loop3-text-reflow.json",
+      "focusBoundary": "focus-loop3-boundary.json",
+      "previousLoop2AuthAttempts": 0,
+      "missingBaselineFixtureShots": 12
     }
   ],
   "nextSourceBoundary": {
     "integrate": "origin/main",
-    "reportedMergeCommit": "4f35f6f77d936177648210c8406f36bfd6938019",
-    "reason": "PR127 merged; preserve frozen loop/probe585 and integrate main at next application boundary before final gate, refresh affected evidence, no local backend deployment implied",
-    "sharedConflicts": "Coordinator owns shared conflicts; do not overwrite",
-    "completedBy": "bf82899c",
-    "sharedCopyIntegratedBy": "5c902247",
-    "status": "Released boundary integrated cleanly; loop2 implementation/checks/build/runtime replace frozen585 only prospectively"
+    "reportedMergeCommit": "17de256e8dd5aa72cafaa44700f056ea3bb6e656",
+    "status": "After current authorized build3/focus sequence only",
+    "preview": "output/ui-loop/s3/loop-3/main128-merge-preview.log",
+    "previewExitCode": 0,
+    "sharedConflicts": "None in read-only preview; report any actual shared conflict before manual edits",
+    "backendDeploymentImplied": false
   }
 }
