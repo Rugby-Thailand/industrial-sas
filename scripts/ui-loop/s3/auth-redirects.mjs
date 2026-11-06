@@ -13,6 +13,42 @@ const handshakeKeys = [
 ];
 const redirectStatuses = [301, 302, 303, 307, 308];
 
+function comparePersistentQuery(initial, returned) {
+  const originalEntries = [...initial.searchParams];
+  const returnedEntries = [...returned.searchParams].filter(
+    ([key]) => !transientKeys.includes(key),
+  );
+  const originalMap = new Map(originalEntries);
+  const returnedMap = new Map(returnedEntries);
+  const originalDuplicate = originalMap.size !== originalEntries.length;
+  const returnedDuplicate = returnedMap.size !== returnedEntries.length;
+  const transientDuplicate = transientKeys.some(
+    (key) => returned.searchParams.getAll(key).length > 1,
+  );
+  const missingKey = [...originalMap.keys()].some(
+    (key) => !returnedMap.has(key),
+  );
+  const addedKey = [...returnedMap.keys()].some((key) => !originalMap.has(key));
+  const valueMismatch = [...originalMap].some(
+    ([key, value]) => returnedMap.has(key) && returnedMap.get(key) !== value,
+  );
+  return {
+    decodedEqual:
+      !originalDuplicate &&
+      !returnedDuplicate &&
+      !transientDuplicate &&
+      !missingKey &&
+      !addedKey &&
+      !valueMismatch,
+    originalDuplicate,
+    returnedDuplicate,
+    transientDuplicate,
+    missingKey,
+    addedKey,
+    valueMismatch,
+  };
+}
+
 export function permitsAuthRedirect(from, to, original, { base, auth }) {
   try {
     return permits(from, to, original, { base, auth });
@@ -40,27 +76,16 @@ function permits(from, to, original, { base, auth }) {
         .replaceAll("\\", "/")
         .replace(/\/+/g, "/"),
     ) ||
-    transientKeys.some((key) => initial.searchParams.has(key))
+    transientKeys.some((key) => initial.searchParams.has(key)) ||
+    new Set(initial.searchParams.keys()).size !==
+      [...initial.searchParams.keys()].length
   )
     return false;
   const sameOriginal = (url) => {
     if (url.origin !== app.origin || url.pathname !== initial.pathname)
       return false;
-    for (const key of transientKeys) {
-      if (url.searchParams.getAll(key).length > 1) return false;
-    }
-    // Preserve the original query byte-for-byte, including order and duplicates.
-    const retained = url.search
-      .slice(1)
-      .split("&")
-      .filter(
-        (field) =>
-          !transientKeys.includes(
-            decodeURIComponent(field.split("=")[0].replaceAll("+", " ")),
-          ),
-      )
-      .join("&");
-    return retained === initial.search.slice(1);
+    // Decode once; preserve every unique persistent key and its exact value.
+    return comparePersistentQuery(initial, url).decodedEqual;
   };
   const isHandshake = (url) =>
     url.origin === auth.origin &&
@@ -126,6 +151,19 @@ export async function resolveAuthRedirects(response, request, options) {
     }
     if (!permitsAuthRedirect(current, target.href, request.url, options))
       reject(undefined, target.href);
+    options.diagnostic?.(
+      describeAuthRedirect(current, target.href, request.url, options, {
+        hop: hops + 1,
+        status: response.status(),
+        allowed: true,
+        reason:
+          target.origin === options.auth.origin
+            ? "exact-test-handshake"
+            : new URL(current).origin === options.auth.origin
+              ? "preserved-app-query"
+              : "transient-handshake-removed",
+      }),
+    );
     await response.body();
     // The context request client applies its cookie jar. Do not forward the
     // originating request's Cookie/Authorization/Host headers across origins.
@@ -252,13 +290,9 @@ export function describeAuthRedirect(
   const sameQuery = Boolean(
     target && initial && retained(target) === initial.search.slice(1),
   );
-  const sameQueryValues = Boolean(
-    target &&
-    initial &&
-    JSON.stringify(
-      [...target.searchParams].filter(([key]) => !transientKeys.includes(key)),
-    ) === JSON.stringify([...initial.searchParams]),
-  );
+  const queryComparison =
+    target && initial ? comparePersistentQuery(initial, target) : null;
+  const sameQueryValues = queryComparison?.decodedEqual === true;
   const targetReturnMatchesSource = Boolean(
     target && source && target.searchParams.get("redirect_url") === source.href,
   );
@@ -307,12 +341,19 @@ export function describeAuthRedirect(
       reason = "target-handshake-return-mismatch";
     else if (originClass(target) === "app" && !samePath)
       reason = "original-path-mismatch";
-    else if (originClass(target) === "app" && !sameQuery)
+    else if (
+      originClass(target) === "app" &&
+      (queryComparison.originalDuplicate ||
+        queryComparison.returnedDuplicate ||
+        queryComparison.transientDuplicate)
+    )
+      reason = "original-query-duplicate";
+    else if (originClass(target) === "app" && !sameQueryValues)
       reason = "original-query-mismatch";
     else reason = "unapproved-transition";
   }
   return {
-    kind: "auth-redirect-rejection",
+    kind: details.allowed ? "auth-redirect-allowed" : "auth-redirect-rejection",
     reason,
     hop: details.hop,
     status: details.status,
@@ -321,6 +362,12 @@ export function describeAuthRedirect(
     sameOriginalPath: samePath,
     sameOriginalQueryBytes: sameQuery,
     sameOriginalQueryValues: sameQueryValues,
+    queryOriginalDuplicate: queryComparison?.originalDuplicate ?? false,
+    queryReturnedDuplicate: queryComparison?.returnedDuplicate ?? false,
+    queryTransientDuplicate: queryComparison?.transientDuplicate ?? false,
+    queryMissingKey: queryComparison?.missingKey ?? false,
+    queryAddedKey: queryComparison?.addedKey ?? false,
+    queryValueMismatch: queryComparison?.valueMismatch ?? false,
     targetReturnMatchesSource,
     sourceReturnMatchesOriginal,
   };

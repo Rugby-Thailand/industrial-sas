@@ -53,7 +53,7 @@ test("per-hop diagnostics redact query values, unknown keys, identity segments a
   );
 });
 
-test("stable rejection reasons distinguish origin, endpoint, return and query-byte mismatches", () => {
+test("stable rejection reasons distinguish origin, endpoint, return and persistent-value mismatches", () => {
   const cases = [
     [
       original,
@@ -90,7 +90,11 @@ test("stable rejection reasons distinguish origin, endpoint, return and query-by
       original.replace("/th/sign-in", "/en/sign-in"),
       "original-path-mismatch",
     ],
-    [handshake(), returned.replace("%20", "+"), "original-query-mismatch"],
+    [
+      handshake(),
+      returned.replace("private%20ticket", "changed"),
+      "original-query-mismatch",
+    ],
     [handshake(), original + "&_method=POST", "method-override"],
   ];
   for (const [source, target, reason] of cases) {
@@ -144,11 +148,13 @@ test("redirect diagnostic identifies second rejected hop without fetching it", a
     ),
   );
   assert.equal(fetched, 1);
-  assert.equal(traces.length, 1);
-  assert.equal(traces[0].hop, 2);
-  assert.equal(traces[0].status, 307);
-  assert.equal(traces[0].reason, "target-auth-endpoint-not-handshake");
-  assert.deepEqual(traces[0].target.queryKeys, ["redirect_url"]);
+  assert.equal(traces.length, 2);
+  assert.equal(traces[0].kind, "auth-redirect-allowed");
+  assert.equal(traces[0].reason, "exact-test-handshake");
+  assert.equal(traces[1].hop, 2);
+  assert.equal(traces[1].status, 307);
+  assert.equal(traces[1].reason, "target-auth-endpoint-not-handshake");
+  assert.deepEqual(traces[1].target.queryKeys, ["redirect_url"]);
   assert.doesNotMatch(JSON.stringify(traces), /secret|private|https?:/);
 });
 
@@ -176,7 +182,7 @@ test("missing malformed and disallowed-method redirects report stable reasons wi
     assert.equal(traces[0].hop, 1);
   }
 });
-test("exact TEST handshake preserves original path and byte-identical query", () => {
+test("exact TEST handshake preserves original path and unique decoded query values", () => {
   assert.equal(
     permitsAuthRedirect(original, handshake(), original, { base, auth }),
     true,
@@ -194,8 +200,93 @@ test("exact TEST handshake preserves original path and byte-identical query", ()
       base,
       auth,
     }),
+    true,
+  );
+});
+
+test("reordering and equivalent percent encoding preserve unique decoded queries", () => {
+  const reordered = new URL(returned);
+  reordered.searchParams.sort();
+  assert.equal(
+    permitsAuthRedirect(handshake(), reordered.href, original, { base, auth }),
+    true,
+  );
+  assert.equal(
+    permitsAuthRedirect(reordered.href, new URL(original).href, original, {
+      base,
+      auth,
+    }),
+    true,
+  );
+  const trace = describeAuthRedirect(
+    handshake(),
+    reordered.href,
+    original,
+    { base, auth },
+    { hop: 2, status: 307, allowed: true, reason: "preserved-app-query" },
+  );
+  assert.equal(trace.sameOriginalQueryBytes, false);
+  assert.equal(trace.sameOriginalQueryValues, true);
+  assert.equal(trace.queryValueMismatch, false);
+  assert.equal(trace.queryMissingKey, false);
+  assert.equal(trace.queryAddedKey, false);
+  // The first app→Clerk return URL remains exact, even for equivalent queries.
+  assert.equal(
+    permitsAuthRedirect(original, handshake(reordered.href), original, {
+      base,
+      auth,
+    }),
     false,
   );
+});
+
+test("semantic comparison rejects changed missing added duplicate and double-encoded persistent values", () => {
+  const targets = [
+    returned.replace("private%20ticket", "changed"),
+    returned.replace("__clerk_status=sign_in", "__clerk_status=sign_up"),
+    returned.replace(
+      "redirect_url=%2Fth%2Ffinished-goods",
+      "redirect_url=%2Fen%2Ffinished-goods",
+    ),
+    returned.replace(
+      "redirect_url=%2Fth%2Ffinished-goods",
+      "redirect_url=%252Fth%252Ffinished-goods",
+    ),
+    returned.replace("__clerk_status=sign_in&", ""),
+    returned + "&extra=one",
+    returned + "&__clerk_status=sign_in",
+    returned + "&%5F%5Fclerk_status=sign_in",
+    returned + "&__clerk_handshake_nonce=duplicate",
+  ];
+  for (const target of targets)
+    assert.equal(
+      permitsAuthRedirect(handshake(), target, original, { base, auth }),
+      false,
+    );
+  const duplicatedOriginal = original + "&__clerk_status=sign_in";
+  assert.equal(
+    permitsAuthRedirect(
+      duplicatedOriginal,
+      handshake(duplicatedOriginal),
+      duplicatedOriginal,
+      { base, auth },
+    ),
+    false,
+  );
+  const describe = (target) =>
+    describeAuthRedirect(
+      handshake(),
+      target,
+      original,
+      { base, auth },
+      { hop: 2, status: 307 },
+    );
+  assert.equal(describe(targets[0]).queryValueMismatch, true);
+  assert.equal(describe(targets[4]).queryMissingKey, true);
+  assert.equal(describe(targets[5]).queryAddedKey, true);
+  assert.equal(describe(targets[6]).queryReturnedDuplicate, true);
+  assert.equal(describe(targets[8]).queryTransientDuplicate, true);
+  assert.equal(describe(targets[6]).reason, "original-query-duplicate");
 });
 test("backend, API, external, method override and changed origin/query redirects are denied", () => {
   const targets = [

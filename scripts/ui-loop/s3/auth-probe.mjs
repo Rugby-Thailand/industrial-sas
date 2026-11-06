@@ -23,7 +23,7 @@ const before = new Set(
 const accounting = createAccounting();
 const reviewedHashes = {
   "auth-redirects.mjs":
-    "61d29f09d40f3d63f523b0b7bb9f74a5634fcf514e44db7a2cf3ef047c7f88db",
+    "792222f75af615202bc28a6c8ba683a647fe50ca3aa2418e613bbb5e4058c0f8",
   "runtime-guards.mjs":
     "a07bc6aabf723182b33dec4ecfd6c0a1b23ac71ee090d4010486624368d18ec8",
   "auth-lifecycle.mjs":
@@ -31,7 +31,7 @@ const reviewedHashes = {
   "session-teardown.mjs":
     "42670bb55fe1fb273b2f89daa6bb33d94a09314bfab6eebf845b86a4d22b9137",
   "session.mjs":
-    "210fb426778c4cfdea6e2fbed6c9644b46c1c8767f5159f79649ed8bde0fc83a",
+    "9d633a765724b96b81421864b12236b05c38cf7f087f8cb1dd5b9f589045ab00",
 };
 const verifyHelpers = () => {
   for (const [file, expected] of Object.entries(reviewedHashes))
@@ -48,6 +48,7 @@ const report = {
   probeSha256: sha256(readFileSync(import.meta.filename)),
   reachedCatalogue: false,
   completed: false,
+  redirectDiagnostics: [],
   historicalUnknownTickets:
     "Unresolved; this probe cannot reclassify prior attempts",
   runtimeLimit:
@@ -58,7 +59,13 @@ try {
     async () => {
       report.reachedCatalogue = true;
     },
-    { accounting },
+    {
+      accounting,
+      onDiagnostic: (event) => {
+        if (event.kind?.startsWith("auth-redirect-"))
+          report.redirectDiagnostics.push(event);
+      },
+    },
   );
   report.completed = true;
 } catch {

@@ -10,7 +10,7 @@ import { closeOwnedContext, closeOwnedRuntime } from "./session-teardown.mjs";
 
 export async function withSession(
   run,
-  { onClosed, accounting = createAccounting(), onMutation } = {},
+  { onClosed, accounting = createAccounting(), onMutation, onDiagnostic } = {},
 ) {
   process.loadEnvFile(".env.local");
   const base = process.env.UI_LOOP_BASE_URL ?? "http://127.0.0.1:3173";
@@ -69,7 +69,10 @@ export async function withSession(
       accounting,
       onMutation: readOnly ? undefined : onMutation,
       nextSocketId: () => ++socketId,
-      diagnostic: (event) => diagnostics.push(event),
+      diagnostic: (event) => {
+        diagnostics.push(event);
+        onDiagnostic?.(event);
+      },
     });
   };
   try {
