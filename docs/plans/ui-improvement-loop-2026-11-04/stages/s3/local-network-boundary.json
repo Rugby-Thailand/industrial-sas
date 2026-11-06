@@ -1,0 +1,156 @@
+{
+  "kind": "Exact app-origin Chromium Local Network Access correction; no transport policy expansion",
+  "applicationSource": "585262daa9bf314b2baf1e3a135c87afd05f2367",
+  "buildId": "Sj8B06ynG0pYehEEg2v5z",
+  "buildFingerprint": "9b35ffa3ccf89925789a37e3e81e3fd4d39e9e41d4b1525b33a4c92a7b324e4f",
+  "originalMatrixCommit": "423e796d",
+  "originalMatrix": "socket-transport-matrix.json",
+  "backendSource": "4f35f6f77d936177648210c8406f36bfd6938019",
+  "backendCode": "c9f71cff5a48577d04e832b869f9ff7c5a10a9e8",
+  "permission": {
+    "name": "local-network-access",
+    "origin": "http://localhost:3173",
+    "scope": "Exact already validated app base origin only, awaited after all context fences install and before first page. Existing explicit127.0.0.1:3173 override uses that exact origin instead; never both/global.",
+    "validation": "Canonical HTTP localhost/127.0.0.1 origin with explicit port; paths, query, fragment, credentials, nonloopback and noncanonical origin rejected. Session stage3AppBase separately requires assigned3173.",
+    "launchFlagsChanged": false,
+    "routingBypass": false
+  },
+  "helpers": {
+    "recorded-build.mjs": "34a11f64f72ffe72ab6c14216ae54d8b2c2993062f2c6f89c77fcc62e7af2138",
+    "auth-redirects.mjs": "792222f75af615202bc28a6c8ba683a647fe50ca3aa2418e613bbb5e4058c0f8",
+    "runtime-guards.mjs": "91b472fe78b9ddc4182696005eccdaa34b10d86a9ab5cebe6334774e26390500",
+    "clerk-asset.mjs": "4b80295491e65b2b02a1082ffe613745072d3a061aacd5370311c4ef53248f13",
+    "clerk-cache-action.mjs": "ccd9d62f37781960fd053dae08b21662294518b400ff0c24d5568fc32c7606a2",
+    "auth-lifecycle.mjs": "62b64129ff05a127c426160409cdf290491c0d643560f6791e30eb8b27cef8c6",
+    "session-teardown.mjs": "42670bb55fe1fb273b2f89daa6bb33d94a09314bfab6eebf845b86a4d22b9137",
+    "auth-http.mjs": "a862cb160b1e3104d9418c9c2b662c05587b20e494ab070572b358cebe4c2b76",
+    "document-budget.mjs": "e9e1d8c4ecfebc87341ba261c40f6064b037656e202626709c533bf470c15157",
+    "http-diagnostics.mjs": "97610316229551edc363382d46758fcf8ef48fcaf2446036b5403e1ecf188125",
+    "capture-read-faults.mjs": "e456782368ae6038c914bf6ca014a95b5e9680edcb5f33400ccd7a9afa645e6a",
+    "document-diagnostics.mjs": "f86329c3b0d17dfaf9574295a0e793f79e8d8c4064ef419cb645b3b5e738c1c7",
+    "auth-capabilities.mjs": "0e46df90a7d11e8b5e4731190ff84b6f6eb7896da185810251dea2bf595cc3f2",
+    "route-transition.mjs": "6a08d55f42738e435ac08758cab4a5e02095c36bae283fd6f3b02e8f12dd8e15",
+    "session.mjs": "59905b1ef00577806f771cdbd51b3b3bb1d8ff866048273a5e4ea15a985bc320",
+    "session-diagnostics.mjs": "0e077b86c79d00dcf02d2662b0bd1846030b75245aa188d814e34037f3a269f4",
+    "local-network.mjs": "4a289bbd35a1d24928899733ca0bd3a652405aa3c600e9235a8ce62bcd374edd"
+  },
+  "unchangedExistingHelpers": [
+    "recorded-build.mjs",
+    "auth-redirects.mjs",
+    "runtime-guards.mjs",
+    "clerk-asset.mjs",
+    "clerk-cache-action.mjs",
+    "auth-lifecycle.mjs",
+    "session-teardown.mjs",
+    "auth-http.mjs",
+    "document-budget.mjs",
+    "http-diagnostics.mjs",
+    "capture-read-faults.mjs",
+    "document-diagnostics.mjs",
+    "auth-capabilities.mjs",
+    "route-transition.mjs",
+    "session-diagnostics.mjs"
+  ],
+  "sourceEvidence": [
+    "Installed Playwright1.62.1 coreBundle.js Chromium local-network-access mapping to localNetworkAccess/localNetwork/loopbackNetwork",
+    "Installed Playwright WebSocketRoute._apiConnect creates NativeWebSocket inside Chromium",
+    "Installed Convex1.46.0 sync/client.ts builds /api/${version}/sync",
+    "Original nine-case matrix compares native/HTTP-fulfilled/WS-routed/combined/installed-fence; CDP explicitly reports ERR_BLOCKED_BY_LOCAL_NETWORK_ACCESS_CHECKS only with HTTP fulfillment"
+  ],
+  "tests": {
+    "offlinePassed": 161,
+    "offlineTotal": 161,
+    "offlineExitCode": 0,
+    "chromiumPassed": 1,
+    "chromiumTotal": 1,
+    "chromiumExitCode": 0,
+    "chromium": {
+      "offlineOnly": true,
+      "authCalls": 0,
+      "backendCalls": 0,
+      "businessWrites": 0,
+      "browserClosed": true,
+      "serverClosed": true,
+      "upgrades": 1,
+      "receipts": [
+        {
+          "mode": "ungranted-control",
+          "status": [],
+          "localNetworkBlocked": 1,
+          "sentApplicationFrames": 0,
+          "closeCodes": [1006],
+          "opened": false,
+          "refusals": 0,
+          "contextClosed": true
+        },
+        {
+          "mode": "selected-origin",
+          "status": [101],
+          "localNetworkBlocked": 0,
+          "sentApplicationFrames": 0,
+          "closeCodes": [1005],
+          "opened": true,
+          "refusals": 0,
+          "contextClosed": true
+        },
+        {
+          "mode": "distinct-origin",
+          "status": [],
+          "localNetworkBlocked": 1,
+          "sentApplicationFrames": 0,
+          "closeCodes": [1006],
+          "opened": false,
+          "refusals": 0,
+          "contextClosed": true
+        },
+        {
+          "mode": "installed-endpoint-denial",
+          "status": [],
+          "localNetworkBlocked": 0,
+          "sentApplicationFrames": 0,
+          "closeCodes": [0],
+          "opened": false,
+          "refusals": 1,
+          "contextClosed": true
+        }
+      ]
+    },
+    "scopedLintExitCode": 0,
+    "diffCheckExitCode": 0,
+    "installedAdapterNegatives": [
+      "context fence blocks Actions from both main and popup sockets and all unknown endpoints",
+      "read-only context rejects Mutation while owned context holds approved delivery before release",
+      "HTTP fence aborts forbidden writes before fetch and refuses redirects without following them"
+    ],
+    "sessionOrderAndFailure": "Actual withSession source evaluated with fake dependencies: exact origin grant awaited before first page; rejected grant prevents first navigation and still invokes owned cleanup; existing phase waits/assertions retained.",
+    "testFiles": {
+      "local-network.test.mjs": "2b13fa8b7423358c8edcec4b7ed29b473b081b1a1d36efb463a419d9b4ecc471",
+      "local-network.browser.test.mjs": "2f83283b1403c191efcb87c458d7d7e25768602d17d4cdb058650e3820bd377f",
+      "session-diagnostics.test.mjs": "60d712f41f08bca6bcac2ae58a116b12e83670160031a1f095d2592ef41d1ea7"
+    },
+    "logs": {
+      "local-network-focused-offline.log": "c127c1e51e028e6d6dff49362dc8aef3e44fee3ead9c94a9bb0a778e1e38bd82",
+      "local-network-session-cleanup.log": "135ccf17b431d5a8569d2311cbb64be79946ee3c85d29177865f0edc00dc4b2e",
+      "local-network-chromium.log": "5740aca2ea7abcf3b7d4709a58c9c212f52d5173c8aebd7794f454634ea7422f",
+      "local-network-full-offline.log": "f9fea9e1ce21d1aee59b4fc82c603f254da55b01f472c13d2f39a83cb08b8ee2",
+      "local-network-eslint-final.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "local-network-build-proof.json": "736b5970ed229ccf79225c0cce9600d61a6a72d309b066221f9e51211bd1785a"
+    }
+  },
+  "productionProof": {
+    "base": "http://localhost:3173",
+    "buildId": "Sj8B06ynG0pYehEEg2v5z",
+    "fingerprint": "9b35ffa3ccf89925789a37e3e81e3fd4d39e9e41d4b1525b33a4c92a7b324e4f",
+    "productionFilesVerified": 457,
+    "servedAssetVerified": true,
+    "localizedSignInStatus": 200,
+    "authExecuted": false
+  },
+  "consumersClosed": true,
+  "limits": [
+    "No live auth/ticket/readiness retry executed after this correction; root inspection/release still required. Probe pins intentionally remain prior reviewed values until separate metadata boundary.",
+    "Offline positive uses disposable WS endpoint and real route.fetch/fulfill plus connectToServer; actual installed fence separately proves unexpected endpoint refusal. Action/Mutation zero-delivery proof is the installed-handler Node suite, not real browser business-frame delivery.",
+    "Browser/test grant permits network reachability only; unchanged HTTP/WS/auth/worker/document/write/lifecycle fences remain enforced.",
+    "All prior failed receipts and historical unknown-ticket uncertainty remain unchanged. No focus/capture/fixture release or stage gate claim."
+  ]
+}

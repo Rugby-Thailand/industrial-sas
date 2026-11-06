@@ -31,6 +31,7 @@ async function runSession(
     durableMatches = true,
     stopFails = false,
     absentSession = false,
+    grantFails = false,
   } = {},
 ) {
   const events = [],
@@ -103,7 +104,13 @@ async function runSession(
       };
     },
   });
-  const context = { newPage: async () => page };
+  let localPermissionReady = false;
+  const context = {
+    newPage: async () => {
+      assert.equal(localPermissionReady, true);
+      return page;
+    },
+  };
   const source = readFileSync(new URL("./session.mjs", import.meta.url), "utf8")
     .replace(/^import[\s\S]*?;\n/gm, "")
     .replaceAll("export ", "");
@@ -129,6 +136,12 @@ async function runSession(
     createClerkClient: () => ({}),
     getCookieSuffix: async () => "fake",
     stage3AppBase: () => "http://localhost:3173",
+    grantAppLocalNetwork: async (ownedContext, base) => {
+      assert.equal(ownedContext, context);
+      assert.equal(base, "http://localhost:3173");
+      if (grantFails) throw Error(secret);
+      localPermissionReady = true;
+    },
     ownedAuthLifecycle: () => ({
       path: "fake-private-receipt",
       createTicket: async () => ({ token: secret }),
@@ -211,6 +224,17 @@ test("installed withSession emits every successful existing step immediately and
   assert.equal(f.calls.at(-1), "cleanup");
   assert.equal(f.accounting.state.sessionsClosed, true);
   assert.ok(!JSON.stringify(f.events).includes(secret));
+});
+test("local network grant failure prevents first navigation and still reaches owned cleanup", async () => {
+  const f = await runSession(undefined, { grantFails: true });
+  assert.ok(f.thrown);
+  assert.deepEqual(f.calls, ["cleanup"]);
+  assert.equal(
+    f.events.some((event) => event.kind === "session-checkpoint"),
+    false,
+  );
+  assert.doesNotMatch(JSON.stringify(f.events), /SECRET_TOKEN/);
+  assert.equal(f.accounting.state.sessionsClosed, true);
 });
 test("installed withSession records exact failing wait before teardown without later checkpoints or raw errors", async () => {
   for (const phase of expected

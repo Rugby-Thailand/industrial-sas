@@ -60,6 +60,17 @@
       "after": "baf79cbb",
       "change": "annotation renderer legend/marker visibility",
       "integration": "optional future annotations only; no frozen evidence rewriting"
+    },
+    {
+      "commit": "bb530423",
+      "change": "Exact Stage2 proposed descriptionNoSave TH/EN: unsaved changes; removes not-sent wording",
+      "integration": "NEXT application-source boundary only, after main integration; no frozen source/capture/audit/probe changes",
+      "requiredCallerEvidence": [
+        "Fresh actual caller guard TH/light EN/dark phone/desktop pixels",
+        "Keyboard/focus and Keep/Discard/pending runtime behavior"
+      ],
+      "rootReportedChecks": "Thai/external-save and multiple-draft provider cases passed; Prettier/diff passed. Strings and disposition doc only; handlers/state/actions/API/inventory semantic targets unchanged.",
+      "visualVerification": "pending; existing scores unchanged"
     }
   ],
   "mergePreview": {
@@ -93,5 +104,12 @@
     "mergedAt": "2026-11-06T17:41:22Z",
     "backendDeployment": "Not implied; local backend unchanged",
     "sharedFollowups": "Preserve final integrated toggle/guard/annotation/capture-hook/contract bytes; do not blindly cherry-pick commits already present."
+  },
+  "separateBackendDeployment": {
+    "source": "4f35f6f77d936177648210c8406f36bfd6938019",
+    "code": "c9f71cff5a48577d04e832b869f9ff7c5a10a9e8",
+    "rootReceipt": "/Users/macbook/Development/industrial-sas-ui-loop/output/ui-loop/coordination/backend-pr127-deployment.json",
+    "applicationSourceStillPinned": "585262daa9bf314b2baf1e3a135c87afd05f2367",
+    "limitation": "Root deployment evidence does not establish caller runtime or global data quiescence. Credential-free transport matrix is separate from earlier old-backend readiness result."
   }
 }

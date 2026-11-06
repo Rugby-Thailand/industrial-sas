@@ -11,6 +11,7 @@ import { closeOwnedContext, closeOwnedRuntime } from "./session-teardown.mjs";
 import { loadReviewedCacheAction } from "./clerk-cache-action.mjs";
 import { createCompatibilityDocuments } from "./document-budget.mjs";
 import { stage3AppBase } from "./recorded-build.mjs";
+import { grantAppLocalNetwork } from "./local-network.mjs";
 import {
   createSessionProgress,
   observePageReadiness,
@@ -108,7 +109,7 @@ export async function withSession(
   ) => {
     if (readFault !== undefined && !readOnly)
       throw Error("Read fault requires a read-only context");
-    return createFencedContext(browser, options, contexts, {
+    const ownedContext = await createFencedContext(browser, options, contexts, {
       base,
       auth,
       accounting,
@@ -121,6 +122,8 @@ export async function withSession(
         onDiagnostic?.(event);
       },
     });
+    await grantAppLocalNetwork(ownedContext, base);
+    return ownedContext;
   };
   try {
     if (!/^https:\/\/[a-z0-9.-]+\.clerk\.accounts\.dev$/.test(auth.origin))
