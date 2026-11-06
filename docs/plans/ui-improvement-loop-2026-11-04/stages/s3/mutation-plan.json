@@ -1,13 +1,44 @@
 {
   "stage": 3,
-  "status": "prepared; not executed; product/packing selectors captured; exact empty destination proposal and reservation selectors still require read-only verification before root opens snapshot window",
+  "status": "ready for root review of snapshot window; read-only selectors verified; no mutation executed and no window open",
   "firstPass": {
     "command": "node scripts/ui-loop/s3/mutation-runtime.mjs 0 en phone",
     "runKey": "UIL3-20261106-0-en-phone",
     "maximumProducts": 1,
     "maximumBatches": 1,
     "maximumUnits": 1,
-    "destinationCandidates": [],
+    "destinationCandidates": [
+      {
+        "zoneId": "n57dsg23bxprqxhfc202aa9v3s8ep571",
+        "locationId": "kh7abbj0brj7h3fkc4cwzdxz7d8epb1f",
+        "locationCode": "PAGINATION-0001-Z1",
+        "supportPositionId": null,
+        "kind": "SIMPLE floor",
+        "xMm": 0,
+        "yMm": 0,
+        "zMm": 0,
+        "rotation": 0,
+        "footprintMm": [1000, 1000, 1000],
+        "emptyAtReadOnlyProbe": true,
+        "selectorsVerified": true,
+        "usage": "primary; only destination this pass may reserve"
+      },
+      {
+        "zoneId": "n57f6yjzwcrkr2rvyxj370n5fh8eq993",
+        "locationId": "kh7c4zzd6e2vvnsg135mysbv4d8eqx1n",
+        "locationCode": "PAGINATION-0001-Z2",
+        "supportPositionId": null,
+        "kind": "SIMPLE floor",
+        "xMm": 0,
+        "yMm": 0,
+        "zMm": 0,
+        "rotation": 0,
+        "footprintMm": [1000, 1000, 1000],
+        "emptyAtReadOnlyProbe": true,
+        "selectorsVerified": false,
+        "usage": "unused alternative; fresh selector check required before any separate pass"
+      }
+    ],
     "purpose": [
       "product save pending Back protection and real completion",
       "packing review Back preserves dimensions",
@@ -18,7 +49,8 @@
     ],
     "enteredSku": "UIL3-20261106-0-en-phone-P01",
     "persistedSku": "UIL3-20261106-0-EN-PHONE-P01",
-    "maximumDestinations": 1
+    "maximumDestinations": 1,
+    "rootWindowCommand": "UI_LOOP_S3_RESERVE_ZONE=n57dsg23bxprqxhfc202aa9v3s8ep571 node scripts/ui-loop/s3/mutation-runtime.mjs 0 en phone"
   },
   "requiredRootEnvironment": [
     "UI_LOOP_S3_SNAPSHOT_WINDOW=open",
@@ -32,7 +64,6 @@
     "No actual physical placement or worker permission evidence",
     "This first pass does not claim live move/stack writes",
     "Snapshot restore has not been run or verified by this child",
-    "Initial read-only probes selected a bounded recommendation sample before filtering for named positions. The 80-candidate sample had no supportPositionId and examined no positions; no emptiness conclusion follows. Corrected position-first probe is pending.",
     "No existing reserved fixture resolves its destination; its blocked screenshot is retained separately from the three pending valid reserved scanner definitions."
   ],
   "skuCanonicalization": "Existing saveProduct uppercases SKU. Name and lot keep the exact designated mixed-case run key; absence/readback checks also cover the uppercase persisted SKU. Root cleanup must check both forms.",
@@ -48,5 +79,18 @@
     "fixturesResolve": true
   },
   "cleanupReceiptNote": "Root produces this non-secret receipt only after performing every actual restore/re-export/absence check. Child never manufactures cleanup success. Existing coordinator report may be adapted to these fields after review; no import is allowed from command exit code alone.",
-  "importCommand": "node scripts/ui-loop/s3/import-reserved.mjs 0 output/ui-loop/s3/mutation-UIL3-20261106-0-en-phone <root cleanup receipt path>"
+  "importCommand": "node scripts/ui-loop/s3/import-reserved.mjs 0 output/ui-loop/s3/mutation-UIL3-20261106-0-en-phone <root cleanup receipt path>",
+  "readOnlyProposal": {
+    "checkedAt": "2026-11-06T08:26:35.211Z",
+    "log": "output/ui-loop/s3/destination-probe-final.log",
+    "exitCode": 0,
+    "writes": 0,
+    "totalRecommendations": 242,
+    "namedPositions": 0,
+    "evidence": "output/ui-loop/s3/destination-proposal.json",
+    "selectorPixels": "output/ui-loop/s3/destination-selector.png",
+    "publicApi": "finishedGoods/workflow:reserve accepts optional supportPositionId; SIMPLE zone floor support is resolved server-side from zoneId plus zone-local xMm/yMm/rotation",
+    "coordinateConvention": "Reservation x/y are zone-local. Primary Z1 at floor x0/y0 uses x0/y0; the unused Z2 has floor x3000 but its candidate x0/y0 is still zone-local."
+  },
+  "limitsForThisPass": "Exactly one new product, one batch, one measured 1m cube unit, one Z1 floor reservation. No confirmation of physical placement, no move/stack writes. Runtime pending/completion plus 12 read-only capture shots. Root must fresh-check empty/unreserved state again before opening writes and restore/re-export verify afterwards."
 }
