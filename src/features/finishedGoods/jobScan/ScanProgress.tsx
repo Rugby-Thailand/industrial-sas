@@ -12,9 +12,8 @@ import {
 } from "./ticketDraft";
 
 /**
- * Shows which ticket the last scan actually filled; the ticket list sits below
- * the camera. Every row is one fixed-height line, and Undo sits beside the
- * rows, so the camera never moves.
+ * Shows which ticket the last scan filled and the specific next missing code.
+ * Guidance may wrap on phones; Undo remains beside the live status.
  */
 export function ScanProgress({
   tickets,
@@ -32,7 +31,12 @@ export function ScanProgress({
     : -1;
   const ticket = index < 0 ? undefined : tickets[index];
   const incomplete = tickets.filter((row) => !isComplete(row)).length;
-  const row = "h-5 truncate leading-5";
+  const nextIndex = tickets.findIndex((item) => !isComplete(item));
+  const nextTicket = tickets[nextIndex];
+  const nextField =
+    nextTicket &&
+    REQUIRED_FIELDS.find((field) => !nextTicket.values[field]?.trim());
+  const row = "min-h-5 break-words leading-5";
   return (
     <div className="flex items-center gap-2 rounded-md border border-border py-2 pr-2 pl-3 text-sm">
       <div
@@ -73,8 +77,10 @@ export function ScanProgress({
             })}
         </p>
         <p className={cn(row, "text-muted")}>
-          {tickets.length > 0 &&
-            t("scanProgressIncomplete", { count: incomplete })}
+          {nextField
+            ? t("scanNextField", { number: nextIndex + 1, field: t(nextField) })
+            : tickets.length > 0 &&
+              t("scanProgressIncomplete", { count: incomplete })}
         </p>
       </div>
       {ticket && onUndo && (

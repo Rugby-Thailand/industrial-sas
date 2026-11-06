@@ -101,7 +101,7 @@ export function BarcodeCameraBox({
   return (
     <div className="space-y-3">
       <CameraFrame
-        hidden={!camera}
+        hidden={!camera || Boolean(retry)}
         status={retry ? "error" : state === "ACTIVE" ? "active" : "starting"}
         statusLabel={t("startingCamera")}
         aspect={video.aspect}
@@ -170,21 +170,31 @@ export function BarcodeCameraBox({
           {t("retryCamera")}
         </Button>
       )}
-      {!camera && (
-        <Button
-          type="button"
-          variant="outline"
-          className="min-h-12 w-full"
-          onClick={open}
-          disabled={scanDisabled}
-        >
-          <Camera className="size-4" aria-hidden="true" />
-          {t("startCamera")}
-        </Button>
-      )}
       <BarcodeImagePicker
         key={`${imageSession}:${imageTarget}:${disabled}`}
         target={imageTarget}
+        sourceControl={
+          !camera ? (
+            <Button
+              type="button"
+              className="min-h-12 w-full"
+              onClick={open}
+              disabled={scanDisabled}
+            >
+              <Camera className="size-4" aria-hidden="true" />
+              {t("startCamera")}
+            </Button>
+          ) : retry && closeControl ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-12 w-full"
+              onClick={close}
+            >
+              {t("stopCamera")}
+            </Button>
+          ) : undefined
+        }
         onReadWithAi={
           onReadWithAi
             ? (file, crop) => {

@@ -5,6 +5,7 @@ import { ImageOff, MapPin, MoreVertical, Trash2, Pencil } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { useFormatter, useTranslations } from "next-intl";
 import { CheckboxControl } from "@/components/ui/CheckboxControl";
+import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/IconButton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import type { RefValue } from "@/lib/convex/clientRef";
@@ -35,6 +36,8 @@ export function JobScanRecordRow({
   const t = useTranslations("JobScan");
   const format = useFormatter();
   const changingLocation = useRef(false);
+  const actionTrigger = useRef<HTMLButtonElement>(null);
+  const afterMenuClose = useRef<(() => void) | null>(null);
   const locationCode = record.locationCode ?? record.locationText;
   // A distinct name or original label adds information; an equal one repeats the code.
   const locationName =
@@ -75,21 +78,13 @@ export function JobScanRecordRow({
         <p className="text-xs break-all text-muted sm:text-sm">
           {record.productBarcodeText}
         </p>
-        {(record.partName || record.quantity !== undefined) && (
-          <p
-            className="truncate text-xs text-muted sm:text-sm"
-            title={[
-              record.partName,
-              record.quantity !== undefined
-                ? format.number(record.quantity)
-                : undefined,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          >
-            {record.partName}
-            {record.quantity !== undefined &&
-              ` · ${format.number(record.quantity)}`}
+        {record.partName && (
+          <p className="text-sm break-words text-muted">{record.partName}</p>
+        )}
+        {record.quantity !== undefined && (
+          <p className="text-sm tabular-nums">
+            <span className="text-muted">{t("quantity")}</span>{" "}
+            {format.number(record.quantity)}
           </p>
         )}
       </div>
@@ -97,16 +92,33 @@ export function JobScanRecordRow({
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <span className="flex min-w-0 items-center gap-2">
             <MapPin className="size-5 shrink-0 text-muted" aria-hidden="true" />
-            <span className="font-mono font-semibold break-all">
-              {locationCode}
+            <span className="min-w-0">
+              {!record.mapped && (
+                <span className="block text-xs text-muted">
+                  {t("savedLocationLabel")}
+                </span>
+              )}
+              <span className="font-mono font-semibold break-all">
+                {locationCode}
+              </span>
             </span>
           </span>
           <StatusBadge
             tone={record.mapped ? "success" : "warning"}
-            label={record.mapped ? t("statusMapped") : t("statusUnmapped")}
+            label={record.mapped ? t("mapped") : t("unmapped")}
             icon={<span className="block size-1.5 rounded-full bg-current" />}
           />
         </div>
+        {canManage && !record.mapped && (
+          <Button
+            variant="outline"
+            disabled={disabled}
+            onClick={onChangeLocation}
+          >
+            <MapPin className="size-4" aria-hidden="true" />
+            {t("setRecordLocation")}
+          </Button>
+        )}
         {locationName && locationName !== locationCode && (
           <p className="hidden pl-7 text-sm text-muted lg:block">
             {locationName}
@@ -140,6 +152,7 @@ export function JobScanRecordRow({
               <IconButton
                 variant="ghost"
                 className="text-muted"
+                ref={actionTrigger}
                 label={t("recordActions", {
                   job: record.factoryOrder,
                 })}
@@ -153,7 +166,13 @@ export function JobScanRecordRow({
                 align="end"
                 sideOffset={6}
                 onCloseAutoFocus={(event) => {
-                  if (changingLocation.current) {
+                  if (afterMenuClose.current) {
+                    event.preventDefault();
+                    const action = afterMenuClose.current;
+                    afterMenuClose.current = null;
+                    actionTrigger.current?.focus();
+                    action();
+                  } else if (changingLocation.current) {
                     event.preventDefault();
                     changingLocation.current = false;
                   }
@@ -177,20 +196,19 @@ export function JobScanRecordRow({
                   <MapPin aria-hidden="true" className="size-4" />
                   {t("changeLocation")}
                 </DropdownMenu.Item>
+                <DropdownMenu.Item
+                  onSelect={() => {
+                    // Wait for the menu focus trap to close, then open from its stable trigger.
+                    afterMenuClose.current = onDelete;
+                  }}
+                  className="flex min-h-touch cursor-pointer items-center gap-2 rounded-md px-3 text-sm text-danger outline-none data-highlighted:bg-danger-surface"
+                >
+                  <Trash2 aria-hidden="true" className="size-4" />
+                  {t("deleteRecord", { job: record.factoryOrder })}
+                </DropdownMenu.Item>
               </DropdownMenu.Content>
             </DropdownMenu.Portal>
           </DropdownMenu.Root>
-          <IconButton
-            variant="ghost"
-            className="text-danger hover:bg-danger-surface"
-            label={t("deleteRecord", {
-              job: record.factoryOrder,
-            })}
-            disabled={disabled}
-            onClick={onDelete}
-          >
-            <Trash2 aria-hidden="true" className="size-5" />
-          </IconButton>
         </div>
       )}
     </li>

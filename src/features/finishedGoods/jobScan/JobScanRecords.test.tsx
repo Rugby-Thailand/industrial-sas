@@ -281,7 +281,10 @@ describe("scanned record deletion", () => {
     await user.click(checkbox);
     await user.click(screen.getByRole("button", { name: "Next page" }));
     await user.click(
-      screen.getByRole("button", { name: "Delete record FO003" }),
+      screen.getByRole("button", { name: "Actions for record FO003" }),
+    );
+    await user.click(
+      screen.getByRole("menuitem", { name: "Delete record FO003" }),
     );
     await user.click(
       within(screen.getByRole("dialog")).getByRole("button", {
@@ -439,8 +442,13 @@ describe("scanned record deletion", () => {
       locale: "en",
       workspace: false,
     });
-    const trigger = screen.getByRole("button", { name: "Delete record FO001" });
+    const trigger = screen.getByRole("button", {
+      name: "Actions for record FO001",
+    });
     await user.click(trigger);
+    await user.click(
+      screen.getByRole("menuitem", { name: "Delete record FO001" }),
+    );
     const dialog = screen.getByRole("dialog", {
       name: "Delete 1 scanned record?",
     });
@@ -452,6 +460,9 @@ describe("scanned record deletion", () => {
     await waitFor(() => expect(trigger).toHaveFocus());
 
     await user.click(trigger);
+    await user.click(
+      screen.getByRole("menuitem", { name: "Delete record FO001" }),
+    );
     await user.click(
       within(screen.getByRole("dialog")).getByRole("button", {
         name: "Delete",
@@ -539,7 +550,10 @@ describe("scanned record deletion", () => {
       workspace: false,
     });
     await user.click(
-      screen.getByRole("button", { name: "Delete record FO001" }),
+      screen.getByRole("button", { name: "Actions for record FO001" }),
+    );
+    await user.click(
+      screen.getByRole("menuitem", { name: "Delete record FO001" }),
     );
     const dialog = screen.getByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: "Delete" }));
@@ -556,16 +570,24 @@ describe("scanned record deletion", () => {
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
   });
 
-  it("shows Thai deletion labels and hides write controls for viewers", () => {
+  it("shows Thai deletion labels and hides write controls for viewers", async () => {
+    const user = userEvent.setup();
     const view = renderWithIntl(<JobScanRecordsScreen />, {
       locale: "th",
       workspace: false,
     });
     expect(
-      screen.getByRole("button", { name: "ลบรายการ FO001" }),
-    ).toBeInTheDocument();
-    expect(screen.getAllByText("ไม่ระบุ")).toHaveLength(2);
-    expect(screen.queryByText("ระบุ")).not.toBeInTheDocument();
+      within(screen.getByRole("list")).getAllByText("รอระบุตำแหน่ง"),
+    ).toHaveLength(2);
+    expect(
+      within(screen.getByRole("list")).queryByText("ระบุตำแหน่งแล้ว"),
+    ).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "ตัวเลือกรายการ FO001" }),
+    );
+    expect(
+      screen.getByRole("menuitem", { name: "ลบรายการ FO001" }),
+    ).toBeVisible();
     view.unmount();
     mocks.canManage = false;
     renderWithIntl(<JobScanRecordsScreen />, {
@@ -573,7 +595,7 @@ describe("scanned record deletion", () => {
       workspace: false,
     });
     expect(
-      screen.queryByRole("button", { name: /ลบรายการ/ }),
+      screen.queryByRole("button", { name: /ตัวเลือกรายการ/ }),
     ).not.toBeInTheDocument();
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
   });
@@ -811,8 +833,8 @@ describe("retained rows and scan recovery", () => {
       screen.getByRole("checkbox", { name: "Select all on this page" }),
     ).toBeDisabled();
     expect(
-      screen.getByRole("button", { name: "Delete record FO001" }),
-    ).toBeDisabled();
+      screen.queryByRole("menuitem", { name: "Delete record FO001" }),
+    ).toBeNull();
     expect(
       screen.getByRole("button", { name: "Actions for record FO001" }),
     ).toBeDisabled();
@@ -861,7 +883,10 @@ describe("retained rows and scan recovery", () => {
     const user = userEvent.setup();
     const view = render();
     await user.click(
-      screen.getByRole("button", { name: "Delete record FO001" }),
+      screen.getByRole("button", { name: "Actions for record FO001" }),
+    );
+    await user.click(
+      screen.getByRole("menuitem", { name: "Delete record FO001" }),
     );
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     // The record now fails this page's filter; another fresh result arrives.

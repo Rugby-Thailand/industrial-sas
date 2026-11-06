@@ -1590,7 +1590,11 @@
     "packageScan": {
       "locationVerified": "ตรวจตำแหน่งแล้ว",
       "location": "ตำแหน่ง",
-      "packageCount": "บรรจุภัณฑ์ {count} รายการ"
+      "packageCount": "บรรจุภัณฑ์ {count} รายการ",
+      "title": "จัดเก็บบรรจุภัณฑ์ตามฉลาก",
+      "packageFullness": "ความเต็ม (%) ของบรรจุภัณฑ์ {code}",
+      "removePackage": "ลบบรรจุภัณฑ์ {code}",
+      "reviewSummary": "บรรจุภัณฑ์ {count} รายการที่ต้องตรวจ"
     }
   },
   "JobScan": {
@@ -1849,7 +1853,7 @@
     "locationSearchPaused": "ตรวจตำแหน่งไปแล้วจำนวนมาก แต่ยังค้นหาไม่ครบ",
     "keepSearching": "ค้นหาต่อ",
     "buildingsFailed": "โหลดอาคารไม่ได้ กรุณาตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
-    "groupCapacity": "ใบงาน {count}/{max} ใบ · เพิ่มได้อีก {remaining} ใบ บันทึกกลุ่มนี้แล้วสแกนต่อ",
+    "groupCapacity": "ใบงาน {count}/{max} ใบ · {remaining, plural, =0 {ครบจำนวนแล้ว} other {เพิ่มได้อีก # ใบ}} บันทึกชุดนี้เพื่อสแกนต่อ",
     "remapReviewTitle": "ตรวจการเปลี่ยนตำแหน่งใบงาน {count} ใบ",
     "retryLocationChange": "ลองเปลี่ยนตำแหน่งเดิมอีกครั้ง",
     "locationChangeRecovery": "ยังไม่ทราบผล ลองใบงานและตำแหน่งเดิมที่ตรวจแล้วอีกครั้งเพื่อกู้ผลการเปลี่ยน",
@@ -1868,7 +1872,17 @@
     "sendPhotosFirst": "ส่งหรือลบรูปที่เลือกก่อนบันทึกกลุ่มนี้",
     "groupLimit": "กลุ่มนี้รับได้ไม่เกิน {max} ใบ บันทึกหรือลบใบงานก่อนเพิ่มรายการ",
     "searchContinue": "หน้านี้ไม่มีรายการที่ตรงกัน ไปหน้าถัดไปเพื่อค้นหารายการเก่า",
-    "ticketCodeProgress": "รหัสที่ต้องมี {count}/{total}"
+    "ticketCodeProgress": "รหัสที่ต้องมี {count}/{total}",
+    "locationModes": "ค้นหาตำแหน่ง",
+    "closeScanner": "ปิดตัวสแกน",
+    "groupCapacityEmpty": "ใบงาน 0/{max} ใบ · เพิ่มได้สูงสุด {max} ใบ",
+    "ticketNeedsFields": "ใบที่ {number} ยังขาด: {fields}",
+    "requiredTicketField": "กรอกหรือสแกน {field}",
+    "scanNextField": "ถัดไป: สแกน {field} ของใบที่ {number}",
+    "savedLocationLabel": "ข้อความตำแหน่งที่บันทึก",
+    "setRecordLocation": "ระบุตำแหน่ง",
+    "closeLocationPhoto": "ปิดภาพตำแหน่ง",
+    "moreIncompleteTickets": "ใบที่ยังขาดรหัสเพิ่มเติม: {numbers}"
   },
   "Hr": {
     "duration": "{hours} ชม. {minutes} น.",

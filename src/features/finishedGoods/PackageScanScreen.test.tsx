@@ -129,7 +129,7 @@ async function add() {
   fireEvent.click(screen.getByRole("button", { name: "Add package" }));
   await waitFor(() =>
     expect(
-      screen.getByRole("spinbutton", { name: "Fullness (%)" }),
+      screen.getByRole("spinbutton", { name: /Fullness \(%\) for package/ }),
     ).toHaveValue(100),
   );
 }
@@ -261,9 +261,9 @@ it("native Back closes the package scanner and retains the group and query hash"
   await waitFor(() =>
     expect(screen.queryByRole("dialog", { name: "Scan location" })).toBeNull(),
   );
-  expect(screen.getByRole("spinbutton", { name: "Fullness (%)" })).toHaveValue(
-    100,
-  );
+  expect(
+    screen.getByRole("spinbutton", { name: /Fullness \(%\) for package/ }),
+  ).toHaveValue(100);
   expect(window.location.search).toContain("batchId=batch-a");
   expect(window.location.hash).toBe("#queue");
 });
@@ -327,7 +327,9 @@ it("completed assignment consumes its draft so a later visit starts a fresh assi
   show();
   expect(screen.queryByRole("heading", { name: "Packages stored" })).toBeNull();
   expect(screen.getByRole("textbox", { name: "Package code" })).toBeVisible();
-  expect(screen.queryByRole("spinbutton", { name: "Fullness (%)" })).toBeNull();
+  expect(
+    screen.queryByRole("spinbutton", { name: /Fullness \(%\) for package/ }),
+  ).toBeNull();
 });
 it("ignores a previously persisted completed-assignment draft", () => {
   localStorage.setItem(
@@ -344,7 +346,9 @@ it("ignores a previously persisted completed-assignment draft", () => {
   );
   show();
   expect(screen.queryByRole("heading", { name: "Packages stored" })).toBeNull();
-  expect(screen.queryByRole("spinbutton", { name: "Fullness (%)" })).toBeNull();
+  expect(
+    screen.queryByRole("spinbutton", { name: /Fullness \(%\) for package/ }),
+  ).toBeNull();
 });
 
 it("ignores a location verification that resolves after the typed destination changes", async () => {
@@ -446,7 +450,9 @@ it("ignores a manual package lookup after the assignment page unmounts", async (
   view.unmount();
   await act(async () => finish(querySuccess({ ok: true, unit })));
   show();
-  expect(screen.queryByRole("spinbutton", { name: "Fullness (%)" })).toBeNull();
+  expect(
+    screen.queryByRole("spinbutton", { name: /Fullness \(%\) for package/ }),
+  ).toBeNull();
   expect(mocks.assign).not.toHaveBeenCalled();
 });
 it("Forward restores the selected scanner without losing the package group", async () => {
@@ -463,7 +469,10 @@ it("Forward restores the selected scanner without losing the package group", asy
     expect(screen.getByRole("dialog", { name: "Scan location" })).toBeVisible(),
   );
   expect(
-    screen.getByRole("spinbutton", { name: "Fullness (%)", hidden: true }),
+    screen.getByRole("spinbutton", {
+      name: /Fullness \(%\) for package/,
+      hidden: true,
+    }),
   ).toHaveValue(100);
 });
 
@@ -510,7 +519,9 @@ it("direct unit package scanning rejects a different first package identity", as
       "This label cannot be assigned",
     ),
   );
-  expect(screen.queryByRole("spinbutton", { name: "Fullness (%)" })).toBeNull();
+  expect(
+    screen.queryByRole("spinbutton", { name: /Fullness \(%\) for package/ }),
+  ).toBeNull();
   expect(mocks.assign).not.toHaveBeenCalled();
 });
 it("direct batch package scan Header Back uses its safe batch parent", async () => {

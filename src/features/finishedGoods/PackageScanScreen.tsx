@@ -7,6 +7,9 @@ import { useConvex, useMutation, useQuery } from "convex/react";
 import { QueryGate } from "@/components/system/QueryGate";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { StickyActionBar } from "@/components/ui/StickyActionBar";
+import { FormField } from "@/components/ui/FormField";
+import { Input } from "@/components/ui/input";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { Button } from "@/components/ui/button";
 import { CheckboxField } from "@/components/ui/CheckboxControl";
@@ -363,9 +366,14 @@ export function PackageAssignment({
       ? batchPath(batchId)
       : FG_PATH;
   return (
-    <PageContainer size="wide">
+    <PageContainer
+      size="wide"
+      {...(canManage && !receiptId
+        ? { actionInset: "responsive" as const }
+        : {})}
+    >
       <PageHeader
-        title={tr("Assign package labels", "จัดเก็บบรรจุภัณฑ์ตามฉลาก")}
+        title={t("packageScan.title")}
         backFallbackHref={parent}
         summary={tr(
           "Scan existing packages in top-to-bottom order, then verify their storage location. This records a location without measured coordinates.",
@@ -441,23 +449,38 @@ export function PackageAssignment({
                       {unit.productName}
                     </span>
                   </p>
-                  <Field
+                  <FormField
+                    id={`package-fill-${unit.id}`}
                     label={tr("Fullness (%)", "ความเต็ม (%)")}
-                    type="number"
-                    min={1}
-                    max={100}
-                    step="1"
-                    value={unit.fill}
-                    onChange={(fill) =>
-                      setUnits((current) =>
-                        current.map((row) =>
-                          row.id === unit.id ? { ...row, fill } : row,
-                        ),
-                      )
-                    }
-                  />
+                  >
+                    {(field) => (
+                      <Input
+                        {...field}
+                        aria-label={t("packageScan.packageFullness", {
+                          code: unit.code,
+                        })}
+                        type="number"
+                        min={1}
+                        max={100}
+                        step="1"
+                        value={unit.fill}
+                        onChange={(event) =>
+                          setUnits((current) =>
+                            current.map((row) =>
+                              row.id === unit.id
+                                ? { ...row, fill: event.target.value }
+                                : row,
+                            ),
+                          )
+                        }
+                      />
+                    )}
+                  </FormField>
                   <Button
                     variant="outline"
+                    aria-label={t("packageScan.removePackage", {
+                      code: unit.code,
+                    })}
                     onClick={() => {
                       generation.current++;
                       setUnits((current) =>
@@ -529,16 +552,22 @@ export function PackageAssignment({
                 </span>
               </p>
             )}
-            <Button
-              className="w-full sm:w-auto"
-              disabled={!valid}
-              onClick={() => {
-                scan(null);
-                setReview(true);
-              }}
-            >
-              {tr("Review storage assignment", "ตรวจรายการจัดเก็บ")}
-            </Button>
+            <StickyActionBar placement="responsive" className="space-y-2">
+              <p className="text-sm text-muted">
+                {t("packageScan.reviewSummary", { count: units.length })}
+                {location ? ` · ${location.code}` : ""}
+              </p>
+              <Button
+                className="min-h-12 w-full md:w-auto"
+                disabled={!valid}
+                onClick={() => {
+                  scan(null);
+                  setReview(true);
+                }}
+              >
+                {tr("Review storage assignment", "ตรวจรายการจัดเก็บ")}
+              </Button>
+            </StickyActionBar>
           </fieldset>
           <ErrorNotice message={op.error} />
           {storageWarning && (

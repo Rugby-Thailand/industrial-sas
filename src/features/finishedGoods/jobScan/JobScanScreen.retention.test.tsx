@@ -200,10 +200,9 @@ function otherTab(warehouseId: string) {
 }
 async function chooseImageCodes(codes: string[]) {
   mocks.decode.mockResolvedValueOnce(codes);
-  const picker = screen.getByText("Choose image", {
-    selector: "button",
-  }).parentElement!;
-  fireEvent.change(within(picker).getByLabelText("Choose image"), {
+  const input = screen.getByLabelText("Choose image", { selector: "input" });
+  const picker = input.parentElement!;
+  fireEvent.change(input, {
     target: {
       files: [new File(["photo"], "ticket.webp", { type: "image/webp" })],
     },
@@ -349,7 +348,7 @@ it("shows above the camera which ticket each scan filled, even an older one, and
   const progress = screen.getByText("Waiting for a code").closest("div")!;
   expect(progress).toHaveAttribute("role", "status");
   expect(progress).toHaveAttribute("aria-live", "polite");
-  expect(progress).toHaveTextContent("1 ticket incomplete");
+  expect(progress).toHaveTextContent("Next: scan Job No. for ticket #1");
 
   act(() => mocks.camera!("FOM6909081"));
   expect(progress).toHaveTextContent("Latest → ticket #1 · Job No. FOM6909081");
@@ -365,7 +364,7 @@ it("shows above the camera which ticket each scan filled, even an older one, and
     "Latest → ticket #3 · Product barcode PRODUCT-3",
   );
   expect(progress).toHaveTextContent("Job No.missing");
-  expect(progress).toHaveTextContent("1 ticket incomplete");
+  expect(progress).toHaveTextContent("Next: scan Job No. for ticket #3");
 
   // An image pair stops the camera; its result and progress stay visible.
   await chooseImageCodes(["PRODUCT-3", "FO22222222"]);
@@ -483,7 +482,7 @@ it("names the incomplete tickets in the save blocker and jumps to the first one"
     { target: { value: "SKU-1" } },
   );
   expect(
-    screen.getByText("Tickets 2, 3 need a Job No. and a product barcode."),
+    screen.getByText("Ticket #2 needs: Product barcode. Also incomplete: 3."),
   ).toBeVisible();
   expect(screen.getByRole("button", { name: /^Save/ })).toBeDisabled();
 
@@ -497,9 +496,7 @@ it("names the incomplete tickets in the save blocker and jumps to the first one"
     screen.getAllByRole("textbox", { name: /Product barcode/ })[1]!,
     { target: { value: "SKU-2" } },
   );
-  expect(
-    screen.getByText("Ticket 3 needs a Job No. and a product barcode."),
-  ).toBeVisible();
+  expect(screen.getByText("Ticket #3 needs: Product barcode.")).toBeVisible();
   expect(screen.getByRole("button", { name: "Go to ticket #3" })).toBeVisible();
   const matchMedia = window.matchMedia;
   const preference = vi

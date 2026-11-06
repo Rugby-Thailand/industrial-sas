@@ -11,7 +11,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { FormField } from "@/components/ui/FormField";
 import { IconButton } from "@/components/ui/IconButton";
 import { Input } from "@/components/ui/input";
-import { ScanCodeInput } from "@/components/ui/ScanCodeInput";
+import { ScanIcon } from "@/components/ui/ScanIcon";
+import { AcquisitionModes } from "./AcquisitionModes";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { QueryErrorBoundary } from "@/components/system/QueryErrorBoundary";
@@ -49,7 +50,7 @@ interface LocationPickerProps {
   browseWithoutSearch?: boolean;
   /**
    * `jobScan` is the Scan job ticket location step, where finding the area
-   * is the whole screen: a larger barcode preview, an icon image picker and
+   * is the whole screen: a larger barcode preview, labelled acquisition controls and
    * a retry centred on the AI photo. Other pickers keep the default.
    */
   presentation?: "default" | "jobScan";
@@ -252,6 +253,41 @@ function LocationPickerSession({
     }
   }
 
+  function toggleScanner() {
+    const opening = !camera || Boolean(ai);
+    cancelScan();
+    setConfirmedMissing(undefined);
+    setAdding(false);
+    setNotice(undefined);
+    setMismatch(undefined);
+    if (opening) {
+      lastCameraMode.current = "QR";
+      acquisitionOpen.current = true;
+      setCamera(true);
+    }
+  }
+  function togglePhoto() {
+    const opening = !ai;
+    if (!opening) {
+      aiCompletion.current?.complete(() =>
+        finishAcquisition(() => setQrBeforeAi(false)),
+      );
+      return;
+    }
+    cancelScan();
+    setAdding(false);
+    setNotice(undefined);
+    setMismatch(undefined);
+    if (opening) {
+      lastCameraMode.current = "AI";
+      lastAi.current = {};
+      acquisitionOpen.current = true;
+      setCamera(true);
+      setQrBeforeAi(false);
+      setAi(lastAi.current);
+    }
+  }
+
   const scannerVersion = lookupVersion.current;
 
   return (
@@ -269,56 +305,8 @@ function LocationPickerSession({
                 aria-hidden="true"
                 className="pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-muted"
               />
-              <ScanCodeInput
+              <Input
                 {...control}
-                scanLabel={t("scanCode")}
-                scanning={camera && !ai}
-                onScan={() => {
-                  const opening = !camera || Boolean(ai);
-                  cancelScan();
-                  setConfirmedMissing(undefined);
-                  setAdding(false);
-                  setNotice(undefined);
-                  setMismatch(undefined);
-                  if (opening) {
-                    lastCameraMode.current = "QR";
-                    acquisitionOpen.current = true;
-                    setCamera(true);
-                  }
-                }}
-                trailingAction={
-                  canReadImage ? (
-                    <IconButton
-                      label={t("photoAi")}
-                      variant={ai ? "active" : "ghost"}
-                      aria-pressed={Boolean(ai)}
-                      className="shrink-0"
-                      onClick={() => {
-                        const opening = !ai;
-                        if (!opening) {
-                          aiCompletion.current?.complete(() =>
-                            finishAcquisition(() => setQrBeforeAi(false)),
-                          );
-                          return;
-                        }
-                        cancelScan();
-                        setAdding(false);
-                        setNotice(undefined);
-                        setMismatch(undefined);
-                        if (opening) {
-                          lastCameraMode.current = "AI";
-                          lastAi.current = {};
-                          acquisitionOpen.current = true;
-                          setCamera(true);
-                          setQrBeforeAi(false);
-                          setAi(lastAi.current);
-                        }
-                      }}
-                    >
-                      <Camera aria-hidden="true" className="size-5" />
-                    </IconButton>
-                  ) : undefined
-                }
                 value={text}
                 onChange={(event) => {
                   cancelScan();
@@ -342,6 +330,29 @@ function LocationPickerSession({
           onChange={changeBuilding}
         />
       </div>
+      <AcquisitionModes
+        label={t("locationModes")}
+        modes={[
+          {
+            key: "barcode",
+            label: t(camera && !ai ? "closeScanner" : "scanCode"),
+            icon: camera && !ai ? X : ScanIcon,
+            pressed: camera && !ai,
+            onSelect: toggleScanner,
+          },
+          ...(canReadImage
+            ? [
+                {
+                  key: "photo",
+                  label: t(ai ? "closeLocationPhoto" : "photoAi"),
+                  icon: ai ? X : Camera,
+                  pressed: Boolean(ai),
+                  onSelect: togglePhoto,
+                },
+              ]
+            : []),
+        ]}
+      />
       {building && (
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-md border border-border bg-raised py-1 pr-1 pl-2 text-sm">

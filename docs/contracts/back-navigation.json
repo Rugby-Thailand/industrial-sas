@@ -2201,7 +2201,7 @@
     {
       "id": "src/features/finishedGoods/BarcodeCameraBox.tsx#BarcodeCameraBox:camera",
       "policy": "presentation",
-      "expectation": "Hardware camera start/stop only hides the inline CameraFrame and shows start/retry/error controls inside retained source acquisition. All production foreground callers independently own dismissal: PackageAssignment and TicketFieldScanner shared Dialogs, and JobScanWorkflow.panel and LocationPickerSession.camera disclosures, whose pressed acquisition mode is the single close control (closeControl=false). DestinationScanner starts the camera only on request inside its containing verification step; the frame's Start, Stop and Retry are its only camera controls, and unmounting with that step releases the stream. Expanded changes preview size only; repurposing this flag to a whole-view scanner requires another ownership audit.",
+      "expectation": "Hardware camera start/stop only hides the inline CameraFrame and shows start/retry/error controls inside retained source acquisition. All production foreground callers independently own dismissal: PackageAssignment and TicketFieldScanner shared Dialogs, and JobScanWorkflow.panel and LocationPickerSession.camera disclosures, whose pressed acquisition mode is the single close control (closeControl=false). DestinationScanner starts the camera only on request inside its containing verification step; the frame's Start, Stop and Retry are its only camera controls, and unmounting with that step releases the stream. Expanded changes preview size only; repurposing this flag to a whole-view scanner requires another ownership audit. The failed frame is hidden while its retained Retry and Stop actions remain inline. The existing camera Start/Stop Button is composed through BarcodeImagePicker.sourceControl; selected-image review moves these source controls below confirmation without changing camera lifetime or the owning workflow.",
       "uses": ["branch", "hidden"],
       "render": [
         {
@@ -2211,13 +2211,13 @@
         },
         {
           "shape": "and",
-          "truthy": ["lucide-react#Camera", "src/components/ui/button#Button"],
+          "truthy": ["src/components/ui/button#Button"],
           "falsy": []
         },
         {
-          "shape": "and",
-          "truthy": ["src/components/ui/button#Button"],
-          "falsy": []
+          "shape": "conditional",
+          "truthy": ["lucide-react#Camera", "src/components/ui/button#Button"],
+          "falsy": ["src/components/ui/button#Button"]
         },
         {
           "shape": "conditional",
@@ -2238,6 +2238,11 @@
           "falsy": ["p[role=status]"]
         },
         {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/button#Button"],
+          "falsy": []
+        },
+        {
           "shape": "prop:hidden",
           "truthy": [
             "lucide-react#Flashlight",
@@ -2245,6 +2250,20 @@
             "src/features/finishedGoods/CameraFrame#CameraFrame"
           ],
           "falsy": []
+        }
+      ],
+      "tests": [
+        "src/features/finishedGoods/BarcodeCameraBox.test.tsx",
+        "src/features/finishedGoods/DestinationScanner.test.tsx"
+      ],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/BarcodeCameraBox.test.tsx",
+          "name": "notifies its owner on explicit Start and Retry attempts, while disabled attempts stay silent"
+        },
+        {
+          "file": "src/features/finishedGoods/BarcodeCameraBox.test.tsx",
+          "name": "pauses the camera without closing the location session and applies the image result"
         }
       ]
     },
@@ -2265,19 +2284,27 @@
       "id": "src/features/finishedGoods/BarcodeImagePicker.tsx#BarcodeImagePicker:cropping",
       "policy": "presentation",
       "uses": ["branch"],
-      "expectation": "Image crop handles are an inline correction mode within the acquisition surface; they retain the selected image.",
+      "expectation": "Image crop handles are an inline correction mode within the acquisition surface; they retain the selected image. The inline controls have an ID wrapper linked from the crop toggle; expanded state and primary Read image styling do not create another foreground.",
       "render": [
         {
           "shape": "and",
-          "truthy": ["div"],
+          "truthy": [
+            "div",
+            "src/features/finishedGoods/BarcodeCropControls#BarcodeCropControls"
+          ],
           "falsy": []
         },
         {
           "shape": "and",
-          "truthy": [
-            "src/features/finishedGoods/BarcodeCropControls#BarcodeCropControls"
-          ],
+          "truthy": ["div"],
           "falsy": []
+        }
+      ],
+      "tests": ["src/features/finishedGoods/BarcodeImagePicker.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/BarcodeImagePicker.test.tsx",
+          "name": "manual crop retries the selected file and still requires acceptance"
         }
       ]
     },
@@ -2311,19 +2338,26 @@
       "id": "src/features/finishedGoods/BarcodeImagePicker.tsx#BarcodeImagePicker:image",
       "policy": "presentation",
       "uses": ["branch"],
-      "expectation": "Chosen image is preview data within acquisition, including inline crop controls; fullPreview owns the independent shared photo Dialog and acquisition owns scanner Back.",
+      "expectation": "Chosen image is preview data within acquisition, including inline crop controls; fullPreview owns the independent shared photo Dialog and acquisition owns scanner Back. Selected-image confirmation now precedes inline crop/re-read tools and source controls; choosing another source still cancels only its pending decode. No disclosure or route was added.",
       "render": [
         {
           "shape": "and",
           "truthy": [
             "button",
             "div",
-            "lucide-react#Crop",
             "next/image#default",
-            "src/components/ui/button#Button",
             "src/components/ui/dialog#Dialog",
             "src/components/ui/dialog#DialogContent",
-            "src/components/ui/dialog#DialogTitle",
+            "src/components/ui/dialog#DialogTitle"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": [
+            "div",
+            "lucide-react#Crop",
+            "src/components/ui/button#Button",
             "src/features/finishedGoods/BarcodeCropControls#BarcodeCropControls"
           ],
           "falsy": []
@@ -2332,6 +2366,17 @@
           "shape": "and",
           "truthy": ["src/components/ui/button#Button"],
           "falsy": []
+        }
+      ],
+      "tests": ["src/features/finishedGoods/BarcodeImagePicker.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/BarcodeImagePicker.test.tsx",
+          "name": "switching back to camera aborts an image without invoking scanner close"
+        },
+        {
+          "file": "src/features/finishedGoods/BarcodeImagePicker.test.tsx",
+          "name": "reviews the full label as an image without navigating to file contents"
         }
       ]
     },
@@ -7682,7 +7727,7 @@
     {
       "id": "src/features/finishedGoods/PackageScanScreen.tsx#PackageAssignment:receiptId",
       "policy": "presentation",
-      "expectation": "Successful assignment replaces command fields with a terminal inventory receipt. Completion closes its owned review, and the receipt cannot resurrect an editable assignment on Back. The retained command form now uses the shared CheckboxField touch wrapper and an inline verified-location badge; the receipt branch, live operation completion, and separately owned scanner/review Dialogs are unchanged.",
+      "expectation": "Successful assignment replaces command fields with a terminal inventory receipt. Completion closes its owned review, and the receipt cannot resurrect an editable assignment on Back. The retained command form now uses the shared CheckboxField touch wrapper and an inline verified-location badge; the receipt branch, live operation completion, and separately owned scanner/review Dialogs are unchanged. The same Review action now occupies a responsive StickyActionBar within the disabled fieldset, with PageContainer reserving its height. Per-package FormField/Input controls retain the same numeric bounds and update callback while including the package code in their accessible names.",
       "uses": ["branch"],
       "render": [
         {
@@ -7706,8 +7751,11 @@
             "p[role=status]",
             "span",
             "src/components/ui/CheckboxControl#CheckboxField",
+            "src/components/ui/FormField#FormField",
             "src/components/ui/StatusBadge#StatusBadge",
+            "src/components/ui/StickyActionBar#StickyActionBar",
             "src/components/ui/button#Button",
+            "src/components/ui/input#Input",
             "src/features/finishedGoods/shared#ErrorNotice",
             "src/features/finishedGoods/shared#Field"
           ]
@@ -9560,7 +9608,7 @@
     {
       "id": "src/features/hr/ShortcutCustomizeScreen.tsx#ShortcutEditor:$task:returnFromTask:$dynamic",
       "intent": "return",
-      "expectation": "Back to Today abandons customization through guarded returnFromTask, consumes its owned entry and preserves the actual originating locale/query/hash; direct entry replaces with Today\u2019s safe shortcut anchor. Dirty drafts require consent and pending writes cannot depart.",
+      "expectation": "Back to Today abandons customization through guarded returnFromTask, consumes its owned entry and preserves the actual originating locale/query/hash; direct entry replaces with Today’s safe shortcut anchor. Dirty drafts require consent and pending writes cannot depart.",
       "tests": ["src/features/hr/ShortcutNavigation.test.tsx"],
       "cases": [
         {

@@ -133,7 +133,7 @@ const href = () =>
 const cameraActive = () => screen.queryByText("Location camera active");
 /** The pressed scan action is the camera's only close control. */
 function closeCamera() {
-  const scan = screen.getByRole("button", { name: "Scan code" });
+  const scan = screen.getByRole("button", { name: "Close scanner" });
   expect(scan).toHaveAttribute("aria-pressed", "true");
   fireEvent.click(scan);
 }
@@ -240,14 +240,13 @@ it.each(["default", "jobScan"] as const)(
       screen.getByRole("button", { name: "Read barcode photo with AI" }),
     );
     await screen.findByRole("region", { name: "Read a location label" });
-    const ai = screen.getByRole("button", { name: "Photo AI" });
+    const ai = screen.getByRole("button", { name: "Close location photo" });
     expect(ai).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByRole("button", { name: "Close Photo AI" }));
     await screen.findByText("Location camera active");
-    expect(screen.getByRole("button", { name: "Scan code" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(
+      screen.getByRole("button", { name: "Close scanner" }),
+    ).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(
       screen.getByRole("button", { name: "Read barcode photo with AI" }),
     );
@@ -364,7 +363,7 @@ it("native Back returns Location retake camera to its retained AI photo and corr
     screen.getByRole("textbox", { name: "Review location code" }),
   ).toHaveValue("CORRECTED-DOCK");
   expect(mocks.action).toHaveBeenCalledOnce();
-  fireEvent.click(screen.getByRole("button", { name: "Photo AI" }));
+  fireEvent.click(screen.getByRole("button", { name: "Close location photo" }));
   await waitFor(() => expect(href()).toBe(page));
   act(() => window.history.back());
   await waitFor(() => expect(href()).toBe(origin));
@@ -387,7 +386,7 @@ it("the Photo AI mode closes a retake before outer acquisition and the next Back
   await screen.findByRole("textbox", { name: "Review location code" });
   fireEvent.click(screen.getByRole("button", { name: "Take another photo" }));
   await screen.findByRole("button", { name: "Back to photo" });
-  fireEvent.click(screen.getByRole("button", { name: "Photo AI" }));
+  fireEvent.click(screen.getByRole("button", { name: "Close location photo" }));
   await waitFor(() => expect(href()).toBe(page));
   expect(
     screen.queryByRole("region", { name: "Read a location label" }),
@@ -434,7 +433,7 @@ it.each(["default", "jobScan"] as const)(
     await waitFor(() => expect(href()).toBe(page));
     act(() => window.history.go(2));
     await waitFor(() => expect(href()).toBe(aiUrl));
-    const ai = screen.getByRole("button", { name: "Photo AI" });
+    const ai = screen.getByRole("button", { name: "Close location photo" });
     await waitFor(() => expect(ai).toHaveAttribute("aria-pressed", "true"));
     await screen.findByRole("img", { name: "Location label photo" });
     expect(cameraActive()).toBeNull();

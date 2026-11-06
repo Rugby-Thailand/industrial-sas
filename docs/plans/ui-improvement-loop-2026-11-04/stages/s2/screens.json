@@ -684,7 +684,7 @@
     },
     {
       "id": "package-scan",
-      "title": "Assign package labels (package scan) start",
+      "title": "Record package storage: package scan start",
       "state": "empty",
       "path": "/finished-goods/packages/scan",
       "ready": "main h1"

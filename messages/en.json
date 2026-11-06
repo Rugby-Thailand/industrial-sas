@@ -1590,7 +1590,11 @@
     "packageScan": {
       "locationVerified": "Location verified",
       "location": "Location",
-      "packageCount": "{count, plural, one {# package} other {# packages}}"
+      "packageCount": "{count, plural, one {# package} other {# packages}}",
+      "title": "Record package storage",
+      "packageFullness": "Fullness (%) for package {code}",
+      "removePackage": "Remove package {code}",
+      "reviewSummary": "{count, plural, one {# package} other {# packages}} to review"
     }
   },
   "JobScan": {
@@ -1849,7 +1853,7 @@
     "locationSearchPaused": "Many locations checked and the search is not finished yet.",
     "keepSearching": "Keep searching",
     "buildingsFailed": "Buildings could not be loaded. Check your connection and try again.",
-    "groupCapacity": "{count, plural, one {#/{max} ticket} other {#/{max} tickets}} · {remaining, plural, one {# place left} other {# places left}}. Save this group, then scan more.",
+    "groupCapacity": "{count, plural, one {#/{max} ticket} other {#/{max} tickets}} · {remaining, plural, =0 {Group full} one {Add # more ticket} other {Add # more tickets}}. Save this group to continue.",
     "remapReviewTitle": "Review location change for {count, plural, one {# ticket} other {# tickets}}",
     "retryLocationChange": "Retry location change",
     "locationChangeRecovery": "The result is uncertain. Retry the same reviewed tickets and location to recover the change.",
@@ -1868,7 +1872,17 @@
     "sendPhotosFirst": "Send or remove the collected photos before saving this group.",
     "groupLimit": "This group holds up to {max} tickets. Save or remove a ticket before adding more.",
     "searchContinue": "No matches on this page. Continue to search older records.",
-    "ticketCodeProgress": "{count}/{total} required codes"
+    "ticketCodeProgress": "{count}/{total} required codes",
+    "locationModes": "Find a location",
+    "closeScanner": "Close scanner",
+    "groupCapacityEmpty": "0/{max} tickets · Add up to {max} tickets",
+    "ticketNeedsFields": "Ticket #{number} needs: {fields}.",
+    "requiredTicketField": "Enter or scan {field}.",
+    "scanNextField": "Next: scan {field} for ticket #{number}",
+    "savedLocationLabel": "Saved label",
+    "setRecordLocation": "Set location",
+    "closeLocationPhoto": "Close location photo",
+    "moreIncompleteTickets": "Also incomplete: {numbers}."
   },
   "Hr": {
     "duration": "{hours} h {minutes} min",

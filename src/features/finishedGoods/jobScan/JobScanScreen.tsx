@@ -52,6 +52,7 @@ import {
 } from "./prepareJobTicketPhoto";
 import {
   MAX_JOB_SCAN_ITEMS,
+  REQUIRED_FIELDS,
   applyBarcode,
   applyImageBarcodes,
   classifyTicketBarcode,
@@ -567,11 +568,30 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
         jumpLabel: t("goToTicket", { number: first + 1 }),
       };
     };
-    const incomplete = named(
-      "saveBlockedTickets",
-      tickets.filter((ticket) => !isComplete(ticket)),
-    );
-    if (incomplete) return incomplete;
+    const incompleteRows = tickets.filter((ticket) => !isComplete(ticket));
+    const incomplete = named("saveBlockedTickets", incompleteRows);
+    if (incomplete) {
+      const first = incompleteRows[0]!;
+      const missing = REQUIRED_FIELDS.filter(
+        (field) => !first.values[field]?.trim(),
+      );
+      return {
+        ...incomplete,
+        text: [
+          t("ticketNeedsFields", {
+            number: tickets.indexOf(first) + 1,
+            fields: missing.map((field) => t(field)).join(" · "),
+          }),
+          incompleteRows.length > 1
+            ? t("moreIncompleteTickets", {
+                numbers: ticketNumbers(incompleteRows.slice(1)),
+              })
+            : "",
+        ]
+          .filter(Boolean)
+          .join(" "),
+      };
+    }
     const invalid = named(
       "invalidQuantityTickets",
       tickets.filter(hasInvalidQuantity),
@@ -630,39 +650,37 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
       <Panel
         padding="compact"
         aria-label={t("location")}
-        className="-mt-1 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 sm:flex sm:gap-3"
+        className="-mt-1 flex items-start gap-2"
       >
-        {mapped ? (
-          <CheckCircle2
-            className="size-6 shrink-0 text-success"
-            aria-hidden="true"
-          />
-        ) : (
-          <CircleAlert
-            className="size-6 shrink-0 text-warning"
-            aria-hidden="true"
-          />
-        )}
-        <div className="min-w-0 flex-1">
-          <p className="font-mono font-semibold break-all">{locationCode}</p>
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <p className="font-mono font-semibold break-all">{locationCode}</p>
+            <StatusBadge
+              tone={mapped ? "success" : "warning"}
+              icon={
+                mapped ? (
+                  <CheckCircle2 className="size-3.5" aria-hidden="true" />
+                ) : (
+                  <CircleAlert className="size-3.5" aria-hidden="true" />
+                )
+              }
+              label={mapped ? t("mapped") : t("unmapped")}
+            />
+          </div>
           {place.length > 0 && (
-            <p className="truncate text-sm text-muted">{place.join(" · ")}</p>
+            <p className="text-sm leading-relaxed break-words text-muted">
+              {place.join(" · ")}
+            </p>
           )}
         </div>
-        <div className="col-start-2 flex flex-wrap items-center gap-2 sm:contents">
-          <StatusBadge
-            tone={mapped ? "success" : "warning"}
-            label={mapped ? t("mapped") : t("unmapped")}
-          />
-          <Button
-            variant="ghost"
-            className="ml-auto shrink-0 px-2 text-link sm:ml-0"
-            disabled={saving}
-            onClick={locationStep.back}
-          >
-            {t("change")}
-          </Button>
-        </div>
+        <Button
+          variant="ghost"
+          className="shrink-0 px-2 text-link"
+          disabled={saving}
+          onClick={locationStep.back}
+        >
+          {t("change")}
+        </Button>
       </Panel>
 
       <fieldset
@@ -671,7 +689,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
         className="min-w-0 space-y-3"
       >
         <p role="status" className="text-sm text-muted">
-          {t("groupCapacity", {
+          {t(tickets.length ? "groupCapacity" : "groupCapacityEmpty", {
             count: tickets.length,
             max: MAX_JOB_SCAN_ITEMS,
             remaining: MAX_JOB_SCAN_ITEMS - tickets.length,
@@ -682,6 +700,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
           modes={[
             {
               key: "PHOTO",
+              primary: !panel && tickets.length === 0,
               disabled:
                 tickets.length >= MAX_JOB_SCAN_ITEMS && !photos.photos.length,
               label: t("photoAi"),

@@ -45,6 +45,10 @@ function TicketInput({
   const value = ticket.values[field] ?? "";
   const required = (REQUIRED_FIELDS as readonly string[]).includes(field);
   const codeField = required ? (field as TicketCodeField) : undefined;
+  const missing =
+    required &&
+    !value.trim() &&
+    REQUIRED_FIELDS.some((name) => ticket.values[name]?.trim());
   const inputProps = {
     value,
     onChange: (event: React.ChangeEvent<HTMLInputElement>) =>
@@ -54,7 +58,6 @@ function TicketInput({
     autoComplete: "off",
     spellCheck: false,
     maxLength: codeField ? TICKET_CODE_LIMITS[codeField] : 200,
-    "aria-invalid": required && !value.trim() ? true : undefined,
     className: cn(
       large && "min-h-12 font-mono text-base font-semibold",
       ticket.aiFields.includes(field) && "border-warning bg-warning-surface",
@@ -65,6 +68,9 @@ function TicketInput({
       id={id}
       label={t(field)}
       required={required}
+      error={
+        missing ? t("requiredTicketField", { field: t(field) }) : undefined
+      }
       className="gap-1"
       labelClassName="text-xs text-muted"
     >

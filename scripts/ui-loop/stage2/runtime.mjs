@@ -205,17 +205,22 @@ try {
           p.getByRole("textbox", { name: "Job No.", exact: true }),
           "Ticket remains after closing the camera with Header Back",
         ).toHaveValue("FO99990001");
-        await p.goBack();
-        await expect(
-          p.getByRole("textbox", { name: "Search location", exact: true }),
-        ).toBeVisible();
-        await expect(p).toHaveURL(
-          (url) => !url.searchParams.has("jobScanStep"),
-        );
-        await p.goForward();
-        await expect(
-          p.getByRole("textbox", { name: "Job No.", exact: true }),
-        ).toHaveValue("FO99990001");
+        for (let traversal = 0; traversal < 3; traversal++) {
+          await p.goBack();
+          await expect(
+            p.getByRole("textbox", { name: "Search location", exact: true }),
+          ).toBeVisible();
+          await expect(p).toHaveURL(
+            (url) => !url.searchParams.has("jobScanStep"),
+          );
+          await p.goForward();
+          await expect(
+            p.getByRole("textbox", { name: "Job No.", exact: true }),
+          ).toHaveValue("FO99990001");
+          await expect(
+            p.getByRole("textbox", { name: "Product barcode", exact: true }),
+          ).toHaveValue("UILOOP-PRODUCT-01");
+        }
         expect(new URL(p.url()).searchParams.get("qa")).toBe("draft");
         expect(new URL(p.url()).hash).toBe("#tickets");
       },

@@ -11,6 +11,7 @@ export interface AcquisitionMode {
   /** Omitted for a one-shot action that opens no panel. */
   readonly pressed?: boolean;
   readonly disabled?: boolean;
+  readonly primary?: boolean;
   readonly onSelect: () => void;
 }
 
@@ -32,11 +33,19 @@ export function AcquisitionModes({
       )}
     >
       {modes.map(
-        ({ key, label: name, icon: Icon, pressed, onSelect, disabled }) => (
+        ({
+          key,
+          label: name,
+          icon: Icon,
+          pressed,
+          onSelect,
+          disabled,
+          primary,
+        }) => (
           <Button
             key={key}
             type="button"
-            variant={pressed ? "active" : "outline"}
+            variant={pressed ? "active" : primary ? "default" : "outline"}
             aria-pressed={pressed}
             className="min-h-14 min-w-0 flex-col gap-1 px-1 text-xs whitespace-normal sm:min-h-12 sm:flex-row sm:gap-2 sm:px-3 sm:text-sm"
             onClick={onSelect}

@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 // Record exact executed caller titles, with the boundary between mocked caller
 // tests and browser evidence explicit. Run after the bounded focused test phase.
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 const loop = process.argv[2];
 if (!/^\d+$/.test(loop ?? "")) throw Error("Provide loop number");
 const dir = `output/ui-loop/s2/loop-${loop}`;
+const commands = existsSync(`${dir}/test-commands.json`)
+  ? JSON.parse(readFileSync(`${dir}/test-commands.json`, "utf8"))
+  : [];
 const tests = JSON.parse(readFileSync(`${dir}/tests.json`, "utf8"));
 const attempts = [
   { file: `${dir}/tests.json`, data: tests },
@@ -43,7 +46,10 @@ writeFileSync(
       }).trim(),
       evidence:
         "Executed Vitest caller tests; hardware/network dependencies mocked as defined by each test. Browser runtime evidence is recorded separately and appended after execution.",
-      command: `VITEST_MAX_WORKERS=1 pnpm exec vitest run src/features/finishedGoods/jobScan src/features/finishedGoods/PackageScanScreen.test.tsx src/features/finishedGoods/BarcodeCameraBox.test.tsx src/features/finishedGoods/BarcodeImagePicker.test.tsx --reporter=json --outputFile=${dir}/tests.json`,
+      commands,
+      command:
+        commands[0]?.command.join(" ") ??
+        `VITEST_MAX_WORKERS=1 pnpm exec vitest run src/features/finishedGoods/jobScan src/features/finishedGoods/PackageScanScreen.test.tsx src/features/finishedGoods/BarcodeCameraBox.test.tsx src/features/finishedGoods/BarcodeImagePicker.test.tsx --reporter=json --outputFile=${dir}/tests.json`,
       tests: {
         total: assertions.length,
         passed: assertions.filter((test) => test.status === "passed").length,
