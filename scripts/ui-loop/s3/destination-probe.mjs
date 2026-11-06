@@ -12,8 +12,10 @@ await withSession(async ({ fixture, query, page, base }) => {
   const zones = new Map();
   const candidates = [];
   const inspected = [];
-  for (const candidate of result.value.candidates.slice(0, 80)) {
-    if (!candidate.supportPositionId || candidate.supportPalletId) continue;
+  const positioned = result.value.candidates.filter(
+    (c) => c.supportPositionId && !c.supportPalletId,
+  );
+  for (const candidate of positioned.slice(0, 80)) {
     if (
       candidates.some(
         (c) => c.supportPositionId === candidate.supportPositionId,
@@ -55,6 +57,19 @@ await withSession(async ({ fixture, query, page, base }) => {
     warehouseId: fixture.warehouseId,
     referencePalletId: fixture.s3.ready,
     writes: 0,
+    totalCandidateCount: result.value.candidates.length,
+    positionCandidateCount: positioned.length,
+    floorCandidates: result.value.candidates
+      .filter((c) => !c.supportPositionId && !c.supportPalletId)
+      .slice(0, 3)
+      .map((c) => ({
+        zoneId: c.zoneId,
+        locationId: c.locationId,
+        locationName: c.locationName,
+        xMm: c.xMm,
+        yMm: c.yMm,
+        rotation: c.rotation,
+      })),
     inspected,
     candidates,
     selectorsVerified: false,
