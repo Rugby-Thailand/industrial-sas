@@ -88,6 +88,22 @@ await withSession(async ({ browser, context, base, fixture }) => {
       await expect(page).toHaveURL(base + origin);
     },
   );
+  for (const [task, identity] of [
+    ["measure", "unmeasured"],
+    ["storage", "ready"],
+    ["move", "stored"],
+    ["stack", "stored"],
+  ]) {
+    await run(
+      `Direct ${task} header Back restores its safe pallet parent`,
+      async (page) => {
+        const pallet = `/en/finished-goods/pallets/${fixture.s3[identity]}`;
+        await goto(page, `${pallet}/${task}`);
+        await button(page, "Back").click();
+        await expect(page).toHaveURL(base + pallet);
+      },
+    );
+  }
   await run(
     "Dirty product Cancel opens confirmation; native Back retains form values",
     async (page) => {
@@ -207,6 +223,8 @@ const evidence = {
   checkedAt: new Date().toISOString(),
   serverWrites: 0,
   persona: "admin",
+  locale: "en",
+  viewport: "phone",
   results,
   limits: [
     "No worker-permission browser persona",
