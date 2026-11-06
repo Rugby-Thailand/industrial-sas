@@ -612,8 +612,14 @@
       "severity": "P1",
       "type": "ui",
       "title": "Destination warning provides instructions without a recovery action",
-      "status": "open",
-      "action": "Inspect current loop1 evidence before deciding next owned change; no closure asserted"
+      "status": "partially-implemented",
+      "action": "Loop1 PalletScreens.tsx has a layout-view-permission-gated Check storage layout link for unresolved reserved/stored targets. Heading/tone and actual current-source pixels still require review; not closed.",
+      "sourceInspection": {
+        "source": "src/features/finishedGoods/PalletScreens.tsx",
+        "sha256": "71467c23e8734604130651cdee2550fa5351e1a12ec71d59df554488b6aa6cda",
+        "boundary": "585262daa9bf314b2baf1e3a135c87afd05f2367",
+        "evidenceType": "current source only; no runtime or score closure"
+      }
     },
     {
       "key": "sol:fg-pallet-stored:2",
@@ -3000,8 +3006,14 @@
       "severity": "P1",
       "type": "ui",
       "title": "Step 1 'May support another pallet' is a bare native checkbox with a ~20 px tall hit row",
-      "status": "open-review",
-      "action": "Review against exact current owned caller and current-source runtime at next boundary; preserve rules/navigation and no baseline score inheritance"
+      "status": "implemented-awaiting-current-runtime",
+      "action": "Loop1 StackScreen.tsx wraps the support checkbox in a min-h-touch label. Actual 48px target/focus visibility and both locale/viewport pixels remain unverified.",
+      "sourceInspection": {
+        "source": "src/features/finishedGoods/StackScreen.tsx",
+        "sha256": "3a3f4a50a3192df08c9001d913e2daaf0c2b3c29c3a88120169ba70119a06a8e",
+        "boundary": "585262daa9bf314b2baf1e3a135c87afd05f2367",
+        "evidenceType": "current source only; no runtime or score closure"
+      }
     },
     {
       "key": "opus:fg-stack-controls:2",
@@ -3276,8 +3288,14 @@
       "severity": "P1",
       "type": "ui",
       "title": "Choosing among 242 destinations relies on a one-row horizontal strip with clipped cards",
-      "status": "open-review",
-      "action": "Review against exact current owned caller and current-source runtime at next boundary; preserve rules/navigation and no baseline score inheritance"
+      "status": "implemented-awaiting-current-runtime",
+      "action": "Loop1 DestinationPicker.tsx uses a bounded vertical grid with wrapped full-width cards and paging; server-ranked eligibility and selection remain unchanged. Current move-route pixels and keyboard/runtime still required.",
+      "sourceInspection": {
+        "source": "src/features/finishedGoods/DestinationPicker.tsx",
+        "sha256": "e277e971a1c79db2881d82277cfb5991f33d78cceff2014950cd22630de9600c",
+        "boundary": "585262daa9bf314b2baf1e3a135c87afd05f2367",
+        "evidenceType": "current source only; no runtime or score closure"
+      }
     },
     {
       "key": "opus:fg-move-editor:2",
@@ -3437,14 +3455,14 @@
     }
   ],
   "statusCounts": {
-    "implemented-awaiting-current-runtime": 62,
-    "coverage-open": 53,
-    "open": 106,
-    "partial-awaiting-current-runtime": 4,
-    "prepared-not-applied": 1,
-    "prepared-next-boundary": 2,
     "constrained-existing-semantics": 1,
-    "partially-implemented": 3,
-    "open-review": 54
+    "coverage-open": 53,
+    "implemented-awaiting-current-runtime": 64,
+    "open": 105,
+    "open-review": 52,
+    "partial-awaiting-current-runtime": 4,
+    "partially-implemented": 4,
+    "prepared-next-boundary": 2,
+    "prepared-not-applied": 1
   }
 }
