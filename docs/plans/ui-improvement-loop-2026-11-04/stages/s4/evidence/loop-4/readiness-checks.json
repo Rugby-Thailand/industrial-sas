@@ -1,0 +1,12 @@
+{
+  "exitCode": 0,
+  "source": {
+    "src/features/storageLayouts/StorageLayoutScreens.tsx": "2e0ef7b2cc9c760b253616b5b8ab8134afb7ba7cdc89601890091f728f4fffa0",
+    "src/features/storageLayouts/StorageLayoutActions.test.tsx": "20cbd91591e8375bd33360e27e9d3ac96af5d072012ac43e38ec19e8da6b119b",
+    "src/features/storageLayouts/StorageBuildingRecovery.test.tsx": "e42a048d69be0bcb8145c689069e3f621ae9a11b791f424b7dfcc12c2e57f53b",
+    "src/features/storageLayouts/StorageLayoutNavigation.test.tsx": "83b8d22463c5c32e2eafc804de403413cc791c66db9618c738b1254abc2ebe72"
+  },
+  "sourceUnchanged": true,
+  "workers": 1,
+  "timeout": "unchanged repository default"
+}

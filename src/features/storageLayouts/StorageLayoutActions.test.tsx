@@ -19,6 +19,9 @@ import type * as WorkspaceModule from "@/components/providers/WorkspaceProvider"
 const mocks = vi.hoisted(() => ({
   mutations: new Map<string, ReturnType<typeof vi.fn>>(),
   queries: new Map<string, unknown>(),
+  queryCalls: [] as { name: string; args: unknown }[],
+  readinessMustSkip: false,
+  warehouseId: "warehouse-a",
   permissions: [
     "masterData.storageLayout.manage",
     "masterData.storageLayout.activate",
@@ -39,8 +42,20 @@ const mutationFor = (name: string) => {
 vi.mock("convex/react", () => ({
   useMutation: (ref: Parameters<typeof getFunctionName>[0]) =>
     mutationFor(getFunctionName(ref)),
-  useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) =>
-    args === "skip" ? undefined : mocks.queries.get(getFunctionName(ref)),
+  useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) => {
+    const name = getFunctionName(ref);
+    mocks.queryCalls.push({ name, args });
+    if (
+      name === "storageLayouts/writes:layoutReadiness" &&
+      mocks.readinessMustSkip &&
+      args !== "skip"
+    ) {
+      throw new Error(
+        "Readiness queried before an authenticated found building",
+      );
+    }
+    return args === "skip" ? undefined : mocks.queries.get(name);
+  },
 }));
 vi.mock("@clerk/nextjs", () => ({
   useAuth: () => ({ userId: "user-a", orgId: "org-a" }),
@@ -55,7 +70,7 @@ vi.mock("@/components/providers/WorkspaceProvider", async (importOriginal) => ({
 }));
 vi.mock("@/components/system/QueryGate", () => ({
   QueryGate: ({ children }: { children: (warehouseId: string) => ReactNode }) =>
-    children("warehouse-a"),
+    children(mocks.warehouseId),
 }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, ...props }: ComponentProps<"a">) => (
@@ -88,6 +103,9 @@ beforeEach(() => {
   window.history.replaceState({}, "", "/");
   mocks.mutations.clear();
   mocks.queries.clear();
+  mocks.queryCalls = [];
+  mocks.readinessMustSkip = false;
+  mocks.warehouseId = "warehouse-a";
   mocks.permissions = [MANAGE, ACTIVATE];
   mocks.replace.mockReset();
 });
@@ -807,6 +825,112 @@ describe("server-checked review", () => {
       ok: true,
       value: { found: true, zones: [] },
     });
+  });
+
+  it.each(["loading", "missing", "denied"] as const)(
+    "skips readiness while the building is loading, missing or denied (%s)",
+    (state) => {
+      mocks.readinessMustSkip = true;
+      mocks.queries.set(
+        "storageLayouts/catalogue:getStorageBuildingLayout",
+        state === "loading"
+          ? undefined
+          : state === "missing"
+            ? { ok: true, value: { found: false } }
+            : { ok: false, code: "DENIED", requestId: "denied-review-test" },
+      );
+      renderWithIntl(
+        <StorageBuildingReview buildingId="malformed-or-unavailable" />,
+        {
+          locale: "en",
+          workspace: false,
+        },
+      );
+      const readiness = mocks.queryCalls.filter(
+        (call) => call.name === "storageLayouts/writes:layoutReadiness",
+      );
+      expect(readiness.length).toBeGreaterThan(0);
+      expect(readiness.every((call) => call.args === "skip")).toBe(true);
+      expect(
+        screen.queryByRole("button", { name: "Activate layout" }),
+      ).not.toBeInTheDocument();
+      if (state === "loading")
+        expect(screen.getByTestId("panel-LOADING")).toBeVisible();
+      if (state === "missing")
+        expect(screen.getByTestId("building-not-found")).toBeVisible();
+      if (state === "denied")
+        expect(screen.getByTestId("panel-DENIED")).toBeVisible();
+    },
+  );
+
+  it("subscribes to readiness after building recovery and resets it on building and warehouse changes", () => {
+    const layoutQuery = "storageLayouts/catalogue:getStorageBuildingLayout";
+    const readinessQuery = "storageLayouts/writes:layoutReadiness";
+    const lastReadiness = () =>
+      mocks.queryCalls.filter((call) => call.name === readinessQuery).at(-1)
+        ?.args;
+    mocks.readinessMustSkip = true;
+    mocks.queries.set(layoutQuery, undefined);
+    mocks.queries.set(readinessQuery, {
+      ok: true,
+      value: { found: true, version: 5, ready: true, zoneCount: 1, issues: [] },
+    });
+    const view = renderWithIntl(<StorageBuildingReview buildingId="pd" />, {
+      locale: "en",
+      workspace: false,
+      preserveProviders: true,
+    });
+    expect(lastReadiness()).toBe("skip");
+    mocks.readinessMustSkip = false;
+    mocks.queries.set(layoutQuery, layout);
+    view.rerender(<StorageBuildingReview buildingId="pd" />);
+    expect(lastReadiness()).toEqual({
+      warehouseId: "warehouse-a",
+      buildingId: "pd",
+    });
+    expect(
+      screen.getByRole("button", { name: "Activate layout" }),
+    ).toBeEnabled();
+
+    // The earlier ready result remains in the mock cache. It must not make the
+    // newly loading route or warehouse actionable.
+    for (const [buildingId, warehouseId] of [
+      ["next-building", "warehouse-a"],
+      ["next-building", "warehouse-b"],
+    ] as const) {
+      mocks.warehouseId = warehouseId;
+      mocks.queries.set(layoutQuery, undefined);
+      mocks.readinessMustSkip = true;
+      view.rerender(<StorageBuildingReview buildingId={buildingId} />);
+      expect(lastReadiness()).toBe("skip");
+      expect(
+        screen.queryByRole("button", { name: "Activate layout" }),
+      ).not.toBeInTheDocument();
+      mocks.readinessMustSkip = false;
+      mocks.queries.set(layoutQuery, {
+        ...layout,
+        value: {
+          ...layout.value,
+          building: { ...pd, buildingId, warehouseId, version: 6 },
+        },
+      });
+      view.rerender(<StorageBuildingReview buildingId={buildingId} />);
+      expect(lastReadiness()).toEqual({ warehouseId, buildingId });
+      expect(
+        screen.getByRole("button", { name: "Activate layout" }),
+      ).toBeDisabled();
+    }
+    mocks.queries.set(readinessQuery, {
+      ok: true,
+      value: { found: true, version: 6, ready: true, zoneCount: 1, issues: [] },
+    });
+    view.rerender(<StorageBuildingReview buildingId="next-building" />);
+    expect(
+      screen.getByRole("button", { name: "Activate layout" }),
+    ).toBeEnabled();
+    expect(
+      mutationFor("storageLayouts/writes:activateStorageBuilding"),
+    ).not.toHaveBeenCalled();
   });
 
   it.each(["en", "th"] as const)(

@@ -3967,10 +3967,12 @@ function ReviewContent({
   const router = useRouter();
   const canActivate = useCan("masterData.storageLayout.activate");
   const outcome = useStorageBuilding(warehouseId, buildingId);
-  const readinessOutcome = useQuery(storageLayoutRefs.readiness, {
-    warehouseId,
-    buildingId,
-  });
+  const readinessOutcome = useQuery(
+    storageLayoutRefs.readiness,
+    outcome?.ok === true && outcome.value.found
+      ? { warehouseId, buildingId }
+      : "skip",
+  );
   const activate = useMutation(storageLayoutRefs.activate);
   const lastActivation = useRef<Parameters<typeof activate>[0]>(undefined);
   const operation = useAsyncOperation({
