@@ -516,10 +516,15 @@ test("installed adapter fulfills the approved handshake chain and refuses redire
     await handler({
       request: () => ({
         url: () =>
-          method === "GET" ? original : auth.origin + "/v1/client/sign_ins",
+          method === "GET"
+            ? original
+            : auth.origin +
+              "/v1/client/sign_ins?__clerk_api_version=2026-08-20&_clerk_js_version=6.41.0",
         method: () => method,
         postData: () => "strategy=ticket&ticket=owned-ticket",
-        headers: () => ({}),
+        headers: () => ({
+          "content-type": "application/x-www-form-urlencoded",
+        }),
       }),
       fetch: async () => response(307, handshake()),
       abort: async () => {

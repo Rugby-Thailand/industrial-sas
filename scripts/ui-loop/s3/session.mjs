@@ -1,6 +1,7 @@
 // Stage 3 local-only test session. Never logs credentials or ticket URLs.
 import { chromium } from "@playwright/test";
 import { createClerkClient } from "@clerk/backend";
+import { getCookieSuffix } from "@clerk/shared/keys";
 import { ConvexHttpClient } from "convex/browser";
 import { makeFunctionReference } from "convex/server";
 import { readFileSync } from "node:fs";
@@ -63,6 +64,13 @@ export async function withSession(
       process.env.LOCAL_TEST_CLERK_ORG_ID ?? "org_3JXrDUraQjTRO3hcIzMGC9CvIXV",
     ticket: undefined,
     signInUsed: false,
+    environmentTouchUsed: false,
+    closing: false,
+    browserMetadata: undefined,
+    devCookieNames: [
+      `__clerk_db_jwt_${await getCookieSuffix(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ?? "")}`,
+      "__clerk_db_jwt",
+    ],
     sessionId: undefined,
   };
   const createContext = async (
@@ -100,6 +108,11 @@ export async function withSession(
       { readOnly: !onMutation },
     );
     page = await context.newPage();
+    const metadata = await page.evaluate(() => ({
+      locale: navigator.language,
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    }));
+    auth.browserMetadata = Object.freeze({ ...metadata, bound: true });
     const url = new URL("/th/sign-in", base);
     url.searchParams.set("__clerk_ticket", ticket.token);
     url.searchParams.set("__clerk_status", "sign_in");
@@ -153,6 +166,7 @@ export async function withSession(
   } catch (error) {
     taskError = error;
   } finally {
+    auth.closing = true;
     sessionId ??= auth.sessionId;
     closing = true;
     const cleanup = await closeOwnedRuntime({

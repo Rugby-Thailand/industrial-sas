@@ -1,3 +1,5 @@
+import { authHttpPermission, boundDevBrowserValue } from "./auth-http.mjs";
+import { describeRefusedHttp } from "./http-diagnostics.mjs";
 import { createCaptureReadFault } from "./capture-read-faults.mjs";
 import { resolveAuthRedirects } from "./auth-redirects.mjs";
 import {
@@ -446,6 +448,11 @@ export function httpPermission(
     )
   )
     return "deny";
+  const overrideBody = new URLSearchParams(body ?? "");
+  if (overrideBody.has("_method") || overrideBody.has("__method"))
+    return "deny";
+  if (target.origin === auth.origin && method === "POST")
+    return authHttpPermission({ url, method, body, headers }, { auth });
   if (target.searchParams.has("_method") || target.searchParams.has("__method"))
     return "deny";
   if (
@@ -456,35 +463,6 @@ export function httpPermission(
     return ["GET", "HEAD"].includes(method) ? "read" : "deny";
   }
   if (["GET", "HEAD"].includes(method)) return "read";
-  if (target.origin !== auth.origin || method !== "POST") return "deny";
-  const params = new URLSearchParams(body ?? "");
-  if ([...params.keys()].some((key) => params.getAll(key).length !== 1))
-    return "deny";
-  const fields = Object.fromEntries(params);
-  if (
-    target.pathname === "/v1/client/sign_ins" &&
-    !auth.signInUsed &&
-    fields.strategy === "ticket" &&
-    fields.ticket === auth.ticket &&
-    onlyKeys(fields, ["strategy", "ticket"])
-  )
-    return "sign-in";
-  if (
-    target.pathname === "/v1/client" &&
-    !auth.sessionId &&
-    Object.keys(fields).length === 0
-  )
-    return "auth";
-  const prefix = `/v1/client/sessions/${auth.sessionId}`;
-  if (
-    auth.sessionId &&
-    [prefix + "/tokens", prefix + "/tokens/convex", prefix + "/touch"].includes(
-      target.pathname,
-    ) &&
-    onlyKeys(fields, ["organization_id", "active_organization_id"]) &&
-    Object.values(fields).every((v) => v === auth.orgId)
-  )
-    return "auth";
   return "deny";
 }
 
@@ -566,6 +544,24 @@ export async function installContextFence(
           )
           .join("/"),
     };
+    let devBrowserValue;
+    if (
+      target.origin === auth.origin &&
+      request.method() === "POST" &&
+      target.searchParams.has("__clerk_db_jwt")
+    ) {
+      try {
+        devBrowserValue = boundDevBrowserValue(
+          await context.cookies(base),
+          auth.devCookieNames,
+          base,
+        );
+      } catch {
+        accounting.refuse("Auth cookie binding unavailable");
+        return route.abort("blockedbyclient");
+      }
+    }
+    const requestAuth = () => ({ ...auth, devBrowserValue });
     const permission = httpPermission(
       {
         url: request.url(),
@@ -573,23 +569,64 @@ export async function installContextFence(
         body: request.postData(),
         headers: request.headers(),
       },
-      { base, auth },
+      { base, auth: requestAuth() },
     );
     if (permission === "deny") {
-      diagnostic({ ...endpoint, phase: "permission-denied" });
+      diagnostic({
+        ...endpoint,
+        phase: "permission-denied",
+        requestShape: describeRefusedHttp(
+          {
+            url: request.url(),
+            body: request.postData(),
+            headers: request.headers(),
+          },
+          { auth: requestAuth() },
+        ),
+      });
       accounting.refuse("Unapproved HTTP transport");
       return route.abort("blockedbyclient");
     }
-    const write = permission === "sign-in" || permission === "auth";
-    if (permission === "sign-in") auth.signInUsed = true;
-    const delivery = write
-      ? accounting.authStart(new URL(request.url()).pathname)
-      : undefined;
+    const write = ["sign-in", "auth", "environment-touch"].includes(permission);
+    let delivery;
     let responseStatus;
     let phase = "fetch";
     try {
       // A redirected request can bypass Playwright's route callback. Never
       // automatically follow redirects, including for otherwise read-only URLs.
+      // Revalidate immediately before the only delivery boundary, after any
+      // asynchronous context-cookie read. Refusal/uncertainty/closure is sticky.
+      if (write) {
+        requireThat(
+          !auth.closing &&
+            !accounting.state.refusals.length &&
+            !accounting.state.uncertainties.length &&
+            !accounting.state.transportsClosed,
+          "Auth delivery no longer safe",
+        );
+        requireThat(
+          httpPermission(
+            {
+              url: request.url(),
+              method: request.method(),
+              body: request.postData(),
+              headers: request.headers(),
+            },
+            { base, auth: requestAuth() },
+          ) === permission,
+          "Auth request changed before delivery",
+        );
+        if (permission === "sign-in") auth.signInUsed = true;
+        if (permission === "environment-touch")
+          auth.environmentTouchUsed = true;
+        delivery = accounting.authStart(target.pathname);
+        diagnostic({
+          kind: "auth-http-delivery",
+          purpose: permission,
+          method: "POST",
+          override: permission === "environment-touch" ? "PATCH" : null,
+        });
+      }
       let response = await route.fetch({
         maxRedirects: 0,
         maxRetries: 0,

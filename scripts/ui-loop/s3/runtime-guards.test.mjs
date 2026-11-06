@@ -135,8 +135,22 @@ const auth = {
   sessionId: "sess_owned",
   signInUsed: false,
 };
+const sdkQuery = "__clerk_api_version=2026-08-20&_clerk_js_version=6.41.0";
 const permission = (url, method = "GET", body, headers) =>
-  httpPermission({ url, method, body, headers }, { base, auth });
+  httpPermission(
+    {
+      url:
+        url.startsWith(auth.origin) && !url.includes("?")
+          ? `${url}?${sdkQuery}`
+          : url,
+      method,
+      body,
+      headers: headers ?? {
+        "content-type": "application/x-www-form-urlencoded",
+      },
+    },
+    { base, auth },
+  );
 
 test("commitBatch permits exactly one checked 1000mm cube for the returned owned product", () => {
   assert.doesNotThrow(() => assertMutation(message.udfPath, batch, owner));
@@ -680,21 +694,26 @@ test("failed HTTP diagnostics omit tickets, session IDs, headers, bodies and err
     fetch: async () => assert.fail("denied transport must not fetch"),
     abort: async () => {},
   });
-  assert.deepEqual(events, [
-    {
-      origin: "app",
-      method: "GET",
-      path: "/th/sign-in",
-      phase: "auth-redirect",
-      status: 307,
-    },
-    {
-      origin: "auth",
-      method: "POST",
-      path: "/v1/client/sessions/[redacted]/[redacted]",
-      phase: "permission-denied",
-    },
-  ]);
+  assert.deepEqual(
+    events.map(({ requestShape, ...event }) => event),
+    [
+      {
+        origin: "app",
+        method: "GET",
+        path: "/th/sign-in",
+        phase: "auth-redirect",
+        status: 307,
+      },
+      {
+        origin: "auth",
+        method: "POST",
+        path: "/v1/client/sessions/[redacted]/[redacted]",
+        phase: "permission-denied",
+      },
+    ],
+  );
+  assert.deepEqual(events[1].requestShape.bodyFieldKeys, []);
+  assert.equal(events[1].requestShape.contentType, "[absent]");
   assert.doesNotMatch(JSON.stringify(events), /private|clerk_ticket/);
 });
 
@@ -752,10 +771,13 @@ test("auth timeout remains unsafe and a known own-session response is fully acco
     let fulfilled = false;
     await handlers.http({
       request: () => ({
-        url: () => auth.origin + "/v1/client/sessions/sess_owned/touch",
+        url: () =>
+          auth.origin + "/v1/client/sessions/sess_owned/touch?" + sdkQuery,
         method: () => "POST",
         postData: () => "",
-        headers: () => ({}),
+        headers: () => ({
+          "content-type": "application/x-www-form-urlencoded",
+        }),
       }),
       async fetch() {
         if (timeout) throw Error("simulated timeout");

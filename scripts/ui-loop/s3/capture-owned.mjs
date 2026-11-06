@@ -68,6 +68,8 @@ export async function captureOwnedBatch(loop, ids) {
     "auth-lifecycle.mjs",
     "auth-redirects.mjs",
     "runtime-guards.mjs",
+    "auth-http.mjs",
+    "http-diagnostics.mjs",
     "clerk-asset.mjs",
     "recorded-build.mjs",
   ];

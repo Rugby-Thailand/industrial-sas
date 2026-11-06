@@ -10,9 +10,11 @@ const query = (id, path = "finishedGoods/workflow:getProduct") => ({
 });
 async function fixture(readFault, onMutation) {
   const handlers = {};
+  const diagnostics = [];
   const accounting = createAccounting();
   await installContextFence(
     {
+      cookies: async () => [],
       exposeBinding: async () => {},
       addInitScript: async () => {},
       route: async (_, h) => {
@@ -29,9 +31,10 @@ async function fixture(readFault, onMutation) {
       readFault,
       onMutation,
       nextSocketId: () => 1,
+      diagnostic: (event) => diagnostics.push(event),
     },
   );
-  return { handlers, accounting };
+  return { handlers, accounting, diagnostics };
 }
 function socket() {
   const server = {
@@ -163,4 +166,36 @@ test("simulated read contexts keep HTTP write denial and reject a mutation capab
       fixture(mode, () => assert.fail("must not expose mutations")),
     );
   }
+});
+
+test("installed denied-HTTP adapter emits only safe field/override metadata and sends no request", async () => {
+  const f = await fixture();
+  let fetched = 0;
+  await f.handlers.http({
+    request: () => ({
+      url: () =>
+        "https://fake.clerk.accounts.dev/v1/environment?_method=PATCH&__clerk_db_jwt=FAKE_SECRET",
+      method: () => "POST",
+      postData: () => "locale=FAKE_LOCALE&ticket=FAKE_TICKET",
+      headers: () => ({
+        "content-type": "application/x-www-form-urlencoded",
+        cookie: "FAKE_COOKIE",
+        authorization: "FAKE_AUTH",
+      }),
+    }),
+    fetch: async () => {
+      fetched++;
+    },
+    abort: async () => {},
+  });
+  assert.equal(fetched, 0);
+  assert.equal(f.accounting.state.refusals.length, 1);
+  assert.deepEqual(f.diagnostics[0].requestShape.methodOverrides, [
+    { location: "query", key: "_method", method: "PATCH" },
+  ]);
+  assert.deepEqual(f.diagnostics[0].requestShape.bodyFieldKeys, [
+    "locale",
+    "ticket",
+  ]);
+  assert.ok(!JSON.stringify(f.diagnostics).includes("FAKE_"));
 });
