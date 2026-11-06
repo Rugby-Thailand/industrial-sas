@@ -15,7 +15,7 @@
     "docs/research/ui-competitive-benchmark-2026-11-04.md": "46db72ad307796fa817577bbbbf62e90498db6a7fa7ec00ee9146f53c3fbee89"
   },
   "audits": {
-    "sol": "Groups1–6 completed exit0;18/40 definitions scored through frozen script, partial minimum7. Remaining groups pending, no stage pass.",
+    "sol": "Groups1–10 completed exit0;30/40 definitions scored through frozen script, partial minimum7. Groups1–9 used unchanged live435 production source; group10 and remaining audits bind to preserved source/evidence bundle. No stage pass.",
     "opus": "Not run; Phase1 Sol gate first"
   },
   "capture": "146/158 shots complete across five bounded batches. Only the three valid reserved/scanner definitions (12 shots) require the root-owned fixture window. No objective health issues in existing captures after exact intentional-console review.",
@@ -236,5 +236,6 @@
     "offlineActualAdapterTestsPassed": 1,
     "liveAuthCompatibility": "unverified",
     "productionFilesUnchanged": 457
-  }
+  },
+  "frozenBoundary": "docs/plans/ui-improvement-loop-2026-11-04/stages/s3/frozen-boundary.json"
 }

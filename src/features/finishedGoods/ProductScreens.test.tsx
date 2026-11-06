@@ -119,6 +119,7 @@ import {
 } from "@tests/fixtures/finished-goods-ui";
 import { FinishedGoodsCatalogue, ProductScreen } from "./ProductScreens";
 import { ProductBatches } from "./ProductBatches";
+import { FinishedGoodsMobileList } from "./FinishedGoodsMobileList";
 
 function chooseStatus(label: string) {
   fireEvent.click(screen.getByRole("button", { name: /^Filters(?: \(|$)/ }));
@@ -2172,3 +2173,73 @@ it.each(["warehouse", "actor"] as const)(
     expect(screen.getByText(finishedGoodsList.products[0]!.name)).toBeVisible();
   },
 );
+
+describe("storage action context preserves existing routing", () => {
+  it.each([
+    ["AWAITING_PLACEMENT", true, true],
+    ["AWAITING_PLACEMENT", false, true],
+    ["AWAITING_PLACEMENT", undefined, false],
+    ["AWAITING_MEASUREMENT", false, false],
+  ] as const)(
+    "describes %s with sameSize=%s only when the existing action records storage",
+    (status, sameSize, described) => {
+      const unit = {
+        ...finishedGoodsList.pallets[0]!,
+        status,
+        ...(sameSize === undefined ? {} : { sameSize }),
+      };
+      const directStorage =
+        status === "AWAITING_PLACEMENT" && sameSize === undefined;
+      const label = directStorage
+        ? "Choose storage P-001"
+        : "Scan Packages P-001";
+      const href = directStorage
+        ? "/finished-goods/pallets/pallet-a/storage"
+        : "/finished-goods/packages/scan?unitId=pallet-a";
+      mocks.query.mockReturnValue(
+        querySuccess({ ...finishedGoodsList, pallets: [unit] }),
+      );
+      for (const layout of ["cards", "table", "phone"]) {
+        const view = renderWithIntl(
+          layout === "phone" ? (
+            <FinishedGoodsMobileList
+              tab="pallets"
+              products={finishedGoodsList.products}
+              pallets={[unit]}
+              allProducts={finishedGoodsList.products}
+              allPallets={[unit]}
+              canManage
+            />
+          ) : (
+            <FinishedGoodsCatalogue />
+          ),
+          { locale: "en", workspace: false },
+        );
+        if (layout !== "phone") {
+          fireEvent.click(
+            screen.getByRole("button", { name: "Storage units", exact: true }),
+          );
+          fireEvent.click(
+            screen.getByRole("button", {
+              name: layout === "cards" ? "Card view" : "Table view",
+            }),
+          );
+        }
+        const action = screen.getByRole("link", { name: label });
+        expect(action).toHaveAttribute("href", href);
+        if (described) {
+          expect(action).toHaveAccessibleDescription("Record storage location");
+          expect(
+            screen.getByText("Record storage location"),
+          ).not.toHaveAttribute("href");
+        } else {
+          expect(action).not.toHaveAttribute("aria-describedby");
+          expect(
+            screen.queryByText("Record storage location"),
+          ).not.toBeInTheDocument();
+        }
+        view.unmount();
+      }
+    },
+  );
+});

@@ -864,6 +864,28 @@
           "passed": true,
           "tests": 16,
           "log": "output/ui-loop/s3/loop-1/runtime-guards.log"
+        },
+        {
+          "check": "Storage context retains sameSize action routing in cards/table/phone",
+          "passed": true,
+          "tests": 4,
+          "combinations": 12,
+          "log": "output/ui-loop/s3/loop-1/storage-context-regression.log"
+        }
+      ],
+      "buildAttempts": [
+        {
+          "attempt": 1,
+          "sourceCommit": "988de55a",
+          "result": "failed TypeScript TS2375 on optional describedBy; compilation succeeded",
+          "log": "output/ui-loop/s3/loop-1/build.log",
+          "tsconfigRestored": true
+        },
+        {
+          "attempt": 2,
+          "typeCorrection": "b661a692",
+          "result": "queued",
+          "log": "output/ui-loop/s3/loop-1/build-attempt-2.log"
         }
       ]
     }

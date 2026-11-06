@@ -1649,5 +1649,39 @@
       "No worker persona supplied",
       "No physical camera, handheld scanner, software keyboard, or field validation"
     ]
-  }
+  },
+  "implementationBoundaries": [
+    {
+      "loop": 1,
+      "uiCommit": "43971e4c",
+      "typeCorrectionCommit": "b661a692",
+      "routesChanged": false,
+      "reviewedChanges": [
+        {
+          "owner": "src/features/finishedGoods/ProductScreen.tsx#ProductForm:cancel",
+          "change": "Dialog completion consumes foreground before product draft settle and task return",
+          "evidence": "dirty product discard consumes its confirmation before returning to the catalogue origin"
+        },
+        {
+          "owner": "src/features/finishedGoods/PackingScreen.tsx#PackingForm:draft",
+          "change": "Inline fullness buttons are div[role=group]; review remains separately owned Dialog"
+        },
+        {
+          "owner": "src/features/finishedGoods/PalletScreens.tsx#Measurement:form",
+          "change": "Incomplete dimension text renders inline EmptyState/Ruler; complete text renders PalletScene without changing editor ownership"
+        },
+        {
+          "owner": "src/features/finishedGoods/PalletScreens.tsx#PalletDetailScreen:cancel",
+          "change": "Unresolved geometric reservation retains cancel/pending protection; confirmation blocked; permission-gated i18n Link to /master-data/storage-layouts preserves actual origin",
+          "evidence": [
+            "verified reservation with missing %s cannot send confirmation",
+            "verified resolved floor at zero coordinates can confirm without support IDs",
+            "unresolved reservation pending release blocks Back and completion preserves catalogue origin",
+            "unresolved reservation warning link and hub Back preserve the pallet locale query and hash",
+            "unresolved reservation layout warning does not offer a link without layout-view permission"
+          ]
+        }
+      ]
+    }
+  ]
 }
