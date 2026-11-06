@@ -61,11 +61,54 @@ export function compareDiagnosticUrls(requestUrl, referenceUrl) {
 }
 // Executed in the owned frame. No token/JWT/string is returned or persisted.
 // Pinned SDK #V7990–8020 and rw4222 only read these values; no getToken call.
-export function observeOwnedSdk({ sessionId, documentToken, suppliedToken }) {
+export function observeOwnedSdk({
+  sessionId,
+  documentToken,
+  suppliedToken,
+  orgId,
+  expectedUrl,
+  expectedTabState,
+  bindingKey,
+  bindSdk = false,
+}) {
   const clerk = globalThis.Clerk;
   const documentTokenMatches = globalThis.__s3DocumentToken === documentToken;
-  const ownedSessionMatches =
+  const activeSessionMatches =
     typeof sessionId === "string" && clerk?.session?.id === sessionId;
+  const entries =
+    typeof sessionId === "string" && Array.isArray(clerk?.client?.sessions)
+      ? clerk.client.sessions.filter((session) => session?.id === sessionId)
+      : [];
+  const duplicateOwnedClientSession = entries.length > 1;
+  const ownedClientSessionMatches = entries.length === 1;
+  const owned = duplicateOwnedClientSession
+    ? undefined
+    : ownedClientSessionMatches
+      ? entries[0]
+      : activeSessionMatches
+        ? clerk.session
+        : undefined;
+  const ownedSessionMatches = Boolean(owned);
+  const ownedOrganizationMatches =
+    typeof orgId === "string" && owned?.lastActiveOrganizationId === orgId;
+  const urlMatches =
+    typeof expectedUrl === "string" &&
+    globalThis.location?.href === expectedUrl;
+  let tabState;
+  try {
+    if (typeof globalThis.document?.hasFocus === "function")
+      tabState = document.hasFocus()
+        ? "focused"
+        : document.visibilityState === "visible"
+          ? "visible"
+          : document.visibilityState === "hidden"
+            ? "hidden"
+            : undefined;
+  } catch {
+    /* unavailable */
+  }
+  const tabStateMatches =
+    typeof expectedTabState === "string" && tabState === expectedTabState;
   const configured = clerk?.__internal_environment?.authConfig?.sessionMinter;
   let suppliedTokenMatches = false;
   if (
@@ -76,14 +119,32 @@ export function observeOwnedSdk({ sessionId, documentToken, suppliedToken }) {
   ) {
     try {
       suppliedTokenMatches =
-        clerk.session.lastActiveToken?.getRawString?.() === suppliedToken;
+        owned.lastActiveToken?.getRawString?.() === suppliedToken;
     } catch {
       /* unavailable, never print */
     }
   }
+  const sdkBindingMatches =
+    typeof bindingKey === "string" &&
+    ownedClientSessionMatches &&
+    globalThis.__s3MatchOwnedSdkBinding?.(
+      bindingKey,
+      bindSdk,
+      clerk,
+      clerk.client,
+      owned,
+      owned.lastActiveToken,
+    ) === true;
   return {
+    sdkBindingMatches,
     documentTokenMatches,
+    activeSessionMatches,
+    ownedClientSessionMatches,
+    duplicateOwnedClientSession,
     ownedSessionMatches,
+    ownedOrganizationMatches,
+    urlMatches,
+    tabStateMatches,
     suppliedTokenPresent:
       typeof suppliedToken === "string" && suppliedToken.length > 0,
     suppliedTokenMatches,

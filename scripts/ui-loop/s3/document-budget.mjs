@@ -1,4 +1,9 @@
 import {
+  installSdkBindingObserver,
+  matchesOwnedTicketRemoval,
+  ownedSdkTokenProof,
+} from "./auth-capabilities.mjs";
+import {
   compareDiagnosticUrls,
   observeOwnedSdk,
 } from "./document-diagnostics.mjs";
@@ -74,12 +79,14 @@ export function createCompatibilityDocuments(base, accounting) {
       return admitted === true ? globalThis.__s3DocumentToken : undefined;
     });
   const captures = new WeakMap();
+  let captureSequence = 0;
   return {
     own(page) {
       if (ownedPage) throw Error("Compatibility page already owned");
       ownedPage = page;
     },
     async install(context) {
+      await context.addInitScript(installSdkBindingObserver);
       await context.exposeBinding("__s3AdmitDocument", admit);
       await context.addInitScript(() => {
         // getRandomValues also exists in initial blank/non-secure frames.
@@ -162,9 +169,13 @@ export function createCompatibilityDocuments(base, accounting) {
               [
                 "documentTokenMatches",
                 "ownedSessionMatches",
+                "activeSessionMatches",
+                "ownedClientSessionMatches",
+                "duplicateOwnedClientSession",
                 "suppliedTokenPresent",
                 "suppliedTokenMatches",
                 "sessionMinter",
+                "sdkBindingMatches",
               ].map((key) => [
                 key,
                 typeof observed?.[key] === "boolean" ? observed[key] : null,
@@ -177,7 +188,10 @@ export function createCompatibilityDocuments(base, accounting) {
       }
       return snapshot;
     },
-    async capture(request, { purpose = "environment-touch" } = {}) {
+    async capture(
+      request,
+      { purpose = "environment-touch", sessionId, orgId, suppliedToken } = {},
+    ) {
       try {
         const frame = request.frame();
         if (!ownedPage || frame !== ownedPage.mainFrame()) return undefined;
@@ -209,15 +223,58 @@ export function createCompatibilityDocuments(base, accounting) {
           (view && (view.url !== frame.url() || view.token !== record.token))
         )
           return undefined;
+        const sdkArgs =
+          purpose === "tokens" && typeof suppliedToken === "string"
+            ? {
+                sessionId,
+                orgId,
+                suppliedToken,
+                documentToken: record.token,
+                expectedUrl: view.url,
+                expectedTabState: view.tabState,
+                bindingKey: `${record.token}:${++captureSequence}`,
+              }
+            : undefined;
+        const sdkState = {
+          verified: sdkArgs
+            ? ownedSdkTokenProof(
+                await frame.evaluate(observeOwnedSdk, {
+                  ...sdkArgs,
+                  bindSdk: true,
+                }),
+              )
+            : false,
+        };
+        if (!live(record) || (view && frame.url() !== view.url))
+          return undefined;
         const capability = Object.freeze({
           available: () =>
             live(record) && (purpose !== "environment-touch" || !record.used),
           matchesUrl: (url) =>
             Boolean(view && view.url === url && frame.url() === url),
+          matchesInitialTicketRemoval: (url, ticket) =>
+            Boolean(
+              view &&
+              frame.url() === view.url &&
+              matchesOwnedTicketRemoval(
+                url,
+                record.initialUrl,
+                view.url,
+                ticket,
+              ),
+            ),
+          matchesOwnedToken: (value, expectedSession, expectedOrg) =>
+            Boolean(
+              sdkState.verified &&
+              sdkArgs &&
+              value === sdkArgs.suppliedToken &&
+              expectedSession === sdkArgs.sessionId &&
+              expectedOrg === sdkArgs.orgId,
+            ),
           signIn: () => new URL(frame.url()).pathname === "/th/sign-in",
           tabState: view?.tabState,
         });
-        captures.set(capability, { record, purpose, view });
+        captures.set(capability, { record, purpose, view, sdkArgs, sdkState });
         return capability;
       } catch {
         return undefined;
@@ -253,6 +310,17 @@ export function createCompatibilityDocuments(base, accounting) {
             now.url !== capture.view.url ||
             (capture.purpose === "tokens" &&
               now.tabState !== capture.view.tabState)
+          )
+            return false;
+        }
+        if (capture.sdkArgs) {
+          capture.sdkState.verified = false;
+          capture.sdkState.verified = ownedSdkTokenProof(
+            await record.frame.evaluate(observeOwnedSdk, capture.sdkArgs),
+          );
+          if (
+            !capture.sdkState.verified ||
+            record.frame.url() !== capture.view.url
           )
             return false;
         }

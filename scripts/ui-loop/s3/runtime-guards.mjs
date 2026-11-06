@@ -559,6 +559,15 @@ export async function installContextFence(
     if (cacheRequest || tokenRequest)
       documentView = await documents?.capture(request, {
         purpose: cacheRequest ? "cache" : "tokens",
+        sessionId:
+          auth.durableSessionId === auth.sessionId ? auth.sessionId : undefined,
+        orgId: auth.orgId,
+        suppliedToken:
+          tokenRequest &&
+          new URLSearchParams(request.postData() ?? "").getAll("token")
+            .length === 1
+            ? new URLSearchParams(request.postData() ?? "").get("token")
+            : undefined,
       });
     let documentTouch;
     if (
@@ -716,6 +725,18 @@ export async function installContextFence(
           purpose: permission,
           method: "POST",
           override: permission === "environment-touch" ? "PATCH" : null,
+          ...(permission === "auth-cache-write"
+            ? {
+                capability: documentView.matchesUrl(request.url())
+                  ? "exact-current-document"
+                  : "owned-initial-ticket-removal",
+              }
+            : tokenRequest &&
+                new URLSearchParams(request.postData() ?? "").has("token")
+              ? {
+                  capability: "unique-durable-owned-sdk-token",
+                }
+              : {}),
         });
       }
       let response = await route.fetch({
@@ -788,6 +809,7 @@ export async function installContextFence(
           result.complete && result.sessionId,
           "Owned complete sign-in response unavailable",
         );
+        auth.durableSessionId = result.sessionId;
       }
       if (delivery) accounting.authRespond(delivery, status);
       phase = "fulfill";

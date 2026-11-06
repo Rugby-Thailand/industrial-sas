@@ -77,7 +77,8 @@ export function cacheActionPermission(request, { base, auth }) {
     !auth.documentView?.signIn?.() ||
     !shape.actionIdMatchesReviewedBuild ||
     !shape.emptyArgsMatch ||
-    !shape.queryMatchesOwnedDocument ||
+    (!shape.queryMatchesOwnedDocument &&
+      !auth.documentView?.matchesInitialTicketRemoval?.(url, auth.ticket)) ||
     header(headers, "accept") !== "text/x-component" ||
     !["text/plain", "text/plain;charset=utf-8"].includes(
       header(headers, "content-type")?.toLowerCase(),

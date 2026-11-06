@@ -1,0 +1,52 @@
+{
+  "kind": "Two explicit coordinator-authorized capabilities; original diagnostics boundary preserved",
+  "originalDiagnosticResult": "refusal-diagnostic-probe-result.json",
+  "helpers": {
+    "auth-capabilities.mjs": "9e35ef160a12ed164144a29e1c1c8f19c903cf61712efa9582447e1875a53407",
+    "auth-http.mjs": "b1d275997dc98d00cdc56ca16f526ff506d1e93f29c0b79f7224e01a491ab08e",
+    "clerk-cache-action.mjs": "ccd9d62f37781960fd053dae08b21662294518b400ff0c24d5568fc32c7606a2",
+    "document-budget.mjs": "de4e23db1b08e1b3658812adc25edc6491203a982bf4cb01d193f70956d41167",
+    "document-diagnostics.mjs": "c1d0b697fa24b135cfe400e2cd62b2c7033bb9babdee08cacbc86faf21a744e8",
+    "runtime-guards.mjs": "989866dfc70fe07ee2e92bc99eafd882674ee0070f5411f60e43445e47296925",
+    "auth-lifecycle.mjs": "62b64129ff05a127c426160409cdf290491c0d643560f6791e30eb8b27cef8c6",
+    "session.mjs": "6a8f1e304240ada1d0ae319d862d03c382778b08783049abfbe4beb7ca960bcc"
+  },
+  "sourceCommit": "585262daa9bf314b2baf1e3a135c87afd05f2367",
+  "buildId": "Sj8B06ynG0pYehEEg2v5z",
+  "sourceChanged": false,
+  "tests": {
+    "node": 116,
+    "nodePassed": 116,
+    "chromium": 3,
+    "chromiumPassed": 3,
+    "authOrBackendCalls": false,
+    "lintExitCode": 0,
+    "logs": {
+      "auth-capabilities-first.log": "91d9d77e2d3f4f086881f6da0e1c306539f29da33d54f5680fed21fb32654b11",
+      "auth-capabilities-all-final.log": "c3ee205c5a6a835cb242bc64805301433bf781c226efa34c112e0a02311af7b9",
+      "auth-capabilities-chromium-final.log": "e4145769c059a56fef8987e6ec40cde78a1df34d992e881c76b64ea69f4abef5",
+      "auth-capabilities-all-second.log": "cdc1b5cb7a0edf3babc43cc0c4548a3f5405b721e6843c3e806daa571226d68c",
+      "auth-capabilities-eslint-116.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "auth-capabilities-chromium.log": "754c422e6d49dd77c2c7b50169f910ad440e1c1f357ec94c85a60c74f730976e",
+      "auth-capabilities-eslint.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "auth-capabilities-eslint-final.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "auth-capabilities-all-first.log": "f15414c252a3d8581728f003deb1e2dfffc48a4ca7755192cfd22423fb4a8060",
+      "auth-capabilities-final-116.log": "630975cec12ba6aadcf9ddf4ab1706a3f61930d208f55d162a798231431921a7"
+    }
+  },
+  "policy": {
+    "cache": "Exact admitted initial raw URL, one exact private ticket removed only, same owned document and all remaining unique query values preserved; or existing exact-current URL. Reviewed action/body/headers/cap/final revalidation unchanged.",
+    "tokens": "Optional token only for durable exact owned session and unique SDK client.sessions entry, exact raw token/org/config/document/tab identity, fresh final browser proof and unchanged SDK references.",
+    "stillDenied": [
+      "force_origin",
+      "debug",
+      "expired_token",
+      "foreign/duplicate/absent session",
+      "empty/mismatched token",
+      "changed SDK/document/query identity",
+      "extra template body"
+    ],
+    "cleanup": "da50 lifecycle unchanged; durable consumption plus exact session revoke/readback or exact ticket proof still required; sticky persistence/accounting limits retained"
+  },
+  "probeAuthorization": "One compatibility attempt after this boundary and separate hash-pin commit; no retries/focus/captures/fixture mutations."
+}

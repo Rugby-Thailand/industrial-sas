@@ -223,7 +223,7 @@ test("installed adapter snapshots both denied boundaries before its own refusal 
   assert.ok(!JSON.stringify(denied).includes("FAKE_SECRET"));
 });
 
-test("diagnostics preserve the reviewed HTTP permission function hashes", async () => {
+test("explicit owned-capability boundary pins HTTP permission function hashes", async () => {
   const { createHash } = await import("node:crypto");
   const { httpPermission } = await import("./runtime-guards.mjs");
   const { authHttpPermission } = await import("./auth-http.mjs");
@@ -235,15 +235,61 @@ test("diagnostics preserve the reviewed HTTP permission function hashes", async 
     ],
     [
       authHttpPermission,
-      "3a0852f88949ccf80917183f573476430877a5d92f6d79e9e414bff9f492861b",
+      "d517342b31f57c9fa5411f5fe1ef799a24324772c320ea42ea2c851f97505a02",
     ],
     [
       cacheActionPermission,
-      "cdaac97684dec62faa9fa5a429da4255be1820526836f9a1a829bf5e736174ac",
+      "f0ffc0da7946c978c94e7b528401b69b92db77e4810f383bf982fe7192406886",
     ],
   ])
     assert.equal(
       createHash("sha256").update(fn.toString()).digest("hex"),
       expected,
     );
+});
+
+test("pre-activation SDK diagnostics use a unique exact owned client session and reject ambiguous or foreign records", () => {
+  globalThis.__s3DocumentToken = "fake-document";
+  const owned = {
+    id: "sess_owned",
+    lastActiveToken: { getRawString: () => "FAKE_OWNED_JWT" },
+  };
+  const foreign = {
+    id: "sess_foreign",
+    lastActiveToken: { getRawString: () => "FAKE_FOREIGN_JWT" },
+  };
+  globalThis.Clerk = {
+    session: foreign,
+    client: { sessions: [foreign, owned] },
+    __internal_environment: { authConfig: { sessionMinter: true } },
+  };
+  const args = {
+    sessionId: "sess_owned",
+    documentToken: "fake-document",
+    suppliedToken: "FAKE_OWNED_JWT",
+  };
+  try {
+    const d = observeOwnedSdk(args);
+    assert.equal(d.activeSessionMatches, false);
+    assert.equal(d.ownedClientSessionMatches, true);
+    assert.equal(d.ownedSessionMatches, true);
+    assert.equal(d.suppliedTokenMatches, true);
+    assert.equal(d.duplicateOwnedClientSession, false);
+    assert.equal(
+      observeOwnedSdk({ ...args, suppliedToken: "FAKE_FOREIGN_JWT" })
+        .suppliedTokenMatches,
+      false,
+    );
+    globalThis.Clerk.client.sessions.push(owned);
+    assert.equal(observeOwnedSdk(args).duplicateOwnedClientSession, true);
+    assert.equal(observeOwnedSdk(args).suppliedTokenMatches, false);
+    globalThis.Clerk.client.sessions = [foreign];
+    assert.equal(observeOwnedSdk(args).ownedSessionMatches, false);
+    assert.equal(observeOwnedSdk(args).suppliedTokenMatches, false);
+    assert.ok(!JSON.stringify(d).includes("JWT"));
+    assert.ok(!JSON.stringify(d).includes("sess_"));
+  } finally {
+    delete globalThis.Clerk;
+    delete globalThis.__s3DocumentToken;
+  }
 });

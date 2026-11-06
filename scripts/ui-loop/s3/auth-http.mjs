@@ -144,7 +144,14 @@ export function authHttpPermission(
     const state = form.get("tab_state");
     return auth.documentView?.available() === true &&
       form.get("organization_id") === auth.orgId &&
-      keys(form, ["organization_id", "tab_state"]) &&
+      keys(form, ["organization_id", "tab_state", "token"]) &&
+      (!form.has("token") ||
+        (auth.durableSessionId === auth.sessionId &&
+          auth.documentView.matchesOwnedToken?.(
+            form.get("token"),
+            auth.sessionId,
+            auth.orgId,
+          ) === true)) &&
       (!form.has("tab_state") ||
         (["focused", "visible", "hidden"].includes(state) &&
           state === auth.documentView.tabState))

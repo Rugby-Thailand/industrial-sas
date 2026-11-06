@@ -1,0 +1,103 @@
+// Two explicit owned-auth capabilities; no general prior-URL or token allowance.
+export function matchesOwnedTicketRemoval(
+  requestUrl,
+  initialUrl,
+  currentUrl,
+  ticket,
+) {
+  if (typeof ticket !== "string" || !ticket || requestUrl !== initialUrl)
+    return false;
+  try {
+    const initial = new URL(initialUrl),
+      current = new URL(currentUrl);
+    if (
+      initial.origin !== current.origin ||
+      initial.pathname !== current.pathname ||
+      [initial, current].some(
+        (url) =>
+          url.username ||
+          url.password ||
+          url.hash ||
+          new Set(url.searchParams.keys()).size !==
+            [...url.searchParams.keys()].length,
+      )
+    )
+      return false;
+    if (
+      initial.searchParams.getAll("__clerk_ticket").length !== 1 ||
+      initial.searchParams.get("__clerk_ticket") !== ticket ||
+      current.searchParams.has("__clerk_ticket")
+    )
+      return false;
+    const keys = [...initial.searchParams.keys()].filter(
+      (key) => key !== "__clerk_ticket",
+    );
+    return (
+      keys.length === [...current.searchParams.keys()].length &&
+      keys.every(
+        (key) =>
+          current.searchParams.has(key) &&
+          initial.searchParams.get(key) === current.searchParams.get(key),
+      )
+    );
+  } catch {
+    return false;
+  }
+}
+export function ownedSdkTokenProof(observed) {
+  return (
+    observed?.documentTokenMatches === true &&
+    observed.sdkBindingMatches === true &&
+    observed.ownedClientSessionMatches === true &&
+    observed.duplicateOwnedClientSession === false &&
+    observed.ownedOrganizationMatches === true &&
+    observed.urlMatches === true &&
+    observed.tabStateMatches === true &&
+    observed.sessionMinter === true &&
+    observed.suppliedTokenPresent === true &&
+    observed.suppliedTokenMatches === true
+  );
+}
+
+// Per-document private reference snapshots. No JWT values are stored or returned.
+export function installSdkBindingObserver() {
+  const snapshots = new Map();
+  Object.defineProperty(globalThis, "__s3MatchOwnedSdkBinding", {
+    value: (key, bind, clerk, client, session, lastActiveToken) => {
+      if (
+        typeof key !== "string" ||
+        !clerk ||
+        !client ||
+        !session ||
+        !lastActiveToken
+      )
+        return false;
+      if (bind) {
+        if (snapshots.has(key)) return false;
+        snapshots.set(key, {
+          clerk,
+          client,
+          session,
+          lastActiveToken,
+          sessions: client.sessions,
+          getter: lastActiveToken.getRawString,
+          environment: clerk.__internal_environment,
+          config: clerk.__internal_environment?.authConfig,
+        });
+        return true;
+      }
+      const original = snapshots.get(key);
+      return Boolean(
+        original &&
+        original.clerk === clerk &&
+        original.client === client &&
+        original.session === session &&
+        original.lastActiveToken === lastActiveToken &&
+        original.sessions === client.sessions &&
+        original.getter === lastActiveToken.getRawString &&
+        original.environment === clerk.__internal_environment &&
+        original.config === clerk.__internal_environment?.authConfig,
+      );
+    },
+  });
+}
