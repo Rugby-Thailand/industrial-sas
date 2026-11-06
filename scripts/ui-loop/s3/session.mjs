@@ -12,6 +12,10 @@ export async function withSession(run, { onClosed } = {}) {
     ![base, process.env.NEXT_PUBLIC_CONVEX_URL].every((url) =>
       /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(url ?? ""),
     ) ||
+    !/^http:\/\/(localhost|127\.0\.0\.1):3370$/.test(
+      process.env.NEXT_PUBLIC_CONVEX_URL ?? "",
+    ) ||
+    !/^(local|anonymous):/.test(process.env.CONVEX_DEPLOYMENT ?? "") ||
     !process.env.CLERK_SECRET_KEY?.startsWith("sk_test_") ||
     process.env.ALLOW_LOCAL_TEST_SEED !== "true"
   )

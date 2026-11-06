@@ -1,0 +1,31 @@
+{
+  "stage": 3,
+  "status": "prepared; not executed; awaiting baseline selector verification and root-opened snapshot window",
+  "firstPass": {
+    "command": "node scripts/ui-loop/s3/mutation-runtime.mjs 0 en phone",
+    "runKey": "UIL3-20261106-0-en-phone",
+    "maximumProducts": 1,
+    "maximumBatches": 1,
+    "maximumUnits": 1,
+    "destinationCandidates": [],
+    "purpose": [
+      "product save pending Back protection and real completion",
+      "packing review Back preserves dimensions",
+      "packing commit pending Back protection",
+      "real one-unit completion, refresh and next Back"
+    ]
+  },
+  "requiredRootEnvironment": [
+    "UI_LOOP_S3_SNAPSHOT_WINDOW=open",
+    "UI_LOOP_S3_SNAPSHOT_ID=<root checkpoint identity>"
+  ],
+  "ownershipGuard": "Only saveProduct for exact new P01 SKU/name and commitBatch for its returned product ID/exact B01 lot/one package; all other mutations are refused before delivery. No retry writes.",
+  "cleanupBoundary": "Root holds heavy lock through snapshot, runner, restore, canonical re-export verification. Runner closes own contexts/browser and revokes own session; safeToRestore requires no delivered write awaiting response.",
+  "evidenceDirectory": "output/ui-loop/s3/mutation-UIL3-20261106-0-en-phone",
+  "limitations": [
+    "No execution has occurred",
+    "No actual physical placement or worker permission evidence",
+    "This first pass does not claim live move/stack writes",
+    "Snapshot restore has not been run or verified by this child"
+  ]
+}

@@ -75,75 +75,78 @@ try {
       let held = null;
       let release = null;
       let forwardPending = false;
-      await page.routeWebSocket(/127\.0\.0\.1:3370\/api\//, (ws) => {
-        const server = ws.connectToServer();
-        const refuse = (message) => {
-          report.transportRefusal = message;
-          save();
-          ws.close();
-        };
-        ws.onMessage((message) => {
-          const parsed = JSON.parse(message);
-          if (parsed.type === "Mutation") {
-            const path = parsed.udfPath.replace(".js:", ":");
-            const args = parsed.args[0];
-            if (!allowed.has(path))
-              return refuse(`Unexpected mutation ${path}`);
-            if (
-              path.endsWith(":saveProduct") &&
-              (args.productId ||
-                args.sku !== run + "-P01" ||
-                !args.name.startsWith(run))
-            )
-              return refuse("Product ownership refusal");
-            if (
-              path.endsWith(":commitBatch") &&
-              (args.productId !== report.products[0] ||
-                args.lot !== run + "-B01" ||
-                args.batchId ||
-                args.packages.length !== 1)
-            )
-              return refuse("Batch ownership refusal");
-            report.requests.push({
-              path,
-              requestId: args.requestId,
-              transportRequestId: parsed.requestId,
-            });
-            if (report.requests.filter((r) => r.path === path).length > 1)
-              return refuse("No write retries allowed in this pass");
-            held = { message, requestId: parsed.requestId, path };
-            report.pending = [
-              { path, requestId: parsed.requestId, forwarded: false },
-            ];
+      await page.routeWebSocket(
+        /(?:127\.0\.0\.1|localhost):3370\/api\//,
+        (ws) => {
+          const server = ws.connectToServer();
+          const refuse = (message) => {
+            report.transportRefusal = message;
             save();
-            release = () => {
-              forwardPending = true;
-              report.pending[0].forwarded = true;
+            ws.close();
+          };
+          ws.onMessage((message) => {
+            const parsed = JSON.parse(message);
+            if (parsed.type === "Mutation") {
+              const path = parsed.udfPath.replace(".js:", ":");
+              const args = parsed.args[0];
+              if (!allowed.has(path))
+                return refuse(`Unexpected mutation ${path}`);
+              if (
+                path.endsWith(":saveProduct") &&
+                (args.productId ||
+                  args.sku !== run + "-P01" ||
+                  !args.name.startsWith(run))
+              )
+                return refuse("Product ownership refusal");
+              if (
+                path.endsWith(":commitBatch") &&
+                (args.productId !== report.products[0] ||
+                  args.lot !== run + "-B01" ||
+                  args.batchId ||
+                  args.packages.length !== 1)
+              )
+                return refuse("Batch ownership refusal");
+              report.requests.push({
+                path,
+                requestId: args.requestId,
+                transportRequestId: parsed.requestId,
+              });
+              if (report.requests.filter((r) => r.path === path).length > 1)
+                return refuse("No write retries allowed in this pass");
+              held = { message, requestId: parsed.requestId, path };
+              report.pending = [
+                { path, requestId: parsed.requestId, forwarded: false },
+              ];
               save();
-              server.send(message);
-            };
-            return;
-          }
-          server.send(message);
-        });
-        server.onMessage((message) => {
-          const parsed = JSON.parse(message);
-          if (
-            parsed.type === "MutationResponse" &&
-            held?.requestId === parsed.requestId
-          ) {
-            report.responses.push({
-              path: held.path,
-              transportRequestId: parsed.requestId,
-              response: parsed,
-            });
-            report.pending = [];
-            forwardPending = false;
-            save();
-          }
-          ws.send(message);
-        });
-      });
+              release = () => {
+                forwardPending = true;
+                report.pending[0].forwarded = true;
+                save();
+                server.send(message);
+              };
+              return;
+            }
+            server.send(message);
+          });
+          server.onMessage((message) => {
+            const parsed = JSON.parse(message);
+            if (
+              parsed.type === "MutationResponse" &&
+              held?.requestId === parsed.requestId
+            ) {
+              report.responses.push({
+                path: held.path,
+                transportRequestId: parsed.requestId,
+                response: parsed,
+              });
+              report.pending = [];
+              forwardPending = false;
+              save();
+            }
+            ws.send(message);
+          });
+        },
+      );
       const button = (name) => page.getByRole("button", { name, exact: true });
       async function pendingCheck(kind) {
         await expect.poll(() => held?.path ?? "").toContain(kind);
