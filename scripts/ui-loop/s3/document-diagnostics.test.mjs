@@ -140,7 +140,9 @@ test("installed adapter snapshots both denied boundaries before its own refusal 
             suppliedTokenMatches: true,
             sessionMinter: true,
           }
-        : "11111111-1111-1111-1111-111111111111",
+        : fn.name === "observeDocumentIdentity"
+          ? { immutableDocumentTokenMatch: true, documentReady: true }
+          : "11111111-1111-1111-1111-111111111111",
   };
   const page = { mainFrame: () => frame, isClosed: () => false };
   documents.own(page);

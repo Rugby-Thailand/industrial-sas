@@ -1,0 +1,67 @@
+{
+  "kind": "Diagnostics-only immutable document/path observation; no permission change",
+  "sourceCommit": "585262daa9bf314b2baf1e3a135c87afd05f2367",
+  "buildId": "Sj8B06ynG0pYehEEg2v5z",
+  "permissionBoundary": "5e4b6320",
+  "helpers": {
+    "document-budget.mjs": "af9749942b12381709f2e8071d4c88ff8ba20f98049813811e56e96e8c2791ef",
+    "document-diagnostics.mjs": "273064046c98752ac3d724104f7581b62cc2b0b8ca6ef353dc64acb22a6df56d",
+    "auth-http.mjs": "a862cb160b1e3104d9418c9c2b662c05587b20e494ab070572b358cebe4c2b76",
+    "runtime-guards.mjs": "91b472fe78b9ddc4182696005eccdaa34b10d86a9ab5cebe6334774e26390500",
+    "auth-capabilities.mjs": "0e46df90a7d11e8b5e4731190ff84b6f6eb7896da185810251dea2bf595cc3f2",
+    "auth-lifecycle.mjs": "62b64129ff05a127c426160409cdf290491c0d643560f6791e30eb8b27cef8c6",
+    "session.mjs": "06fc98cf7d4e15556ccfb71589f0c9d9e091003f238c7a7eb9b1005c7820f891"
+  },
+  "unchangedDocumentFunctions": {
+    "live": "b94685f16b012ad3d777ea25153121f20ec085ad170e6c49c24b28a1cc8ebe6c",
+    "admit": "37616e018e0768ac03748da0ed1415d81a0df4f1d809bab99d9571f921896b64",
+    "capture": "19a9c7b484e979ddee53022c72bf67224b44665359fcc084bc05b2937b100e04",
+    "verify": "6b94366293f3421d6192552f231e050d727c4788230203fa78f8826b4018d887",
+    "consume": "d3f4f5107804145878d8e8354488cb5d9db255f2c0106c870d5c2adb4207e21b",
+    "consumeSessionTouch": "eae44491ef0cd2f5e0b42bc86f30c221705cabdc973a70f9edd655b02b6bfe5e"
+  },
+  "diagnostics": {
+    "staticPaths": [
+      "/th/sign-in",
+      "/th/finished-goods",
+      "/th/master-data/storage-layouts"
+    ],
+    "otherPaths": "[redacted]",
+    "queryValues": "never exposed",
+    "dynamicSegments": "never exposed",
+    "identity": "immutable document-token equality, readiness, admission and owned main-frame booleans",
+    "sdk": "boolean-only passive observation on same exact origin + owned main frame + matching immutable token, independent of pathname; no permission use",
+    "snapshot": "before the current refusal is added",
+    "history": "first 12 main-frame framenavigated events plus separately retained first actual same-document path transition, all redacted",
+    "expectedDestination": "exact localhost app /th/finished-goods URL comparison only",
+    "admission": "unchanged; same-document path transition still fails live/capture/verify"
+  },
+  "tests": {
+    "offlinePassed": 136,
+    "offlineTotal": 136,
+    "lintExitCode": 0,
+    "chromium": {
+      "passed": 3,
+      "total": 3,
+      "authCalls": 0,
+      "businessWrites": 0,
+      "realFramenavigatedHistory": true,
+      "permissionPathRefusalPreserved": true
+    },
+    "logs": {
+      "path-diagnostics-red.log": "3d3223a07faca8294af055974a3ac0fb9cbdee24a3548a3940ef861431117b13",
+      "path-diagnostics-first.log": "dedc08fec160ca302b0bb6d1befaff701eacb60e90417a8ebd72ef5a3b01088a",
+      "path-diagnostics-second.log": "3fd4ffe92468ce5af10e582b4b8742740ab148bbda17bd41366525f6be988b78",
+      "path-diagnostics-full-offline.log": "6f4bb030127218b60e86f0cec2b9b81e3f18c2bad28be35b93cfef7c0ffffac0",
+      "path-diagnostics-eslint.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path-diagnostics-chromium.log": "04f41427aaeed6e96293fc45ded5ac24ab4393e35f3fc9cafce6fb2f3ac6f2a3",
+      "path-diagnostics-source-check.json": "d677594a06c61a3731c0d098bf2c4627778d75884431e49f508a502b996566db"
+    }
+  },
+  "remaining": "Pin helper/probe hashes in metadata-only commit, then exactly one conditionally authorized diagnostics-only compatibility probe. No retry/focus/capture/fixture release; no historical reclassification.",
+  "importedHelpers": {
+    "allBoundByProbe": true,
+    "count": 14,
+    "onlyRuntimeChanges": ["document-budget.mjs", "document-diagnostics.mjs"]
+  }
+}

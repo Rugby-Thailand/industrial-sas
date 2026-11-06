@@ -8,6 +8,8 @@ import {
 import {
   compareDiagnosticUrls,
   observeOwnedSdk,
+  classifyDocumentPath,
+  observeDocumentIdentity,
 } from "./document-diagnostics.mjs";
 // Compatibility operation only. No generic capture budget or navigation reset.
 // HTTP redirects do not execute init scripts and cannot admit another document.
@@ -81,12 +83,77 @@ export function createCompatibilityDocuments(base, accounting) {
       const admitted = await globalThis.__s3DocumentReady;
       return admitted === true ? globalThis.__s3DocumentToken : undefined;
     });
+  // Read-only bounded history evidence. It does not call admit or change caps.
+  const navigationTrace = [];
+  const pendingNavigation = new Set();
+  let navigationSequence = 0;
+  let firstSameDocumentTransition;
+  let transitionPending = false;
+  const pathSnapshot = (url, record) => ({
+    originMatches: new URL(url).origin === origin,
+    pathClass: classifyDocumentPath(url),
+    recordPathClass: record
+      ? classifyDocumentPath(origin + record.path)
+      : "[absent]",
+    expectedDestinationMatches: url === origin + "/th/finished-goods",
+  });
+  const traceNavigation = (frame) => {
+    if (!ownedPage || frame !== ownedPage.mainFrame()) return;
+    const sequence = ++navigationSequence;
+    const record = current;
+    const url = frame.url();
+    const path = pathSnapshot(url, record);
+    const candidate =
+      record && path.originMatches && new URL(url).pathname !== record.path;
+    const inCap = sequence <= 12;
+    if (
+      !inCap &&
+      (!candidate || firstSameDocumentTransition || transitionPending)
+    )
+      return;
+    if (candidate) transitionPending = true;
+    const task = (async () => {
+      let identity;
+      try {
+        identity = await frame.evaluate(observeDocumentIdentity, record?.token);
+      } catch {
+        identity = { immutableDocumentTokenMatch: false, documentReady: null };
+      }
+      const entry = {
+        sequence,
+        ...path,
+        recordPresent: Boolean(record),
+        immutableDocumentTokenMatch:
+          identity?.immutableDocumentTokenMatch === true,
+        documentReady:
+          typeof identity?.documentReady === "boolean"
+            ? identity.documentReady
+            : null,
+        sameDocument: Boolean(
+          record && identity?.immutableDocumentTokenMatch === true,
+        ),
+      };
+      if (inCap) navigationTrace.push(entry);
+      if (
+        candidate &&
+        entry.sameDocument &&
+        (!firstSameDocumentTransition ||
+          sequence < firstSameDocumentTransition.sequence)
+      )
+        firstSameDocumentTransition = entry;
+    })().finally(() => {
+      pendingNavigation.delete(task);
+      if (candidate) transitionPending = false;
+    });
+    pendingNavigation.add(task);
+  };
   const captures = new WeakMap();
   let captureSequence = 0;
   return {
     own(page) {
       if (ownedPage) throw Error("Compatibility page already owned");
       ownedPage = page;
+      ownedPage.on?.("framenavigated", traceNavigation);
     },
     async install(context) {
       await context.addInitScript(installSdkBindingObserver);
@@ -136,7 +203,19 @@ export function createCompatibilityDocuments(base, accounting) {
         frame && ownedPage && frame === ownedPage.mainFrame(),
       );
       const currentRecordMatches = Boolean(record && frame === record.frame);
+      const historyLimit = navigationSequence;
+      const currentPath = mainFrameMatches
+        ? pathSnapshot(frame.url(), record)
+        : undefined;
       const snapshot = {
+        immutableDocumentTokenMatch: false,
+        documentReady: null,
+        documentAdmitted: false,
+        currentOriginMatches: currentPath?.originMatches === true,
+        currentPathClass: currentPath?.pathClass ?? "[unavailable]",
+        recordPathClass: currentPath?.recordPathClass ?? "[unavailable]",
+        expectedDestinationMatches:
+          currentPath?.expectedDestinationMatches === true,
         ownedPageMatches,
         mainFrameMatches,
         currentRecordMatches,
@@ -153,14 +232,25 @@ export function createCompatibilityDocuments(base, accounting) {
           mainFrameMatches ? frame.url() : undefined,
         ),
       };
-      if (
-        mainFrameMatches &&
-        currentRecordMatches &&
-        !snapshot.ownedPageClosed
-      ) {
+      if (mainFrameMatches && !snapshot.ownedPageClosed) {
         try {
+          const identity = await frame.evaluate(
+            observeDocumentIdentity,
+            record?.token,
+          );
+          snapshot.immutableDocumentTokenMatch =
+            identity?.immutableDocumentTokenMatch === true;
+          snapshot.documentReady =
+            typeof identity?.documentReady === "boolean"
+              ? identity.documentReady
+              : null;
+          snapshot.documentAdmitted =
+            currentRecordMatches &&
+            current === record &&
+            snapshot.immutableDocumentTokenMatch &&
+            snapshot.documentReady === true;
           const url = new URL(frame.url());
-          if (url.origin === origin && url.pathname === record.path) {
+          if (url.origin === origin && snapshot.immutableDocumentTokenMatch) {
             const observed = await frame.evaluate(observeOwnedSdk, {
               sessionId,
               documentToken: record.token,
@@ -189,6 +279,19 @@ export function createCompatibilityDocuments(base, accounting) {
           snapshot.sdkUnavailable = true;
         }
       }
+      await Promise.allSettled([...pendingNavigation]);
+      snapshot.navigationHistory = {
+        observed: historyLimit,
+        cap: 12,
+        events: navigationTrace
+          .filter((entry) => entry.sequence <= historyLimit)
+          .sort((a, b) => a.sequence - b.sequence),
+        dropped: Math.max(0, historyLimit - 12),
+        firstSameDocumentTransition:
+          firstSameDocumentTransition?.sequence <= historyLimit
+            ? firstSameDocumentTransition
+            : null,
+      };
       return snapshot;
     },
     async capture(

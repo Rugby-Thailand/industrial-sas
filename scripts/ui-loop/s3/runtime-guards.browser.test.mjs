@@ -229,6 +229,51 @@ test(
         await documents.capture({ frame: () => page.mainFrame() }),
         undefined,
       );
+      const diagnostic = await documents.diagnose({
+        frame: () => page.mainFrame(),
+        url: () => base + "/th/finished-goods",
+      });
+      assert.equal(diagnostic.currentPathClass, "/th/finished-goods");
+      assert.equal(diagnostic.recordPathClass, "/th/sign-in");
+      assert.equal(diagnostic.currentOriginMatches, true);
+      assert.equal(diagnostic.expectedDestinationMatches, true);
+      assert.equal(diagnostic.immutableDocumentTokenMatch, true);
+      assert.equal(diagnostic.documentReady, true);
+      assert.equal(diagnostic.documentAdmitted, true);
+      assert.equal(diagnostic.stickyRefusal, false);
+      assert.equal(diagnostic.sdk.documentTokenMatches, true);
+      assert.equal(
+        diagnostic.navigationHistory.firstSameDocumentTransition.pathClass,
+        "/th/finished-goods",
+      );
+      assert.equal(
+        diagnostic.navigationHistory.firstSameDocumentTransition.sameDocument,
+        true,
+      );
+      await page.evaluate(() => {
+        for (let i = 0; i < 20; i++)
+          history.pushState(
+            {},
+            "",
+            "/PRIVATE_DYNAMIC_ID?secret=FAKE_SECRET#SECRET",
+          );
+      });
+      const redacted = await documents.diagnose({
+        frame: () => page.mainFrame(),
+        url: () => base + "/PRIVATE_DYNAMIC_ID?secret=FAKE_SECRET#SECRET",
+      });
+      assert.equal(redacted.currentPathClass, "[redacted]");
+      assert.equal(redacted.expectedDestinationMatches, false);
+      assert.equal(redacted.navigationHistory.events.length, 12);
+      assert.equal(
+        redacted.navigationHistory.firstSameDocumentTransition.pathClass,
+        "/th/finished-goods",
+      );
+      assert.ok(!JSON.stringify(redacted).includes("PRIVATE_DYNAMIC_ID"));
+      assert.ok(!JSON.stringify(redacted).includes("FAKE_SECRET"));
+      await page.evaluate(() =>
+        history.replaceState({}, "", "/th/finished-goods"),
+      );
       await page.reload();
       assert.equal(
         await page.evaluate(() => globalThis.__s3DocumentReady),

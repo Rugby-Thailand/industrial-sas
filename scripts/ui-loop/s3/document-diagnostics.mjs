@@ -153,3 +153,48 @@ export function observeOwnedSdk({
     sessionMinter: typeof configured === "boolean" ? configured : null,
   };
 }
+
+// Only exact public static routes; all other path segments and all query/hash
+// values remain private. This classification never admits a route.
+export function classifyDocumentPath(url) {
+  try {
+    const path = new URL(url).pathname;
+    return [
+      "/th/sign-in",
+      "/th/finished-goods",
+      "/th/master-data/storage-layouts",
+    ].includes(path)
+      ? path
+      : "[redacted]";
+  } catch {
+    return "[redacted]";
+  }
+}
+export async function observeDocumentIdentity(expectedToken) {
+  const descriptor = Object.getOwnPropertyDescriptor(
+    globalThis,
+    "__s3DocumentToken",
+  );
+  const immutableDocumentTokenMatch =
+    typeof expectedToken === "string" &&
+    Boolean(descriptor) &&
+    descriptor.value === expectedToken &&
+    descriptor.writable === false &&
+    descriptor.configurable === false;
+  let timer;
+  let documentReady = null;
+  try {
+    const ready = await Promise.race([
+      Promise.resolve(globalThis.__s3DocumentReady),
+      new Promise((resolve) => {
+        timer = setTimeout(() => resolve(null), 250);
+      }),
+    ]);
+    documentReady = typeof ready === "boolean" ? ready : null;
+  } catch {
+    /* unknown; never print */
+  } finally {
+    clearTimeout(timer);
+  }
+  return { immutableDocumentTokenMatch, documentReady };
+}
