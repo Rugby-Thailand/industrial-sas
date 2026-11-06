@@ -23,9 +23,9 @@ const before = new Set(
 const accounting = createAccounting();
 const reviewedHashes = {
   "auth-redirects.mjs":
-    "1abc83812f2b852831c7657aeb8111644a56840a641c3b502679cdca522d102e",
+    "61d29f09d40f3d63f523b0b7bb9f74a5634fcf514e44db7a2cf3ef047c7f88db",
   "runtime-guards.mjs":
-    "fe1d1586b263c9224a140b5ae07a2559df1ed741fd47b93a3aa22329472ef52f",
+    "a07bc6aabf723182b33dec4ecfd6c0a1b23ac71ee090d4010486624368d18ec8",
   "auth-lifecycle.mjs":
     "2867c5fc3422ae2910d1940b1a79461aff6a8c75722f939a2313024b78435567",
   "session-teardown.mjs":

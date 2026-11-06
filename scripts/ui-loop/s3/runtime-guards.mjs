@@ -585,6 +585,7 @@ export async function installContextFence(
             base,
             auth,
             accounting,
+            diagnostic,
             fetch: (url, options) => context.request.fetch(url, options),
           },
         );

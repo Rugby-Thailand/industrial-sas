@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  describeAuthRedirect,
   permitsAuthRedirect,
   resolveAuthRedirects,
 } from "./auth-redirects.mjs";
@@ -20,6 +21,160 @@ const response = (status, location) => ({
   status: () => status,
   headers: () => ({ location }),
   body: async () => Buffer.from("body"),
+});
+
+test("per-hop diagnostics redact query values, unknown keys, identity segments and URL credentials", () => {
+  const trace = describeAuthRedirect(
+    handshake(),
+    auth.origin +
+      "/v1/client/sessions/sess_private?__clerk_ticket=ticket_private&secret_key_value=secret_value",
+    original,
+    { base, auth },
+    { hop: 2, status: 307 },
+  );
+  assert.equal(trace.reason, "target-auth-endpoint-not-handshake");
+  assert.deepEqual(trace.target, {
+    origin: "auth",
+    pathname: "/v1/client/sessions/[redacted]",
+    queryKeys: ["[redacted]", "__clerk_ticket"],
+  });
+  assert.equal(trace.sourceReturnMatchesOriginal, true);
+  const credentialTrace = describeAuthRedirect(
+    original,
+    "https://private_user:private_password@foreign.example/private_path?redirect_url=private_return",
+    original,
+    { base, auth },
+    { hop: 1, status: 302 },
+  );
+  assert.equal(credentialTrace.reason, "credential-or-fragment");
+  assert.doesNotMatch(
+    JSON.stringify([trace, credentialTrace]),
+    /private|secret|https?:|owned\.clerk|foreign\.example|cookie|authorization/i,
+  );
+});
+
+test("stable rejection reasons distinguish origin, endpoint, return and query-byte mismatches", () => {
+  const cases = [
+    [
+      original,
+      "http://127.0.0.1:3370/api/mutation",
+      "target-origin-not-permitted",
+    ],
+    [
+      original,
+      auth.origin + "/v1/dev_browser",
+      "target-auth-endpoint-not-handshake",
+    ],
+    [
+      original,
+      handshake() + "&__clerk_db_jwt=redacted",
+      "target-handshake-query-key-not-permitted",
+    ],
+    [
+      original,
+      handshake() + "&format=nonce",
+      "target-handshake-query-duplicate",
+    ],
+    [
+      original,
+      handshake().replace("format=nonce", "format=other"),
+      "target-handshake-format-not-nonce",
+    ],
+    [
+      original,
+      handshake(base + "/en/sign-in"),
+      "target-handshake-return-mismatch",
+    ],
+    [
+      handshake(),
+      original.replace("/th/sign-in", "/en/sign-in"),
+      "original-path-mismatch",
+    ],
+    [handshake(), returned.replace("%20", "+"), "original-query-mismatch"],
+    [handshake(), original + "&_method=POST", "method-override"],
+  ];
+  for (const [source, target, reason] of cases) {
+    assert.equal(
+      permitsAuthRedirect(source, target, original, { base, auth }),
+      false,
+    );
+    assert.equal(
+      describeAuthRedirect(
+        source,
+        target,
+        original,
+        { base, auth },
+        { hop: 2, status: 307 },
+      ).reason,
+      reason,
+    );
+  }
+  const encoding = describeAuthRedirect(
+    handshake(),
+    returned.replace("%20", "+"),
+    original,
+    { base, auth },
+    { hop: 2, status: 307 },
+  );
+  assert.equal(encoding.sameOriginalPath, true);
+  assert.equal(encoding.sameOriginalQueryBytes, false);
+  assert.equal(encoding.sameOriginalQueryValues, true);
+});
+
+test("redirect diagnostic identifies second rejected hop without fetching it", async () => {
+  const traces = [];
+  let fetched = 0;
+  await assert.rejects(
+    resolveAuthRedirects(
+      response(307, handshake()),
+      { url: original, method: "GET" },
+      {
+        base,
+        auth,
+        accounting: createAccounting(),
+        diagnostic: (trace) => traces.push(trace),
+        fetch: async () => {
+          fetched++;
+          return response(
+            307,
+            auth.origin + "/v1/dev_browser?redirect_url=secret",
+          );
+        },
+      },
+    ),
+  );
+  assert.equal(fetched, 1);
+  assert.equal(traces.length, 1);
+  assert.equal(traces[0].hop, 2);
+  assert.equal(traces[0].status, 307);
+  assert.equal(traces[0].reason, "target-auth-endpoint-not-handshake");
+  assert.deepEqual(traces[0].target.queryKeys, ["redirect_url"]);
+  assert.doesNotMatch(JSON.stringify(traces), /secret|private|https?:/);
+});
+
+test("missing malformed and disallowed-method redirects report stable reasons without delivery", async () => {
+  for (const [method, location, reason] of [
+    ["GET", undefined, "missing-location"],
+    ["GET", "http://[", "malformed-location"],
+    ["POST", handshake(), "method-not-get"],
+  ]) {
+    const traces = [];
+    await assert.rejects(
+      resolveAuthRedirects(
+        response(307, location),
+        { url: original, method },
+        {
+          base,
+          auth,
+          accounting: createAccounting(),
+          diagnostic: (trace) => traces.push(trace),
+          fetch: async () => assert.fail("must not fetch"),
+        },
+      ),
+    );
+    assert.equal(traces[0].reason, reason);
+    assert.equal(traces[0].hop, 1);
+  }
 });
 test("exact TEST handshake preserves original path and byte-identical query", () => {
   assert.equal(

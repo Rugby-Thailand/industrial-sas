@@ -94,17 +94,38 @@ export async function resolveAuthRedirects(response, request, options) {
     response.status() >= 300 && response.status() < 400;
     hops++
   ) {
+    const reject = (reason, location) => {
+      options.diagnostic?.(
+        describeAuthRedirect(current, location, request.url, options, {
+          hop: hops + 1,
+          status: response.status(),
+          reason,
+        }),
+      );
+      throw Error("Auth redirect refused");
+    };
     if (
       request.method !== "GET" ||
       !redirectStatuses.includes(response.status()) ||
       hops >= 6
     )
-      throw Error("HTTP redirect refused");
+      reject(
+        request.method !== "GET"
+          ? "method-not-get"
+          : hops >= 6
+            ? "hop-limit"
+            : "redirect-status-not-permitted",
+      );
     const location = response.headers().location;
-    if (!location) throw Error("HTTP redirect location missing");
-    const target = new URL(location, current);
+    if (!location) reject("missing-location");
+    let target;
+    try {
+      target = new URL(location, current);
+    } catch {
+      reject("malformed-location");
+    }
     if (!permitsAuthRedirect(current, target.href, request.url, options))
-      throw Error("Unapproved auth redirect");
+      reject(undefined, target.href);
     await response.body();
     // The context request client applies its cookie jar. Do not forward the
     // originating request's Cookie/Authorization/Host headers across origins.
@@ -130,4 +151,177 @@ export async function resolveAuthRedirects(response, request, options) {
     current = target.href;
   }
   return response;
+}
+
+// Diagnostics do not participate in the allow/deny decision above.
+export function describeAuthRedirect(
+  from,
+  to,
+  original,
+  { base, auth },
+  details,
+) {
+  const parse = (value, relative) => {
+    try {
+      return value ? new URL(value, relative) : null;
+    } catch {
+      return null;
+    }
+  };
+  const initial = parse(original);
+  const source = parse(from);
+  const target = parse(to, from);
+  const appOrigin = parse(base)?.origin;
+  const keys = [
+    ...handshakeKeys,
+    ...transientKeys,
+    "__clerk_ticket",
+    "__clerk_status",
+    "__clerk_redirect_count",
+    "__clerk_synced",
+    "__clerk_sync_status",
+    "__session",
+    "_method",
+    "__method",
+  ];
+  const segments = [
+    "",
+    "th",
+    "en",
+    "sign-in",
+    "finished-goods",
+    "v1",
+    "client",
+    "handshake",
+    "dev_browser",
+    "sign_ins",
+    "sessions",
+    "tokens",
+    "convex",
+    "touch",
+    "api",
+  ];
+  const originClass = (url) =>
+    !url
+      ? "invalid"
+      : url.origin === appOrigin
+        ? "app"
+        : url.origin === auth.origin
+          ? "auth"
+          : "other";
+  const endpoint = (url) => ({
+    origin: originClass(url),
+    pathname: url
+      ? url.pathname
+          .split("/")
+          .map((part) => (segments.includes(part) ? part : "[redacted]"))
+          .join("/")
+      : null,
+    queryKeys: url
+      ? [
+          ...new Set(
+            [...url.searchParams.keys()].map((key) =>
+              keys.includes(key) ? key : "[redacted]",
+            ),
+          ),
+        ].sort()
+      : [],
+  });
+  const retained = (url) => {
+    try {
+      return url?.search
+        .slice(1)
+        .split("&")
+        .filter(
+          (part) =>
+            !transientKeys.includes(
+              decodeURIComponent(part.split("=")[0].replaceAll("+", " ")),
+            ),
+        )
+        .join("&");
+    } catch {
+      return null;
+    }
+  };
+  const samePath = Boolean(
+    target &&
+    initial &&
+    target.origin === appOrigin &&
+    target.pathname === initial.pathname,
+  );
+  const sameQuery = Boolean(
+    target && initial && retained(target) === initial.search.slice(1),
+  );
+  const sameQueryValues = Boolean(
+    target &&
+    initial &&
+    JSON.stringify(
+      [...target.searchParams].filter(([key]) => !transientKeys.includes(key)),
+    ) === JSON.stringify([...initial.searchParams]),
+  );
+  const targetReturnMatchesSource = Boolean(
+    target && source && target.searchParams.get("redirect_url") === source.href,
+  );
+  const sourceReturnMatchesOriginal = Boolean(
+    source &&
+    initial &&
+    source.searchParams.get("redirect_url") === initial.href,
+  );
+  let reason = details.reason;
+  if (!reason) {
+    if (!target || !source || !initial) reason = "malformed-location";
+    else if (target.username || target.password || target.hash)
+      reason = "credential-or-fragment";
+    else if (
+      target.searchParams.has("_method") ||
+      target.searchParams.has("__method")
+    )
+      reason = "method-override";
+    else if (originClass(target) === "other")
+      reason = "target-origin-not-permitted";
+    else if (
+      originClass(target) === "auth" &&
+      target.pathname !== "/v1/client/handshake"
+    )
+      reason = "target-auth-endpoint-not-handshake";
+    else if (
+      originClass(target) === "auth" &&
+      [...target.searchParams.keys()].some(
+        (key) => !handshakeKeys.includes(key),
+      )
+    )
+      reason = "target-handshake-query-key-not-permitted";
+    else if (
+      originClass(target) === "auth" &&
+      [...target.searchParams.keys()].some(
+        (key) => target.searchParams.getAll(key).length > 1,
+      )
+    )
+      reason = "target-handshake-query-duplicate";
+    else if (
+      originClass(target) === "auth" &&
+      target.searchParams.get("format") !== "nonce"
+    )
+      reason = "target-handshake-format-not-nonce";
+    else if (originClass(target) === "auth" && !targetReturnMatchesSource)
+      reason = "target-handshake-return-mismatch";
+    else if (originClass(target) === "app" && !samePath)
+      reason = "original-path-mismatch";
+    else if (originClass(target) === "app" && !sameQuery)
+      reason = "original-query-mismatch";
+    else reason = "unapproved-transition";
+  }
+  return {
+    kind: "auth-redirect-rejection",
+    reason,
+    hop: details.hop,
+    status: details.status,
+    source: endpoint(source),
+    target: endpoint(target),
+    sameOriginalPath: samePath,
+    sameOriginalQueryBytes: sameQuery,
+    sameOriginalQueryValues: sameQueryValues,
+    targetReturnMatchesSource,
+    sourceReturnMatchesOriginal,
+  };
 }
