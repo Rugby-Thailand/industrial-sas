@@ -8,7 +8,14 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { withSession } from "./session.mjs";
 import { captureReserved } from "./reserved-captures.mjs";
-import { emptyPosition, emptyFloor } from "./destination-eligibility.mjs";
+import {
+  REVIEWED,
+  assertDestination,
+  assertMutation,
+  assertUnit,
+  assertPlacement,
+  createAccounting,
+} from "./runtime-guards.mjs";
 const [loop, locale, viewport] = process.argv.slice(2);
 if (
   !/^[0-9]+$/.test(loop ?? "") ||
@@ -23,28 +30,17 @@ if (
   throw Error("Root snapshot window is required; no mutations authorized");
 const owner = readFileSync("/tmp/industrial-sas-ui-heavy.owner", "utf8");
 if (!owner.trim()) throw Error("Missing root heavy-lock ownership");
-const reservePosition = process.env.UI_LOOP_S3_RESERVE_POSITION;
 const reserveZone = process.env.UI_LOOP_S3_RESERVE_ZONE;
-if (reservePosition && reserveZone)
-  throw Error("Designate exactly one position or one empty floor zone");
-const reserveRequested = Boolean(reservePosition || reserveZone);
-const proposal = reserveRequested
-  ? JSON.parse(
-      readFileSync("output/ui-loop/s3/destination-proposal.json", "utf8"),
-    )
-  : undefined;
-const proposedDestination = proposal?.candidates.find((c) =>
-  reservePosition
-    ? c.supportPositionId === reservePosition
-    : c.zoneId === reserveZone && !c.supportPositionId && !c.supportPalletId,
+if (process.env.UI_LOOP_S3_RESERVE_POSITION || reserveZone !== REVIEWED.zoneId)
+  throw Error(
+    "Only the reviewed Z1 floor destination is authorized for this runner",
+  );
+const proposal = JSON.parse(
+  readFileSync("output/ui-loop/s3/destination-proposal.json", "utf8"),
 );
-if (reserveRequested && !proposedDestination)
-  throw Error("Requested destination is not in the reviewed proposal");
 if (
-  reserveRequested &&
-  (!proposal.selectorsVerified ||
-    proposal.selectorDestinationKey !==
-      `${proposedDestination.zoneId}:${reservePosition ?? "floor"}`)
+  !proposal.selectorsVerified ||
+  proposal.selectorDestinationKey !== `${REVIEWED.zoneId}:floor`
 )
   throw Error("Exact reservation selectors are not verified");
 const run = `UIL3-20261106-${loop}-${locale}-${viewport}`;
@@ -100,11 +96,64 @@ verifyBuild();
 report.buildId = buildSource.buildId;
 report.buildFingerprint = sha(JSON.stringify(buildSource));
 save();
+let held;
+let release;
+let writesArmed = false;
+let reservationReady = false;
+const accounting = createAccounting((state) => {
+  report.deliveryAccounting = state;
+  report.requests = state.deliveries.map(
+    ({ socket, transportRequestId, path, requestId, status }) => ({
+      socket,
+      transportRequestId,
+      path,
+      requestId,
+      status,
+    }),
+  );
+  report.responses = state.deliveries
+    .filter((d) => d.response)
+    .map(({ socket, transportRequestId, path, response }) => ({
+      socket,
+      transportRequestId,
+      path,
+      response,
+    }));
+  report.pending = state.deliveries.filter((d) =>
+    ["held", "forwarded"].includes(d.status),
+  );
+  report.sessionsClosed = state.sessionsClosed;
+  report.safeToRestore = accounting.safe();
+  save();
+});
+const onMutation = ({ socket, message, send }) => {
+  if (
+    !writesArmed ||
+    accounting.state.refusals.length ||
+    accounting.state.uncertainties.length ||
+    !Array.isArray(message.args) ||
+    message.args.length !== 1
+  )
+    throw Error("Mutation delivery is not armed or transport is uncertain");
+  const path = message.udfPath.replace(".js:", ":");
+  assertMutation(path, message.args[0], {
+    run,
+    products: report.products,
+    units: report.units,
+    reservationReady,
+  });
+  held = accounting.hold(socket, { ...message, udfPath: path });
+  const entry = held;
+  release = () => accounting.forward(entry, send);
+};
 try {
   await withSession(
-    async ({ browser, context, page, base, query, fixture }) => {
-      if (proposal && proposal.warehouseId !== fixture.warehouseId)
-        throw Error("Destination warehouse mismatch");
+    async ({ createContext, context, page, base, query, fixture }) => {
+      if (
+        fixture.warehouseId !== REVIEWED.warehouseId ||
+        proposal.warehouseId !== REVIEWED.warehouseId
+      )
+        throw Error("Reviewed warehouse mismatch");
       async function verifiedDestination(palletId) {
         const listed = await query("finishedGoods/workflow:recommend", {
           palletId,
@@ -114,40 +163,22 @@ try {
           listed.ok &&
           listed.value.candidates.find(
             (c) =>
-              c.zoneId === proposedDestination.zoneId &&
-              c.supportPositionId === reservePosition &&
+              c.zoneId === REVIEWED.zoneId &&
+              !c.supportPositionId &&
               !c.supportPalletId,
           );
-        if (
-          !candidate ||
-          candidate.measuredAreaPartial ||
-          !candidate.checks.boundary ||
-          !candidate.checks.height ||
-          !candidate.checks.collision ||
-          candidate.checks.storageCondition === "MISMATCH"
-        )
-          throw Error("Exact reviewed position is no longer eligible");
+        if (!candidate) throw Error("Reviewed floor is no longer recommended");
         const zone = await query("finishedGoods/workflow:recommendationZone", {
           palletId,
-          zoneId: candidate.zoneId,
+          zoneId: REVIEWED.zoneId,
         });
-        if (
-          !zone.ok ||
-          !zone.value ||
-          !(reservePosition
-            ? emptyPosition(candidate, zone.value)
-            : emptyFloor(candidate, zone.value))
-        )
-          throw Error("Exact reviewed destination is not freshly empty");
+        if (!zone.ok || !zone.value)
+          throw Error("Reviewed destination could not be read");
+        assertDestination(candidate, zone.value);
         return { ...candidate, ...zone.value };
       }
-      if (reserveRequested) {
-        report.destinationBaseline = await verifiedDestination(
-          fixture.s3.ready,
-        );
-        save();
-      }
-      let authorizedReservation;
+      report.destinationBaseline = await verifiedDestination(fixture.s3.ready);
+      save();
       await page.setViewportSize(
         viewport === "phone"
           ? { width: 390, height: 844 }
@@ -166,101 +197,7 @@ try {
         )
       )
         throw Error("Run prefix is not absent");
-      const allowed = new Set([
-        "finishedGoods/workflow:saveProduct",
-        "finishedGoods/batches:commitBatch",
-        ...(reserveRequested ? ["finishedGoods/workflow:reserve"] : []),
-      ]);
-      let held = null;
-      let release = null;
-      let forwardPending = false;
-      await page.routeWebSocket(
-        /(?:127\.0\.0\.1|localhost):3370\/api\//,
-        (ws) => {
-          const server = ws.connectToServer();
-          const refuse = (message) => {
-            report.transportRefusal = message;
-            save();
-            ws.close();
-          };
-          ws.onMessage((message) => {
-            const parsed = JSON.parse(message);
-            if (parsed.type === "Mutation") {
-              const path = parsed.udfPath.replace(".js:", ":");
-              const args = parsed.args[0];
-              if (args.warehouseId !== fixture.warehouseId)
-                return refuse("Warehouse ownership refusal");
-              if (!allowed.has(path))
-                return refuse(`Unexpected mutation ${path}`);
-              if (
-                path.endsWith(":saveProduct") &&
-                (args.productId ||
-                  args.sku !== enteredSku ||
-                  args.name !== run + " product")
-              )
-                return refuse("Product ownership refusal");
-              if (
-                path.endsWith(":commitBatch") &&
-                (args.productId !== report.products[0] ||
-                  args.lot !== run + "-B01" ||
-                  args.batchId ||
-                  args.totalQuantity !== 1 ||
-                  !Array.isArray(args.packages) ||
-                  args.packages.length !== 1 ||
-                  args.packages[0].quantity !== 1)
-              )
-                return refuse("Batch ownership refusal");
-              if (
-                path.endsWith(":reserve") &&
-                (!authorizedReservation ||
-                  args.palletId !== report.units[0]?.id ||
-                  args.supportPalletId ||
-                  Object.entries(authorizedReservation).some(
-                    ([key, value]) => args[key] !== value,
-                  ))
-              )
-                return refuse("Reservation ownership or geometry refusal");
-              report.requests.push({
-                path,
-                requestId: args.requestId,
-                transportRequestId: parsed.requestId,
-              });
-              if (report.requests.filter((r) => r.path === path).length > 1)
-                return refuse("No write retries allowed in this pass");
-              held = { message, requestId: parsed.requestId, path };
-              report.pending = [
-                { path, requestId: parsed.requestId, forwarded: false },
-              ];
-              save();
-              release = () => {
-                forwardPending = true;
-                report.pending[0].forwarded = true;
-                save();
-                server.send(message);
-              };
-              return;
-            }
-            server.send(message);
-          });
-          server.onMessage((message) => {
-            const parsed = JSON.parse(message);
-            if (
-              parsed.type === "MutationResponse" &&
-              held?.requestId === parsed.requestId
-            ) {
-              report.responses.push({
-                path: held.path,
-                transportRequestId: parsed.requestId,
-                response: parsed,
-              });
-              report.pending = [];
-              forwardPending = false;
-              save();
-            }
-            ws.send(message);
-          });
-        },
-      );
+      writesArmed = true;
       const button = (name) => page.getByRole("button", { name, exact: true });
       async function pendingCheck(kind) {
         await expect.poll(() => held?.path ?? "").toContain(kind);
@@ -401,9 +338,16 @@ try {
         );
         if (units.length !== 1 || units[0].preparationBatchId !== batchId)
           throw Error("Expected exactly one owned generated unit");
+        assertUnit(units[0], productId, batchId);
+        if (
+          detail.value.batch.packages.length !== 1 ||
+          detail.value.batch.packages[0].dimensionsChecked !== true
+        )
+          throw Error("Persisted batch lost checked dimensions");
         report.units.push(
           ...units.map((p) => ({
             id: p._id,
+            updatedAt: p.updatedAt,
             code: p.code,
             batchId: p.preparationBatchId,
           })),
@@ -432,15 +376,11 @@ try {
           passed: true,
         });
         save();
-        if (reserveRequested) {
+        {
           const unitId = report.units[0].id;
           const destination = await verifiedDestination(unitId);
           report.destinations.push(destination);
-          authorizedReservation = Object.fromEntries(
-            ["zoneId", "supportPositionId", "xMm", "yMm", "rotation"].map(
-              (key) => [key, destination[key]],
-            ),
-          );
+          reservationReady = true;
           save();
           await page.goto(
             `${base}/${locale}/finished-goods/pallets/${unitId}/storage`,
@@ -476,14 +416,11 @@ try {
           const saved = await query("finishedGoods/workflow:getPallet", {
             palletId: unitId,
           });
-          if (
-            !saved.ok ||
-            saved.value.pallet.status !== "RESERVED" ||
-            !saved.value.destination ||
-            saved.value.placement?.supportPositionId !== reservePosition ||
-            saved.value.placement?.zoneId !== destination.zoneId
-          )
-            throw Error("Owned reservation readback mismatch");
+          if (!saved.ok || !saved.value)
+            throw Error("Owned reservation readback failed");
+          assertUnit(saved.value.pallet, productId, batchId);
+          assertPlacement(saved.value, unitId);
+          report.persistedPlacement = saved.value.placement;
           report.placements.push(saved.value.placement._id);
           report.checks.push({
             name: "Owned reservation pending Back and actual completion/readback",
@@ -491,7 +428,7 @@ try {
           });
           save();
           report.supplementalCapture = await captureReserved({
-            browser,
+            createContext,
             context,
             base,
             unitId,
@@ -509,21 +446,36 @@ try {
           verifyBuild();
           save();
         }
-        if (forwardPending || report.pending.length)
+        if (report.pending.length)
           throw Error("Unexpected pending operation at close");
       } finally {
-        // Never leave a delivered write unresolved when root starts restoring.
-        if (forwardPending) {
-          await expect
-            .poll(() => forwardPending, { timeout: 60000 })
-            .toBe(false);
+        writesArmed = false;
+        if (accounting.state.deliveries.some((d) => d.status === "forwarded")) {
+          try {
+            await expect
+              .poll(
+                () =>
+                  accounting.state.deliveries.some(
+                    (d) => d.status === "forwarded",
+                  ),
+                { timeout: 60000 },
+              )
+              .toBe(false);
+          } catch (error) {
+            accounting.uncertain(
+              "Timed out awaiting a delivered write response",
+            );
+            throw error;
+          }
         }
-        report.pending = []; // An unforwarded request dies with this browser.
-        report.safeToRestore = !forwardPending;
+        // No safety claim until withSession has closed every context/browser
+        // and revoked its owned session. Accounting uncertainty is permanent.
         save();
       }
     },
     {
+      accounting,
+      onMutation,
       onClosed: () => {
         report.sessionsClosed = true;
         save();

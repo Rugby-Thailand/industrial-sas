@@ -5,7 +5,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
 export async function captureReserved({
-  browser,
+  createContext,
   context,
   base,
   unitId,
@@ -31,7 +31,7 @@ export async function captureReserved({
     ])
       for (const viewport of ["mobile", "desktop"]) {
         const name = `${screen}__${locale}-${viewport}-${theme}`;
-        const ctx = await browser.newContext({
+        const ctx = await createContext({
           storageState: auth,
           viewport:
             viewport === "mobile"
@@ -50,6 +50,10 @@ export async function captureReserved({
           theme,
           viewport,
           consoleErrors: [],
+          evidenceKind:
+            screen === "fg-destination-manual"
+              ? "presentation-only; no code submitted or verification result asserted"
+              : "captured presentation",
         };
         try {
           const page = await ctx.newPage();
@@ -59,20 +63,6 @@ export async function captureReserved({
           });
           page.on("pageerror", (e) =>
             result.consoleErrors.push(`pageerror: ${e.message}`),
-          );
-          await page.routeWebSocket(
-            /(?:127\.0\.0\.1|localhost):3370\/api\//,
-            (ws) => {
-              const server = ws.connectToServer();
-              ws.onMessage((message) => {
-                if (JSON.parse(message).type === "Mutation") {
-                  result.error =
-                    "Supplemental capture refused an unexpected mutation";
-                  ws.close();
-                } else server.send(message);
-              });
-              server.onMessage((message) => ws.send(message));
-            },
           );
           if (screen === "fg-destination-denied")
             await ctx.addInitScript(() =>

@@ -553,7 +553,7 @@
     },
     {
       "id": "fg-destination-manual",
-      "title": "Reserved destination verification and camera fallback",
+      "title": "Reserved destination code input and camera fallback (presentation only)",
       "state": "populated",
       "path": "/finished-goods/pallets/{s3.reserved}",
       "ready": "main:not(:has([data-testid=panel-LOADING])) h1",
@@ -562,7 +562,8 @@
           "scroll": "main input[placeholder]"
         }
       ],
-      "captureReady": "main input[placeholder]"
+      "captureReady": "main input[placeholder]",
+      "evidenceLimit": "No code submitted, no verification result or physical storage write asserted."
     },
     {
       "id": "fg-stack-controls",

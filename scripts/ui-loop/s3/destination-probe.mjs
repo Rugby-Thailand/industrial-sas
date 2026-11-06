@@ -113,20 +113,6 @@ await withSession(async ({ fixture, query, page, base }) => {
   );
   if (candidates.length) {
     const candidate = candidates[0];
-    const refusals = [];
-    await page.routeWebSocket(
-      /(?:127\.0\.0\.1|localhost):3370\/api\//,
-      (ws) => {
-        const server = ws.connectToServer();
-        ws.onMessage((message) => {
-          if (JSON.parse(message).type === "Mutation") {
-            refusals.push("Unexpected mutation refused");
-            ws.close();
-          } else server.send(message);
-        });
-        server.onMessage((message) => ws.send(message));
-      },
-    );
     await page.goto(
       `${base}/en/finished-goods/pallets/${fixture.s3.ready}/storage`,
     );
@@ -152,7 +138,6 @@ await withSession(async ({ fixture, query, page, base }) => {
     await expect(
       page.getByRole("button", { name: "Reserve this position", exact: true }),
     ).toBeEnabled();
-    expect(refusals).toEqual([]);
     await page.screenshot({
       path: "output/ui-loop/s3/destination-selector.png",
       animations: "disabled",

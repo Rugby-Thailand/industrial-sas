@@ -4,8 +4,12 @@ import { createClerkClient } from "@clerk/backend";
 import { ConvexHttpClient } from "convex/browser";
 import { makeFunctionReference } from "convex/server";
 import { readFileSync } from "node:fs";
+import { createAccounting, createFencedContext } from "./runtime-guards.mjs";
 
-export async function withSession(run, { onClosed } = {}) {
+export async function withSession(
+  run,
+  { onClosed, accounting = createAccounting(), onMutation } = {},
+) {
   process.loadEnvFile(".env.local");
   const base = process.env.UI_LOOP_BASE_URL ?? "http://127.0.0.1:3173";
   if (
@@ -25,23 +29,60 @@ export async function withSession(run, { onClosed } = {}) {
   );
   const clerk = createClerkClient({ secretKey: process.env.CLERK_SECRET_KEY });
   const browser = await chromium.launch();
-  const context = await browser.newContext({
-    viewport: { width: 1440, height: 900 },
-    reducedMotion: "reduce",
+  const contexts = [];
+  let closing = false;
+  browser.on("disconnected", () => {
+    if (!closing)
+      accounting.uncertain("Browser disconnected before owned cleanup");
   });
-  const page = await context.newPage();
+  let page;
+  let context;
   let sessionId;
   let taskError;
+  let socketId = 0;
+  const auth = {
+    origin:
+      "https://" +
+      Buffer.from(
+        process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY?.replace(
+          /^pk_test_/,
+          "",
+        ) ?? "",
+        "base64",
+      )
+        .toString("utf8")
+        .replace(/\$$/, ""),
+    orgId:
+      process.env.LOCAL_TEST_CLERK_ORG_ID ?? "org_3JXrDUraQjTRO3hcIzMGC9CvIXV",
+    ticket: undefined,
+    signInUsed: false,
+    sessionId: undefined,
+  };
+  const createContext = async (options, { readOnly = true } = {}) => {
+    return createFencedContext(browser, options, contexts, {
+      base,
+      auth,
+      accounting,
+      onMutation: readOnly ? undefined : onMutation,
+      nextSocketId: () => ++socketId,
+    });
+  };
   try {
+    if (!/^https:\/\/[a-z0-9.-]+\.clerk\.accounts\.dev$/.test(auth.origin))
+      throw Error("Expected exact TEST Clerk frontend origin");
     const ticket = await clerk.signInTokens.createSignInToken({
       userId:
         process.env.LOCAL_TEST_CLERK_USER_ID ??
         "user_3JXrAsAOLBWzV5TTHPQjOX5WaQd",
-      orgId:
-        process.env.LOCAL_TEST_CLERK_ORG_ID ??
-        "org_3JXrDUraQjTRO3hcIzMGC9CvIXV",
+      orgId: auth.orgId,
       expiresInSeconds: 300,
     });
+    auth.ticket = ticket.token;
+    context = await createContext(
+      { viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" },
+      { readOnly: !onMutation },
+    );
+    page = await context.newPage();
     const url = new URL("/th/sign-in", base);
     url.searchParams.set("__clerk_ticket", ticket.token);
     url.searchParams.set("__clerk_status", "sign_in");
@@ -53,7 +94,12 @@ export async function withSession(run, { onClosed } = {}) {
       throw Error("Local test sign-in navigation failed; URL suppressed");
     }
     await page.waitForFunction(() => window.Clerk?.session);
-    sessionId = await page.evaluate(() => window.Clerk.session.id);
+    const observedSession = await page.evaluate(() => window.Clerk.session.id);
+    if (auth.sessionId !== observedSession)
+      throw Error(
+        "Authenticated session differs from the owned ticket response",
+      );
+    sessionId = auth.sessionId;
     await page
       .locator("main a[href*='/finished-goods/products/']")
       .first()
@@ -65,20 +111,28 @@ export async function withSession(run, { onClosed } = {}) {
     convex.setAuth(token);
     const query = (name, args) =>
       convex.query(makeFunctionReference(name), {
-        warehouseId: fixture.warehouseId,
         ...args,
+        warehouseId: fixture.warehouseId,
       });
-    await run({ browser, context, page, base, fixture, query });
+    await run({ context, page, base, fixture, query, createContext });
+    if (
+      accounting.state.refusals.length ||
+      accounting.state.uncertainties.length
+    )
+      throw Error("Transport guard recorded refusal or uncertainty");
   } catch (error) {
     taskError = error;
   } finally {
-    sessionId ??= await page
-      .evaluate(() => window.Clerk?.session?.id)
-      .catch(() => undefined);
-    // Close sequentially; closing the browser concurrently can reject its
-    // context-close promise even though both resources were successfully closed.
-    await context.close().catch(() => {});
+    sessionId ??= auth.sessionId;
+    closing = true;
     const cleanup = [];
+    for (const ctx of contexts) {
+      try {
+        await ctx.close();
+      } catch (error) {
+        cleanup.push({ resource: "context", name: error.name });
+      }
+    }
     try {
       await browser.close();
     } catch (error) {
@@ -98,8 +152,14 @@ export async function withSession(run, { onClosed } = {}) {
     } else cleanup.push({ resource: "session", name: "OwnershipUnconfirmed" });
     if (cleanup.length) {
       console.error(JSON.stringify({ cleanupFailures: cleanup }));
+      accounting.uncertain(
+        "Owned browser/context/session cleanup was not confirmed",
+      );
       taskError ??= Error("Stage 3 session cleanup failed");
-    } else onClosed?.();
+    } else {
+      accounting.closed();
+      onClosed?.();
+    }
   }
   if (taskError) throw taskError;
 }

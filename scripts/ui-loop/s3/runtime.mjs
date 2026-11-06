@@ -9,7 +9,7 @@ const dir = `output/ui-loop/s3/loop-${loop}`;
 mkdirSync(dir, { recursive: true });
 const results = [];
 const only = process.env.UI_LOOP_RUNTIME_ONLY;
-await withSession(async ({ browser, context, base, fixture }) => {
+await withSession(async ({ createContext, context, base, fixture }) => {
   const auth = await context.storageState();
   const product = `/en/finished-goods/products/${fixture.s3.product}`;
   const origin =
@@ -18,7 +18,7 @@ await withSession(async ({ browser, context, base, fixture }) => {
     "#s3-origin";
   async function run(name, fn) {
     if (only && !name.includes(only)) return;
-    const ctx = await browser.newContext({
+    const ctx = await createContext({
       storageState: auth,
       viewport: { width: 390, height: 844 },
       reducedMotion: "reduce",
@@ -59,21 +59,6 @@ await withSession(async ({ browser, context, base, fixture }) => {
       });
     }
     page.on("pageerror", (e) => errors.push(e.message));
-    await page.routeWebSocket(
-      /(?:127\.0\.0\.1|localhost):3370\/api\//,
-      (ws) => {
-        const server = ws.connectToServer();
-        ws.onMessage((message) => {
-          if (JSON.parse(message).type === "Mutation") {
-            errors.push("Read-only runtime refused an unexpected mutation");
-            ws.close();
-            return;
-          }
-          server.send(message);
-        });
-        server.onMessage((message) => ws.send(message));
-      },
-    );
     try {
       await fn(page);
       expect(errors).toEqual([]);
