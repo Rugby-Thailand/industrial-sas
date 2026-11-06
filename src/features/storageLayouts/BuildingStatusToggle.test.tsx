@@ -23,6 +23,7 @@ const state = vi.hoisted(() => ({
 vi.mock("convex/react", () => ({
   useQuery: (...args: unknown[]) => {
     state.query(...args);
+    if (args[1] === "skip") return undefined;
     // One shape answers the status, lifecycle-impact and readiness reads.
     return {
       ok: true,
@@ -279,6 +280,64 @@ it("uses shared occupancy controls without a second status subscription", () => 
   expect(state.query).toHaveBeenCalledWith(expect.anything(), "skip");
   expect(screen.getByRole("switch")).toBeDisabled();
   expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "true");
+  expect(screen.queryByText("Checking status…")).not.toBeInTheDocument();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Why status cannot change: MAIN" }),
+  );
+  expect(
+    screen.getByText(
+      "Move or release all stock and reservations before returning to Draft.",
+    ),
+  ).toBeVisible();
+});
+
+it("replaces shared occupancy loading with a usable authoritative status", () => {
+  const renderState = (loaded: boolean) => (
+    <BuildingStatusToggle
+      warehouseId="warehouse"
+      buildingId="building"
+      code="MAIN"
+      status="DRAFT"
+      sharedControl={{
+        loaded,
+        value: loaded
+          ? { status: "ACTIVE", version: 9, blocked: false }
+          : undefined,
+      }}
+    />
+  );
+  const { rerender } = renderWithIntl(renderState(false), {
+    locale: "en",
+    workspace: false,
+    preserveProviders: true,
+  });
+  expect(screen.getByText("Checking status…")).toBeInTheDocument();
+  expect(screen.getByRole("switch")).toBeDisabled();
+  rerender(renderState(true));
+  expect(screen.queryByText("Checking status…")).not.toBeInTheDocument();
+  expect(screen.getByRole("switch")).toBeEnabled();
+  expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "true");
+});
+
+it("reports unavailable shared controls after loading instead of spinning indefinitely", () => {
+  renderWithIntl(
+    <BuildingStatusToggle
+      warehouseId="warehouse"
+      buildingId="building"
+      code="MAIN"
+      status="DRAFT"
+      sharedControl={{ loaded: true, value: null }}
+    />,
+    { locale: "en", workspace: false },
+  );
+  expect(screen.queryByText("Checking status…")).not.toBeInTheDocument();
+  expect(screen.getByRole("switch")).toBeDisabled();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Why status cannot change: MAIN" }),
+  );
+  expect(
+    screen.getByText("Status unavailable. Refresh to try again."),
+  ).toBeVisible();
 });
 
 it.each(["DRAFT", "ACTIVE"])(

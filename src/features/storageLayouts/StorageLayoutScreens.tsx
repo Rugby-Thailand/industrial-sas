@@ -158,6 +158,40 @@ function LoadingCard({ label }: { readonly label?: string }) {
   );
 }
 
+function BuildingLoading({
+  buildingId,
+  page,
+}: {
+  readonly buildingId: string;
+  readonly page: "building" | "review";
+}) {
+  const t = useTranslations("StorageLayouts");
+  return (
+    <div className="space-y-4">
+      <PageHeader
+        title={t(page === "review" ? "reviewTitle" : "buildingCrumb")}
+        breadcrumbs={[
+          { label: t("breadcrumbRoot"), href: ROUTES.storageLayouts },
+          ...(page === "review"
+            ? [
+                {
+                  label: t("buildingCrumb"),
+                  href: storageBuildingPath(buildingId),
+                },
+              ]
+            : []),
+        ]}
+        backFallbackHref={
+          page === "review"
+            ? storageBuildingPath(buildingId)
+            : ROUTES.storageLayouts
+        }
+      />
+      <LoadingCard />
+    </div>
+  );
+}
+
 function QueryFailure() {
   const t = useTranslations("StorageLayouts");
   return <Notice tone="warning" title={t("loadError")} />;
@@ -704,7 +738,8 @@ function BuildingContent({
   readonly buildingId: string;
 }) {
   const outcome = useStorageBuilding(warehouseId, buildingId);
-  if (outcome === undefined) return <LoadingCard />;
+  if (outcome === undefined)
+    return <BuildingLoading buildingId={buildingId} page="building" />;
   if (!outcome.ok || !outcome.value.found)
     return (
       <BuildingUnavailable
@@ -1442,6 +1477,8 @@ export function IsometricBuilding({
     [building, floors],
   );
   const topSlab = geometry.slabs.at(-1);
+  // Reserve viewport space for the height annotation, without moving the slabs.
+  const heightLabelGutter = 56;
   return (
     <figure className="relative overflow-hidden rounded-lg border border-border bg-surface p-4">
       <figcaption className="absolute top-5 left-5 z-10 text-sm font-semibold text-muted">
@@ -1453,7 +1490,7 @@ export function IsometricBuilding({
       <svg
         role="img"
         aria-label={t("modelLabel")}
-        viewBox={`${geometry.viewBox.x} ${geometry.viewBox.y} ${geometry.viewBox.width} ${geometry.viewBox.height}`}
+        viewBox={`${geometry.viewBox.x} ${geometry.viewBox.y} ${geometry.viewBox.width + heightLabelGutter} ${geometry.viewBox.height}`}
         className="h-[22rem] w-full sm:h-[26rem]"
       >
         <defs>
@@ -1486,18 +1523,18 @@ export function IsometricBuilding({
             >
               <polygon
                 points={pointsAttribute(slab.left)}
-                className="fill-accent/20 stroke-accent/55"
+                className="fill-link/15 stroke-link/80"
               />
               <polygon
                 points={pointsAttribute(slab.right)}
-                className="fill-accent/30 stroke-accent/60"
+                className="fill-link/25 stroke-link/80"
               />
               <polygon
                 points={pointsAttribute(slab.top)}
                 className={
                   highlightedFloorNumber === slab.floorNumber
-                    ? "fill-accent/50 stroke-accent"
-                    : "fill-surface stroke-accent/65"
+                    ? "fill-link/35 stroke-link"
+                    : "fill-raised stroke-link/80"
                 }
                 strokeWidth={
                   highlightedFloorNumber === slab.floorNumber ? 2.5 : 1
@@ -1642,7 +1679,7 @@ export function BuildingModelWorkspace({
   return (
     <div className="min-w-0 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
+        <div className="min-w-0 max-sm:w-full">
           <div className="mb-1 hidden min-[851px]:block">
             <PageBreadcrumbs
               trail={[
@@ -1651,22 +1688,24 @@ export function BuildingModelWorkspace({
               current={building.name}
             />
           </div>
-          <div className="flex items-center gap-2">
+          <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1">
             <PageBackButton fallbackHref={ROUTES.storageLayouts} />
-            <h1 className="min-w-0 text-xl leading-7 font-semibold break-words text-text">
+            <h1 className="min-w-0 flex-1 text-xl leading-7 font-semibold break-words text-text">
               {building.name}
             </h1>
             {/* The edit trigger sits outside the heading so its name stays the building name. */}
             {!dirty && settingsAction}
-            <span className="shrink-0 text-xs text-muted">{building.code}</span>
+            <p className="col-span-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
+              <span className="font-mono">{building.code}</span>
+              <span>
+                {t("dimensions")}: {metres(building.widthMm)} ×{" "}
+                {metres(building.depthMm)} m · {t("totalHeight")}:{" "}
+                {metres(building.totalHeightMm)} m
+              </span>
+            </p>
           </div>
-          <p className="mt-1 text-xs text-muted">
-            {t("dimensions")}: {metres(building.widthMm)} ×{" "}
-            {metres(building.depthMm)} m · {t("totalHeight")}:{" "}
-            {metres(building.totalHeightMm)} m
-          </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:justify-between">
           {statusAction}
           <div
             role="group"
@@ -2820,7 +2859,7 @@ function FloorVolume({
   return (
     <svg
       ref={svgRef}
-      role="img"
+      role={onPlacementChange ? "group" : "img"}
       aria-label={t("volumeLabel")}
       viewBox={`${visualViewBox.x} ${visualViewBox.y} ${visualViewBox.width} ${visualViewBox.height}`}
       className="h-[28rem] w-full rounded-xl border border-accent/60 bg-background"
@@ -3679,7 +3718,8 @@ function ReviewContent({
     navigation: "write",
   });
   const [refusal, setRefusal] = useState<string>();
-  if (outcome === undefined) return <LoadingCard />;
+  if (outcome === undefined)
+    return <BuildingLoading buildingId={buildingId} page="review" />;
   if (!outcome.ok || !outcome.value.found)
     return (
       <BuildingUnavailable

@@ -731,26 +731,9 @@ export function StorageZonesPanel({
             )}
           </DialogDescription>
         </DialogHeader>
-        <div className="grid gap-5 md:grid-cols-[minmax(0,1.05fr)_minmax(19rem,0.95fr)]">
-          <StorageZoneDraftPreview
-            floorWidthMm={floorWidthMm}
-            floorDepthMm={floorDepthMm}
-            floorHeightMm={floorHeightMm}
-            zoneX={zoneX}
-            zoneY={zoneY}
-            zoneWidth={zoneWidth}
-            zoneDepth={zoneDepth}
-            stackHeight={stackHeight}
-            zones={otherZones}
-            {...(editingZone ? { editingZone } : {})}
-            reservedBlocks={reservedBlocks}
-            onPositionChange={({ xMm, yMm }) => {
-              setZoneX(String(metres(xMm)));
-              setZoneY(String(metres(yMm)));
-            }}
-          />
-          <div className="grid content-start gap-4 sm:grid-cols-2">
-            <div className="sm:col-span-2">
+        <div className="grid items-start gap-5 md:grid-cols-[minmax(19rem,0.95fr)_minmax(0,1.05fr)]">
+          <div className="grid grid-cols-2 content-start gap-4">
+            <div className="col-span-2">
               <Label htmlFor="new-storage-zone-label">{t("zoneLabel")}</Label>
               <Input
                 id="new-storage-zone-label"
@@ -763,7 +746,7 @@ export function StorageZonesPanel({
               />
             </div>
             {noRoom ? (
-              <div className="sm:col-span-2">
+              <div className="col-span-2">
                 <Notice
                   tone="warning"
                   role="status"
@@ -798,7 +781,7 @@ export function StorageZonesPanel({
                 />
               </div>
             ))}
-            <div className="sm:col-span-2">
+            <div className="col-span-2">
               <Button
                 type="button"
                 variant="ghost"
@@ -822,7 +805,7 @@ export function StorageZonesPanel({
                 {problemText ?? t("zoneFitsFloor")}
               </p>
             </div>
-            <div className="sm:col-span-2">
+            <div className="col-span-2">
               <Label htmlFor="new-storage-zone-mode">{t("areaMode")}</Label>
               <SelectControl
                 id="new-storage-zone-mode"
@@ -865,7 +848,7 @@ export function StorageZonesPanel({
               ) : null}
             </div>
             {mode === "PLATFORM" ? (
-              <div className="sm:col-span-2">
+              <div className="col-span-2">
                 <Label htmlFor="new-storage-zone-base">
                   {t("baseElevation")}
                 </Label>
@@ -879,7 +862,7 @@ export function StorageZonesPanel({
                 />
               </div>
             ) : null}
-            <div className="sm:col-span-2">
+            <div className="col-span-2">
               <Label htmlFor="new-storage-zone-condition">
                 {t("storageCondition")}
               </Label>
@@ -908,7 +891,7 @@ export function StorageZonesPanel({
                 {t("storageConditionHelp")}
               </p>
             </div>
-            <div className="sm:col-span-2">
+            <div className="col-span-2">
               <Label htmlFor="new-storage-zone-height">
                 {t("maxStackHeight")}
               </Label>
@@ -922,6 +905,23 @@ export function StorageZonesPanel({
               />
             </div>
           </div>
+          <StorageZoneDraftPreview
+            floorWidthMm={floorWidthMm}
+            floorDepthMm={floorDepthMm}
+            floorHeightMm={floorHeightMm}
+            zoneX={zoneX}
+            zoneY={zoneY}
+            zoneWidth={zoneWidth}
+            zoneDepth={zoneDepth}
+            stackHeight={stackHeight}
+            zones={otherZones}
+            {...(editingZone ? { editingZone } : {})}
+            reservedBlocks={reservedBlocks}
+            onPositionChange={({ xMm, yMm }) => {
+              setZoneX(String(metres(xMm)));
+              setZoneY(String(metres(yMm)));
+            }}
+          />
         </div>
         {message === undefined ? null : (
           <Notice tone={message.tone} title={message.text} />
@@ -963,7 +963,7 @@ export function StorageZonesPanel({
             onBack={() => setConfirmingImpact(false)}
           />
         ) : null}
-        <DialogFooter>
+        <DialogFooter className="sticky bottom-0 -mx-4 -mb-4 border-t border-border bg-popover px-4 py-3 sm:-mx-6 sm:-mb-6 sm:px-6">
           <DialogClose asChild>
             <Button type="button" variant="outline">
               {t("cancel")}

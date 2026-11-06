@@ -1,0 +1,56 @@
+{
+  "checks": [
+    {
+      "name": "building-loading__th-mobile-light",
+      "interception": "Hold named query delivery",
+      "held": 1,
+      "backendWrites": 0
+    },
+    {
+      "name": "building-loading__th-desktop-light",
+      "interception": "Hold named query delivery",
+      "held": 1,
+      "backendWrites": 0
+    },
+    {
+      "name": "building-loading__en-mobile-dark",
+      "interception": "Hold named query delivery",
+      "held": 1,
+      "backendWrites": 0
+    },
+    {
+      "name": "building-loading__en-desktop-dark",
+      "interception": "Hold named query delivery",
+      "held": 1,
+      "backendWrites": 0
+    },
+    {
+      "name": "building-new-pending__th-mobile-light",
+      "interception": "Hold outbound create mutation without sending",
+      "held": 1,
+      "backendWrites": 0
+    },
+    {
+      "name": "building-new-pending__th-desktop-light",
+      "interception": "Hold outbound create mutation without sending",
+      "held": 1,
+      "backendWrites": 0
+    },
+    {
+      "name": "building-new-pending__en-mobile-dark",
+      "interception": "Hold outbound create mutation without sending",
+      "held": 1,
+      "backendWrites": 0
+    },
+    {
+      "name": "building-new-pending__en-desktop-dark",
+      "interception": "Hold outbound create mutation without sending",
+      "held": 1,
+      "backendWrites": 0
+    }
+  ],
+  "catalogueUnchanged": true,
+  "limits": [
+    "Pending state is a real UI state with its outbound command held in the browser. This batch proves presentation only and does not establish completion coverage."
+  ]
+}

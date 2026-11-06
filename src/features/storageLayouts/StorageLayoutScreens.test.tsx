@@ -860,9 +860,13 @@ describe("FloorPlan", () => {
       screen.queryByRole("button", { name: "Drag floor 2" }),
     ).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Edit floor offset" }));
+    const volume = screen.getByRole("group", { name: "3D floor volume" });
     expect(
-      screen.getByRole("img", { name: "3D floor volume" }),
-    ).toBeInTheDocument();
+      within(volume).getByRole("button", { name: "Drag floor 2" }),
+    ).toHaveAttribute("tabindex", "0");
+    expect(
+      screen.queryByRole("img", { name: "3D floor volume" }),
+    ).not.toBeInTheDocument();
     expect(screen.getByText("20 × 18 × 5 m")).toBeInTheDocument();
     expect(screen.getByText("H 5 m")).toBeInTheDocument();
     expect(
@@ -888,7 +892,7 @@ describe("FloorPlan", () => {
       screen.getByRole("img", { name: "Floor space plan" }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("img", { name: "3D floor volume" }),
+      screen.queryByRole("group", { name: "3D floor volume" }),
     ).not.toBeInTheDocument();
   });
 });
@@ -1763,7 +1767,7 @@ it("keeps exact pallets inside the floor viewport and translates local coordinat
     { locale: "en", workspace: false },
   );
   fireEvent.click(screen.getByRole("button", { name: "Edit floor offset" }));
-  const svg = screen.getByRole("img", { name: "3D floor volume" });
+  const svg = screen.getByRole("group", { name: "3D floor volume" });
   const [left, top, width, height] = svg
     .getAttribute("viewBox")!
     .split(" ")

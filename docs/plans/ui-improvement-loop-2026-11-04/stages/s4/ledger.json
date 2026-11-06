@@ -1,0 +1,79 @@
+{
+  "stage": 4,
+  "loops": [
+    {
+      "loop": 0,
+      "commit": "435651050dedb02cde4a00505da8bc1dfe248d25",
+      "appHash": "cf211ef4c79237e2c8f8df06bdbb6b7af5a2c3f5b931e49873ce49cc5582a07a",
+      "scores": {
+        "sol": {
+          "complete": false,
+          "auditedScreens": 3,
+          "expectedScreens": 30,
+          "min": null,
+          "observedMinimum": 7,
+          "screens": {
+            "buildings": 7,
+            "buildings-empty": 8,
+            "buildings-loading": 9
+          }
+        },
+        "opus": {
+          "complete": false,
+          "auditedScreens": 3,
+          "expectedScreens": 30,
+          "min": null,
+          "observedMinimum": 7,
+          "screens": {
+            "buildings": 7,
+            "buildings-empty": 8,
+            "buildings-loading": 8
+          }
+        }
+      },
+      "gatePassed": false,
+      "note": "Unchanged baseline: all 120 captures. Scores remain partial (one of ten model groups), so no stage minimum is claimed. Serious axe findings retained. Sol group 2 queued.",
+      "checks": {
+        "productionBuild": "passed; tsconfig restored",
+        "baselineCallerTests": {
+          "passed": 197,
+          "failed": 0
+        },
+        "captures": {
+          "successful": 120,
+          "expected": 120,
+          "overflow": 0,
+          "unexpectedConsoleErrors": 0,
+          "seriousAxeShots": 6
+        },
+        "runtime": "not yet exercised; component tests do not establish live completion"
+      }
+    },
+    {
+      "loop": 1,
+      "commit": null,
+      "scores": {},
+      "gatePassed": false,
+      "note": "Eight owned improvement areas implemented. Focused initial run 225/226; unchanged failed regression passed after implementation fix in 99/99 targeted retry. Production build and fresh browser/model evidence pending.",
+      "checks": {
+        "navigation": "passed",
+        "lint": "passed",
+        "typecheck": "passed (Bun 1.4.3)",
+        "format": "passed",
+        "focusedInitial": {
+          "passed": 225,
+          "failed": 1
+        },
+        "focusedRetry": {
+          "passed": 99,
+          "failed": 0
+        },
+        "productionBuild": "pending",
+        "currentCaptures": "pending",
+        "runtime": "pending"
+      },
+      "triage": "evidence/loop-1/triage.json",
+      "changes": "evidence/loop-1/changes.json"
+    }
+  ]
+}

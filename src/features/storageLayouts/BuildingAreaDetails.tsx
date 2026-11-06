@@ -173,7 +173,7 @@ export function BuildingUsageContent({
             {locationOnly.map(({ floor, zone, placement }) => (
               <li key={placement.placementId}>
                 <Link
-                  className="text-accent underline"
+                  className="text-link underline"
                   href={palletPath(placement.handlingUnitId)}
                 >
                   {placement.lpn}
@@ -309,7 +309,7 @@ export function BuildingUsageContent({
                 >
                   <td className="min-w-40 p-3">
                     <Link
-                      className="text-accent underline"
+                      className="text-link underline"
                       href={palletPath(p.handlingUnitId)}
                     >
                       {p.lpn}
@@ -327,7 +327,7 @@ export function BuildingUsageContent({
                   </td>
                   <td className="min-w-40 p-3">
                     <Link
-                      className="text-accent underline"
+                      className="text-link underline"
                       href={`/master-data/storage-layouts/${building.buildingId}/floors/${floor.floorNumber}`}
                     >
                       {th ? "ชั้น" : "Floor"} {floor.floorNumber} · {zone.label}

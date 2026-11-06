@@ -1,0 +1,88 @@
+// A bounded standard Stage 4 batch. Invoke through the shared machine lock.
+// node scripts/ui-loop/s4/capture-batch.mjs <loop> <start-index> <count>
+// Held-query/pending states use capture-supplement.mjs instead.
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { spawnSync, execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { buildEvidence } from "./build-evidence.mjs";
+const loop = process.argv[2] ?? "0";
+const start = Number(process.argv[3] ?? 0);
+const count = Number(process.argv[4] ?? 8);
+if (
+  !Number.isSafeInteger(start) ||
+  !Number.isSafeInteger(count) ||
+  start < 0 ||
+  count < 1 ||
+  count > 8
+)
+  throw Error("Invalid batch range");
+const manifestPath =
+  "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/screens.json";
+const manifestBytes = readFileSync(manifestPath);
+const spec = JSON.parse(manifestBytes.toString("utf8"));
+const screens = spec.screens
+  .filter((s) => !s.runner)
+  .slice(start, start + count)
+  .map((s) => s.id);
+if (!screens.length) throw Error("Empty batch");
+const dir = `output/ui-loop/s4/loop-${loop}`;
+mkdirSync(dir, { recursive: true });
+const build = loop === "0" ? null : buildEvidence(dir);
+const head = () =>
+  execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+const source = head();
+const appFiles = execFileSync("git", ["ls-files", "src", "messages"], {
+  encoding: "utf8",
+})
+  .trim()
+  .split("\n");
+const appHash = () => {
+  const hash = createHash("sha256");
+  for (const file of appFiles) {
+    hash.update(file);
+    hash.update(readFileSync(file));
+  }
+  return hash.digest("hex");
+};
+const before = appHash();
+const result = spawnSync(
+  "node",
+  [
+    "scripts/ui-loop/capture.mjs",
+    "--stage",
+    "4",
+    "--loop",
+    loop,
+    "--variants",
+    "th-light,en-dark",
+    "--only",
+    screens.join(","),
+  ],
+  {
+    env: { ...process.env, UI_LOOP_BASE_URL: "http://127.0.0.1:3174" },
+    stdio: "inherit",
+  },
+);
+const after = appHash();
+if (build && JSON.stringify(buildEvidence(dir)) !== JSON.stringify(build))
+  throw Error("Build/server identity changed during capture");
+writeFileSync(
+  `${dir}/capture-batch-${start}.json`,
+  JSON.stringify(
+    {
+      build,
+      sourceCommit: source,
+      appHash: before,
+      sourceUnchanged: source === head() && before === after,
+      manifestHash: createHash("sha256").update(manifestBytes).digest("hex"),
+      manifestUnchanged: manifestBytes.equals(readFileSync(manifestPath)),
+      screens,
+      exitCode: result.status,
+    },
+    null,
+    2,
+  ) + "\n",
+);
+if (source !== head() || before !== after)
+  throw Error("Source changed during capture batch");
+process.exitCode = result.status ?? 1;

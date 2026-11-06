@@ -220,7 +220,7 @@ function LocationCatalogueContent({
   return (
     <div className="space-y-4">
       <div
-        className="inline-flex max-w-full gap-1 rounded-lg border border-border bg-surface p-1"
+        className="inline-flex max-w-full gap-1 rounded-lg border border-border bg-surface p-1 max-sm:w-full"
         role="group"
         aria-label={tr("Catalogue view", "มุมมองรายการ")}
       >
@@ -234,13 +234,15 @@ function LocationCatalogueContent({
             <Button
               key={view}
               variant={prefs.view === view ? "active" : "ghost"}
-              size="icon"
+              size="sm"
+              className="min-h-12 gap-2 px-3 max-sm:flex-1"
               title={label}
               aria-label={label}
               aria-pressed={prefs.view === view}
               onClick={() => change({ view })}
             >
               <Icon className="size-4" aria-hidden="true" />
+              <span>{label}</span>
             </Button>
           );
         })}

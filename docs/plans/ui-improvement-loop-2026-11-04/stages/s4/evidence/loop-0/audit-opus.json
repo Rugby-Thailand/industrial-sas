@@ -1,0 +1,198 @@
+{
+  "auditor": "opus-5.5",
+  "stage": 4,
+  "loop": "0",
+  "capturedAt": "2026-11-06T05:09:22.158Z",
+  "screens": [
+    {
+      "id": "buildings",
+      "dimensions": {
+        "taskFocus": 7,
+        "hierarchy": 7,
+        "feedback": 5,
+        "ergonomics": 7,
+        "language": 8,
+        "accessibility": 6,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P1",
+          "type": "ui",
+          "title": "Every building row shows a permanent 'checking status' spinner, which hides the reason the DEMO-ANNEX switch is disabled",
+          "evidence": "buildings__th-mobile-light.png and buildings__th-desktop-light.png: a spinner sits right of every status switch on all rows. buildings__th-mobile-light.aria.yml: each article has 'status: กำลังตรวจสอบสถานะ…', and DEMO-ANNEX has 'switch … [checked] [disabled]' with no reason text. Source: the catalogue row passes sharedControl (src/features/storageLayouts/StorageLayoutScreens.tsx:380-389). With sharedControl set, the toggle's own query is skipped (src/features/storageLayouts/BuildingStatusToggle.tsx:71-75), so `result` stays undefined. The branch `operation.busy || result === undefined` (BuildingStatusToggle.tsx:237) then always renders the spinner. As a result the blocked reason ('statusOccupied', BuildingStatusToggle.tsx:217) is never shown.",
+          "fix": "When sharedControl is provided, check `!sharedControl.loaded` for loading instead of `result === undefined`. The row then settles to nothing, or to the StatusReason locked icon with the 'stock is here' message for blocked buildings such as DEMO-ANNEX.",
+          "benchmark": "Odoo/NetSuite: a blocked change states its reason ('stock is here')",
+          "id": "S4-L0-opus-01"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The Buildings / All locations view switch shows only icons, and the table icon reads as 'table view of buildings'",
+          "evidence": "buildings__th-mobile-light.png top: a 110×58 px box with a grid icon and a table icon and no visible text. The accessible names are 'อาคาร' / 'จุดจัดเก็บทั้งหมด' (buildings__th-mobile-light.aria.yml group 'มุมมองรายการ'). Only `title` explains them (src/features/storageLayouts/StorageLocationCatalogue.tsx:224-241), and touch devices never show a title.",
+          "fix": "Render the switch as a labelled segmented control ('อาคาร' / 'จุดจัดเก็บทั้งหมด', with the icon before each label) using the same Button variants 'active'/'ghost'. Mobile can keep it full width.",
+          "benchmark": "",
+          "id": "S4-L0-opus-02"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The page title does not match the menu label and breadcrumb for the same page",
+          "evidence": "buildings__th-desktop-light.png: the sidebar item and breadcrumb root read 'อาคารและจุดจัดเก็บ' (messages/th.json:49, 706), while the H1 reads 'เครื่องมือวางแผนอาคารจัดเก็บ' (messages/th.json:351). English has the same mismatch: 'Buildings & spots' vs 'Storage building planner' (buildings__en-desktop-dark.png).",
+          "fix": "Use one name for this page. Set StorageLayouts.title to 'อาคารและจุดจัดเก็บ' / 'Buildings & spots' to match the nav and breadcrumb.",
+          "benchmark": "",
+          "id": "S4-L0-opus-03"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The unfiltered page reports the empty registered-locations list as 'no matches for these filters'",
+          "evidence": "buildings__th-mobile-light.aria.yml region 'จุดจัดเก็บที่ลงทะเบียน': 'ไม่มีจุดจัดเก็บที่ลงทะเบียนตรงกับตัวกรอง', although no search or status filter is set. Source: src/features/storageLayouts/NamedLocationCatalogue.tsx:177 always uses noRegisteredLocations (messages/th.json:1769). Two paginations with disabled arrows also follow that empty list.",
+          "fix": "Branch on whether search or status is set. With no filter, show an empty message such as 'ยังไม่มีจุดจัดเก็บที่บันทึกจากการสแกน' and hide CursorPagination while the list has no rows.",
+          "benchmark": "",
+          "id": "S4-L0-opus-04"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Phone building cards are tall and the space donut sits centred under left-aligned facts",
+          "evidence": "buildings__th-mobile-light.png: each card is about 220 CSS px tall, so only two buildings fit per screen. The 120 px donut and its label are centred (BuildingAreaDetails.tsx:188-193 'mx-auto size-48') while the code, name, floors and dimensions above are left-aligned.",
+          "fix": "Below sm, render the occupancy as a compact left-aligned row (a small donut of about 48 px plus 'ว่าง 1,013 ตร.ม. · 84.4%') in the same grid as floors and dimensions. Keep the large donut for desktop or the detail dialog.",
+          "benchmark": "",
+          "id": "S4-L0-opus-05"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Rows show free floor area but no spot counts or empty spots",
+          "evidence": "buildings__th-desktop-light.png rows: only floors, dimensions and the 'พื้นที่ว่างคงเหลือ' area donut. The rows give no number of storage spots, no empty-spot count and no used-vs-available spot capacity.",
+          "fix": "Add a Metric such as 'จุดจัดเก็บ 24 · ว่าง 9' to the row's dl, linking to the All-locations view filtered to that building with an empty filter.",
+          "benchmark": "Odoo Inventory 'Is Empty' column / Empty Locations filter; SAP EWM empty-bin indicator",
+          "id": "S4-L0-opus-06"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The status column settles and shows the blocked reason, the view switch has visible labels, the title matches the nav, and each row shows spot and empty-spot counts in a compact phone layout.",
+      "average": 6.7,
+      "cap": 7,
+      "score": 7
+    },
+    {
+      "id": "buildings-empty",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 7,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 7,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Pagination still renders under a zero-result list",
+          "evidence": "buildings-empty__th-mobile-light.png middle: 'รายการต่อหน้า 20 · หน้า 1 ‹ ›' sits directly below the no-match card. buildings-empty__en-mobile-dark.png shows the same control wrapping to two lines. The aria shows both arrows [disabled]. Source: CursorPagination renders unconditionally (src/features/storageLayouts/StorageLayoutScreens.tsx:326).",
+          "fix": "Do not render CursorPagination when the page has no rows and canPrevious is false. The empty state's 'Clear filters' then stays the only next action.",
+          "benchmark": "",
+          "id": "S4-L0-opus-07"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Thai empty-state copy breaks the compound 'ตัวกรอง' across lines",
+          "evidence": "buildings-empty__th-mobile-light.png empty card body: 'เปลี่ยนข้อความค้นหาหรือตัว' / 'กรองสถานะเพื่อดูอาคารเพิ่มเติม'. The planning notice also breaks 'เปิดใช้' / 'งาน'.",
+          "fix": "Keep 'ตัวกรอง' and 'เปิดใช้งาน' together. Wrap each in a `whitespace-nowrap` span, or shorten the body to 'ลองเปลี่ยนคำค้นหรือสถานะ' so it fits.",
+          "benchmark": "",
+          "id": "S4-L0-opus-08"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Static help notices sit between the empty result and a second empty section, adding clutter",
+          "evidence": "buildings-empty__th-desktop-light.png: below the no-match card come pagination, two muted Notice cards ('อาคารเป็นข้อมูลหลัก…', 'โครงสร้างผัง'), then 'จุดจัดเก็บที่ลงทะเบียน' with a second 'no match' line and a second pagination (StorageLayoutScreens.tsx:338-347). The aria marks both notices role=status, so static help is exposed as live regions.",
+          "fix": "Move the two explanatory Notices above the list or into a collapsible help, and render them as plain text, not status regions. Hide the registered-locations section, or collapse it to one line, when it has no rows.",
+          "benchmark": "",
+          "id": "S4-L0-opus-09"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The zero-result view shows only the explanation and Clear filters, with no idle pagination or interleaved help cards, and Thai wraps at whole words.",
+      "average": 7.7,
+      "cap": 8,
+      "score": 8
+    },
+    {
+      "id": "buildings-loading",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 8,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "During the outage the page drops its whole toolbar, so the layout jumps when data returns",
+          "evidence": "buildings-loading__th-desktop-light.png and buildings-loading__en-mobile-dark.png: under the H1 there is only a 'ยังโหลดข้อมูลไม่ได้' / 'Data not loaded' card. The view switch, search, '+ อาคาร' and status filter seen on buildings__*.png are gone. QueryGate gates the whole catalogue (StorageLayoutScreens.tsx StorageBuildingCatalogue).",
+          "fix": "Render the StorageCatalogueFilters row disabled above the unavailable card while the connection is down, keeping the stalled-placeholder decision for the list body. The page then keeps its shape and the toolbar does not shift on recovery.",
+          "benchmark": "",
+          "id": "S4-L0-opus-10"
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Only the outage form of the loading state is captured, not the initial 'loading buildings' state",
+          "evidence": "All four buildings-loading__*.png show the 'Can't reach the server' banner. The loadingBuildings label (StorageLayoutScreens.tsx LoadingCard) has no capture.",
+          "fix": "Capture the catalogue during a normal slow first load, before the outage timeout, in th and en.",
+          "benchmark": "",
+          "id": "S4-L0-opus-11"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The page keeps its toolbar frame (disabled) under the outage banner so recovery does not reflow the page.",
+      "average": 8.4,
+      "cap": 9,
+      "score": 8
+    }
+  ],
+  "missing": [
+    "buildings-error",
+    "building-new",
+    "building-new-dirty",
+    "building-map",
+    "building-table",
+    "building-model",
+    "building-settings",
+    "building-help",
+    "building-usage",
+    "floor-editor",
+    "floor-dimensions",
+    "floor-area-new",
+    "floor-location-new",
+    "review-active",
+    "building-unavailable",
+    "locations",
+    "locations-empty",
+    "floor-offset",
+    "floor-empty-search",
+    "building-loading",
+    "building-new-pending",
+    "floor-selection",
+    "floor-spot-edit",
+    "floor-positions",
+    "building-status-confirm",
+    "review-draft",
+    "building-vacant"
+  ],
+  "stageScore": 7,
+  "stageMedian": 8,
+  "notes": [
+    "I read all 12 images as pixels. The tool returned the en-dark mobile and desktop loading images in swapped order, and I matched each by its dimensions. The building-row status bug (BuildingStatusToggle.tsx:237 combined with sharedControl at StorageLayoutScreens.tsx:385) also affects the building detail page only when sharedControl is passed. On the catalogue it puts 20 permanent role=status 'checking status' regions on the page, and it hides the locked reason on blocked buildings. The page shows a Back arrow only when filters are in the URL (buildings-empty vs buildings). I treated that as the Back-navigation contract (D5) and did not score it. The H1 vs nav/breadcrumb naming mismatch applies to every screen in this group; I filed it once, on the populated catalogue. The muted planning Notices use role=status on every catalogue state."
+  ]
+}

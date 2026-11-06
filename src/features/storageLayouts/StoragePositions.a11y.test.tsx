@@ -1,4 +1,5 @@
 import { axe } from "jest-axe";
+import { fireEvent, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { expect, it, vi } from "vitest";
 
@@ -16,7 +17,39 @@ import { renderWithIntl } from "@tests/fixtures/intl-render";
 
 import type { StorageZoneRow } from "@/lib/convex/storageLayoutApi";
 
-import { StorageZonesPanel } from "./StorageLayoutScreens";
+import { FloorPlan, StorageZonesPanel } from "./StorageLayoutScreens";
+
+it("exposes the offset editor as an accessible group with its unchanged keyboard movement", async () => {
+  const onPlacementChange = vi.fn();
+  const { container } = renderWithIntl(
+    <FloorPlan
+      widthMm={8000}
+      depthMm={8000}
+      heightMm={3000}
+      baseWidthMm={10000}
+      baseDepthMm={10000}
+      baseLabel="Building footprint"
+      floorNumber={1}
+      offsetXMm={0}
+      offsetYMm={0}
+      offsetEditing
+      onOffsetEditingChange={vi.fn()}
+      onPlacementChange={onPlacementChange}
+      blocks={[]}
+    />,
+    { locale: "en", workspace: false },
+  );
+  const volume = screen.getByRole("group", { name: "3D floor volume" });
+  fireEvent.keyDown(
+    within(volume).getByRole("button", { name: "Drag floor 1" }),
+    { key: "ArrowRight" },
+  );
+  expect(onPlacementChange).toHaveBeenCalledExactlyOnceWith({
+    xMm: 1000,
+    yMm: 0,
+  });
+  expect(await axe(container)).toHaveNoViolations();
+});
 
 it("keeps the Thai area, exact-position, and operator controls accessible", async () => {
   const zone: StorageZoneRow = {

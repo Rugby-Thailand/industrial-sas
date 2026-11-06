@@ -1,0 +1,152 @@
+[
+  {
+    "screen": "buildings",
+    "locator": "main article div[aria-busy]",
+    "summary": "Use the loaded shared status result so checking indicators settle and stock-lock explanations become available.",
+    "findingIds": ["S4-L0-sol-01"]
+  },
+  {
+    "screen": "building-usage",
+    "locator": "[role=dialog] table a",
+    "summary": "Use the existing accessible link token to resolve the recorded dark-theme contrast violations.",
+    "findingIds": []
+  },
+  {
+    "screen": "floor-offset",
+    "locator": "main svg[role=\"group\"][aria-label]",
+    "summary": "Expose the interactive floor volume as a named group, retaining its keyboard drag control and geometry.",
+    "findingIds": []
+  },
+  {
+    "screen": "building-map",
+    "locator": "main h1",
+    "summary": "Let the building name use the phone heading width; show its code with the existing measurements below.",
+    "findingIds": []
+  },
+  {
+    "screen": "building-map",
+    "locator": "main [role=\"group\"]:has(a[href$=\"/finished-goods\"])",
+    "summary": "Keep the three labeled task actions in one phone row with 48px targets; place the hint beside help.",
+    "findingIds": []
+  },
+  {
+    "screen": "building-table",
+    "locator": "main h1",
+    "summary": "Let the building name use the phone heading width; show its code with the existing measurements below.",
+    "findingIds": []
+  },
+  {
+    "screen": "building-table",
+    "locator": "main [role=\"group\"]:has(a[href$=\"/finished-goods\"])",
+    "summary": "Keep the three labeled task actions in one phone row with 48px targets; place the hint beside help.",
+    "findingIds": []
+  },
+  {
+    "screen": "building-model",
+    "locator": "main h1",
+    "summary": "Let the building name use the phone heading width; show its code with the existing measurements below.",
+    "findingIds": []
+  },
+  {
+    "screen": "building-model",
+    "locator": "main [role=\"group\"]:has(a[href$=\"/finished-goods\"])",
+    "summary": "Keep the three labeled task actions in one phone row with 48px targets; place the hint beside help.",
+    "findingIds": []
+  },
+  {
+    "screen": "floor-editor",
+    "locator": "main h1",
+    "summary": "Let the building name use the phone heading width; show its code with the existing measurements below.",
+    "findingIds": []
+  },
+  {
+    "screen": "floor-editor",
+    "locator": "main [role=\"group\"]:has(a[href$=\"/finished-goods\"])",
+    "summary": "Keep the three labeled task actions in one phone row with 48px targets; place the hint beside help.",
+    "findingIds": []
+  },
+  {
+    "screen": "building-vacant",
+    "locator": "main h1",
+    "summary": "Let the building name use the phone heading width; show its code with the existing measurements below.",
+    "findingIds": []
+  },
+  {
+    "screen": "building-vacant",
+    "locator": "main [role=\"group\"]:has(a[href$=\"/finished-goods\"])",
+    "summary": "Keep the three labeled task actions in one phone row with 48px targets; place the hint beside help.",
+    "findingIds": []
+  },
+  {
+    "screen": "floor-location-new",
+    "locator": "[role=dialog] .grid.grid-cols-2",
+    "summary": "Place paired measurement fields before the preview, with fields on the left at desktop widths.",
+    "findingIds": []
+  },
+  {
+    "screen": "floor-location-new",
+    "locator": "[role=dialog] [data-slot=dialog-footer]",
+    "summary": "Keep Cancel and Save available while scrolling the spot editor.",
+    "findingIds": []
+  },
+  {
+    "screen": "floor-spot-edit",
+    "locator": "[role=dialog] .grid.grid-cols-2",
+    "summary": "Place paired measurement fields before the preview, with fields on the left at desktop widths.",
+    "findingIds": []
+  },
+  {
+    "screen": "floor-spot-edit",
+    "locator": "[role=dialog] [data-slot=dialog-footer]",
+    "summary": "Keep Cancel and Save available while scrolling the spot editor.",
+    "findingIds": []
+  },
+  {
+    "screen": "building-model",
+    "locator": "main figure",
+    "summary": "Use theme-aware model boundaries and reserve viewport space for the existing height annotation; slab coordinates and measurements are unchanged.",
+    "findingIds": []
+  },
+  {
+    "screen": "review-active",
+    "locator": "main figure",
+    "summary": "Use theme-aware model boundaries and reserve viewport space for the existing height annotation; slab coordinates and measurements are unchanged.",
+    "findingIds": []
+  },
+  {
+    "screen": "review-draft",
+    "locator": "main figure",
+    "summary": "Use theme-aware model boundaries and reserve viewport space for the existing height annotation; slab coordinates and measurements are unchanged.",
+    "findingIds": []
+  },
+  {
+    "screen": "building-loading",
+    "locator": "main h1",
+    "summary": "Retain a page heading and a safe, origin-aware header Back while the building read is pending.",
+    "findingIds": []
+  },
+  {
+    "screen": "buildings",
+    "locator": "main [role=group]",
+    "summary": "Expose the existing Buildings and All locations scope labels while preserving URL state and touch targets.",
+    "findingIds": ["S4-L0-sol-02"]
+  },
+  {
+    "screen": "buildings-empty",
+    "locator": "main [role=group]",
+    "summary": "Expose the existing Buildings and All locations scope labels while preserving URL state and touch targets.",
+    "findingIds": ["S4-L0-sol-02"]
+  },
+  {
+    "screen": "locations",
+    "locator": "main [role=group]",
+    "summary": "Expose the existing Buildings and All locations scope labels while preserving URL state and touch targets.",
+    "findingIds": ["S4-L0-sol-02"]
+  },
+  {
+    "screen": "locations-empty",
+    "locator": "main [role=group]",
+    "summary": "Expose the existing Buildings and All locations scope labels while preserving URL state and touch targets.",
+    "findingIds": ["S4-L0-sol-02"]
+  }
+]

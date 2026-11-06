@@ -824,6 +824,14 @@
         {
           "file": "src/features/storageLayouts/StorageBuildingRecovery.test.tsx",
           "name": "chooses a warehouse in place and then renders that building on the same URL"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageBuildingRecovery.test.tsx",
+          "name": "a loading %s direct link keeps its heading and header Back to the declared parent"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageBuildingRecovery.test.tsx",
+          "name": "header Back from a loading %s restores the actual locale query and hash origin"
         }
       ]
     },
@@ -851,6 +859,14 @@
         {
           "file": "src/features/storageLayouts/StorageBuildingRecovery.test.tsx",
           "name": "a refused building read keeps the page frame and shows its technical reference"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageBuildingRecovery.test.tsx",
+          "name": "a loading %s direct link keeps its heading and header Back to the declared parent"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageBuildingRecovery.test.tsx",
+          "name": "header Back from a loading %s restores the actual locale query and hash origin"
         }
       ]
     },

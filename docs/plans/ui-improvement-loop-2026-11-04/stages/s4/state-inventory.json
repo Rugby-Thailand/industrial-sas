@@ -1,0 +1,1870 @@
+{
+  "stage": 4,
+  "baselineSource": "435651050dedb02cde4a00505da8bc1dfe248d25",
+  "scope": "Production storage-layout routes except demo; features/storageLayouts and components/storageLayouts except demo-only files. Shared storageKit is coordinator-owned.",
+  "routes": [
+    {
+      "file": "src/app/[locale]/(desktop)/master-data/storage-layouts/[buildingId]/floors/[floorNumber]/page.tsx",
+      "policy": "redirect",
+      "targets": [],
+      "expectation": "This entry redirects to the validated locale destination without introducing a visible workflow predecessor.",
+      "tests": ["src/features/storageLayouts/StorageLayoutNavigation.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "the standalone floor editor keeps its draft across a realtime version update"
+        }
+      ]
+    },
+    {
+      "file": "src/app/[locale]/(desktop)/master-data/storage-layouts/[buildingId]/page.tsx",
+      "policy": "parent",
+      "parent": "/master-data/storage-layouts",
+      "targets": [
+        "src/features/storageLayouts/StorageLayoutScreens#StorageBuildingEditor"
+      ],
+      "expectation": "Back dismisses foreground/earlier workflow first, otherwise preserves the actual origin locale/query/hash; direct links use the declared module parent.",
+      "tests": [
+        "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+        "src/features/storageLayouts/StorageBuildingRecovery.test.tsx"
+      ],
+      "cases": [
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "native Back closes the floor editor before leaving the building, keeping floor, query and hash"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageBuildingRecovery.test.tsx",
+          "name": "a direct %s link to a missing building keeps its heading, trail and header Back to the declared parent"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageBuildingRecovery.test.tsx",
+          "name": "header Back from a missing building restores the actual catalogue origin with its query and hash"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageBuildingRecovery.test.tsx",
+          "name": "chooses a warehouse in place and then renders that building on the same URL"
+        }
+      ]
+    },
+    {
+      "file": "src/app/[locale]/(desktop)/master-data/storage-layouts/[buildingId]/review/page.tsx",
+      "policy": "parent",
+      "parent": "/master-data/storage-layouts/[buildingId]",
+      "targets": [
+        "src/features/storageLayouts/StorageLayoutScreens#StorageBuildingReview"
+      ],
+      "expectation": "Back dismisses foreground/earlier workflow first, otherwise preserves the actual origin locale/query/hash; direct links use the declared module parent.",
+      "tests": [
+        "src/features/storageLayouts/StorageLayoutScreens.test.tsx",
+        "src/features/storageLayouts/StorageBuildingRecovery.test.tsx"
+      ],
+      "cases": [
+        {
+          "file": "src/features/storageLayouts/StorageLayoutScreens.test.tsx",
+          "name": "shows a useful capacity explanation in the server readiness review"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageBuildingRecovery.test.tsx",
+          "name": "a direct %s link to a missing building keeps its heading, trail and header Back to the declared parent"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageBuildingRecovery.test.tsx",
+          "name": "a refused building read keeps the page frame and shows its technical reference"
+        }
+      ]
+    },
+    {
+      "file": "src/app/[locale]/(desktop)/master-data/storage-layouts/new/page.tsx",
+      "policy": "parent",
+      "parent": "/master-data/storage-layouts",
+      "targets": [
+        "src/components/ui/PageHeader#PageHeader",
+        "src/features/storageLayouts/StorageLayoutScreens#NewStorageBuildingForm"
+      ],
+      "expectation": "Back dismisses foreground/earlier workflow first, otherwise preserves the actual origin locale/query/hash; direct links use the declared module parent.",
+      "tests": ["src/features/storageLayouts/StorageLayoutActions.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/storageLayouts/StorageLayoutActions.test.tsx",
+          "name": "Back returns to the real catalogue origin with its query and hash, consuming the task entry"
+        }
+      ]
+    },
+    {
+      "file": "src/app/[locale]/(desktop)/master-data/storage-layouts/page.tsx",
+      "policy": "hub",
+      "targets": [
+        "src/components/ui/PageHeader#PageHeader",
+        "src/features/storageLayouts/StorageLayoutScreens#StorageBuildingCatalogue"
+      ],
+      "expectation": "A module hub preserves actual-origin and foreground Back; direct entry has no synthetic parent or self-navigation.",
+      "tests": ["src/lib/StorageLayoutsBackPolicy.test.tsx"],
+      "cases": [
+        {
+          "file": "src/lib/StorageLayoutsBackPolicy.test.tsx",
+          "name": "the actual storage catalogue route is a direct-entry hub while buildings load"
+        },
+        {
+          "file": "src/lib/StorageLayoutsBackPolicy.test.tsx",
+          "name": "the actual storage catalogue header restores its real caller locale query and hash"
+        }
+      ]
+    }
+  ],
+  "stateOwners": [
+    {
+      "owner": "src/components/storageLayouts/AreaColorPicker.tsx#AreaColorPicker:open",
+      "policy": "presentation",
+      "expectation": "This named inline disclosure/popover expands supporting content; it does not replace the active page or foreground workflow.",
+      "semanticTargets": [
+        {
+          "shape": "prop:open",
+          "truthy": ["Popover.Root"],
+          "falsy": []
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/components/storageLayouts/FloorLocationTable.tsx#LocationTable:filters",
+      "policy": "presentation",
+      "expectation": "Filter values update the table in place; they are not predecessors of the workspace.",
+      "semanticTargets": [
+        {
+          "shape": "and",
+          "truthy": ["p"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "div[role=group]",
+            "lucide-react#LayoutGrid",
+            "lucide-react#List",
+            "lucide-react#X",
+            "src/components/ui/IconButton#IconButton",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["lucide-react#X", "src/components/ui/button#Button"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["td", "tr"],
+          "falsy": []
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/components/storageLayouts/FloorLocationTable.tsx#LocationTable:filtersOpen",
+      "policy": "presentation",
+      "expectation": "The inline table filter disclosure does not replace the page or claim a separate foreground step.",
+      "semanticTargets": [
+        {
+          "shape": "and",
+          "truthy": [
+            "div[role=group]",
+            "lucide-react#LayoutGrid",
+            "lucide-react#List",
+            "src/components/ui/IconButton#IconButton"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "div[role=group]",
+            "lucide-react#LayoutGrid",
+            "lucide-react#List",
+            "lucide-react#X",
+            "src/components/ui/IconButton#IconButton",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/components/storageLayouts/FloorLocationTable.tsx#LocationTable:layout",
+      "policy": "presentation",
+      "expectation": "Table/grid presentation changes the same record list; Back does not undo its layout preference.",
+      "semanticTargets": [
+        {
+          "shape": "conditional",
+          "truthy": [
+            "button",
+            "dd",
+            "div",
+            "div[role=list]",
+            "div[role=listitem]",
+            "dl",
+            "dt",
+            "label",
+            "lucide-react#ArrowDown",
+            "lucide-react#ArrowUp",
+            "p",
+            "src/components/ui/IconButton#IconButton",
+            "src/components/ui/SelectControl#SelectControl"
+          ],
+          "falsy": [
+            "button",
+            "caption",
+            "div[role=region]",
+            "table",
+            "tbody",
+            "td",
+            "th",
+            "thead",
+            "tr"
+          ]
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/components/storageLayouts/FloorLocationTable.tsx#LocationTable:localSearch",
+      "policy": "presentation",
+      "expectation": "Table search updates visible rows without replacing the current workspace or creating a predecessor.",
+      "semanticTargets": [
+        {
+          "shape": "and",
+          "truthy": ["p"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["td", "tr"],
+          "falsy": []
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/components/storageLayouts/FloorLocationTable.tsx#LocationTable:pageSize",
+      "policy": "presentation",
+      "expectation": "Pagination sizing changes the same record list, not a foreground view or editor.",
+      "semanticTargets": [
+        {
+          "shape": "and",
+          "truthy": ["p"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["td", "tr"],
+          "falsy": []
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/components/storageLayouts/FloorLocationTable.tsx#LocationTable:pagination",
+      "policy": "presentation",
+      "expectation": "Table cursor/page display stays in the same list; route Back uses the tracked origin.",
+      "semanticTargets": [
+        {
+          "shape": "and",
+          "truthy": ["p"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["td", "tr"],
+          "falsy": []
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/components/storageLayouts/FloorLocationTable.tsx#LocationTable:sort",
+      "policy": "presentation",
+      "expectation": "Table sorting changes row presentation and does not create a workflow predecessor.",
+      "semanticTargets": [
+        {
+          "shape": "and",
+          "truthy": ["p"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["lucide-react#ArrowDown"],
+          "falsy": ["lucide-react#ArrowUp"]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["td", "tr"],
+          "falsy": []
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/components/storageLayouts/FloorMap.tsx#FloorMap:$overlay:Sheet:areaIndex+localSelectedId+sheetSelection",
+      "policy": "overlay",
+      "expectation": "The mobile location inspector waits for both its native Back and exit animation before opening one zone editor, preserving focus. Repeated taps cannot replace an in-flight handoff, and unmount cancels it. Explicit editor Close then next Back restores the real building origin. A refused handoff releases focus ownership so a later manual Close restores map focus.",
+      "semanticTargets": [],
+      "regressionCases": [
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "native Back dismisses the mobile location inspector before leaving the building"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutScreens.test.tsx",
+          "name": "waits for the mobile inspector's native Back before opening the zone editor and consumes Close before the next Back"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutScreens.test.tsx",
+          "name": "waits for the mobile inspector's exit animation before opening a single zone editor with focus"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutScreens.test.tsx",
+          "name": "does not replay a mobile inspector action after the workspace unmounts during its exit animation"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutScreens.test.tsx",
+          "name": "restores map focus after a refused inspector handoff is cancelled and the inspector is closed manually"
+        }
+      ]
+    },
+    {
+      "owner": "src/components/storageLayouts/FloorMap.tsx#FloorMap:areaIndex",
+      "policy": "overlay",
+      "expectation": "Back restores the predecessor owned by FloorMap.areaIndex, preserving route intent and retained drafts; pending writes remain protected.",
+      "semanticTargets": [],
+      "regressionCases": [
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "native Back dismisses the mobile location inspector before leaving the building"
+        }
+      ]
+    },
+    {
+      "owner": "src/components/storageLayouts/FloorMap.tsx#FloorMap:floorsOpen",
+      "policy": "presentation",
+      "expectation": "The floor-selector popover is a choice menu within the workspace; selected floor routes use tracked navigation.",
+      "semanticTargets": [
+        {
+          "shape": "prop:open",
+          "truthy": ["Popover.Root"],
+          "falsy": []
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/components/storageLayouts/FloorMap.tsx#FloorMap:inspectorVisible",
+      "policy": "presentation",
+      "expectation": "Desktop inspector visibility is an inline layout preference; mobile modal inspection is owned by the shared Sheet.",
+      "semanticTargets": [
+        {
+          "shape": "and",
+          "truthy": [
+            "aside",
+            "div",
+            "h2",
+            "lucide-react#X",
+            "src/components/ui/IconButton#IconButton"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": ["src/components/ui/button#Button"],
+          "falsy": []
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/components/storageLayouts/FloorMap.tsx#FloorMap:localSelectedId",
+      "policy": "overlay",
+      "expectation": "Back restores the predecessor owned by FloorMap.localSelectedId, preserving route intent and retained drafts; pending writes remain protected.",
+      "semanticTargets": [],
+      "regressionCases": [
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "native Back dismisses the mobile location inspector before leaving the building"
+        }
+      ]
+    },
+    {
+      "owner": "src/components/storageLayouts/FloorMap.tsx#FloorMap:qr",
+      "policy": "presentation",
+      "expectation": "An inline zone QR preview expands within the current map inspector; it does not create a foreground modal or replace the map.",
+      "semanticTargets": [
+        {
+          "shape": "and",
+          "truthy": ["div", "src/features/storageKit/QrCode#QrCode"],
+          "falsy": []
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/components/storageLayouts/FloorMap.tsx#FloorMap:sheetSelection",
+      "policy": "overlay",
+      "expectation": "The mobile location inspector waits for both its native Back and exit animation before opening one zone editor, preserving focus. Repeated taps cannot replace an in-flight handoff, and unmount cancels it. Explicit editor Close then next Back restores the real building origin. A refused handoff releases focus ownership so a later manual Close restores map focus.",
+      "semanticTargets": [],
+      "regressionCases": [
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "native Back dismisses the mobile location inspector before leaving the building"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutScreens.test.tsx",
+          "name": "waits for the mobile inspector's native Back before opening the zone editor and consumes Close before the next Back"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutScreens.test.tsx",
+          "name": "waits for the mobile inspector's exit animation before opening a single zone editor with focus"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutScreens.test.tsx",
+          "name": "does not replay a mobile inspector action after the workspace unmounts during its exit animation"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutScreens.test.tsx",
+          "name": "restores map focus after a refused inspector handoff is cancelled and the inspector is closed manually"
+        }
+      ]
+    },
+    {
+      "owner": "src/components/storageLayouts/StorageZoneDraftPreview.tsx#StorageZoneDraftPreview:view",
+      "policy": "presentation",
+      "expectation": "Map/projection display toggles presentation of the same floor; it does not open a new workflow.",
+      "semanticTargets": [
+        {
+          "shape": "and",
+          "truthy": [
+            "src/components/storageLayouts/StorageZoneVisualizer#ReservedAreaLegend"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "defs",
+            "g[role=button]",
+            "line",
+            "path",
+            "pattern",
+            "polygon",
+            "rect",
+            "src/components/storageLayouts/StorageZoneVisualizer#ReservedAreaShape",
+            "src/components/storageLayouts/StorageZoneVisualizer#StoragePlacementLayer",
+            "src/components/storageScene/SceneBox#SceneBox",
+            "svg[role=group]",
+            "text"
+          ],
+          "falsy": [
+            "src/components/storageLayouts/StorageZoneVisualizer#StorageZoneVisualizer"
+          ]
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/features/storageLayouts/BuildingAreaDetails.tsx#BuildingAreaDetails:$overlay:Dialog:open",
+      "policy": "overlay",
+      "expectation": "Building capacity detail is the existing shared Dialog. Its caller verifies Escape/focus restoration; shared native traversal evidence supplements this unchanged detail surface.",
+      "semanticTargets": [],
+      "regressionCases": [
+        {
+          "file": "src/features/storageLayouts/BuildingAreaDetails.test.tsx",
+          "name": "loads only after opening, supports Escape and returns focus"
+        }
+      ]
+    },
+    {
+      "owner": "src/features/storageLayouts/BuildingAreaDetails.tsx#BuildingAreaDetails:open",
+      "policy": "overlay",
+      "expectation": "Building capacity detail is the existing shared Dialog. Its caller verifies Escape/focus restoration; shared native traversal evidence supplements this unchanged detail surface.",
+      "semanticTargets": [],
+      "regressionCases": [
+        {
+          "file": "src/features/storageLayouts/BuildingAreaDetails.test.tsx",
+          "name": "loads only after opening, supports Escape and returns focus"
+        }
+      ]
+    },
+    {
+      "owner": "src/features/storageLayouts/BuildingAreaDetails.tsx#BuildingUsageContent:filter",
+      "policy": "presentation",
+      "expectation": "Status/usage filters change the visible list in place; the existing route or foreground owner governs Back.",
+      "semanticTargets": [
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": [
+            "caption",
+            "div",
+            "p",
+            "src/features/storageKit/PlacementStatusBadge#PlacementStatusBadge",
+            "src/i18n/navigation#Link",
+            "table",
+            "tbody",
+            "td",
+            "th",
+            "thead",
+            "tr"
+          ]
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/features/storageLayouts/BuildingStatusToggle.tsx#BuildingStatusToggle:error",
+      "policy": "presentation",
+      "expectation": "Inline operation failure feedback stays within the current editor and does not create a predecessor.",
+      "semanticTargets": [
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/StatusReason#StatusReason"],
+          "falsy": []
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageLayoutScreens.tsx#BuildingSettingsDialog:$overlay:Dialog:controlled",
+      "policy": "overlay",
+      "expectation": "Building settings is an actual shared Dialog: native Back dismisses it first, while pending removal confirmation preserves settings until the write settles.",
+      "semanticTargets": [],
+      "regressionCases": [
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "native Back dismisses building settings before leaving the building"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "native Back keeps a pending floor removal confirmation and its settings open"
+        }
+      ]
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageLayoutScreens.tsx#FloorForm:baseline",
+      "policy": "presentation",
+      "expectation": "The original version/geometry baseline drives inline conflict and reload choices while preserving the unsaved floor draft; it is not a foreground editor.",
+      "semanticTargets": [
+        {
+          "shape": "conditional",
+          "truthy": [
+            "aside",
+            "h2",
+            "p",
+            "p[role=status]",
+            "section",
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button",
+            "src/features/storageLayouts/layoutActions#BlockedImpact",
+            "src/features/storageLayouts/layoutActions#OperationFailure"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageLayoutScreens.tsx#FloorForm:blocks",
+      "policy": "presentation",
+      "expectation": "Retained unavailable-area data supplies inline save/preflight/validation and empty feedback in the floor form; its editing Dialog owns a separate foreground draft.",
+      "semanticTargets": [
+        {
+          "shape": "conditional",
+          "truthy": [
+            "aside",
+            "h2",
+            "p",
+            "p[role=status]",
+            "section",
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button",
+            "src/features/storageLayouts/layoutActions#BlockedImpact",
+            "src/features/storageLayouts/layoutActions#OperationFailure"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [],
+          "falsy": ["p"]
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageLayoutScreens.tsx#FloorForm:depth",
+      "policy": "presentation",
+      "expectation": "Depth is a dirty floor input which changes inline geometry/preflight feedback; the floor workflow retains it through impact/offset Back.",
+      "semanticTargets": [
+        {
+          "shape": "conditional",
+          "truthy": [
+            "aside",
+            "h2",
+            "p",
+            "p[role=status]",
+            "section",
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button",
+            "src/features/storageLayouts/layoutActions#BlockedImpact",
+            "src/features/storageLayouts/layoutActions#OperationFailure"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageLayoutScreens.tsx#FloorForm:geometryContext",
+      "policy": "presentation",
+      "expectation": "Retained floor geometry supplies inline preflight/conflict explanation and explicit reload controls within the same dirty floor editor. The impact review and offset editor have distinct named workflow owners.",
+      "semanticTargets": [
+        {
+          "shape": "conditional",
+          "truthy": [
+            "aside",
+            "h2",
+            "p",
+            "p[role=status]",
+            "section",
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button",
+            "src/features/storageLayouts/layoutActions#BlockedImpact",
+            "src/features/storageLayouts/layoutActions#OperationFailure"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageLayoutScreens.tsx#FloorForm:height",
+      "policy": "presentation",
+      "expectation": "Height is a dirty floor input which changes inline geometry/preflight feedback within the retained editor, protected by its draft owner.",
+      "semanticTargets": [
+        {
+          "shape": "conditional",
+          "truthy": [
+            "aside",
+            "h2",
+            "p",
+            "p[role=status]",
+            "section",
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button",
+            "src/features/storageLayouts/layoutActions#BlockedImpact",
+            "src/features/storageLayouts/layoutActions#OperationFailure"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageLayoutScreens.tsx#FloorForm:impactStep",
+      "policy": "workflow",
+      "expectation": "Named floor impact review returns to retained dirty dimensions on native Back; explicit Cancel consumes review before consuming its floor editor.",
+      "semanticTargets": [],
+      "regressionCases": [
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "native Back returns floor impact review to the dirty floor editor without discarding dimensions"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "Cancel from the impact review consumes both steps before closing the editor"
+        }
+      ]
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageLayoutScreens.tsx#FloorForm:message",
+      "policy": "presentation",
+      "expectation": "Inline geometry/status feedback is not a separate foreground or route predecessor.",
+      "semanticTargets": [
+        {
+          "shape": "conditional",
+          "truthy": [],
+          "falsy": ["src/components/ui/Notice#Notice"]
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageLayoutScreens.tsx#FloorForm:pending",
+      "policy": "presentation",
+      "expectation": "Reserved-zone writes disable the shared block dialog while pending; this guard flag is not another predecessor. The controlled Dialog and write operation own dismissal and settlement.",
+      "semanticTargets": [
+        {
+          "shape": "prop:open",
+          "truthy": ["src/components/ui/dialog#Dialog"],
+          "falsy": []
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageLayoutScreens.tsx#FloorForm:placement",
+      "policy": "presentation",
+      "expectation": "Floor placement coordinates are retained input data for geometry/conflict feedback. Opening their offset editor enters a distinct named offsetStep, rather than inheriting presentation ownership.",
+      "semanticTargets": [
+        {
+          "shape": "conditional",
+          "truthy": [
+            "aside",
+            "h2",
+            "p",
+            "p[role=status]",
+            "section",
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button",
+            "src/features/storageLayouts/layoutActions#BlockedImpact",
+            "src/features/storageLayouts/layoutActions#OperationFailure"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageLayoutScreens.tsx#FloorForm:width",
+      "policy": "presentation",
+      "expectation": "Width is a dirty floor input which changes inline geometry/preflight feedback; a separate impactStep owns the review and keeps width retained on Back.",
+      "semanticTargets": [
+        {
+          "shape": "conditional",
+          "truthy": [
+            "aside",
+            "h2",
+            "p",
+            "p[role=status]",
+            "section",
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button",
+            "src/features/storageLayouts/layoutActions#BlockedImpact",
+            "src/features/storageLayouts/layoutActions#OperationFailure"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageLayoutScreens.tsx#FloorOffsetPlan:view",
+      "policy": "presentation",
+      "expectation": "Map/projection display toggles presentation of the same floor; it does not open a new workflow.",
+      "semanticTargets": [
+        {
+          "shape": "conditional",
+          "truthy": ["FloorVolume"],
+          "falsy": ["FloorPlanDrawing"]
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageLayoutScreens.tsx#ReservedBlocks:$overlay:Dialog:dialogOpen+pending",
+      "policy": "overlay",
+      "expectation": "Unavailable-area editing owns a separate dirty foreground scope. Applying settles only its own draft and consumes only its Dialog entry; the floor draft underneath stays guarded and canceled departure preserves its dimensions.",
+      "semanticTargets": [],
+      "regressionCases": [
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "native Back guards unsent unavailable-area edits and keeps the area draft"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "discarding only the unavailable-area foreground retains dirty floor dimensions"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "applying an unavailable area consumes only its dialog and keeps the floor draft guarded"
+        }
+      ]
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageLayoutScreens.tsx#ReservedBlocks:dialogOpen",
+      "policy": "overlay",
+      "expectation": "Unavailable-area editing owns a separate dirty foreground scope. Applying settles only its own draft and consumes only its Dialog entry; the floor draft underneath stays guarded and canceled departure preserves its dimensions.",
+      "semanticTargets": [],
+      "regressionCases": [
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "native Back guards unsent unavailable-area edits and keeps the area draft"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "discarding only the unavailable-area foreground retains dirty floor dimensions"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "applying an unavailable area consumes only its dialog and keeps the floor draft guarded"
+        }
+      ]
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageLayoutScreens.tsx#ReservedBlocks:editingBlockId",
+      "policy": "presentation",
+      "expectation": "The chosen reserved block is form data in the existing shared block-editing dialog.",
+      "semanticTargets": [
+        {
+          "shape": "conditional",
+          "truthy": ["lucide-react#Plus"],
+          "falsy": ["lucide-react#PencilLine"]
+        },
+        {
+          "shape": "conditional",
+          "truthy": [],
+          "falsy": ["p"]
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageLocationCatalogue.tsx#LocationCatalogueContent:optionCursor",
+      "policy": "presentation",
+      "expectation": "Cached option-page position changes available filters within the same Location catalogue.",
+      "semanticTargets": [
+        {
+          "shape": "and",
+          "truthy": ["src/components/ui/button#Button"],
+          "falsy": []
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageLocationCatalogue.tsx#LocationCatalogueContent:qr",
+      "policy": "overlay",
+      "expectation": "QR preview remains the existing shared Dialog in the all-locations catalogue; actual caller opening is tested, while shared traversal tests supplement native dismissal for this unchanged preview.",
+      "semanticTargets": [],
+      "regressionCases": [
+        {
+          "file": "src/features/storageLayouts/StorageLocationCatalogue.test.tsx",
+          "name": "switches to all locations, opens coordinates and QR, and exposes exact planner links"
+        }
+      ]
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageLocationCatalogue.tsx#LocationDetails:open",
+      "policy": "presentation",
+      "expectation": "This named inline disclosure/popover expands supporting content; it does not replace the active page or foreground workflow.",
+      "semanticTargets": [
+        {
+          "shape": "and",
+          "truthy": ["p"],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": [],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p", "src/components/system/DataGate#DataGate"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": ["p"]
+        },
+        {
+          "shape": "conditional",
+          "truthy": [],
+          "falsy": ["p"]
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageZonesPanel.tsx#StorageZonesPanel:$overlay:Dialog:createDialogOpen",
+      "policy": "overlay",
+      "expectation": "The actual spot editor Dialog protects its exact dirty/pending draft. Live operation completion consumes only the generation that sent the write, preserves newer edit intent, and Forward restores the same saved spot; explicit closure precedes the next Back. Workspace URL intent is published after native history listeners finish, so Close/Cancel cannot replay a transient editZone command.",
+      "semanticTargets": [],
+      "regressionCases": [
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "Cancel on a dirty spot editor asks before discarding, then the next Back leaves the building"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "a pending spot save keeps its editor through native Back and closes it once the write settles"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "a saved spot edit consumes its editor entry and the next Back leaves the building"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "a compact workspace spot create closes through its live owner without a draft prompt, keeps its receipt, and the next Back closes the floor editor (%s)"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "a compact workspace spot rename while %s closes without a draft prompt, keeps its receipt, and consumes its entry"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "a pending compact spot create keeps its editor through native Back, then closes without a draft prompt once settled"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "an older spot save cannot close a newer spot edit intent that replaced it"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "a spot save that resolves after unmount leaves the next route's edit intent alone"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "clean native Forward reopens the same spot editor from its saved values"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "remount retirement consumes the old spot entry before the next Back and stale editZone links open nothing"
+        },
+        {
+          "file": "src/features/storageLayouts/useWorkspaceQuery.test.tsx",
+          "name": "does not publish a popped editor command before later history listeners correct it"
+        },
+        {
+          "file": "tests/e2e/navigation/storage-editor.spec.ts",
+          "name": "mobile spot Close stays closed after native history cleanup, refresh and the next Back"
+        },
+        {
+          "file": "tests/e2e/navigation/storage-editor.spec.ts",
+          "name": "mobile spot Cancel retains a dirty draft on Keep and consumes it on Discard before the next Back"
+        }
+      ]
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageZonesPanel.tsx#StorageZonesPanel:createDialogOpen",
+      "policy": "overlay",
+      "expectation": "The actual spot editor Dialog protects its exact dirty/pending draft. Live operation completion consumes only the generation that sent the write, preserves newer edit intent, and Forward restores the same saved spot; explicit closure precedes the next Back. Workspace URL intent is published after native history listeners finish, so Close/Cancel cannot replay a transient editZone command.",
+      "semanticTargets": [],
+      "regressionCases": [
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "Cancel on a dirty spot editor asks before discarding, then the next Back leaves the building"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "a pending spot save keeps its editor through native Back and closes it once the write settles"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "a saved spot edit consumes its editor entry and the next Back leaves the building"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "a compact workspace spot create closes through its live owner without a draft prompt, keeps its receipt, and the next Back closes the floor editor (%s)"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "a compact workspace spot rename while %s closes without a draft prompt, keeps its receipt, and consumes its entry"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "a pending compact spot create keeps its editor through native Back, then closes without a draft prompt once settled"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "an older spot save cannot close a newer spot edit intent that replaced it"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "a spot save that resolves after unmount leaves the next route's edit intent alone"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "clean native Forward reopens the same spot editor from its saved values"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "remount retirement consumes the old spot entry before the next Back and stale editZone links open nothing"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutScreens.test.tsx",
+          "name": "%s dismisses the mobile zone editor with the shell guard and consumes its entry before the next Back (dirty: %s)"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutScreens.test.tsx",
+          "name": "closes a directly linked mobile zone editor through native Back and restores it on Forward"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutScreens.test.tsx",
+          "name": "blocks mobile zone Close and native Back while a write is pending, then permits guarded closure"
+        },
+        {
+          "file": "src/features/storageLayouts/useWorkspaceQuery.test.tsx",
+          "name": "does not publish a popped editor command before later history listeners correct it"
+        },
+        {
+          "file": "tests/e2e/navigation/storage-editor.spec.ts",
+          "name": "mobile spot Close stays closed after native history cleanup, refresh and the next Back"
+        },
+        {
+          "file": "tests/e2e/navigation/storage-editor.spec.ts",
+          "name": "mobile spot Cancel retains a dirty draft on Keep and consumes it on Discard before the next Back"
+        }
+      ]
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageZonesPanel.tsx#StorageZonesPanel:editingZone",
+      "policy": "presentation",
+      "expectation": "Selected existing spot identity only pre-fills retained zone form inputs. Its actual createDialogOpen shared Dialog and impactStep own foreground Back and dirty/pending closure.",
+      "semanticTargets": [
+        {
+          "shape": "conditional",
+          "truthy": ["lucide-react#Plus"],
+          "falsy": ["lucide-react#PencilLine"]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p[role=status]"],
+          "falsy": ["p"]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/features/storageLayouts/layoutActions#BlockedImpact"],
+          "falsy": []
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageZonesPanel.tsx#StorageZonesPanel:impactStep",
+      "policy": "workflow",
+      "expectation": "Named spot impact review owns its explicit enter and active state within the containing Dialog; native Back preserves the original spot draft.",
+      "semanticTargets": [],
+      "regressionCases": [
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "native Back returns from zone impact review to the same spot draft with the editor open"
+        }
+      ]
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageZonesPanel.tsx#StorageZonesPanel:message",
+      "policy": "presentation",
+      "expectation": "Inline geometry/status feedback is not a separate foreground or route predecessor.",
+      "semanticTargets": [
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/Notice#Notice"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [],
+          "falsy": ["div", "src/components/ui/Notice#Notice"]
+        },
+        {
+          "shape": "conditional",
+          "truthy": [],
+          "falsy": ["src/components/ui/Notice#Notice"]
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageZonesPanel.tsx#StorageZonesPanel:search",
+      "policy": "presentation",
+      "expectation": "Search/filter text updates rows in the same view; Back does not undo keystrokes.",
+      "semanticTargets": [
+        {
+          "shape": "and",
+          "truthy": [
+            "div",
+            "lucide-react#Search",
+            "p",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": ["lucide-react#X", "src/components/ui/button#Button"],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": ["src/components/ui/button#Button"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "div",
+            "lucide-react#X",
+            "span",
+            "src/components/ui/Notice#Notice",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "prop:open",
+          "truthy": ["details"],
+          "falsy": []
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/components/storageLayouts/AreaColorPicker.tsx#AreaColorPicker:custom",
+      "policy": "presentation",
+      "expectation": "Custom color syntax produces an inline validation alert inside the existing color choice popover.",
+      "semanticTargets": [
+        {
+          "shape": "and",
+          "truthy": ["p[role=alert]"],
+          "falsy": []
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/features/storageLayouts/NamedLocationCatalogue.tsx#NamedLocationCatalogue:completed",
+      "policy": "presentation",
+      "expectation": "The completed registered-location receipt shows a success Notice and its explicit floor link in the retained catalogue; it cannot resurrect an editable command on Back.",
+      "semanticTargets": [
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/components/ui/Notice#Notice[role=status]",
+            "src/i18n/navigation#Link"
+          ],
+          "falsy": []
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageLayoutScreens.tsx#BuildingDimensionsForm:baseline",
+      "policy": "presentation",
+      "expectation": "Authoritative building dimensions are a retained form baseline used for a same-form saved status.",
+      "semanticTargets": [
+        {
+          "shape": "conditional",
+          "truthy": ["p[role=status]"],
+          "falsy": []
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageLayoutScreens.tsx#BuildingDimensionsForm:draft",
+      "policy": "presentation",
+      "expectation": "Dimension fields stay inside the existing settings Dialog and only control its inline saved status; the registered draft protects departure.",
+      "semanticTargets": [
+        {
+          "shape": "conditional",
+          "truthy": ["p[role=status]"],
+          "falsy": []
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageLayoutScreens.tsx#BuildingDimensionsForm:blocked",
+      "policy": "presentation",
+      "expectation": "A server/stock refusal shows inline BlockedImpact explanation and suppresses the prohibited write; the retained settings form stays mounted.",
+      "semanticTargets": [
+        {
+          "shape": "conditional",
+          "truthy": ["src/features/storageLayouts/layoutActions#BlockedImpact"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [],
+          "falsy": ["src/components/ui/button#Button"]
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageLayoutScreens.tsx#BuildingDimensionsForm:saved",
+      "policy": "presentation",
+      "expectation": "A successful dimensions receipt displays inline status without creating an editable predecessor.",
+      "semanticTargets": [
+        {
+          "shape": "conditional",
+          "truthy": ["p[role=status]"],
+          "falsy": []
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageLayoutScreens.tsx#BuildingFloorCountForm:base",
+      "policy": "presentation",
+      "expectation": "Saved floor-count baseline controls inline success status within the same add-floors form.",
+      "semanticTargets": [
+        {
+          "shape": "conditional",
+          "truthy": ["p[role=status]"],
+          "falsy": []
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageLayoutScreens.tsx#BuildingFloorCountForm:total",
+      "policy": "presentation",
+      "expectation": "Proposed total floor count changes validation and inline preview/receipt in the retained settings form; it is an input value.",
+      "semanticTargets": [
+        {
+          "shape": "conditional",
+          "truthy": ["p[role=status]"],
+          "falsy": []
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageLayoutScreens.tsx#BuildingFloorCountForm:added",
+      "policy": "presentation",
+      "expectation": "Added floor count produces a terminal inline receipt in the existing settings form.",
+      "semanticTargets": [
+        {
+          "shape": "conditional",
+          "truthy": ["p[role=status]"],
+          "falsy": []
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageLayoutScreens.tsx#RemoveTopFloor:removed",
+      "policy": "presentation",
+      "expectation": "The removed top-floor number produces a terminal inline status after confirmed persistence; the confirmation owns departure.",
+      "semanticTargets": [
+        {
+          "shape": "conditional",
+          "truthy": ["p[role=status]"],
+          "falsy": []
+        }
+      ],
+      "regressionCases": [
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "native Back keeps a pending floor removal confirmation and its settings open"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutActions.test.tsx",
+          "name": "consumes successful %s confirmation without a stale pending prompt"
+        }
+      ]
+    },
+    {
+      "owner": "src/features/storageLayouts/StoragePositionsDialog.tsx#PositionForm:draft",
+      "policy": "presentation",
+      "expectation": "Position code/geometry values drive inline validation and code preview within the actual form. The edit step and containing Dialog own Back; only the exact saved snapshot or original baseline is clean, so newer typed values remain protected.",
+      "semanticTargets": [
+        {
+          "shape": "conditional",
+          "truthy": ["p[role=status]"],
+          "falsy": []
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/features/storageLayouts/StoragePositionsDialog.tsx#RackGenerator:draft",
+      "policy": "presentation",
+      "expectation": "Rack dimensions configure a preview and validation inside the existing generator form; the containing positions Dialog owns dismissal.",
+      "semanticTargets": [
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": ["p"]
+        },
+        {
+          "shape": "conditional",
+          "truthy": [],
+          "falsy": ["p"]
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageZonesPanel.tsx#StorageZonesPanel:mode",
+      "policy": "presentation",
+      "expectation": "Simple/floor-position/rack/platform is a zone form field that reveals elevation inputs and inline guidance inside the same zone editor.",
+      "semanticTargets": [
+        {
+          "shape": "conditional",
+          "truthy": [
+            "div",
+            "src/components/ui/label#Label",
+            "src/features/storageLayouts/layoutActions#MeasureInput"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p[role=status]"],
+          "falsy": ["p"]
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageZonesPanel.tsx#StorageZonesPanel:noRoom",
+      "policy": "presentation",
+      "expectation": "No-room search feedback displays an inline status Notice without opening an overlapping zone draft.",
+      "semanticTargets": [
+        {
+          "shape": "conditional",
+          "truthy": ["div", "src/components/ui/Notice#Notice[role=status]"],
+          "falsy": []
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageZonesPanel.tsx#StorageZonesPanel:conflict",
+      "policy": "presentation",
+      "expectation": "Concurrent-version refusal keeps the same zone draft and displays inline reload/reapply controls, rather than replacing the editor.",
+      "semanticTargets": [
+        {
+          "shape": "conditional",
+          "truthy": [
+            "div",
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/features/storageLayouts/BuildingStatusToggle.tsx#BuildingStatusToggle:confirming",
+      "policy": "overlay",
+      "expectation": "The actual shared lifecycle confirmation protects the in-flight write, retains the current intent when leaving is canceled, and consumes successful completion before the next native Back restores the real origin locale/query/hash.",
+      "semanticTargets": [],
+      "regressionCases": [
+        {
+          "file": "src/features/storageLayouts/BuildingStatusToggle.test.tsx",
+          "name": "confirms a whole-building return to Draft with the affected count"
+        },
+        {
+          "file": "src/features/storageLayouts/BuildingStatusToggle.test.tsx",
+          "name": "protects pending %s lifecycle writes and consumes completion before the next Back"
+        }
+      ]
+    },
+    {
+      "owner": "src/features/storageLayouts/BuildingStatusToggle.tsx#StatusConfirmation:$overlay:ConfirmDialog:confirming",
+      "policy": "overlay",
+      "expectation": "The actual shared lifecycle confirmation protects the in-flight write, retains the current intent when leaving is canceled, and consumes successful completion before the next native Back restores the real origin locale/query/hash.",
+      "semanticTargets": [],
+      "regressionCases": [
+        {
+          "file": "src/features/storageLayouts/BuildingStatusToggle.test.tsx",
+          "name": "confirms a whole-building return to Draft with the affected count"
+        },
+        {
+          "file": "src/features/storageLayouts/BuildingStatusToggle.test.tsx",
+          "name": "protects pending %s lifecycle writes and consumes completion before the next Back"
+        }
+      ]
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageLayoutScreens.tsx#RemoveTopFloor:open",
+      "policy": "overlay",
+      "expectation": "The actual shared confirmation protects its pending command and consumes successful completion while retaining building settings; the next native Back closes settings before restoring the real catalogue origin.",
+      "semanticTargets": [],
+      "regressionCases": [
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "native Back keeps a pending floor removal confirmation and its settings open"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutActions.test.tsx",
+          "name": "consumes successful %s confirmation without a stale pending prompt"
+        }
+      ]
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageLayoutScreens.tsx#RemoveTopFloor:$overlay:ConfirmDialog:open",
+      "policy": "overlay",
+      "expectation": "The actual shared confirmation protects its pending command and consumes successful completion while retaining building settings; the next native Back closes settings before restoring the real catalogue origin.",
+      "semanticTargets": [],
+      "regressionCases": [
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "native Back keeps a pending floor removal confirmation and its settings open"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutActions.test.tsx",
+          "name": "consumes successful %s confirmation without a stale pending prompt"
+        }
+      ]
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageLayoutScreens.tsx#BuildingArchiveSection:open",
+      "policy": "overlay",
+      "expectation": "The actual shared confirmation protects its pending command and consumes successful completion while retaining building settings; the next native Back closes settings before restoring the real catalogue origin.",
+      "semanticTargets": [],
+      "regressionCases": [
+        {
+          "file": "src/features/storageLayouts/StorageLayoutActions.test.tsx",
+          "name": "archives with counted impact and explains reactivation; stock blocks confirmation"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutActions.test.tsx",
+          "name": "consumes successful %s confirmation without a stale pending prompt"
+        }
+      ]
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageLayoutScreens.tsx#BuildingArchiveSection:$overlay:ConfirmDialog:open",
+      "policy": "overlay",
+      "expectation": "The actual shared confirmation protects its pending command and consumes successful completion while retaining building settings; the next native Back closes settings before restoring the real catalogue origin.",
+      "semanticTargets": [],
+      "regressionCases": [
+        {
+          "file": "src/features/storageLayouts/StorageLayoutActions.test.tsx",
+          "name": "archives with counted impact and explains reactivation; stock blocks confirmation"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutActions.test.tsx",
+          "name": "consumes successful %s confirmation without a stale pending prompt"
+        }
+      ]
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageZonesPanel.tsx#StorageZonesPanel:archiving",
+      "policy": "overlay",
+      "expectation": "Spot archive is an actual shared confirmation Dialog; native Back cancels it without writing, and the next Back leaves the containing building.",
+      "semanticTargets": [],
+      "regressionCases": [
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "native Back cancels a spot archive confirmation and the next Back leaves the building"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "a compact inspector archive keeps its receipt after the archived spot leaves the live floor"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutActions.test.tsx",
+          "name": "consumes successful %s archival without a stale pending prompt"
+        }
+      ]
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageZonesPanel.tsx#StorageZonesPanel:$overlay:ConfirmDialog:archiving",
+      "policy": "overlay",
+      "expectation": "Spot archive is an actual shared confirmation Dialog; native Back cancels it without writing, and the next Back leaves the containing building.",
+      "semanticTargets": [],
+      "regressionCases": [
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "native Back cancels a spot archive confirmation and the next Back leaves the building"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "a compact inspector archive keeps its receipt after the archived spot leaves the live floor"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutActions.test.tsx",
+          "name": "consumes successful %s archival without a stale pending prompt"
+        }
+      ]
+    },
+    {
+      "owner": "src/features/storageLayouts/CompleteNamedLayoutDialog.tsx#CompleteNamedLayoutDialog:$overlay:Dialog:controlled",
+      "policy": "overlay",
+      "expectation": "Registered-layout completion uses the live operation owner beside its actual Dialog, retains exact submitted measurements and consumes that Dialog before receipt. Older completion preserves newer floor intent; Forward reopens only unfinished registration and cannot revive a completed command.",
+      "semanticTargets": [],
+      "regressionCases": [
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "locks an assigned floor, completes on that floor and consumes the dialog entry"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "Cancel closes the unsent registration layout after consent and the next Back leaves"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "clean native Forward reopens an unfinished registration layout, but not a completed one"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutActions.test.tsx",
+          "name": "retains a newer named-layout floor intent after %s success"
+        }
+      ]
+    },
+    {
+      "owner": "src/features/storageLayouts/StoragePositionsDialog.tsx#StoragePositionsDialog:$overlay:Dialog:controlled",
+      "policy": "overlay",
+      "expectation": "The actual always-mounted positions Dialog owns its selected spot prop, protects pending writes and restores that same existing spot on Forward. Nested edit completion returns to retained manager state before Back dismisses the manager and leaves.",
+      "semanticTargets": [],
+      "regressionCases": [
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "native Back returns from editing a position to the manager with the add draft retained"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "a saved position edit consumes its step and keeps the manager open"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "clean native Forward reopens the positions manager for the same spot"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "a saved position edit returns to the manager, then Back closes the manager, then leaves"
+        }
+      ]
+    },
+    {
+      "owner": "src/features/storageLayouts/CompleteNamedLayoutDialog.tsx#CompleteNamedLayoutForm:noRoom",
+      "policy": "presentation",
+      "expectation": "No-room feedback is an inline status Notice inside the actual named-layout Dialog; it does not open another editor.",
+      "semanticTargets": [
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/Notice#Notice[role=status]"],
+          "falsy": []
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/features/storageLayouts/StoragePositionsDialog.tsx#PositionsManager:message",
+      "policy": "presentation",
+      "expectation": "Position write feedback is inline status inside the retained manager Dialog. Its position-edit predecessor and archive confirmation own foreground history separately.",
+      "semanticTargets": [
+        {
+          "shape": "conditional",
+          "truthy": ["p[role=status]"],
+          "falsy": []
+        }
+      ],
+      "regressionCases": []
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageLayoutScreens.tsx#BuildingModelWorkspace:editStep",
+      "policy": "workflow",
+      "expectation": "Named floor editing owns its actual open event and active rendering. Back/Find and view consume its entry, direct editing links close to the same building view, and dirty/pending floor work remains guarded.",
+      "semanticTargets": [],
+      "regressionCases": [
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "native Back closes the floor editor before leaving the building, keeping floor, query and hash"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "Find and view consumes the editor entry so the next Back leaves the building"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "a direct editing link closes to the same building view instead of leaving"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "remount with an owned editor entry restores the editor and Back still consumes it"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "a compact workspace spot create closes through its live owner without a draft prompt, keeps its receipt, and the next Back closes the floor editor (%s)"
+        }
+      ]
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageLayoutScreens.tsx#FloorForm:offsetStep",
+      "policy": "workflow",
+      "expectation": "Named offset editing returns to the same floor/map draft on native/header Back before leaving the floor editor.",
+      "semanticTargets": [],
+      "regressionCases": [
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "native Back closes the floor offset editor and returns to the map in the same editor"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "header Back closes the floor offset editor, then the floor editor, then leaves the building"
+        }
+      ]
+    },
+    {
+      "owner": "src/features/storageLayouts/StoragePositionsDialog.tsx#PositionsManager:editing",
+      "policy": "workflow",
+      "expectation": "Named position editing owns its enter/active branch and preserves the add/generate underlay. Live operation completion consumes only the submitted edit generation; exact saved values are clean, while newer draft values stay protected.",
+      "semanticTargets": [],
+      "regressionCases": [
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "native Back returns from editing a position to the manager with the add draft retained"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "a saved position edit consumes its step and keeps the manager open"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "a saved position edit returns to the manager, then Back closes the manager, then leaves"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "a position save that resolves after unmount does not traverse the next route"
+        }
+      ]
+    },
+    {
+      "owner": "src/features/storageLayouts/StoragePositionsDialog.tsx#PositionsManager:editStep",
+      "policy": "workflow",
+      "expectation": "Named position editing owns its enter/active branch and preserves the add/generate underlay. Live operation completion consumes only the submitted edit generation; exact saved values are clean, while newer draft values stay protected.",
+      "semanticTargets": [],
+      "regressionCases": [
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "native Back returns from editing a position to the manager with the add draft retained"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "a saved position edit consumes its step and keeps the manager open"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "a saved position edit returns to the manager, then Back closes the manager, then leaves"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "a position save that resolves after unmount does not traverse the next route"
+        }
+      ]
+    },
+    {
+      "owner": "src/features/storageLayouts/StoragePositionsDialog.tsx#PositionsManager:archiving",
+      "policy": "overlay",
+      "expectation": "Position archive confirmation is a real shared ConfirmDialog showing the exact position identity and expected version; pending writes block dismissal.",
+      "semanticTargets": [],
+      "regressionCases": [
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "native Back cancels exact position archive before dismissing its retained manager"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutActions.test.tsx",
+          "name": "consumes successful %s archival without a stale pending prompt"
+        }
+      ]
+    },
+    {
+      "owner": "src/features/storageLayouts/StoragePositionsDialog.tsx#PositionsManager:$overlay:ConfirmDialog:archiving",
+      "policy": "overlay",
+      "expectation": "Position archive confirmation is a real shared ConfirmDialog showing the exact position identity and expected version; pending writes block dismissal.",
+      "semanticTargets": [],
+      "regressionCases": [
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "native Back cancels exact position archive before dismissing its retained manager"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutActions.test.tsx",
+          "name": "consumes successful %s archival without a stale pending prompt"
+        }
+      ]
+    },
+    {
+      "owner": "src/features/storageLayouts/LayoutTaskBar.tsx#LayoutHelpDialog:$overlay:Dialog:controlled",
+      "policy": "overlay",
+      "expectation": "Layout help is an actual shared Dialog over the retained building task; closing returns to the current floor/view and never changes storage data.",
+      "semanticTargets": [],
+      "regressionCases": [
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "opens layout help with the business checklist and QR explanation"
+        }
+      ]
+    },
+    {
+      "owner": "src/features/storageLayouts/NamedLocationCatalogue.tsx#NamedLocationCatalogue:completing",
+      "policy": "overlay",
+      "expectation": "Registered-layout completion uses the live operation owner beside its actual Dialog, retains exact submitted measurements and consumes that Dialog before receipt. Older completion preserves newer floor intent; Forward reopens only unfinished registration and cannot revive a completed command.",
+      "semanticTargets": [],
+      "regressionCases": [
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "locks an assigned floor, completes on that floor and consumes the dialog entry"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "Cancel closes the unsent registration layout after consent and the next Back leaves"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "clean native Forward reopens an unfinished registration layout, but not a completed one"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutActions.test.tsx",
+          "name": "retains a newer named-layout floor intent after %s success"
+        }
+      ]
+    },
+    {
+      "owner": "src/features/storageLayouts/StorageZonesPanel.tsx#StorageZonesPanel:positionsZoneId",
+      "policy": "overlay",
+      "expectation": "The actual always-mounted positions Dialog owns its selected spot prop, protects pending writes and restores that same existing spot on Forward. Nested edit completion returns to retained manager state before Back dismisses the manager and leaves.",
+      "semanticTargets": [],
+      "regressionCases": [
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "native Back cancels exact position archive before dismissing its retained manager"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "native Back returns from editing a position to the manager with the add draft retained"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "clean native Forward reopens the positions manager for the same spot"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "a saved position edit returns to the manager, then Back closes the manager, then leaves"
+        }
+      ]
+    }
+  ],
+  "pendingCoverage": [
+    "New building create; building status confirmation; settings rename/floor count/archive/remove; floor save and impact review; spot create/edit/archive; exact-position add/edit/archive/generation; registered layout completion. Use real caller tests and serialized browser checks; no claim from static captures alone."
+  ],
+  "baselineChecks": [
+    {
+      "kind": "Vitest real caller component tests, mocked backend responses",
+      "files": [
+        "src/features/storageLayouts/StorageLayoutActions.test.tsx",
+        "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+        "src/features/storageLayouts/StorageBuildingCompletion.test.tsx"
+      ],
+      "passed": 90,
+      "exitCode": 0,
+      "log": "output/ui-loop/s4/loop-0/caller-tests.log"
+    },
+    {
+      "kind": "Vitest real screen/recovery/workspace tests, mocked backend responses",
+      "files": [
+        "src/features/storageLayouts/StorageLayoutScreens.test.tsx",
+        "src/features/storageLayouts/StorageBuildingRecovery.test.tsx",
+        "src/components/storageLayouts/FloorMap.workspace.test.tsx"
+      ],
+      "passed": 107,
+      "exitCode": 0,
+      "log": "output/ui-loop/s4/loop-0/screen-tests.log"
+    }
+  ],
+  "limits": [
+    "Admin persona only; warehouse worker permission coverage not claimed.",
+    "Emulation does not establish physical phone keyboard, camera or field usability.",
+    "Capture manifest is being expanded after live fixture discovery; pending/mutation screenshots must prevent writes or restore owned fixture edits under the shared lock."
+  ]
+}

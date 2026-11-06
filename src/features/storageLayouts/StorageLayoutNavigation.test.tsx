@@ -365,11 +365,13 @@ describe("floor draft nested steps", () => {
     fireEvent.click(screen.getByRole("button", { name: "Edit floor 1" }));
     await waitFor(() => expect(params().get("editing")).toBe("1"));
     fireEvent.click(screen.getByRole("button", { name: "Edit floor offset" }));
-    await screen.findByRole("img", { name: "3D floor volume" });
+    await screen.findByRole("group", { name: "3D floor volume" });
     expect(params().get("floorOffset")).toBe("1");
     await nativeBack();
     await waitFor(() =>
-      expect(screen.queryByRole("img", { name: "3D floor volume" })).toBeNull(),
+      expect(
+        screen.queryByRole("group", { name: "3D floor volume" }),
+      ).toBeNull(),
     );
     expect(params().get("editing")).toBe("1");
     expect(

@@ -82,11 +82,11 @@ export function LayoutTaskBar({
   const t = useTranslations("StorageLayouts");
   const active = building.status === "ACTIVE";
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 sm:flex sm:flex-wrap sm:gap-2">
       <div
         role="group"
         aria-label={t("layoutActions.task.group")}
-        className="flex flex-wrap gap-1 rounded-lg bg-raised p-1"
+        className="col-span-2 grid auto-cols-fr grid-flow-col gap-1 rounded-lg bg-raised p-1 sm:flex sm:flex-wrap"
       >
         <Button
           type="button"
@@ -94,13 +94,13 @@ export function LayoutTaskBar({
           variant={editing ? "ghost" : "active"}
           aria-pressed={!editing}
           title={t("layoutActions.task.viewHint")}
-          className="min-h-11"
+          className="h-auto min-h-12 px-2 py-2 text-sm leading-5 whitespace-normal sm:min-h-11 sm:px-3"
           disabled={pending}
           onClick={() => {
             if (editing) onView();
           }}
         >
-          <Eye aria-hidden="true" className="size-4" />
+          <Eye aria-hidden="true" className="hidden size-4 sm:block" />
           {t("layoutActions.task.view")}
         </Button>
         {active ? (
@@ -108,14 +108,17 @@ export function LayoutTaskBar({
             asChild
             size="sm"
             variant="ghost"
-            className="min-h-11"
+            className="h-auto min-h-12 px-2 py-2 text-sm leading-5 whitespace-normal sm:min-h-11 sm:px-3"
             title={t("layoutActions.task.storeHint")}
           >
             <Link
               href={ROUTES.finishedGoods}
               aria-describedby="layout-store-hint"
             >
-              <PackagePlus aria-hidden="true" className="size-4" />
+              <PackagePlus
+                aria-hidden="true"
+                className="hidden size-4 sm:block"
+              />
               {t("layoutActions.task.store")}
             </Link>
           </Button>
@@ -124,11 +127,14 @@ export function LayoutTaskBar({
             type="button"
             size="sm"
             variant="ghost"
-            className="min-h-11"
+            className="h-auto min-h-12 px-2 py-2 text-sm leading-5 whitespace-normal sm:min-h-11 sm:px-3"
             disabled
             aria-describedby="layout-store-hint"
           >
-            <PackagePlus aria-hidden="true" className="size-4" />
+            <PackagePlus
+              aria-hidden="true"
+              className="hidden size-4 sm:block"
+            />
             {t("layoutActions.task.store")}
           </Button>
         )}
@@ -139,13 +145,13 @@ export function LayoutTaskBar({
             variant={editing ? "active" : "ghost"}
             aria-pressed={editing}
             title={t("layoutActions.task.editHint")}
-            className="min-h-11"
+            className="h-auto min-h-12 px-2 py-2 text-sm leading-5 whitespace-normal sm:min-h-11 sm:px-3"
             disabled={pending}
             onClick={() => {
               if (!editing) onEdit();
             }}
           >
-            <PencilLine aria-hidden="true" className="size-4" />
+            <PencilLine aria-hidden="true" className="hidden size-4 sm:block" />
             {t("editFloor", { floor: floorNumber })}
           </Button>
         ) : null}

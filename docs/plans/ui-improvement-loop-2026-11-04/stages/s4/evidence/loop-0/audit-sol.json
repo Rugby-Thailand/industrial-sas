@@ -1,0 +1,144 @@
+{
+  "auditor": "gpt-6.1-sol",
+  "stage": 4,
+  "loop": "0",
+  "capturedAt": "2026-11-06T05:09:22.158Z",
+  "screens": [
+    {
+      "id": "buildings",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 6,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P1",
+          "type": "ui",
+          "title": "Loaded status controls keep spinning and conceal restriction explanations",
+          "evidence": "buildings__th-mobile-light.png and buildings__en-mobile-dark.png, beside every visible status switch; both desktop images show the same spinners. The English accessibility snapshot announces 'Checking status…' even beside enabled switches. src/features/storageLayouts/BuildingStatusToggle.tsx:71 skips the standalone query when sharedControl exists, but line 237 still tests result === undefined, preventing the StatusReason branch at line 244 from appearing. Shared loaded occupancy is supplied by src/features/storageLayouts/StorageLayoutScreens.tsx:385.",
+          "fix": "Derive loading from sharedControl.loaded when supplied and from the standalone query otherwise. After loading, render the existing StatusReason for blocked, unavailable or failed controls. Extend the shared-control regression test to assert that checking announcements disappear and the occupied-building explanation is accessible.",
+          "benchmark": "",
+          "id": "S4-L0-sol-01"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Catalogue scope changes are presented as unlabeled layout icons",
+          "evidence": "All four buildings images, selector between the heading and search: grid and table icons suggest two presentations of the same records. Their actual accessible names are 'Buildings' and 'All locations'. src/features/storageLayouts/StorageLocationCatalogue.tsx:227–243 confirms that the controls change entity scope and expose their labels only through aria-label and native title.",
+          "fix": "Use the existing Button group with visible localized 'อาคาร / Buildings' and 'จุดจัดเก็บทั้งหมด / All locations' labels, retain aria-pressed, and preserve 48px mobile targets. Keep icons supplementary and compact the selector into the catalogue toolbar where space permits.",
+          "benchmark": "",
+          "id": "S4-L0-sol-02"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Resolve the perpetual status-checking feedback and make the Buildings versus All locations choice visibly explicit.",
+      "average": 8,
+      "cap": 7,
+      "score": 7
+    },
+    {
+      "id": "buildings-empty",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Zero-result pagination and expanded guidance overwhelm the empty state",
+          "evidence": "buildings-empty__th-desktop-light.png and buildings-empty__en-desktop-dark.png show two Page 1 pagination footers with disabled arrows despite both collections having no matches, separated by two explanatory notices. In buildings-empty__en-mobile-dark.png, the first footer wraps into two rows and the guidance pushes Registered locations below the captured viewport. src/features/storageLayouts/StorageLayoutScreens.tsx:326 renders building pagination unconditionally; lines 339–347 expand both notices. src/features/storageLayouts/NamedLocationCatalogue.tsx:180 renders pagination after its zero-result message.",
+          "fix": "For a completed empty first page, replace each PaginationFooter with a compact zero-results summary. Retain pagination when earlier pages remain reachable. Move the existing guidance into a CollapsibleSection after the result sections so Clear filters and both collection outcomes remain easy to scan.",
+          "benchmark": "",
+          "id": "S4-L0-sol-03"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The empty catalogue retains an ambiguous icon-only scope selector",
+          "evidence": "All four buildings-empty images, directly above the search: only grid and table icons identify the two scopes. src/features/storageLayouts/StorageLocationCatalogue.tsx:228 names them Buildings and All locations, while line 237 applies icon-only sizing.",
+          "fix": "Expose the existing localized scope labels in the Button group, retaining the current pressed state, URL state and touch sizing.",
+          "benchmark": "",
+          "id": "S4-L0-sol-04"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Label the catalogue scopes and keep the zero-match page focused on recovery by removing inert pagination and collapsing secondary guidance.",
+      "average": 8.4,
+      "cap": 9,
+      "score": 8
+    },
+    {
+      "id": "buildings-loading",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Active loading and reconnection are not captured",
+          "evidence": "buildings-loading__th-mobile-light.png, buildings-loading__th-desktop-light.png, buildings-loading__en-mobile-dark.png and buildings-loading__en-desktop-dark.png all show the settled server-outage presentation. None shows active loading or recovery. src/components/system/LedgerPanelStatus.tsx:34–63 defines distinct loading and stalled presentations.",
+          "fix": "Capture initial building loading and successful reconnection in both locales and viewport classes, verifying that the unavailable state clears and catalogue controls return. Keep this coverage gap separate from the captured outage state's scores.",
+          "benchmark": "",
+          "id": "S4-L0-sol-05"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The captured outage state already meets 9; active-loading and reconnection evidence would complete this state's coverage.",
+      "average": 9,
+      "cap": 9,
+      "score": 9
+    }
+  ],
+  "missing": [
+    "buildings-error",
+    "building-new",
+    "building-new-dirty",
+    "building-map",
+    "building-table",
+    "building-model",
+    "building-settings",
+    "building-help",
+    "building-usage",
+    "floor-editor",
+    "floor-dimensions",
+    "floor-area-new",
+    "floor-location-new",
+    "review-active",
+    "building-unavailable",
+    "locations",
+    "locations-empty",
+    "floor-offset",
+    "floor-empty-search",
+    "building-loading",
+    "building-new-pending",
+    "floor-selection",
+    "floor-spot-edit",
+    "floor-positions",
+    "building-status-confirm",
+    "review-draft",
+    "building-vacant"
+  ],
+  "stageScore": 7,
+  "stageMedian": 8,
+  "notes": [
+    "Inspected all 12 images as pixels, in the listed order; no image was unreadable. Application citations refer to original repository-relative paths within the supplied frozen source for commit 435651050dedb02cde4a00505da8bc1dfe248d25. The scope-selector issue is shared by populated and filtered-empty catalogues. Both themes retain readable text, explicit status labels and unclipped Thai in these captures. The outage shell follows the accepted singular connection explanation with short local unavailable labels. Coverage findings did not reduce dimension scores."
+  ]
+}

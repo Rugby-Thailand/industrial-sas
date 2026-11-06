@@ -1,0 +1,250 @@
+// Deterministic loading/pending screenshots from the real app. No query data is
+// fabricated. A named query response or outbound mutation is held, never sent.
+// Run with the shared machine lock after the standard capture batch.
+import { makeFunctionReference } from "convex/server";
+import { readFileSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+import { buildEvidence } from "./build-evidence.mjs";
+import { withLocalSession, base, fixture } from "./local-session.mjs";
+const loop = process.argv[2] ?? "0";
+const dir = resolve(`output/ui-loop/s4/loop-${loop}`);
+mkdirSync(dir, { recursive: true });
+const build = loop === "0" ? null : buildEvidence(dir);
+const axeSource = readFileSync(
+  createRequire(import.meta.url).resolve("axe-core/axe.min.js"),
+  "utf8",
+);
+const changes = readdirSync(dir)
+  .filter((name) => /^changes(-.*)?\.json$/.test(name))
+  .flatMap((name) => JSON.parse(readFileSync(`${dir}/${name}`, "utf8")));
+const results = [];
+const checks = [];
+await withLocalSession(
+  async ({ browser, storageState, convex, refreshAuth }) => {
+    // Read-only baseline count; no writes may pass the pending-state interceptor.
+    const query = makeFunctionReference(
+      "storageLayouts/catalogue:listStorageBuildingsPage",
+    );
+    const initial = await convex.query(query, {
+      warehouseId: fixture.warehouseId,
+      search: "S4-NEVER-SENT",
+      pageSize: 25,
+    });
+    for (const screen of ["building-loading", "building-new-pending"]) {
+      for (const [locale, theme] of [
+        ["th", "light"],
+        ["en", "dark"],
+      ])
+        for (const viewport of ["mobile", "desktop"]) {
+          const name = `${screen}__${locale}-${viewport}-${theme}`;
+          const context = await browser.newContext({
+            storageState,
+            viewport:
+              viewport === "mobile"
+                ? { width: 390, height: 844 }
+                : { width: 1440, height: 900 },
+            deviceScaleFactor: viewport === "mobile" ? 2 : 1,
+            colorScheme: theme,
+            locale: locale === "th" ? "th-TH" : "en-US",
+            timezoneId: "Asia/Bangkok",
+            reducedMotion: "reduce",
+          });
+          const page = await context.newPage();
+          const consoleErrors = [];
+          let held = 0;
+          page.on("console", (m) => {
+            if (m.type() === "error")
+              consoleErrors.push(m.text().slice(0, 400));
+          });
+          page.on("pageerror", (e) =>
+            consoleErrors.push(`pageerror: ${e.message}`),
+          );
+          const paths =
+            screen === "building-loading"
+              ? ["storageLayouts/catalogue:getStorageBuildingLayout"]
+              : [];
+          await page.routeWebSocket(/127\.0\.0\.1:\d+\/api\//, (ws) => {
+            const server = ws.connectToServer();
+            const ids = new Set();
+            ws.onMessage((message) => {
+              let m;
+              try {
+                m = JSON.parse(message);
+              } catch {
+                server.send(message);
+                return;
+              }
+              if (m.type === "ModifyQuerySet")
+                for (const q of m.modifications)
+                  if (
+                    q.type === "Add" &&
+                    paths.includes(q.udfPath.replace(".js:", ":"))
+                  )
+                    ids.add(q.queryId);
+              if (
+                screen === "building-new-pending" &&
+                m.type === "Mutation" &&
+                m.udfPath.replace(".js:", ":") ===
+                  "storageLayouts/writes:createStorageBuilding"
+              ) {
+                held++;
+                return;
+              }
+              server.send(message);
+            });
+            server.onMessage((message) => {
+              let m;
+              try {
+                m = JSON.parse(message);
+              } catch {
+                ws.send(message);
+                return;
+              }
+              if (m.type === "Transition")
+                m.modifications = m.modifications.filter((q) => {
+                  if (ids.has(q.queryId)) {
+                    held++;
+                    return false;
+                  }
+                  return true;
+                });
+              ws.send(JSON.stringify(m));
+            });
+          });
+          const record = { name, screen, locale, theme, viewport };
+          try {
+            const path =
+              screen === "building-loading"
+                ? `/master-data/storage-layouts/${fixture.buildingId}`
+                : "/master-data/storage-layouts/new";
+            await page.goto(`${base}/${locale}${path}`, { timeout: 180_000 });
+            if (screen === "building-new-pending") {
+              await page.locator('input[name="code"]').waitFor();
+              for (const [key, value] of Object.entries({
+                code: "S4-NEVER-SENT",
+                name: "S4 held pending evidence",
+                width: "10",
+                depth: "10",
+                height: "4",
+                floors: "1",
+              }))
+                await page.locator(`input[name="${key}"]`).fill(value);
+              await page.locator('form button:not([type="button"])').click();
+              await page.waitForFunction(() =>
+                Array.from(document.querySelectorAll("form button")).some(
+                  (b) =>
+                    b.disabled && /Creating|กำลังสร้าง/.test(b.textContent),
+                ),
+              );
+            } else
+              await page
+                .locator('[data-testid="panel-LOADING"]')
+                .waitFor({ timeout: 60000 });
+            await page.evaluate(() => document.fonts.ready);
+            await page.waitForTimeout(800);
+            if (!held)
+              throw Error(
+                "No matching request was held; screenshot would not prove its state",
+              );
+            record.url = page.url().replace(base, "");
+            record.overflowPx = await page.evaluate(
+              () => document.documentElement.scrollWidth - innerWidth,
+            );
+            record.boxes = await Promise.all(
+              changes
+                .filter((c) => c.screen === screen)
+                .map(async (c) => ({
+                  locator: c.locator,
+                  box: await page
+                    .locator(c.locator)
+                    .first()
+                    .boundingBox({ timeout: 2000 })
+                    .catch(() => null),
+                })),
+            );
+            await page.screenshot({
+              path: `${dir}/${name}.png`,
+              fullPage: true,
+              animations: "disabled",
+            });
+            writeFileSync(
+              `${dir}/${name}.aria.yml`,
+              await page.locator("body").ariaSnapshot(),
+            );
+            await page.addScriptTag({ content: axeSource });
+            const axe = await page.evaluate(() =>
+              window.axe.run(document, {
+                resultTypes: ["violations"],
+                runOnly: [
+                  "wcag2a",
+                  "wcag2aa",
+                  "wcag21aa",
+                  "wcag22aa",
+                  "best-practice",
+                ],
+              }),
+            );
+            record.axe = axe.violations.map((v) => ({
+              id: v.id,
+              impact: v.impact,
+              help: v.help,
+              nodes: v.nodes.slice(0, 5).map((n) => n.target.join(" ")),
+              count: v.nodes.length,
+            }));
+            checks.push({
+              name,
+              interception:
+                screen === "building-loading"
+                  ? "Hold named query delivery"
+                  : "Hold outbound create mutation without sending",
+              held,
+              backendWrites: 0,
+            });
+          } catch (e) {
+            record.error = String(e.message).slice(0, 500);
+          }
+          record.consoleErrors = consoleErrors;
+          results.push(record);
+          await context.close();
+          console.log(
+            `${record.error ? "FAIL" : "ok"} ${name} held=${held} overflow=${record.overflowPx} serious=${(record.axe ?? []).filter((v) => ["serious", "critical"].includes(v.impact)).length} console=${consoleErrors.length}${record.error ? " " + record.error : ""}`,
+          );
+        }
+    }
+    await refreshAuth();
+    const after = await convex.query(query, {
+      warehouseId: fixture.warehouseId,
+      search: "S4-NEVER-SENT",
+      pageSize: 25,
+    });
+    if (JSON.stringify(initial.value) !== JSON.stringify(after.value))
+      throw Error("Catalogue changed during held pending captures");
+  },
+);
+if (build && JSON.stringify(buildEvidence(dir)) !== JSON.stringify(build))
+  throw Error("Build/server identity changed during held-state capture");
+const path = `${dir}/captures.json`;
+const captures = JSON.parse(readFileSync(path, "utf8"));
+const ids = new Set(results.map((r) => r.name));
+captures.results = [
+  ...captures.results.filter((r) => !ids.has(r.name)),
+  ...results,
+];
+writeFileSync(path, JSON.stringify(captures, null, 2) + "\n");
+writeFileSync(
+  `${dir}/held-state-evidence.json`,
+  JSON.stringify(
+    {
+      build,
+      checks,
+      catalogueUnchanged: true,
+      limits: [
+        "Pending state is a real UI state with its outbound command held in the browser. This batch proves presentation only and does not establish completion coverage.",
+      ],
+    },
+    null,
+    2,
+  ) + "\n",
+);
+if (results.some((r) => r.error)) process.exitCode = 1;

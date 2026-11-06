@@ -144,6 +144,69 @@ describe("building and review recovery states", () => {
   it.each([
     [
       "building",
+      "/en/master-data/storage-layouts/pd?floor=2#map",
+      <StorageBuildingEditor key="b" buildingId="pd" />,
+      "Building",
+      "/master-data/storage-layouts",
+    ],
+    [
+      "review",
+      "/en/master-data/storage-layouts/pd/review#issues",
+      <StorageBuildingReview key="r" buildingId="pd" />,
+      "Review storage building",
+      "/master-data/storage-layouts/pd",
+    ],
+  ] as const)(
+    "a loading %s direct link keeps its heading and header Back to the declared parent",
+    async (_page, url, ui, title, parent) => {
+      window.localStorage.setItem(WAREHOUSE_STORAGE_KEY, "warehouse-a");
+      mocks.read = () => undefined;
+      open(url);
+      render(ui);
+      expect(
+        screen.getByRole("heading", { level: 1, name: title }),
+      ).toBeVisible();
+      expect(screen.getByTestId("panel-LOADING")).toBeVisible();
+      fireEvent.click(screen.getByRole("button", { name: "Back" }));
+      await waitFor(() =>
+        expect(mocks.replace).toHaveBeenCalledExactlyOnceWith(parent),
+      );
+      expect(href()).toBe(url);
+    },
+  );
+
+  it.each([
+    [
+      "building",
+      "/th/master-data/storage-layouts/pd?floor=2#map",
+      <StorageBuildingEditor key="b" buildingId="pd" />,
+    ],
+    [
+      "review",
+      "/th/master-data/storage-layouts/pd/review#issues",
+      <StorageBuildingReview key="r" buildingId="pd" />,
+    ],
+  ] as const)(
+    "header Back from a loading %s restores the actual locale query and hash origin",
+    async (_page, url, ui) => {
+      window.localStorage.setItem(WAREHOUSE_STORAGE_KEY, "warehouse-a");
+      mocks.read = () => undefined;
+      const origin = "/th/master-data/storage-layouts?locations=x#catalogue";
+      open(url, origin);
+      render(ui, "th");
+      expect(screen.getByRole("heading", { level: 1 })).toBeVisible();
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "ย้อนกลับ" }));
+        await new Promise((resolve) => setTimeout(resolve, 30));
+      });
+      expect(href()).toBe(origin);
+      expect(mocks.replace).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    [
+      "building",
       "/en/master-data/storage-layouts/missing?floor=2#map",
       <StorageBuildingEditor key="b" buildingId="missing" />,
       "/master-data/storage-layouts",

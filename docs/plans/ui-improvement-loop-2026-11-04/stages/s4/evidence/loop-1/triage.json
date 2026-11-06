@@ -1,0 +1,111 @@
+{
+  "status": "First implementation pass verified by focused caller/a11y tests and static checks; production build, current captures and full independent scores pending",
+  "sourceBasis": "Baseline 43565105 pixels and axe diagnostics; independent baseline audit in progress on immutable source evidence",
+  "acceptedEvidence": [
+    {
+      "id": "S4-E01",
+      "evidence": "buildings TH/light and EN/dark; BuildingStatusToggle result is skipped with sharedControl",
+      "fix": "Use shared control loading state and preserve blocked/unavailable explanations"
+    },
+    {
+      "id": "S4-E02",
+      "evidence": "building-usage EN/dark axe color-contrast",
+      "fix": "Use text-link token"
+    },
+    {
+      "id": "S4-E03",
+      "evidence": "floor-offset all four variants axe nested-interactive",
+      "fix": "Interactive volume uses group role with named keyboard control"
+    },
+    {
+      "id": "S4-E04",
+      "evidence": "building-map EN/mobile controls wrap before the map",
+      "fix": "Compact heading and 48px task action row"
+    },
+    {
+      "id": "S4-E05",
+      "evidence": "floor-location-new TH/mobile large preview precedes fields",
+      "fix": "Fields first, paired measures, sticky editor footer"
+    },
+    {
+      "id": "S4-E06",
+      "evidence": "building-model EN/dark faint boundaries; review-draft TH/mobile height annotation clipped",
+      "fix": "Use existing link/raised tokens and presentation-only height label gutter"
+    },
+    {
+      "id": "S4-E07",
+      "evidence": "building-loading all variants axe page-has-heading-one and no header Back in aria snapshot",
+      "fix": "Preserve heading and header Back in building/review loading frames"
+    },
+    {
+      "id": "S4-L0-sol-02",
+      "evidence": "Sol baseline group 1: catalogue scope icons hide entity labels",
+      "fix": "Show existing localized labels with 48px mobile targets"
+    }
+  ],
+  "scope": "Owned presentation and caller tests; no backend, domain geometry, validation or shared primitive changes",
+  "checks": {
+    "eslint": "passed",
+    "focusedTests": {
+      "passed": 225,
+      "failed": 1,
+      "total": 226,
+      "failure": "Existing settings-pen DOM order test initially failed after header regrouping. Implementation now retains adjacency; unchanged regression test passed in the retry."
+    },
+    "navigation": "passed",
+    "build": "pending",
+    "focusedRetry": {
+      "passed": 99,
+      "failed": 0,
+      "total": 99,
+      "report": "tests-retry.json",
+      "includes": [
+        "StorageLayoutScreens.test.tsx",
+        "StorageLocationCatalogue.test.tsx",
+        "StoragePositions.a11y.test.tsx"
+      ]
+    },
+    "static": {
+      "status": "passed",
+      "sourceUnchanged": true,
+      "report": "static-checks.json",
+      "commands": [
+        "pnpm check:navigation",
+        "pnpm lint",
+        "pnpm typecheck (Bun 1.4.3)",
+        "pnpm format:check"
+      ]
+    }
+  },
+  "auditorFindingMapping": {
+    "S4-E01": "S4-L0-sol-01"
+  },
+  "deferred": [
+    {
+      "findingId": "S4-L0-sol-03",
+      "reason": "Empty-state pagination/guidance retained for the next accepted change batch; first pass has eight bounded improvement areas."
+    }
+  ],
+  "independentBaselineFindings": {
+    "sol": "audit-sol.json (partial: 3/30 screens)",
+    "opus": "audit-opus.json (partial: 3/30 screens)"
+  },
+  "acceptedForLaterPass": [
+    "S4-L0-sol-03: empty pagination and guidance",
+    "S4-L0-opus-03: catalogue title consistency",
+    "S4-L0-opus-04: distinguish unfiltered empty registered locations",
+    "S4-L0-opus-05: align compact building occupancy row",
+    "S4-L0-opus-08: Thai empty-state wrapping",
+    "S4-L0-opus-09: static guidance should not be a live region"
+  ],
+  "notAcceptedAsPresentationFix": [
+    {
+      "findingId": "S4-L0-opus-06",
+      "reason": "Building row and occupancy contracts expose measured floor area, not spot/empty-spot capacity counts. Adding those requires product/backend scope; no values will be inferred."
+    },
+    {
+      "findingId": "S4-L0-opus-10",
+      "reason": "Outage toolbar absence is part of the QueryGate stalled view. The accepted Loading presentation resolution (loop 12), refined in loop 13, permits hiding stalled page placeholders until loading resumes. Reconnection layout shift is not shown in the captured outage state; verify runtime and preserve the accepted singular outage explanation. This is not a score exemption."
+    }
+  ]
+}
