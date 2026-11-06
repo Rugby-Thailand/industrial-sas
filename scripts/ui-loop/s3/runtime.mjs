@@ -24,6 +24,18 @@ await withSession(async ({ browser, context, base, fixture }) => {
     const page = await ctx.newPage();
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
+    await page.routeWebSocket(/127\.0\.0\.1:3370\/api\//, (ws) => {
+      const server = ws.connectToServer();
+      ws.onMessage((message) => {
+        if (JSON.parse(message).type === "Mutation") {
+          errors.push("Read-only runtime refused an unexpected mutation");
+          ws.close();
+          return;
+        }
+        server.send(message);
+      });
+      server.onMessage((message) => ws.send(message));
+    });
     try {
       await fn(page);
       expect(errors).toEqual([]);
@@ -121,7 +133,7 @@ await withSession(async ({ browser, context, base, fixture }) => {
   );
   async function packingReview(page) {
     await goto(page, product);
-    await button(page, "Prepare more goods").click();
+    await goto(page, product + "/packing");
     await button(page, "Exact measurements (optional)").click();
     for (const [name, value] of [
       ["Batch total quantity", "50"],
