@@ -18,7 +18,7 @@
     "sol": "not run",
     "opus": "not run"
   },
-  "capture": "batches0/1/2 complete: 94 shots; batch3 queued; remaining screens not captured or audited",
+  "capture": "94 shots complete. Batch 3 requeued with fg-destination-denied skipped; batch 4 pending. Manifest now 39 definitions /154 shots. Valid reserved scanner evidence requires root-owned fixture window.",
   "checks": [
     {
       "command": "VITEST_MAX_WORKERS=1 pnpm exec vitest run --project unit src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx src/features/finishedGoods/ProductBatches.navigation.test.tsx src/features/finishedGoods/MoveScreen.test.tsx",
@@ -163,5 +163,21 @@
     "probeVerdict": "Both refresh and no-refresh cases fail. history.go(-2) followed by history.back() 2ms later; origin metadata retained.",
     "callerRegression": "output/ui-loop/s3/loop-0/discard-regression-red.log",
     "callerRegressionPassed": false
+  },
+  "fixtureValidity": {
+    "validStored": {
+      "id": "k17555cke81tkkrh8mqf6d3dhn8fwg5w",
+      "code": "P-000005"
+    },
+    "reservedCandidatesChecked": 6,
+    "validReservedFound": 0,
+    "evidence": "output/ui-loop/s3/loop-0/fixture-candidates.json",
+    "correction": "Earlier stored/reserved DEMO captures show unresolved destinations and are now labeled blocked. Valid stored detail and move editor appended. No existing records mutated.",
+    "destinationProbe": {
+      "log": "output/ui-loop/s3/destination-probe.log",
+      "exitCode": 1,
+      "writes": 0,
+      "result": "No wholly empty zone among first 20 recommendation candidates; exact-position follow-up prepared."
+    }
   }
 }

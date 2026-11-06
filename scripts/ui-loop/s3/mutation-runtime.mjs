@@ -1,11 +1,14 @@
 // COORDINATOR ONLY: execute inside the designated snapshot/restore lock window.
-// This bounded pass exercises product + packing pending/completion. It never edits
-// an existing business record or destination and does not perform cleanup itself.
+// This bounded pass exercises product + packing pending/completion, optionally
+// reserving its one newly owned unit. Root owns snapshot restoration.
 import { expect } from "@playwright/test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { withSession } from "./session.mjs";
+import { captureReserved } from "./reserved-captures.mjs";
+import { emptyPosition } from "./destination-eligibility.mjs";
 const [loop, locale, viewport] = process.argv.slice(2);
 if (
   !/^[0-9]+$/.test(loop ?? "") ||
@@ -20,6 +23,17 @@ if (
   throw Error("Root snapshot window is required; no mutations authorized");
 const owner = readFileSync("/tmp/industrial-sas-ui-heavy.owner", "utf8");
 if (!owner.trim()) throw Error("Missing root heavy-lock ownership");
+const reservePosition = process.env.UI_LOOP_S3_RESERVE_POSITION;
+const proposal = reservePosition
+  ? JSON.parse(
+      readFileSync("output/ui-loop/s3/destination-proposal.json", "utf8"),
+    )
+  : undefined;
+const proposedDestination = proposal?.candidates.find(
+  (c) => c.supportPositionId === reservePosition,
+);
+if (reservePosition && !proposedDestination)
+  throw Error("Requested position is not in the reviewed proposal");
 const run = `UIL3-20261106-${loop}-${locale}-${viewport}`;
 // The existing saveProduct handler canonicalizes SKU to uppercase. Preserve
 // the designated run marker in the name/lot and record its persisted SKU form.
@@ -43,6 +57,7 @@ const report = {
   products: [],
   batches: [],
   units: [],
+  placements: [],
   requests: [],
   responses: [],
   safeToRestore: false,
@@ -54,10 +69,66 @@ const report = {
 };
 const save = () =>
   writeFileSync(`${dir}/run.json`, JSON.stringify(report, null, 2) + "\n");
+const buildSource = JSON.parse(
+  readFileSync(`output/ui-loop/s3/loop-${loop}/build-source.json`, "utf8"),
+);
+const sha = (data) => createHash("sha256").update(data).digest("hex");
+function verifyBuild() {
+  if (
+    readFileSync(".next-loop/BUILD_ID", "utf8").trim() !==
+      buildSource.buildId ||
+    Object.entries(buildSource.files).some(
+      ([path, hash]) => sha(readFileSync(path)) !== hash,
+    )
+  )
+    throw Error("Runtime source differs from recorded production build");
+}
+verifyBuild();
+report.buildId = buildSource.buildId;
+report.buildFingerprint = sha(JSON.stringify(buildSource));
 save();
 try {
   await withSession(
-    async ({ page, base, query, fixture }) => {
+    async ({ browser, context, page, base, query, fixture }) => {
+      if (proposal && proposal.warehouseId !== fixture.warehouseId)
+        throw Error("Destination warehouse mismatch");
+      async function verifiedDestination(palletId) {
+        const listed = await query("finishedGoods/workflow:recommend", {
+          palletId,
+          view: "list",
+        });
+        const candidate =
+          listed.ok &&
+          listed.value.candidates.find(
+            (c) =>
+              c.zoneId === proposedDestination.zoneId &&
+              c.supportPositionId === reservePosition &&
+              !c.supportPalletId,
+          );
+        if (
+          !candidate ||
+          candidate.measuredAreaPartial ||
+          !candidate.checks.boundary ||
+          !candidate.checks.height ||
+          !candidate.checks.collision ||
+          candidate.checks.storageCondition === "MISMATCH"
+        )
+          throw Error("Exact reviewed position is no longer eligible");
+        const zone = await query("finishedGoods/workflow:recommendationZone", {
+          palletId,
+          zoneId: candidate.zoneId,
+        });
+        if (!zone.ok || !zone.value || !emptyPosition(candidate, zone.value))
+          throw Error("Exact reviewed destination is not freshly empty");
+        return { ...candidate, ...zone.value };
+      }
+      if (reservePosition) {
+        report.destinationBaseline = await verifiedDestination(
+          fixture.s3.ready,
+        );
+        save();
+      }
+      let authorizedReservation;
       await page.setViewportSize(
         viewport === "phone"
           ? { width: 390, height: 844 }
@@ -79,6 +150,7 @@ try {
       const allowed = new Set([
         "finishedGoods/workflow:saveProduct",
         "finishedGoods/batches:commitBatch",
+        ...(reservePosition ? ["finishedGoods/workflow:reserve"] : []),
       ]);
       let held = null;
       let release = null;
@@ -119,6 +191,16 @@ try {
                   args.packages[0].quantity !== 1)
               )
                 return refuse("Batch ownership refusal");
+              if (
+                path.endsWith(":reserve") &&
+                (!authorizedReservation ||
+                  args.palletId !== report.units[0]?.id ||
+                  args.supportPalletId ||
+                  Object.entries(authorizedReservation).some(
+                    ([key, value]) => args[key] !== value,
+                  ))
+              )
+                return refuse("Reservation ownership or geometry refusal");
               report.requests.push({
                 path,
                 requestId: args.requestId,
@@ -298,7 +380,7 @@ try {
         const units = rows.value.pallets.filter(
           (p) => p.productId === productId,
         );
-        if (units.length !== 1)
+        if (units.length !== 1 || units[0].preparationBatchId !== batchId)
           throw Error("Expected exactly one owned generated unit");
         report.units.push(
           ...units.map((p) => ({
@@ -331,6 +413,78 @@ try {
           passed: true,
         });
         save();
+        if (reservePosition) {
+          const unitId = report.units[0].id;
+          const destination = await verifiedDestination(unitId);
+          report.destinations.push(destination);
+          authorizedReservation = Object.fromEntries(
+            ["zoneId", "supportPositionId", "xMm", "yMm", "rotation"].map(
+              (key) => [key, destination[key]],
+            ),
+          );
+          save();
+          await page.goto(
+            `${base}/${locale}/finished-goods/pallets/${unitId}/storage`,
+          );
+          const search = page.getByRole("textbox", {
+            name:
+              locale === "en" ? "Search storage locations" : "ค้นหาจุดจัดเก็บ",
+            exact: true,
+          });
+          await search.fill(
+            destination.supportLabel ?? destination.supportCode,
+          );
+          const option = page
+            .getByRole("region", { name: fg("location-options"), exact: true })
+            .getByRole("button")
+            .filter({ hasText: destination.locationName })
+            .filter({
+              hasText: destination.supportLabel ?? destination.supportCode,
+            });
+          await expect(option).toHaveCount(1);
+          await option.click();
+          held = null;
+          await button(fg("reserve-this-position")).click();
+          await pendingCheck("reserve");
+          await expect(page).toHaveURL(
+            `${base}/${locale}/finished-goods/pallets/${unitId}`,
+          );
+          const saved = await query("finishedGoods/workflow:getPallet", {
+            palletId: unitId,
+          });
+          if (
+            !saved.ok ||
+            saved.value.pallet.status !== "RESERVED" ||
+            !saved.value.destination ||
+            saved.value.placement?.supportPositionId !== reservePosition ||
+            saved.value.placement?.zoneId !== destination.zoneId
+          )
+            throw Error("Owned reservation readback mismatch");
+          report.placements.push(saved.value.placement._id);
+          report.checks.push({
+            name: "Owned reservation pending Back and actual completion/readback",
+            passed: true,
+          });
+          save();
+          report.supplementalCapture = await captureReserved({
+            browser,
+            context,
+            base,
+            unitId,
+            dir,
+            provenance: {
+              sourceCommit: report.sourceCommit,
+              buildId: report.buildId,
+              buildFingerprint: report.buildFingerprint,
+              snapshotId: report.snapshotId,
+              run,
+              loop: Number(loop),
+              stage: 3,
+            },
+          });
+          verifyBuild();
+          save();
+        }
         if (forwardPending || report.pending.length)
           throw Error("Unexpected pending operation at close");
       } finally {

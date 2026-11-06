@@ -1,6 +1,6 @@
 {
   "stage": 3,
-  "status": "prepared; not executed; awaiting baseline selector verification and root-opened snapshot window",
+  "status": "prepared; not executed; product/packing selectors captured; exact empty destination proposal and reservation selectors still require read-only verification before root opens snapshot window",
   "firstPass": {
     "command": "node scripts/ui-loop/s3/mutation-runtime.mjs 0 en phone",
     "runKey": "UIL3-20261106-0-en-phone",
@@ -12,23 +12,29 @@
       "product save pending Back protection and real completion",
       "packing review Back preserves dimensions",
       "packing commit pending Back protection",
-      "real one-unit completion, refresh and next Back"
+      "real one-unit completion, refresh and next Back",
+      "optional reservation of the one newly owned unit at one explicitly designated empty position",
+      "12 read-only supplemental captures: reserved detail, camera denied, manual verification in TH/light and EN/dark phone/desktop"
     ],
     "enteredSku": "UIL3-20261106-0-en-phone-P01",
-    "persistedSku": "UIL3-20261106-0-EN-PHONE-P01"
+    "persistedSku": "UIL3-20261106-0-EN-PHONE-P01",
+    "maximumDestinations": 1
   },
   "requiredRootEnvironment": [
     "UI_LOOP_S3_SNAPSHOT_WINDOW=open",
     "UI_LOOP_S3_SNAPSHOT_ID=<root checkpoint identity>"
   ],
-  "ownershipGuard": "Only saveProduct for exact new P01 SKU/name and commitBatch for its returned product ID/exact B01 lot/one package; all other mutations are refused before delivery. No retry writes.",
-  "cleanupBoundary": "Root holds heavy lock through snapshot, runner, restore, canonical re-export verification. Runner closes own contexts/browser and revokes own session; safeToRestore requires no delivered write awaiting response.",
+  "ownershipGuard": "Only saveProduct for exact new P01 SKU/name, commitBatch for returned product ID/exact B01 lot/one package, and optional reserve for recorded owned unit at exact freshly rechecked zone/position/coordinates/rotation. Any other mutation or retry is refused before delivery. Supplemental capture contexts refuse all mutations.",
+  "cleanupBoundary": "Root holds heavy lock through snapshot, runner, restore, canonical re-export verification. Runner closes own contexts/browser and revokes own session; safeToRestore requires no delivered write awaiting response. Supplemental captures reuse the runner session; each context closes in finally. Runner does not invoke a second sign-in helper or mutate the fixture file.",
   "evidenceDirectory": "output/ui-loop/s3/mutation-UIL3-20261106-0-en-phone",
   "limitations": [
     "No execution has occurred",
     "No actual physical placement or worker permission evidence",
     "This first pass does not claim live move/stack writes",
-    "Snapshot restore has not been run or verified by this child"
+    "Snapshot restore has not been run or verified by this child",
+    "Initial read-only destination probe found no wholly empty zone in its first 20 candidates; this is not evidence that no empty position exists. Position-level conservative footprint verification is prepared for the next bounded probe.",
+    "No existing reserved fixture resolves its destination; its blocked screenshot is retained separately from the three pending valid reserved scanner definitions."
   ],
-  "skuCanonicalization": "Existing saveProduct uppercases SKU. Name and lot keep the exact designated mixed-case run key; absence/readback checks also cover the uppercase persisted SKU. Root cleanup must check both forms."
+  "skuCanonicalization": "Existing saveProduct uppercases SKU. Name and lot keep the exact designated mixed-case run key; absence/readback checks also cover the uppercase persisted SKU. Root cleanup must check both forms.",
+  "optionalReservationEnvironment": "UI_LOOP_S3_RESERVE_POSITION=<exact reviewed supportPositionId from destination-proposal.json>; absent means product/packing only"
 }

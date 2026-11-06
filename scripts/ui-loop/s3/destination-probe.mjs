@@ -1,6 +1,7 @@
 // Read-only proposal. Root must repeat these checks inside its snapshot window.
 import { writeFileSync } from "node:fs";
 import { withSession } from "./session.mjs";
+import { emptyPosition } from "./destination-eligibility.mjs";
 await withSession(async ({ fixture, query }) => {
   const result = await query("finishedGoods/workflow:recommend", {
     palletId: fixture.s3.ready,
@@ -9,7 +10,8 @@ await withSession(async ({ fixture, query }) => {
   if (!result.ok) throw Error("Recommendation read denied");
   const zones = new Map();
   const candidates = [];
-  for (const candidate of result.value.candidates.slice(0, 20)) {
+  const inspected = [];
+  for (const candidate of result.value.candidates.slice(0, 80)) {
     if (!candidate.supportPositionId || candidate.supportPalletId) continue;
     let zone = zones.get(candidate.zoneId);
     if (!zone) {
@@ -24,10 +26,15 @@ await withSession(async ({ fixture, query }) => {
       zone = response.value;
       zones.set(candidate.zoneId, zone);
     }
+    const empty = emptyPosition(candidate, zone);
+    inspected.push({
+      zoneId: candidate.zoneId,
+      supportPositionId: candidate.supportPositionId,
+      empty,
+      checks: candidate.checks,
+    });
     if (
-      zone.occupied.length ||
-      zone.unmeasuredPalletCount ||
-      candidate.measuredAreaPartial ||
+      !empty ||
       !candidate.checks.boundary ||
       !candidate.checks.height ||
       !candidate.checks.collision
@@ -41,6 +48,7 @@ await withSession(async ({ fixture, query }) => {
     warehouseId: fixture.warehouseId,
     referencePalletId: fixture.s3.ready,
     writes: 0,
+    inspected,
     candidates,
     limits:
       "Read-only proposal, not a reservation. Root must freshly verify exact IDs and empty/unreserved state inside its exclusive snapshot window.",
