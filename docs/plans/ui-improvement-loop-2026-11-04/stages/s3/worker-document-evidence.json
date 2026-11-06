@@ -1,0 +1,72 @@
+{
+  "createdAt": "2026-11-06T15:47:39.228103+00:00",
+  "schemaBoundary": "dea0a8c5",
+  "helperBoundary": "e475d8f0f5b351db082a203432db231b80124ad3",
+  "mode": "offline only; no auth, fixture or production changes",
+  "sourceCommit": "585262daa9bf314b2baf1e3a135c87afd05f2367",
+  "buildId": "Sj8B06ynG0pYehEEg2v5z",
+  "buildFingerprint": "9b35ffa3ccf89925789a37e3e81e3fd4d39e9e41d4b1525b33a4c92a7b324e4f",
+  "helperHashes": {
+    "session.mjs": "f75d39a1837a3c8642f5e96d190205e09f91d019e0bb39e8953b67b6ec304ba1",
+    "runtime-guards.mjs": "a093f20bbac4952bcf0fa08d7147488ecfca8b997d1203c0f11f22b054a41667",
+    "document-budget.mjs": "63b75f712d7f757e8b34b0774323b0e0e85c1945a9a49db5504eb64fa5b5c55e",
+    "auth-http.mjs": "32cbc02d7d34a23dd2323ac3a40bba2fecb9ac03b02186ae30a372a117d1ebf1",
+    "http-diagnostics.mjs": "9d640e1f055a55d8e45b7b16ce8f0923943a76c9690cff00fe49073d5029b6bf",
+    "auth-redirects.mjs": "792222f75af615202bc28a6c8ba683a647fe50ca3aa2418e613bbb5e4058c0f8",
+    "clerk-asset.mjs": "4b80295491e65b2b02a1082ffe613745072d3a061aacd5370311c4ef53248f13",
+    "auth-lifecycle.mjs": "2867c5fc3422ae2910d1940b1a79461aff6a8c75722f939a2313024b78435567",
+    "session-teardown.mjs": "42670bb55fe1fb273b2f89daa6bb33d94a09314bfab6eebf845b86a4d22b9137",
+    "recorded-build.mjs": "34a11f64f72ffe72ab6c14216ae54d8b2c2993062f2c6f89c77fcc62e7af2138",
+    "capture-read-faults.mjs": "e456782368ae6038c914bf6ca014a95b5e9680edcb5f33400ccd7a9afa645e6a"
+  },
+  "testHashes": {
+    "document-budget.test.mjs": "daca07e06639680fd88cfee06aa2bb35fc186c71325776afffc64b78e05a149e",
+    "auth-http.test.mjs": "822e025546b5f27dc1721f18a34cb00a807a749dfc46e4d01b3ddf9ed8750c03",
+    "runtime-guards.browser.test.mjs": "7252ba63534d9a307797da096d91b104afb61a6361f9556c9b5d9c240ad3e00b",
+    "runtime-guards.test.mjs": "bbb106df11d14b2b239048c46ba4e87c81b55e30586dcbe66270eb32b247700c"
+  },
+  "logs": {
+    "worker-document-all-attempt-3.log": "dc8c1bc2bd3a85a119271e621b7997504a0a5524587732c5689a5064b01877fc",
+    "worker-document-browser-attempt-1.log": "62d2ad45fafa5231e8dcb685b479cc3c77a75a0a235d21ecdcebd35e27ddf739",
+    "worker-document-eslint-pinned.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "worker-document-prettier.log": "17aa973d3f004560237d9a95171210b0671deff23d61628eecf7322ff5938f20"
+  },
+  "nodeTests": {
+    "passed": 89,
+    "failed": 0
+  },
+  "browser": {
+    "passed": 2,
+    "failed": 0,
+    "workerChecks": {
+      "contexts": 2,
+      "realmsPerContext": ["main", "immediate iframe", "srcdoc", "popup"],
+      "constructionAttempts": 16,
+      "immutableUndefined": true,
+      "overwriteAndRedefineFail": true,
+      "sdkStyleDetectionUnavailable": true,
+      "timerFallbackWorks": true,
+      "workerEvents": 0,
+      "serviceWorkerEvents": 0,
+      "webSocketEvents": 0,
+      "httpRequests": 0,
+      "syntheticRefusals": 0
+    },
+    "documents": {
+      "declaredBudget": 2,
+      "paths": ["/th/sign-in", "/th/finished-goods"],
+      "admitted": 2,
+      "simulatedAllowanceConsumption": 2,
+      "deliveredAuthWrites": 0,
+      "expectedThirdReloadRefusal": 1,
+      "disposableServerMethods": ["GET"]
+    }
+  },
+  "lintExit": 0,
+  "prettierExit": 0,
+  "authExecuted": false,
+  "fixtureWrites": 0,
+  "historicalUncertainty": "unchanged; no retrospective reclassification",
+  "currentRuntimeLimit": "No successful live compatibility or cleanup claim. Exact TEST SDK cleanup transport still has no added deadline.",
+  "captureBudget": "not authorized or extended; compatibility documents only"
+}
