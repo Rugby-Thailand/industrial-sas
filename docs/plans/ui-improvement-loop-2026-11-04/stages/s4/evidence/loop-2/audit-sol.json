@@ -842,12 +842,129 @@
       "average": 7.9,
       "cap": 8,
       "score": 8
+    },
+    {
+      "id": "floor-offset",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 7,
+        "feedback": 9,
+        "ergonomics": 7,
+        "language": 8,
+        "accessibility": 7,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P1",
+          "type": "ui",
+          "title": "Dark-mode dimension annotations fail contrast",
+          "evidence": "floor-offset__en-mobile-dark.png and floor-offset__en-desktop-dark.png, blue width/depth/height annotations against black. Sampled blue guide pixels have approximately 2.6–2.8:1 contrast. src/features/storageLayouts/StorageLayoutScreens.tsx:3087, :3108 and :3141 use accent for guide strokes and text.",
+          "fix": "Use the existing sceneColors.dimension token for dimension text and guides, with text contrast of at least 4.5:1 and guide contrast of at least 3:1 in both themes.",
+          "benchmark": "",
+          "id": "S4-L2-sol-52"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Fixed-height mobile canvas leaves excessive space around a small floor",
+          "evidence": "floor-offset__th-mobile-light.png and floor-offset__en-mobile-dark.png, the floor occupies roughly 165 CSS px vertically within a much taller canvas; the dimensions panel only begins near the bottom of the capture. src/features/storageLayouts/StorageLayoutScreens.tsx:2896 fixes the SVG height at 28rem for every viewport.",
+          "fix": "Give FloorVolume a responsive aspect ratio and a smaller mobile height while retaining the desktop height. Keep the coordinate badge and drag hint adjacent to the floor, reducing the distance to its editing controls.",
+          "benchmark": "",
+          "id": "S4-L2-sol-53"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "English area actions overflow their cards",
+          "evidence": "floor-offset__en-desktop-dark.png, right-hand Unavailable areas panel: both Remove labels extend beyond their individual card boundaries. The Thai actions fit in floor-offset__th-desktop-light.png. src/features/storageLayouts/StorageLayoutScreens.tsx:3659 creates two columns inside the 22rem sidebar, while :3680 prevents the action group from shrinking.",
+          "fix": "Make the area-card grid respond to its panel width, using one column in the narrow sidebar, or allow the existing Button action group to wrap within each card.",
+          "benchmark": "",
+          "id": "S4-L2-sol-54"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Pending and completed floor writes lack runtime evidence",
+          "evidence": "runtime-qa.json:239–244 explicitly reports zero workflow write actions and excludes pending and successful writes. The supplied checks establish editor dismissal and dirty-draft navigation, but do not establish write settlement.",
+          "fix": "Supply runtime checks for pending-save protection, failed-save draft retention, successful completion consuming the owned workflow entry, and the subsequent Back action.",
+          "benchmark": "",
+          "id": "S4-L2-sol-55"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Make the mobile canvas proportional, restore readable dark-mode annotations, and keep English area actions inside their cards.",
+      "average": 7.7,
+      "cap": 7,
+      "score": 7
+    },
+    {
+      "id": "floor-empty-search",
+      "dimensions": {
+        "taskFocus": 7,
+        "hierarchy": 9,
+        "feedback": 6,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 8,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P1",
+          "type": "ui",
+          "title": "Zero search results produce only a faded map",
+          "evidence": "All four floor-empty-search images show the entered query and faded locations without a visible zero-result explanation. floor-empty-search__en-mobile-dark.aria.yml likewise contains no result-count status. src/components/storageLayouts/FloorMapDrawing.tsx:706 fades unmatched locations; FloorMap.tsx:725 handles only a genuinely empty floor. FloorWorkspaceToolbar.module.css:124 and :178 hide the result-count status at both captured widths. FloorMap.workspace.test.tsx:115 verifies a no-match message in table view, while :117–120 checks only opacity after returning to map view.",
+          "fix": "Render a compact EmptyState or Notice above the map when an active query or filter has zero matches. State that no locations match, announce the result through a visible status region, and provide one Clear search and filters action using the existing Button. Preserve the floor geometry as context.",
+          "benchmark": "Polaris empty-state pattern: distinguish filtered-to-nothing from an empty collection and provide a clear recovery action.",
+          "id": "S4-L2-sol-56"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Phone map controls fall short of the app's touch sizing",
+          "evidence": "floor-empty-search__th-mobile-light.png and floor-empty-search__en-mobile-dark.png, map/table, filter and camera controls are approximately 44 CSS px with narrow gaps. src/components/storageLayouts/FloorWorkspaceToolbar.module.css:144–168 explicitly sets these controls to 44px; the toolbar gap is 4px at :115. The design system specifies 48px touch controls.",
+          "fix": "Use the existing IconButton touch sizing for 48px controls and the 8px related-control spacing token, adjusting the responsive grid so the toolbar remains contained at 390px.",
+          "benchmark": "",
+          "id": "S4-L2-sol-57"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Show and announce an explicit no-match state with a clear reset action, and bring phone map controls up to the shared touch-size standard.",
+      "average": 7.7,
+      "cap": 7,
+      "score": 7
+    },
+    {
+      "id": "building-loading",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Loading skeleton does not preserve the workspace structure",
+          "evidence": "All four building-loading images replace the workspace with a short card containing four generic bars. Compared with the captured loaded workspace, there are no reserved toolbar or floor-canvas regions. src/features/storageLayouts/StorageLayoutScreens.tsx:190 renders the generic LoadingCard; src/components/system/LedgerPanelStatus.tsx:59–62 defines only four text-sized skeleton bars.",
+          "fix": "Compose the existing Skeleton primitive into a building-workspace placeholder with stable heading metadata, toolbar and responsive map footprints. Retain LedgerPanelStatus's single loading announcement and the existing header Back behavior.",
+          "benchmark": "",
+          "id": "S4-L2-sol-58"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Preserve the recognizable toolbar and floor-canvas structure while the building layout loads.",
+      "average": 8.6,
+      "cap": 9,
+      "score": 9
     }
   ],
   "missing": [
-    "floor-offset",
-    "floor-empty-search",
-    "building-loading",
     "building-new-pending",
     "floor-selection",
     "floor-spot-edit",
@@ -866,6 +983,7 @@
     "Inspected all 12 image files as pixels, in order. Source citations refer to original repository-relative paths within the frozen source snapshot at d2d70fc38e5f8cb5f059045512f4b0548422c7ed; runtime evidence identifies application SHA-256 adf3a6134702d0a51cd57aa5ce73e924b390e7ffd4eace2c8dfdf4ac9fb2db33. Thai text remains legible without evident clipping, overlays maintain clear layering, and the supplied captures report no page overflow or axe violations. The mobile view-selection issue is filed on building-model, where it is visible. Missing runtime write evidence affects coverage only. No earlier audit outputs, live application source, or other agents/models were consulted.",
     "Inspected all 12 images as pixels in the listed order, accounting for 2× phone density. Source citations use original repository-relative paths and refer only to the frozen source snapshot. Shared map accessibility, disclosure and card-layout defects affect both editor views. The usage chart also assigns green to Free while the floor map assigns green/teal to Stored, weakening shared occupancy semantics. Reported axe and overflow checks are clean; they do not resolve these visual and control defects. Runtime navigation evidence passes 32/32 checks; missing write evidence is coverage and did not reduce dimension scores. Seeded names and accepted decisions were excluded from findings.",
     "Inspected all 12 images as pixels in the listed order; no pixel-inspection limitations. Application citations refer to original repository-relative paths within the supplied frozen source. Both editors share missing destination context; their mobile footer behavior is inconsistent, filed most prominently on floor-area-new. Supplied captures report no page overflow, console errors or axe violations. Review-table horizontal scrolling is contained and has an accessible region and scroll hint; it was not treated as page overflow. Runtime write coverage does not reduce captured-state dimensions. No agents, earlier scores, auditor outputs, live application source, git diffs, secrets or environment files were inspected.",
-    "Inspected all 12 images as pixels, in order, with no inspection failures. Phone measurements account for 2× density. Source citations refer to original repository paths within the frozen source snapshot; runtime metadata matches the supplied commit and application hash. The shared catalogue filter footprint affects both populated and no-match states. Thai and English copy is readable without visible Thai clipping, both themes retain textual status cues, and supplied axe checks report no violations. Runtime navigation evidence and frozen component tests were considered; unshown interactions did not lower captured-state dimensions. Other screen groups and write flows were not treated as absent."
+    "Inspected all 12 images as pixels, in order, with no inspection failures. Phone measurements account for 2× density. Source citations refer to original repository paths within the frozen source snapshot; runtime metadata matches the supplied commit and application hash. The shared catalogue filter footprint affects both populated and no-match states. Thai and English copy is readable without visible Thai clipping, both themes retain textual status cues, and supplied axe checks report no violations. Runtime navigation evidence and frozen component tests were considered; unshown interactions did not lower captured-state dimensions. Other screen groups and write flows were not treated as absent.",
+    "Inspected all 12 images as pixels in the supplied order. Application citations refer exclusively to the frozen source snapshot for commit d2d70fc38e5f8cb5f059045512f4b0548422c7ed and application hash adf3a6134702d0a51cd57aa5ce73e924b390e7ffd4eace2c8dfdf4ac9fb2db33. The supplied evidence reports no overflow, console errors or axe violations; the SVG contrast finding comes from pixel inspection. Runtime QA passes 32 navigation checks across the four configurations. Missing write evidence is recorded only as coverage and does not lower dimensions. The offset images are scrolled, so partially obscured page headings are not treated as missing content. The offset renderer's contrast and sizing differ noticeably from the shared floor workspace; those findings are filed on floor-offset. Seeded names and accepted product decisions were not penalized."
   ]
 }

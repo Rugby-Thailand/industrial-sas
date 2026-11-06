@@ -138,6 +138,24 @@
       "effectivePromptHash": "bfe64b85543273f48ba6d7487e78af0b4563c812a5535c690d91f23e17c4c681",
       "rawHash": "17b4acc0d5e565e99312c76f9027d5c50426eb1ddeef9369eb962ece83487855",
       "raw": "output/ui-loop/s4/loop-2/raw-sol-g8.json"
+    },
+    {
+      "model": "opus",
+      "group": 8,
+      "exitCode": 0,
+      "screens": ["building-unavailable", "locations", "locations-empty"],
+      "effectivePromptHash": "05d7d6b6fcf278b15fd81ef5b6c589af9203a31bb3db3189ff15844eb553f221",
+      "rawHash": "1d298196cd0f357c847babbc5451662839d927546a19f6ab7e786583ba05b5e5",
+      "raw": "output/ui-loop/s4/loop-2/raw-opus-g8.json"
+    },
+    {
+      "model": "sol",
+      "group": 9,
+      "exitCode": 0,
+      "screens": ["floor-offset", "floor-empty-search", "building-loading"],
+      "effectivePromptHash": "1615e0fe575f44fa3760d2561d5dc31109f9e34eaa7ce54b0218c64a29267cb0",
+      "rawHash": "3b1b2c45007bc3442967eae804b953dd5e6944c76b1629f88b2f66f756eae092",
+      "raw": "output/ui-loop/s4/loop-2/raw-sol-g9.json"
     }
   ],
   "limits": [

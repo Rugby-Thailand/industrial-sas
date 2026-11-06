@@ -60,6 +60,8 @@ test("checks live named empty/data/loading indicators and retained input indepen
     "getComputedStyle",
     "innerWidth",
     "innerHeight",
+    "window",
+    "MutationObserver",
   ];
   const previous = names.map((key) =>
     Object.getOwnPropertyDescriptor(globalThis, key),
@@ -70,6 +72,8 @@ test("checks live named empty/data/loading indicators and retained input indepen
     dom.window.getComputedStyle.bind(dom.window),
     390,
     844,
+    dom.window,
+    dom.window.MutationObserver,
   ];
   names.forEach((key, i) =>
     Object.defineProperty(globalThis, key, {
@@ -104,6 +108,21 @@ test("checks live named empty/data/loading indicators and retained input indepen
   dom.window.document.querySelector("article").remove();
   dom.window.document.querySelector("h2").textContent = "Loading";
   assert.equal(readCaptureState({ contract }).ready, false);
+  dom.window.document.querySelector("h2").textContent = "No results";
+  const observed = readCaptureState({ contract, observe: true });
+  const input = dom.window.document.querySelector("input");
+  input.value = "transient different intent";
+  input.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+  input.value = "unmatched";
+  assert.equal(readCaptureState({ contract }).ready, true);
+  assert.equal(observed.state.pendingSeen, true);
+  assert.equal(observed.state.textChanged, true);
+  observed.stop();
+  const stopped = readCaptureState({ contract, observe: true });
+  stopped.stop();
+  input.value = "after observer cleanup";
+  input.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+  assert.deepEqual(stopped.state, { pendingSeen: false, textChanged: false });
 });
 
 function adapterFixture(t) {

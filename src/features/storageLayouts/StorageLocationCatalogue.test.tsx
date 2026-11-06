@@ -292,6 +292,7 @@ it("filters across buildings, floors, sublocations and statuses without trapping
     expect(screen.getByText("No matching locations")).toBeVisible(),
   );
   fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+  fireEvent.click(screen.getByTestId("location-secondary-filters"));
   await chooseOption("Building", "B · Annex");
   await waitFor(() =>
     expect(screen.getByRole("link", { name: "Raw materials" })).toBeVisible(),
@@ -383,4 +384,67 @@ it("distinguishes both move holds while displaying one pallet and the union foot
   expect(
     screen.getByText("Occupied and reserved footprint: 1.8 m²"),
   ).toBeVisible();
+});
+
+it("opens and closes secondary filters in place while native Back restores the prior criteria", async () => {
+  renderPage();
+  fireEvent.click(screen.getByRole("button", { name: "All locations" }));
+  const toggle = screen.getByTestId("location-secondary-filters");
+  const before = window.history.length;
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  fireEvent.click(toggle);
+  expect(window.history.length).toBe(before);
+  await chooseOption("Building", "B · Annex");
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("link", { name: "FG-1" }),
+    ).not.toBeInTheDocument(),
+  );
+  const criteria = window.location.href;
+  const filteredLength = window.history.length;
+  fireEvent.click(toggle);
+  expect(
+    screen.queryByRole("combobox", { name: "Building" }),
+  ).not.toBeInTheDocument();
+  fireEvent.click(toggle);
+  expect(screen.getByRole("combobox", { name: "Building" })).toHaveTextContent(
+    "B · Annex",
+  );
+  expect(window.history.length).toBe(filteredLength);
+  expect(window.location.href).toBe(criteria);
+  await act(async () => {
+    const traversed = new Promise<void>((resolve) =>
+      window.addEventListener("popstate", () => resolve(), { once: true }),
+    );
+    window.history.back();
+    await traversed;
+  });
+  await waitFor(() =>
+    expect(screen.getByRole("link", { name: "FG-1" })).toBeVisible(),
+  );
+  expect(screen.getByRole("combobox", { name: "Building" })).toHaveTextContent(
+    "All buildings",
+  );
+});
+
+it("announces settled empty location results once and omits first-page empty pagination", async () => {
+  mock.rows = [];
+  renderPage();
+  fireEvent.click(screen.getByRole("button", { name: "All locations" }));
+  const empty = screen.getByText(/No locations yet/).closest('[role="status"]');
+  expect(empty).toBeVisible();
+  expect(screen.queryByText(/locations on this page/)).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("navigation", { name: "Pagination" }),
+  ).not.toBeInTheDocument();
+  fireEvent.change(screen.getByRole("textbox", { name: "Search locations" }), {
+    target: { value: "missing" },
+  });
+  await waitFor(() =>
+    expect(screen.getByText("No matching locations")).toBeVisible(),
+  );
+  expect(screen.getByRole("button", { name: "Clear filters" })).toBeVisible();
+  expect(
+    screen.queryByRole("navigation", { name: "Pagination" }),
+  ).not.toBeInTheDocument();
 });

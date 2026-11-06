@@ -33,79 +33,113 @@ export function captureContract(screen, locale) {
 }
 
 // Runs in the browser through page.evaluate; no application calls or mutations.
-export function readCaptureState({ contract, markers = [] }) {
-  const visible = (node) =>
-    node.getClientRects().length > 0 &&
-    getComputedStyle(node).visibility !== "hidden";
-  const rect = (node) => {
-    const box = node.getBoundingClientRect();
-    return { x: box.x, y: box.y, width: box.width, height: box.height };
-  };
-  const normalize = (text) => text.replace(/\s+/g, " ").trim();
-  const checks = contract.checks.map((check) => {
-    const nodes = [...document.querySelectorAll(check.selector)].filter(
-      (node) =>
-        visible(node) &&
-        (check.text === undefined ||
-          (check.exactText
-            ? normalize(node.textContent ?? "") === normalize(check.text)
-            : normalize(node.textContent ?? "").includes(
-                normalize(check.text),
-              ))),
-    );
-    const observations = nodes.map((node) => {
-      const box = rect(node);
-      return {
-        text: normalize(node.textContent ?? ""),
-        ...(check.value === undefined ? {} : { value: node.value }),
-        attributes: Object.fromEntries(
-          Object.keys(check.attributes ?? {}).map((key) => [
-            key,
-            node.getAttribute(key),
-          ]),
-        ),
-        ...(check.inViewport
-          ? {
-              inViewport:
-                box.x < innerWidth &&
-                box.y < innerHeight &&
-                box.x + box.width > 0 &&
-                box.y + box.height > 0,
-            }
-          : {}),
-      };
-    });
-    const ready =
-      nodes.length >= (check.min ?? 1) &&
-      nodes.length <= (check.max ?? Infinity) &&
-      observations.every(
-        (observation) =>
-          (check.value === undefined || observation.value === check.value) &&
-          (!check.inViewport || observation.inViewport) &&
-          Object.entries(check.attributes ?? {}).every(
-            ([key, value]) => observation.attributes[key] === value,
-          ),
+export function readCaptureState({ contract, markers = [], observe = false }) {
+  const read = () => {
+    const visible = (node) =>
+      node.getClientRects().length > 0 &&
+      getComputedStyle(node).visibility !== "hidden";
+    const rect = (node) => {
+      const box = node.getBoundingClientRect();
+      return { x: box.x, y: box.y, width: box.width, height: box.height };
+    };
+    const normalize = (text) => text.replace(/\s+/g, " ").trim();
+    const checks = contract.checks.map((check) => {
+      const nodes = [...document.querySelectorAll(check.selector)].filter(
+        (node) =>
+          visible(node) &&
+          (check.text === undefined ||
+            (check.exactText
+              ? normalize(node.textContent ?? "") === normalize(check.text)
+              : normalize(node.textContent ?? "").includes(
+                  normalize(check.text),
+                ))),
       );
-    return { name: check.name, ready, count: nodes.length, observations };
+      const observations = nodes.map((node) => {
+        const box = rect(node);
+        return {
+          text: normalize(node.textContent ?? ""),
+          ...(check.value === undefined ? {} : { value: node.value }),
+          attributes: Object.fromEntries(
+            Object.keys(check.attributes ?? {}).map((key) => [
+              key,
+              node.getAttribute(key),
+            ]),
+          ),
+          ...(check.inViewport
+            ? {
+                inViewport:
+                  box.x < innerWidth &&
+                  box.y < innerHeight &&
+                  box.x + box.width > 0 &&
+                  box.y + box.height > 0,
+              }
+            : {}),
+        };
+      });
+      const ready =
+        nodes.length >= (check.min ?? 1) &&
+        nodes.length <= (check.max ?? Infinity) &&
+        observations.every(
+          (observation) =>
+            (check.value === undefined || observation.value === check.value) &&
+            (!check.inViewport || observation.inViewport) &&
+            Object.entries(check.attributes ?? {}).every(
+              ([key, value]) => observation.attributes[key] === value,
+            ),
+        );
+      return { name: check.name, ready, count: nodes.length, observations };
+    });
+    const forbidden = contract.forbidden.map((selector) => ({
+      selector,
+      count: [...document.querySelectorAll(selector)].filter(visible).length,
+    }));
+    return {
+      name: contract.name,
+      ready:
+        checks.every((check) => check.ready) &&
+        forbidden.every((item) => item.count === 0),
+      checks,
+      forbidden,
+      measurements: {
+        url: `${location.pathname}${location.search}${location.hash}`,
+        overflowPx: document.documentElement.scrollWidth - innerWidth,
+        boxes: markers.map((locator) => {
+          const node = document.querySelector(locator);
+          return { locator, box: node && visible(node) ? rect(node) : null };
+        }),
+      },
+    };
+  };
+  if (!observe) return read();
+  const initialText = document.body.textContent;
+  const initialState = JSON.stringify(read());
+  const state = { pendingSeen: false, textChanged: false };
+  const sample = () => {
+    const current = read();
+    state.pendingSeen ||= !current.ready;
+    state.textChanged ||=
+      document.body.textContent !== initialText ||
+      JSON.stringify(current) !== initialState;
+  };
+  const observer = new MutationObserver(sample);
+  observer.observe(document.body, {
+    subtree: true,
+    childList: true,
+    characterData: true,
+    attributes: true,
   });
-  const forbidden = contract.forbidden.map((selector) => ({
-    selector,
-    count: [...document.querySelectorAll(selector)].filter(visible).length,
-  }));
+  document.addEventListener("input", sample, true);
+  document.addEventListener("change", sample, true);
+  window.addEventListener("resize", sample);
+  sample();
   return {
-    name: contract.name,
-    ready:
-      checks.every((check) => check.ready) &&
-      forbidden.every((item) => item.count === 0),
-    checks,
-    forbidden,
-    measurements: {
-      url: `${location.pathname}${location.search}${location.hash}`,
-      overflowPx: document.documentElement.scrollWidth - innerWidth,
-      boxes: markers.map((locator) => {
-        const node = document.querySelector(locator);
-        return { locator, box: node && visible(node) ? rect(node) : null };
-      }),
+    state,
+    sample,
+    stop: () => {
+      observer.disconnect();
+      document.removeEventListener("input", sample, true);
+      document.removeEventListener("change", sample, true);
+      window.removeEventListener("resize", sample);
     },
   };
 }
@@ -146,34 +180,16 @@ export async function capturePair({
     ready: (state) => state.ready,
     readAria: () => page.locator("body").ariaSnapshot(),
     observe: async () => {
-      const handle = await page.evaluateHandle((forbidden) => {
-        const initialText = document.body.textContent;
-        const state = { pendingSeen: false, textChanged: false };
-        const sample = () => {
-          state.textChanged ||= document.body.textContent !== initialText;
-          state.pendingSeen ||= forbidden.some((selector) =>
-            [...document.querySelectorAll(selector)].some(
-              (node) =>
-                node.getClientRects().length > 0 &&
-                getComputedStyle(node).visibility !== "hidden",
-            ),
-          );
-        };
-        const observer = new MutationObserver(sample);
-        observer.observe(document.body, {
-          subtree: true,
-          childList: true,
-          characterData: true,
-          attributes: true,
-        });
-        sample();
-        return { state, observer, sample };
-      }, contract.forbidden);
+      const handle = await page.evaluateHandle(readCaptureState, {
+        contract,
+        markers,
+        observe: true,
+      });
       return async () => {
         try {
-          return await handle.evaluate(({ state, observer, sample }) => {
+          return await handle.evaluate(({ state, sample, stop }) => {
             sample();
-            observer.disconnect();
+            stop();
             return state;
           });
         } finally {

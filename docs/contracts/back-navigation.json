@@ -5659,6 +5659,28 @@
       ]
     },
     {
+      "id": "src/features/storageLayouts/StorageLocationCatalogue.tsx#LocationCatalogueContent:filtersOpen",
+      "policy": "presentation",
+      "uses": ["open"],
+      "expectation": "The Filter locations CollapsibleSection expands only the existing status, building and floor controls plus option loading. Criteria remain in the existing URL owner while collapsed; toggling adds no history entry and native Back restores the previous criteria. No duplicate query consumer or new foreground is mounted.",
+      "render": [
+        {
+          "shape": "prop:open",
+          "truthy": ["src/components/ui/CollapsibleSection#CollapsibleSection"],
+          "falsy": []
+        }
+      ],
+      "tests": [
+        "src/features/storageLayouts/StorageLocationCatalogue.test.tsx"
+      ],
+      "cases": [
+        {
+          "file": "src/features/storageLayouts/StorageLocationCatalogue.test.tsx",
+          "name": "opens and closes secondary filters in place while native Back restores the prior criteria"
+        }
+      ]
+    },
+    {
       "id": "src/features/storageLayouts/StorageLocationCatalogue.tsx#LocationCatalogueContent:optionCursor",
       "policy": "presentation",
       "uses": ["branch"],

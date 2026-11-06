@@ -1100,12 +1100,192 @@
       "average": 6.1,
       "cap": 7,
       "score": 6
+    },
+    {
+      "id": "building-unavailable",
+      "dimensions": {
+        "taskFocus": 6,
+        "hierarchy": 8,
+        "feedback": 5,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 8,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P1",
+          "type": "ui",
+          "title": "A malformed building link is shown as a temporary load failure with Try again as the primary action, instead of the existing 'Building not found' state",
+          "evidence": "All four building-unavailable images: red notice 'โหลดข้อมูลไม่สำเร็จ อาจเป็นปัญหาชั่วคราว' / 'This page's data didn't load. This may be temporary.' with the filled 'ลองใหม่ / Try again' button first. Console shows ArgumentValidationError for buildingId 's4-nonexistent-building'. The validator convex/storageLayouts/catalogue.ts:188 (v.id(\"storageBuildings\")) throws, so the route boundary src/app/[locale]/(desktop)/error.tsx:78,91 renders messages/en.json:210 'pageCause' plus Retry. The dedicated not-found UI in src/features/storageLayouts/StorageLayoutScreens.tsx:205-262 (BuildingUnavailable, notFoundTitle 'Building not found', notFoundHint messages/en.json:570-574) is never reached. Retrying a non-existent ID can never succeed, and the copy sends the member to the administrator for a broken link.",
+          "fix": "Check the route param before querying (or accept v.string() and use ctx.db.normalizeId in getStorageBuildingLayout) and render BuildingUnavailable for an invalid ID: heading 'ไม่พบอาคาร / Building not found', the warning Notice with notFoundHint naming the selected warehouse, and 'ไปที่หน้าอาคารและจุดจัดเก็บ' as the single primary Button. Keep the error.tsx boundary only for real server failures.",
+          "benchmark": "",
+          "id": "S4-L2-opus-87"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Breadcrumb, H1 and notice all restate 'could not be opened' while the reference/timestamp line gets equal visual weight to recovery",
+          "evidence": "building-unavailable__th-mobile-light.png top: breadcrumb 'อาคารและจุดจัดเก็บ › เปิดหน้านี้ไม่ได้' then H1 'เปิดหน้านี้ไม่ได้' then notice title; the button row is ragged (secondary ends ~356 CSS px, card ends ~366). Desktop images: reference chip, Copy and timestamp sit on one 12 px line directly under the buttons.",
+          "fix": "Drop the current-page crumb (keep only the parent 'อาคารและจุดจัดเก็บ'), stack the two recovery buttons full width on phones (w-full in a flex-col below sm), and put the reference row under a small 'ข้อมูลสำหรับผู้ดูแล / For your administrator' label with mt-6 spacing.",
+          "benchmark": "",
+          "id": "S4-L2-opus-88"
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "The genuine not-found state (valid ID from another warehouse) and the permission-denied state are not captured",
+          "evidence": "StorageLayoutScreens.tsx:228-259 renders notFoundHint and a DENIED LedgerPanelStatus; no capture of either.",
+          "fix": "Capture building-unavailable with a well-formed ID from another warehouse and with a denied read, in th/en and both themes.",
+          "benchmark": "",
+          "id": "S4-L2-opus-89"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "An invalid or missing building link lands on the 'Building not found' notice with the warehouse-aware hint and 'Go to Buildings & spots' as the only primary action.",
+      "average": 7.3,
+      "cap": 7,
+      "score": 7
+    },
+    {
+      "id": "locations",
+      "dimensions": {
+        "taskFocus": 7,
+        "hierarchy": 7,
+        "feedback": 7,
+        "ergonomics": 5,
+        "language": 7,
+        "accessibility": 7,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P1",
+          "type": "ui",
+          "title": "On phones the five-column table is squeezed into a hidden horizontal scroll: Status, Edit and QR are off-screen and building codes break mid-word",
+          "evidence": "locations__th-mobile-light.png and locations__en-mobile-dark.png lower half: only 'จุดจัดเก็บ / รหัส', 'อาคาร / ชั้น', 'ขนาด' columns fit; 'DEMO-' / 'ANNEX' and 'DEMO- / ANNEX · ชั้น / 1' wrap over four lines; each row is ~270 CSS px tall so about one row is visible. No scroll affordance shows that the status and action columns exist. Source: StorageLocationCatalogue.tsx:376-381 (overflow-x-auto table for every width), :414 (min-w-44 first cell).",
+          "fix": "Below sm, render each row as a card (as the Buildings view does): link title + code, one line 'อาคารสาธิต DEMO-ANNEX · ชั้น 1' with whitespace-nowrap on the code, dimensions, and an action row with the Open/Edit/QR buttons at size min-h-12. Keep the table from sm upward.",
+          "benchmark": "",
+          "id": "S4-L2-opus-90"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Occupancy and empty spots cannot be seen at a glance: every row reads '(— / —)' until opened",
+          "evidence": "All locations images, each row's disclosure 'ตำแหน่งย่อย / การจัดเก็บ (— / —)' / 'Sublocations / occupancy (— / —)'; aria snapshot locations__en-mobile-dark.aria.yml:42-308 repeats '(— / —)' for all 20 rows. StorageLocationCatalogue.tsx:599-602 fetches counts only on expand, so '—' (not loaded) is indistinguishable from unknown or zero.",
+          "fix": "Return positionCount and palletCount in locationCatalogue.page and show them in the row as text plus a StatusBadge 'ว่าง / Empty' (muted tone) when palletCount is 0; add 'ว่าง / Empty' and 'มีสินค้า / In use' options to a filter so supervisors can list empty spots.",
+          "benchmark": "Odoo Inventory locations: Is Empty column and Empty Locations filter; SAP GWL shows empty bins",
+          "id": "S4-L2-opus-91"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Building status badge and its hint repeat on every row, adding noise and pushing actions far right",
+          "evidence": "locations__th-desktop-light.png and locations__en-desktop-dark.png 'สถานะอาคาร' column: identical green 'ใช้งานอยู่ · DEMO-ANNEX' badge plus 12 px 'เปลี่ยนได้ที่อาคาร ไม่ใช่รายจุด' on all six visible rows. StorageLocationCatalogue.tsx:441-455.",
+          "fix": "Show the badge only (or only when status is not ACTIVE) and move 'เปลี่ยนได้ที่อาคาร ไม่ใช่รายจุด' once into the column header as a help tooltip or into the table caption; narrow the column so Actions sits nearer the data.",
+          "benchmark": "",
+          "id": "S4-L2-opus-92"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "'Load more building choices' is a stray bold text button between filters and results",
+          "evidence": "All locations images: 'โหลดตัวเลือกอาคารเพิ่มเติม' / 'Load more building choices' sits alone under the filter row, unrelated visually to the Building select; on phones it adds ~90 CSS px before the results. StorageLocationCatalogue.tsx:314-325.",
+          "fix": "Move option loading into the Building SelectControl (a 'โหลดเพิ่ม' item at the end of its list, or load on open) so the page shows only search, filters and results.",
+          "benchmark": "",
+          "id": "S4-L2-opus-93"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "English search placeholder is cut mid-word on phones",
+          "evidence": "locations__en-mobile-dark.png search field: 'Search location, code or buildi' clipped with no ellipsis next to the '+ Building' button. StorageLocationCatalogue.tsx:267-270.",
+          "fix": "Use a shorter English placeholder such as 'Search name, code, building' (the Thai string already fits), or let the input take the full row on phones with the + Building action on its own line.",
+          "benchmark": "",
+          "id": "S4-L2-opus-94"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Row disclosure is a 12 px tap target and row action names are not unique",
+          "evidence": "locations__th-mobile-light.png '▶ ตำแหน่งย่อย / การจัดเก็บ' summary is text-xs (~16 CSS px tall, StorageLocationCatalogue.tsx:599). Aria snapshot locations__en-mobile-dark.aria.yml:226-302: several buttons are all named 'QR ฝั่งซ้าย' because names use row.label only (StorageLocationCatalogue.tsx:504-507, openLocation/editLocation at :462-490).",
+          "fix": "Give the summary min-h-6 (24 px) with py-1 and text-sm; include the code in the accessible names, for example 'QR ฝั่งซ้าย (DEMO-…-Z07)'.",
+          "benchmark": "",
+          "id": "S4-L2-opus-95"
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Loading, load-failure, QR dialog and an expanded occupancy disclosure are not captured for this view",
+          "evidence": "StorageLocationCatalogue.tsx:327-341 (loading/alert), :547-570 (QrDialog), :605-690 (detail).",
+          "fix": "Capture the table view while loading, with a failed query, with one row expanded showing positions and pallets, and with the QR dialog open.",
+          "benchmark": "",
+          "id": "S4-L2-opus-96"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Phones get stacked location cards with reachable actions, and every row shows its pallet count and an Empty badge with a matching filter.",
+      "average": 6.7,
+      "cap": 7,
+      "score": 7
+    },
+    {
+      "id": "locations-empty",
+      "dimensions": {
+        "taskFocus": 7,
+        "hierarchy": 7,
+        "feedback": 7,
+        "ergonomics": 7,
+        "language": 8,
+        "accessibility": 7,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "No-match message is generic, duplicated by a '0 on this page' line, and its Clear action is a quiet text button",
+          "evidence": "All locations-empty images: '0 จุดจัดเก็บในหน้านี้' then centred 'ไม่พบจุดจัดเก็บที่ตรงกัน' and ghost 'ล้างตัวกรอง' in a large blank area; the message does not repeat the search text. StorageLocationCatalogue.tsx:343-373.",
+          "fix": "Hide the count line when 0; say 'ไม่พบจุดจัดเก็บที่ตรงกับ “S4-no-matching-location”' / 'No locations match “…”'; render Clear filters as an outline Button and add a clear (×) control inside the search Input.",
+          "benchmark": "",
+          "id": "S4-L2-opus-97"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Pagination is shown for zero results and wraps on English phones",
+          "evidence": "locations-empty__en-mobile-dark.png bottom: 'Records per page 20' then 'Page 1' with two disabled arrow buttons on a second line; th mobile and desktop also show the bar. Aria snapshot locations-empty__en-desktop-dark.aria.yml: 'Previous page [disabled]', 'Next page [disabled]'. StorageLocationCatalogue.tsx:522-536.",
+          "fix": "Do not render CursorPagination when page is 1 and the result is empty.",
+          "benchmark": "",
+          "id": "S4-L2-opus-98"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "A second empty section, 'Registered locations', follows the pagination with its own no-match sentence",
+          "evidence": "locations-empty__th-desktop-light.png lower half: 'จุดจัดเก็บที่ลงทะเบียน' heading, description and 'ไม่มีจุดจัดเก็บที่ลงทะเบียนตรงกับตัวกรอง' below the pagination bar; on phones the heading starts at the bottom edge (locations-empty__th-mobile-light.png). The user sees two empty results for one search. StorageLocationCatalogue.tsx:537-545.",
+          "fix": "When both lists are empty, show one empty state that covers both ('ไม่พบจุดจัดเก็บหรือจุดที่ลงทะเบียนตรงกับคำค้น'); otherwise place the Registered locations block above the pagination with its own count.",
+          "benchmark": "",
+          "id": "S4-L2-opus-99"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Zero-result change is not announced to screen readers",
+          "evidence": "Aria snapshot locations-empty__en-desktop-dark.aria.yml: 'paragraph: 0 locations on this page' and 'paragraph: No matching locations' are plain paragraphs, not a status region. StorageLocationCatalogue.tsx:337-352.",
+          "fix": "Wrap the result count/empty message in a role=\"status\" aria-live=\"polite\" element so typing a search announces the outcome.",
+          "benchmark": "",
+          "id": "S4-L2-opus-100"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "One empty state names the search term with a clear Clear-filters button, and the pagination bar and duplicate Registered section disappear when nothing matches.",
+      "average": 7.1,
+      "cap": 8,
+      "score": 7
     }
   ],
   "missing": [
-    "building-unavailable",
-    "locations",
-    "locations-empty",
     "floor-offset",
     "floor-empty-search",
     "building-loading",
@@ -1126,6 +1306,7 @@
     "Cross-screen observations. (1) The building header stacks a Map/Model switch above the card's map/list switch and the toolbar's 2D/3D switch on both the map and table screens; this is filed on building-map. (2) The status switch is disabled, and its reason is only available behind a lock icon button ('สาเหตุที่เปลี่ยนสถานะไม่ได้'). In light mode the disabled track is pale periwinkle, which reads as off or broken until the lock is tapped. A short visible reason next to the label would help, but the screenshot cannot show what the popover says. (3) Code format drifts across views: the plan shows 'ANNEX-F01-Z11', the list shows 'DEMO-ANNEX-F01-Z11', and the stamp shows 'ชั้น 01' while the selector shows 'ชั้น 1'. (4) Unsaved-change guards use different wording in different places ('Keep editing' vs ProductScreen's 'Continue editing'; 'Discard changes?' vs 'Discard unsaved changes?'). (5) P3, not filed: at the default fit on the desktop map, the '30 m' dimension label touches the toolbar divider at the top edge (building-map__th-desktop-light.png, x≈860 y≈295). All 12 images were read as pixels. axe reported no violations and there was no page overflow in any capture.",
     "All twelve images were read as pixels. No overflow, clipping of Thai tone marks or axe issues seen; status icons pair with text. Cross-screen: (1) the same measurement is written \"m\" on the Thai page and model but \"ม.\" in the settings dialog (filed on building-model); (2) entry points and dialog titles disagree in both dialogs (pencil \"แก้ไขการตั้งค่าอาคาร\" opens \"ขนาดอาคาร\"; \"วิธีใช้ผัง\" opens \"ตั้งค่าผังจัดเก็บ\"); (3) the disabled Active switch in dark mode has a near-black thumb on a navy track that is hard to read, though the lock button explains why it is locked (disabled controls are WCAG-exempt, so not filed). Runtime QA covers Back/editor closure only; no write states were exercised, which is filed as coverage on building-settings.",
     "All 12 images were read as pixels. The floor-editor and floor-dimensions desktop captures are pixel-identical (same URL and scroll), so desktop findings for floor-dimensions repeat the floor-editor rail issue. Cross-screen issues: (1) sceneColors gives Stored (var(--muted-foreground)) and Unavailable (#46566a) near-identical slate fills in light mode, which shows most in the building-usage pie and also in the floor ring; filed as P1 on building-usage. (2) Thai pages mix 'ม.', 'ตร.ม.' and Latin 'm' for lengths across the dialog, the header summary, rulers and field labels; filed on building-usage and floor-editor. (3) Unavailable areas are hatched grey on the plan, a dark slate dot on the rail cards, and slate in the pie, with no legend entry on the plan. Thai text showed no clipped tone marks or vowels in buttons, badges, inputs or headings. The building status switch is disabled with a lock reason button (aria 'สาเหตุที่เปลี่ยนสถานะไม่ได้'), so its pale track was not scored as a contrast failure. sceneColors.ts was read from the frozen source snapshot via shell because the workspace search excludes output/.",
-    "I read all 12 images as pixels. Cross-screen issues: (1) The two sibling create dialogs use different footers. The storage-spot dialog has a sticky stacked phone footer (StorageZonesPanel.tsx:966); the unavailable-area dialog does not (StorageLayoutScreens.tsx:3633), so its primary action is off-screen on phone. (2) The same object is called 'unavailable', 'reserved' and 'blocked' area: the dialog, the preview header and the review table use different words, and the Thai review column also says 'walkway /'. (3) Live 3D previews render labels at about 5-6 px in both dialogs. (4) axe is clean, there is no page overflow, Thai tone marks are not clipped in the inputs, swatches or buttons, and the dark-mode contrast of form text is adequate. Interactive Back behaviour is covered by runtime-qa.json (32/32 passed). Writes are not exercised there, so success, pending and error states are coverage only."
+    "I read all 12 images as pixels. Cross-screen issues: (1) The two sibling create dialogs use different footers. The storage-spot dialog has a sticky stacked phone footer (StorageZonesPanel.tsx:966); the unavailable-area dialog does not (StorageLayoutScreens.tsx:3633), so its primary action is off-screen on phone. (2) The same object is called 'unavailable', 'reserved' and 'blocked' area: the dialog, the preview header and the review table use different words, and the Thai review column also says 'walkway /'. (3) Live 3D previews render labels at about 5-6 px in both dialogs. (4) axe is clean, there is no page overflow, Thai tone marks are not clipped in the inputs, swatches or buttons, and the dark-mode contrast of form text is adequate. Interactive Back behaviour is covered by runtime-qa.json (32/32 passed). Writes are not exercised there, so success, pending and error states are coverage only.",
+    "Images read as pixels: all 12 captures. The invalid-building screen uses the generic route error boundary instead of the module's own BuildingUnavailable not-found notice, so it disagrees with sibling recovery patterns (filed on building-unavailable). The 'Load more building choices' stray button and the phone filter stack (three full-width selects plus that button, ~560 CSS px before results) appear on both locations and locations-empty; filed once on locations. The All locations table has no responsive card layout, unlike the Buildings view on the same page. The catalogue strings in StorageLocationCatalogue.tsx are inline tr(en, th) pairs rather than messages/*.json keys, which makes Thai/English parity harder to audit; not scored. No Thai clipping of tone marks or above/below vowels was visible in buttons, badges or table cells in either theme. Status badges carry text plus a dot, not colour alone."
   ]
 }

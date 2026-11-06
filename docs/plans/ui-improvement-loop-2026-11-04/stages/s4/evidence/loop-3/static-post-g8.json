@@ -1,0 +1,27 @@
+{
+  "sourceCommit": "940416cf571562cfad073705a4422b721c06ce9d",
+  "sourceHash": "574ae5281a659d07780223dee9fc1581eb2217f1faf96544098e4397dd54c7c6",
+  "sourceUnchanged": true,
+  "checks": [
+    {
+      "name": "navigation",
+      "command": ["pnpm", "check:navigation"],
+      "exitCode": 0
+    },
+    {
+      "name": "lint",
+      "command": ["pnpm", "lint"],
+      "exitCode": 0
+    },
+    {
+      "name": "typecheck",
+      "command": ["pnpm", "typecheck"],
+      "exitCode": 0
+    },
+    {
+      "name": "format",
+      "command": ["pnpm", "format:check"],
+      "exitCode": 0
+    }
+  ]
+}

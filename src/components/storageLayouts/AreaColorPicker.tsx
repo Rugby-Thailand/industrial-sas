@@ -41,17 +41,17 @@ export function AreaColorPicker({
             type="button"
             aria-pressed={color === preset.color}
             onClick={() => onChange(preset.color)}
-            className="rounded-lg border border-border p-1.5 text-xs text-text outline-none hover:bg-accent/10 focus-visible:ring-2 focus-visible:ring-accent"
+            className="flex min-h-12 items-center gap-1.5 rounded-lg border border-border px-2 py-1.5 text-left text-xs text-text outline-none hover:bg-accent/10 focus-visible:ring-2 focus-visible:ring-accent"
           >
             <span
-              className="mb-1 flex h-10 items-center justify-center rounded border border-black/15"
+              className="flex size-6 shrink-0 items-center justify-center rounded border border-black/15"
               style={{
                 backgroundColor: preset.color,
                 color: areaColorText(preset.color),
               }}
             >
               {color === preset.color && (
-                <Check aria-hidden="true" className="size-5" />
+                <Check aria-hidden="true" className="size-4" />
               )}
             </span>
             {t(`presets.${preset.key}`)}
@@ -67,11 +67,11 @@ export function AreaColorPicker({
           <Popover.Trigger asChild>
             <button
               type="button"
-              className="rounded-lg border border-border p-1.5 text-xs text-text outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="flex min-h-12 items-center gap-1.5 rounded-lg border border-border px-2 py-1.5 text-left text-xs text-text outline-none focus-visible:ring-2 focus-visible:ring-accent"
               aria-label={t("more")}
             >
               <span
-                className="mb-1 flex h-10 items-center justify-center rounded border border-border"
+                className="flex size-6 shrink-0 items-center justify-center rounded border border-border"
                 style={
                   isCustom
                     ? { backgroundColor: color, color: areaColorText(color) }
@@ -79,9 +79,9 @@ export function AreaColorPicker({
                 }
               >
                 {isCustom ? (
-                  <Check aria-hidden="true" className="size-5" />
+                  <Check aria-hidden="true" className="size-4" />
                 ) : (
-                  <Palette aria-hidden="true" className="size-5" />
+                  <Palette aria-hidden="true" className="size-4" />
                 )}
               </span>
               {t("more")}

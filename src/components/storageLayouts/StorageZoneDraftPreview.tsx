@@ -1,6 +1,6 @@
 "use client";
 import { sceneColors } from "@/components/storageScene/sceneColors";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { CheckCircle2 } from "lucide-react";
 import { SceneBox } from "@/components/storageScene/SceneBox";
@@ -77,6 +77,25 @@ export function StorageZoneDraftPreview({
   const patternId = useId();
   const dragHintId = useId();
   const svgRef = useRef<SVGSVGElement>(null);
+  const [viewport, setViewport] = useState({ width: 320, height: 288 });
+  // Screen-sized labels only. Reobserve the new SVG after returning from 2D;
+  // projection, pointer transforms and floor geometry keep their existing units.
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (view !== "3d" || !svg) return;
+    const observer = new ResizeObserver((entries) => {
+      const box = entries.find((entry) => entry.target === svg)?.contentRect;
+      if (box && box.width > 0 && box.height > 0)
+        setViewport((current) =>
+          current.width === box.width && current.height === box.height
+            ? current
+            : { width: box.width, height: box.height },
+        );
+    });
+    observer.observe(svg);
+    return () => observer.disconnect();
+  }, [view]);
+
   const dragState = useRef<
     | {
         readonly pointerId: number;
@@ -226,6 +245,9 @@ export function StorageZoneDraftPreview({
     width: Math.max(...visualXs) - Math.min(...visualXs) + padding * 2,
     height: Math.max(...visualYs) - Math.min(...visualYs) + padding * 2,
   };
+  const labelSize =
+    12 *
+    Math.max(viewBox.width / viewport.width, viewBox.height / viewport.height);
   const clampPosition = (nextXMm: number, nextYMm: number) => ({
     xMm: Math.max(
       0,
@@ -362,6 +384,7 @@ export function StorageZoneDraftPreview({
                 points={shape}
                 color={block.color}
                 label={block.label}
+                fontSize={labelSize}
                 mode="3d"
               />
             );
@@ -420,6 +443,7 @@ export function StorageZoneDraftPreview({
                 points={[...zoneBottom, ...zoneTop]}
                 color={selectedColor}
                 label={selectedLabel}
+                fontSize={labelSize}
                 mode="3d"
                 selected
                 invalid={!fitsFloor}
@@ -448,7 +472,7 @@ export function StorageZoneDraftPreview({
             y={(heightGuideBottom.y + heightGuideTop.y) / 2}
             dominantBaseline="central"
             fill={sceneColors.dimension}
-            className="text-[10px]"
+            fontSize={labelSize}
           >
             H {metres(floorHeightMm)} m
           </text>

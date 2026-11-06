@@ -1209,10 +1209,10 @@ describe("ReservedBlocks", () => {
       screen.getByRole("dialog", { name: "Add unavailable area" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("group", { name: "Live 3D reserved area" }),
+      screen.getByRole("group", { name: "Live 3D unavailable area" }),
     ).toBeInTheDocument();
     fireEvent.keyDown(
-      screen.getByRole("button", { name: "Drag reserved zone" }),
+      screen.getByRole("button", { name: "Drag unavailable area" }),
       { key: "ArrowRight" },
     );
     expect(
@@ -3518,3 +3518,70 @@ describe("building lifecycle capacity feedback", () => {
     expect(readiness).toContainElement(activate);
   });
 });
+
+it.each(["en", "th"] as const)(
+  "keeps the existing active notice once and omits preactivation copy only for ACTIVE (%s)",
+  (locale) => {
+    const text = messagesFor(locale).StorageLayouts;
+    const value = {
+      found: true,
+      building: { ...building, status: "ACTIVE" },
+      floors,
+      version: building.version,
+      ready: true,
+      issues: [],
+    };
+    layoutAccess.query.mockReturnValue({ ok: true, value });
+    const view = renderWithIntl(
+      <StorageBuildingReview buildingId={building.buildingId} />,
+      { locale, workspace: false, preserveProviders: true },
+    );
+    expect(screen.queryByText(text.reviewDescription)).not.toBeInTheDocument();
+    expect(
+      screen.getAllByText(text.layoutActions.readinessActiveNotice),
+    ).toHaveLength(1);
+    layoutAccess.query.mockReturnValue({
+      ok: true,
+      value: { ...value, building: { ...building, status: "DRAFT" } },
+    });
+    view.rerender(<StorageBuildingReview buildingId={building.buildingId} />);
+    expect(screen.getByText(text.reviewDescription)).toBeVisible();
+    expect(
+      screen.queryByText(text.layoutActions.readinessActiveNotice),
+    ).not.toBeInTheDocument();
+  },
+);
+
+it.each(["en", "th"] as const)(
+  "uses unavailable-area preview wording with unchanged 0.1m keyboard placement (%s)",
+  (locale) => {
+    const text = messagesFor(locale).StorageLayouts;
+    const change = vi.fn();
+    renderWithIntl(
+      <StorageZoneDraftPreview
+        floorWidthMm={10_000}
+        floorDepthMm={10_000}
+        floorHeightMm={3_000}
+        zoneX="1"
+        zoneY="1"
+        zoneWidth="2"
+        zoneDepth="2"
+        stackHeight="2"
+        zones={[]}
+        reservedBlocks={[]}
+        variant="reserved"
+        onPositionChange={change}
+      />,
+      { locale, workspace: false },
+    );
+    expect(
+      screen.getByRole("group", { name: text.reservedZonePreview }),
+    ).toBeVisible();
+    expect(screen.getByText(text.dragReservedZoneHint)).toBeVisible();
+    fireEvent.keyDown(
+      screen.getByRole("button", { name: text.dragReservedZone }),
+      { key: "ArrowRight" },
+    );
+    expect(change).toHaveBeenLastCalledWith({ xMm: 1_100, yMm: 1_000 });
+  },
+);

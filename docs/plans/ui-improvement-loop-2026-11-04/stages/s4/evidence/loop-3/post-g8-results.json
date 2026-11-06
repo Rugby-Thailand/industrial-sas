@@ -1,0 +1,45 @@
+{
+  "sourceCommit": "940416cf571562cfad073705a4422b721c06ce9d",
+  "sourceHash": "977e9529fa2bc1947d7331b7715459520516e21c8624f3ab46657477c1279e2e",
+  "sourceUnchanged": true,
+  "checks": [
+    {
+      "name": "pair-guards",
+      "command": [
+        "node",
+        "--test",
+        "scripts/ui-loop/s4/capture-consistent-pair.test.mjs",
+        "scripts/ui-loop/s4/capture-pair.test.mjs"
+      ],
+      "exitCode": 0
+    },
+    {
+      "name": "post-g8-callers",
+      "command": [
+        "pnpm",
+        "exec",
+        "vitest",
+        "run",
+        "--project",
+        "unit",
+        "src/features/storageLayouts/StorageLayoutScreens.test.tsx",
+        "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+        "src/features/storageLayouts/StorageLocationCatalogue.test.tsx",
+        "src/components/storageLayouts/AreaColorPicker.test.tsx",
+        "--reporter=default",
+        "--reporter=json",
+        "--outputFile.json=output/ui-loop/s4/loop-3/post-g8-focused.json"
+      ],
+      "exitCode": 0
+    },
+    {
+      "name": "static",
+      "command": [
+        "node",
+        "scripts/ui-loop/s4/verify-static.mjs",
+        "output/ui-loop/s4/loop-3/static-post-g8"
+      ],
+      "exitCode": 0
+    }
+  ]
+}

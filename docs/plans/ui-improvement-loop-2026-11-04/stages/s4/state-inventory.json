@@ -1876,5 +1876,21 @@
       "inherited floor dimensions open, retain typed overrides through collapse, and remain dirty for Back"
     ],
     "check": "57/57 navigation caller tests passed after retaining the initial history-accounting test failure; actual browser verification pending."
+  },
+  "loop3LocationFiltersReview": {
+    "state": "src/features/storageLayouts/StorageLocationCatalogue.tsx#LocationCatalogueContent:filtersOpen",
+    "target": "src/components/ui/CollapsibleSection#CollapsibleSection open prop",
+    "behavior": "Inline status/building/floor and existing option loading only; active criteria initialize open, later toggles retain URL criteria and add no history. One row/detail/QR owner across phone/desktop CSS layout.",
+    "cases": [
+      "opens and closes secondary filters in place while native Back restores the prior criteria",
+      "announces settled empty location results once and omits first-page empty pagination"
+    ],
+    "check": "177 caller cases and navigation static passed; real phone/desktop pixels and browser Back remain pending."
+  },
+  "loop3PreviewLabelReview": {
+    "state": "StorageZoneDraftPreview.viewport",
+    "targets": ["ReservedAreaShape fontSize", "height-guide SVG text fontSize"],
+    "behavior": "ResizeObserver changes text size only, including after returning from 2D. Existing points, projection, clamping, pointer and100mm keyboard handlers remain unchanged. No render branch or foreground owner is introduced.",
+    "limits": "Current caller tests pass; actual label overlap/contrast/viewport validation pending."
   }
 }

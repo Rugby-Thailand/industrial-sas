@@ -40,6 +40,8 @@ import { useCatalogueSync } from "@/hooks/useCatalogueSync";
 import { Button } from "@/components/ui/button";
 import { DataGate } from "@/components/system/DataGate";
 import { Input } from "@/components/ui/input";
+import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { SelectControl } from "@/components/ui/SelectControl";
 import type { StorageLayoutStatus } from "@/lib/convex/storageLayoutApi";
 import { QrDialog } from "@/features/storageKit/QrDialog";
@@ -133,6 +135,15 @@ function LocationCatalogueContent({
     warehouseId,
   });
   const { state: prefs, update: change } = useLocationCatalogueState(key);
+  const [filtersOpen, setFiltersOpen] = useState(
+    prefs.status !== "ALL" || prefs.building !== "ALL" || prefs.floor !== "ALL",
+  );
+  const secondaryFilterCount = [
+    prefs.status,
+    prefs.building,
+    prefs.floor,
+  ].filter((value) => value !== "ALL").length;
+
   const [qr, setQr] = useState<Row | null>(null);
   const settled = useDebouncedSearch(prefs.search);
   const criteria = {
@@ -258,12 +269,10 @@ function LocationCatalogueContent({
         })
       ) : (
         <>
-          <div
-            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_1fr_1fr_8rem]"
-            data-testid="location-filters"
-          >
-            <div className="flex min-w-0 gap-2 sm:col-span-2 lg:col-span-1">
+          <div className="space-y-3" data-testid="location-filters">
+            <div className="flex min-w-0 flex-wrap gap-2 sm:flex-nowrap">
               <Input
+                className="w-full sm:w-auto sm:flex-1"
                 aria-label={tr("Search locations", "ค้นหาจุดจัดเก็บ")}
                 placeholder={tr(
                   "Search location, code or building…",
@@ -274,56 +283,73 @@ function LocationCatalogueContent({
               />
               <NewBuildingAction />
             </div>
-            <SelectControl
-              label={tr("Status", "สถานะ")}
-              value={prefs.status}
-              onValueChange={(status) =>
-                change({ status: status as LocationCatalogueState["status"] })
-              }
-              options={[
-                { value: "ALL", label: tr("All statuses", "ทุกสถานะ") },
-                ...["ACTIVE", "DRAFT", "ARCHIVED"].map((value) => ({
-                  value,
-                  label: statusName(value),
-                })),
-              ]}
-              placeholder=""
-              emptyLabel=""
-            />
-            <SelectControl
-              label={tr("Building", "อาคาร")}
-              value={prefs.building}
-              onValueChange={(building) => change({ building, floor: "ALL" })}
-              options={[
-                { value: "ALL", label: tr("All buildings", "ทุกอาคาร") },
-                ...buildings,
-              ]}
-              placeholder=""
-              emptyLabel=""
-            />
-            <SelectControl
-              label={tr("Floor", "ชั้น")}
-              value={prefs.floor}
-              onValueChange={(floor) => change({ floor })}
-              options={[
-                { value: "ALL", label: tr("All floors", "ทุกชั้น") },
-                ...floors.map((n) => ({ value: String(n), label: String(n) })),
-              ]}
-              placeholder=""
-              emptyLabel=""
-            />
-          </div>
-          {choices?.ok && !choices.value.isDone && (
-            <Button
-              variant="ghost"
-              onClick={() => {
-                setPreviousOptions(allOptions);
-                setOptionCursor(choices.value.continueCursor);
-              }}
+            <CollapsibleSection
+              label={t("locationTable.filters")}
+              open={filtersOpen}
+              onToggle={setFiltersOpen}
+              {...(secondaryFilterCount > 0
+                ? { badge: String(secondaryFilterCount) }
+                : {})}
+              contentClassName="grid gap-3 sm:grid-cols-3"
+              testId="location-secondary-filters"
             >
-              {tr("Load more building choices", "โหลดตัวเลือกอาคารเพิ่มเติม")}
-            </Button>
-          )}
+              <SelectControl
+                label={tr("Status", "สถานะ")}
+                value={prefs.status}
+                onValueChange={(status) =>
+                  change({ status: status as LocationCatalogueState["status"] })
+                }
+                options={[
+                  { value: "ALL", label: tr("All statuses", "ทุกสถานะ") },
+                  ...["ACTIVE", "DRAFT", "ARCHIVED"].map((value) => ({
+                    value,
+                    label: statusName(value),
+                  })),
+                ]}
+                placeholder=""
+                emptyLabel=""
+              />
+              <SelectControl
+                label={tr("Building", "อาคาร")}
+                value={prefs.building}
+                onValueChange={(building) => change({ building, floor: "ALL" })}
+                options={[
+                  { value: "ALL", label: tr("All buildings", "ทุกอาคาร") },
+                  ...buildings,
+                ]}
+                placeholder=""
+                emptyLabel=""
+              />
+              <SelectControl
+                label={tr("Floor", "ชั้น")}
+                value={prefs.floor}
+                onValueChange={(floor) => change({ floor })}
+                options={[
+                  { value: "ALL", label: tr("All floors", "ทุกชั้น") },
+                  ...floors.map((n) => ({
+                    value: String(n),
+                    label: String(n),
+                  })),
+                ]}
+                placeholder=""
+                emptyLabel=""
+              />
+              {choices?.ok && !choices.value.isDone && (
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setPreviousOptions(allOptions);
+                    setOptionCursor(choices.value.continueCursor);
+                  }}
+                >
+                  {tr(
+                    "Load more building choices",
+                    "โหลดตัวเลือกอาคารเพิ่มเติม",
+                  )}
+                </Button>
+              )}
+            </CollapsibleSection>
+          </div>
           {!outcome || (outcome.ok && outcome.value.status === "scanning") ? (
             <p role="status">
               {tr("Loading locations…", "กำลังโหลดจุดจัดเก็บ…")}
@@ -337,14 +363,16 @@ function LocationCatalogueContent({
             </p>
           ) : (
             <>
-              <p className="text-sm text-muted">
-                {shown.length}{" "}
-                {tr("locations on this page", "จุดจัดเก็บในหน้านี้")}
-              </p>
+              {shown.length > 0 && (
+                <p role="status" className="text-sm text-muted">
+                  {shown.length}{" "}
+                  {tr("locations on this page", "จุดจัดเก็บในหน้านี้")}
+                </p>
+              )}
               {shown.length === 0 ? (
-                <div className="py-10 text-center">
-                  <p>
-                    {prefs.search ||
+                <EmptyState
+                  title={
+                    prefs.search ||
                     prefs.status !== "ALL" ||
                     prefs.building !== "ALL" ||
                     prefs.floor !== "ALL"
@@ -352,27 +380,29 @@ function LocationCatalogueContent({
                       : tr(
                           "No locations yet. Add a storage spot from a building’s floor planner.",
                           "ยังไม่มีจุดจัดเก็บ เพิ่มจุดจัดเก็บในหน้าวางผังชั้นของอาคาร",
-                        )}
-                  </p>
-                  {(prefs.search ||
+                        )
+                  }
+                  action={
+                    prefs.search ||
                     prefs.status !== "ALL" ||
                     prefs.building !== "ALL" ||
-                    prefs.floor !== "ALL") && (
-                    <Button
-                      variant="ghost"
-                      onClick={() =>
-                        change({
-                          search: "",
-                          status: "ALL",
-                          building: "ALL",
-                          floor: "ALL",
-                        })
-                      }
-                    >
-                      {tr("Clear filters", "ล้างตัวกรอง")}
-                    </Button>
-                  )}
-                </div>
+                    prefs.floor !== "ALL" ? (
+                      <Button
+                        variant="outline"
+                        onClick={() =>
+                          change({
+                            search: "",
+                            status: "ALL",
+                            building: "ALL",
+                            floor: "ALL",
+                          })
+                        }
+                      >
+                        {tr("Clear filters", "ล้างตัวกรอง")}
+                      </Button>
+                    ) : undefined
+                  }
+                />
               ) : (
                 <div
                   className="min-w-0 overflow-x-auto rounded-lg border border-border bg-surface focus-visible:outline-ring"
@@ -380,12 +410,18 @@ function LocationCatalogueContent({
                   aria-label={tr("Location results", "ผลการค้นหาจุดจัดเก็บ")}
                   tabIndex={0}
                 >
-                  <table className="w-full text-left text-sm">
+                  <table
+                    role="table"
+                    className="block w-full text-left text-sm sm:table"
+                  >
                     <caption className="sr-only">
                       {tr("All storage locations", "จุดจัดเก็บทั้งหมด")}
                     </caption>
-                    <thead className="bg-raised">
-                      <tr>
+                    <thead
+                      role="rowgroup"
+                      className="sr-only bg-raised sm:not-sr-only sm:table-header-group"
+                    >
+                      <tr role="row">
                         {[
                           tr("Location / code", "จุดจัดเก็บ / รหัส"),
                           tr("Building / floor", "อาคาร / ชั้น"),
@@ -393,13 +429,18 @@ function LocationCatalogueContent({
                           t("layoutActions.buildingStatusColumn"),
                           tr("Actions", "จัดการ"),
                         ].map((label) => (
-                          <th key={label} className="p-3 font-medium">
+                          <th
+                            role="columnheader"
+                            scope="col"
+                            key={label}
+                            className="p-3 font-medium"
+                          >
                             {label}
                           </th>
                         ))}
                       </tr>
                     </thead>
-                    <tbody>
+                    <tbody role="rowgroup" className="block sm:table-row-group">
                       {shown.map((row) => {
                         // Open inspects the floor; only Edit carries edit intent (F07).
                         const viewPath = `${storageBuildingPath(row.buildingId)}?floor=${row.floorNumber}#storage-zone-${row.zoneId}`;
@@ -410,35 +451,48 @@ function LocationCatalogueContent({
                         return (
                           <tr
                             key={row.zoneId}
-                            className="border-t border-border align-top hover:bg-raised/50"
+                            role="row"
+                            className="grid grid-cols-2 gap-x-3 gap-y-2 border-t border-border p-4 align-top first:border-t-0 hover:bg-raised/50 sm:table-row sm:p-0 sm:first:border-t"
                           >
-                            <td className="min-w-44 p-3">
+                            <td
+                              role="cell"
+                              className="col-span-2 min-w-0 sm:min-w-44 sm:p-3"
+                            >
                               <Link
-                                className="font-medium text-link"
+                                className="inline-flex min-h-12 items-center font-medium text-link outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                 href={viewPath}
                               >
                                 {row.label}
                               </Link>
                               {/* An equal code would repeat the link text. */}
                               {row.label === row.code ? null : (
-                                <p className="mt-1 text-xs break-all text-muted">
+                                <p className="mt-1 text-xs break-words text-muted">
                                   {row.code}
                                 </p>
                               )}
                               <LocationDetails source={row} />
                             </td>
-                            <td className="p-3">
+                            <td
+                              role="cell"
+                              className="col-span-2 min-w-0 sm:min-w-48 sm:p-3"
+                            >
                               {row.buildingName}
                               <p className="mt-1 text-xs text-muted">
                                 {row.buildingCode} · {tr("Floor", "ชั้น")}{" "}
                                 {row.floorNumber}
                               </p>
                             </td>
-                            <td className="p-3 whitespace-nowrap tabular-nums">
+                            <td
+                              role="cell"
+                              className="min-w-0 tabular-nums sm:p-3 sm:whitespace-nowrap"
+                            >
+                              <span className="mb-1 block text-xs text-muted sm:hidden">
+                                {tr("Dimensions", "ขนาด")}
+                              </span>
                               {row.widthMm / 1000} × {row.depthMm / 1000} ×{" "}
                               {row.heightMm / 1000} m
                             </td>
-                            <td className="p-3">
+                            <td role="cell" className="min-w-0 sm:p-3">
                               {/* Status belongs to the whole building; it is
                                   changed from the building, never per row (F14). */}
                               <StatusBadge
@@ -455,8 +509,8 @@ function LocationCatalogueContent({
                                 {t("layoutActions.buildingStatusRowHint")}
                               </p>
                             </td>
-                            <td className="p-3">
-                              <div className="flex gap-1">
+                            <td role="cell" className="col-span-2 sm:p-3">
+                              <div className="flex flex-wrap gap-2">
                                 <Button
                                   asChild
                                   variant="ghost"
@@ -520,19 +574,24 @@ function LocationCatalogueContent({
               )}
             </>
           )}
-          <CursorPagination
-            page={paging.page}
-            pageSize={paging.pageSize}
-            onPageSizeChange={paging.setPageSize}
-            onPrevious={paging.previous}
-            onNext={() => {
-              if (ready) paging.next(outcome.value.continueCursor);
-            }}
-            canPrevious={paging.canPrevious}
-            canNext={Boolean(ready && !outcome.value.isDone)}
-            loading={!ready}
-            locale={th ? "th" : "en"}
-          />
+          {(!ready ||
+            shown.length > 0 ||
+            paging.canPrevious ||
+            !outcome.value.isDone) && (
+            <CursorPagination
+              page={paging.page}
+              pageSize={paging.pageSize}
+              onPageSizeChange={paging.setPageSize}
+              onPrevious={paging.previous}
+              onNext={() => {
+                if (ready) paging.next(outcome.value.continueCursor);
+              }}
+              canPrevious={paging.canPrevious}
+              canNext={Boolean(ready && !outcome.value.isDone)}
+              loading={!ready}
+              locale={th ? "th" : "en"}
+            />
+          )}
         </>
       )}
       {!(outcome && !outcome.ok) && (
@@ -598,7 +657,7 @@ function LocationDetails({ source }: { source: Row }) {
       className="mt-2"
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
-      <summary className="cursor-pointer text-xs">
+      <summary className="min-h-12 cursor-pointer py-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
         {tr("Sublocations / occupancy", "ตำแหน่งย่อย / การจัดเก็บ")} (
         {detail ? row.positions.length : "—"} / {row.palletCount ?? "—"})
       </summary>

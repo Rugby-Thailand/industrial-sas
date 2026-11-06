@@ -69,13 +69,29 @@
     {
       "owner": "stage4 capture",
       "change": "Root shared hook0586ada6 integrated as a2ef6202. Owned adapter requires named capture-state contracts, retains capture-only attempts, publishes only accepted PNG/ARIA pairs, and returns matching measurements. Loop>=3 wrapper preserves pre-hook metadata and uses paired measurements. Manifest contracts and real browser verification remain pending."
+    },
+    {
+      "groups": [7],
+      "change": "Root-approved exact four reserved-only preview labels/hint; ACTIVE review omits preactivation summary and retains the existing notice once. TH/EN caller tests preserve draft summary and 100mm keyboard movement."
+    },
+    {
+      "groups": [7],
+      "change": "Named color swatches compact to horizontal rows within the existing grid, minimum48px target retained; existing geometry and picker state unchanged. Draft preview uses viewport-sized labels through existing fontSize props, reobserving SVG after projection switching; no point/projection/drag changes."
+    },
+    {
+      "groups": [8],
+      "change": "Single responsive location-table DOM keeps existing row/detail/QR owners mounted, all phone fields/actions visible, links/summary minimum48px. Existing secondary filters and option-loading action move into a controlled inline disclosure preserving URL criteria. Exact inventory and native Back caller case added. Settled results have one count/empty announcement; only empty first pages without previous/next recovery omit pagination."
+    },
+    {
+      "owner": "stage4 capture",
+      "change": "Adapter observation now samples every named semantic check and paired measurement during mutations/input/change/resize, rejecting transient violations even after restoration. Offline guard verifies transient input mismatch and observer cleanup; browser validation still pending."
     }
   ],
   "pending": [
-    "Approved reserved-only preview labels/hint and ACTIVE subtitle omission, with localized caller coverage.",
-    "Review catalogue thrown-query failure containment without changing observability or retry protection.",
-    "Finish frozen dual audits (Sol8/12, Opus7/12); raw findings remain unchanged.",
-    "Complete explicit named capture-state contracts at Loop3 manifest boundary and validate adapter with real browser pixels.",
+    "Finish frozen dual audits (Sol9/12, Opus8/12); preserve raw scores and findings.",
+    "Root owns malformed route-ID read handling and coordinated backend update; no child backend edits/deploy.",
+    "Broader authoritative occupancy summary remains outside current patch scope; never infer empty from unloaded data.",
+    "Complete explicit named capture-state contracts at Loop3 manifest boundary and validate adapter against real browser pixels.",
     "Fresh integrated production build/captures/read+write runtime and both-model audits.",
     "Registered fixture windows remain CLOSED."
   ],
@@ -156,5 +172,14 @@
     "sourceUnchanged": true,
     "receipt": "evidence/loop-3/post-g7-results.json",
     "staticReceipt": "evidence/loop-3/static-post-g7.json"
+  },
+  "postG8": {
+    "offlineCaptureGuards": 10,
+    "callerTestsPassed": 177,
+    "callerTestsFailed": 0,
+    "static": ["navigation", "lint", "typecheck (Bun1.4.3)", "format"],
+    "sourceUnchanged": true,
+    "receipt": "evidence/loop-3/post-g8-results.json",
+    "staticReceipt": "evidence/loop-3/static-post-g8.json"
   }
 }
