@@ -29,7 +29,9 @@ const reviewedHashes = {
   "auth-redirects.mjs":
     "792222f75af615202bc28a6c8ba683a647fe50ca3aa2418e613bbb5e4058c0f8",
   "runtime-guards.mjs":
-    "a07bc6aabf723182b33dec4ecfd6c0a1b23ac71ee090d4010486624368d18ec8",
+    "b08771c6e497eb33a423c09c520f94ac29570c5402bddf736ee45f40af9e0edc",
+  "clerk-asset.mjs":
+    "5b3bc68eb892fdf2444c81b42bdaab648277a7e7ea22ad09e5cd83779e13f4f5",
   "auth-lifecycle.mjs":
     "2867c5fc3422ae2910d1940b1a79461aff6a8c75722f939a2313024b78435567",
   "session-teardown.mjs":
@@ -54,6 +56,7 @@ const report = {
   reachedCatalogue: false,
   completed: false,
   redirectDiagnostics: [],
+  publicScriptDiagnostics: [],
   historicalUnknownTickets:
     "Unresolved; this probe cannot reclassify prior attempts",
   runtimeLimit:
@@ -69,6 +72,8 @@ try {
       onDiagnostic: (event) => {
         if (event.kind?.startsWith("auth-redirect-"))
           report.redirectDiagnostics.push(event);
+        if (event.kind?.startsWith("clerk-asset-"))
+          report.publicScriptDiagnostics.push(event);
       },
     },
   );
