@@ -80,10 +80,13 @@
             "fg-pallet-reserved": 6,
             "fg-measurement": 7,
             "fg-storage": 6,
-            "fg-move": 6
+            "fg-move": 6,
+            "fg-stack": 7,
+            "fg-batch-storage": 7,
+            "fg-batch-editor": 7
           },
-          "throughGroup": 8,
-          "evidence": "output/ui-loop/s3/loop-0/score-opus-through-g8.log",
+          "throughGroup": 9,
+          "evidence": "output/ui-loop/s3/loop-0/score-opus-through-g9.log",
           "scopeCorrection": "output/ui-loop/s3/loop-0/kiro-g1-scope-correction.json",
           "stageMinimumSoFar": 6,
           "stageMedianSoFar": 7
