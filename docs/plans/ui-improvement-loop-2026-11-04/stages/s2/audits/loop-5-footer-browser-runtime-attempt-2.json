@@ -1,0 +1,656 @@
+{
+  "sourceCommit": "33d4b1de3c547943991ccd9de96e183f301c57fb",
+  "checks": [
+    {
+      "case": "Footer keyboard and rectangle baseline without business writes",
+      "width": 390,
+      "pass": true,
+      "screenshot": "runtime-a2-1.png",
+      "consoleErrors": [],
+      "urls": [
+        "/en/finished-goods/packages/scan?qa=footer#baseline",
+        "/en/finished-goods/packages/scan?qa=footer#baseline",
+        "/en/finished-goods/packages/scan?qa=footer#baseline",
+        "/en/finished-goods/packages/scan?qa=footer&overlay_r_g_=1#baseline",
+        "/en/finished-goods/packages/scan?qa=footer&overlay_r_g_=1#baseline",
+        "/en/finished-goods/packages/scan?qa=footer#baseline",
+        "/en/finished-goods/packages/scan?qa=footer#baseline",
+        "/en/finished-goods/packages/scan?qa=footer#baseline",
+        "/en/finished-goods/scan/records?qa=footer#baseline",
+        "/en/finished-goods/scan/records?qa=footer#baseline",
+        "/en/finished-goods/scan/records?qa=footer#baseline",
+        "/en/finished-goods/scan/records?qa=footer&overlay_r_1a_=1#baseline",
+        "/en/finished-goods/scan/records?qa=footer&overlay_r_1a_=1#baseline",
+        "/en/finished-goods/scan/records?qa=footer&overlay_r_1a_=1#baseline",
+        "/en/finished-goods/scan/records?qa=footer&overlay_r_1a_=1#baseline",
+        "/en/finished-goods/scan/records?qa=footer&overlay_r_1a_=1#baseline",
+        "/en/finished-goods/scan/records?qa=footer#baseline",
+        "/en/finished-goods/scan/records?qa=footer#baseline",
+        "/en/finished-goods/scan/records?qa=footer#baseline",
+        "/en/finished-goods/scan/records?qa=footer&overlay_r_h_=1#baseline",
+        "/en/finished-goods/scan/records?qa=footer&overlay_r_h_=1#baseline",
+        "/en/finished-goods/scan/records?qa=footer#baseline",
+        "/en/finished-goods/scan/records?qa=footer#baseline",
+        "/en/finished-goods/scan/records?qa=footer#baseline"
+      ],
+      "historyTrace": [
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan/records?qa=footer#baseline",
+          "url": "/en/finished-goods/scan/records?qa=footer#baseline",
+          "stateKeys": [],
+          "at": 63.599999994039536
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan/records?qa=footer#baseline",
+          "url": null,
+          "stateKeys": ["__NA", "__PRIVATE_NEXTJS_INTERNALS_TREE"],
+          "at": 63.8999999910593
+        },
+        {
+          "method": "pushState",
+          "href": "/en/finished-goods/scan/records?qa=footer#baseline",
+          "url": "/en/finished-goods/scan/records?qa=footer&overlay_r_1a_=1#baseline",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 945.3999999910593
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan/records?qa=footer&overlay_r_1a_=1#baseline",
+          "url": "/en/finished-goods/scan/records?qa=footer&overlay_r_1a_=1#baseline",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_1a_Origin",
+            "overlay_r_1a_OriginIndex",
+            "__NA"
+          ],
+          "at": 969.2000000029802
+        },
+        {
+          "method": "pushState",
+          "href": "/en/finished-goods/scan/records?qa=footer&overlay_r_1a_=1#baseline",
+          "url": "http://localhost:3172/en/finished-goods/scan/records?qa=footer&overlay_r_1a_=1#baseline",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_1a_Origin",
+            "overlay_r_1a_OriginIndex",
+            "__NA"
+          ],
+          "at": 976.5999999940395
+        },
+        {
+          "method": "back",
+          "href": "/en/finished-goods/scan/records?qa=footer&overlay_r_1a_=1#baseline",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_1a_Origin",
+            "overlay_r_1a_OriginIndex",
+            "__NA",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1181.7999999970198
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan/records?qa=footer&overlay_r_1a_=1#baseline",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_1a_Origin",
+            "overlay_r_1a_OriginIndex",
+            "__NA"
+          ],
+          "at": 1185.7999999970198
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan/records?qa=footer&overlay_r_1a_=1#baseline",
+          "url": "http://localhost:3172/en/finished-goods/scan/records?qa=footer&overlay_r_1a_=1#baseline",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_1a_Origin",
+            "overlay_r_1a_OriginIndex",
+            "__NA"
+          ],
+          "at": 1185.8999999910593
+        },
+        {
+          "method": "back",
+          "href": "/en/finished-goods/scan/records?qa=footer&overlay_r_1a_=1#baseline",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_1a_Origin",
+            "overlay_r_1a_OriginIndex",
+            "__NA"
+          ],
+          "at": 1186.2000000029802
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan/records?qa=footer#baseline",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1186.7000000029802
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan/records?qa=footer#baseline",
+          "url": "/en/finished-goods/scan/records?qa=footer#baseline",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1187.5999999940395
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan/records?qa=footer#baseline",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1190.5
+        },
+        {
+          "method": "pushState",
+          "href": "/en/finished-goods/scan/records?qa=footer#baseline",
+          "url": "/en/finished-goods/scan/records?qa=footer&overlay_r_h_=1#baseline",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1278.7999999970198
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan/records?qa=footer&overlay_r_h_=1#baseline",
+          "url": "/en/finished-goods/scan/records?qa=footer&overlay_r_h_=1#baseline",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_h_Origin",
+            "overlay_r_h_OriginIndex",
+            "__NA"
+          ],
+          "at": 1290.0999999940395
+        },
+        {
+          "method": "back",
+          "href": "/en/finished-goods/scan/records?qa=footer&overlay_r_h_=1#baseline",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_h_Origin",
+            "overlay_r_h_OriginIndex",
+            "__NA"
+          ],
+          "at": 1349.5
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan/records?qa=footer#baseline",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1352.2999999970198
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan/records?qa=footer#baseline",
+          "url": "/en/finished-goods/scan/records?qa=footer#baseline",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1353
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan/records?qa=footer#baseline",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1355.2000000029802
+        }
+      ],
+      "footerTrace": [
+        {
+          "name": "dirty-guard",
+          "rectangles": [
+            {
+              "label": "Keep editing",
+              "x": 33,
+              "y": 484.5,
+              "width": 324,
+              "height": 48,
+              "disabled": false
+            },
+            {
+              "label": "Discard changes",
+              "x": 33,
+              "y": 428.5,
+              "width": 324,
+              "height": 48,
+              "disabled": false
+            }
+          ],
+          "tabs": [
+            {
+              "label": "Keep editing",
+              "ariaLabel": null,
+              "tag": "BUTTON"
+            },
+            {
+              "label": "Discard changes",
+              "ariaLabel": null,
+              "tag": "BUTTON"
+            },
+            {
+              "label": "Close dialog",
+              "ariaLabel": null,
+              "tag": "BUTTON"
+            }
+          ],
+          "sequenceStart": "First footer button focused explicitly; subsequent transitions are real Tab keys"
+        },
+        {
+          "name": "delete-confirmation",
+          "rectangles": [
+            {
+              "label": "Cancel",
+              "x": 33,
+              "y": 542,
+              "width": 324,
+              "height": 48,
+              "disabled": false
+            },
+            {
+              "label": "Delete",
+              "x": 33,
+              "y": 486,
+              "width": 324,
+              "height": 48,
+              "disabled": false
+            }
+          ],
+          "tabs": [
+            {
+              "label": "Cancel",
+              "ariaLabel": null,
+              "tag": "BUTTON"
+            },
+            {
+              "label": "Delete",
+              "ariaLabel": null,
+              "tag": "BUTTON"
+            },
+            {
+              "label": "Cancel",
+              "ariaLabel": null,
+              "tag": "BUTTON"
+            }
+          ],
+          "sequenceStart": "First footer button focused explicitly; subsequent transitions are real Tab keys"
+        }
+      ]
+    },
+    {
+      "case": "Footer keyboard and rectangle baseline without business writes",
+      "width": 1440,
+      "pass": true,
+      "screenshot": "runtime-a2-2.png",
+      "consoleErrors": [],
+      "urls": [
+        "/en/finished-goods/packages/scan?qa=footer#baseline",
+        "/en/finished-goods/packages/scan?qa=footer#baseline",
+        "/en/finished-goods/packages/scan?qa=footer#baseline",
+        "/en/finished-goods/packages/scan?qa=footer&overlay_r_v_=1#baseline",
+        "/en/finished-goods/packages/scan?qa=footer&overlay_r_v_=1#baseline",
+        "/en/finished-goods/packages/scan?qa=footer#baseline",
+        "/en/finished-goods/packages/scan?qa=footer#baseline",
+        "/en/finished-goods/packages/scan?qa=footer#baseline",
+        "/en/finished-goods/scan/records?qa=footer#baseline",
+        "/en/finished-goods/scan/records?qa=footer#baseline",
+        "/en/finished-goods/scan/records?qa=footer#baseline",
+        "/en/finished-goods/scan/records?qa=footer&overlay_r_1q_=1#baseline",
+        "/en/finished-goods/scan/records?qa=footer&overlay_r_1q_=1#baseline",
+        "/en/finished-goods/scan/records?qa=footer&overlay_r_1q_=1#baseline",
+        "/en/finished-goods/scan/records?qa=footer&overlay_r_1q_=1#baseline",
+        "/en/finished-goods/scan/records?qa=footer&overlay_r_1q_=1#baseline",
+        "/en/finished-goods/scan/records?qa=footer#baseline",
+        "/en/finished-goods/scan/records?qa=footer#baseline",
+        "/en/finished-goods/scan/records?qa=footer#baseline",
+        "/en/finished-goods/scan/records?qa=footer&overlay_r_10_=1#baseline",
+        "/en/finished-goods/scan/records?qa=footer&overlay_r_10_=1#baseline",
+        "/en/finished-goods/scan/records?qa=footer#baseline",
+        "/en/finished-goods/scan/records?qa=footer#baseline",
+        "/en/finished-goods/scan/records?qa=footer#baseline"
+      ],
+      "historyTrace": [
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan/records?qa=footer#baseline",
+          "url": "/en/finished-goods/scan/records?qa=footer#baseline",
+          "stateKeys": [],
+          "at": 63.3999999910593
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan/records?qa=footer#baseline",
+          "url": null,
+          "stateKeys": ["__NA", "__PRIVATE_NEXTJS_INTERNALS_TREE"],
+          "at": 63.70000000298023
+        },
+        {
+          "method": "pushState",
+          "href": "/en/finished-goods/scan/records?qa=footer#baseline",
+          "url": "/en/finished-goods/scan/records?qa=footer&overlay_r_1q_=1#baseline",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 952
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan/records?qa=footer&overlay_r_1q_=1#baseline",
+          "url": "/en/finished-goods/scan/records?qa=footer&overlay_r_1q_=1#baseline",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_1q_Origin",
+            "overlay_r_1q_OriginIndex",
+            "__NA"
+          ],
+          "at": 968.5
+        },
+        {
+          "method": "pushState",
+          "href": "/en/finished-goods/scan/records?qa=footer&overlay_r_1q_=1#baseline",
+          "url": "http://localhost:3172/en/finished-goods/scan/records?qa=footer&overlay_r_1q_=1#baseline",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_1q_Origin",
+            "overlay_r_1q_OriginIndex",
+            "__NA"
+          ],
+          "at": 979.0999999940395
+        },
+        {
+          "method": "back",
+          "href": "/en/finished-goods/scan/records?qa=footer&overlay_r_1q_=1#baseline",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_1q_Origin",
+            "overlay_r_1q_OriginIndex",
+            "__NA",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1470.5999999940395
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan/records?qa=footer&overlay_r_1q_=1#baseline",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_1q_Origin",
+            "overlay_r_1q_OriginIndex",
+            "__NA"
+          ],
+          "at": 1473.5999999940395
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan/records?qa=footer&overlay_r_1q_=1#baseline",
+          "url": "http://localhost:3172/en/finished-goods/scan/records?qa=footer&overlay_r_1q_=1#baseline",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_1q_Origin",
+            "overlay_r_1q_OriginIndex",
+            "__NA"
+          ],
+          "at": 1473.5999999940395
+        },
+        {
+          "method": "back",
+          "href": "/en/finished-goods/scan/records?qa=footer&overlay_r_1q_=1#baseline",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_1q_Origin",
+            "overlay_r_1q_OriginIndex",
+            "__NA"
+          ],
+          "at": 1473.8999999910593
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan/records?qa=footer#baseline",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1474.7000000029802
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan/records?qa=footer#baseline",
+          "url": "/en/finished-goods/scan/records?qa=footer#baseline",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1475.7000000029802
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan/records?qa=footer#baseline",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1478.5
+        },
+        {
+          "method": "pushState",
+          "href": "/en/finished-goods/scan/records?qa=footer#baseline",
+          "url": "/en/finished-goods/scan/records?qa=footer&overlay_r_10_=1#baseline",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1631.7999999970198
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan/records?qa=footer&overlay_r_10_=1#baseline",
+          "url": "/en/finished-goods/scan/records?qa=footer&overlay_r_10_=1#baseline",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_10_Origin",
+            "overlay_r_10_OriginIndex",
+            "__NA"
+          ],
+          "at": 1643.0999999940395
+        },
+        {
+          "method": "back",
+          "href": "/en/finished-goods/scan/records?qa=footer&overlay_r_10_=1#baseline",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_10_Origin",
+            "overlay_r_10_OriginIndex",
+            "__NA"
+          ],
+          "at": 1797.2999999970198
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan/records?qa=footer#baseline",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1803.2000000029802
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan/records?qa=footer#baseline",
+          "url": "/en/finished-goods/scan/records?qa=footer#baseline",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1804
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan/records?qa=footer#baseline",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1806.7999999970198
+        }
+      ],
+      "footerTrace": [
+        {
+          "name": "dirty-guard",
+          "rectangles": [
+            {
+              "label": "Keep editing",
+              "x": 775.953125,
+              "y": 480.5,
+              "width": 109.421875,
+              "height": 36,
+              "disabled": false
+            },
+            {
+              "label": "Discard changes",
+              "x": 893.375,
+              "y": 480.5,
+              "width": 137.625,
+              "height": 36,
+              "disabled": false
+            }
+          ],
+          "tabs": [
+            {
+              "label": "Keep editing",
+              "ariaLabel": null,
+              "tag": "BUTTON"
+            },
+            {
+              "label": "Discard changes",
+              "ariaLabel": null,
+              "tag": "BUTTON"
+            },
+            {
+              "label": "Close dialog",
+              "ariaLabel": null,
+              "tag": "BUTTON"
+            }
+          ],
+          "sequenceStart": "First footer button focused explicitly; subsequent transitions are real Tab keys"
+        },
+        {
+          "name": "delete-confirmation",
+          "rectangles": [
+            {
+              "label": "Cancel",
+              "x": 776.046875,
+              "y": 538,
+              "width": 72.71875,
+              "height": 36,
+              "disabled": false
+            },
+            {
+              "label": "Delete",
+              "x": 856.765625,
+              "y": 538,
+              "width": 94.234375,
+              "height": 36,
+              "disabled": false
+            }
+          ],
+          "tabs": [
+            {
+              "label": "Cancel",
+              "ariaLabel": null,
+              "tag": "BUTTON"
+            },
+            {
+              "label": "Delete",
+              "ariaLabel": null,
+              "tag": "BUTTON"
+            },
+            {
+              "label": "Cancel",
+              "ariaLabel": null,
+              "tag": "BUTTON"
+            }
+          ],
+          "sequenceStart": "First footer button focused explicitly; subsequent transitions are real Tab keys"
+        }
+      ]
+    }
+  ],
+  "attempt": 2,
+  "filter": "^Footer keyboard",
+  "limits": [
+    "Admin persona only",
+    "Chromium fake camera; no physical keyboard/camera or worker field verification",
+    "Pending save request held before reaching real local backend, then released; no fake success responses"
+  ]
+}

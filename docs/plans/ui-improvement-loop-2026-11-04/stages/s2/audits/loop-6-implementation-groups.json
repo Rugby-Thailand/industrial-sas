@@ -1,0 +1,155 @@
+{
+  "priorApplicationSource": "1346b08638d61856d7afbb18fcc87c1b855045e0",
+  "checkpointCommit": "33d4b1de3c547943991ccd9de96e183f301c57fb",
+  "sharedDescription": "f01896d0 (d73a253d)",
+  "groups": [
+    {
+      "group": 1,
+      "name": "Language and code legibility",
+      "rawIndices": [
+        22, 29, 32, 34, 35, 37, 39, 41, 42, 43, 44, 46, 47, 54, 73, 75, 84, 88
+      ],
+      "scope": "Repair owned Thai/Latin spacing, scope the on-device privacy statement unambiguously, align search wording only with actual query semantics, and verify code glyph rendering before changing owned code classes.",
+      "findingIds": [
+        "S2-L5-opus-02",
+        "S2-L5-opus-09",
+        "S2-L5-opus-12",
+        "S2-L5-opus-14",
+        "S2-L5-opus-15",
+        "S2-L5-opus-17",
+        "S2-L5-opus-19",
+        "S2-L5-opus-21",
+        "S2-L5-opus-22",
+        "S2-L5-opus-23",
+        "S2-L5-opus-24",
+        "S2-L5-opus-26",
+        "S2-L5-opus-27",
+        "S2-L5-opus-34",
+        "S2-L5-opus-53",
+        "S2-L5-opus-55",
+        "S2-L5-opus-64",
+        "S2-L5-opus-68"
+      ],
+      "implemented": "Thai/Latin spacing and explicit barcode-only privacy wording; recorded-location label names text. Existing code fields gain slashed-zero; effective font glyph distinction still needs pixel review.",
+      "status": "implemented subset; current-source checks/pixels/runtime/paired audits pending"
+    },
+    {
+      "group": 2,
+      "name": "Acquisition semantics and recovery",
+      "rawIndices": [0, 2, 3, 4, 7, 21, 23, 25, 26, 30, 31, 62, 63, 65],
+      "scope": "Keep labeled actions and existing foreground lifecycle. Align explicit closure labels with disclosure semantics, use14px phone labels, remove empty source layout cells and prioritize working image recovery. Any camera presentation API must stay optional/backward compatible; rerun DestinationScanner.",
+      "findingIds": [
+        "S2-L5-sol-01",
+        "S2-L5-sol-03",
+        "S2-L5-sol-04",
+        "S2-L5-sol-05",
+        "S2-L5-sol-08",
+        "S2-L5-opus-01",
+        "S2-L5-opus-03",
+        "S2-L5-opus-05",
+        "S2-L5-opus-06",
+        "S2-L5-opus-10",
+        "S2-L5-opus-11",
+        "S2-L5-opus-42",
+        "S2-L5-opus-43",
+        "S2-L5-opus-45"
+      ],
+      "implemented": "Acquisition disclosures use aria-expanded and14px labels; active ticket scanner names Close. Source grid uses the actual resolved source action; failed camera promotes existing image fallback without lifecycle changes.",
+      "status": "implemented subset; current-source checks/pixels/runtime/paired audits pending"
+    },
+    {
+      "group": 3,
+      "name": "Ticket review and focus",
+      "rawIndices": [5, 8, 28, 36],
+      "scope": "Bring existing ticket identity/missing fields and existing location path into the review hierarchy. Use actual focus/scroll context to mark the blocked target without inventing a route or changing readiness/validation.",
+      "findingIds": [
+        "S2-L5-sol-06",
+        "S2-L5-sol-09",
+        "S2-L5-opus-08",
+        "S2-L5-opus-16"
+      ],
+      "implemented": "Completed code values remain visible above acquisition; existing location path starts expanded. Ticket boundaries and focus-within border distinguish the focused review target without new render state.",
+      "status": "implemented subset; current-source checks/pixels/runtime/paired audits pending"
+    },
+    {
+      "group": 4,
+      "name": "Records scanability",
+      "rawIndices": [38, 40, 41],
+      "scope": "Compact owned row spacing and desktop columns. Clarify an actually absent quantity without treating zero as absent or inferring totals. Preserve selection, correction/delete actions and pagination rules.",
+      "findingIds": ["S2-L5-opus-18", "S2-L5-opus-20", "S2-L5-opus-21"],
+      "implemented": "Record row gaps are tighter, product identifiers use code typography, and undefined quantity says Not entered while numeric zero remains zero. Selection, pagination and actions unchanged.",
+      "status": "implemented subset; current-source checks/pixels/runtime/paired audits pending"
+    },
+    {
+      "group": 5,
+      "name": "Crop and photo hierarchy",
+      "rawIndices": [15, 16, 64, 66, 67, 68],
+      "scope": "Surface existing margin guidance, order existing crop/precision controls coherently, distinguish barcode-only privacy from separate AI actions, and keep the photo capture control from covering the guide where possible. No decoder/AI lifecycle or recognition changes.",
+      "findingIds": [
+        "S2-L5-sol-16",
+        "S2-L5-sol-17",
+        "S2-L5-opus-44",
+        "S2-L5-opus-46",
+        "S2-L5-opus-47",
+        "S2-L5-opus-48"
+      ],
+      "implemented": "Existing barcode-margin hint is visible before the crop image; fine-adjustment disclosure follows Crop/Read controls and has a48px summary. Existing shutter has opaque backing/ring; no stream or capture API change.",
+      "status": "implemented subset; current-source checks/pixels/runtime/paired audits pending"
+    },
+    {
+      "group": 6,
+      "name": "Package form and destination review",
+      "rawIndices": [51, 52, 57, 58, 77, 78],
+      "scope": "Align package/location entry rows; keep verification beside the existing location value; size status as a badge; emphasize destination code and existing name. Explain only verified existing sameSize semantics; do not alter them or assignment payload.",
+      "findingIds": [
+        "S2-L5-opus-31",
+        "S2-L5-opus-32",
+        "S2-L5-opus-37",
+        "S2-L5-opus-38",
+        "S2-L5-opus-57",
+        "S2-L5-opus-58"
+      ],
+      "implemented": "Package location entry matches package grid, verified status is adjacent before scan action, review destination is larger and its badge sizes to content. Same-size/fullness and assignment untouched.",
+      "status": "implemented subset; current-source checks/pixels/runtime/paired audits pending"
+    },
+    {
+      "group": 7,
+      "name": "Receipt and editor hierarchy",
+      "rawIndices": [17, 45, 47, 70, 71, 72],
+      "scope": "Make receipt primary action full width on phone, distinguish prose from code, show existing correction-scope help, reclaim editor footer space while preserving48px targets and real keyboard/focus behavior.",
+      "findingIds": [
+        "S2-L5-sol-18",
+        "S2-L5-opus-25",
+        "S2-L5-opus-27",
+        "S2-L5-opus-50",
+        "S2-L5-opus-51",
+        "S2-L5-opus-52"
+      ],
+      "implemented": "Receipt actions are full width on phones; existing correction scope is visible above fields. Editor footer order remains unchanged pending separate evidence/disposition.",
+      "status": "implemented subset; current-source checks/pixels/runtime/paired audits pending"
+    },
+    {
+      "group": 8,
+      "name": "Footer and shared guard coordination",
+      "rawIndices": [11, 49, 60, 80, 82],
+      "scope": "Obtain actual keyboard Tab order/rectangles before shared conclusions; align owned package caller if warranted. Root owns optional guard description seam; no shared infra/primitive edits by Stage2.",
+      "findingIds": [
+        "S2-L5-sol-12",
+        "S2-L5-opus-29",
+        "S2-L5-opus-40",
+        "S2-L5-opus-60",
+        "S2-L5-opus-62"
+      ],
+      "implemented": "Coordinator d73a253d integrated; exact approved intake ticket/photo counts and correction copy adopted. Owned scanner footer overrides mobile reversal after six-surface actual Tab/rectangle proof; labels, handlers, desktop order unchanged.",
+      "status": "implemented subset; current-source checks/pixels/runtime/paired audits pending"
+    }
+  ],
+  "notAdopted": [
+    "Shared footer/guard/delete reorder",
+    "Decoder/routing/D1/AI/validation/sameSize/assignment changes",
+    "Audible/haptic additions",
+    "Unverified global font changes",
+    "Package fixture execution"
+  ],
+  "packageWindow": "CLOSED"
+}

@@ -59,7 +59,7 @@ function TicketInput({
     spellCheck: false,
     maxLength: codeField ? TICKET_CODE_LIMITS[codeField] : 200,
     className: cn(
-      large && "min-h-12 font-mono text-base font-semibold",
+      large && "min-h-12 font-mono text-base font-semibold slashed-zero",
       ticket.aiFields.includes(field) && "border-warning bg-warning-surface",
     ),
   };
@@ -124,10 +124,10 @@ export function TicketCard({
     <li
       data-ticket-key={ticket.key}
       tabIndex={-1}
-      className="scroll-mt-3 space-y-3 border-b border-border py-3 focus-ring"
+      className="scroll-mt-3 space-y-3 rounded-xl border border-border p-3 focus-ring focus-within:border-ring"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm font-semibold text-muted">#{index + 1}</span>
+        <span className="text-base font-semibold">#{index + 1}</span>
         <StatusBadge
           tone={codesPresent === REQUIRED_FIELDS.length ? "success" : "muted"}
           icon={

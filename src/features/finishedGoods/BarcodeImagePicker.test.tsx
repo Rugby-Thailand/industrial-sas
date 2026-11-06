@@ -162,6 +162,12 @@ it("manual crop retries the selected file and still requires acceptance", async 
   expect(
     screen.queryByRole("button", { name: /^Use [12] codes?$/ }),
   ).not.toBeInTheDocument();
+  expect(
+    screen.getByText(
+      "Adjust the crop to include the barcode and the white margins at both ends.",
+      { selector: "p" },
+    ),
+  ).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Read selected area" }));
   await screen.findByRole("button", { name: /^Use [12] codes?$/ });
   expect(mocks.read.mock.calls[1]![3]).toEqual({
@@ -171,6 +177,13 @@ it("manual crop retries the selected file and still requires acceptance", async 
     height: 0.5,
   });
   expect(onCode).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: /^Use [12] codes?$/ }));
+  expect(onCode).toHaveBeenCalledOnce();
+  expect(
+    screen.queryByText(
+      "Adjust the crop to include the barcode and the white margins at both ends.",
+    ),
+  ).not.toBeInTheDocument();
 });
 
 it("successful image review keeps confirmation visible and preserves file and focus through repair disclosure", async () => {

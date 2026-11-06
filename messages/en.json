@@ -1633,6 +1633,12 @@
     }
   },
   "JobScan": {
+    "closeCodeScanner": "Close code scanner",
+    "quantityNotEntered": "Not entered",
+    "discardDraftTickets": "This draft contains {ticketCount, plural, one {# job ticket} other {# job tickets}}. Discard this draft, or keep editing.",
+    "discardDraftPhotos": "This draft contains {photoCount, plural, one {# selected photo} other {# selected photos}}. Discard this draft, or keep editing.",
+    "discardDraftBoth": "This draft contains {ticketCount, plural, one {# job ticket} other {# job tickets}} and {photoCount, plural, one {# selected photo} other {# selected photos}}. Discard this draft, or keep editing.",
+    "discardCorrection": "Discard the unsaved changes to this job ticket, or keep editing.",
     "photoFramingHint": "Fit one whole ticket in the frame, including both barcodes.",
     "savedTickets": "Submitted tickets",
     "fineCropAdjustment": "Fine adjustment",
@@ -1922,7 +1928,7 @@
     "ticketNeedsFields": "Ticket #{number} needs: {fields}.",
     "requiredTicketField": "Enter or scan {field}",
     "scanNextField": "Next: scan {field} for ticket #{number}",
-    "savedLocationLabel": "Saved label",
+    "savedLocationLabel": "Recorded location text",
     "setRecordLocation": "Set location",
     "closeLocationPhoto": "Close location photo",
     "moreIncompleteTickets": "Also incomplete: {numbers}.",

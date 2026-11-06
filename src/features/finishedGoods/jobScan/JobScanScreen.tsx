@@ -132,7 +132,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
   const save = useMutation(fgRefs.saveJobScans);
   const { startUpload } = useUploadThing("jobTicketImage");
   const [location, setLocation] = useState<PickedLocation>();
-  const [locationDetailsOpen, setLocationDetailsOpen] = useState(false);
+  const [locationDetailsOpen, setLocationDetailsOpen] = useState(true);
   const [tickets, setTicketState] = useState<TicketDraft[]>([]);
   const ticketsRef = useRef<TicketDraft[]>([]);
   function setTickets(
@@ -223,6 +223,14 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
     workflowScope: `job-scan:${warehouseId}`,
     dirty: tickets.length > 0 || photos.photos.length > 0,
     pending: saving,
+    discardDescription: tickets.length
+      ? t(photos.photos.length ? "discardDraftBoth" : "discardDraftTickets", {
+          ticketCount: tickets.length,
+          photoCount: photos.photos.length,
+        })
+      : photos.photos.length
+        ? t("discardDraftPhotos", { photoCount: photos.photos.length })
+        : "",
     discard: () => {
       tickets.forEach(releasePreview);
       setTickets([]);
@@ -532,7 +540,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
           <p className="text-sm text-muted">{t("locationNotStock")}</p>
           <div className="flex flex-wrap gap-3 pt-2">
             <Button
-              className="min-h-12 max-w-full break-words whitespace-normal"
+              className="min-h-12 w-full max-w-full break-words whitespace-normal sm:w-auto"
               onClick={() => {
                 acquisitionBlocked.current = false;
                 setSaved(undefined);
@@ -543,7 +551,11 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
                 location: saved.location.code ?? saved.location.text,
               })}
             </Button>
-            <Button asChild variant="outline" className="min-h-12">
+            <Button
+              asChild
+              variant="outline"
+              className="min-h-12 w-full sm:w-auto"
+            >
               <Link href={JOB_SCAN_RECORDS_PATH}>{t("viewRecords")}</Link>
             </Button>
           </div>
@@ -712,13 +724,13 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
               className="flex min-h-12 cursor-pointer list-none items-center gap-2 rounded focus-ring [&::-webkit-details-marker]:hidden"
             >
               {locationSummary}
-              <span className="ml-auto text-xs text-muted">{t("details")}</span>
+              <span className="ml-auto text-sm text-muted">{t("details")}</span>
               <ChevronDown
                 aria-hidden="true"
                 className="size-4 shrink-0 text-muted group-open:rotate-180"
               />
             </summary>
-            <p className="pt-2 text-sm leading-relaxed break-words text-muted">
+            <p className="pt-2 text-sm leading-relaxed text-pretty break-words text-muted">
               {place.join(" · ")}
             </p>
           </details>
@@ -753,7 +765,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
             {
               key: "BARCODE",
               primary: !panel && !ready,
-              label: t("scanCode"),
+              label: t(panel === "BARCODE" ? "closeCodeScanner" : "scanCode"),
               icon: ScanIcon,
               pressed: panel === "BARCODE",
               onSelect: () =>

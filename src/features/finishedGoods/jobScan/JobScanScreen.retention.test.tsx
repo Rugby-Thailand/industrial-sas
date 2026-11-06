@@ -8,6 +8,7 @@ import {
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { ComponentProps } from "react";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
+import { writeFailure } from "@tests/fixtures/finished-goods-ui";
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { WorkspaceProvider } from "@/components/providers/WorkspaceProvider";
 import { guardedNavigate } from "@/lib/navigationGuard";
@@ -151,14 +152,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function start() {
+function start(locale: "en" | "th" = "en") {
   renderWithIntl(
     <WorkspaceProvider>
       <NavigationGuardProvider>
         <JobScanScreen />
       </NavigationGuardProvider>
     </WorkspaceProvider>,
-    { locale: "en", workspace: false },
+    { locale, workspace: false },
   );
   fireEvent.click(
     screen.getByRole("button", { name: "Choose dock in warehouse-a" }),
@@ -251,7 +252,7 @@ it("native Back closes Photo AI and then the ticket step without discarding unse
   act(() => window.history.back());
   await waitFor(() =>
     expect(screen.getByRole("button", { name: "Photo AI" })).toHaveAttribute(
-      "aria-pressed",
+      "aria-expanded",
       "false",
     ),
   );
@@ -416,10 +417,9 @@ it("undoes the latest scan with the camera still open, skips the undone code unt
   ).toBeVisible();
   // Undo is one step and leaves the camera running in the same panel.
   expect(screen.queryByRole("button", { name: /Undo last scan/ })).toBeNull();
-  expect(screen.getByRole("button", { name: "Scan code" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  expect(
+    screen.getByRole("button", { name: "Close code scanner" }),
+  ).toHaveAttribute("aria-expanded", "true");
   expect(screen.queryByRole("button", { name: "Start camera" })).toBeNull();
 
   // The label still in view is not re-added by the continuous camera.
@@ -452,7 +452,7 @@ it("undoes the latest scan with the camera still open, skips the undone code unt
   act(() => window.history.back());
   await waitFor(() =>
     expect(screen.getByRole("button", { name: "Scan code" })).toHaveAttribute(
-      "aria-pressed",
+      "aria-expanded",
       "false",
     ),
   );
@@ -570,6 +570,9 @@ it("location details preserve the ticket and add no history entry before Back to
   const details = screen
     .getByLabelText("Location details for DOCK-01")
     .closest("details")!;
+  expect(screen.getByText("Dock staging area")).toBeVisible();
+  details.open = false;
+  fireEvent(details, new Event("toggle"));
   expect(screen.getByText("Dock staging area")).not.toBeVisible();
   details.open = true;
   fireEvent(details, new Event("toggle"));
@@ -586,4 +589,124 @@ it("location details preserve the ticket and add no history entry before Back to
     "FO69070073",
   );
   expect(mocks.save).not.toHaveBeenCalled();
+});
+
+it.each([
+  {
+    locale: "en" as const,
+    manual: "Add manual ticket",
+    photo: "Photo AI",
+    choosePhotos: "Choose photos",
+    remove: "Remove",
+    removePhoto: "Remove photo 1",
+    keep: "Keep editing",
+    title: "Discard changes?",
+    tickets:
+      "This draft contains 2 job tickets. Discard this draft, or keep editing.",
+    ticket:
+      "This draft contains 1 job ticket. Discard this draft, or keep editing.",
+    both: "This draft contains 1 job ticket and 2 selected photos. Discard this draft, or keep editing.",
+    photos:
+      "This draft contains 2 selected photos. Discard this draft, or keep editing.",
+    onePhoto:
+      "This draft contains 1 selected photo. Discard this draft, or keep editing.",
+  },
+  {
+    locale: "th" as const,
+    manual: "เพิ่มใบ Job เอง",
+    photo: "ถ่ายรูป AI",
+    choosePhotos: "เลือกรูป",
+    remove: "ลบ",
+    removePhoto: "ลบรูปที่ 1",
+    keep: "แก้ไขต่อ",
+    title: "ละทิ้งการเปลี่ยนแปลง?",
+    tickets: "ร่างนี้มีใบ Job 2 ใบ เลือกละทิ้งร่างนี้ หรือแก้ไขต่อ",
+    ticket: "ร่างนี้มีใบ Job 1 ใบ เลือกละทิ้งร่างนี้ หรือแก้ไขต่อ",
+    both: "ร่างนี้มีใบ Job 1 ใบและรูปที่เลือก 2 รูป เลือกละทิ้งร่างนี้ หรือแก้ไขต่อ",
+    photos: "ร่างนี้มีรูปที่เลือก 2 รูป เลือกละทิ้งร่างนี้ หรือแก้ไขต่อ",
+    onePhoto: "ร่างนี้มีรูปที่เลือก 1 รูป เลือกละทิ้งร่างนี้ หรือแก้ไขต่อ",
+  },
+])(
+  "describes the actual $locale ticket and photo draft as counts change and zero clauses disappear",
+  async (copy) => {
+    start(copy.locale);
+    const leave = vi.fn();
+    const inspectAndKeep = (description: string) => {
+      act(() => guardedNavigate(leave));
+      expect(
+        screen.getByRole("dialog", { name: copy.title }),
+      ).toHaveAccessibleDescription(description);
+      fireEvent.click(screen.getByRole("button", { name: copy.keep }));
+      expect(leave).not.toHaveBeenCalled();
+    };
+    fireEvent.click(screen.getByRole("button", { name: copy.manual }));
+    fireEvent.click(screen.getByRole("button", { name: copy.manual }));
+    inspectAndKeep(copy.tickets);
+    fireEvent.click(screen.getByRole("button", { name: `${copy.remove} #2` }));
+    inspectAndKeep(copy.ticket);
+    fireEvent.click(screen.getByRole("button", { name: copy.photo }));
+    fireEvent.change(
+      screen.getByLabelText(copy.choosePhotos, { selector: "input" }),
+      {
+        target: {
+          files: [
+            new File(["a"], "a.jpg", { type: "image/jpeg" }),
+            new File(["b"], "b.jpg", { type: "image/jpeg" }),
+          ],
+        },
+      },
+    );
+    inspectAndKeep(copy.both);
+    fireEvent.click(screen.getByRole("button", { name: `${copy.remove} #1` }));
+    inspectAndKeep(copy.photos);
+    fireEvent.click(screen.getByRole("button", { name: copy.removePhoto }));
+    inspectAndKeep(copy.onePhoto);
+    fireEvent.click(screen.getByRole("button", { name: copy.removePhoto }));
+    act(() => guardedNavigate(leave));
+    await waitFor(() => expect(leave).toHaveBeenCalledOnce());
+    expect(
+      screen.queryByRole("dialog", { name: copy.title }),
+    ).not.toBeInTheDocument();
+    expect(mocks.save).not.toHaveBeenCalled();
+  },
+);
+
+it("keeps the contextual intake draft protected while its real caller save is pending", async () => {
+  let finish!: (result: ReturnType<typeof writeFailure>) => void;
+  mocks.save.mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
+  start();
+  typeTicket();
+  fireEvent.change(screen.getByRole("textbox", { name: "Product barcode" }), {
+    target: { value: "SKU-A" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Save 1 ticket" }));
+  await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
+  const leave = vi.fn();
+  act(() => guardedNavigate(leave));
+  expect(screen.getByTestId("navigation-guard-pending")).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: "Discard changes" }),
+  ).toBeDisabled();
+  expect(leave).not.toHaveBeenCalled();
+  await act(async () => finish(writeFailure("DENIED")));
+  await waitFor(() =>
+    expect(
+      screen.queryByTestId("navigation-guard-pending"),
+    ).not.toBeInTheDocument(),
+  );
+  expect(
+    screen.getByRole("dialog", { name: "Discard changes?" }),
+  ).toHaveAccessibleDescription(
+    "This draft contains 1 job ticket. Discard this draft, or keep editing.",
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+  expect(screen.getByRole("textbox", { name: /Job No\./ })).toHaveValue(
+    "FO69070073",
+  );
+  expect(leave).not.toHaveBeenCalled();
 });

@@ -1,0 +1,7 @@
+{
+  "exitCode": 0,
+  "casesPassed": 2,
+  "limitation": "Package scanner trace was stored in page global and lost on actual subsequent document navigation; scanner PNG remains. Initial measurements can include dialog entry transform. Not sufficient full six-surface trace.",
+  "correction": "Persist each trace immediately before navigation and finish existing animations before rectangle sampling. No app code or assertion weakened.",
+  "retry": "Same two read-only viewport cases once; no business writes"
+}

@@ -134,7 +134,7 @@ const cameraActive = () => screen.queryByText("Location camera active");
 /** The pressed scan action is the camera's only close control. */
 function closeCamera() {
   const scan = screen.getByRole("button", { name: "Close scanner" });
-  expect(scan).toHaveAttribute("aria-pressed", "true");
+  expect(scan).toHaveAttribute("aria-expanded", "true");
   fireEvent.click(scan);
 }
 async function openCamera() {
@@ -160,7 +160,7 @@ it("Location camera Close consumes its entry and the next native Back restores t
   await waitFor(() => expect(href()).toBe(page));
   expect(cameraActive()).toBeNull();
   expect(screen.getByRole("button", { name: "Scan code" })).toHaveAttribute(
-    "aria-pressed",
+    "aria-expanded",
     "false",
   );
   expect(screen.getByRole("textbox", { name: "Search location" })).toHaveValue(
@@ -241,12 +241,12 @@ it.each(["default", "jobScan"] as const)(
     );
     await screen.findByRole("region", { name: "Read a location label" });
     const ai = screen.getByRole("button", { name: "Close location photo" });
-    expect(ai).toHaveAttribute("aria-pressed", "true");
+    expect(ai).toHaveAttribute("aria-expanded", "true");
     fireEvent.click(screen.getByRole("button", { name: "Close Photo AI" }));
     await screen.findByText("Location camera active");
     expect(
       screen.getByRole("button", { name: "Close scanner" }),
-    ).toHaveAttribute("aria-pressed", "true");
+    ).toHaveAttribute("aria-expanded", "true");
     fireEvent.click(
       screen.getByRole("button", { name: "Read barcode photo with AI" }),
     );
@@ -434,7 +434,7 @@ it.each(["default", "jobScan"] as const)(
     act(() => window.history.go(2));
     await waitFor(() => expect(href()).toBe(aiUrl));
     const ai = screen.getByRole("button", { name: "Close location photo" });
-    await waitFor(() => expect(ai).toHaveAttribute("aria-pressed", "true"));
+    await waitFor(() => expect(ai).toHaveAttribute("aria-expanded", "true"));
     await screen.findByRole("img", { name: "Location label photo" });
     expect(cameraActive()).toBeNull();
     expect(window.history.length).toBe(acquiredHistoryLength);
@@ -442,7 +442,7 @@ it.each(["default", "jobScan"] as const)(
     // Explicit completion consumes both entries, including after Forward.
     fireEvent.click(ai);
     await waitFor(() => expect(href()).toBe(page));
-    expect(ai).toHaveAttribute("aria-pressed", "false");
+    expect(ai).toHaveAttribute("aria-expanded", "false");
     expect(
       screen.queryByRole("region", { name: "Read a location label" }),
     ).toBeNull();
@@ -484,7 +484,7 @@ it("a remounted nested Photo AI picker retires both entries before Forward or a 
   act(() => window.history.forward());
   await waitFor(() => expect(href()).toBe(page));
   expect(screen.getByRole("button", { name: "Photo AI" })).toHaveAttribute(
-    "aria-pressed",
+    "aria-expanded",
     "false",
   );
   expect(
@@ -496,7 +496,7 @@ it("a remounted nested Photo AI picker retires both entries before Forward or a 
   show();
   await waitFor(() => expect(href()).toBe(page));
   expect(screen.getByRole("button", { name: "Photo AI" })).toHaveAttribute(
-    "aria-pressed",
+    "aria-expanded",
     "false",
   );
   expect(

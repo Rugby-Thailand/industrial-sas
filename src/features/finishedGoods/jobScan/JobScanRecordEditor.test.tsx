@@ -10,6 +10,7 @@ import { NavigationGuardProvider } from "@/components/navigation/NavigationGuard
 import { JobScanRecordEditor } from "./JobScanRecordEditor";
 import { useState } from "react";
 import { trackAppHistory } from "@/lib/browser/appHistory";
+import { guardedNavigate } from "@/lib/navigationGuard";
 import type { RefValue } from "@/lib/convex/clientRef";
 import type { fgRefs } from "@/lib/convex/finishedGoodsApi";
 
@@ -55,7 +56,7 @@ beforeEach(() => {
   mocks.save.mockReset().mockResolvedValue(writeSuccess("scan-a"));
   mocks.close.mockReset();
 });
-function show() {
+function show(locale: "en" | "th" = "en") {
   return renderWithIntl(
     <NavigationGuardProvider>
       <JobScanRecordEditor
@@ -64,7 +65,7 @@ function show() {
         onClose={mocks.close}
       />
     </NavigationGuardProvider>,
-    { locale: "en", workspace: false, preserveProviders: true },
+    { locale, workspace: false, preserveProviders: true },
   );
 }
 it("opens on the correction title and keeps the original identity beside quantity-first fields", async () => {
@@ -173,6 +174,11 @@ it("guards dirty ticket Cancel and keeps the correction when dismissal is cancel
     expect(
       screen.getByRole("dialog", { name: "Discard changes?" }),
     ).toBeVisible(),
+  );
+  expect(
+    screen.getByRole("dialog", { name: "Discard changes?" }),
+  ).toHaveAccessibleDescription(
+    "Discard the unsaved changes to this job ticket, or keep editing.",
   );
   fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
   expect(screen.getByRole("textbox", { name: "Job No." })).toHaveValue(
@@ -304,4 +310,68 @@ it("keeps normal new correction writes blocked on a newer revision after a known
   ).toBeDisabled();
   expect(screen.queryByRole("button", { name: "Retry correction" })).toBeNull();
   expect(mocks.save).toHaveBeenCalledOnce();
+});
+
+it("describes only the unsaved Thai correction before keeping or discarding it", async () => {
+  show("th");
+  fireEvent.change(screen.getByRole("textbox", { name: "เลขที่ Job" }), {
+    target: { value: "FO99999" },
+  });
+  fireEvent.click(screen.getAllByRole("button", { name: "ยกเลิก" }).at(-1)!);
+  const guard = await screen.findByRole("dialog", {
+    name: "ละทิ้งการเปลี่ยนแปลง?",
+  });
+  expect(guard).toHaveAccessibleDescription(
+    "เลือกละทิ้งการแก้ไขใบ Job ที่ยังไม่ได้บันทึก หรือแก้ไขต่อ",
+  );
+  fireEvent.click(screen.getByRole("button", { name: "แก้ไขต่อ" }));
+  expect(screen.getByRole("textbox", { name: "เลขที่ Job" })).toHaveValue(
+    "FO99999",
+  );
+  fireEvent.click(screen.getAllByRole("button", { name: "ยกเลิก" }).at(-1)!);
+  fireEvent.click(screen.getByRole("button", { name: "ละทิ้งการเปลี่ยนแปลง" }));
+  await waitFor(() => expect(mocks.close).toHaveBeenCalledOnce());
+  expect(mocks.save).not.toHaveBeenCalled();
+});
+
+it("keeps the contextual correction protected during a pending write and retains edits after refusal", async () => {
+  let finish!: (result: ReturnType<typeof writeFailure>) => void;
+  mocks.save.mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
+  show();
+  fireEvent.change(screen.getByRole("textbox", { name: "Job No." }), {
+    target: { value: "FO99999" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Save correction" }));
+  await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
+  expect(screen.getByRole("textbox", { name: "Job No." })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+  const leave = vi.fn();
+  act(() => guardedNavigate(leave));
+  expect(screen.getByTestId("navigation-guard-pending")).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: "Discard changes" }),
+  ).toBeDisabled();
+  expect(leave).not.toHaveBeenCalled();
+  await act(async () => finish(writeFailure("DENIED")));
+  await waitFor(() =>
+    expect(
+      screen.queryByTestId("navigation-guard-pending"),
+    ).not.toBeInTheDocument(),
+  );
+  expect(
+    screen.getByRole("dialog", { name: "Discard changes?" }),
+  ).toHaveAccessibleDescription(
+    "Discard the unsaved changes to this job ticket, or keep editing.",
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+  expect(screen.getByRole("textbox", { name: "Job No." })).toHaveValue(
+    "FO99999",
+  );
+  expect(mocks.close).not.toHaveBeenCalled();
+  expect(leave).not.toHaveBeenCalled();
 });

@@ -496,6 +496,10 @@ it.each([
     fireEvent.click(screen.getByRole("button", { name: choice }));
     const strip = screen.getByRole("region", { name: "Location" });
     expect(within(strip).getAllByText(code, { exact: false })).toHaveLength(1);
+    expect(within(strip).getByText(details)).toBeVisible();
+    fireEvent.click(
+      within(strip).getByLabelText(`Location details for ${code}`),
+    );
     expect(within(strip).getByText(details)).not.toBeVisible();
     fireEvent.click(
       within(strip).getByLabelText(`Location details for ${code}`),
@@ -516,7 +520,7 @@ it("the pressed Scan code mode is the barcode panel's only close and consumes it
   ).not.toBeInTheDocument();
   const late = mocks.decode!;
   fireEvent.click(scan);
-  expect(scan).toHaveAttribute("aria-pressed", "false");
+  expect(scan).toHaveAttribute("aria-expanded", "false");
   expect(screen.queryByText("QA barcode scanner active")).toBeNull();
   await waitFor(() => expect(window.location.search).not.toContain("overlay"));
   act(() => late("FO99999999"));
@@ -567,7 +571,7 @@ it("the pressed Photo AI mode is the photo panel's only close, retaining photos 
   expect(screen.getAllByRole("button", { name: "Close Photo AI" })).toEqual([
     photo,
   ]);
-  expect(photo).toHaveAttribute("aria-pressed", "true");
+  expect(photo).toHaveAttribute("aria-expanded", "true");
   const file = new File(["retained"], "retained.jpg", { type: "image/jpeg" });
   fireEvent.change(
     screen.getByLabelText("Choose photos", { selector: "input" }),
@@ -575,7 +579,7 @@ it("the pressed Photo AI mode is the photo panel's only close, retaining photos 
   );
   fireEvent.click(shutter);
   fireEvent.click(photo);
-  expect(photo).toHaveAttribute("aria-pressed", "false");
+  expect(photo).toHaveAttribute("aria-expanded", "false");
   expect(stop).toHaveBeenCalledOnce();
   await waitFor(() => expect(window.location.search).not.toContain("overlay"));
   act(() => encoded(new Blob(["late"], { type: "image/jpeg" })));
@@ -602,15 +606,15 @@ it("keeps one acquisition panel open and Manual closes the barcode scanner", () 
   const photo = screen.getByRole("button", { name: "Photo AI" });
   const scan = screen.getByRole("button", { name: "Scan code" });
   fireEvent.click(photo);
-  expect(photo).toHaveAttribute("aria-pressed", "true");
+  expect(photo).toHaveAttribute("aria-expanded", "true");
   fireEvent.click(scan);
-  expect(photo).toHaveAttribute("aria-pressed", "false");
-  expect(scan).toHaveAttribute("aria-pressed", "true");
+  expect(photo).toHaveAttribute("aria-expanded", "false");
+  expect(scan).toHaveAttribute("aria-expanded", "true");
   expect(
     screen.queryByRole("button", { name: "Submit demo photo" }),
   ).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Add manual ticket" }));
-  expect(scan).toHaveAttribute("aria-pressed", "false");
+  expect(scan).toHaveAttribute("aria-expanded", "false");
   expect(
     screen.queryByText("QA barcode scanner active"),
   ).not.toBeInTheDocument();
@@ -655,7 +659,7 @@ it("preserves the photo collection when adding a manual ticket", async () => {
   );
   expect(
     screen.getByRole("button", { name: "Close Photo AI" }),
-  ).toHaveAttribute("aria-pressed", "true");
+  ).toHaveAttribute("aria-expanded", "true");
   fireEvent.click(collection);
   await waitFor(() =>
     expect(screen.getAllByRole("textbox", { name: /Job No\./ })).toHaveLength(

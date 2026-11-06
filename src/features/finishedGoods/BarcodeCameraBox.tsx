@@ -179,6 +179,7 @@ export function BarcodeCameraBox({
       <BarcodeImagePicker
         key={`${imageSession}:${imageTarget}:${disabled}`}
         target={imageTarget}
+        primaryAction={Boolean(retry)}
         sourceControl={(reviewingImage) =>
           !camera ? (
             <Button

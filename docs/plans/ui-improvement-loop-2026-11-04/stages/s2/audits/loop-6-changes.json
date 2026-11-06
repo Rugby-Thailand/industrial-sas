@@ -1,0 +1,571 @@
+[
+  {
+    "screen": "scan-location",
+    "locator": "main",
+    "summary": "Thai/Latin spacing and explicit barcode-only privacy wording; recorded-location label names text. Existing code fields gain slashed-zero; effective font glyph distinction still needs pixel review.",
+    "findingIds": [
+      "S2-L5-opus-02",
+      "S2-L5-opus-09",
+      "S2-L5-opus-12",
+      "S2-L5-opus-14",
+      "S2-L5-opus-15",
+      "S2-L5-opus-17",
+      "S2-L5-opus-19",
+      "S2-L5-opus-21",
+      "S2-L5-opus-22",
+      "S2-L5-opus-23",
+      "S2-L5-opus-24",
+      "S2-L5-opus-26",
+      "S2-L5-opus-27",
+      "S2-L5-opus-34",
+      "S2-L5-opus-53",
+      "S2-L5-opus-55",
+      "S2-L5-opus-64",
+      "S2-L5-opus-68"
+    ],
+    "why": "Repair owned Thai/Latin spacing, scope the on-device privacy statement unambiguously, align search wording only with actual query semantics, and verify code glyph rendering before changing owned code classes."
+  },
+  {
+    "screen": "scan-tickets-empty",
+    "locator": "main",
+    "summary": "Thai/Latin spacing and explicit barcode-only privacy wording; recorded-location label names text. Existing code fields gain slashed-zero; effective font glyph distinction still needs pixel review.",
+    "findingIds": [
+      "S2-L5-opus-02",
+      "S2-L5-opus-09",
+      "S2-L5-opus-12",
+      "S2-L5-opus-14",
+      "S2-L5-opus-15",
+      "S2-L5-opus-17",
+      "S2-L5-opus-19",
+      "S2-L5-opus-21",
+      "S2-L5-opus-22",
+      "S2-L5-opus-23",
+      "S2-L5-opus-24",
+      "S2-L5-opus-26",
+      "S2-L5-opus-27",
+      "S2-L5-opus-34",
+      "S2-L5-opus-53",
+      "S2-L5-opus-55",
+      "S2-L5-opus-64",
+      "S2-L5-opus-68"
+    ],
+    "why": "Repair owned Thai/Latin spacing, scope the on-device privacy statement unambiguously, align search wording only with actual query semantics, and verify code glyph rendering before changing owned code classes."
+  },
+  {
+    "screen": "scan-ticket-complete",
+    "locator": "main",
+    "summary": "Thai/Latin spacing and explicit barcode-only privacy wording; recorded-location label names text. Existing code fields gain slashed-zero; effective font glyph distinction still needs pixel review.",
+    "findingIds": [
+      "S2-L5-opus-02",
+      "S2-L5-opus-09",
+      "S2-L5-opus-12",
+      "S2-L5-opus-14",
+      "S2-L5-opus-15",
+      "S2-L5-opus-17",
+      "S2-L5-opus-19",
+      "S2-L5-opus-21",
+      "S2-L5-opus-22",
+      "S2-L5-opus-23",
+      "S2-L5-opus-24",
+      "S2-L5-opus-26",
+      "S2-L5-opus-27",
+      "S2-L5-opus-34",
+      "S2-L5-opus-53",
+      "S2-L5-opus-55",
+      "S2-L5-opus-64",
+      "S2-L5-opus-68"
+    ],
+    "why": "Repair owned Thai/Latin spacing, scope the on-device privacy statement unambiguously, align search wording only with actual query semantics, and verify code glyph rendering before changing owned code classes."
+  },
+  {
+    "screen": "scan-records",
+    "locator": "main",
+    "summary": "Thai/Latin spacing and explicit barcode-only privacy wording; recorded-location label names text. Existing code fields gain slashed-zero; effective font glyph distinction still needs pixel review.",
+    "findingIds": [
+      "S2-L5-opus-02",
+      "S2-L5-opus-09",
+      "S2-L5-opus-12",
+      "S2-L5-opus-14",
+      "S2-L5-opus-15",
+      "S2-L5-opus-17",
+      "S2-L5-opus-19",
+      "S2-L5-opus-21",
+      "S2-L5-opus-22",
+      "S2-L5-opus-23",
+      "S2-L5-opus-24",
+      "S2-L5-opus-26",
+      "S2-L5-opus-27",
+      "S2-L5-opus-34",
+      "S2-L5-opus-53",
+      "S2-L5-opus-55",
+      "S2-L5-opus-64",
+      "S2-L5-opus-68"
+    ],
+    "why": "Repair owned Thai/Latin spacing, scope the on-device privacy statement unambiguously, align search wording only with actual query semantics, and verify code glyph rendering before changing owned code classes."
+  },
+  {
+    "screen": "scan-records-all",
+    "locator": "main",
+    "summary": "Thai/Latin spacing and explicit barcode-only privacy wording; recorded-location label names text. Existing code fields gain slashed-zero; effective font glyph distinction still needs pixel review.",
+    "findingIds": [
+      "S2-L5-opus-02",
+      "S2-L5-opus-09",
+      "S2-L5-opus-12",
+      "S2-L5-opus-14",
+      "S2-L5-opus-15",
+      "S2-L5-opus-17",
+      "S2-L5-opus-19",
+      "S2-L5-opus-21",
+      "S2-L5-opus-22",
+      "S2-L5-opus-23",
+      "S2-L5-opus-24",
+      "S2-L5-opus-26",
+      "S2-L5-opus-27",
+      "S2-L5-opus-34",
+      "S2-L5-opus-53",
+      "S2-L5-opus-55",
+      "S2-L5-opus-64",
+      "S2-L5-opus-68"
+    ],
+    "why": "Repair owned Thai/Latin spacing, scope the on-device privacy statement unambiguously, align search wording only with actual query semantics, and verify code glyph rendering before changing owned code classes."
+  },
+  {
+    "screen": "scan-records-no-match",
+    "locator": "main",
+    "summary": "Thai/Latin spacing and explicit barcode-only privacy wording; recorded-location label names text. Existing code fields gain slashed-zero; effective font glyph distinction still needs pixel review.",
+    "findingIds": [
+      "S2-L5-opus-02",
+      "S2-L5-opus-09",
+      "S2-L5-opus-12",
+      "S2-L5-opus-14",
+      "S2-L5-opus-15",
+      "S2-L5-opus-17",
+      "S2-L5-opus-19",
+      "S2-L5-opus-21",
+      "S2-L5-opus-22",
+      "S2-L5-opus-23",
+      "S2-L5-opus-24",
+      "S2-L5-opus-26",
+      "S2-L5-opus-27",
+      "S2-L5-opus-34",
+      "S2-L5-opus-53",
+      "S2-L5-opus-55",
+      "S2-L5-opus-64",
+      "S2-L5-opus-68"
+    ],
+    "why": "Repair owned Thai/Latin spacing, scope the on-device privacy statement unambiguously, align search wording only with actual query semantics, and verify code glyph rendering before changing owned code classes."
+  },
+  {
+    "screen": "scan-saved",
+    "locator": "main",
+    "summary": "Thai/Latin spacing and explicit barcode-only privacy wording; recorded-location label names text. Existing code fields gain slashed-zero; effective font glyph distinction still needs pixel review.",
+    "findingIds": [
+      "S2-L5-opus-02",
+      "S2-L5-opus-09",
+      "S2-L5-opus-12",
+      "S2-L5-opus-14",
+      "S2-L5-opus-15",
+      "S2-L5-opus-17",
+      "S2-L5-opus-19",
+      "S2-L5-opus-21",
+      "S2-L5-opus-22",
+      "S2-L5-opus-23",
+      "S2-L5-opus-24",
+      "S2-L5-opus-26",
+      "S2-L5-opus-27",
+      "S2-L5-opus-34",
+      "S2-L5-opus-53",
+      "S2-L5-opus-55",
+      "S2-L5-opus-64",
+      "S2-L5-opus-68"
+    ],
+    "why": "Repair owned Thai/Latin spacing, scope the on-device privacy statement unambiguously, align search wording only with actual query semantics, and verify code glyph rendering before changing owned code classes."
+  },
+  {
+    "screen": "package-scan-camera-accepted",
+    "locator": "main",
+    "summary": "Thai/Latin spacing and explicit barcode-only privacy wording; recorded-location label names text. Existing code fields gain slashed-zero; effective font glyph distinction still needs pixel review.",
+    "findingIds": [
+      "S2-L5-opus-02",
+      "S2-L5-opus-09",
+      "S2-L5-opus-12",
+      "S2-L5-opus-14",
+      "S2-L5-opus-15",
+      "S2-L5-opus-17",
+      "S2-L5-opus-19",
+      "S2-L5-opus-21",
+      "S2-L5-opus-22",
+      "S2-L5-opus-23",
+      "S2-L5-opus-24",
+      "S2-L5-opus-26",
+      "S2-L5-opus-27",
+      "S2-L5-opus-34",
+      "S2-L5-opus-53",
+      "S2-L5-opus-55",
+      "S2-L5-opus-64",
+      "S2-L5-opus-68"
+    ],
+    "why": "Repair owned Thai/Latin spacing, scope the on-device privacy statement unambiguously, align search wording only with actual query semantics, and verify code glyph rendering before changing owned code classes."
+  },
+  {
+    "screen": "package-scan-camera-error",
+    "locator": "main",
+    "summary": "Thai/Latin spacing and explicit barcode-only privacy wording; recorded-location label names text. Existing code fields gain slashed-zero; effective font glyph distinction still needs pixel review.",
+    "findingIds": [
+      "S2-L5-opus-02",
+      "S2-L5-opus-09",
+      "S2-L5-opus-12",
+      "S2-L5-opus-14",
+      "S2-L5-opus-15",
+      "S2-L5-opus-17",
+      "S2-L5-opus-19",
+      "S2-L5-opus-21",
+      "S2-L5-opus-22",
+      "S2-L5-opus-23",
+      "S2-L5-opus-24",
+      "S2-L5-opus-26",
+      "S2-L5-opus-27",
+      "S2-L5-opus-34",
+      "S2-L5-opus-53",
+      "S2-L5-opus-55",
+      "S2-L5-opus-64",
+      "S2-L5-opus-68"
+    ],
+    "why": "Repair owned Thai/Latin spacing, scope the on-device privacy statement unambiguously, align search wording only with actual query semantics, and verify code glyph rendering before changing owned code classes."
+  },
+  {
+    "screen": "scan-location-camera",
+    "locator": "main",
+    "summary": "Acquisition disclosures use aria-expanded and14px labels; active ticket scanner names Close. Source grid uses the actual resolved source action; failed camera promotes existing image fallback without lifecycle changes.",
+    "findingIds": [
+      "S2-L5-sol-01",
+      "S2-L5-sol-03",
+      "S2-L5-sol-04",
+      "S2-L5-sol-05",
+      "S2-L5-sol-08",
+      "S2-L5-opus-01",
+      "S2-L5-opus-03",
+      "S2-L5-opus-05",
+      "S2-L5-opus-06",
+      "S2-L5-opus-10",
+      "S2-L5-opus-11",
+      "S2-L5-opus-42",
+      "S2-L5-opus-43",
+      "S2-L5-opus-45"
+    ],
+    "why": "Keep labeled actions and existing foreground lifecycle. Align explicit closure labels with disclosure semantics, use14px phone labels, remove empty source layout cells and prioritize working image recovery. Any camera presentation API must stay optional/backward compatible; rerun DestinationScanner."
+  },
+  {
+    "screen": "scan-location-camera-denied",
+    "locator": "main",
+    "summary": "Acquisition disclosures use aria-expanded and14px labels; active ticket scanner names Close. Source grid uses the actual resolved source action; failed camera promotes existing image fallback without lifecycle changes.",
+    "findingIds": [
+      "S2-L5-sol-01",
+      "S2-L5-sol-03",
+      "S2-L5-sol-04",
+      "S2-L5-sol-05",
+      "S2-L5-sol-08",
+      "S2-L5-opus-01",
+      "S2-L5-opus-03",
+      "S2-L5-opus-05",
+      "S2-L5-opus-06",
+      "S2-L5-opus-10",
+      "S2-L5-opus-11",
+      "S2-L5-opus-42",
+      "S2-L5-opus-43",
+      "S2-L5-opus-45"
+    ],
+    "why": "Keep labeled actions and existing foreground lifecycle. Align explicit closure labels with disclosure semantics, use14px phone labels, remove empty source layout cells and prioritize working image recovery. Any camera presentation API must stay optional/backward compatible; rerun DestinationScanner."
+  },
+  {
+    "screen": "scan-ticket-incomplete",
+    "locator": "main",
+    "summary": "Acquisition disclosures use aria-expanded and14px labels; active ticket scanner names Close. Source grid uses the actual resolved source action; failed camera promotes existing image fallback without lifecycle changes.",
+    "findingIds": [
+      "S2-L5-sol-01",
+      "S2-L5-sol-03",
+      "S2-L5-sol-04",
+      "S2-L5-sol-05",
+      "S2-L5-sol-08",
+      "S2-L5-opus-01",
+      "S2-L5-opus-03",
+      "S2-L5-opus-05",
+      "S2-L5-opus-06",
+      "S2-L5-opus-10",
+      "S2-L5-opus-11",
+      "S2-L5-opus-42",
+      "S2-L5-opus-43",
+      "S2-L5-opus-45"
+    ],
+    "why": "Keep labeled actions and existing foreground lifecycle. Align explicit closure labels with disclosure semantics, use14px phone labels, remove empty source layout cells and prioritize working image recovery. Any camera presentation API must stay optional/backward compatible; rerun DestinationScanner."
+  },
+  {
+    "screen": "scan-ticket-complete",
+    "locator": "main",
+    "summary": "Acquisition disclosures use aria-expanded and14px labels; active ticket scanner names Close. Source grid uses the actual resolved source action; failed camera promotes existing image fallback without lifecycle changes.",
+    "findingIds": [
+      "S2-L5-sol-01",
+      "S2-L5-sol-03",
+      "S2-L5-sol-04",
+      "S2-L5-sol-05",
+      "S2-L5-sol-08",
+      "S2-L5-opus-01",
+      "S2-L5-opus-03",
+      "S2-L5-opus-05",
+      "S2-L5-opus-06",
+      "S2-L5-opus-10",
+      "S2-L5-opus-11",
+      "S2-L5-opus-42",
+      "S2-L5-opus-43",
+      "S2-L5-opus-45"
+    ],
+    "why": "Keep labeled actions and existing foreground lifecycle. Align explicit closure labels with disclosure semantics, use14px phone labels, remove empty source layout cells and prioritize working image recovery. Any camera presentation API must stay optional/backward compatible; rerun DestinationScanner."
+  },
+  {
+    "screen": "scan-ticket-manual",
+    "locator": "main",
+    "summary": "Acquisition disclosures use aria-expanded and14px labels; active ticket scanner names Close. Source grid uses the actual resolved source action; failed camera promotes existing image fallback without lifecycle changes.",
+    "findingIds": [
+      "S2-L5-sol-01",
+      "S2-L5-sol-03",
+      "S2-L5-sol-04",
+      "S2-L5-sol-05",
+      "S2-L5-sol-08",
+      "S2-L5-opus-01",
+      "S2-L5-opus-03",
+      "S2-L5-opus-05",
+      "S2-L5-opus-06",
+      "S2-L5-opus-10",
+      "S2-L5-opus-11",
+      "S2-L5-opus-42",
+      "S2-L5-opus-43",
+      "S2-L5-opus-45"
+    ],
+    "why": "Keep labeled actions and existing foreground lifecycle. Align explicit closure labels with disclosure semantics, use14px phone labels, remove empty source layout cells and prioritize working image recovery. Any camera presentation API must stay optional/backward compatible; rerun DestinationScanner."
+  },
+  {
+    "screen": "scan-tickets-empty",
+    "locator": "main [data-ticket-key]",
+    "summary": "Completed code values remain visible above acquisition; existing location path starts expanded. Ticket boundaries and focus-within border distinguish the focused review target without new render state.",
+    "findingIds": [
+      "S2-L5-sol-06",
+      "S2-L5-sol-09",
+      "S2-L5-opus-08",
+      "S2-L5-opus-16"
+    ],
+    "why": "Bring existing ticket identity/missing fields and existing location path into the review hierarchy. Use actual focus/scroll context to mark the blocked target without inventing a route or changing readiness/validation."
+  },
+  {
+    "screen": "scan-ticket-incomplete",
+    "locator": "main [data-ticket-key]",
+    "summary": "Completed code values remain visible above acquisition; existing location path starts expanded. Ticket boundaries and focus-within border distinguish the focused review target without new render state.",
+    "findingIds": [
+      "S2-L5-sol-06",
+      "S2-L5-sol-09",
+      "S2-L5-opus-08",
+      "S2-L5-opus-16"
+    ],
+    "why": "Bring existing ticket identity/missing fields and existing location path into the review hierarchy. Use actual focus/scroll context to mark the blocked target without inventing a route or changing readiness/validation."
+  },
+  {
+    "screen": "scan-ticket-complete",
+    "locator": "main [data-ticket-key]",
+    "summary": "Completed code values remain visible above acquisition; existing location path starts expanded. Ticket boundaries and focus-within border distinguish the focused review target without new render state.",
+    "findingIds": [
+      "S2-L5-sol-06",
+      "S2-L5-sol-09",
+      "S2-L5-opus-08",
+      "S2-L5-opus-16"
+    ],
+    "why": "Bring existing ticket identity/missing fields and existing location path into the review hierarchy. Use actual focus/scroll context to mark the blocked target without inventing a route or changing readiness/validation."
+  },
+  {
+    "screen": "scan-save-blocked",
+    "locator": "main [data-ticket-key]",
+    "summary": "Completed code values remain visible above acquisition; existing location path starts expanded. Ticket boundaries and focus-within border distinguish the focused review target without new render state.",
+    "findingIds": [
+      "S2-L5-sol-06",
+      "S2-L5-sol-09",
+      "S2-L5-opus-08",
+      "S2-L5-opus-16"
+    ],
+    "why": "Bring existing ticket identity/missing fields and existing location path into the review hierarchy. Use actual focus/scroll context to mark the blocked target without inventing a route or changing readiness/validation."
+  },
+  {
+    "screen": "scan-records",
+    "locator": "main ul[aria-busy]",
+    "summary": "Record row gaps are tighter, product identifiers use code typography, and undefined quantity says Not entered while numeric zero remains zero. Selection, pagination and actions unchanged.",
+    "findingIds": ["S2-L5-opus-18", "S2-L5-opus-20", "S2-L5-opus-21"],
+    "why": "Compact owned row spacing and desktop columns. Clarify an actually absent quantity without treating zero as absent or inferring totals. Preserve selection, correction/delete actions and pagination rules."
+  },
+  {
+    "screen": "scan-records-all",
+    "locator": "main ul[aria-busy]",
+    "summary": "Record row gaps are tighter, product identifiers use code typography, and undefined quantity says Not entered while numeric zero remains zero. Selection, pagination and actions unchanged.",
+    "findingIds": ["S2-L5-opus-18", "S2-L5-opus-20", "S2-L5-opus-21"],
+    "why": "Compact owned row spacing and desktop columns. Clarify an actually absent quantity without treating zero as absent or inferring totals. Preserve selection, correction/delete actions and pagination rules."
+  },
+  {
+    "screen": "scan-image-crop",
+    "locator": "main",
+    "summary": "Existing barcode-margin hint is visible before the crop image; fine-adjustment disclosure follows Crop/Read controls and has a48px summary. Existing shutter has opaque backing/ring; no stream or capture API change.",
+    "findingIds": [
+      "S2-L5-sol-16",
+      "S2-L5-sol-17",
+      "S2-L5-opus-44",
+      "S2-L5-opus-46",
+      "S2-L5-opus-47",
+      "S2-L5-opus-48"
+    ],
+    "why": "Surface existing margin guidance, order existing crop/precision controls coherently, distinguish barcode-only privacy from separate AI actions, and keep the photo capture control from covering the guide where possible. No decoder/AI lifecycle or recognition changes."
+  },
+  {
+    "screen": "scan-ticket-photo",
+    "locator": "main",
+    "summary": "Existing barcode-margin hint is visible before the crop image; fine-adjustment disclosure follows Crop/Read controls and has a48px summary. Existing shutter has opaque backing/ring; no stream or capture API change.",
+    "findingIds": [
+      "S2-L5-sol-16",
+      "S2-L5-sol-17",
+      "S2-L5-opus-44",
+      "S2-L5-opus-46",
+      "S2-L5-opus-47",
+      "S2-L5-opus-48"
+    ],
+    "why": "Surface existing margin guidance, order existing crop/precision controls coherently, distinguish barcode-only privacy from separate AI actions, and keep the photo capture control from covering the guide where possible. No decoder/AI lifecycle or recognition changes."
+  },
+  {
+    "screen": "package-scan",
+    "locator": "main",
+    "summary": "Package location entry matches package grid, verified status is adjacent before scan action, review destination is larger and its badge sizes to content. Same-size/fullness and assignment untouched.",
+    "findingIds": [
+      "S2-L5-opus-31",
+      "S2-L5-opus-32",
+      "S2-L5-opus-37",
+      "S2-L5-opus-38",
+      "S2-L5-opus-57",
+      "S2-L5-opus-58"
+    ],
+    "why": "Align package/location entry rows; keep verification beside the existing location value; size status as a badge; emphasize destination code and existing name. Explain only verified existing sameSize semantics; do not alter them or assignment payload."
+  },
+  {
+    "screen": "package-scan-progress",
+    "locator": "main",
+    "summary": "Package location entry matches package grid, verified status is adjacent before scan action, review destination is larger and its badge sizes to content. Same-size/fullness and assignment untouched.",
+    "findingIds": [
+      "S2-L5-opus-31",
+      "S2-L5-opus-32",
+      "S2-L5-opus-37",
+      "S2-L5-opus-38",
+      "S2-L5-opus-57",
+      "S2-L5-opus-58"
+    ],
+    "why": "Align package/location entry rows; keep verification beside the existing location value; size status as a badge; emphasize destination code and existing name. Explain only verified existing sameSize semantics; do not alter them or assignment payload."
+  },
+  {
+    "screen": "package-scan-review",
+    "locator": "main",
+    "summary": "Package location entry matches package grid, verified status is adjacent before scan action, review destination is larger and its badge sizes to content. Same-size/fullness and assignment untouched.",
+    "findingIds": [
+      "S2-L5-opus-31",
+      "S2-L5-opus-32",
+      "S2-L5-opus-37",
+      "S2-L5-opus-38",
+      "S2-L5-opus-57",
+      "S2-L5-opus-58"
+    ],
+    "why": "Align package/location entry rows; keep verification beside the existing location value; size status as a badge; emphasize destination code and existing name. Explain only verified existing sameSize semantics; do not alter them or assignment payload."
+  },
+  {
+    "screen": "scan-saved",
+    "locator": "main",
+    "summary": "Receipt actions are full width on phones; existing correction scope is visible above fields. Editor footer order remains unchanged pending separate evidence/disposition.",
+    "findingIds": [
+      "S2-L5-sol-18",
+      "S2-L5-opus-25",
+      "S2-L5-opus-27",
+      "S2-L5-opus-50",
+      "S2-L5-opus-51",
+      "S2-L5-opus-52"
+    ],
+    "why": "Make receipt primary action full width on phone, distinguish prose from code, show existing correction-scope help, reclaim editor footer space while preserving48px targets and real keyboard/focus behavior."
+  },
+  {
+    "screen": "scan-record-editor",
+    "locator": "main",
+    "summary": "Receipt actions are full width on phones; existing correction scope is visible above fields. Editor footer order remains unchanged pending separate evidence/disposition.",
+    "findingIds": [
+      "S2-L5-sol-18",
+      "S2-L5-opus-25",
+      "S2-L5-opus-27",
+      "S2-L5-opus-50",
+      "S2-L5-opus-51",
+      "S2-L5-opus-52"
+    ],
+    "why": "Make receipt primary action full width on phone, distinguish prose from code, show existing correction-scope help, reclaim editor footer space while preserving48px targets and real keyboard/focus behavior."
+  },
+  {
+    "screen": "scan-ticket-dirty-guard",
+    "locator": "[role=dialog]",
+    "summary": "Coordinator d73a253d integrated; exact approved intake ticket/photo counts and correction copy adopted. Owned scanner footer overrides mobile reversal after six-surface actual Tab/rectangle proof; labels, handlers, desktop order unchanged.",
+    "findingIds": [
+      "S2-L5-sol-12",
+      "S2-L5-opus-29",
+      "S2-L5-opus-40",
+      "S2-L5-opus-60",
+      "S2-L5-opus-62"
+    ],
+    "why": "Obtain actual keyboard Tab order/rectangles before shared conclusions; align owned package caller if warranted. Root owns optional guard description seam; no shared infra/primitive edits by Stage2."
+  },
+  {
+    "screen": "scan-editor-dirty-guard",
+    "locator": "[role=dialog]",
+    "summary": "Coordinator d73a253d integrated; exact approved intake ticket/photo counts and correction copy adopted. Owned scanner footer overrides mobile reversal after six-surface actual Tab/rectangle proof; labels, handlers, desktop order unchanged.",
+    "findingIds": [
+      "S2-L5-sol-12",
+      "S2-L5-opus-29",
+      "S2-L5-opus-40",
+      "S2-L5-opus-60",
+      "S2-L5-opus-62"
+    ],
+    "why": "Obtain actual keyboard Tab order/rectangles before shared conclusions; align owned package caller if warranted. Root owns optional guard description seam; no shared infra/primitive edits by Stage2."
+  },
+  {
+    "screen": "package-scan-camera",
+    "locator": "[role=dialog]",
+    "summary": "Coordinator d73a253d integrated; exact approved intake ticket/photo counts and correction copy adopted. Owned scanner footer overrides mobile reversal after six-surface actual Tab/rectangle proof; labels, handlers, desktop order unchanged.",
+    "findingIds": [
+      "S2-L5-sol-12",
+      "S2-L5-opus-29",
+      "S2-L5-opus-40",
+      "S2-L5-opus-60",
+      "S2-L5-opus-62"
+    ],
+    "why": "Obtain actual keyboard Tab order/rectangles before shared conclusions; align owned package caller if warranted. Root owns optional guard description seam; no shared infra/primitive edits by Stage2."
+  },
+  {
+    "screen": "package-scan-camera-accepted",
+    "locator": "[role=dialog]",
+    "summary": "Coordinator d73a253d integrated; exact approved intake ticket/photo counts and correction copy adopted. Owned scanner footer overrides mobile reversal after six-surface actual Tab/rectangle proof; labels, handlers, desktop order unchanged.",
+    "findingIds": [
+      "S2-L5-sol-12",
+      "S2-L5-opus-29",
+      "S2-L5-opus-40",
+      "S2-L5-opus-60",
+      "S2-L5-opus-62"
+    ],
+    "why": "Obtain actual keyboard Tab order/rectangles before shared conclusions; align owned package caller if warranted. Root owns optional guard description seam; no shared infra/primitive edits by Stage2."
+  },
+  {
+    "screen": "package-scan-camera-error",
+    "locator": "[role=dialog]",
+    "summary": "Coordinator d73a253d integrated; exact approved intake ticket/photo counts and correction copy adopted. Owned scanner footer overrides mobile reversal after six-surface actual Tab/rectangle proof; labels, handlers, desktop order unchanged.",
+    "findingIds": [
+      "S2-L5-sol-12",
+      "S2-L5-opus-29",
+      "S2-L5-opus-40",
+      "S2-L5-opus-60",
+      "S2-L5-opus-62"
+    ],
+    "why": "Obtain actual keyboard Tab order/rectangles before shared conclusions; align owned package caller if warranted. Root owns optional guard description seam; no shared infra/primitive edits by Stage2."
+  }
+]

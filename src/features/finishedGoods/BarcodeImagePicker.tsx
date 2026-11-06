@@ -27,6 +27,7 @@ export function BarcodeImagePicker({
   onReadWithAi,
   compact = false,
   sourceControl,
+  primaryAction = false,
 }: {
   target: BarcodeImageTarget;
   disabled: boolean;
@@ -37,6 +38,8 @@ export function BarcodeImagePicker({
   compact?: boolean;
   /** Existing camera action laid out alongside the image source, after selected-image review. */
   sourceControl?: ReactNode | ((reviewingImage: boolean) => ReactNode);
+  /** Promote the working image fallback without changing acquisition behavior. */
+  primaryAction?: boolean;
 }) {
   const t = useTranslations("JobScan");
   const cropControlsId = useId();
@@ -161,12 +164,14 @@ export function BarcodeImagePicker({
     result.codes.filter(
       (code) => classifyTicketBarcode(code) === "factoryOrder",
     ).length === 1;
+  const sourceAction =
+    typeof sourceControl === "function"
+      ? sourceControl(Boolean(image))
+      : sourceControl;
   const sources = (
     <div className="space-y-2">
-      <div className={sourceControl ? "grid grid-cols-2 gap-2" : ""}>
-        {typeof sourceControl === "function"
-          ? sourceControl(Boolean(image))
-          : sourceControl}
+      <div className={sourceAction ? "grid grid-cols-2 gap-2" : ""}>
+        {sourceAction}
         {compact ? (
           <IconButton
             label={t("chooseBarcodeImage")}
@@ -179,7 +184,7 @@ export function BarcodeImagePicker({
         ) : (
           <Button
             type="button"
-            variant="outline"
+            variant={primaryAction && !image ? "default" : "outline"}
             className="min-h-12 w-full"
             disabled={disabled || reading}
             onClick={() => input.current?.click()}
@@ -189,7 +194,7 @@ export function BarcodeImagePicker({
           </Button>
         )}
       </div>
-      <p className="text-xs text-muted">{t("barcodeImagePrivacy")}</p>
+      <p className="text-sm text-muted">{t("barcodeImagePrivacy")}</p>
     </div>
   );
   return (
@@ -209,6 +214,9 @@ export function BarcodeImagePicker({
       />
       {image && (
         <div className="space-y-3">
+          {cropping && (
+            <p className="text-sm text-muted">{t("barcodeCropHint")}</p>
+          )}
           <div
             ref={cropFrame}
             className="relative w-fit max-w-full overflow-hidden rounded"
@@ -381,26 +389,11 @@ export function BarcodeImagePicker({
       >
         {image && (
           <div className="space-y-3">
-            {cropping && (
-              <details id={cropControlsId}>
-                <summary className="min-h-11 cursor-pointer content-center rounded text-sm text-muted focus-ring">
-                  {t("fineCropAdjustment")}
-                </summary>
-                <BarcodeCropControls
-                  crop={crop}
-                  disabled={disabled || reading}
-                  onChange={(value) => {
-                    setCrop(value);
-                    setResult(undefined);
-                  }}
-                />
-              </details>
-            )}
             {!reading && (
               <div className="flex flex-wrap gap-2">
                 <Button
                   type="button"
-                  variant={cropping ? "active" : "outline"}
+                  variant="outline"
                   aria-expanded={cropping}
                   aria-controls={cropControlsId}
                   className="min-h-12"
@@ -429,6 +422,22 @@ export function BarcodeImagePicker({
                   {t(cropping ? "readBarcodeCrop" : "readBarcodeImage")}
                 </Button>
               </div>
+            )}
+            {cropping && (
+              <details id={cropControlsId}>
+                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between rounded text-sm focus-ring [&::-webkit-details-marker]:hidden">
+                  {t("fineCropAdjustment")}
+                  <ChevronDown aria-hidden="true" className="size-4" />
+                </summary>
+                <BarcodeCropControls
+                  crop={crop}
+                  disabled={disabled || reading}
+                  onChange={(value) => {
+                    setCrop(value);
+                    setResult(undefined);
+                  }}
+                />
+              </details>
             )}
           </div>
         )}

@@ -126,11 +126,11 @@ export function CameraFrame({
           aria-label={shutter.label}
           disabled={shutter.disabled}
           onClick={shutter.onPress}
-          className="absolute bottom-4 left-1/2 flex size-16 -translate-x-1/2 items-center justify-center rounded-full border-2 border-white/80 bg-black/10 p-1 shadow-sm transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-95 disabled:opacity-40"
+          className="absolute bottom-4 left-1/2 flex size-16 -translate-x-1/2 items-center justify-center rounded-full border-2 border-white bg-black/70 p-1 shadow-sm transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-95 disabled:opacity-40"
         >
           <span
             aria-hidden="true"
-            className="size-full rounded-full bg-white/15"
+            className="size-full rounded-full bg-white"
           />
         </button>
       )}

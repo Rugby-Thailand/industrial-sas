@@ -46,7 +46,7 @@ export function JobScanRecordRow({
   return (
     <li
       className={cn(
-        "grid items-start gap-x-3 gap-y-2 py-3",
+        "grid items-start gap-x-3 gap-y-1 py-3",
         record.imageUrl
           ? "grid-cols-[1.5rem_2.75rem_minmax(0,1fr)_auto] sm:grid-cols-[1.5rem_3.5rem_minmax(0,1fr)_auto] lg:grid-cols-[1.5rem_3.5rem_minmax(0,1fr)_minmax(0,1fr)_auto]"
           : "grid-cols-[1.5rem_minmax(0,1fr)_auto] lg:grid-cols-[1.5rem_minmax(0,1fr)_minmax(0,1fr)_auto]",
@@ -80,28 +80,28 @@ export function JobScanRecordRow({
         <p className="font-mono text-base font-semibold break-all slashed-zero">
           {record.factoryOrder}
         </p>
-        <p className="text-xs break-all text-muted sm:text-sm">
+        <p className="font-mono text-sm break-all text-muted slashed-zero">
           {record.productBarcodeText}
         </p>
         {record.partName && (
           <p className="text-sm break-words text-muted">{record.partName}</p>
         )}
-        {record.quantity !== undefined && (
-          <p className="text-sm tabular-nums">
-            <span className="text-muted">{t("quantity")}</span>{" "}
-            {format.number(record.quantity)}
-          </p>
-        )}
+        <p className="text-sm tabular-nums">
+          <span className="text-muted">{t("quantity")}</span>{" "}
+          {record.quantity === undefined
+            ? t("quantityNotEntered")
+            : format.number(record.quantity)}
+        </p>
       </div>
       <div
         className={cn(
-          "col-start-2 row-start-2 min-w-0 space-y-1.5 lg:col-span-1 lg:row-start-1",
+          "col-start-2 row-start-2 min-w-0 space-y-1 lg:col-span-1 lg:row-start-1",
           record.imageUrl
             ? "col-span-3 lg:col-start-4"
             : "col-span-2 lg:col-start-3",
         )}
       >
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="flex min-w-0 items-center gap-2">
             <MapPin className="size-5 shrink-0 text-muted" aria-hidden="true" />
             <span className="min-w-0">

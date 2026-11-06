@@ -78,6 +78,7 @@ export function JobScanRecordEditor({
     foregroundScope: draftScope,
     dirty,
     pending: op.busy,
+    discardDescription: t("discardCorrection"),
     discard: () => {
       setTicket(recordDraft(record));
       setPendingCommand(undefined);
@@ -258,6 +259,7 @@ export function JobScanRecordEditor({
                 {t("correctionRecovery")}
               </p>
             )}
+            <p className="text-sm text-muted">{t("editRecordDescription")}</p>
             <fieldset
               disabled={op.busy || Boolean(pendingCommand)}
               className="grid gap-3 sm:grid-cols-2"
@@ -299,12 +301,7 @@ export function JobScanRecordEditor({
                 renderField,
               )}
             </fieldset>
-            <details className="text-sm text-muted">
-              <summary className="min-h-11 cursor-pointer content-center rounded focus-ring">
-                {t("correctionScope")}
-              </summary>
-              <p>{t("editRecordDescription")}</p>
-            </details>
+
             <ErrorNotice message={op.error} />
             {history?.ok && history.value && history.value.items.length > 0 && (
               <details className="text-sm">

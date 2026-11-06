@@ -580,7 +580,7 @@ export function PackageAssignment({
                 event.preventDefault();
                 void resolve(locationCode, "LOCATION");
               }}
-              className="flex flex-wrap items-end gap-2"
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 sm:max-w-xl"
             >
               <Field
                 label={tr("Storage location code", "รหัสตำแหน่งจัดเก็บ")}
@@ -597,30 +597,30 @@ export function PackageAssignment({
               <Button type="submit" variant="outline">
                 {tr("Verify location", "ตรวจตำแหน่ง")}
               </Button>
+              {location && (
+                <p
+                  role="status"
+                  className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-2"
+                >
+                  <StatusBadge
+                    tone="success"
+                    icon={<Check className="size-3.5" aria-hidden="true" />}
+                    label={t("packageScan.locationVerified")}
+                  />
+                  <span className="min-w-0 break-words">
+                    {location.code} · {location.name}
+                  </span>
+                </p>
+              )}
               <Button
                 type="button"
-                className="min-h-12 w-full sm:w-auto"
+                className="col-span-2 min-h-12 w-full sm:w-auto sm:justify-self-start"
                 variant={units.length > 0 && !location ? "default" : "outline"}
                 onClick={() => scan("LOCATION")}
               >
                 {tr("Scan location", "สแกนตำแหน่ง")}
               </Button>
             </form>
-            {location && (
-              <p
-                role="status"
-                className="flex flex-wrap items-center gap-x-3 gap-y-2"
-              >
-                <StatusBadge
-                  tone="success"
-                  icon={<Check className="size-3.5" aria-hidden="true" />}
-                  label={t("packageScan.locationVerified")}
-                />
-                <span className="min-w-0 break-words">
-                  {location.code} · {location.name}
-                </span>
-              </p>
-            )}
             <StickyActionBar placement="responsive" className="space-y-2">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                 <p className="text-muted">
@@ -752,7 +752,7 @@ export function PackageAssignment({
               )}
             </Notice>
           )}
-          <DialogFooter>
+          <DialogFooter className="flex-col">
             <Button
               variant="outline"
               disabled={op.busy}
@@ -797,16 +797,18 @@ export function PackageAssignment({
           </DialogHeader>
           <dl className="space-y-1">
             <dt className="text-sm text-muted">{t("packageScan.location")}</dt>
-            <dd className="font-mono font-semibold break-all">
+            <dd className="font-mono text-lg font-semibold break-all slashed-zero">
               {location?.code}
             </dd>
             <dd className="text-sm break-words text-muted">{location?.name}</dd>
           </dl>
-          <StatusBadge
-            tone="success"
-            icon={<Check className="size-3.5" aria-hidden="true" />}
-            label={t("packageScan.locationVerified")}
-          />
+          <div className="self-start">
+            <StatusBadge
+              tone="success"
+              icon={<Check className="size-3.5" aria-hidden="true" />}
+              label={t("packageScan.locationVerified")}
+            />
+          </div>
           <p className="font-medium">
             {t("packageScan.packageCount", { count: units.length })} ·{" "}
             {t("packageScan.topToBottom")}

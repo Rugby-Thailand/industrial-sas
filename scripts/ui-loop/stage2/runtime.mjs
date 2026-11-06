@@ -67,12 +67,15 @@ async function addPackage(p) {
   await button(p, "Add package").click();
   await expect(p.getByText(/^1\. P-000006/)).toBeVisible();
 }
-async function run(name, fn, width = 390) {
+async function run(name, fn, width = 390, locale = "en") {
   if (only && !only.test(name) && !name.startsWith("Cleanup")) return;
   const context = await browser.newContext({
     storageState: auth,
     viewport: { width, height: width === 390 ? 844 : 900 },
     permissions: ["camera"],
+    colorScheme: locale === "th" ? "light" : "dark",
+    locale: locale === "th" ? "th-TH" : "en-US",
+    timezoneId: "Asia/Bangkok",
     reducedMotion: "reduce",
   });
   const p = await context.newPage();
@@ -227,7 +230,7 @@ try {
         await button(p, "Close Photo AI").click();
         await foregroundClosed(p);
         await expect(button(p, "Photo AI")).toHaveAttribute(
-          "aria-pressed",
+          "aria-expanded",
           "false",
         );
         await p.goBack();
@@ -243,7 +246,7 @@ try {
         await p.goBack();
         await foregroundClosed(p);
         await expect(button(p, "Photo AI")).toHaveAttribute(
-          "aria-pressed",
+          "aria-expanded",
           "false",
         );
         await p.goBack();
@@ -317,6 +320,9 @@ try {
           href: location.href,
           length: history.length,
         }));
+        await expect(summary.locator("..")).toHaveAttribute("open", "");
+        await summary.click();
+        await expect(summary.locator("..")).not.toHaveAttribute("open", "");
         await summary.click();
         await expect(summary.locator("..")).toHaveAttribute("open", "");
         expect(
@@ -503,12 +509,70 @@ try {
         await expect(accepted).toContainText("P-000006");
         await expect(accepted).toContainText("Latest accepted package");
         await expect(dialog).toBeVisible();
+        await dialog.evaluate((element) => {
+          for (const animation of element.getAnimations({ subtree: true })) {
+            try {
+              animation.finish();
+            } catch {}
+          }
+        });
+        const footerButtons = dialog
+          .locator('[data-slot="dialog-footer"]')
+          .getByRole("button");
+        const rectangles = await footerButtons.evaluateAll((buttons) =>
+          buttons.map((el) => {
+            const r = el.getBoundingClientRect();
+            return {
+              label: el.textContent.trim(),
+              x: r.x,
+              y: r.y,
+              width: r.width,
+              height: r.height,
+            };
+          }),
+        );
+        expect(rectangles.map((r) => r.label)).toEqual([
+          "Type the code instead",
+          "Done scanning",
+        ]);
+        if (width === 390) {
+          expect(rectangles[0].y + rectangles[0].height).toBeLessThanOrEqual(
+            rectangles[1].y,
+          );
+          expect(rectangles.every((r) => r.height >= 48)).toBe(true);
+        } else
+          expect(rectangles[0].x + rectangles[0].width).toBeLessThanOrEqual(
+            rectangles[1].x,
+          );
+        await footerButtons.first().focus();
+        await p.keyboard.press("Tab");
+        await expect(button(dialog, "Done scanning")).toBeFocused();
+        await p.keyboard.press("Tab");
+        await expect(button(dialog, "Close scanner")).toBeFocused();
+        writeFileSync(
+          `${out}/runtime-a${attempt}-package-footer-${width}.json`,
+          JSON.stringify(
+            {
+              rectangles,
+              tabOrder: [
+                "Type the code instead",
+                "Done scanning",
+                "Close scanner",
+              ],
+              scope:
+                "Explicit first-footer focus then actual Tab; alignment is not an overall accessibility pass",
+            },
+            null,
+            2,
+          ) + "\n",
+        );
         await p.screenshot({
           path: `${out}/runtime-a${attempt}-package-feedback-${width}.png`,
           animations: "disabled",
         });
         await button(dialog, "Close scanner").click();
         await expect(dialog).toHaveCount(0);
+        await expect(button(p, "Scan packages")).toBeFocused();
         await expect(p).toHaveURL(target);
         await expect(
           p.getByRole("spinbutton", {
@@ -533,6 +597,8 @@ try {
           await button(dialog, action).click();
           await expect(dialog).toHaveCount(0);
           await expect(p).toHaveURL(target);
+          if (action === "Done scanning")
+            await expect(button(p, "Scan packages")).toBeFocused();
           if (action === "Type the code instead") {
             await expect(
               p.getByRole("textbox", { name: "Package code", exact: true }),
@@ -584,6 +650,9 @@ try {
           exact: true,
         });
         await expect(guard).toBeVisible();
+        await expect(guard).toHaveAccessibleDescription(
+          "This draft contains 1 job ticket. Discard this draft, or keep editing.",
+        );
         const keep = button(guard, "Keep editing");
         const discard = button(guard, "Discard changes");
         await expect(guard.getByRole("button")).toHaveCount(3);
@@ -792,6 +861,11 @@ try {
         const field = p.getByRole("textbox", { name: "Job No.", exact: true });
         await field.fill("FO99990001");
         await button(p, "Cancel").last().click();
+        await expect(
+          p.getByRole("dialog", { name: "Discard changes?", exact: true }),
+        ).toHaveAccessibleDescription(
+          "Discard the unsaved changes to this job ticket, or keep editing.",
+        );
         await expect(button(p, "Keep editing")).toBeFocused();
         await p.keyboard.press("Enter");
         await expect(field).toHaveValue("FO99990001");
@@ -804,6 +878,96 @@ try {
         await expect(p).toHaveURL(origin);
       },
       width,
+    );
+  }
+  for (const width of [390, 1440]) {
+    await run(
+      "Thai contextual intake and correction guards retain drafts through Keep then discard to exact origins",
+      async (p) => {
+        const origin = base + "/th/finished-goods?qa=context-guard#stock";
+        await p.goto(origin);
+        await expect(p.locator("main h1")).toBeVisible();
+        if (width === 390) await button(p, "เปิดเมนู").click();
+        await p.getByRole("link", { name: "สแกนใบ Job", exact: true }).click();
+        await expect(p).toHaveURL(base + "/th/finished-goods/scan");
+        async function chooseLocation() {
+          await p
+            .getByRole("textbox", { name: "ค้นหาตำแหน่ง", exact: true })
+            .fill("DEMO-ANNEX-F01-Z01");
+          await p
+            .getByRole("button", { name: /DEMO-ANNEX-F01-Z01/ })
+            .first()
+            .click();
+          await expect(button(p, "เพิ่มใบ Job เอง")).toBeVisible();
+        }
+        await chooseLocation();
+        await button(p, "เพิ่มใบ Job เอง").click();
+        await p
+          .getByRole("textbox", { name: "เลขที่ Job", exact: true })
+          .fill("FO99990001");
+        async function leaveIntake() {
+          await button(p, "ย้อนกลับ").click();
+          await expect(
+            p.getByRole("textbox", { name: "ค้นหาตำแหน่ง", exact: true }),
+          ).toBeVisible();
+          await button(p, "ย้อนกลับ").click();
+        }
+        await leaveIntake();
+        const guard = p.getByRole("dialog", {
+          name: "ละทิ้งการเปลี่ยนแปลง?",
+          exact: true,
+        });
+        await expect(guard).toHaveAccessibleDescription(
+          "ร่างนี้มีใบ Job 1 ใบ เลือกละทิ้งร่างนี้ หรือแก้ไขต่อ",
+        );
+        await expect(button(guard, "แก้ไขต่อ")).toBeFocused();
+        await p.screenshot({
+          path: `${out}/runtime-a${attempt}-context-intake-th-${width}.png`,
+          animations: "disabled",
+        });
+        await p.keyboard.press("Enter");
+        await chooseLocation();
+        await expect(
+          p.getByRole("textbox", { name: "เลขที่ Job", exact: true }),
+        ).toHaveValue("FO99990001");
+        await leaveIntake();
+        await button(guard, "ละทิ้งการเปลี่ยนแปลง").click();
+        await expect(p).toHaveURL(origin);
+        await p.goto(
+          base + "/th/finished-goods/scan/records?qa=context-guard#rows",
+        );
+        await p
+          .locator("main ul[aria-busy] > li button[aria-haspopup=menu]")
+          .first()
+          .click();
+        await p
+          .getByRole("menuitem", { name: "แก้ข้อมูลใบ Job", exact: true })
+          .click();
+        const field = p.getByRole("textbox", {
+          name: "เลขที่ Job",
+          exact: true,
+        });
+        await field.fill("FO99990001");
+        await button(p, "ยกเลิก").last().click();
+        await expect(guard).toHaveAccessibleDescription(
+          "เลือกละทิ้งการแก้ไขใบ Job ที่ยังไม่ได้บันทึก หรือแก้ไขต่อ",
+        );
+        await expect(button(guard, "แก้ไขต่อ")).toBeFocused();
+        await p.screenshot({
+          path: `${out}/runtime-a${attempt}-context-correction-th-${width}.png`,
+          animations: "disabled",
+        });
+        await p.keyboard.press("Enter");
+        await expect(field).toHaveValue("FO99990001");
+        await button(p, "ยกเลิก").last().click();
+        await button(guard, "ละทิ้งการเปลี่ยนแปลง").click();
+        await expect(p.getByRole("dialog")).toHaveCount(0);
+        await foregroundClosed(p);
+        await p.goBack();
+        await expect(p).toHaveURL(origin);
+      },
+      width,
+      "th",
     );
   }
   await run(

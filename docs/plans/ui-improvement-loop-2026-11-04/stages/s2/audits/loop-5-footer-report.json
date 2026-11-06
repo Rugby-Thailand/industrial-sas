@@ -1,0 +1,255 @@
+{
+  "applicationSource": "1346b08638d61856d7afbb18fcc87c1b855045e0",
+  "gitHeadDuringTrace": "33d4b1de3c547943991ccd9de96e183f301c57fb",
+  "buildId": "TCqgtbNl5OtJG6mrWxLKB",
+  "attempt1": "2/2 checks passed; incomplete trace persistence and animated geometry limitation retained",
+  "attempt2": "2/2 checks passed, six persisted traces",
+  "traces": {
+    "footer-a2-package-scanner-390": {
+      "name": "package-scanner",
+      "rectangles": [
+        {
+          "label": "Type the code instead",
+          "x": 33,
+          "y": 542.25,
+          "width": 324,
+          "height": 48,
+          "disabled": false
+        },
+        {
+          "label": "Done scanning",
+          "x": 33,
+          "y": 486.25,
+          "width": 324,
+          "height": 48,
+          "disabled": false
+        }
+      ],
+      "tabs": [
+        {
+          "label": "Type the code instead",
+          "ariaLabel": null,
+          "tag": "BUTTON"
+        },
+        {
+          "label": "Done scanning",
+          "ariaLabel": null,
+          "tag": "BUTTON"
+        },
+        {
+          "label": "Close scanner",
+          "ariaLabel": null,
+          "tag": "BUTTON"
+        }
+      ],
+      "sequenceStart": "First footer button focused explicitly; subsequent transitions are real Tab keys",
+      "animationState": "Existing dialog animations finished before measurement"
+    },
+    "footer-a2-dirty-guard-1440": {
+      "name": "dirty-guard",
+      "rectangles": [
+        {
+          "label": "Keep editing",
+          "x": 775.953125,
+          "y": 480.5,
+          "width": 109.421875,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "label": "Discard changes",
+          "x": 893.375,
+          "y": 480.5,
+          "width": 137.625,
+          "height": 36,
+          "disabled": false
+        }
+      ],
+      "tabs": [
+        {
+          "label": "Keep editing",
+          "ariaLabel": null,
+          "tag": "BUTTON"
+        },
+        {
+          "label": "Discard changes",
+          "ariaLabel": null,
+          "tag": "BUTTON"
+        },
+        {
+          "label": "Close dialog",
+          "ariaLabel": null,
+          "tag": "BUTTON"
+        }
+      ],
+      "sequenceStart": "First footer button focused explicitly; subsequent transitions are real Tab keys",
+      "animationState": "Existing dialog animations finished before measurement"
+    },
+    "footer-a2-package-scanner-1440": {
+      "name": "package-scanner",
+      "rectangles": [
+        {
+          "label": "Type the code instead",
+          "x": 724.140625,
+          "y": 728.4375,
+          "width": 173.609375,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "label": "Done scanning",
+          "x": 905.75,
+          "y": 728.4375,
+          "width": 125.25,
+          "height": 36,
+          "disabled": false
+        }
+      ],
+      "tabs": [
+        {
+          "label": "Type the code instead",
+          "ariaLabel": null,
+          "tag": "BUTTON"
+        },
+        {
+          "label": "Done scanning",
+          "ariaLabel": null,
+          "tag": "BUTTON"
+        },
+        {
+          "label": "Close scanner",
+          "ariaLabel": null,
+          "tag": "BUTTON"
+        }
+      ],
+      "sequenceStart": "First footer button focused explicitly; subsequent transitions are real Tab keys",
+      "animationState": "Existing dialog animations finished before measurement"
+    },
+    "footer-a2-delete-confirmation-1440": {
+      "name": "delete-confirmation",
+      "rectangles": [
+        {
+          "label": "Cancel",
+          "x": 776.046875,
+          "y": 538,
+          "width": 72.71875,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "label": "Delete",
+          "x": 856.765625,
+          "y": 538,
+          "width": 94.234375,
+          "height": 36,
+          "disabled": false
+        }
+      ],
+      "tabs": [
+        {
+          "label": "Cancel",
+          "ariaLabel": null,
+          "tag": "BUTTON"
+        },
+        {
+          "label": "Delete",
+          "ariaLabel": null,
+          "tag": "BUTTON"
+        },
+        {
+          "label": "Cancel",
+          "ariaLabel": null,
+          "tag": "BUTTON"
+        }
+      ],
+      "sequenceStart": "First footer button focused explicitly; subsequent transitions are real Tab keys",
+      "animationState": "Existing dialog animations finished before measurement"
+    },
+    "footer-a2-dirty-guard-390": {
+      "name": "dirty-guard",
+      "rectangles": [
+        {
+          "label": "Keep editing",
+          "x": 33,
+          "y": 484.5,
+          "width": 324,
+          "height": 48,
+          "disabled": false
+        },
+        {
+          "label": "Discard changes",
+          "x": 33,
+          "y": 428.5,
+          "width": 324,
+          "height": 48,
+          "disabled": false
+        }
+      ],
+      "tabs": [
+        {
+          "label": "Keep editing",
+          "ariaLabel": null,
+          "tag": "BUTTON"
+        },
+        {
+          "label": "Discard changes",
+          "ariaLabel": null,
+          "tag": "BUTTON"
+        },
+        {
+          "label": "Close dialog",
+          "ariaLabel": null,
+          "tag": "BUTTON"
+        }
+      ],
+      "sequenceStart": "First footer button focused explicitly; subsequent transitions are real Tab keys",
+      "animationState": "Existing dialog animations finished before measurement"
+    },
+    "footer-a2-delete-confirmation-390": {
+      "name": "delete-confirmation",
+      "rectangles": [
+        {
+          "label": "Cancel",
+          "x": 33,
+          "y": 542,
+          "width": 324,
+          "height": 48,
+          "disabled": false
+        },
+        {
+          "label": "Delete",
+          "x": 33,
+          "y": 486,
+          "width": 324,
+          "height": 48,
+          "disabled": false
+        }
+      ],
+      "tabs": [
+        {
+          "label": "Cancel",
+          "ariaLabel": null,
+          "tag": "BUTTON"
+        },
+        {
+          "label": "Delete",
+          "ariaLabel": null,
+          "tag": "BUTTON"
+        },
+        {
+          "label": "Cancel",
+          "ariaLabel": null,
+          "tag": "BUTTON"
+        }
+      ],
+      "sequenceStart": "First footer button focused explicitly; subsequent transitions are real Tab keys",
+      "animationState": "Existing dialog animations finished before measurement"
+    }
+  },
+  "findings": "All three phone footers reverse visual top-to-bottom versus actual Tab order. Desktop left-to-right matches Tab. Phone targets48px, desktop36px after animation settled.",
+  "businessWrites": 0,
+  "packageAssignment": "CLOSED/unexecuted",
+  "authLimit": "Ordinary existing harness session revocation attempted in finally; remote revocation readback not established. No new claim of package fixture auth compliance.",
+  "localConsumersClosed": true,
+  "scope": "Only own browser closed normally; frontend remains running. Existing page-global scanner trace loss fixed by per-surface file persistence. Explicit focus starts at first footer button, then real Tab keys."
+}

@@ -226,9 +226,9 @@ it.each([
     expect(mocks.action).toHaveBeenCalledOnce();
     // Explicit return renders the retained photo before native entry consumption finishes.
     await waitFor(() => expect(window.location.href).toBe(photoHref));
-    expect(ai).toHaveAttribute("aria-pressed", "true");
+    expect(ai).toHaveAttribute("aria-expanded", "true");
     fireEvent.click(ai);
-    await waitFor(() => expect(ai).toHaveAttribute("aria-pressed", "false"));
+    await waitFor(() => expect(ai).toHaveAttribute("aria-expanded", "false"));
   },
 );
 
@@ -395,14 +395,14 @@ it("switches between one scan mode and one Photo AI mode without submitting an A
   setup();
   const ai = screen.getByRole("button", { name: "Photo AI" });
   const scan = screen.getByRole("button", { name: "Close scanner" });
-  expect(scan).toHaveAttribute("aria-pressed", "true");
+  expect(scan).toHaveAttribute("aria-expanded", "true");
   // The barcode fallback to AI appears only for a selected image.
   expect(
     screen.queryByRole("button", { name: "Read location with AI" }),
   ).not.toBeInTheDocument();
   fireEvent.click(ai);
-  expect(ai).toHaveAttribute("aria-pressed", "true");
-  expect(scan).toHaveAttribute("aria-pressed", "false");
+  expect(ai).toHaveAttribute("aria-expanded", "true");
+  expect(scan).toHaveAttribute("aria-expanded", "false");
   const reader = screen.getByRole("region", { name: "Read a location label" });
   expect(reader).toBeVisible();
   expect(screen.getAllByRole("button", { name: "Choose photo" })).toHaveLength(
@@ -413,15 +413,15 @@ it("switches between one scan mode and one Photo AI mode without submitting an A
   ).not.toBeInTheDocument();
   expect(mocks.action).not.toHaveBeenCalled();
   fireEvent.click(scan);
-  expect(ai).toHaveAttribute("aria-pressed", "false");
+  expect(ai).toHaveAttribute("aria-expanded", "false");
   expect(
     screen.queryByRole("region", { name: "Read a location label" }),
   ).not.toBeInTheDocument();
-  expect(scan).toHaveAttribute("aria-pressed", "true");
+  expect(scan).toHaveAttribute("aria-expanded", "true");
   fireEvent.click(ai);
   fireEvent.click(ai);
-  await waitFor(() => expect(ai).toHaveAttribute("aria-pressed", "false"));
-  expect(scan).toHaveAttribute("aria-pressed", "false");
+  await waitFor(() => expect(ai).toHaveAttribute("aria-expanded", "false"));
+  expect(scan).toHaveAttribute("aria-expanded", "false");
 });
 
 it.each(["default", "jobScan"] as const)(
@@ -441,7 +441,7 @@ it.each(["default", "jobScan"] as const)(
     });
     const ai = screen.getByRole("button", { name: "Photo AI" });
     fireEvent.click(ai);
-    expect(ai).toHaveAttribute("aria-pressed", "true");
+    expect(ai).toHaveAttribute("aria-expanded", "true");
     expect(
       screen.getByLabelText("Camera preview", { selector: "video" }),
     ).toBeInTheDocument();
@@ -454,7 +454,7 @@ it.each(["default", "jobScan"] as const)(
       screen.queryByRole("button", { name: "Close Photo AI" }),
     ).not.toBeInTheDocument();
     fireEvent.click(ai);
-    await waitFor(() => expect(ai).toHaveAttribute("aria-pressed", "false"));
+    await waitFor(() => expect(ai).toHaveAttribute("aria-expanded", "false"));
     expect(
       screen.queryByRole("region", { name: "Read a location label" }),
     ).not.toBeInTheDocument();
@@ -483,7 +483,7 @@ it.each(["default", "jobScan"] as const)(
         selector: "video",
       });
     expect(video()).toBeInTheDocument();
-    expect(scan).toHaveAttribute("aria-pressed", "true");
+    expect(scan).toHaveAttribute("aria-expanded", "true");
     expect(
       screen.queryByRole("button", { name: "Stop camera" }),
     ).not.toBeInTheDocument();
@@ -495,7 +495,7 @@ it.each(["default", "jobScan"] as const)(
     ).toBeEnabled();
     fireEvent.click(scan);
     expect(video()).not.toBeInTheDocument();
-    expect(scan).toHaveAttribute("aria-pressed", "false");
+    expect(scan).toHaveAttribute("aria-expanded", "false");
   },
 );
 
