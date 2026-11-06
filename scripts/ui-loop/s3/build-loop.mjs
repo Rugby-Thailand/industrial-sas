@@ -20,6 +20,15 @@ const sourceCommit = execFileSync("git", ["rev-parse", "HEAD"], {
   encoding: "utf8",
 }).trim();
 const tsconfig = readFileSync("tsconfig.json");
+const attemptPath = `${dir}/build-attempt-${Date.now()}.json`;
+const attempt = {
+  sourceCommit,
+  files,
+  distDir,
+  startedAt: new Date().toISOString(),
+  tsconfigSha256: sha256(tsconfig),
+};
+writeFileSync(attemptPath, JSON.stringify(attempt, null, 2) + "\n");
 let code;
 try {
   const build = spawnSync("pnpm", ["exec", "next", "build", "--webpack"], {
@@ -35,6 +44,20 @@ try {
   if (code !== 0) throw Error(`Production build failed: ${code}`);
 } finally {
   writeFileSync("tsconfig.json", tsconfig);
+  writeFileSync(
+    attemptPath,
+    JSON.stringify(
+      {
+        ...attempt,
+        buildFinishedAt: new Date().toISOString(),
+        buildExitCode: code ?? null,
+        tsconfigRestored:
+          Buffer.compare(readFileSync("tsconfig.json"), tsconfig) === 0,
+      },
+      null,
+      2,
+    ) + "\n",
+  );
 }
 for (const [p, digest] of Object.entries(files))
   if (sha256(readFileSync(p)) !== digest)

@@ -876,10 +876,11 @@
       "buildAttempts": [
         {
           "attempt": 1,
-          "sourceCommit": "988de55a",
           "result": "failed TypeScript TS2375 on optional describedBy; compilation succeeded",
           "log": "output/ui-loop/s3/loop-1/build.log",
-          "tsconfigRestored": true
+          "tsconfigRestored": true,
+          "productionCommit": "43971e4c",
+          "runnerHead": "not separately recorded by initial failed-build adapter"
         },
         {
           "attempt": 2,
