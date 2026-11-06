@@ -1,0 +1,19 @@
+{
+  "status": "CLOSED",
+  "stage": 4,
+  "purpose": "registered-location-capture",
+  "snapshotId": "ROOT MUST SUPPLY FRESH SNAPSHOT",
+  "expiresAt": null,
+  "appHash": "ROOT MUST BIND REVIEWED BUILD",
+  "helperHash": "ROOT MUST BIND REVIEWED HELPER",
+  "creation": {
+    "warehouseId": "nh7dx3djz6zs7tspx126prhr4h8ep4w2",
+    "requestId": "ui-s4-registration-7198ab6e-3561-456a-9947-9c87c3cb2078",
+    "code": "UI-S4-REG-20261106-7198AB6E",
+    "name": "Stage 4 registered-layout evidence",
+    "buildingId": "mn72ns56rr6kyd5b7nf2xh4yxd8eqtb8",
+    "floorId": "mx7bnx8pjmwjp77rqmrqv5vrxd8epstd"
+  },
+  "expectedBuildingCode": "PAGINATION-0001",
+  "expectedFloorNumber": 1
+}
