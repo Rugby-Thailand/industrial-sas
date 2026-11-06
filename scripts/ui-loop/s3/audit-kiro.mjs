@@ -7,6 +7,7 @@ import {
   readdirSync,
 } from "node:fs";
 import { resolve } from "node:path";
+import { auditInputs, hash, validateScreens } from "./audit-evidence.mjs";
 const loop = process.argv[2];
 const selectedGroup = process.argv[3];
 if (!loop || !/^[\w-]+$/.test(loop)) throw Error("Expected loop identifier");
@@ -22,8 +23,10 @@ const results = await Promise.allSettled(
     (name) =>
       new Promise((done, fail) => {
         const group = name.match(/g(\d+)/)[1];
+        const inputs = auditInputs(dir, "opus", group);
         const output = resolve(dir, `raw-opus-g${group}.json`);
-        const prompt = `Perform the independent visual audit below. Read every listed image as image pixels with your image tool, not only source or OCR; report inability honestly. Do not read previous scores, other auditors' outputs, implementer notes, changes files, ledger, git diff, secrets or environment files. Source inspection is read-only. Do not run other agents or models. The ONLY file you may write is ${output}. Write JSON matching the provided schema, without Markdown fences. You are Opus 5.5 accessed through Kiro CLI. Read the binding rubric and inspect all images before scoring.\n\n${readFileSync(resolve(dir, name), "utf8")}`;
+        const prompt = `Perform the independent visual audit below. Read every listed image as image pixels with your image tool, not only source or OCR; report inability honestly. Do not read previous scores, other auditors' outputs, implementer notes, changes files, ledger, git diff, secrets or environment files. Source inspection is read-only. Do not run other agents or models. The ONLY file you may write is ${output}. Write JSON matching the provided schema, without Markdown fences. You are Opus 5.5 accessed through Kiro CLI. Read the binding rubric and inspect all images before scoring.\n\n${inputs.prompt}`;
+        writeFileSync(resolve(dir, `effective-opus-g${group}.md`), prompt);
         const log = createWriteStream(resolve(dir, `kiro-opus-g${group}.log`));
         const child = spawn(
           "/Users/macbook/.local/bin/kiro-cli",
@@ -37,7 +40,7 @@ const results = await Promise.allSettled(
             "--no-interactive",
             prompt,
           ],
-          { stdio: ["ignore", "pipe", "pipe"] },
+          { cwd: inputs.cwd, stdio: ["ignore", "pipe", "pipe"] },
         );
         child.stdout.pipe(log);
         child.stderr.pipe(log);
@@ -55,10 +58,19 @@ const results = await Promise.allSettled(
           try {
             const raw = JSON.parse(readFileSync(output, "utf8"));
             if (!Array.isArray(raw.screens)) throw Error("missing screens");
+            if (
+              JSON.stringify(auditInputs(dir, "opus", group).provenance) !==
+              JSON.stringify(inputs.provenance)
+            )
+              throw Error("Audit evidence changed during run");
             done({
               group,
               exitCode: code,
-              screens: raw.screens.map((s) => s.id),
+              screens: validateScreens(raw, inputs.screens),
+              provenance: {
+                ...inputs.provenance,
+                effectivePromptSha256: hash(prompt),
+              },
             });
           } catch (error) {
             fail(error);

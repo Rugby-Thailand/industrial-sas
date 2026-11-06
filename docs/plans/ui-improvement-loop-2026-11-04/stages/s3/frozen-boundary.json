@@ -1,0 +1,24 @@
+{
+  "sourceCommit": "435651050dedb02cde4a00505da8bc1dfe248d25",
+  "boundaryHead": "d9ea92208c85e4a98a7df34a9f02353b0b82587e",
+  "frozenAt": "2026-11-06T12:14:05.543251+00:00",
+  "bundle": "/tmp/industrial-ui-s3-baseline-43565105",
+  "bundleIdentitySha256": "8f32a648a71d326492d5d94c8bed8432b25771cf886219f434a4a11ee4b6e0da",
+  "bundleFiles": 1229,
+  "productionFilesVerified": 457,
+  "buildId": "IJP3Vn0d77ghC3sHgQq8F",
+  "preservedBuild": "/Users/macbook/.t3/worktrees/industrial-sas/t3-3a50627e/output/ui-loop/s3/baseline-build-43565105",
+  "copyVerified": true,
+  "noHardlinks": true,
+  "noSymlinks": true,
+  "readOnlyPermissions": true,
+  "fixtureWindow": "CLOSED",
+  "missingBaselineShots": 12,
+  "lastLiveAuditGroup": 9,
+  "buildFileCount": 653,
+  "liveAuditCompletion": {
+    "group": 9,
+    "exitCode": 0
+  },
+  "auditScopeLimit": "Exclusive bundle CWD and explicit read instruction; CLI sandbox is not an OS-level read jail."
+}

@@ -3,22 +3,17 @@
 import { spawn } from "node:child_process";
 import { createWriteStream, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { auditInputs, hash, validateScreens } from "./audit-evidence.mjs";
 const [loop, group] = process.argv.slice(2);
 if (!/^[\w-]+$/.test(loop ?? "") || !/^[1-9]\d*$/.test(group ?? ""))
   throw Error("Expected loop identifier and one positive group number");
 const dir = resolve(`output/ui-loop/s3/loop-${loop}`);
-const prompt = readFileSync(`${dir}/prompt-sol-g${group}.md`, "utf8");
-const imageList = prompt.split("## Images (read each one, in order)\n")[1];
-if (!imageList) throw Error("Generate frozen audit prompts first");
-const images = imageList
-  .split("\n## Output")[0]
-  .trim()
-  .split("\n")
-  .map((line) => {
-    const match = /^\d+\. (.+\.png)$/.exec(line);
-    if (!match) throw Error("Unexpected frozen prompt image-list format");
-    return match[1];
-  });
+const inputs = auditInputs(dir, "sol", group);
+const { images } = inputs;
+const prompt =
+  "This is a blind independent audit. Do not read earlier scores, another auditor's output, implementer notes, changes files, ledger, git diff, secrets or environment files. Do not run other agents or models. Inspect the attached pixels and binding evidence; do not infer a desired score.\n\n" +
+  inputs.prompt;
+writeFileSync(`${dir}/effective-sol-g${group}.md`, prompt);
 const output = `${dir}/raw-sol-g${group}.json`;
 const log = createWriteStream(`${dir}/codex-sol-g${group}.log`);
 const child = spawn(
@@ -32,10 +27,11 @@ const child = spawn(
     "-s",
     "read-only",
     "-C",
-    process.cwd(),
+    inputs.cwd,
+    "--skip-git-repo-check",
     ...images.flatMap((path) => ["-i", path]),
     "--output-schema",
-    resolve("scripts/ui-loop/audit.schema.json"),
+    inputs.schema,
     "-o",
     output,
     "-",
@@ -44,10 +40,7 @@ const child = spawn(
 );
 child.stdout.pipe(log);
 child.stderr.pipe(log);
-child.stdin.end(
-  "This is a blind independent audit. Do not read earlier scores, another auditor's output, implementer notes, changes files, ledger, git diff, secrets or environment files. Do not run other agents or models. Inspect the attached pixels and the binding evidence below; do not infer a desired score.\n\n" +
-    prompt,
-);
+child.stdin.end(prompt);
 const timer = setTimeout(() => child.kill("SIGTERM"), 30 * 60_000);
 const code = await new Promise((done, fail) => {
   child.on("error", fail);
@@ -56,12 +49,21 @@ const code = await new Promise((done, fail) => {
   clearTimeout(timer);
   log.end();
 });
-const result = { group, exitCode: code };
+const result = {
+  group,
+  exitCode: code,
+  provenance: { ...inputs.provenance, effectivePromptSha256: hash(prompt) },
+};
 if (code === 0) {
   const raw = JSON.parse(readFileSync(output, "utf8"));
   if (!Array.isArray(raw.screens)) throw Error("Missing audit screens");
-  result.screens = raw.screens.map((screen) => screen.id);
+  result.screens = validateScreens(raw, inputs.screens);
 }
+if (
+  JSON.stringify(auditInputs(dir, "sol", group).provenance) !==
+  JSON.stringify(inputs.provenance)
+)
+  throw Error("Audit evidence changed during run");
 writeFileSync(
   `${dir}/codex-run-results-g${group}.json`,
   JSON.stringify(result, null, 2) + "\n",
