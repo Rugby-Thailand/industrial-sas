@@ -917,7 +917,7 @@
     },
     {
       "loop": 1,
-      "status": "production build passed; bounded read-only focus proof queued; current-source stage captures/audits pending",
+      "status": "Production585/build preserved. Diagnostic-only probe proves expected same-document catalogue path transition is rejected by unchanged record.path equality. Cleanup verified; compatibility failed. Focus/capture/fixture remain held; stage incomplete.",
       "baselineBoundary": "5bc4cb6f",
       "scores": {
         "sol": {
@@ -941,7 +941,7 @@
       ],
       "limits": [
         "No new production pixels or scores yet",
-        "Fixture window CLOSED; no server writes/auth executed by new runtime runners",
+        "Fixture window CLOSED; zero business/fixture writes. Explicitly authorized TEST authentication bootstrap attempts and exact cleanup outcomes are separately recorded.",
         "Baseline missing12 preserved as incomplete",
         "Admin only; emulation does not establish physical camera/keyboard/field behavior"
       ],
@@ -1057,7 +1057,7 @@
           "queryEvidence": "New app-return hops preserve exact unique decoded persistent key/value maps despite raw representation differences; no reclassification of historical traces"
         }
       ],
-      "authHold": "Exactly one conditional reviewed UI-script compatibility probe authorized after hash/test freeze; no retry/focus/fixture permission",
+      "authHold": "Latest single diagnostics-only authorization consumed; no retry or path-admission allowance. Await root response to concrete path/event evidence; no focus/capture/fixture release.",
       "cookieReproduction": {
         "matrix": "output/ui-loop/s3/loop-1/cookie-handshake-1793973481881.json",
         "cases": 8,
@@ -1100,15 +1100,19 @@
         "capabilityImplementation": "auth-capabilities-boundary.json",
         "capabilityCommit": "12d096e4",
         "probePinCommit": "3057bd66",
-        "probeStatus": "Touch probe completed failed: cache200+session-touch select_session200, then token request refused. Cleanup verified; diagnostic-only follow-up newly authorized, not executed yet.",
+        "probeStatus": "Failed compatibility, exact same-document /th/sign-in to /th/finished-goods transition proved before first refusal; current token/session match. Nine accounted auth responses, three refusals, zero uncertainties/business writes; current-ticket consumption and corresponding session revocation/readback confirmed.",
         "finiteFocusPlan": "focus-operation-plan.json",
         "historicalUnknowns": "Unchanged; do not infer cleanup for earlier unidentified tickets.",
-        "result": "session-touch-probe-result.json",
-        "receiptSha256": "7c612fdcfacebca07344af66428f9e88f8a02abcc858f897e391ae90af3faf7f",
+        "result": "path-diagnostics-probe-result.json",
+        "receiptSha256": "ea0bf2df19151f12d95761d638070859ccdfe20cb70c0d58c5c7a54602945bed",
         "priorCapabilityResult": "owned-capability-probe-result.json",
         "touchImplementation": "session-touch-boundary.json",
         "touchCommit": "5e4b6320",
-        "touchProbePinCommit": "5783561a"
+        "touchProbePinCommit": "5783561a",
+        "priorTouchResult": "session-touch-probe-result.json",
+        "pathDiagnosticsImplementation": "path-diagnostics-boundary.json",
+        "pathDiagnosticsCommit": "3c5f1558",
+        "pathDiagnosticsProbePinCommit": "e43cf1e4"
       }
     }
   ],

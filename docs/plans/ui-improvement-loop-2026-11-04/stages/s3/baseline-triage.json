@@ -2203,7 +2203,7 @@
       "type": "ui",
       "title": "Blocked state uses the neutral Notice tone",
       "status": "open",
-      "action": "Review against unchanged-source pixels and current owned source at next boundary; preserve existing data/navigation rules"
+      "action": "Personally inspected baseline pixels; prepared-pallet-destination-warning.patch uses existing warning tone on existing Notice. Not applied to frozen585. Apply after main integration, run relevant caller checks and capture TH/light EN/dark phone/desktop; finding remains open until verified."
     },
     {
       "key": "opus:fg-pallet-stored:4",
