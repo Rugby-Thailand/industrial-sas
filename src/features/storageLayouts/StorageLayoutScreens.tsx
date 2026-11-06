@@ -1,5 +1,6 @@
 "use client";
 import { WorkspaceFloorSelector } from "./WorkspaceFloorSelector";
+import { useFloorMapViewport } from "@/components/storageLayouts/useFloorMapViewport";
 import { StorageCataloguePending } from "./StorageCataloguePending";
 import { useStorageBuilding } from "./useStorageBuilding";
 import { updateBrowserQuery } from "@/lib/browser/history";
@@ -1506,6 +1507,9 @@ export function IsometricBuilding({
   readonly action?: ReactNode;
 }) {
   const t = useTranslations("StorageLayouts");
+  const th = useLocale() === "th";
+  const gridId = useId();
+  const { svg, size } = useFloorMapViewport();
   const geometry = useMemo(
     () =>
       buildIsometricBuilding(
@@ -1525,26 +1529,63 @@ export function IsometricBuilding({
       ),
     [building, floors],
   );
-  const topSlab = geometry.slabs.at(-1);
-  // Reserve viewport space for the height annotation, without moving the slabs.
-  const heightLabelGutter = 56;
+  // Labels occupy their own gutter and paint after every slab. Physical points,
+  // floor offsets and the non-exploded stack remain exactly as computed above.
+  const labelGutter = Math.max(
+    geometry.viewBox.width * 0.28,
+    geometry.viewBox.height * 0.25,
+  );
+  const viewWidth = geometry.viewBox.width + labelGutter;
+  const viewHeight = Math.max(
+    geometry.viewBox.height,
+    ((floors.length * 24 + 32) * viewWidth) / (size?.width ?? 320),
+  );
+  const viewY = geometry.viewBox.y - (viewHeight - geometry.viewBox.height) / 2;
+  const labelUnit = Math.max(
+    viewWidth / (size?.width ?? 320),
+    viewHeight / (size?.height ?? 352),
+  );
+  const anchors = geometry.slabs
+    .map((slab) => ({
+      floorNumber: slab.floorNumber,
+      x: slab.left[0]!.x,
+      y: (slab.left[0]!.y + slab.left[3]!.y) / 2,
+    }))
+    .sort((a, b) => a.y - b.y);
+  const firstY = anchors[0]?.y ?? 0;
+  const lastY = anchors.at(-1)?.y ?? firstY;
+  const labelSpan = Math.max(
+    lastY - firstY,
+    (anchors.length - 1) * 20 * labelUnit,
+  );
+  const labelStart = Math.max(
+    viewY + 10 * labelUnit,
+    (firstY + lastY - labelSpan) / 2,
+  );
+  const labelX = geometry.viewBox.x - labelGutter + 8 * labelUnit;
   return (
     <figure className="relative overflow-hidden rounded-lg border border-border bg-surface p-4">
-      <figcaption className="absolute top-5 left-5 z-10 text-sm font-semibold text-muted">
-        {t("modelLabel")}
+      <figcaption className="flex flex-wrap items-start justify-between gap-2 text-sm">
+        <div>
+          <p className="font-semibold">{t("modelLabel")}</p>
+          <p className="mt-1 text-muted">
+            {t("totalHeight")}: {metres(building.totalHeightMm)}{" "}
+            {th ? "ม." : "m"}
+          </p>
+        </div>
+        {action}
       </figcaption>
-      {action === undefined ? null : (
-        <div className="absolute top-4 right-4 z-10">{action}</div>
-      )}
       <svg
+        ref={svg}
         role="img"
         aria-label={t("modelLabel")}
-        viewBox={`${geometry.viewBox.x} ${geometry.viewBox.y} ${geometry.viewBox.width + heightLabelGutter} ${geometry.viewBox.height}`}
+        viewBox={`${geometry.viewBox.x - labelGutter} ${viewY} ${viewWidth} ${viewHeight}`}
         className="h-[22rem] w-full sm:h-[26rem]"
+        style={{ minHeight: floors.length * 24 + 64 }}
       >
         <defs>
           <pattern
-            id="storage-model-grid"
+            id={gridId}
             width="24"
             height="24"
             patternUnits="userSpaceOnUse"
@@ -1561,15 +1602,12 @@ export function IsometricBuilding({
           y={geometry.viewBox.y}
           width={geometry.viewBox.width}
           height={geometry.viewBox.height}
-          fill="url(#storage-model-grid)"
+          fill={`url(#${gridId})`}
           opacity="0.35"
         />
         <g>
           {geometry.slabs.map((slab) => (
-            <g
-              key={slab.floorNumber}
-              className="transition-opacity hover:opacity-80"
-            >
+            <g key={slab.floorNumber} data-model-floor={slab.floorNumber}>
               <polygon
                 points={pointsAttribute(slab.left)}
                 className="fill-link/15 stroke-link/80"
@@ -1589,42 +1627,62 @@ export function IsometricBuilding({
                   highlightedFloorNumber === slab.floorNumber ? 2.5 : 1
                 }
               />
-              <text
-                x={slab.top[0]!.x + 12}
-                y={slab.top[0]!.y - 8}
-                className="fill-muted text-[12px]"
-              >
-                {slab.floorNumber}
-              </text>
             </g>
           ))}
-          {topSlab === undefined ? null : (
-            <>
-              <line
-                x1={topSlab.top[1]!.x + 18}
-                y1={topSlab.top[1]!.y}
-                x2={topSlab.top[1]!.x + 18}
-                y2={geometry.viewBox.y + geometry.viewBox.height - 20}
-                className="stroke-muted"
-                strokeDasharray="5 5"
-              />
-              <text
-                x={topSlab.top[1]!.x + 26}
-                y={
-                  (topSlab.top[1]!.y +
-                    geometry.viewBox.y +
-                    geometry.viewBox.height -
-                    20) /
-                  2
-                }
-                className="fill-muted text-[11px]"
-              >
-                {metres(building.totalHeightMm)} m
-              </text>
-            </>
-          )}
+        </g>
+        <g data-model-labels>
+          {anchors.map((anchor, index) => {
+            const y =
+              labelStart +
+              (index * labelSpan) / Math.max(1, anchors.length - 1);
+            return (
+              <g key={anchor.floorNumber}>
+                <path
+                  d={`M ${geometry.viewBox.x - 8 * labelUnit} ${y} L ${anchor.x - 4 * labelUnit} ${anchor.y} L ${anchor.x} ${anchor.y}`}
+                  className="fill-none stroke-muted"
+                  strokeWidth={labelUnit}
+                />
+                <text
+                  x={labelX}
+                  y={y}
+                  dominantBaseline="central"
+                  fontSize={14 * labelUnit}
+                  className="fill-text"
+                  fontWeight={
+                    highlightedFloorNumber === anchor.floorNumber ? 700 : 500
+                  }
+                >
+                  {t("floor", { floor: anchor.floorNumber })}
+                </text>
+              </g>
+            );
+          })}
         </g>
       </svg>
+      <dl className="divide-y divide-border border-t border-border text-sm">
+        {[...floors].reverse().map((floor) => (
+          <div
+            key={floor.floorId}
+            className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3"
+          >
+            <dt className="font-semibold">
+              {t("floor", { floor: floor.floorNumber })}
+              {highlightedFloorNumber === floor.floorNumber && (
+                <span className="ml-2 text-xs text-muted">
+                  {t("selectedMode")}
+                </span>
+              )}
+            </dt>
+            <dd className="text-muted tabular-nums">
+              {metres(floor.widthMm ?? building.widthMm)} ×{" "}
+              {metres(floor.depthMm ?? building.depthMm)} ×{" "}
+              {metres(floor.heightMm ?? building.defaultFloorHeightMm)}{" "}
+              {th ? "ม." : "m"} ·{" "}
+              {t("floorLocationCount", { count: floor.storageZones.length })}
+            </dd>
+          </div>
+        ))}
+      </dl>
     </figure>
   );
 }
@@ -3529,7 +3587,10 @@ export function ReservedBlocks({
               {t("addZone")}
             </Button>
           </DialogTrigger>
-          <DialogContent closeLabel={t("closeDialog")} className="max-w-5xl">
+          <DialogContent
+            closeLabel={t("closeDialog")}
+            className="max-w-5xl scroll-pb-36 sm:scroll-pb-24"
+          >
             <DialogHeader>
               <DialogTitle>
                 {t(
@@ -3655,7 +3716,7 @@ export function ReservedBlocks({
                 ))}
               </div>
             </div>
-            <DialogFooter>
+            <DialogFooter className="sticky -bottom-4 -mx-4 -mb-4 border-t border-border bg-popover px-4 py-3 sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:px-6">
               <DialogClose asChild>
                 <Button type="button" variant="outline">
                   {t("cancel")}
@@ -3681,7 +3742,7 @@ export function ReservedBlocks({
           </DialogContent>
         </Dialog>
       </div>
-      <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2">
+      <div className="mt-5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,22rem),1fr))] gap-3">
         {blocks.map((block) => (
           <article
             key={block.id}
@@ -3697,12 +3758,16 @@ export function ReservedBlocks({
                   />
                   {block.label}
                 </h3>
-                <p className="mt-1 text-xs text-muted tabular-nums">
-                  X {metres(block.xMm)} · Y {metres(block.yMm)} m · W{" "}
-                  {metres(block.widthMm)} × D {metres(block.depthMm)} m
+                <p className="mt-1 flex flex-wrap gap-x-2 gap-y-1 text-xs text-muted tabular-nums">
+                  <span className="whitespace-nowrap">
+                    X {metres(block.xMm)} · Y {metres(block.yMm)} m
+                  </span>
+                  <span className="whitespace-nowrap">
+                    W {metres(block.widthMm)} × D {metres(block.depthMm)} m
+                  </span>
                 </p>
               </div>
-              <div className="flex shrink-0 gap-1">
+              <div className="flex w-full flex-wrap justify-end gap-2">
                 <Button
                   type="button"
                   size="sm"
@@ -3886,60 +3951,6 @@ function ReviewContent({
           { label: savedBuilding.name, href: storageBuildingPath(buildingId) },
         ]}
       />
-      <div className="min-w-0 space-y-4">
-        <IsometricBuilding building={building} floors={floors} />
-        <DataTable<StorageFloorRow>
-          caption={t("reviewTitle")}
-          rows={floors}
-          rowKey={(floor) => floor.floorId}
-          columns={[
-            {
-              key: "floor",
-              header: t("floors"),
-              rowHeader: true,
-              monospace: false,
-              cellClassName: "font-semibold",
-              render: (floor) => t("floor", { floor: floor.floorNumber }),
-            },
-            {
-              key: "dimensions",
-              header: t("dimensions"),
-              render: (floor) =>
-                `${metres(floor.widthMm ?? building.widthMm)} × ${metres(floor.depthMm ?? building.depthMm)} m`,
-            },
-            {
-              key: "usableArea",
-              header: t("usableArea"),
-              render: (floor) => `${squareMetres(floor.usableAreaSqMm)} m²`,
-            },
-            {
-              key: "reservedArea",
-              header: t("blockedArea"),
-              render: (floor) => `${squareMetres(floor.reservedAreaSqMm)} m²`,
-            },
-            {
-              key: "storageZones",
-              header: t("storageZones"),
-              render: (floor) => floor.storageZones.length,
-            },
-            {
-              key: "actions",
-              header: t("actions"),
-              render: (floor) =>
-                building.status === "ARCHIVED" ? null : (
-                  <Button size="sm" variant="ghost" asChild>
-                    <Link
-                      href={storageFloorPath(buildingId, floor.floorNumber)}
-                    >
-                      <Zap className="size-3.5" />
-                      {t("quickChange")}
-                    </Link>
-                  </Button>
-                ),
-            },
-          ]}
-        />
-      </div>
       <aside className="space-y-4" aria-label={t("review")}>
         {building.status === "ARCHIVED" ? (
           <Notice tone="muted" title={t("layoutActions.archivedNotice")} />
@@ -4010,6 +4021,60 @@ function ReviewContent({
           </>
         ) : null}
       </aside>
+      <div className="min-w-0 space-y-4">
+        <IsometricBuilding building={building} floors={floors} />
+        <DataTable<StorageFloorRow>
+          caption={t("reviewTitle")}
+          rows={floors}
+          rowKey={(floor) => floor.floorId}
+          columns={[
+            {
+              key: "floor",
+              header: t("floors"),
+              rowHeader: true,
+              monospace: false,
+              cellClassName: "font-semibold",
+              render: (floor) => t("floor", { floor: floor.floorNumber }),
+            },
+            {
+              key: "dimensions",
+              header: t("dimensions"),
+              render: (floor) =>
+                `${metres(floor.widthMm ?? building.widthMm)} × ${metres(floor.depthMm ?? building.depthMm)} m`,
+            },
+            {
+              key: "usableArea",
+              header: t("usableArea"),
+              render: (floor) => `${squareMetres(floor.usableAreaSqMm)} m²`,
+            },
+            {
+              key: "reservedArea",
+              header: t("blockedArea"),
+              render: (floor) => `${squareMetres(floor.reservedAreaSqMm)} m²`,
+            },
+            {
+              key: "storageZones",
+              header: t("storageZones"),
+              render: (floor) => floor.storageZones.length,
+            },
+            {
+              key: "actions",
+              header: t("actions"),
+              render: (floor) =>
+                building.status === "ARCHIVED" ? null : (
+                  <Button size="sm" variant="ghost" asChild>
+                    <Link
+                      href={storageFloorPath(buildingId, floor.floorNumber)}
+                    >
+                      <Zap className="size-3.5" />
+                      {t("quickChange")}
+                    </Link>
+                  </Button>
+                ),
+            },
+          ]}
+        />
+      </div>
     </div>
   );
 }

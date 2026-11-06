@@ -12,6 +12,9 @@ import type {
   StorageBuildingRow,
 } from "@/lib/convex/storageLayoutApi";
 import { chooseOption } from "@tests/fixtures/select-control";
+import { messagesFor } from "@/i18n/messages";
+import type { AppLocale } from "@/i18n/routing";
+import { AreaOverview } from "./AreaOverview";
 
 const query = vi.hoisted(() => vi.fn());
 vi.mock("./useStorageBuilding", () => ({
@@ -113,9 +116,9 @@ const detail: Extract<StorageBuildingDetail, { found: true }> = {
   ],
 };
 
-function wrap(children: React.ReactNode, locale = "en") {
+function wrap(children: React.ReactNode, locale: AppLocale = "en") {
   return (
-    <NextIntlClientProvider locale={locale} messages={{}}>
+    <NextIntlClientProvider locale={locale} messages={messagesFor(locale)}>
       {children}
     </NextIntlClientProvider>
   );
@@ -146,7 +149,7 @@ describe("building space drilldown", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(trigger).toHaveFocus();
   });
-  it.each(["th", "en"])(
+  it.each(["th", "en"] as const)(
     "shows full-space pie, locations and status filtering in %s",
     (locale) => {
       render(wrap(<BuildingUsageContent detail={detail} />, locale));
@@ -173,4 +176,57 @@ describe("building space drilldown", () => {
       "Free 64 m² · Stored 0 m² · Reserved 0 m² · Unavailable 16 m²",
     );
   });
+
+  it.each([0, 1, 80_000_000])(
+    "renders unavailable %s mm² without expanding tiny segments or sharing chart IDs",
+    (unavailable) => {
+      const row = {
+        ...building,
+        usableAreaSqMm: building.grossAreaSqMm - unavailable,
+      };
+      const view = render(
+        wrap(
+          <>
+            <AreaOverview {...row} />
+            <BuildingUsageContent
+              detail={{ ...detail, building: row, floors: [] }}
+            />
+          </>,
+        ),
+      );
+      const patterns = [...view.container.querySelectorAll("pattern")];
+      expect(patterns).toHaveLength(4);
+      expect(new Set(patterns.map((p) => p.id)).size).toBe(4);
+      for (const shape of view.container.querySelectorAll(
+        '[fill^="url(#"], [stroke^="url(#"]',
+      )) {
+        const reference = shape.getAttribute("fill")?.startsWith("url(#")
+          ? shape.getAttribute("fill")!
+          : shape.getAttribute("stroke")!;
+        const id = reference.slice(5, -1);
+        expect(
+          [...shape.closest("svg")!.querySelectorAll("pattern")].some(
+            (p) => p.id === id,
+          ),
+        ).toBe(true);
+      }
+      const pie = screen.getAllByRole("img")[1]!;
+      const segment = pie.querySelector('[data-area-kind="unavailable"]');
+      if (unavailable === 0) expect(segment).toBeNull();
+      else if (unavailable === building.grossAreaSqMm)
+        expect(segment?.tagName).toBe("circle");
+      else {
+        expect(segment?.tagName).toBe("path");
+        // A 1 mm² remainder is a tiny wedge ending at twelve o'clock, not a
+        // forced minimum-angle slice. Its two perimeter endpoints nearly meet.
+        const values = segment!
+          .getAttribute("d")!
+          .match(/-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/gi)!
+          .map(Number);
+        expect(
+          Math.hypot(values[2]! - values[9]!, values[3]! - values[10]!),
+        ).toBeLessThan(0.001);
+      }
+    },
+  );
 });

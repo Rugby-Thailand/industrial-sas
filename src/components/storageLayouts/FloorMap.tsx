@@ -707,6 +707,24 @@ export function FloorMap(props: FloorMapProps) {
               <i className={`${styles.swatch} ${styles.reserved}`} />
               {t("placementReserved")}
             </span>
+            {props.zones.some((zone) => floorZoneState(zone) === "mixed") && (
+              <span>
+                <i
+                  aria-hidden="true"
+                  className={`${styles.swatch} ${styles.occupied} ${styles.mixed}`}
+                />
+                {t("locationTable.stored")} / {t("placementReserved")}
+              </span>
+            )}
+            {props.blocks.some(isAisleBlock) && (
+              <span>
+                <i
+                  aria-hidden="true"
+                  className={`${styles.swatch} ${styles.unavailable}`}
+                />
+                {t("mapAisles")}
+              </span>
+            )}
             {props.zones.some((zone) => floorZoneState(zone) === "unknown") && (
               <span>
                 <i className={`${styles.swatch} ${styles.incomplete}`} />
@@ -745,6 +763,7 @@ export function FloorMap(props: FloorMapProps) {
       positionCount,
       groupCount,
       props.zones,
+      props.blocks,
       props.buildingCode,
       props.floorNumber,
       view,

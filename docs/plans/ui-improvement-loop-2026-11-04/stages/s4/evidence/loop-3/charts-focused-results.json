@@ -1,0 +1,11 @@
+{
+  "sourceCommit": "501431ac5a7c59ba2a9499c0be7b907f308acef5",
+  "sourceHash": "c02e1cf3f17a8c3acc2966bd210b3a95e51e2785a309606d5c2bea12139bc192",
+  "sourceUnchanged": true,
+  "exitCode": 0,
+  "passed": 226,
+  "failed": 0,
+  "files": 7,
+  "raw": "output/ui-loop/s4/loop-3/charts-focused.json",
+  "log": "output/ui-loop/s4/loop-3/charts-focused.log"
+}

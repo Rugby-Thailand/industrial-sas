@@ -215,13 +215,22 @@ describe("simple plan cell labels", () => {
     expect(face("FG1-L01")).toHaveAttribute("data-floor-zone-state", "unknown");
     expect(face("FG1-L01").getAttribute("fill")).toMatch(/^url\(#/);
     expect(face("FG1-L02")).toHaveAttribute("data-floor-zone-state", "stored");
+    const storedFill = face("FG1-L02").getAttribute("fill")!;
+    expect(storedFill).toMatch(/^url\(#/);
+    expect(storedFill).not.toBe(face("FG1-L01").getAttribute("fill"));
+    expect(
+      svg.querySelector('[data-map-zone-id="FG1-L02"]'),
+    ).toHaveAccessibleDescription("FG1-L02 · Stored");
     expect(face("FG1-R01")).toHaveAttribute("stroke-dasharray", "4 3");
     expect(face("FG1-R01")).toHaveAttribute(
       "data-floor-zone-state",
       "reserved",
     );
     expect(face("FG1-R02")).toHaveAttribute("data-floor-zone-state", "mixed");
-    expect(face("FG1-R02")).toHaveAttribute("fill", "var(--plan-occupied)");
+    expect(face("FG1-R02")).toHaveAttribute("fill", storedFill);
+    expect(
+      svg.querySelector('[data-map-zone-id="FG1-R02"]'),
+    ).toHaveAccessibleDescription("FG1-R02 · Stored / Reserved");
     expect(face("FG1-R03")).toHaveAttribute("data-floor-zone-state", "empty");
     expect(svg.querySelector("[data-floor-zone-status]")).toBeNull();
   });

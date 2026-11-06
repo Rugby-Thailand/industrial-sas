@@ -1,0 +1,44 @@
+{
+  "sourceCommit": "a2ef6202eba22f8a99311833355fb4a6aaf4178d",
+  "sourceHash": "2ad44fc0cc68d0b2e587d2cb7a824a205fee7ae06bcdcc5d53fc0c856cd8f11a",
+  "sourceUnchanged": true,
+  "checks": [
+    {
+      "name": "pair-guards",
+      "command": [
+        "node",
+        "--test",
+        "scripts/ui-loop/s4/capture-consistent-pair.test.mjs",
+        "scripts/ui-loop/s4/capture-pair.test.mjs"
+      ],
+      "exitCode": 0
+    },
+    {
+      "name": "post-g7-callers",
+      "command": [
+        "pnpm",
+        "exec",
+        "vitest",
+        "run",
+        "--project",
+        "unit",
+        "src/features/storageLayouts/StorageLayoutScreens.test.tsx",
+        "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+        "src/features/storageLayouts/StorageCataloguePending.test.tsx",
+        "--reporter=default",
+        "--reporter=json",
+        "--outputFile.json=output/ui-loop/s4/loop-3/post-g7-focused.json"
+      ],
+      "exitCode": 0
+    },
+    {
+      "name": "static",
+      "command": [
+        "node",
+        "scripts/ui-loop/s4/verify-static.mjs",
+        "output/ui-loop/s4/loop-3/static-post-g7"
+      ],
+      "exitCode": 0
+    }
+  ]
+}

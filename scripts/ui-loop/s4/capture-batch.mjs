@@ -57,12 +57,33 @@ const result = spawnSync(
     "th-light,en-dark",
     "--only",
     screens.join(","),
+    ...(Number(loop) >= 3
+      ? ["--capture-pair-module", "scripts/ui-loop/s4/capture-pair.mjs"]
+      : []),
   ],
   {
     env: { ...process.env, UI_LOOP_BASE_URL: "http://127.0.0.1:3174" },
     stdio: "inherit",
   },
 );
+// The shared harness samples these fields before the pair hook. Only the
+// adapter's matching before/after measurements describe its accepted pixels.
+if (Number(loop) >= 3) {
+  const capturesPath = `${dir}/captures.json`;
+  const captures = JSON.parse(readFileSync(capturesPath, "utf8"));
+  for (const capture of captures.results) {
+    if (!screens.includes(capture.screen) || capture.error) continue;
+    if (!capture.capturePair?.accepted || !capture.capturePair.measurements)
+      throw Error(`Missing accepted capture pair: ${capture.name}`);
+    capture.prePairMeasurements = {
+      url: capture.url,
+      overflowPx: capture.overflowPx,
+      boxes: capture.boxes,
+    };
+    Object.assign(capture, capture.capturePair.measurements);
+  }
+  writeFileSync(capturesPath, JSON.stringify(captures, null, 2) + "\n");
+}
 const after = appHash();
 if (build && JSON.stringify(buildEvidence(dir)) !== JSON.stringify(build))
   throw Error("Build/server identity changed during capture");

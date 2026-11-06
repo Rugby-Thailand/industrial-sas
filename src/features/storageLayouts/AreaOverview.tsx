@@ -2,6 +2,11 @@
 
 import { sceneColors } from "@/components/storageScene/sceneColors";
 import { useLocale } from "next-intl";
+import { useId } from "react";
+import {
+  UnavailableAreaPattern,
+  UnavailableAreaSwatch,
+} from "./UnavailableAreaPattern";
 
 /** Physical floor footprint; stored and held footprints are disjoint unions. */
 export function AreaOverview({
@@ -20,6 +25,7 @@ export function AreaOverview({
   readonly heldFootprintAreaSqMm?: number;
 }) {
   const locale = useLocale();
+  const unavailablePatternId = useId();
   const th = locale === "th";
   const finite = (n: number) => (Number.isFinite(n) ? Math.max(0, n) : 0);
   const gross = finite(grossAreaSqMm);
@@ -28,14 +34,18 @@ export function AreaOverview({
   const held = Math.min(usable - stored, finite(heldFootprintAreaSqMm));
   const free = usable - stored - held;
   const ratio = gross === 0 ? 0 : free / gross;
-  const percentage =
-    ratio === 0 || ratio === 1
-      ? ratio * 100
-      : Math.max(0.1, Math.min(99.9, Math.round(ratio * 1000) / 10));
+  // Compare area bounds rather than rounded percentages. Tolerate arithmetic
+  // noise at exact 0.01% / 99.99% boundaries, without widening tiny arcs.
+  const threshold = gross / 10_000;
+  const tolerance = Number.EPSILON * Math.max(gross, 1) * 4;
+  const below = free > 0 && free < threshold - tolerance;
+  const above = free < gross && gross - free < threshold - tolerance;
   const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
-  const percent = new Intl.NumberFormat(locale, {
-    maximumFractionDigits: 1,
-  }).format(percentage);
+  const formattedPercent = format.format(
+    below ? 0.01 : above ? 99.99 : ratio * 100,
+  );
+  const percent = `${below ? "<" : above ? ">" : ""}${formattedPercent}`;
+  const spokenPercent = `${below ? (th ? "น้อยกว่า " : "less than ") : above ? (th ? "มากกว่า " : "greater than ") : ""}${formattedPercent}`;
   const unit = th ? "ตร.ม." : "m²";
   const label = th ? "พื้นที่ว่างคงเหลือ" : "Remaining floor space";
   const segments = [
@@ -54,6 +64,7 @@ export function AreaOverview({
       value: gross - usable,
       color: sceneColors.unavailable,
       label: th ? "ใช้งานไม่ได้" : "Unavailable",
+      unavailable: true,
     },
   ];
   const description = segments
@@ -82,6 +93,10 @@ export function AreaOverview({
           role="img"
           aria-label={description}
         >
+          <defs>
+            {/* The ring SVG rotates -90°; keep its hatch aligned with the legend. */}
+            <UnavailableAreaPattern id={unavailablePatternId} rotation={135} />
+          </defs>
           <circle
             cx="32"
             cy="32"
@@ -97,13 +112,18 @@ export function AreaOverview({
             return (
               <circle
                 key={segment.label}
+                data-area-kind={segment.unavailable ? "unavailable" : undefined}
                 cx="32"
                 cy="32"
                 r="27"
                 fill="none"
                 strokeWidth="6"
                 pathLength="100"
-                stroke={segment.color}
+                stroke={
+                  segment.unavailable
+                    ? `url(#${unavailablePatternId})`
+                    : segment.color
+                }
                 strokeDasharray={`${length} 100`}
                 strokeDashoffset={-start}
               />
@@ -120,11 +140,35 @@ export function AreaOverview({
       <div className="min-w-0 text-sm">
         <p className="font-medium text-text">
           {label}
-          <span className="sr-only">: {percent}%</span>
+          <span className="sr-only">: {spokenPercent}%</span>
         </p>
         <p className="mt-1 text-xs leading-relaxed text-muted">
           {th ? "ว่าง" : "Free"} {format.format(free / 1_000_000)} {unit}
         </p>
+        <dl className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
+          {segments.slice(1).map((segment) => (
+            <div
+              key={segment.label}
+              className="flex flex-wrap items-center gap-x-1"
+            >
+              <dt className="inline-flex items-center gap-1">
+                {segment.unavailable ? (
+                  <UnavailableAreaSwatch />
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className="size-3 shrink-0 rounded-sm"
+                    style={{ backgroundColor: segment.color }}
+                  />
+                )}
+                {segment.label}
+              </dt>
+              <dd className="tabular-nums">
+                {format.format(segment.value / 1_000_000)} {unit}
+              </dd>
+            </div>
+          ))}
+        </dl>
       </div>
     </div>
   );

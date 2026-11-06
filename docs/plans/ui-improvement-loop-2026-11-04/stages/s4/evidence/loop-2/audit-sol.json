@@ -566,15 +566,285 @@
       "average": 8,
       "cap": 7,
       "score": 7
+    },
+    {
+      "id": "floor-area-new",
+      "dimensions": {
+        "taskFocus": 7,
+        "hierarchy": 7,
+        "feedback": 8,
+        "ergonomics": 7,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P1",
+          "type": "ui",
+          "title": "Mobile completion actions scroll out of view",
+          "evidence": "floor-area-new__th-mobile-light.png and floor-area-new__en-mobile-dark.png: neither Add to floor draft nor Cancel is visible. src/features/storageLayouts/StorageLayoutScreens.tsx:3633 uses an ordinary DialogFooter inside the scrolling dialog; the sibling spot editor uses a sticky footer at src/features/storageLayouts/StorageZonesPanel.tsx:966.",
+          "fix": "Reuse the spot editor's sticky DialogFooter treatment, with bg-popover, border-border and 48px mobile buttons. Keep the body independently scrollable and preserve existing guarded completion.",
+          "benchmark": "",
+          "id": "S4-L2-sol-34"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Color selection dominates the mobile geometry task",
+          "evidence": "floor-area-new__th-mobile-light.png and floor-area-new__en-mobile-dark.png: nine large color tiles precede area type and coordinates; width is only beginning to appear at the bottom, with depth and spatial feedback farther below. src/features/storageLayouts/StorageLayoutScreens.tsx:3564 places the palette before geometry; :3547 keeps geometry in one column until sm.",
+          "fix": "Place area type and paired coordinate/dimension fields before color. Use the existing AreaColorPicker popover to disclose the full palette from a compact selected-color control, retaining accessible names and touch targets.",
+          "benchmark": "Fishbowl comparison: avoid dense setup forms by prioritizing properties that change behavior and disclosing secondary configuration.",
+          "id": "S4-L2-sol-35"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The modal does not identify its destination floor",
+          "evidence": "All four floor-area-new images: the description says only this floor, and the blurred background cannot supply reliable building/floor context. src/features/storageLayouts/StorageLayoutScreens.tsx:3516 renders the generic description.",
+          "fix": "Add the current building name and localized floor number beneath DialogTitle using existing muted metadata tokens.",
+          "benchmark": "",
+          "id": "S4-L2-sol-36"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Keep mobile completion actions visible, prioritize geometry over the palette, and identify the destination building and floor.",
+      "average": 7.7,
+      "cap": 7,
+      "score": 7
+    },
+    {
+      "id": "floor-location-new",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Creation lacks visible building and floor context",
+          "evidence": "All four floor-location-new images: the modal identifies the task but describes the destination only as this floor. src/features/storageLayouts/StorageZonesPanel.tsx:726 renders the generic description.",
+          "fix": "Show building › floor as a compact context line beneath DialogTitle, using the existing typography and muted text tokens.",
+          "benchmark": "Odoo Inventory: hierarchical location names keep the destination context explicit.",
+          "id": "S4-L2-sol-37"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Mobile spatial confirmation follows every configuration field",
+          "evidence": "floor-location-new__th-mobile-light.png and floor-location-new__en-mobile-dark.png: coordinates and dimensions are visible, but the placement preview is below the initial viewport. src/features/storageLayouts/StorageZonesPanel.tsx:894 places maximum height before StorageZoneDraftPreview at :908.",
+          "fix": "On mobile, place StorageZoneDraftPreview directly after coordinates and dimensions, before mode and optional condition settings; retain the current desktop columns and sticky actions.",
+          "benchmark": "SAP EWM Graphical Warehouse Layout: spatial context supports placement decisions directly.",
+          "id": "S4-L2-sol-38"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "English storage-mode help exposes internal terminology",
+          "evidence": "floor-location-new__en-mobile-dark.png and floor-location-new__en-desktop-dark.png: the Simple stack description says '1 automatic leaf'. messages/en.json:449 confirms the string; messages/th.json:449 instead describes an automatic position.",
+          "fix": "Replace 'leaf' with the existing user-facing term 'storage position' and describe the scan result in ordinary English, preserving the actual storage behavior.",
+          "benchmark": "",
+          "id": "S4-L2-sol-39"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Real-browser write settlement is not demonstrated",
+          "evidence": "runtime-qa.json reports workflowWriteActionsExercised: 0 and explicitly excludes pending/successful writes. Mocked caller coverage exists at src/features/storageLayouts/StorageLayoutNavigation.test.tsx:1700 for pending creation and :577 for failed-save retry.",
+          "fix": "Provide runtime evidence for spot creation pending, failure/retry, successful receipt and closure, followed by the next Back; verify persisted coordinates and generated code/QR. Keep this coverage gap separate from captured-state scores.",
+          "benchmark": "",
+          "id": "S4-L2-sol-40"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Identify the destination, bring mobile placement confirmation beside geometry, and replace internal English terminology.",
+      "average": 8.4,
+      "cap": 8,
+      "score": 8
+    },
+    {
+      "id": "review-active",
+      "dimensions": {
+        "taskFocus": 7,
+        "hierarchy": 7,
+        "feedback": 7,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P1",
+          "type": "ui",
+          "title": "Readiness results are buried below the model and table",
+          "evidence": "All four review-active images: the initial viewport contains the model and floor table but no active-state or readiness result. review-active__en-mobile-dark.aria.yml confirms both the active notice and blocking checks exist afterward. src/features/storageLayouts/StorageLayoutScreens.tsx:3865 renders the model first, while the readiness aside begins at :3918.",
+          "fix": "Move the existing active-state Notice and readiness summary immediately below PageHeader, with issue counts and a link to detailed checks. Reduce or collapse the model on mobile so floor facts and corrective actions appear earlier.",
+          "benchmark": "",
+          "id": "S4-L2-sol-41"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Active review uses pre-activation instructions",
+          "evidence": "review-active__th-desktop-light.png and review-active__en-desktop-dark.png: the summary asks users to confirm the layout before activation although this is an active building. src/features/storageLayouts/StorageLayoutScreens.tsx:3858 always uses reviewDescription; messages/en.json:566 and messages/th.json:566 contain the pre-activation wording.",
+          "fix": "Select localized summary and issue-heading copy by building status: active buildings should describe checks for subsequent changes, while drafts retain activation instructions. Preserve existing readiness rules.",
+          "benchmark": "",
+          "id": "S4-L2-sol-42"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The model obscures the lower floor label",
+          "evidence": "All four review-active images: only the number 2 is visibly legible on the two-floor model. src/features/storageLayouts/StorageLayoutScreens.tsx:1550 draws each slab and its label together, allowing later slab polygons to cover earlier labels at :1574.",
+          "fix": "Render floor labels after all slab polygons, using external callouts in a reserved gutter so both floor numbers remain readable in both themes.",
+          "benchmark": "",
+          "id": "S4-L2-sol-43"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Lead with active status and readiness results, use status-appropriate copy, and keep every model floor label visible.",
+      "average": 7.7,
+      "cap": 7,
+      "score": 7
+    },
+    {
+      "id": "building-unavailable",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 9,
+        "feedback": 7,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "behaviour",
+          "title": "A malformed building link receives transient-failure recovery",
+          "evidence": "building-unavailable__th-mobile-light.png and building-unavailable__en-desktop-dark.png, error notice and primary action: the page suggests a temporary problem and prioritizes retry. The supplied console evidence identifies an invalid buildingId. src/features/storageLayouts/useStorageBuilding.ts:21 passes that ID directly to queries; convex/storageLayouts/catalogue.ts:188 requires a storageBuildings ID; src/features/storageLayouts/StorageLayoutScreens.tsx:774 handles returned not-found outcomes, which this validation exception bypasses.",
+          "fix": "Handle malformed building IDs as an explicit unavailable-link outcome using the existing BuildingUnavailable, PageHeader and Notice components. Explain that the building link cannot be found and prioritize the existing catalogue recovery destination. Preserve the Back contract and keep retry for transient failures.",
+          "benchmark": "",
+          "id": "S4-L2-sol-44"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Malformed links receive accurate building-specific recovery instead of temporary-error copy and a primary retry.",
+      "average": 8.3,
+      "cap": 9,
+      "score": 8
+    },
+    {
+      "id": "locations",
+      "dimensions": {
+        "taskFocus": 7,
+        "hierarchy": 7,
+        "feedback": 8,
+        "ergonomics": 6,
+        "language": 9,
+        "accessibility": 7,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P1",
+          "type": "ui",
+          "title": "The primary location links have small phone hit targets",
+          "evidence": "locations__th-mobile-light.png and locations__en-mobile-dark.png, first-column location links: each single-line link has approximately a 20 CSS px line box despite generous surrounding row space. src/features/storageLayouts/StorageLocationCatalogue.tsx:415 renders an inline Link without target padding or minimum height; the disclosure at line 599 is also an unpadded text target.",
+          "fix": "Give location links an inline-flex min-h-touch target with aligned padding and visible focus. Give the native summary a separate 48px touch area while retaining its disclosure semantics and keeping the two targets distinct.",
+          "benchmark": "",
+          "id": "S4-L2-sol-45"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Mobile filter controls consume most of the initial results viewport",
+          "evidence": "locations__th-mobile-light.png and locations__en-mobile-dark.png, toolbar through result count: three full-width selectors and the detached 'Load more building choices' action precede the table; the first location starts around 620–640 CSS px down an 844px viewport. src/features/storageLayouts/StorageLocationCatalogue.tsx:260 stacks the filters; line 315 places option loading in a separate page row.",
+          "fix": "Keep search visible and place secondary selectors in the existing CollapsibleSection or shared filter panel on phones, with an active-filter count. Keep SelectControl touch sizing and move additional building-choice loading beside its selector inside that panel.",
+          "benchmark": "",
+          "id": "S4-L2-sol-46"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The mobile table compresses identity while concealing its remaining columns",
+          "evidence": "locations__th-mobile-light.png and locations__en-mobile-dark.png, table: building/floor identity wraps into several short lines, while status and actions are outside the visible horizontal area without a scroll instruction. src/features/storageLayouts/StorageLocationCatalogue.tsx:376 uses a custom overflow region instead of TableScroller; line 429 gives the building cell no minimum width.",
+          "fix": "Use the existing TableScroller, including its localized scroll hint, and set readable minimum widths for the table and building/floor column. Preserve contained scrolling and the full location identity rather than squeezing that identity into narrow fragments.",
+          "benchmark": "",
+          "id": "S4-L2-sol-47"
+        },
+        {
+          "severity": "P2",
+          "type": "behaviour",
+          "title": "Occupancy cannot be compared across catalogue rows",
+          "evidence": "locations__th-desktop-light.png and locations__en-desktop-dark.png, every visible row: occupancy is represented by '(— / —)' beneath the location, while green status describes the building. src/features/storageLayouts/StorageLocationCatalogue.tsx:577 queries occupancy only after expansion; line 601 displays dashes beforehand. The visible filters at lines 276–313 offer building status, building and floor, without occupancy.",
+          "fix": "Expose an authoritative occupancy summary with completeness information in catalogue results. Render explicit Empty, Occupied, Reserved or Unknown text using StatusBadge and offer an empty-location filter through SelectControl. Keep detailed placements on demand and never derive Empty from missing or unloaded data.",
+          "benchmark": "Odoo Inventory location report: Is Empty column and Empty Locations filter; SAP EWM: visible empty-bin indicator.",
+          "id": "S4-L2-sol-48"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Location targets become touch-sized, filters yield space to results, table identity remains readable, and occupancy becomes understandable at a glance.",
+      "average": 7.3,
+      "cap": 7,
+      "score": 7
+    },
+    {
+      "id": "locations-empty",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 7,
+        "feedback": 8,
+        "ergonomics": 7,
+        "language": 9,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Secondary filters delay access to no-match recovery on phones",
+          "evidence": "locations-empty__th-mobile-light.png and locations-empty__en-mobile-dark.png, search through empty state: stacked selectors and the separate building-choice loading action push 'No matching locations' to roughly 610 CSS px and Clear filters to roughly 645px. src/features/storageLayouts/StorageLocationCatalogue.tsx:260 and :315 define this expanded toolbar.",
+          "fix": "Use the same compact mobile filter presentation as the populated catalogue, retaining search and active-filter context above the result state. Keep the existing Clear filters action close to the no-match message.",
+          "benchmark": "",
+          "id": "S4-L2-sol-49"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Empty results retain an unusable pagination block",
+          "evidence": "locations-empty__th-desktop-light.png and locations-empty__en-desktop-dark.png, below the empty state: page-size selection, Page 1 and two disabled arrows occupy a separate band despite zero results. On locations-empty__en-mobile-dark.png this wraps into two rows and pushes Registered locations below the viewport. src/features/storageLayouts/StorageLocationCatalogue.tsx:522 renders CursorPagination unconditionally.",
+          "fix": "Omit CursorPagination when the settled result has no rows, no previous page and no next page. Retain it for an empty later page where previous-page recovery remains possible, following the conditional pagination pattern in NamedLocationCatalogue.",
+          "benchmark": "",
+          "id": "S4-L2-sol-50"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The changed no-match result has no accessible status announcement",
+          "evidence": "locations-empty__en-mobile-dark.aria.yml exposes the result count and no-match message as plain paragraphs. src/features/storageLayouts/StorageLocationCatalogue.tsx:339 and :344 provide no live-region semantics; the pagination status only says Page 1.",
+          "fix": "Announce settled result changes through one polite status region containing the result count and no-match message. Reuse EmptyState's status semantics for the empty presentation and retain Clear filters as its action, avoiding duplicate announcements.",
+          "benchmark": "",
+          "id": "S4-L2-sol-51"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "No-match recovery appears sooner on phones, inert pagination disappears, and result changes are announced accessibly.",
+      "average": 7.9,
+      "cap": 8,
+      "score": 8
     }
   ],
   "missing": [
-    "floor-area-new",
-    "floor-location-new",
-    "review-active",
-    "building-unavailable",
-    "locations",
-    "locations-empty",
     "floor-offset",
     "floor-empty-search",
     "building-loading",
@@ -594,6 +864,8 @@
     "Inspected all ten images as pixels in the supplied order, accounting for 2× phone density. Application citations refer only to the frozen source snapshot for commit d2d70fc38e5f8cb5f059045512f4b0548422c7ed and the stated application hash. Both screens show readable Thai and English, distinguishable error styling, no visible horizontal overflow, and appropriately sized primary phone controls. The new-building footer is present in both supplied footer captures. No additional shared-shell defect is established. The 32 passing runtime checks support navigation behavior; missing recovery and write evidence did not reduce captured-state dimension scores.",
     "Inspected all 12 images as pixels in the supplied order. Application citations refer to original repository-relative paths within the frozen source snapshot. The mobile header density and mismatched task guidance affect both workspace presentations. Thai text is readable without visible clipping; supplied captures report no overflow, console errors or axe violations. runtime-qa.json matches commit d2d70fc38e5f8cb5f059045512f4b0548422c7ed and application SHA-256 adf3a6134702d0a51cd57aa5ce73e924b390e7ffd4eace2c8dfdf4ac9fb2db33, with 32/32 navigation checks passing. It explicitly excludes write verification. No dimension was reduced for uncaptured interaction states.",
     "Inspected all 12 image files as pixels, in order. Source citations refer to original repository-relative paths within the frozen source snapshot at d2d70fc38e5f8cb5f059045512f4b0548422c7ed; runtime evidence identifies application SHA-256 adf3a6134702d0a51cd57aa5ce73e924b390e7ffd4eace2c8dfdf4ac9fb2db33. Thai text remains legible without evident clipping, overlays maintain clear layering, and the supplied captures report no page overflow or axe violations. The mobile view-selection issue is filed on building-model, where it is visible. Missing runtime write evidence affects coverage only. No earlier audit outputs, live application source, or other agents/models were consulted.",
-    "Inspected all 12 images as pixels in the listed order, accounting for 2× phone density. Source citations use original repository-relative paths and refer only to the frozen source snapshot. Shared map accessibility, disclosure and card-layout defects affect both editor views. The usage chart also assigns green to Free while the floor map assigns green/teal to Stored, weakening shared occupancy semantics. Reported axe and overflow checks are clean; they do not resolve these visual and control defects. Runtime navigation evidence passes 32/32 checks; missing write evidence is coverage and did not reduce dimension scores. Seeded names and accepted decisions were excluded from findings."
+    "Inspected all 12 images as pixels in the listed order, accounting for 2× phone density. Source citations use original repository-relative paths and refer only to the frozen source snapshot. Shared map accessibility, disclosure and card-layout defects affect both editor views. The usage chart also assigns green to Free while the floor map assigns green/teal to Stored, weakening shared occupancy semantics. Reported axe and overflow checks are clean; they do not resolve these visual and control defects. Runtime navigation evidence passes 32/32 checks; missing write evidence is coverage and did not reduce dimension scores. Seeded names and accepted decisions were excluded from findings.",
+    "Inspected all 12 images as pixels in the listed order; no pixel-inspection limitations. Application citations refer to original repository-relative paths within the supplied frozen source. Both editors share missing destination context; their mobile footer behavior is inconsistent, filed most prominently on floor-area-new. Supplied captures report no page overflow, console errors or axe violations. Review-table horizontal scrolling is contained and has an accessible region and scroll hint; it was not treated as page overflow. Runtime write coverage does not reduce captured-state dimensions. No agents, earlier scores, auditor outputs, live application source, git diffs, secrets or environment files were inspected.",
+    "Inspected all 12 images as pixels, in order, with no inspection failures. Phone measurements account for 2× density. Source citations refer to original repository paths within the frozen source snapshot; runtime metadata matches the supplied commit and application hash. The shared catalogue filter footprint affects both populated and no-match states. Thai and English copy is readable without visible Thai clipping, both themes retain textual status cues, and supplied axe checks report no violations. Runtime navigation evidence and frozen component tests were considered; unshown interactions did not lower captured-state dimensions. Other screen groups and write flows were not treated as absent."
   ]
 }

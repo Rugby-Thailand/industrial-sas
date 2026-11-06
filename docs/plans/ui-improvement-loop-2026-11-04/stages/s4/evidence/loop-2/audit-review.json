@@ -111,10 +111,37 @@
       "effectivePromptHash": "574a82de4486a381e5e3def8f3fb4a333d9c505c367aa8313a1339c16775d221",
       "rawHash": "14a59460460bc257fb496e4dc2fa8f888dc85de73a258af2651a459a9e70903d",
       "raw": "output/ui-loop/s4/loop-2/raw-opus-g6.json"
+    },
+    {
+      "model": "sol",
+      "group": 7,
+      "exitCode": 0,
+      "screens": ["floor-area-new", "floor-location-new", "review-active"],
+      "effectivePromptHash": "88f472572aa8583756509becf0e651690fb9ddcc4b6b06d55ccac1272418eb8f",
+      "rawHash": "9f7bbcddd27e348412a33fed213cc4a1559049a21d31cad61bf7fdf4bd1e6942",
+      "raw": "output/ui-loop/s4/loop-2/raw-sol-g7.json"
+    },
+    {
+      "model": "opus",
+      "group": 7,
+      "exitCode": 0,
+      "screens": ["floor-area-new", "floor-location-new", "review-active"],
+      "effectivePromptHash": "01fef7c1696240b25689131f6dc3636a3edeafc5d89c52ac688c0e6cd05beda5",
+      "rawHash": "c1c5898c5e0adc24de4fb73160e9113bf6f1e1add9c569a986bdd4a504eb1c6a",
+      "raw": "output/ui-loop/s4/loop-2/raw-opus-g7.json"
+    },
+    {
+      "model": "sol",
+      "group": 8,
+      "exitCode": 0,
+      "screens": ["building-unavailable", "locations", "locations-empty"],
+      "effectivePromptHash": "bfe64b85543273f48ba6d7487e78af0b4563c812a5535c690d91f23e17c4c681",
+      "rawHash": "17b4acc0d5e565e99312c76f9027d5c50426eb1ddeef9369eb962ece83487855",
+      "raw": "output/ui-loop/s4/loop-2/raw-sol-g8.json"
     }
   ],
   "limits": [
-    "14 of30 screens scored by both models through group6; stage minimum remains null.",
+    "Sol17/30 and Opus14/30 audited screens; stage minimum remains null.",
     "Kiro was invoked with --effort high as requested, but CLI warned that claude-opus-5.5 offers no effort levels; high effort application is not claimed. Model remains the requested Opus 5.5.",
     "Kiro group 1 coverage finding includes screens supplied to later groups. Retain the raw finding; reconcile against complete manifest after all groups. Do not treat group-local absence as stage absence.",
     "All 32 runtime cases are navigation/read evidence; no successful business completion or status write was exercised.",
@@ -201,6 +228,11 @@
       "groups": [6],
       "owner": "stage4/domain constraints",
       "action": "Do not impose minimum pie-slice angle as suggested by Opus: it would distort measured proportions. Prefer distinct non-color patterns and accurate labeled values. Map/Model and floor2D/3D remain distinct controls; no blind merging of different task targets."
+    },
+    {
+      "groups": [7],
+      "owner": "stage4",
+      "action": "Both auditors corroborate inaccessible initial phone unavailable-area footer and review result buried after model/table. Root authorizes existing readiness/actions before details and reachable sticky footer with field/scroll/focus access preserved. Keep predicates/geometry/async owners; no speculative future-code preview or unapproved factual wording."
     }
   ],
   "nextSourceBoundary": {

@@ -904,11 +904,16 @@ describe("IsometricBuilding", () => {
     const model = screen.getByRole("img", {
       name: "Isometric building model",
     });
-    const paintOrder = Array.from(model.querySelectorAll(":scope > g > g")).map(
-      (floor) => floor.querySelector("text")?.textContent,
-    );
+    const paintOrder = Array.from(
+      model.querySelectorAll("[data-model-floor]"),
+    ).map((floor) => floor.getAttribute("data-model-floor"));
 
     expect(paintOrder).toEqual(["1", "2", "3", "4"]);
+    const labels = model.querySelector("[data-model-labels]")!;
+    expect(labels.querySelectorAll("text")).toHaveLength(4);
+    expect(labels).toHaveTextContent("Floor 1");
+    expect(labels).toHaveTextContent("Floor 4");
+    expect(model.lastElementChild).toBe(labels);
   });
 
   it("connects adjacent equal floor envelopes instead of exploding the stack", () => {
@@ -924,7 +929,7 @@ describe("IsometricBuilding", () => {
     const model = screen.getByRole("img", {
       name: "Isometric building model",
     });
-    const floorGroups = model.querySelectorAll(":scope > g > g");
+    const floorGroups = model.querySelectorAll("[data-model-floor]");
     const floorThreeTop = floorGroups[2]!.querySelectorAll("polygon")[2]!;
     const floorFourLeft = floorGroups[3]!.querySelectorAll("polygon")[0]!;
     const floorFourRight = floorGroups[3]!.querySelectorAll("polygon")[1]!;
@@ -2636,7 +2641,9 @@ describe("building creation execution", () => {
     expect(screen.getAllByText(hint)).toHaveLength(1);
     expect(within(dimensions).getByText(hint)).toBeVisible();
     for (const name of ["width", "depth", "height"]) {
-      const field = view.container.querySelector(`input[name="${name}"]`)!;
+      const field = view.container.querySelector<HTMLInputElement>(
+        `input[name="${name}"]`,
+      )!;
       expect(dimensions).toContainElement(field);
       expect(field).toBeRequired();
       expect(field).toHaveAccessibleDescription(hint);
@@ -3498,8 +3505,16 @@ describe("building lifecycle capacity feedback", () => {
     expect(
       screen.getByText(/This building has more storage areas and positions/),
     ).toBeVisible();
+    const activate = screen.getByRole("button", { name: "Activate layout" });
+    expect(activate).toBeDisabled();
+    const readiness = screen.getByRole("complementary", {
+      name: "Review and activate",
+    });
+    const model = screen.getByRole("img", { name: "Isometric building model" });
     expect(
-      screen.getByRole("button", { name: "Activate layout" }),
-    ).toBeDisabled();
+      readiness.compareDocumentPosition(model) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(readiness).toContainElement(activate);
   });
 });

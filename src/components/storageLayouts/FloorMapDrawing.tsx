@@ -83,6 +83,7 @@ function SceneDrawing({
 }) {
   const t = useTranslations("StorageLayouts");
   const incompletePatternId = `${useId()}-incomplete`;
+  const storedPatternId = `${useId()}-stored`;
   const {
     svg: viewportSvg,
     footer,
@@ -411,6 +412,24 @@ function SceneDrawing({
         <desc>{t("mapKeyboardHint")}</desc>
         <defs>
           <pattern
+            id={storedPatternId}
+            patternUnits="userSpaceOnUse"
+            width={8 * pixelsToFrame}
+            height={8 * pixelsToFrame}
+          >
+            <rect
+              width={8 * pixelsToFrame}
+              height={8 * pixelsToFrame}
+              fill="var(--plan-occupied)"
+            />
+            <circle
+              cx={4 * pixelsToFrame}
+              cy={4 * pixelsToFrame}
+              r={0.9 * pixelsToFrame}
+              fill="var(--plan-occupied-border)"
+            />
+          </pattern>
+          <pattern
             id={incompletePatternId}
             patternUnits="userSpaceOnUse"
             width={6 * pixelsToFrame}
@@ -618,13 +637,23 @@ function SceneDrawing({
                 ? zone.code
                 : suffix;
             const state = floorZoneState(zone);
-            const occupied = state !== "empty" && state !== "reserved";
             const fill =
               state === "unknown"
                 ? `url(#${incompletePatternId})`
-                : occupied
-                  ? "var(--plan-occupied)"
+                : state === "stored" || state === "mixed"
+                  ? `url(#${storedPatternId})`
                   : "var(--plan-empty)";
+            const stateLabel =
+              state === "unknown"
+                ? t("mapStatusIncomplete")
+                : state === "stored"
+                  ? t("locationTable.stored")
+                  : state === "reserved"
+                    ? t("placementReserved")
+                    : state === "mixed"
+                      ? `${t("locationTable.stored")} / ${t("placementReserved")}`
+                      : t("mapEmpty");
+            const descriptionId = `${storedPatternId}-${zone.zoneId}-description`;
             const stroke = active
               ? "var(--plan-selected-border)"
               : state !== "empty"
@@ -671,6 +700,7 @@ function SceneDrawing({
                     : -1
                 }
                 aria-label={t("mapSelectLocation", { name: zone.label })}
+                aria-describedby={descriptionId}
                 aria-pressed={active}
                 style={{ outline: "none" }}
                 onClick={() => onSelect(zone.zoneId)}
@@ -710,6 +740,9 @@ function SceneDrawing({
                     ? zone.code
                     : `${zone.label} · ${zone.code}`}
                 </title>
+                <desc id={descriptionId}>
+                  {zone.code} · {stateLabel}
+                </desc>
                 <g
                   data-zone-id={zone.zoneId}
                   data-height-envelope={view === "3d" ? "true" : undefined}

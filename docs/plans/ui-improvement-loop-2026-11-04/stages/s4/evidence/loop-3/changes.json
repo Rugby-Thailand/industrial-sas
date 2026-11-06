@@ -1,5 +1,5 @@
 {
-  "status": "Implementation in progress; no current-source verification or gate claim",
+  "status": "Owned chart/map/model/readiness and adapter batch verified with focused tests and normal static checks; current pixels/runtime/audits pending.",
   "baseCommit": "71d81ff0323bf036a9352a217df5abf5eb05c684",
   "priorEvidence": "Loop2 frozen at d2d70fc3; remaining independent audits continue unchanged",
   "implemented": [
@@ -44,13 +44,38 @@
       "groups": [6],
       "authorization": "Root independently confirmed functional defect and explicitly authorized fix before paired opinion.",
       "change": "Floor dimensions now has owned controlled disclosure state initialized from saved override presence. Toggle preserves draft values and history; two caller regressions and exact presentation inventory recorded. No shared primitive or pending/domain change."
+    },
+    {
+      "groups": [5, 6],
+      "change": "Root-approved unavailable hatch and numeric legend in owned pie/donut; unique per-instance IDs, no shared sceneColors change, no minimum slice. Approved percentage display uses actual ratio with max2 locale decimals and spoken tiny/nonfull bounds. Tests include exact threshold arithmetic noise, nearby values, zero/full/partial and isolated references."
+    },
+    {
+      "groups": [4, 6],
+      "change": "Stored map fill uses sparse dots; reserved outline, mixed dots+dashes and unknown hatch remain distinct. Existing identity names retained with full-code/localized-state descriptions. Legend adds mixed state and aisle hatch only when present. Map data/geometry/selection handlers unchanged."
+    },
+    {
+      "groups": [5],
+      "change": "Model floor labels paint after all slabs in a reserved gutter, font scaled to actual viewport, floor facts are available as text; slab points, offsets and props unchanged."
+    },
+    {
+      "groups": [6],
+      "change": "Unavailable-area grid responds to container width; actions wrap on their own row and measurement groups stay intact."
+    },
+    {
+      "groups": [7],
+      "authorization": "Root authorized paired hierarchy findings; no factual copy changes in this batch.",
+      "change": "Existing readiness/activation aside precedes model/table with all detail retained. Unavailable-area dialog uses sibling sticky footer and scroll padding, preserving predicates, fields and handlers."
+    },
+    {
+      "owner": "stage4 capture",
+      "change": "Root shared hook0586ada6 integrated as a2ef6202. Owned adapter requires named capture-state contracts, retains capture-only attempts, publishes only accepted PNG/ARIA pairs, and returns matching measurements. Loop>=3 wrapper preserves pre-hook metadata and uses paired measurements. Manifest contracts and real browser verification remain pending."
     }
   ],
   "pending": [
-    "Run integrated focused regressions and normal static checks; latest help/settings/phone-view changes not yet tested.",
+    "Approved reserved-only preview labels/hint and ACTIVE subtitle omission, with localized caller coverage.",
     "Review catalogue thrown-query failure containment without changing observability or retry protection.",
-    "Validate code-format guidance against actual domain rules before proposing factual copy.",
-    "Capture pair consistency helper implemented with partial-attempt retention; final fifth offline exception guard and actual browser validation pending.",
+    "Finish frozen dual audits (Sol8/12, Opus7/12); raw findings remain unchanged.",
+    "Complete explicit named capture-state contracts at Loop3 manifest boundary and validate adapter with real browser pixels.",
     "Fresh integrated production build/captures/read+write runtime and both-model audits.",
     "Registered fixture windows remain CLOSED."
   ],
@@ -103,5 +128,33 @@
       "log": "output/ui-loop/s4/loop-3/navigation-retry.log",
       "reason": "Separate history assertions before typing and after the dirty guard registers. Both collapse/reopen and native Back/Keep behavior remain asserted; no production or timeout change."
     }
+  },
+  "chartsFocused": {
+    "sourceCommit": "501431ac5a7c59ba2a9499c0be7b907f308acef5",
+    "sourceHash": "c02e1cf3f17a8c3acc2966bd210b3a95e51e2785a309606d5c2bea12139bc192",
+    "sourceUnchanged": true,
+    "exitCode": 0,
+    "passed": 226,
+    "failed": 0,
+    "files": 7,
+    "raw": "output/ui-loop/s4/loop-3/charts-focused.json",
+    "log": "output/ui-loop/s4/loop-3/charts-focused.log"
+  },
+  "staticInitial": {
+    "navigation": 0,
+    "lint": 0,
+    "typecheck": 1,
+    "format": "not run",
+    "reason": "Two test-only type declarations: untyped callable mock and Element query. Fixed explicit callable signature and HTMLInputElement query; assertions unchanged.",
+    "receipt": "evidence/loop-3/static-charts-initial.json"
+  },
+  "postG7": {
+    "offlineCaptureGuards": 10,
+    "callerTestsPassed": 153,
+    "callerTestsFailed": 0,
+    "static": ["navigation", "lint", "typecheck (Bun1.4.3)", "format"],
+    "sourceUnchanged": true,
+    "receipt": "evidence/loop-3/post-g7-results.json",
+    "staticReceipt": "evidence/loop-3/static-post-g7.json"
   }
 }

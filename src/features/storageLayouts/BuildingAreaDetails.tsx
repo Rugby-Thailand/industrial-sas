@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { useStorageBuilding } from "./useStorageBuilding";
 import { useLocale, useTranslations } from "next-intl";
@@ -24,6 +24,10 @@ import {
 } from "@/lib/convex/storageLayoutApi";
 import { storageFootprintUsage } from "../../../convex/model/storageLayout/areaUsage";
 import { AreaOverview } from "./AreaOverview";
+import {
+  UnavailableAreaPattern,
+  UnavailableAreaSwatch,
+} from "./UnavailableAreaPattern";
 import { PlacementStatusBadge } from "@/features/storageKit/PlacementStatusBadge";
 import { placementStatusKey } from "@/lib/storageLayouts/storageKit";
 
@@ -99,6 +103,7 @@ export function BuildingUsageContent({
   readonly detail: Extract<StorageBuildingDetail, { found: true }>;
 }) {
   const locale = useLocale();
+  const unavailablePatternId = useId();
   const th = locale === "th";
   const [filter, setFilter] = useState("ALL");
   const storageText = useTranslations("StorageLayouts");
@@ -151,6 +156,7 @@ export function BuildingUsageContent({
       label: th ? "ใช้งานไม่ได้" : "Unavailable",
       value: gross - usable,
       color: sceneColors.unavailable,
+      unavailable: true,
     },
   ];
   const description = segments
@@ -190,14 +196,17 @@ export function BuildingUsageContent({
         </div>
       )}
 
-      <div className="grid items-center gap-5 sm:grid-cols-[200px_1fr]">
+      <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[200px_1fr] sm:gap-5">
         <svg
           viewBox="0 0 200 200"
           role="img"
           aria-label={description}
-          className="mx-auto size-48 max-w-full"
+          className="mx-auto size-28 max-w-full sm:size-48"
         >
-          <circle cx="100" cy="100" r="96" fill={sceneColors.unavailable} />
+          <defs>
+            <UnavailableAreaPattern id={unavailablePatternId} />
+          </defs>
+          <circle cx="100" cy="100" r="96" fill="var(--color-border)" />
           {segments
             .filter((s) => s.value > 0)
             .map((s) => {
@@ -208,18 +217,24 @@ export function BuildingUsageContent({
                 return (
                   <circle
                     key={s.label}
+                    data-area-kind={s.unavailable ? "unavailable" : undefined}
                     cx="100"
                     cy="100"
                     r="96"
-                    fill={s.color}
+                    fill={
+                      s.unavailable ? `url(#${unavailablePatternId})` : s.color
+                    }
                   />
                 );
               const d = `M 100 100 L ${100 + 96 * Math.cos(start)} ${100 + 96 * Math.sin(start)} A 96 96 0 ${span > Math.PI ? 1 : 0} 1 ${100 + 96 * Math.cos(angle)} ${100 + 96 * Math.sin(angle)} Z`;
               return (
                 <path
                   key={s.label}
+                  data-area-kind={s.unavailable ? "unavailable" : undefined}
                   d={d}
-                  fill={s.color}
+                  fill={
+                    s.unavailable ? `url(#${unavailablePatternId})` : s.color
+                  }
                   stroke="var(--color-popover)"
                   strokeWidth="1"
                 />
@@ -233,15 +248,20 @@ export function BuildingUsageContent({
               className="flex flex-wrap items-center justify-between gap-2"
             >
               <dt className="flex items-center gap-2">
-                <span
-                  className="size-3 rounded-sm"
-                  style={{ backgroundColor: segment.color }}
-                />
+                {segment.unavailable ? (
+                  <UnavailableAreaSwatch />
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className="size-3 shrink-0 rounded-sm"
+                    style={{ backgroundColor: segment.color }}
+                  />
+                )}
                 {segment.label}
               </dt>
               <dd className="tabular-nums">
                 {area(segment.value)} ·{" "}
-                {new Intl.NumberFormat(undefined, {
+                {new Intl.NumberFormat(locale, {
                   maximumFractionDigits: 2,
                 }).format(gross > 0 ? (segment.value / gross) * 100 : 0)}
                 %

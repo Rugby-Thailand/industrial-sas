@@ -8,8 +8,11 @@ import { messagesFor } from "@/i18n/messages";
 const state = vi.hoisted(
   (): {
     readiness: WorkspaceContextValue["readiness"];
-    query: ReturnType<typeof vi.fn>;
-  } => ({ readiness: { kind: "LOADING" }, query: vi.fn() }),
+    query: ReturnType<typeof vi.fn<(...args: unknown[]) => unknown>>;
+  } => ({
+    readiness: { kind: "LOADING" },
+    query: vi.fn<(...args: unknown[]) => unknown>(),
+  }),
 );
 vi.mock("@/components/providers/WorkspaceProvider", () => ({
   useWorkspace: () => ({

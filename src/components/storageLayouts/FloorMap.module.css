@@ -137,8 +137,9 @@
   align-items: center;
 }
 .swatch {
-  width: 9px;
-  height: 9px;
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
   border-radius: 2px;
   border: 1px solid var(--plan-wall);
   background: var(--plan-empty);
@@ -146,7 +147,15 @@
 }
 .occupied {
   background: var(--plan-occupied);
+  background-image: radial-gradient(
+    var(--plan-occupied-border) 0.9px,
+    transparent 1px
+  );
+  background-size: 8px 8px;
   border-color: var(--plan-occupied-border);
+}
+.mixed {
+  border-style: dashed;
 }
 .reserved {
   background: transparent;
@@ -158,6 +167,14 @@
     var(--plan-occupied) 0 3px,
     var(--plan-wall) 3px 4px,
     var(--plan-occupied) 4px 6px
+  );
+}
+.unavailable {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--plan-panel) 0 3px,
+    var(--plan-wall) 3px 4px,
+    var(--plan-panel) 4px 6px
   );
 }
 .details {
