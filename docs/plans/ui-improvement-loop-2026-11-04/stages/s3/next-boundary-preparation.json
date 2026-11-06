@@ -42,5 +42,17 @@
       "change": "annotation renderer legend/marker visibility",
       "integration": "optional future annotations only; no frozen evidence rewriting"
     }
-  ]
+  ],
+  "mergePreview": {
+    "head": "9637200b28d92f45bc3ad3bc57c6bea6b40d36bb",
+    "target": "dbf419a84b0ab082397c742b6ce4cdd88b8c4de4",
+    "command": "git merge-tree --write-tree HEAD dbf419a84b0ab082397c742b6ce4cdd88b8c4de4",
+    "exitCode": 0,
+    "log": "output/ui-loop/s3/loop-1/main-boundary-merge-preview.log",
+    "logSha256": "da7ed2871793b84a22a38af48a7de4391ca2eecdedcfb33d1f9947ff39b0f795",
+    "conflicts": [],
+    "checkoutChanged": false,
+    "warning": "Tree preview only; actual next source boundary must integrate and rerun affected checks/build/runtime/audits. Shared follow-up bd97ab7f is a separate subsequent integration."
+  },
+  "preparedPatchesRecheckedAt": "9637200b28d92f45bc3ad3bc57c6bea6b40d36bb"
 }
