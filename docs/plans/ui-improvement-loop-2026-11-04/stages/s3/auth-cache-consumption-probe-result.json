@@ -1,0 +1,191 @@
+{
+  "receipt": "output/ui-loop/s3/loop-1/auth-compatibility-1793983252272.json",
+  "receiptSha256": "7d8cb0c903a077155b1034b6f2bfb7dbbd87832dd68250e364c19eeb3cec2603",
+  "log": "output/ui-loop/s3/loop-1/auth-compatibility-cache-consumption-probe.log",
+  "logSha256": "ac3451debb1ce1e0322591457ae189f92d101a53ca66528ae28c3f6da34b1b5e",
+  "wrapperCommit": "fba102672e6e1fd7672ca65ccd80d0a992251798",
+  "probeSha256": "af184a7511d49f986b39cd303dec58d340ddcdbeaabf4f8671e83a104a649484",
+  "helperHashes": {
+    "recorded-build.mjs": "34a11f64f72ffe72ab6c14216ae54d8b2c2993062f2c6f89c77fcc62e7af2138",
+    "auth-redirects.mjs": "792222f75af615202bc28a6c8ba683a647fe50ca3aa2418e613bbb5e4058c0f8",
+    "runtime-guards.mjs": "99b5223a120ac2a17129995c587b5cedf2a751180ba4d9f0061b5d119c2d3e92",
+    "clerk-asset.mjs": "4b80295491e65b2b02a1082ffe613745072d3a061aacd5370311c4ef53248f13",
+    "clerk-cache-action.mjs": "81a6c8f0292cb4dad8b7b93fd8c4155a52529b65c4617e50ed7ebe6f12613036",
+    "auth-lifecycle.mjs": "62b64129ff05a127c426160409cdf290491c0d643560f6791e30eb8b27cef8c6",
+    "session-teardown.mjs": "42670bb55fe1fb273b2f89daa6bb33d94a09314bfab6eebf845b86a4d22b9137",
+    "session.mjs": "6a8f1e304240ada1d0ae319d862d03c382778b08783049abfbe4beb7ca960bcc",
+    "auth-http.mjs": "93682461fbe8f1b593d05bf920adf7d3cbf0ea9b481da4e12f680db24dfeed3c",
+    "document-budget.mjs": "137b887f1cfbc7af9bb486c49cd25cc36477be27cdda5ef436162dc74ec48f02",
+    "http-diagnostics.mjs": "0286203d0fa6cc1d1ce1c3f6fa064222abd53e152217a71bb6999af07c95383f",
+    "capture-read-faults.mjs": "e456782368ae6038c914bf6ca014a95b5e9680edcb5f33400ccd7a9afa645e6a"
+  },
+  "cacheActionIdentity": {
+    "manifestHash": "f7b2147bf4e5bacdebebf87056d008757f0c70d249fc4213ed1facd18cf08710",
+    "chunkHash": "e357259209bcfc934a64e1fc7fd0df481970c0b114a64fb7e19b5cf43823e825",
+    "idHash": "5ee37b45d8a082e8625b6d4774615af94c238d11d25921841b7b50e4312801f5",
+    "bodyHash": "c8bc0d513c32a3186a8d6f46033d038b6099ad348da904dd84f074b6185e86a5",
+    "exportedName": "invalidateCacheAction"
+  },
+  "sourceCommit": "585262daa9bf314b2baf1e3a135c87afd05f2367",
+  "buildId": "Sj8B06ynG0pYehEEg2v5z",
+  "buildFingerprint": "9b35ffa3ccf89925789a37e3e81e3fd4d39e9e41d4b1525b33a4c92a7b324e4f",
+  "preflight": {
+    "sourceBuild": true,
+    "servedAsset": true,
+    "helperPins": true,
+    "cacheIdentity": true
+  },
+  "postflight": {
+    "verified": true,
+    "sourceBuild": true,
+    "servedAsset": true,
+    "helperPins": true,
+    "cacheIdentity": true
+  },
+  "documentBudget": {
+    "operation": "compatibility",
+    "documentBudget": 2,
+    "plannedPaths": ["/th/sign-in", "/th/finished-goods"],
+    "admitted": 1,
+    "touches": 1
+  },
+  "authPurposeDiagnostics": [
+    {
+      "purpose": "environment-touch",
+      "method": "POST",
+      "override": "PATCH"
+    },
+    {
+      "purpose": "sign-in",
+      "method": "POST",
+      "override": null
+    }
+  ],
+  "accounting": {
+    "authDeliveries": [
+      {
+        "status": "responded",
+        "httpStatus": 307
+      },
+      {
+        "status": "responded",
+        "httpStatus": 307
+      },
+      {
+        "status": "responded",
+        "httpStatus": 200
+      },
+      {
+        "status": "responded",
+        "httpStatus": 200
+      },
+      {
+        "status": "responded",
+        "httpStatus": 200
+      },
+      {
+        "status": "responded",
+        "httpStatus": 200
+      },
+      {
+        "status": "responded",
+        "httpStatus": 200
+      }
+    ],
+    "applicationMutationDeliveries": 0,
+    "refusals": 2,
+    "uncertainties": 0,
+    "sessionsClosed": true,
+    "transportsClosed": true,
+    "safe": false
+  },
+  "cleanupOutcomes": [
+    {
+      "receipt": "output/ui-loop/s3/private-auth/cf21fd5f-2764-4538-8584-abcd6616101b.json",
+      "privateMode0600": true,
+      "ticketDelivery": "responded",
+      "ticketStatus": "pending",
+      "ticketStatusSource": "initial-create-response",
+      "ticketConsumptionConfirmed": true,
+      "ticketCleanupBasis": "consumed-confirmed-and-session-revoked",
+      "consumedCleanupVerified": true,
+      "sessionRevoke": "responded",
+      "sessionReadbackVerified": true,
+      "failures": []
+    }
+  ],
+  "reachedCatalogue": false,
+  "exactOwnedSessionBound": false,
+  "fullSuccess": false,
+  "historicalUnknownTickets": "Unresolved; this probe cannot reclassify prior attempts",
+  "runtimeLimit": "Auth SDK cleanup transport has no added deadline; outer process termination is never cleanup success",
+  "refusedBoundaries": [
+    {
+      "origin": "app",
+      "method": "POST",
+      "path": "/th/sign-in",
+      "phase": "permission-denied",
+      "cacheAction": {
+        "actionIdMatchesReviewedBuild": true,
+        "emptyArgsMatch": true,
+        "queryMatchesOwnedDocument": false
+      },
+      "requestShape": {
+        "contentType": "text/plain",
+        "bodyParsedAsForm": false,
+        "bodyFieldKeys": [],
+        "queryFieldKeys": ["[redacted]"],
+        "bodyDuplicateKeys": false,
+        "queryDuplicateKeys": false,
+        "methodOverrides": [],
+        "headerOverrideDuplicate": false,
+        "exactTicketMatches": false,
+        "expectedStrategy": false,
+        "knownOrgPresent": false,
+        "knownOrgMatches": false
+      }
+    },
+    {
+      "origin": "auth",
+      "method": "POST",
+      "path": "/v1/client/sessions/[redacted]/tokens",
+      "phase": "permission-denied",
+      "tabState": "focused",
+      "requestShape": {
+        "contentType": "application/x-www-form-urlencoded",
+        "bodyParsedAsForm": true,
+        "bodyFieldKeys": ["[redacted]", "organization_id", "tab_state"],
+        "queryFieldKeys": [
+          "__clerk_api_version",
+          "__clerk_db_jwt",
+          "_clerk_js_version"
+        ],
+        "bodyDuplicateKeys": false,
+        "queryDuplicateKeys": false,
+        "methodOverrides": [],
+        "headerOverrideDuplicate": false,
+        "exactTicketMatches": false,
+        "expectedStrategy": false,
+        "knownOrgPresent": true,
+        "knownOrgMatches": true
+      }
+    }
+  ],
+  "sourceInspection": {
+    "status": "Read-only source inspection only; no policy changes, new ticket, live request or cleanup call after the probe.",
+    "sourceSha256": {
+      "scripts/ui-loop/s3/document-budget.mjs": "137b887f1cfbc7af9bb486c49cd25cc36477be27cdda5ef436162dc74ec48f02",
+      "scripts/ui-loop/s3/clerk-cache-action.mjs": "81a6c8f0292cb4dad8b7b93fd8c4155a52529b65c4617e50ed7ebe6f12613036",
+      "scripts/ui-loop/s3/http-diagnostics.mjs": "0286203d0fa6cc1d1ce1c3f6fa064222abd53e152217a71bb6999af07c95383f",
+      "node_modules/next/dist/client/components/app-router.js": "453b67488a13ff8c365e8c6ea7c6f3d6f9dd302afe37062c6a0e625d6e340fd4",
+      "node_modules/next/dist/client/components/router-reducer/reducers/server-action-reducer.js": "45d9f7de636d847174881f3005082d5bce90399c745fba2dc3fd4ea402832950",
+      "output/ui-loop/s3/loop-1/vendor/clerk-js-6.41.0.pretty.js": "8bc76efc5ff6cb09b6a89ff88432199d067f975963870162a738c067581f7728"
+    },
+    "cacheComparisonLimit": "queryMatchesOwnedDocument compares complete URL bytes through an optional captured capability. False can mean unequal current/request URL, unavailable capability, or changed frame URL; it does not prove which query key/value differed. Other cache conditions may also fail. No permissive URL normalization is inferred.",
+    "cacheSource": "Installed Next server-action-reducer.js:75 posts state.canonicalUrl. app-router.js:302-310 bypasses router update when history data has __NA or _N. Pinned Clerk pretty.js:872-876 passes existing window.history.state while removing a named query parameter. This is a source-supported divergence hypothesis, not proof of the observed failure or redacted query key.",
+    "tokenSource": "Pinned Clerk pretty.js:7990-8027 supports optional token/forceOrigin only under configured sessionMinter, in addition to organizationId/tabState. The refused body had one unrecognized redacted field; neither its identity nor configuration/value provenance was recorded. Existing allowed fields remain organization_id and bound tab_state only.",
+    "stickyState": "After the first refusal, document live checks intentionally fail. Concurrent rejected-request diagnostics cannot establish independent causes or a safe delivery order."
+  },
+  "nextAuthorization": "Single authorized probe consumed. No auth retry, six-shot/capture run, fixture write, policy expansion or production rebuild is authorized by this result. Historical unknown receipts unchanged.",
+  "baseline": "All thirteen independent groups per model completed for 37 captured screens. Sol minimum6 median8; Opus minimum6 median7. Twelve fixture captures across three definitions remain missing; no whole-stage gate."
+}
