@@ -38,6 +38,17 @@ export function helperHash() {
   );
 }
 
+export function claimRegistrationAttempt(directory, creation, record) {
+  mkdirSync(directory, { recursive: true });
+  // Independent of loop/snapshot names: the exact request cannot be admitted
+  // a second time by restarting this helper against a different loop folder.
+  writeFileSync(
+    resolve(directory, `${hash(creation)}.json`),
+    JSON.stringify(record, null, 2),
+    { flag: "wx", mode: 0o600 },
+  );
+}
+
 export async function runRegisteredFixture(loop, windowPath) {
   let interrupted = false;
   if (!/^\d+$/.test(loop ?? "") || !windowPath)
@@ -68,6 +79,11 @@ export async function runRegisteredFixture(loop, windowPath) {
   };
   validateAdmission();
   const out = `${dir}/registered-${admission.creation.code}`;
+  claimRegistrationAttempt(
+    resolve("output/ui-loop/s4/registered-attempts"),
+    admission.creation,
+    { admission, build, loop, startedAt: new Date().toISOString() },
+  );
   mkdirSync(out, { recursive: true });
   // An admitted request is never retried, even after a runner restart.
   writeFileSync(

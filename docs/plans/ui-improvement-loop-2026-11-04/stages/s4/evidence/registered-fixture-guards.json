@@ -4,28 +4,33 @@
   "tests": {
     "command": "python3 /tmp/industrial-ui-heavy.py env VITEST_MAX_WORKERS=1 node --test --test-concurrency=1 scripts/ui-loop/s4/registered-guards.test.mjs",
     "exitCode": 0,
-    "passed": 15,
+    "passed": 16,
     "failed": 0,
-    "log": "output/ui-loop/s4/registered-guard-tests-final.log",
-    "logSha256": "07d84b8d1bb78730404cb12ff6c4edbb3abb22dd11ec1e780e4a9fd2451eb90a"
+    "log": "output/ui-loop/s4/registered-guard-tests-16.log",
+    "logSha256": "b5751504d9658a03c5315c654965e3531b9b5882a4c69e5a85a2aae9abfbef7d"
   },
   "static": [
     "scoped ESLint passed",
     "scoped Prettier passed",
     "node --check registered-fixture.mjs passed"
   ],
-  "helperHash": "68fe4eea4a1960d748c00dcf40446de06002d9a3f4cf894ea4bf94bef8945f17",
+  "helperHash": "2095245109af63803c5b25ef50cbd93bfbe4a705cdd94b1cd98d90ea3963ccbb",
   "files": {
     "scripts/ui-loop/s4/registered-browser-fence.mjs": "7099313bd18b4895fe00ddad3b999ec8aa2abb6b79c327fdddec175ffcb24482",
     "scripts/ui-loop/s4/registered-drain.mjs": "1719e42154968ddf89643f36f906d7a8168f2822bef513663b52d82bb1cb91f4",
-    "scripts/ui-loop/s4/registered-fixture.mjs": "802b1e921a92246355d023e39d4ffc277e5369a350224edf20d54763384840ce",
+    "scripts/ui-loop/s4/registered-fixture.mjs": "ad76e64979154214b1f071b475dcc9963f5356697dffaba457c5e58d788049cd",
     "scripts/ui-loop/s4/registered-guards.mjs": "4f37ed2818dd0b989c787cc8de6d266a44477534d14ac58de1165187d5924e3f",
-    "scripts/ui-loop/s4/registered-guards.test.mjs": "9baa674e8cd5be799e5e99f7c51ba51bf40ec937803d126990d454acd17c2576",
+    "scripts/ui-loop/s4/registered-guards.test.mjs": "9f3b98aa049658672d0ab9b32cfb3499fbfd9ce26dbe230bd0c455af003ae89d",
     "scripts/ui-loop/s4/registered-node-fence.mjs": "56f2825da2a105956149e3d4a8d303d7c0d340d1c7a214c38b9b450dece61132"
   },
   "limits": [
     "Fake transport tests, no authentication or backend writes",
     "Real browser routing, Clerk session cleanup and fixture restoration not executed",
     "Root snapshot window remains CLOSED"
-  ]
+  ],
+  "previousTestEvidence": {
+    "passed": 15,
+    "log": "output/ui-loop/s4/registered-guard-tests-final.log",
+    "helperCommit": "4e70299b"
+  }
 }

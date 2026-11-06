@@ -14,6 +14,10 @@ import {
 } from "./registered-browser-fence.mjs";
 import { fencedNodeTransport } from "./registered-node-fence.mjs";
 import { drainOwned } from "./registered-drain.mjs";
+import { claimRegistrationAttempt } from "./registered-fixture.mjs";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 const creation = {
   warehouseId: "wh",
   requestId: "ui-s4-registration-00000000-0000-0000-0000-000000000000",
@@ -50,6 +54,26 @@ const acknowledged = () => {
   });
   return g;
 };
+
+test("the creation attempt latch survives a different loop or snapshot name", () => {
+  const directory = mkdtempSync(join(tmpdir(), "s4-guard-test-"));
+  try {
+    claimRegistrationAttempt(directory, creation, {
+      loop: "1",
+      snapshot: "first",
+    });
+    assert.throws(
+      () =>
+        claimRegistrationAttempt(directory, creation, {
+          loop: "2",
+          snapshot: "second",
+        }),
+      { code: "EEXIST" },
+    );
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
 
 test("closed, expired or wrong-purpose snapshot windows cannot authorize a runner", () => {
   const window = {
