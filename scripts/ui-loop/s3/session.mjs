@@ -95,7 +95,7 @@ export async function withSession(run, { onClosed } = {}) {
           code: error.errors?.[0]?.code,
         });
       }
-    }
+    } else cleanup.push({ resource: "session", name: "OwnershipUnconfirmed" });
     if (cleanup.length) {
       console.error(JSON.stringify({ cleanupFailures: cleanup }));
       taskError ??= Error("Stage 3 session cleanup failed");
