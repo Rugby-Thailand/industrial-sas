@@ -500,6 +500,69 @@
         },
         {
           "wait": 1000
+        },
+        {
+          "scroll": "main input[placeholder]"
+        }
+      ]
+    },
+    {
+      "id": "fg-product-actions",
+      "title": "Product save and prepare actions",
+      "state": "editor",
+      "path": "/finished-goods/products/k97073bn82jqzcr49bmqafhhgd8eqqf9",
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1",
+      "steps": [
+        {
+          "scroll": "main form button[type=submit]"
+        }
+      ]
+    },
+    {
+      "id": "fg-measurement-fields",
+      "title": "Measurement fields and completion action",
+      "state": "editor",
+      "path": "/finished-goods/pallets/{s3.unmeasured}/measure",
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1",
+      "steps": [
+        {
+          "scroll": "main form button[type=submit]"
+        }
+      ]
+    },
+    {
+      "id": "fg-storage-editor",
+      "title": "Placement preview coordinates and reservation controls",
+      "state": "editor",
+      "path": "/finished-goods/pallets/{s3.ready}/storage",
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1",
+      "steps": [
+        {
+          "scroll": "main fieldset"
+        }
+      ]
+    },
+    {
+      "id": "fg-destination-manual",
+      "title": "Reserved destination verification and camera fallback",
+      "state": "populated",
+      "path": "/finished-goods/pallets/{s3.reserved}",
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1",
+      "steps": [
+        {
+          "scroll": "main input[placeholder]"
+        }
+      ]
+    },
+    {
+      "id": "fg-stack-controls",
+      "title": "Stack support and upper-pallet selection controls",
+      "state": "editor",
+      "path": "/finished-goods/pallets/{s3.stored}/stack",
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1",
+      "steps": [
+        {
+          "scroll": "main input"
         }
       ]
     }

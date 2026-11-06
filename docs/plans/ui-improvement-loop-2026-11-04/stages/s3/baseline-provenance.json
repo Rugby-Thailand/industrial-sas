@@ -18,7 +18,7 @@
     "sol": "not run",
     "opus": "not run"
   },
-  "capture": "not run; queued production build",
+  "capture": "not run; awaiting serialized fixture discovery",
   "checks": [
     {
       "command": "VITEST_MAX_WORKERS=1 pnpm exec vitest run --project unit src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx src/features/finishedGoods/ProductBatches.navigation.test.tsx src/features/finishedGoods/MoveScreen.test.tsx",
@@ -33,6 +33,50 @@
       "tests": 163,
       "passed": true,
       "log": "output/ui-loop/s3/loop-0/remaining-caller-navigation.log"
+    }
+  ],
+  "build": {
+    "command": "NEXT_DIST_DIR=.next-loop NEXT_PUBLIC_APP_URL=http://127.0.0.1:3173 pnpm exec next build --webpack",
+    "exitCode": 0,
+    "buildId": "IJP3Vn0d77ghC3sHgQq8F",
+    "log": "output/ui-loop/s3/loop-0/build.log",
+    "tsconfigRestored": true
+  },
+  "uiSourceHashes": {
+    "src/features/finishedGoods/MoveScreen.tsx": "53dd869cc79d25e5300b74f6f9da2ed23662e3a1456a74212a36b13bae5ca1ce",
+    "src/features/finishedGoods/PalletScene.tsx": "d4b3c17ae31f8e34138007be8e0452159b5355c3fe9acc13431f61beab68c51d",
+    "src/features/finishedGoods/BarcodeImagePicker.tsx": "27100750534ff857ff10def7836a7df02de83696a37fce6986d2af3ad6e3467d",
+    "src/features/finishedGoods/PalletScreens.tsx": "59cdeea67bb7283e0bf8d518e13aa141e92f2b53b026a4f2285d54895e11c46a",
+    "src/features/finishedGoods/shared.tsx": "499b98b486873a7d9215b40f991b7a06e1df61f109c7563ce13a53731e41e42b",
+    "src/features/finishedGoods/BatchManager.tsx": "9998b1b5eb608e31ef1551c2c66a276dc5c4288828dd26e91b70db6564adbcd9",
+    "src/features/finishedGoods/MoveHistory.tsx": "7a3b6c51f91e74698ec5ad911d83921e4bc81a97ead19f216df7f4153acd9156",
+    "src/features/finishedGoods/PackageScanScreen.tsx": "6458ea7471acc11c4d6f47a4e41b548e7f7f7db72759be3d0b8c2519044b119a",
+    "src/features/finishedGoods/CameraFrame.tsx": "711818eef847574a256dd3f412be024b95a8c618793a292d77068b5493c8ebab",
+    "src/features/finishedGoods/PackingScreen.tsx": "082f06df9ea005c8c21b07bd5a50452e3f54663e8073467a68e90fc09f83c9b9",
+    "src/features/finishedGoods/SummaryPreparation.tsx": "03146d116b58b6c82ed80178dc4e3fbcf6057bad33aedc0af2e6b1c1af4c2e2c",
+    "src/features/finishedGoods/FinishedGoodsMobileList.tsx": "5e5b433e9ecf539f4dab0e8cabbe31731a203f7992f99fd28019e06ff8b94a66",
+    "src/features/finishedGoods/PackingDimensionFields.tsx": "e078e30297d98cd0a65e3af932af78a567f4054ec94940c98e2028fb61f16d6b",
+    "src/features/finishedGoods/DestinationScanner.tsx": "09fa800faf2a7348016dc53e365a75cf42b579f31e43999407dbcbe562563cc5",
+    "src/features/finishedGoods/StackScreen.tsx": "34e1023a6cedb79d33682ffb04a1e85dfa92b7a41655c3c48538a9c00afad973",
+    "src/features/finishedGoods/BarcodeCameraBox.tsx": "106e73e175e1bb830e19bb8dfbc8f2eaf9c1809d0d7a1056aa4d0b384099f992",
+    "src/features/finishedGoods/BarcodeCropControls.tsx": "68815411180cd5c3a4a967a74999d57eb4cbd2f304212dfcdbd311c6a61313b1",
+    "src/features/finishedGoods/FinishedGoodsTable.tsx": "71de0d49d4ad78998718ceafcf1a9561c9cbfc165441fe36148dca353913d3a0",
+    "src/features/finishedGoods/PalletSummary.tsx": "303276269bad31db77d73d84d1e52ef81c362aa3012c64739cc9c5e78ba4b72e",
+    "src/features/finishedGoods/ProductScreens.tsx": "7c76ff07cc0e4ad0dfeed8ad6e3296f21f4d480084a3df99666537a71cf6621a",
+    "src/features/finishedGoods/DestinationPicker.tsx": "58b507c7604e91046d4dae428806f22e350daca96c499d9597bd0d961186305e",
+    "src/features/finishedGoods/PackingCompletion.tsx": "99d3b3f7ba691f23029ded19dbe7bfb132ba4f063d03bf3935abf9c6d6da2965",
+    "src/features/finishedGoods/CatalogueFilterControls.tsx": "d4ef88f588b1f8363f35f9575c1daecc25cccc75030b0c217f30ebd160f4931d",
+    "src/features/finishedGoods/ProductScreen.tsx": "c1b7064c5735d0f01b33235fd15057e39cb8636a2afad471adb0a1d430400c66",
+    "src/features/finishedGoods/FinishedGoodsCatalogue.tsx": "84e353bf5bf6c7073a94355155455e4addb198339cb722ca028b9ea69e7d021a",
+    "src/features/finishedGoods/ProductBatches.tsx": "e3ecb32f82b58440cd6e77d2b916d01e34eda1469e9de6d604132eef5f481f98",
+    "src/features/finishedGoods/PlacementEditor.tsx": "500147287fafa87cb3608ec55c65c51dd70ce0a1627e2d49d636723b0bda7fa7"
+  },
+  "previewToolFailures": [
+    {
+      "operation": "preview_snapshot",
+      "error": "Preview automation snapshot timed out after 15000ms.",
+      "attempts": 2,
+      "fallback": "Explicitly authorized Playwright stage capture harness"
     }
   ]
 }

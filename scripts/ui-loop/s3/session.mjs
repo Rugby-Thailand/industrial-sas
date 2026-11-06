@@ -5,7 +5,7 @@ import { ConvexHttpClient } from "convex/browser";
 import { makeFunctionReference } from "convex/server";
 import { readFileSync } from "node:fs";
 
-export async function withSession(run) {
+export async function withSession(run, { onClosed } = {}) {
   process.loadEnvFile(".env.local");
   const base = process.env.UI_LOOP_BASE_URL ?? "http://127.0.0.1:3173";
   if (
@@ -43,10 +43,10 @@ export async function withSession(run) {
     url.searchParams.set("redirect_url", "/en/finished-goods");
     try {
       await page.goto(url.href, { timeout: 180000 });
+      await page.waitForURL("**/en/finished-goods", { timeout: 180000 });
     } catch {
       throw Error("Local test sign-in navigation failed; URL suppressed");
     }
-    await page.waitForURL("**/en/finished-goods", { timeout: 180000 });
     await page.waitForFunction(() => window.Clerk?.session);
     sessionId = await page.evaluate(() => window.Clerk.session.id);
     const token = await page.evaluate(() =>
@@ -61,8 +61,15 @@ export async function withSession(run) {
       });
     await run({ browser, context, page, base, fixture, query });
   } finally {
-    await context.close();
-    await browser.close();
-    if (sessionId) await clerk.sessions.revokeSession(sessionId);
+    const closed = await Promise.allSettled([
+      context.close(),
+      browser.close(),
+      ...(sessionId ? [clerk.sessions.revokeSession(sessionId)] : []),
+    ]);
+    if (closed.some((result) => result.status === "rejected"))
+      throw Error(
+        "Stage 3 session cleanup failed; inspect own browser/session resources",
+      );
+    onClosed?.();
   }
 }
