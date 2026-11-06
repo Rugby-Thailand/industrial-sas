@@ -2,21 +2,14 @@
 // Run under the shared heavy lock. This does not establish physical keyboard UX.
 import { expect } from "@playwright/test";
 import { readFileSync, writeFileSync } from "node:fs";
-import { createHash } from "node:crypto";
+import { sha256 as hash, recordedBuild } from "./recorded-build.mjs";
 import { createRequire } from "node:module";
 import { withSession } from "./session.mjs";
 const loop = process.argv[2];
 if (!/^\d+$/.test(loop ?? "")) throw Error("Expected numeric loop");
 const dir = `output/ui-loop/s3/loop-${loop}`;
-const build = JSON.parse(readFileSync(`${dir}/build-source.json`, "utf8"));
-const hash = (value) => createHash("sha256").update(value).digest("hex");
-if (
-  readFileSync(".next-loop/BUILD_ID", "utf8").trim() !== build.buildId ||
-  Object.entries(build.files).some(
-    ([path, expected]) => hash(readFileSync(path)) !== expected,
-  )
-)
-  throw Error("Focus evidence requires the recorded production source/build");
+const { build, verify, verifyServed } = recordedBuild(loop);
+await verifyServed(process.env.UI_LOOP_BASE_URL);
 const results = [];
 const axeSource = readFileSync(
   createRequire(import.meta.url).resolve("axe-core/axe.min.js"),

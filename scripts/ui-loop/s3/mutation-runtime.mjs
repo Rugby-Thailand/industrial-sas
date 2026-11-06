@@ -6,6 +6,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { recordedBuild } from "./recorded-build.mjs";
 import { withSession } from "./session.mjs";
 import { captureReserved } from "./reserved-captures.mjs";
 import {
@@ -50,13 +51,18 @@ const enteredSku = run + "-P01";
 const persistedSku = enteredSku.toUpperCase();
 const dir = resolve(`output/ui-loop/s3/mutation-${run}`);
 mkdirSync(dir, { recursive: true });
-const messages = JSON.parse(readFileSync(`messages/${locale}.json`, "utf8"));
+const recorded = recordedBuild(loop);
+await recorded.verifyServed(process.env.UI_LOOP_BASE_URL);
+const messages = JSON.parse(
+  readFileSync(resolve(recorded.sourceRoot, `messages/${locale}.json`), "utf8"),
+);
 const fg = (key) => messages.FinishedGoods.copy[key];
 const report = {
   run,
-  sourceCommit: execFileSync("git", ["rev-parse", "HEAD"], {
+  runnerCommit: execFileSync("git", ["rev-parse", "HEAD"], {
     encoding: "utf8",
   }).trim(),
+  sourceCommit: recorded.sourceCommit ?? recorded.build.sourceCommit,
   snapshotId: process.env.UI_LOOP_S3_SNAPSHOT_ID,
   locale,
   viewport,
@@ -78,20 +84,9 @@ const report = {
 };
 const save = () =>
   writeFileSync(`${dir}/run.json`, JSON.stringify(report, null, 2) + "\n");
-const buildSource = JSON.parse(
-  readFileSync(`output/ui-loop/s3/loop-${loop}/build-source.json`, "utf8"),
-);
+const buildSource = recorded.build;
 const sha = (data) => createHash("sha256").update(data).digest("hex");
-function verifyBuild() {
-  if (
-    readFileSync(".next-loop/BUILD_ID", "utf8").trim() !==
-      buildSource.buildId ||
-    Object.entries(buildSource.files).some(
-      ([path, hash]) => sha(readFileSync(path)) !== hash,
-    )
-  )
-    throw Error("Runtime source differs from recorded production build");
-}
+const verifyBuild = recorded.verify;
 verifyBuild();
 report.buildId = buildSource.buildId;
 report.buildFingerprint = sha(JSON.stringify(buildSource));

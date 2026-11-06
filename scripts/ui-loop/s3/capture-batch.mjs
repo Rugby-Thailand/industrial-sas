@@ -1,6 +1,7 @@
 // Bounded capture phase; invoke this process under the shared machine lock.
 import { spawnSync, execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { recordedBuild } from "./recorded-build.mjs";
 import {
   readFileSync,
   writeFileSync,
@@ -41,24 +42,16 @@ const buildSource = JSON.parse(
   readFileSync(`${dir}/build-source.json`, "utf8"),
 );
 const sha = (data) => createHash("sha256").update(data).digest("hex");
-function verifyBuildSource() {
-  if (
-    readFileSync(".next-loop/BUILD_ID", "utf8").trim() !== buildSource.buildId
-  )
-    throw Error("Running build identity must match this loop's provenance");
-  const changed = Object.entries(buildSource.files)
-    .filter(
-      ([path, hash]) => !existsSync(path) || sha(readFileSync(path)) !== hash,
-    )
-    .map(([path]) => path);
-  if (changed.length)
-    throw Error(`Source differs from recorded build: ${changed.join(", ")}`);
-}
+const recorded = recordedBuild(loop);
+await recorded.verifyServed(process.env.UI_LOOP_BASE_URL);
+const verifyBuildSource = recorded.verify;
 verifyBuildSource();
 const buildFingerprint = sha(JSON.stringify(buildSource));
-const capturedSource = execFileSync("git", ["rev-parse", "HEAD"], {
-  encoding: "utf8",
-}).trim();
+const capturedSource =
+  recorded.sourceCommit ??
+  execFileSync("git", ["rev-parse", "HEAD"], {
+    encoding: "utf8",
+  }).trim();
 const result = spawnSync(
   "node",
   [
