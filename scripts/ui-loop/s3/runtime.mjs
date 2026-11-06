@@ -2,11 +2,14 @@
 import { expect } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
+import { recordedBuild } from "./recorded-build.mjs";
 import { withSession } from "./session.mjs";
 const loop = process.argv[2];
 if (!loop || !/^[\w-]+$/.test(loop)) throw Error("Expected loop identifier");
 const dir = `output/ui-loop/s3/loop-${loop}`;
 mkdirSync(dir, { recursive: true });
+const recorded = recordedBuild(loop);
+await recorded.verifyServed(process.env.UI_LOOP_BASE_URL);
 const results = [];
 const only = process.env.UI_LOOP_RUNTIME_ONLY;
 await withSession(async ({ createContext, context, base, fixture }) => {
@@ -316,8 +319,13 @@ await withSession(async ({ createContext, context, base, fixture }) => {
     },
   );
 });
+recorded.verify();
+await recorded.verifyServed(process.env.UI_LOOP_BASE_URL);
 const evidence = {
-  commit: execFileSync("git", ["rev-parse", "HEAD"], {
+  sourceCommit: recorded.sourceCommit ?? recorded.build.sourceCommit,
+  buildId: recorded.build.buildId,
+  buildFingerprint: recorded.fingerprint,
+  runnerCommit: execFileSync("git", ["rev-parse", "HEAD"], {
     encoding: "utf8",
   }).trim(),
   checkedAt: new Date().toISOString(),

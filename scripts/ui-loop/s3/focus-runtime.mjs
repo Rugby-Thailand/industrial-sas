@@ -161,6 +161,8 @@ await withSession(async ({ createContext, context, fixture, base }) => {
     }
   }
 });
+verify();
+await verifyServed(process.env.UI_LOOP_BASE_URL);
 const report = {
   buildId: build.buildId,
   buildFingerprint: hash(JSON.stringify(build)),
