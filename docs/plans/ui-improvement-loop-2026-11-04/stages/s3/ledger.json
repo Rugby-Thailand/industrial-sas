@@ -1100,9 +1100,11 @@
         "capabilityImplementation": "auth-capabilities-boundary.json",
         "capabilityCommit": "12d096e4",
         "probePinCommit": "3057bd66",
-        "probeStatus": "One authorized attempt submitted; pending final receipt. No retries or capture/fixture release.",
+        "probeStatus": "Completed failed: cache action200; subsequent owned-session touch refused.0 business writes/uncertainties; exact consumption+session revoke/readback and closure confirmed. No retries.",
         "finiteFocusPlan": "focus-operation-plan.json",
-        "historicalUnknowns": "Unchanged; do not infer cleanup for earlier unidentified tickets."
+        "historicalUnknowns": "Unchanged; do not infer cleanup for earlier unidentified tickets.",
+        "result": "owned-capability-probe-result.json",
+        "receiptSha256": "01387ec074c6d1cb80d04813455bfc00fb698b44e231373c17c1bb716c699aca"
       }
     }
   ],
