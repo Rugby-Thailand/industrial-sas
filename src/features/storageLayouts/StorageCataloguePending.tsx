@@ -6,14 +6,29 @@ import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SelectControl } from "@/components/ui/SelectControl";
-import { decodeLocationCatalogueState } from "./useLocationCatalogueState";
+import {
+  decodeLocationCatalogueState,
+  type LocationCatalogueState,
+} from "./useLocationCatalogueState";
 
 /** Static orientation while QueryGate waits. No query, permission or URL writes. */
 export function StorageCataloguePending() {
+  const params = useSearchParams();
+  return (
+    <StorageCataloguePendingFrame
+      intent={decodeLocationCatalogueState(params.get("locations"))}
+    />
+  );
+}
+
+/** Query-free controls; the caller supplies the actual resolved intent. */
+export function StorageCataloguePendingFrame({
+  intent,
+}: {
+  readonly intent: LocationCatalogueState;
+}) {
   const th = useLocale() === "th";
   const t = useTranslations("StorageLayouts");
-  const params = useSearchParams();
-  const intent = decodeLocationCatalogueState(params.get("locations"));
   const table = intent.view === "table";
   const search = table
     ? th

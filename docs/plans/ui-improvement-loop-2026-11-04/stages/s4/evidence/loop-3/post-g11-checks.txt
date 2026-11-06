@@ -1,0 +1,994 @@
+Stage 4 queued for one bounded heavy phase
+Stage 4 acquired heavy slot
+
+ RUN  v4.1.11 /Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d
+
+stderr | src/features/storageLayouts/StorageLayoutScreens.test.tsx > ReservedBlocks > opens a draggable live 3D editor for a new reserved zone
+useNavigationDraft: no NavigationGuardProvider is mounted; unsaved work is not guarded.
+
+ ✓ |unit| src/features/storageLayouts/StorageLayoutScreens.test.tsx (104 tests) 52063ms
+     ✓ names the unmatched search and clears both catalogue results without losing its origin (en)  395ms
+     ✓ names the unmatched search and clears both catalogue results without losing its origin (th)  310ms
+     ✓ opens persisted inventory and aisles directly, updates live data, and switches floors  2662ms
+     ✓ shares table selection with the map and renders only selected management details  341ms
+     ✓ opens the existing create editor from the compact location toolbar  721ms
+     ✓ states an empty location and its identity once in the en desktop inspector  373ms
+     ✓ states an empty location and its identity once in the th desktop inspector  381ms
+     ✓ states total units once beside the products in the en inspector  320ms
+     ✓ states total units once beside the products in the th inspector  371ms
+     ✓ consolidates floor dimensions and edits the selected floor in place  870ms
+     ✓ protects a draft when switching floors and discards only explicitly  2969ms
+     ✓ retains a draft after a failed save-and-switch  1109ms
+     ✓ retains the original version and draft when a concurrent update arrives  718ms
+   ✓ matches floor nudges to Arrow movement and disables clamped directions (en)  538ms
+   ✓ matches floor nudges to Arrow movement and disables clamped directions (th)  364ms
+     ✓ opens a draggable live 3D editor for a new reserved zone  378ms
+     ✓ saves a color-only edit without changing geometry (occupied: false)  2783ms
+     ✓ saves a color-only edit without changing geometry (occupied: true)  3019ms
+     ✓ reports each stack write through one shared outcome: refusal keeps the editor, success names create or update  1322ms
+   ✓ disables confirmation for occupied zone geometry while allowing a label-only save  1087ms
+   ✓ localizes a concurrent occupancy refusal instead of displaying its raw code  441ms
+     ✓ keeps mixed and incomplete compact inventory explicit before geometry (th)  331ms
+     ✓ shows persisted spot identity and plain floor-position rule while retaining a custom condition (th)  315ms
+     ✓ searches names, codes and pallet numbers without changing stored data  369ms
+     ✓ uses the shared live renderer for FG1 with one view toggle and the real inspector  483ms
+     ✓ fills only the selected physical package and clears it when selecting a location  453ms
+     ✓ inspects without moving geometry, retains selection across views, and only edits explicitly  517ms
+     ✓ searches units while retaining context, handles no matches, and never submits the form  487ms
+     ✓ preserves exact placement coordinates under camera rotation and shows local-coordinate details  430ms
+   ✓ renders dense demo scenarios without inventory links or writes  2786ms
+     ✓ opens details only on interaction and keeps map selection, zoom and focus after Escape  1082ms
+     ✓ shares list selection and retains search through map/list switches  1640ms
+     ✓ closes the sheet before opening the single existing editor and retains selection on cancel  1311ms
+     ✓ waits for the mobile inspector's native Back before opening the zone editor and consumes Close before the next Back  2162ms
+     ✓ waits for the mobile inspector's exit animation before opening a single zone editor with focus  1204ms
+     ✓ does not replay a mobile inspector action after the workspace unmounts during its exit animation  860ms
+     ✓ restores map focus after a refused inspector handoff is cancelled and the inspector is closed manually  1150ms
+     ✓ Close dialog dismisses the mobile zone editor with the shell guard and consumes its entry before the next Back (dirty: false)  1584ms
+     ✓ Cancel dismisses the mobile zone editor with the shell guard and consumes its entry before the next Back (dirty: false)  1007ms
+     ✓ Close dialog dismisses the mobile zone editor with the shell guard and consumes its entry before the next Back (dirty: true)  970ms
+     ✓ Cancel dismisses the mobile zone editor with the shell guard and consumes its entry before the next Back (dirty: true)  995ms
+     ✓ closes a directly linked mobile zone editor through native Back and restores it on Forward  691ms
+     ✓ blocks mobile zone Close and native Back while a write is pending, then permits guarded closure  1392ms
+     ✓ restores URL selection as summary and resets its scope when changing floors  346ms
+     ✓ dismisses removed locations on refresh and releases the sheet on desktop resize  606ms
+     ✓ shows the selected location code and floor once in the en mobile sheet  303ms
+ ✓ |unit| src/components/storageLayouts/FloorMap.workspace.test.tsx (14 tests) 5677ms
+     ✓ defaults to map, preserves query context and uses keyboard view controls  511ms
+     ✓ retains camera and selection between panels, and hides details without deselecting  829ms
+     ✓ changes views and reopens details without submitting an editor form  628ms
+     ✓ shares status filters and search across map and table without opening an inspector  320ms
+     ✓ gives built-in desktop details one close and keeps the selection when hidden  508ms
+     ✓ gives the built-in compact sheet one close and reopens the same selection  358ms
+     ✓ shows a reserved area once in the sheet and reopens it on a second tap  364ms
+     ✓ reopens a closed location sheet by tapping the same location  384ms
+     ✓ shows an equal name and code once in the en desktop inspector  371ms
+     ✓ shows an equal name and code once in the th desktop inspector  355ms
+     ✓ shows an equal name and code once in the en phone sheet  310ms
+stderr | src/features/storageLayouts/StorageLayoutActions.test.tsx > building settings precision and independent drafts > saves a rename of PD 11.96 m without rounding its survey geometry
+useNavigationDraft: no NavigationGuardProvider is mounted; unsaved work is not guarded.
+
+ ❯ |unit| src/features/storageLayouts/StorageLayoutActions.test.tsx (41 tests | 1 failed) 5349ms
+     ✓ saves a rename of PD 11.96 m without rounding its survey geometry  370ms
+     ✓ accepts millimetres, rejects sub-millimetre values and nudges by 0.1 m 131ms
+     ✓ keeps the dimensions draft protected after floors are added and previews the new total 201ms
+     ✓ shows a thrown floor-count failure with a retry that reuses its request identity 112ms
+     ✓ removes only the empty top floor after confirmation and explains a refusal 89ms
+     ✓ archives with counted impact and explains reactivation; stock blocks confirmation 47ms
+     ✓ offers settings and creation only to managers 2ms
+     ✓ starts without fabricated facts and defaults to one floor 96ms
+     ✓ tells a viewer they cannot create instead of showing a form 8ms
+     ✓ Back returns to the real catalogue origin with its query and hash, consuming the task entry 63ms
+     ✓ Back from a directly opened form replaces it with the catalogue 14ms
+     ✓ completes by replacing the form entry with the new building 112ms
+     ✓ reports no room instead of opening an overlapping 0,0 draft  337ms
+     ✓ finds the narrow free gap and creates a rack-mode spot  313ms
+     ✓ confirms an archive with the spot identity and exact-position count 136ms
+     ✓ shows an equal spot or position name and code once in the en card while keeping distinct names 68ms
+     ✓ shows an equal spot or position name and code once in the th card while keeping distinct names 27ms
+     ✓ previews every generated rack address before committing the exact command 198ms
+     ✓ marks editable position requirements and describes its unchanged code grammar (en) 91ms
+     ✓ marks editable position requirements and describes its unchanged code grammar (th) 82ms
+     × keeps occupied exact-position code and geometry locked without requesting reentry 139ms
+     ✓ adds a floor position with a code preview and keeps it inside the spot 67ms
+     ✓ keeps one responsive review table with associated floor actions (en) 31ms
+     ✓ keeps one responsive review table with associated floor actions (th) 21ms
+     ✓ never claims readiness from a spot count and lists blocking issues with fixes 154ms
+     ✓ waits for the preflight of the current version before offering activation 29ms
+     ✓ activates after a passing preflight and completes to the building 81ms
+     ✓ requires measured geometry and keeps the registered identity 131ms
+     ✓ keeps the floor draft visible after a thrown save and retries the same request  348ms
+   ✓ consumes successful remove confirmation without a stale pending prompt 259ms
+   ✓ consumes successful archive confirmation without a stale pending prompt 190ms
+   ✓ consumes successful spot archival without a stale pending prompt 135ms
+   ✓ consumes successful position archival without a stale pending prompt 145ms
+   ✓ retries the original floor-count command after a lost response advances the live building 61ms
+   ✓ replays named layout completion after a lost response changes its live target 203ms
+   ✓ uses a distinct floor-count command when the user explicitly adds more after an uncertain save 81ms
+   ✓ replays removal of reviewed floor 2 after a lost response advances the live building 83ms
+   ✓ replays removal of reviewed floor 3 after a lost response advances the live building 171ms
+   ✓ replays activation after its lost response advances authoritative readiness 139ms
+   ✓ retains a newer named-layout floor intent after pending success 125ms
+   ✓ retains a newer named-layout floor intent after uncertain retry success 258ms
+ ✓ |unit| src/features/storageLayouts/StorageLayoutNavigation.test.tsx (59 tests) 26937ms
+     ✓ native Back closes the floor editor before leaving the building, keeping floor, query and hash  714ms
+     ✓ Find and view consumes the editor entry so the next Back leaves the building  466ms
+     ✓ header Back closes the floor offset editor, then the floor editor, then leaves the building  709ms
+     ✓ retains nudged floor offsets after offset Close and guards the dirty floor on the next Back  859ms
+     ✓ disables caller floor nudges during the pending save and protects offset Back  522ms
+     ✓ clean native Forward reopens the floor editor without a duplicate entry  386ms
+     ✓ native Back from a dirty floor editor asks first and Keep editing retains the draft  410ms
+     ✓ saved floor overrides collapse and expand in place with every value retained  399ms
+     ✓ inherited floor dimensions open, retain typed overrides through collapse, and remain dirty for Back  490ms
+     ✓ native Back returns floor impact review to the dirty floor editor without discarding dimensions  675ms
+     ✓ Cancel from the impact review consumes both steps before closing the editor  918ms
+     ✓ native Back closes the floor offset editor and returns to the map in the same editor  372ms
+     ✓ keeps an unsaved floor draft when a newer saved version arrives and offers an explicit reload  306ms
+     ✓ native Back returns from zone impact review to the same spot draft with the editor open  437ms
+     ✓ Cancel on a dirty spot editor asks before discarding, then the next Back leaves the building  442ms
+     ✓ a pending spot save keeps its editor through native Back and closes it once the write settles  400ms
+     ✓ locks an assigned floor, completes on that floor and consumes the dialog entry  301ms
+     ✓ Cancel closes the unsent registration layout after consent and the next Back leaves  321ms
+     ✓ blocks native Back while building creation is in flight  319ms
+     ✓ opens layout help with the business checklist and QR explanation  458ms
+     ✓ native Back dismisses the mobile location inspector before leaving the building  655ms
+     ✓ native Back guards unsent unavailable-area edits and keeps the area draft  592ms
+     ✓ discarding only the unavailable-area foreground retains dirty floor dimensions  1324ms
+     ✓ a saved spot edit consumes its editor entry and the next Back leaves the building  506ms
+     ✓ an older spot save cannot close a newer spot edit intent that replaced it  413ms
+     ✓ clean native Forward reopens the same spot editor from its saved values  348ms
+     ✓ remount retirement consumes the old spot entry before the next Back and stale editZone links open nothing  338ms
+     ✓ a saved position edit returns to the manager, then Back closes the manager, then leaves  412ms
+     ✓ applying an unavailable area consumes only its dialog and keeps the floor draft guarded  1151ms
+     ✓ a compact workspace spot create closes through its live owner without a draft prompt, keeps its receipt, and the next Back closes the floor editor (en)  1044ms
+     ✓ a compact workspace spot create closes through its live owner without a draft prompt, keeps its receipt, and the next Back closes the floor editor (th)  1126ms
+     ✓ a compact workspace spot rename while browsing closes without a draft prompt, keeps its receipt, and consumes its entry  1432ms
+     ✓ a compact workspace spot rename while editing closes without a draft prompt, keeps its receipt, and consumes its entry  2146ms
+     ✓ a compact inspector archive keeps its receipt after the archived spot leaves the live floor  696ms
+     ✓ a pending compact spot create keeps its editor through native Back, then closes without a draft prompt once settled  660ms
+     ✓ clean native Forward reopens an unfinished registration layout, but not a completed one  362ms
+ ✓ |unit| src/features/storageLayouts/StorageLocationCatalogue.test.tsx (13 tests) 4576ms
+   ✓ records view changes and restores the previous view with browser Back  654ms
+   ✓ switches to all locations, opens coordinates and QR, and exposes exact planner links  753ms
+   ✓ shows an equal th location name and code once in its row and QR title while keeping distinct names  456ms
+   ✓ filters across buildings, floors, sublocations and statuses without trapping an empty result  754ms
+   ✓ opens and closes secondary filters in place while native Back restores the prior criteria  560ms
+   ✓ announces settled empty location results once and omits first-page empty pagination  343ms
+ ❯ |unit| src/features/storageLayouts/StorageCatalogueFailure.test.tsx (9 tests | 1 failed) 1045ms
+   × retains preference-only table search and filters on first query failure with one state owner and one sanitized event 365ms
+   ✓ resolves explicit URL intent only for the correct history scope (wrong owner: false) 104ms
+   ✓ resolves explicit URL intent only for the correct history scope (wrong owner: true) 56ms
+   ✓ retains later intent through a query failure without retrying on query changes and recovers on pathname reset 136ms
+   ✓ resets failure and preferences for a changed warehouse 27ms
+   ✓ resets failure and preferences for a changed actor 93ms
+   ✓ keeps the actual catalogue header and restores exact origin through header Back after feature query failure 120ms
+   ✓ keeps the actual catalogue header and restores exact origin through native Back after feature query failure 80ms
+   ✓ leaves readiness and workspace failures outside the owned feature boundary without mounting a query consumer 64ms
+ ❯ |unit| src/features/storageLayouts/StorageCataloguePending.test.tsx (4 tests | 2 failed) 604ms
+     × keeps URL intent noninteractive and mounts no feature queries before readiness (en) 358ms
+     × keeps URL intent noninteractive and mounts no feature queries before readiness (th) 70ms
+     ✓ preserves the selected locations view and does not expose warehouse IDs as building names 90ms
+     ✓ keeps permission denial with QueryGate and mounts no pending frame or feature queries 84ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/features/storageLayouts/StorageCatalogueFailure.test.tsx > retains preference-only table search and filters on first query failure with one state owner and one sanitized event
+AssertionError: expected { Object (code, severity, ...) } to match object { Object (code, severity, ...) }
+(1 matching property omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "code": "workspace.query.failed",
+    "dimensions": {
+      "route": "en.master-data.storage-layouts",
+-     "warehouse": "warehouse-a",
+    },
+    "severity": "error",
+  }
+
+ ❯ src/features/storageLayouts/StorageCatalogueFailure.test.tsx:200:41
+    198|   expect(mock.record).toHaveBeenCalledTimes(1);
+    199|   expect(mock.outer).not.toHaveBeenCalled();
+    200|   expect(mock.record.mock.calls[0]![0]).toMatchObject({
+       |                                         ^
+    201|     code: "workspace.query.failed",
+    202|     severity: "error",
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  |unit| src/features/storageLayouts/StorageCataloguePending.test.tsx > catalogue readiness frame > keeps URL intent noninteractive and mounts no feature queries before readiness (en)
+ FAIL  |unit| src/features/storageLayouts/StorageCataloguePending.test.tsx > catalogue readiness frame > keeps URL intent noninteractive and mounts no feature queries before readiness (th)
+Error: [vitest] No "usePathname" export is defined on the "next/navigation" mock. Did you forget to return it from "vi.mock"?
+If you need to partially mock a module, you can use "importOriginal" helper inside:
+
+vi.mock(import("next/navigation"), async (importOriginal) => {
+  const actual = await importOriginal()
+  return {
+    ...actual,
+    // your mocked methods
+  }
+})
+
+ ❯ LocationCatalogueFrame src/features/storageLayouts/StorageLocationCatalogue.tsx:138:20
+    136|   });
+    137|   const { state: prefs, update: change } = useLocationCatalogueState(k…
+    138|   const pathname = usePathname();
+       |                    ^
+    139|   const observability = useObservability();
+    140|   return (
+ ❯ Object.react_stack_bottom_frame node_modules/.pnpm/react-dom@19.2.8_react@19.2.8/node_modules/react-dom/cjs/react-dom-client.development.js:25904:20
+ ❯ renderWithHooks node_modules/.pnpm/react-dom@19.2.8_react@19.2.8/node_modules/react-dom/cjs/react-dom-client.development.js:7662:22
+ ❯ updateFunctionComponent node_modules/.pnpm/react-dom@19.2.8_react@19.2.8/node_modules/react-dom/cjs/react-dom-client.development.js:10166:19
+ ❯ beginWork node_modules/.pnpm/react-dom@19.2.8_react@19.2.8/node_modules/react-dom/cjs/react-dom-client.development.js:11778:18
+ ❯ runWithFiberInDEV node_modules/.pnpm/react-dom@19.2.8_react@19.2.8/node_modules/react-dom/cjs/react-dom-client.development.js:874:13
+ ❯ performUnitOfWork node_modules/.pnpm/react-dom@19.2.8_react@19.2.8/node_modules/react-dom/cjs/react-dom-client.development.js:17641:22
+ ❯ workLoopSync node_modules/.pnpm/react-dom@19.2.8_react@19.2.8/node_modules/react-dom/cjs/react-dom-client.development.js:17469:41
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  |unit| src/features/storageLayouts/StorageLayoutActions.test.tsx > exact positions and racks > keeps occupied exact-position code and geometry locked without requesting reentry
+TestingLibraryElementError: Unable to find an accessible element with the role "spinbutton" and name "X (m)"
+
+Here are the accessible roles:
+
+  dialog:
+
+  Name "Exact positions · PD-F01-Z01":
+  [36m<div[39m
+    [33maria-describedby[39m=[32m"radix-_r_84_"[39m
+    [33maria-labelledby[39m=[32m"radix-_r_83_"[39m
+    [33mclass[39m=[32m"fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-6 overflow-y-auto rounded-xl border border-border bg-popover p-4 text-popover-foreground shadow-2xl duration-150 sm:p-6 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 max-w-4xl"[39m
+    [33mdata-slot[39m=[32m"dialog-content"[39m
+    [33mdata-state[39m=[32m"open"[39m
+    [33mid[39m=[32m"radix-_r_82_"[39m
+    [33mrole[39m=[32m"dialog"[39m
+    [33mstyle[39m=[32m"pointer-events: auto;"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  heading:
+
+  Name "Exact positions · PD-F01-Z01":
+  [36m<h2[39m
+    [33mclass[39m=[32m"text-lg leading-7 font-semibold text-text"[39m
+    [33mdata-slot[39m=[32m"dialog-title"[39m
+    [33mid[39m=[32m"radix-_r_83_"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"text-sm leading-5 text-muted"[39m
+    [33mdata-slot[39m=[32m"dialog-description"[39m
+    [33mid[39m=[32m"radix-_r_84_"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"text-xs text-muted"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"text-sm font-semibold text-muted"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"font-mono text-sm font-semibold break-all"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"text-sm"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"text-xs text-muted tabular-nums"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  status:
+
+  Name "":
+  [36m<div[39m
+    [33mclass[39m=[32m"rounded-lg border border-l-4 bg-surface p-4 border-border"[39m
+    [33mrole[39m=[32m"status"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  list:
+
+  Name "":
+  [36m<ul[39m
+    [33mclass[39m=[32m"divide-y divide-border rounded-lg border border-border"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  listitem:
+
+  Name "":
+  [36m<li[39m
+    [33mclass[39m=[32m"flex flex-wrap items-center justify-between gap-2 p-3"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  code:
+
+  Name "":
+  [36m<code[39m
+    [33mclass[39m=[32m"text-xs break-all text-muted"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  button:
+
+  Name "Edit POS-01":
+  [36m<button[39m
+    [33maria-label[39m=[32m"Edit POS-01"[39m
+    [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-md border bg-clip-padding font-semibold whitespace-nowrap transition-colors select-none focus-ring active:not-aria-[haspopup]:not-aria-disabled:translate-y-px disabled:pointer-events-none aria-disabled:cursor-not-allowed aria-disabled:text-disabled aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 border-input bg-surface text-text hover:bg-raised aria-expanded:bg-raised disabled:border-border disabled:bg-disabled-surface disabled:text-disabled aria-disabled:border-border aria-disabled:bg-disabled-surface min-h-touch min-w-touch gap-1.5 px-3 py-2 text-[0.8125rem] dense:min-h-control dense:min-w-control dense:px-2.5 dense:py-1 [&_svg:not([class*='size-'])]:size-3.5"[39m
+    [33mdata-size[39m=[32m"sm"[39m
+    [33mdata-slot[39m=[32m"button"[39m
+    [33mdata-variant[39m=[32m"outline"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Archive POS-01":
+  [36m<button[39m
+    [33maria-label[39m=[32m"Archive POS-01"[39m
+    [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-md border border-transparent bg-clip-padding font-semibold whitespace-nowrap transition-colors select-none focus-ring active:not-aria-[haspopup]:not-aria-disabled:translate-y-px disabled:pointer-events-none aria-disabled:cursor-not-allowed aria-disabled:text-disabled aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 text-text hover:bg-raised aria-expanded:bg-raised disabled:bg-transparent disabled:text-disabled aria-disabled:bg-transparent min-h-touch min-w-touch gap-1.5 px-3 py-2 text-[0.8125rem] dense:min-h-control dense:min-w-control dense:px-2.5 dense:py-1 [&_svg:not([class*='size-'])]:size-3.5"[39m
+    [33mdata-size[39m=[32m"sm"[39m
+    [33mdata-slot[39m=[32m"button"[39m
+    [33mdata-variant[39m=[32m"ghost"[39m
+    [33mdisabled[39m=[32m""[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Save position":
+  [36m<button[39m
+    [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-md border bg-clip-padding text-sm font-semibold whitespace-nowrap transition-colors select-none focus-ring active:not-aria-[haspopup]:not-aria-disabled:translate-y-px disabled:pointer-events-none aria-disabled:cursor-not-allowed aria-disabled:text-disabled aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-primary-border bg-primary text-primary-foreground hover:bg-primary-hover disabled:border-border disabled:bg-disabled-surface disabled:text-disabled aria-disabled:border-border aria-disabled:bg-disabled-surface min-h-touch min-w-touch gap-2 px-4 py-2 dense:min-h-control dense:min-w-control dense:px-3 dense:py-1.5"[39m
+    [33mdata-size[39m=[32m"touch"[39m
+    [33mdata-slot[39m=[32m"button"[39m
+    [33mdata-variant[39m=[32m"default"[39m
+    [33mtype[39m=[32m"submit"[39m
+  [36m/>[39m
+
+  Name "Cancel":
+  [36m<button[39m
+    [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-md border bg-clip-padding text-sm font-semibold whitespace-nowrap transition-colors select-none focus-ring active:not-aria-[haspopup]:not-aria-disabled:translate-y-px disabled:pointer-events-none aria-disabled:cursor-not-allowed aria-disabled:text-disabled aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-input bg-surface text-text hover:bg-raised aria-expanded:bg-raised disabled:border-border disabled:bg-disabled-surface disabled:text-disabled aria-disabled:border-border aria-disabled:bg-disabled-surface min-h-touch min-w-touch gap-2 px-4 py-2 dense:min-h-control dense:min-w-control dense:px-3 dense:py-1.5"[39m
+    [33mdata-size[39m=[32m"touch"[39m
+    [33mdata-slot[39m=[32m"button"[39m
+    [33mdata-variant[39m=[32m"outline"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Close dialog":
+  [36m<button[39m
+    [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-md border border-transparent bg-clip-padding text-sm font-semibold whitespace-nowrap transition-colors select-none focus-ring active:not-aria-[haspopup]:not-aria-disabled:translate-y-px disabled:pointer-events-none aria-disabled:cursor-not-allowed aria-disabled:text-disabled aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 text-text hover:bg-raised aria-expanded:bg-raised disabled:bg-transparent disabled:text-disabled aria-disabled:bg-transparent min-h-touch min-w-touch dense:min-h-control dense:min-w-control aria-pressed:border-transparent aria-pressed:bg-transparent aria-pressed:text-link aria-pressed:hover:bg-transparent aria-pressed:hover:text-link disabled:aria-pressed:text-disabled aria-disabled:aria-pressed:text-disabled absolute top-3 right-3"[39m
+    [33mdata-size[39m=[32m"icon"[39m
+    [33mdata-slot[39m=[32m"button"[39m
+    [33mdata-variant[39m=[32m"ghost"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  form:
+
+  Name "Save position":
+  [36m<form[39m
+    [33maria-label[39m=[32m"Save position"[39m
+    [33mclass[39m=[32m"grid grid-cols-2 gap-3 rounded-lg border border-border p-3"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  textbox:
+
+  Name "Position marker / code":
+  [36m<input[39m
+    [33mclass[39m=[32m"min-h-touch w-full min-w-0 rounded-md border border-input bg-surface px-3 py-2 text-base text-text transition-colors placeholder:text-muted disabled:cursor-not-allowed disabled:border-border disabled:bg-disabled-surface disabled:text-disabled focus-field aria-invalid:border-destructive dense:min-h-control dense:py-1.5 dense:text-sm scroll-mb-24"[39m
+    [33mdata-slot[39m=[32m"input"[39m
+    [33mdisabled[39m=[32m""[39m
+    [33mid[39m=[32m"position-code"[39m
+    [33mvalue[39m=[32m"POS-01"[39m
+  [36m/>[39m
+
+  Name "Position label":
+  [36m<input[39m
+    [33mclass[39m=[32m"min-h-touch w-full min-w-0 rounded-md border border-input bg-surface px-3 py-2 text-base text-text transition-colors placeholder:text-muted disabled:cursor-not-allowed disabled:border-border disabled:bg-disabled-surface disabled:text-disabled focus-field aria-invalid:border-destructive dense:min-h-control dense:py-1.5 dense:text-sm scroll-mb-24"[39m
+    [33mdata-slot[39m=[32m"input"[39m
+    [33mid[39m=[32m"position-label"[39m
+    [33mvalue[39m=[32m"Exact spot"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  spinbutton:
+
+  Name "X position (m)":
+  [36m<input[39m
+    [33mclass[39m=[32m"min-h-touch w-full min-w-0 rounded-md border border-input bg-surface px-3 py-2 text-base text-text transition-colors placeholder:text-muted disabled:cursor-not-allowed disabled:border-border disabled:bg-disabled-surface disabled:text-disabled focus-field aria-invalid:border-destructive dense:min-h-control dense:py-1.5 dense:text-sm scroll-mb-24"[39m
+    [33mdata-slot[39m=[32m"input"[39m
+    [33mdisabled[39m=[32m""[39m
+    [33mid[39m=[32m"position-x"[39m
+    [33minputmode[39m=[32m"decimal"[39m
+    [33mmin[39m=[32m"0"[39m
+    [33mstep[39m=[32m"any"[39m
+    [33mtype[39m=[32m"number"[39m
+    [33mvalue[39m=[32m"0"[39m
+  [36m/>[39m
+
+  Name "Y position (m)":
+  [36m<input[39m
+    [33mclass[39m=[32m"min-h-touch w-full min-w-0 rounded-md border border-input bg-surface px-3 py-2 text-base text-text transition-colors placeholder:text-muted disabled:cursor-not-allowed disabled:border-border disabled:bg-disabled-surface disabled:text-disabled focus-field aria-invalid:border-destructive dense:min-h-control dense:py-1.5 dense:text-sm scroll-mb-24"[39m
+    [33mdata-slot[39m=[32m"input"[39m
+    [33mdisabled[39m=[32m""[39m
+    [33mid[39m=[32m"position-y"[39m
+    [33minputmode[39m=[32m"decimal"[39m
+    [33mmin[39m=[32m"0"[39m
+    [33mstep[39m=[32m"any"[39m
+    [33mtype[39m=[32m"number"[39m
+    [33mvalue[39m=[32m"0"[39m
+  [36m/>[39m
+
+  Name "Width (m)":
+  [36m<input[39m
+    [33mclass[39m=[32m"min-h-touch w-full min-w-0 rounded-md border border-input bg-surface px-3 py-2 text-base text-text transition-colors placeholder:text-muted disabled:cursor-not-allowed disabled:border-border disabled:bg-disabled-surface disabled:text-disabled focus-field aria-invalid:border-destructive dense:min-h-control dense:py-1.5 dense:text-sm scroll-mb-24"[39m
+    [33mdata-slot[39m=[32m"input"[39m
+    [33mdisabled[39m=[32m""[39m
+    [33mid[39m=[32m"position-width"[39m
+    [33minputmode[39m=[32m"decimal"[39m
+    [33mmin[39m=[32m"0.001"[39m
+    [33mstep[39m=[32m"any"[39m
+    [33mtype[39m=[32m"number"[39m
+    [33mvalue[39m=[32m"1"[39m
+  [36m/>[39m
+
+  Name "Depth (m)":
+  [36m<input[39m
+    [33mclass[39m=[32m"min-h-touch w-full min-w-0 rounded-md border border-input bg-surface px-3 py-2 text-base text-text transition-colors placeholder:text-muted disabled:cursor-not-allowed disabled:border-border disabled:bg-disabled-surface disabled:text-disabled focus-field aria-invalid:border-destructive dense:min-h-control dense:py-1.5 dense:text-sm scroll-mb-24"[39m
+    [33mdata-slot[39m=[32m"input"[39m
+    [33mdisabled[39m=[32m""[39m
+    [33mid[39m=[32m"position-depth"[39m
+    [33minputmode[39m=[32m"decimal"[39m
+    [33mmin[39m=[32m"0.001"[39m
+    [33mstep[39m=[32m"any"[39m
+    [33mtype[39m=[32m"number"[39m
+    [33mvalue[39m=[32m"1"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body[39m
+  [33mdata-scroll-locked[39m=[32m"1"[39m
+  [33mstyle[39m=[32m"pointer-events: none;"[39m
+[36m>[39m
+  [36m<span[39m
+    [33maria-hidden[39m=[32m"true"[39m
+    [33mdata-aria-hidden[39m=[32m"true"[39m
+    [33mdata-radix-focus-guard[39m=[32m""[39m
+    [33mstyle[39m=[32m"outline: none; opacity: 0; position: fixed; pointer-events: none;"[39m
+    [33mtabindex[39m=[32m"0"[39m
+  [36m/>[39m
+  [36m<div[39m
+    [33maria-hidden[39m=[32m"true"[39m
+    [33mdata-aria-hidden[39m=[32m"true"[39m
+  [36m/>[39m
+  [36m<div[39m
+    [33maria-hidden[39m=[32m"true"[39m
+    [33mclass[39m=[32m"fixed inset-0 z-50 bg-black/55 duration-150 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0"[39m
+    [33mdata-aria-hidden[39m=[32m"true"[39m
+    [33mdata-slot[39m=[32m"dialog-overlay"[39m
+    [33mdata-state[39m=[32m"open"[39m
+    [33mstyle[39m=[32m"pointer-events: auto;"[39m
+  [36m/>[39m
+  [36m<div[39m
+    [33maria-describedby[39m=[32m"radix-_r_84_"[39m
+    [33maria-labelledby[39m=[32m"radix-_r_83_"[39m
+    [33mclass[39m=[32m"fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-6 overflow-y-auto rounded-xl border border-border bg-popover p-4 text-popover-foreground shadow-2xl duration-150 sm:p-6 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 max-w-4xl"[39m
+    [33mdata-slot[39m=[32m"dialog-content"[39m
+    [33mdata-state[39m=[32m"open"[39m
+    [33mid[39m=[32m"radix-_r_82_"[39m
+    [33mrole[39m=[32m"dialog"[39m
+    [33mstyle[39m=[32m"pointer-events: auto;"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"grid gap-2 pr-12"[39m
+      [33mdata-slot[39m=[32m"dialog-header"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"text-lg leading-7 font-semibold text-text"[39m
+        [33mdata-slot[39m=[32m"dialog-title"[39m
+        [33mid[39m=[32m"radix-_r_83_"[39m
+      [36m>[39m
+        [0mExact positions · PD-F01-Z01[0m
+      [36m</h2>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"text-sm leading-5 text-muted"[39m
+        [33mdata-slot[39m=[32m"dialog-description"[39m
+        [33mid[39m=[32m"radix-_r_84_"[39m
+      [36m>[39m
+        [0mEach exact position has its own code and QR. Editing size or name keeps both.[0m
+      [36m</p>[39m
+    [36m</div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"max-h-[calc(100dvh-14rem)] scroll-pb-24 space-y-4 overflow-y-auto pb-3"[39m
+    [36m>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"text-xs text-muted"[39m
+      [36m>[39m
+        [0mCoordinates are on the floor and must stay inside the spot (X 0–4 m, Y 0–2 m).[0m
+      [36m</p>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"rounded-lg border border-l-4 bg-surface p-4 border-border"[39m
+        [33mrole[39m=[32m"status"[39m
+      [36m>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"text-sm font-semibold text-muted"[39m
+        [36m>[39m
+          [0mThis spot holds stock, so exact positions can be viewed but not changed.[0m
+        [36m</p>[39m
+      [36m</div>[39m
+      [36m<ul[39m
+        [33mclass[39m=[32m"divide-y divide-border rounded-lg border border-border"[39m
+      [36m>[39m
+        [36m<li[39m
+          [33mclass[39m=[32m"flex flex-wrap items-center justify-between gap-2 p-3"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"min-w-0"[39m
+          [36m>[39m
+            [36m<p[39m
+              [33mclass[39m=[32m"font-mono text-sm font-semibold break-all"[39m
+            [36m>[39m
+              [0mPOS-01[0m
+            [36m</p>[39m
+            [36m<p[39m
+              [33mclass[39m=[32m"text-sm"[39m
+            [36m>[39m
+              [0mExact spot[0m
+            [36m</p>[39m
+            [36m<p[39m
+              [33mclass[39m=[32m"text-xs text-muted tabular-nums"[39m
+            [36m>[39m
+              [0mX [0m
+              [0m0[0m
+              [0m [0m
+              [0m· Y[0m
+              [0m [0m
+              [0m0[0m
+              [0m ·[0m
+              [0m [0m
+              [0m1[0m
+              [0m [0m
+              [0m×[0m
+              [0m [0m
+              [0m1[0m
+              [0m [0m
+              [0mm[0m
+            [36m</p>[39m
+            [36m<code[39m
+              [33mclass[39m=[32m"text-xs break-all text-muted"[39m
+            [36m>[39m
+              [0mExact position QR[0m
+              [0m: [0m
+              [0mISAS:LOCATION:1:position-location[0m
+            [36m</code>[39m
+          [36m</div>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"flex gap-1"[39m
+          [36m>[39m
+            [36m<button[39m
+              [33maria-label[39m=[32m"Edit POS-01"[39m
+              [33mclass[39m=[32m"group/button inline-flex shrink-0 items-center justify-center rounded-md border bg-clip-padding font-semibold whitespace-nowrap transition-colors select-none focus-ring active:not-aria-[haspopup]:not-aria-disabled:translate-y-px disabled:pointer-events-none aria-disabled:cursor-not-allowed aria-disabled:text-disabled aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 border-input bg-surface text-text hover:bg-raised aria-expanded:bg-raised disabled:border-border disabled:bg-disabled-surface disabled:text-disabled aria-disabled:border-border aria-disabled:bg-disabled-surface min-h-touch min-w-touch gap-1.5 px-3 py-2 text-[0.8125rem] dense:min-h-control dense:min-w-control dense:px-2.5 dense:py-1 [&_svg:not([class*='size-'])]:size-3.5"[39m
+              [33mdata-size[39m=[32m"sm"[39m
+              [33mdata-slot[39m=[32m"button"[39m
+              [33mdata-variant[39m=[32m"outline"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [36m<svg[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"lucide lucide-pencil-line size-4"[39m
+                [33mfill[39m=[32m"none"[39m
+                [33mheight[39m=[32m"24"[39m
+                [33mstroke[39m=[32m"currentColor"[39m
+                [33mstroke-linecap[39m=[32m"round"[39m
+                [33mstroke-linejoin[39m=[32m"round"[39m
+                [33mstroke-width[39m=[32m"2"[39m
+                [33mviewBox[39m=[32m"0 0 24 24"[39m
+                [33mwidth[39m=[32m"24"[39m
+                [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+              [36m>[39m
+                [36m<path[39m
+                  [33md[39m=[32m"M13 21h8"[39m
+                [36m/>[39m
+                [36m<path[39m
+                  [33md[39m=[...
+ ❯ Object.getElementError node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ src/features/storageLayouts/StorageLayoutActions.test.tsx:724:28
+    722|     expect(code).toHaveValue("POS-01");
+    723|     for (const label of ["X (m)", "Y (m)", "Width (m)", "Depth (m)"]) {
+    724|       const field = screen.getByRole("spinbutton", { name: label });
+       |                            ^
+    725|       expect(field).toBeDisabled();
+    726|       expect(field).not.toHaveAttribute("aria-required");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+
+ Test Files  3 failed | 4 passed (7)
+      Tests  4 failed | 240 passed (244)
+   Start at  01:22:32
+   Duration  118.30s (transform 3.39s, setup 2.98s, import 10.18s, tests 96.25s, environment 7.58s)
+
+JSON report written to /Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-3/post-g11-callers.json
+
+ RUN  v4.1.11 /Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d
+
+stderr | src/features/storageLayouts/StoragePositions.a11y.test.tsx > keeps required position fields, code guidance and out-of-area feedback accessible (en)
+useNavigationDraft: no NavigationGuardProvider is mounted; unsaved work is not guarded.
+
+ ❯ |a11y| src/features/storageLayouts/StoragePositions.a11y.test.tsx (4 tests | 2 failed) 888ms
+   ✓ exposes the offset editor as an accessible group with its unchanged keyboard movement 243ms
+   ✓ keeps the Thai area, exact-position, and operator controls accessible 193ms
+   × keeps required position fields, code guidance and out-of-area feedback accessible (en) 222ms
+   × keeps required position fields, code guidance and out-of-area feedback accessible (th) 229ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |a11y| src/features/storageLayouts/StoragePositions.a11y.test.tsx > keeps required position fields, code guidance and out-of-area feedback accessible (en)
+TestingLibraryElementError: Found multiple elements with the role "status"
+
+Here are the matching elements:
+
+Ignored nodes: comments, script, style
+[36m<div[39m
+  [33mclass[39m=[32m"rounded-lg border border-l-4 bg-surface p-4 border-warning"[39m
+  [33mrole[39m=[32m"status"[39m
+[36m>[39m
+  [36m<p[39m
+    [33mclass[39m=[32m"text-sm font-semibold text-warning"[39m
+  [36m>[39m
+    [0mNo exact positions yet. Scanning this spot's QR has nothing to choose.[0m
+  [36m</p>[39m
+[36m</div>[39m
+
+Ignored nodes: comments, script, style
+[36m<p[39m
+  [33mclass[39m=[32m"col-span-2 scroll-mb-24 text-xs text-warning"[39m
+  [33mrole[39m=[32m"status"[39m
+[36m>[39m
+  [0mThe exact position must stay inside its spot.[0m
+[36m</p>[39m
+
+(If this is intentional, then use the `*AllBy*` variant of the query (like `queryAllByText`, `getAllByText`, or `findAllByText`)).
+
+Ignored nodes: comments, script, style
+[36m<div[39m
+  [33maria-describedby[39m=[32m"radix-_r_k_"[39m
+  [33maria-labelledby[39m=[32m"radix-_r_j_"[39m
+  [33mclass[39m=[32m"fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-6 overflow-y-auto rounded-xl border border-border bg-popover p-4 text-popover-foreground shadow-2xl duration-150 sm:p-6 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 max-w-4xl"[39m
+  [33mdata-slot[39m=[32m"dialog-content"[39m
+  [33mdata-state[39m=[32m"open"[39m
+  [33mid[39m=[32m"radix-_r_i_"[39m
+  [33mrole[39m=[32m"dialog"[39m
+  [33mstyle[39m=[32m"pointer-events: auto;"[39m
+  [33mtabindex[39m=[32m"-1"[39m
+[36m>[39m
+  [36m<div[39m
+    [33mclass[39m=[32m"grid gap-2 pr-12"[39m
+    [33mdata-slot[39m=[32m"dialog-header"[39m
+  [36m>[39m
+    [36m<h2[39m
+      [33mclass[39m=[32m"text-lg leading-7 font-semibold text-text"[39m
+      [33mdata-slot[39m=[32m"dialog-title"[39m
+      [33mid[39m=[32m"radix-_r_j_"[39m
+    [36m>[39m
+      [0mExact positions · A-F01-Z01[0m
+    [36m</h2>[39m
+    [36m<p[39m
+      [33mclass[39m=[32m"text-sm leading-5 text-muted"[39m
+      [33mdata-slot[39m=[32m"dialog-description"[39m
+      [33mid[39m=[32m"radix-_r_k_"[39m
+    [36m>[39m
+      [0mEach exact position has its own code and QR. Editing size or name keeps both.[0m
+    [36m</p>[39m
+  [36m</div>[39m
+  [36m<div[39m
+    [33mclass[39m=[32m"max-h-[calc(100dvh-14rem)] scroll-pb-24 space-y-4 overflow-y-auto pb-3"[39m
+  [36m>[39m
+    [36m<p[39m
+      [33mclass[39m=[32m"text-xs text-muted"[39m
+    [36m>[39m
+      [0mCoordinates are on the floor and must stay inside the spot (X 0–8 m, Y 0–6 m).[0m
+    [36m</p>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"rounded-lg border border-l-4 bg-surface p-4 border-warning"[39m
+      [33mrole[39m=[32m"status"[39m
+    [36m>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"text-sm font-semibold text-warning"[39m
+      [36m>[39m
+        [0mNo exact positions yet. Scanning this spot's QR has nothing to choose.[0m
+      [36m</p>[39m
+    [36m</div>[39m
+    [36m<div>[39m
+      [36m<form[39m
+        [33maria-label[39m=[32m"Add exact position"[39m
+        [33mclass[39m=[32m"grid grid-cols-2 gap-3 rounded-lg border border-border p-3"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"grid min-w-0 content-start col-span-2 sm:col-span-1"[39m
+        [36m>[39m
+          [36m<label[39m
+            [33mclass[39m=[32m"flex items-center gap-2 select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50 mb-label text-xs leading-[1.125rem] font-medium text-text"[39m
+            [33mdata-slot[39m=[32m"label"[39m
+            [33mfor[39m=[32m"position-code"[39m
+          [36m>[39m
+            [0mPosition marker / code[0m
+            [36m<span[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"text-danger"[39m
+            [36m>[39m
+              [0m [0m
+              [0m*[0m
+            [36m</span>[39m
+          [36m</label>[39m
+          [36m<input[39m
+            [33maria-describedby[39m=[32m"position-code-hint"[39m
+            [33maria-required[39m=[32m"true"[39m
+            [33mclass[39m=[32m"min-h-touch w-full min-w-0 rounded-md border border-input bg-surface px-3 py-2 text-base text-text transition-colors placeholder:text-muted disabled:cursor-not-allowed disabled:border-border disabled:bg-disabled-surface disabled:text-disabled focus-field aria-invalid:border-destructive dense:min-h-control dense:py-1.5 dense:text-sm scroll-mb-24"[39m
+            [33mdata-slot[39m=[32m"input"[39m
+            [33mid[39m=[32m"position-code"[39m
+            [33mvalue[39m=[32m"P-1"[39m
+          [36m/>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"mt-field text-xs leading-relaxed text-muted"[39m
+            [33mid[39m=[32m"position-code-hint"[39m
+          [36m>[39m
+            [0mCode: 1–48 letters A–Z, digits or hyphens; start with a letter or digit.[0m
+            [36m<span[39m
+              [33mclass[39m=[32m"mt-1 block"[39m
+            [36m>[39m
+              [0mCode A-F01-Z01-P-1[0m
+            [36m</span>[39m
+          [36m</p>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"grid min-w-0 content-start col-span-2 sm:col-span-1"[39m
+        [36m>[39m
+          [36m<label[39m
+            [33mclass[39m=[32m"flex items-center gap-2 select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50 mb-label text-xs leading-[1.125rem] font-medium text-text"[39m
+            [33mdata-slot[39m=[32m"label"[39m
+            [33mfor[39m=[32m"position-label"[39m
+          [36m>[39m
+            [0mPosition label[0m
+          [36m</label>[39m
+          [36m<input[39m
+            [33mclass[39m=[32m"min-h-touch w-full min-w-0 rounded-md border border-input bg-surface px-3 py-2 text-base text-text transition-colors placeholder:text-muted disabled:cursor-not-allowed disabled:border-border disabled:bg-disabled-surface disabled:text-disabled focus-field aria-invalid:border-destructive dense:min-h-control dense:py-1.5 dense:text-sm scroll-mb-24"[39m
+            [33mdata-slot[39m=[32m"input"[39m
+            [33mid[39m=[32m"position-label"[39m
+            [33mvalue[39m=[32m""[39m
+          [36m/>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"grid min-w-0 content-start"[39m
+        [36m>[39m
+          [36m<label[39m
+            [33mclass[39m=[32m"flex items-center gap-2 select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50 mb-label text-xs leading-[1.125rem] font-medium text-text"[39m
+            [33mdata-slot[39m=[32m"label"[39m
+            [33mfor[39m=[32m"position-x"[39m
+          [36m>[39m
+            [0mX position (m)[0m
+            [36m<span[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"text-danger"[39m
+            [36m>[39m
+              [0m [0m
+              [0m*[0m
+            [36m</span>[39m
+          [36m</label>[39m
+          [36m<input[39m
+            [33maria-required[39m=[32m"true"[39m
+            [33mclass[39m=[32m"min-h-touch w-full min-w-0 rounded-md border border-input bg-surface px-3 py-2 text-base text-text transition-colors placeholder:text-muted disabled:cursor-not-allowed disabled:border-border disabled:bg-disabled-surface disabled:text-disabled focus-field aria-invalid:border...
+ ❯ Object.getElementError node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ getElementError node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:20:35
+ ❯ getMultipleElementsFoundError node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:23:10
+ ❯ node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:55:13
+ ❯ node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ src/features/storageLayouts/StoragePositions.a11y.test.tsx:147:27
+    145|     depth.focus();
+    146|     expect(depth).toHaveFocus();
+    147|     expect(within(dialog).getByRole("status")).toHaveTextContent(
+       |                           ^
+    148|       copy.layoutActions.error.POSITION_OUT_OF_AREA,
+    149|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |a11y| src/features/storageLayouts/StoragePositions.a11y.test.tsx > keeps required position fields, code guidance and out-of-area feedback accessible (th)
+TestingLibraryElementError: Found multiple elements with the role "status"
+
+Here are the matching elements:
+
+Ignored nodes: comments, script, style
+[36m<div[39m
+  [33mclass[39m=[32m"rounded-lg border border-l-4 bg-surface p-4 border-warning"[39m
+  [33mrole[39m=[32m"status"[39m
+[36m>[39m
+  [36m<p[39m
+    [33mclass[39m=[32m"text-sm font-semibold text-warning"[39m
+  [36m>[39m
+    [0mยังไม่มีตำแหน่งย่อย การสแกน QR ของจุดนี้จะไม่มีตำแหน่งให้เลือก[0m
+  [36m</p>[39m
+[36m</div>[39m
+
+Ignored nodes: comments, script, style
+[36m<p[39m
+  [33mclass[39m=[32m"col-span-2 scroll-mb-24 text-xs text-warning"[39m
+  [33mrole[39m=[32m"status"[39m
+[36m>[39m
+  [0mตำแหน่งย่อยต้องอยู่ภายในจุด[0m
+[36m</p>[39m
+
+(If this is intentional, then use the `*AllBy*` variant of the query (like `queryAllByText`, `getAllByText`, or `findAllByText`)).
+
+Ignored nodes: comments, script, style
+[36m<div[39m
+  [33maria-describedby[39m=[32m"radix-_r_u_"[39m
+  [33maria-labelledby[39m=[32m"radix-_r_t_"[39m
+  [33mclass[39m=[32m"fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-6 overflow-y-auto rounded-xl border border-border bg-popover p-4 text-popover-foreground shadow-2xl duration-150 sm:p-6 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 max-w-4xl"[39m
+  [33mdata-slot[39m=[32m"dialog-content"[39m
+  [33mdata-state[39m=[32m"open"[39m
+  [33mid[39m=[32m"radix-_r_s_"[39m
+  [33mrole[39m=[32m"dialog"[39m
+  [33mstyle[39m=[32m"pointer-events: auto;"[39m
+  [33mtabindex[39m=[32m"-1"[39m
+[36m>[39m
+  [36m<div[39m
+    [33mclass[39m=[32m"grid gap-2 pr-12"[39m
+    [33mdata-slot[39m=[32m"dialog-header"[39m
+  [36m>[39m
+    [36m<h2[39m
+      [33mclass[39m=[32m"text-lg leading-7 font-semibold text-text"[39m
+      [33mdata-slot[39m=[32m"dialog-title"[39m
+      [33mid[39m=[32m"radix-_r_t_"[39m
+    [36m>[39m
+      [0mตำแหน่งย่อย · A-F01-Z01[0m
+    [36m</h2>[39m
+    [36m<p[39m
+      [33mclass[39m=[32m"text-sm leading-5 text-muted"[39m
+      [33mdata-slot[39m=[32m"dialog-description"[39m
+      [33mid[39m=[32m"radix-_r_u_"[39m
+    [36m>[39m
+      [0mแต่ละตำแหน่งย่อยมีรหัสและ QR ของตัวเอง การแก้ขนาดหรือชื่อไม่เปลี่ยนทั้งสองอย่าง[0m
+    [36m</p>[39m
+  [36m</div>[39m
+  [36m<div[39m
+    [33mclass[39m=[32m"max-h-[calc(100dvh-14rem)] scroll-pb-24 space-y-4 overflow-y-auto pb-3"[39m
+  [36m>[39m
+    [36m<p[39m
+      [33mclass[39m=[32m"text-xs text-muted"[39m
+    [36m>[39m
+      [0mพิกัดอ้างอิงชั้นและต้องอยู่ภายในจุด (X 0–8 ม., Y 0–6 ม.)[0m
+    [36m</p>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"rounded-lg border border-l-4 bg-surface p-4 border-warning"[39m
+      [33mrole[39m=[32m"status"[39m
+    [36m>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"text-sm font-semibold text-warning"[39m
+      [36m>[39m
+        [0mยังไม่มีตำแหน่งย่อย การสแกน QR ของจุดนี้จะไม่มีตำแหน่งให้เลือก[0m
+      [36m</p>[39m
+    [36m</div>[39m
+    [36m<div>[39m
+      [36m<form[39m
+        [33maria-label[39m=[32m"เพิ่มตำแหน่งย่อย"[39m
+        [33mclass[39m=[32m"grid grid-cols-2 gap-3 rounded-lg border border-border p-3"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"grid min-w-0 content-start col-span-2 sm:col-span-1"[39m
+        [36m>[39m
+          [36m<label[39m
+            [33mclass[39m=[32m"flex items-center gap-2 select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50 mb-label text-xs leading-[1.125rem] font-medium text-text"[39m
+            [33mdata-slot[39m=[32m"label"[39m
+            [33mfor[39m=[32m"position-code"[39m
+          [36m>[39m
+            [0mจุดอ้างอิง / รหัสตำแหน่ง[0m
+            [36m<span[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"text-danger"[39m
+            [36m>[39m
+              [0m [0m
+              [0m*[0m
+            [36m</span>[39m
+          [36m</label>[39m
+          [36m<input[39m
+            [33maria-describedby[39m=[32m"position-code-hint"[39m
+            [33maria-required[39m=[32m"true"[39m
+            [33mclass[39m=[32m"min-h-touch w-full min-w-0 rounded-md border border-input bg-surface px-3 py-2 text-base text-text transition-colors placeholder:text-muted disabled:cursor-not-allowed disabled:border-border disabled:bg-disabled-surface disabled:text-disabled focus-field aria-invalid:border-destructive dense:min-h-control dense:py-1.5 dense:text-sm scroll-mb-24"[39m
+            [33mdata-slot[39m=[32m"input"[39m
+            [33mid[39m=[32m"position-code"[39m
+            [33mvalue[39m=[32m"P-1"[39m
+          [36m/>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"mt-field text-xs leading-relaxed text-muted"[39m
+            [33mid[39m=[32m"position-code-hint"[39m
+          [36m>[39m
+            [0mรหัสยาว 1–48 ตัว ใช้ A–Z ตัวเลข หรือขีดกลาง และขึ้นต้นด้วยตัวอักษรหรือตัวเลข[0m
+            [36m<span[39m
+              [33mclass[39m=[32m"mt-1 block"[39m
+            [36m>[39m
+              [0mรหัส A-F01-Z01-P-1[0m
+            [36m</span>[39m
+          [36m</p>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"grid min-w-0 content-start col-span-2 sm:col-span-1"[39m
+        [36m>[39m
+          [36m<label[39m
+            [33mclass[39m=[32m"flex items-center gap-2 select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50 mb-label text-xs leading-[1.125rem] font-medium text-text"[39m
+            [33mdata-slot[39m=[32m"label"[39m
+            [33mfor[39m=[32m"position-label"[39m
+          [36m>[39m
+            [0mชื่อตำแหน่ง[0m
+          [36m</label>[39m
+          [36m<input[39m
+            [33mclass[39m=[32m"min-h-touch w-full min-w-0 rounded-md border border-input bg-surface px-3 py-2 text-base text-text transition-colors placeholder:text-muted disabled:cursor-not-allowed disabled:border-border disabled:bg-disabled-surface disabled:text-disabled focus-field aria-invalid:border-destructive dense:min-h-control dense:py-1.5 dense:text-sm scroll-mb-24"[39m
+            [33mdata-slot[39m=[32m"input"[39m
+            [33mid[39m=[32m"position-label"[39m
+            [33mvalue[39m=[32m""[39m
+          [36m/>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"grid min-w-0 content-start"[39m
+        [36m>[39m
+          [36m<label[39m
+            [33mclass[39m=[32m"flex items-center gap-2 select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50 mb-label text-xs leading-[1.125rem] font-medium text-text"[39m
+            [33mdata-slot[39m=[32m"label"[39m
+            [33mfor[39m=[32m"position-x"[39m
+          [36m>[39m
+            [0mตำแหน่ง X (ม.)[0m
+            [36m<span[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"text-danger"[39m
+            [36m>[39m
+              [0m [0m
+              [0m*[0m
+            [36m</span>[39m
+          [36m</label>[39m
+          [36m<input[39m
+            [33maria-required[39m=[32m"true"[39m
+            [33mclass[39m=[32m"min-h-touch w-full min-w-0 rounded-md border border-input bg-surface px-3 py-2 text-base text-text transition-colors placeholder:text-muted disabled:cursor-not-allowed disabled:border-border disabled:bg-disabled-surface disabled:text-disabled focus-field aria-invalid:border-destructive dense:min-h-contro...
+ ❯ Object.getElementError node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ getElementError node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:20:35
+ ❯ getMultipleElementsFoundError node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:23:10
+ ❯ node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:55:13
+ ❯ node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ src/features/storageLayouts/StoragePositions.a11y.test.tsx:147:27
+    145|     depth.focus();
+    146|     expect(depth).toHaveFocus();
+    147|     expect(within(dialog).getByRole("status")).toHaveTextContent(
+       |                           ^
+    148|       copy.layoutActions.error.POSITION_OUT_OF_AREA,
+    149|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 2 passed (4)
+   Start at  01:24:33
+   Duration  7.99s (transform 3.59s, setup 504ms, import 4.95s, tests 888ms, environment 1.47s)
+
+JSON report written to /Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-3/post-g11-a11y.json

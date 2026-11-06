@@ -39,6 +39,7 @@ vi.mock("./useStorageBuilding", () => ({
 }));
 
 vi.mock("next/navigation", () => ({
+  usePathname: () => window.location.pathname,
   useRouter: () => ({ push: router.push, replace: router.replace }),
 }));
 vi.mock("@clerk/nextjs", () => ({
@@ -2310,6 +2311,18 @@ describe("searchable storage spots", () => {
           zone: {
             ...base,
             placements: [],
+            palletCount: 7,
+            unmeasuredPalletCount: 0,
+          },
+          stored: "≥ 0",
+          reserved: "≥ 0",
+          total: "7",
+          incomplete: true,
+        },
+        {
+          zone: {
+            ...base,
+            placements: [],
             palletCount: 0,
             unmeasuredPalletCount: 1,
             measuredAreaPartial: true,
@@ -2338,8 +2351,10 @@ describe("searchable storage spots", () => {
         ).not.toBeInTheDocument();
         if (scenario.incomplete)
           expect(
-            screen.getAllByText(text.mapUnmeasuredInventory).length,
+            screen.getAllByText(text.locationTable.incomplete).length,
           ).toBeGreaterThan(0);
+        if (scenario.zone.unmeasuredPalletCount === 0)
+          expect(screen.queryByText(text.mapUnmeasuredInventory)).toBeNull();
         view.unmount();
       }
     },

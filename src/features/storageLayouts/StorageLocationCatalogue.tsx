@@ -4,6 +4,13 @@ import {
   type LocationCatalogueState,
 } from "./useLocationCatalogueState";
 
+import { usePathname } from "next/navigation";
+import { QueryErrorBoundary } from "@/components/system/QueryErrorBoundary";
+import { useObservability } from "@/components/providers/ObservabilityProvider";
+import { observabilityEvent } from "@/lib/observability/event";
+import { Notice } from "@/components/ui/Notice";
+import { StorageCataloguePendingFrame } from "./StorageCataloguePending";
+
 import { NamedLocationCatalogue } from "./NamedLocationCatalogue";
 import { StorageCatalogueGuidance } from "./StorageCatalogueGuidance";
 import { useSyncExternalStore, useState, type ReactNode } from "react";
@@ -103,28 +110,21 @@ export function StorageLocationCatalogue({
   );
   const actorKey = `${orgId ?? "null"}:${userId ?? "anonymous"}`;
   return ready ? (
-    <LocationCatalogueContent
+    <LocationCatalogueFrame
       key={`${warehouseId}:${actorKey}`}
       warehouseId={warehouseId}
     >
       {children}
-    </LocationCatalogueContent>
+    </LocationCatalogueFrame>
   ) : null;
 }
-function LocationCatalogueContent({
+function LocationCatalogueFrame({
   warehouseId,
   children,
 }: {
-  warehouseId: string;
-  children: (filters: CatalogueFilters) => ReactNode;
+  readonly warehouseId: string;
+  readonly children: (filters: CatalogueFilters) => ReactNode;
 }) {
-  const th = useLocale() === "th";
-  const tr = (en: string, thai: string) => (th ? thai : en);
-  const t = useTranslations("StorageLayouts");
-  const { navigationPermissions, permissionsReady } = useWorkspace();
-  const canEdit =
-    permissionsReady &&
-    navigationPermissions.includes("masterData.storageLayout.manage");
   const { userId, orgId } = useAuth();
   const persistenceOrganization = orgId ?? "null";
   const persistenceUser = userId ?? "anonymous";
@@ -135,6 +135,87 @@ function LocationCatalogueContent({
     warehouseId,
   });
   const { state: prefs, update: change } = useLocationCatalogueState(key);
+  const pathname = usePathname();
+  const observability = useObservability();
+  return (
+    <QueryErrorBoundary
+      resetKey={`${warehouseId}:${pathname}`}
+      onFailure={() =>
+        observability.record(
+          observabilityEvent({
+            code: "workspace.query.failed",
+            severity: "error",
+            dimensions: {
+              route: pathname.replace(/^\/+/, "").replaceAll("/", "."),
+              warehouse: warehouseId,
+            },
+            occurredAt: Date.now(),
+          }),
+        )
+      }
+      fallback={() => <CatalogueQueryFailure prefs={prefs} />}
+    >
+      <LocationCatalogueContent
+        warehouseId={warehouseId}
+        persistenceOrganization={persistenceOrganization}
+        persistenceUser={persistenceUser}
+        prefs={prefs}
+        change={change}
+      >
+        {children}
+      </LocationCatalogueContent>
+    </QueryErrorBoundary>
+  );
+}
+
+function CatalogueQueryFailure({
+  prefs,
+}: {
+  readonly prefs: LocationCatalogueState;
+}) {
+  const t = useTranslations("Panel");
+  return (
+    <div className="space-y-4">
+      <StorageCataloguePendingFrame intent={prefs} />
+      <div className="space-y-3">
+        <h2 className="text-base font-semibold">{t("error")}</h2>
+        <Notice
+          tone="danger"
+          role="alert"
+          title={t("errorHint")}
+          testId="workspace-query-error"
+        >
+          <Button type="button" onClick={() => window.location.reload()}>
+            {t("retry")}
+          </Button>
+        </Notice>
+      </div>
+    </div>
+  );
+}
+
+function LocationCatalogueContent({
+  warehouseId,
+  persistenceOrganization,
+  persistenceUser,
+  prefs,
+  change,
+  children,
+}: {
+  readonly warehouseId: string;
+  readonly persistenceOrganization: string;
+  readonly persistenceUser: string;
+  readonly prefs: LocationCatalogueState;
+  readonly change: (patch: Partial<LocationCatalogueState>) => void;
+  readonly children: (filters: CatalogueFilters) => ReactNode;
+}) {
+  const th = useLocale() === "th";
+  const tr = (en: string, thai: string) => (th ? thai : en);
+  const t = useTranslations("StorageLayouts");
+  const { navigationPermissions, permissionsReady } = useWorkspace();
+  const canEdit =
+    permissionsReady &&
+    navigationPermissions.includes("masterData.storageLayout.manage");
   const [filtersOpen, setFiltersOpen] = useState(
     prefs.status !== "ALL" || prefs.building !== "ALL" || prefs.floor !== "ALL",
   );

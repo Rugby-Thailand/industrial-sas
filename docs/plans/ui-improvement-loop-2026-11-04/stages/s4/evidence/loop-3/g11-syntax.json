@@ -1,0 +1,22 @@
+{
+  "files": [
+    "src/features/storageLayouts/StorageCatalogueFailure.test.tsx",
+    "src/features/storageLayouts/StorageCataloguePending.tsx",
+    "src/features/storageLayouts/StorageLayoutActions.test.tsx",
+    "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+    "src/features/storageLayouts/StorageLayoutScreens.test.tsx",
+    "src/features/storageLayouts/StorageLayoutScreens.tsx",
+    "src/features/storageLayouts/StorageLocationCatalogue.test.tsx",
+    "src/features/storageLayouts/StorageLocationCatalogue.tsx",
+    "src/features/storageLayouts/StoragePositions.a11y.test.tsx",
+    "src/features/storageLayouts/StoragePositionsDialog.tsx",
+    "src/features/storageLayouts/StorageZonesPanel.tsx"
+  ],
+  "parseDiagnostics": 0,
+  "limitation": "Syntax parsing only; not typecheck, lint, caller or browser proof",
+  "manualDetector": {
+    "exitCode": 0,
+    "output": "impeccable-g11.txt",
+    "diagnosticsReported": false
+  }
+}

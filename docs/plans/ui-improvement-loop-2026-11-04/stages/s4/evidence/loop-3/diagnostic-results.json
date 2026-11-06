@@ -1,0 +1,42 @@
+{
+  "sourceHash": "e3d45bca56d9f19ad4856e8e9559c51ea5596e12161e4fa6031e0793c22f7b5f",
+  "sourceUnchanged": true,
+  "checks": [
+    {
+      "id": "inventory",
+      "command": [
+        "pnpm",
+        "exec",
+        "vitest",
+        "run",
+        "--project",
+        "unit",
+        "src/features/storageLayouts/StorageLayoutScreens.diagnostic.test.tsx",
+        "-t",
+        "opens persisted inventory and aisles directly, updates live data, and switches floors",
+        "--reporter=default",
+        "--reporter=json",
+        "--outputFile.json=output/ui-loop/s4/loop-3/diagnostic-inventory.json"
+      ],
+      "exitCode": 0
+    },
+    {
+      "id": "discard",
+      "command": [
+        "pnpm",
+        "exec",
+        "vitest",
+        "run",
+        "--project",
+        "unit",
+        "src/features/storageLayouts/StorageLayoutScreens.diagnostic.test.tsx",
+        "-t",
+        "protects a draft when switching floors and discards only explicitly",
+        "--reporter=default",
+        "--reporter=json",
+        "--outputFile.json=output/ui-loop/s4/loop-3/diagnostic-discard.json"
+      ],
+      "exitCode": 0
+    }
+  ]
+}

@@ -1229,11 +1229,64 @@
       "average": 8.1,
       "cap": 9,
       "score": 8
+    },
+    {
+      "id": "building-vacant",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 7,
+        "feedback": 9,
+        "ergonomics": 7,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P1",
+          "type": "ui",
+          "title": "Mobile storage spots lose every visible identifier",
+          "evidence": "building-vacant__th-mobile-light.png and building-vacant__en-mobile-dark.png: all three storage rectangles are blank, whereas both desktop images show their codes. src/components/storageLayouts/FloorMapDrawing.tsx:643 and src/components/storageLayouts/planCellLabelLayout.ts:43 suppress codes that do not fit.",
+          "fix": "Extend the existing plan-cell label renderer with a readable compact or two-line code treatment for these mobile cells. Preserve unambiguous identity and expose the full code and name through the existing location inspector.",
+          "benchmark": "SAP EWM: readable bin identifiers and graphical layout drill-down.",
+          "id": "S4-L2-sol-76"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Stacked mobile controls push the floor too far down",
+          "evidence": "building-vacant__th-mobile-light.png: canvas begins around CSS y=514; building-vacant__en-mobile-dark.png: around y=534. Header, status/view controls, task instructions and the three-row workspace toolbar consume most of the initial viewport. src/features/storageLayouts/StorageLayoutScreens.tsx:1739; src/features/storageLayouts/LayoutTaskBar.tsx:85; src/components/storageLayouts/FloorWorkspaceToolbar.module.css:112.",
+          "fix": "Compact the existing mobile workspace hierarchy: combine floor selection with map/table switching, move secondary camera options into the existing Display options popover, and tighten related spacing using the 4px rhythm. Retain the storage instruction and 48px primary touch targets.",
+          "benchmark": "",
+          "id": "S4-L2-sol-77"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Scale annotation obscures the mobile width unit",
+          "evidence": "building-vacant__th-mobile-light.png and building-vacant__en-mobile-dark.png: the horizontal '10 m' annotation above the floor has its unit partially painted over. The dimension text is drawn at src/components/storageLayouts/FloorMapDrawing.tsx:1040; the scale bar's opaque background is painted afterward at src/components/storageLayouts/FloorMapDrawing.tsx:1152.",
+          "fix": "Reserve separate vertical bands for dimensions and the scale bar in FloorMapDrawing, accounting for both in the existing fit calculation. Keep the current plan typography and color tokens.",
+          "benchmark": "",
+          "id": "S4-L2-sol-78"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Pending and successful writes lack supplied browser evidence",
+          "evidence": "runtime-qa.json reports 32 passing navigation checks but workflowWriteActionsExercised=0 and explicitly requires separate runtime-write reports. Frozen component tests cover status settlement, but this group's supplied runtime evidence does not exercise it.",
+          "fix": "Supply browser verification for pending protection, successful status/floor saves and completion navigation, plus failed-save draft retention, against the frozen build. No dimension deduction is applied for this coverage gap.",
+          "benchmark": "",
+          "id": "S4-L2-sol-79"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Keep mobile spot identities readable, bring the floor higher into the viewport, and prevent scale annotations from obscuring dimensions.",
+      "average": 8,
+      "cap": 7,
+      "score": 7
     }
   ],
-  "missing": [
-    "building-vacant"
-  ],
+  "missing": [],
   "stageScore": 7,
   "stageMedian": 8,
   "notes": [
@@ -1247,6 +1300,7 @@
     "Inspected all 12 images as pixels, in order, with no inspection failures. Phone measurements account for 2× density. Source citations refer to original repository paths within the frozen source snapshot; runtime metadata matches the supplied commit and application hash. The shared catalogue filter footprint affects both populated and no-match states. Thai and English copy is readable without visible Thai clipping, both themes retain textual status cues, and supplied axe checks report no violations. Runtime navigation evidence and frozen component tests were considered; unshown interactions did not lower captured-state dimensions. Other screen groups and write flows were not treated as absent.",
     "Inspected all 12 images as pixels in the supplied order. Application citations refer exclusively to the frozen source snapshot for commit d2d70fc38e5f8cb5f059045512f4b0548422c7ed and application hash adf3a6134702d0a51cd57aa5ce73e924b390e7ffd4eace2c8dfdf4ac9fb2db33. The supplied evidence reports no overflow, console errors or axe violations; the SVG contrast finding comes from pixel inspection. Runtime QA passes 32 navigation checks across the four configurations. Missing write evidence is recorded only as coverage and does not lower dimensions. The offset images are scrolled, so partially obscured page headings are not treated as missing content. The offset renderer's contrast and sizing differ noticeably from the shared floor workspace; those findings are filed on floor-offset. Seeded names and accepted product decisions were not penalized.",
     "Inspected all 12 images as pixels in the supplied order; none was unreadable. Phone measurements were interpreted at 2× density. Application-source citations use original repository-relative paths and refer exclusively to the frozen source snapshot for commit d2d70fc38e5f8cb5f059045512f4b0548422c7ed; runtime-qa.json records the matching application hash. The supplied runtime evidence passes 32 navigation checks and excludes writes; coverage findings do not reduce dimension scores. No deductions were made for seeded names, accepted decisions, offscreen page headings, or states belonging to other image groups. Shared shell controls remain readable across these captures. The main cross-screen inconsistency is the loss of stored/reserved detail on phones, filed on floor-selection.",
-    "Inspected all twelve images as pixels in the requested order. Application citations refer to original repository-relative paths within the frozen source snapshot. The confirmation's visible actions provide a clearer task hierarchy than the position editor and review page; those differences are filed above. No page overflow, console errors or axe violations were reported. Coverage findings do not reduce captured-state dimension scores. Runtime evidence covers 32 navigation checks, but no writes or physical phone keyboard testing."
+    "Inspected all twelve images as pixels in the requested order. Application citations refer to original repository-relative paths within the frozen source snapshot. The confirmation's visible actions provide a clearer task hierarchy than the position editor and review page; those differences are filed above. No page overflow, console errors or axe violations were reported. Coverage findings do not reduce captured-state dimension scores. Runtime evidence covers 32 navigation checks, but no writes or physical phone keyboard testing.",
+    "Inspected all four images as pixels in the requested order. Source citations refer to original repository-relative paths within the frozen source snapshot. Desktop layouts are substantially clearer than mobile; both locales and themes show the same mobile defects. Supplied accessibility snapshots have named controls and explicit selected states, with no reported axe violations or page overflow. Missing interaction evidence did not lower dimension scores."
   ]
 }

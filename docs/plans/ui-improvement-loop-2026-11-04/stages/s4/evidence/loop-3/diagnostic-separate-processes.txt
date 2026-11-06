@@ -1,0 +1,99 @@
+Stage 4 queued for one bounded heavy phase
+Stage 4 acquired heavy slot
+
+ RUN  v4.1.11 /Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d
+
+stdout | src/features/storageLayouts/StorageLayoutScreens.diagnostic.test.tsx > BuildingModelWorkspace > opens persisted inventory and aisles directly, updates live data, and switches floors
+[S4-DIAG] opens persisted inventory and aisles directly, updates live data, and switches floors start 0 /
+[S4-DIAG] opens persisted inventory and aisles directly, updates live data, and switches floors 1:const zone = occupiedTestZone(); 1 /
+[S4-DIAG] opens persisted inventory and aisles directly, updates live data, and switches floors 2:const savedFloors = floors.map((floor) =>       floor.floorNumber === 2         ? {        1 /
+[S4-DIAG] opens persisted inventory and aisles directly, updates live data, and switches floors 3:const { rerender, container } = render(       <BuildingModelWorkspace building={building}  109 /
+[S4-DIAG] opens persisted inventory and aisles directly, updates live data, and switches floors 4:expect(floorButton(2)).toHaveAttribute("aria-pressed", "true"); 295 /
+[S4-DIAG] opens persisted inventory and aisles directly, updates live data, and switches floors 5:fireEvent.click(screen.getByRole("button", { name: "Building floors" })); 319 /
+[S4-DIAG] opens persisted inventory and aisles directly, updates live data, and switches floors 6:expect(       screen.getByRole("region", { name: "Interactive floor map" }),     ).toBeVis 325 /
+[S4-DIAG] opens persisted inventory and aisles directly, updates live data, and switches floors 7:expect(       container.querySelector("[data-unavailable-area] title"),     ).toHaveTextCo 326 /
+[S4-DIAG] opens persisted inventory and aisles directly, updates live data, and switches floors 8:fireEvent.click(       screen.getByRole("button", { name: "Select location Occupied FG" }) 388 /
+[S4-DIAG] opens persisted inventory and aisles directly, updates live data, and switches floors 9:const details = screen.getByRole("complementary", {       name: "Selected location",     } 393 /
+[S4-DIAG] opens persisted inventory and aisles directly, updates live data, and switches floors 10:expect(       within(details).getAllByRole("heading", { name: "Location details" }),     ) 399 /
+[S4-DIAG] opens persisted inventory and aisles directly, updates live data, and switches floors 11:expect(within(details).queryByText("Selected location")).toBeNull(); 404 /
+[S4-DIAG] opens persisted inventory and aisles directly, updates live data, and switches floors 12:expect(       within(details).queryByRole("button", { name: "Clear selection" }),     ).to 408 /
+[S4-DIAG] opens persisted inventory and aisles directly, updates live data, and switches floors 13:expect(       within(details).getAllByRole("button", { name: "Hide details" }),     ).toHa 411 /
+[S4-DIAG] opens persisted inventory and aisles directly, updates live data, and switches floors 14:expect(screen.queryByRole("dialog")).not.toBeInTheDocument(); 412 /
+[S4-DIAG] opens persisted inventory and aisles directly, updates live data, and switches floors 15:expect(       within(details).getByRole("link", { name: "Open pallet P-005" }),     ).toHa 425 /
+[S4-DIAG] opens persisted inventory and aisles directly, updates live data, and switches floors 16:fireEvent.click(       within(details).getByRole("button", { name: "Edit Occupied FG" }),  527 /?floor=2&editZone=blocked-zone&overlay_r_p_=1
+[S4-DIAG] opens persisted inventory and aisles directly, updates live data, and switches floors 17:expect(screen.getByRole("dialog")).toBeVisible(); 531 /?floor=2&editZone=blocked-zone&overlay_r_p_=1
+[S4-DIAG] opens persisted inventory and aisles directly, updates live data, and switches floors 18:expect(router.push).not.toHaveBeenCalled(); 532 /?floor=2&editZone=blocked-zone&overlay_r_p_=1
+[S4-DIAG] opens persisted inventory and aisles directly, updates live data, and switches floors 19:expect(router.replace).not.toHaveBeenCalled(); 532 /?floor=2&editZone=blocked-zone&overlay_r_p_=1
+[S4-DIAG] opens persisted inventory and aisles directly, updates live data, and switches floors 20:fireEvent.click(       within(screen.getByRole("dialog")).getByRole("button", {         na 597 /?floor=2&overlay_r_p_=1
+
+stdout | src/features/storageLayouts/StorageLayoutScreens.diagnostic.test.tsx > BuildingModelWorkspace > opens persisted inventory and aisles directly, updates live data, and switches floors
+[S4-DIAG] opens persisted inventory and aisles directly, updates live data, and switches floors popstate 607 /?floor=2
+
+stdout | src/features/storageLayouts/StorageLayoutScreens.diagnostic.test.tsx > BuildingModelWorkspace > opens persisted inventory and aisles directly, updates live data, and switches floors
+[S4-DIAG] opens persisted inventory and aisles directly, updates live data, and switches floors 21:await waitFor(() => expect(window.location.search).not.toMatch(/overlay/)); 646 /?floor=2
+[S4-DIAG] opens persisted inventory and aisles directly, updates live data, and switches floors 22:fireEvent.click(       within(         screen.getByRole("complementary", { name: "Selected 690 /?floor=2
+
+stdout | src/features/storageLayouts/StorageLayoutScreens.diagnostic.test.tsx > BuildingModelWorkspace > opens persisted inventory and aisles directly, updates live data, and switches floors
+[S4-DIAG] opens persisted inventory and aisles directly, updates live data, and switches floors 23:await waitFor(() =>       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),    698 /?floor=2
+[S4-DIAG] opens persisted inventory and aisles directly, updates live data, and switches floors 24:expect(       screen.queryByRole("complementary", { name: "Selected location" }),     ).no 699 /?floor=2
+[S4-DIAG] opens persisted inventory and aisles directly, updates live data, and switches floors 25:fireEvent.click(screen.getByRole("button", { name: /Location details$/ })); 741 /?floor=2
+[S4-DIAG] opens persisted inventory and aisles directly, updates live data, and switches floors 26:expect(       screen.getByRole("complementary", { name: "Selected location" }),     ).toBe 746 /?floor=2
+[S4-DIAG] opens persisted inventory and aisles directly, updates live data, and switches floors 27:expect(window.location.search).not.toContain("editZone"); 746 /?floor=2
+[S4-DIAG] opens persisted inventory and aisles directly, updates live data, and switches floors 28:expect(container.querySelector('a[href$="/demo"]')).toBeNull(); 747 /?floor=2
+[S4-DIAG] opens persisted inventory and aisles directly, updates live data, and switches floors 29:rerender(       <BuildingModelWorkspace         building={building}         floors={savedF 754 /?floor=2
+[S4-DIAG] opens persisted inventory and aisles directly, updates live data, and switches floors 30:expect(       screen.queryByRole("link", { name: "Open pallet P-005" }),     ).not.toBeInT 761 /?floor=2
+[S4-DIAG] opens persisted inventory and aisles directly, updates live data, and switches floors 31:fireEvent.click(floorButton(1)); 865 /?floor=1&view=storage
+
+stdout | src/features/storageLayouts/StorageLayoutScreens.diagnostic.test.tsx > BuildingModelWorkspace > opens persisted inventory and aisles directly, updates live data, and switches floors
+[S4-DIAG] opens persisted inventory and aisles directly, updates live data, and switches floors 32:await waitFor(() =>       expect(floorButton(1)).toHaveAttribute("aria-pressed", "true"),  940 /?floor=1&view=storage
+[S4-DIAG] opens persisted inventory and aisles directly, updates live data, and switches floors 33:expect(screen.queryByText("Saved walkway")).not.toBeInTheDocument(); 945 /?floor=1&view=storage
+[S4-DIAG] opens persisted inventory and aisles directly, updates live data, and switches floors 34:expect(       within(         screen.getByRole("region", { name: "Interactive floor map" } 952 /?floor=1&view=storage
+[S4-DIAG] opens persisted inventory and aisles directly, updates live data, and switches floors 35:fireEvent.click(screen.getByRole("button", { name: "Building model" })); 978 /?floor=1&view=building
+[S4-DIAG] opens persisted inventory and aisles directly, updates live data, and switches floors 36:expect(       screen.queryByRole("region", { name: "Interactive floor map" }),     ).not.t 979 /?floor=1&view=building
+[S4-DIAG] opens persisted inventory and aisles directly, updates live data, and switches floors 37:fireEvent.click(screen.getByRole("button", { name: "Storage map" })); 999 /?floor=1&view=storage
+[S4-DIAG] opens persisted inventory and aisles directly, updates live data, and switches floors 38:expect(       screen.getByRole("region", { name: "Interactive floor map" }),     ).toBeVis 1003 /?floor=1&view=storage
+[S4-DIAG] opens persisted inventory and aisles directly, updates live data, and switches floors 39:expect(mutation).not.toHaveBeenCalled(); 1003 /?floor=1&view=storage
+
+stdout | src/features/storageLayouts/StorageLayoutScreens.diagnostic.test.tsx > BuildingModelWorkspace > opens persisted inventory and aisles directly, updates live data, and switches floors
+[S4-DIAG] cleanup /?floor=1&view=storage
+
+ ✓ |unit| src/features/storageLayouts/StorageLayoutScreens.diagnostic.test.tsx (104 tests | 103 skipped) 1014ms
+     ✓ opens persisted inventory and aisles directly, updates live data, and switches floors  1013ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 103 skipped (104)
+   Start at  01:12:35
+   Duration  3.89s (transform 1.16s, setup 269ms, import 1.79s, tests 1.01s, environment 670ms)
+
+JSON report written to /Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-3/diagnostic-inventory.json
+
+ RUN  v4.1.11 /Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d
+
+stdout | src/features/storageLayouts/StorageLayoutScreens.diagnostic.test.tsx > unified floor editing > protects a draft when switching floors and discards only explicitly
+[S4-DIAG] protects a draft when switching floors and discards only explicitly start 0 /
+[S4-DIAG] protects a draft when switching floors and discards only explicitly 1:mount(); 124 /master-data/storage-layouts/building-a?floor=2&editing=1
+[S4-DIAG] protects a draft when switching floors and discards only explicitly 2:expect(       screen.getAllByRole("region", { name: "Interactive floor map" }),     ).toHa 191 /master-data/storage-layouts/building-a?floor=2&editing=1
+[S4-DIAG] protects a draft when switching floors and discards only explicitly 3:fireEvent.change(screen.getByRole("spinbutton", { name: "Width (m)" }), {       target: {  249 /master-data/storage-layouts/building-a?floor=2&editing=1
+[S4-DIAG] protects a draft when switching floors and discards only explicitly 4:fireEvent.click(floorButton(1)); 410 /master-data/storage-layouts/building-a?floor=2&editing=1
+[S4-DIAG] protects a draft when switching floors and discards only explicitly 5:expect(       screen.getByRole("dialog", { name: "Save changes before leaving?" }),     ). 415 /master-data/storage-layouts/building-a?floor=2&editing=1
+[S4-DIAG] protects a draft when switching floors and discards only explicitly 6:fireEvent.click(screen.getByRole("button", { name: "Keep editing" })); 462 /master-data/storage-layouts/building-a?floor=2&editing=1
+[S4-DIAG] protects a draft when switching floors and discards only explicitly 7:expect(screen.getByRole("spinbutton", { name: "Width (m)" })).toHaveValue(       22,     ) 471 /master-data/storage-layouts/building-a?floor=2&editing=1
+[S4-DIAG] protects a draft when switching floors and discards only explicitly 8:fireEvent.click(floorButton(1)); 582 /master-data/storage-layouts/building-a?floor=2&editing=1
+[S4-DIAG] protects a draft when switching floors and discards only explicitly 9:fireEvent.click(screen.getByRole("button", { name: "Discard changes" })); 667 /master-data/storage-layouts/building-a?floor=2&editing=1
+
+stdout | src/features/storageLayouts/StorageLayoutScreens.diagnostic.test.tsx > unified floor editing > protects a draft when switching floors and discards only explicitly
+[S4-DIAG] protects a draft when switching floors and discards only explicitly 10:await waitFor(() =>       expect(floorButton(1)).toHaveAttribute("aria-pressed", "true"),  1084 /master-data/storage-layouts/building-a?floor=1&view=storage
+[S4-DIAG] protects a draft when switching floors and discards only explicitly 11:expect(mutation).not.toHaveBeenCalled(); 1084 /master-data/storage-layouts/building-a?floor=1&view=storage
+
+stdout | src/features/storageLayouts/StorageLayoutScreens.diagnostic.test.tsx > unified floor editing > protects a draft when switching floors and discards only explicitly
+[S4-DIAG] cleanup /master-data/storage-layouts/building-a?floor=1&view=storage
+
+ ✓ |unit| src/features/storageLayouts/StorageLayoutScreens.diagnostic.test.tsx (104 tests | 103 skipped) 1095ms
+     ✓ protects a draft when switching floors and discards only explicitly  1094ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 103 skipped (104)
+   Start at  01:12:40
+   Duration  3.52s (transform 1.08s, setup 227ms, import 1.58s, tests 1.09s, environment 490ms)
+
+JSON report written to /Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-3/diagnostic-discard.json

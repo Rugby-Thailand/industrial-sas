@@ -1,0 +1,46 @@
+{
+  "sourceCommit": "350052ec47e92db4778a974dbda5ece374b5030b",
+  "sourceHash": "0d91334e71edea8fb72d5e7b72c23be441103dd396071a7d7050044070c09360",
+  "sourceFiles": 698,
+  "sourceUnchanged": true,
+  "checks": [
+    {
+      "name": "callers",
+      "command": [
+        "pnpm",
+        "exec",
+        "vitest",
+        "run",
+        "--project",
+        "unit",
+        "src/features/storageLayouts/StorageLayoutScreens.test.tsx",
+        "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+        "src/features/storageLayouts/StorageLayoutActions.test.tsx",
+        "src/features/storageLayouts/StorageLocationCatalogue.test.tsx",
+        "src/features/storageLayouts/StorageCataloguePending.test.tsx",
+        "src/features/storageLayouts/StorageCatalogueFailure.test.tsx",
+        "src/components/storageLayouts/FloorMap.workspace.test.tsx",
+        "--reporter=default",
+        "--reporter=json",
+        "--outputFile.json=output/ui-loop/s4/loop-3/post-g11-callers.json"
+      ],
+      "exitCode": 1
+    },
+    {
+      "name": "position-a11y",
+      "command": [
+        "pnpm",
+        "exec",
+        "vitest",
+        "run",
+        "--project",
+        "a11y",
+        "src/features/storageLayouts/StoragePositions.a11y.test.tsx",
+        "--reporter=default",
+        "--reporter=json",
+        "--outputFile.json=output/ui-loop/s4/loop-3/post-g11-a11y.json"
+      ],
+      "exitCode": 1
+    }
+  ]
+}

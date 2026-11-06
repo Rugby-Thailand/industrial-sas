@@ -1787,11 +1787,91 @@
       "average": 7,
       "cap": 7,
       "score": 7
+    },
+    {
+      "id": "building-vacant",
+      "dimensions": {
+        "taskFocus": 7,
+        "hierarchy": 7,
+        "feedback": 7,
+        "ergonomics": 6,
+        "language": 8,
+        "accessibility": 8,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P1",
+          "type": "ui",
+          "title": "Spot codes are hidden on the phone plan at default zoom, leaving three blank boxes",
+          "evidence": "building-vacant__th-mobile-light.png and building-vacant__en-mobile-dark.png, plan region y≈1150–1280 (2x): the three spots have no code, while the 1440 captures show 0001-Z1/Z2/Z3 in the same spots. Source: src/components/storageLayouts/planCellLabelLayout.ts:40-47 needs width ≥ labelEm(code)*14 + 16 px (≈75 CSS px for '0001-Z1') at a fixed 14 px and has no smaller size, so the ≈60 CSS px phone cells drop the label. src/components/storageLayouts/FloorMapDrawing.tsx:643-655 then skips the <text> unless the user zooms or turns on location labels (FloorMap.tsx:114-124, default false).",
+          "fix": "In planCellLabelLayout, step the code font down (14 → 12 → 11 px) and reduce paddingX to 4 px before giving up. Only drop to no label below 11 px, and then show the short suffix (Z1) so every spot on the phone plan stays identifiable without zooming.",
+          "benchmark": "SAP EWM storage bins: readable coordinate codes on every bin; SAP GWL plan shows bin identity on the plan",
+          "id": "S4-L2-opus-138"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Floor width label '10 m' is partly covered by the scale-bar backdrop on phone",
+          "evidence": "building-vacant__th-mobile-light.png and building-vacant__en-mobile-dark.png, plan top y≈1060–1110 (2x): the label reads '10 ш' because the 5 m scale bar box overlaps its 'm'. Source: FloorMapDrawing.tsx:1152-1160 paints an opaque var(--plan-background) rect behind the scale bar on top of the width label drawn at FloorMapDrawing.tsx:1036-1044, and nothing checks for the collision.",
+          "fix": "Reserve the scale-bar band (top 36 px) when fitting the floor, as labelIsVisible already does for codes (FloorMapDrawing.tsx:362-379). Alternatively, move the scale bar to the canvas footer next to the 'ผัง 2D · 100%' readout so the two never overlap.",
+          "benchmark": "",
+          "id": "S4-L2-opus-139"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Two separate map-icon toggles with the same group name compete on one screen",
+          "evidence": "building-vacant__th-mobile-light.png: icon-only Map/Model pair at the top right (y≈360) and a second map/list pair inside the floor card (y≈745). Both use the same map glyph. Accessibility snapshot building-vacant__th-mobile-light.aria.yml: group 'มุมมองอาคาร' has button 'แผนผังจัดเก็บ', and the floor group is also named 'แผนผังจัดเก็บ'. Desktop captures repeat the map icon in the header pair and the toolbar (x≈1063).",
+          "fix": "On phone, give the building view toggle visible text labels (แผนผัง / โมเดล), as on desktop. Use a different icon or a text label for the floor Map/List toggle, and rename its group to 'มุมมองรายการจุด' so the two controls are not confused.",
+          "benchmark": "",
+          "id": "S4-L2-opus-140"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Phone toolbar takes about 515 px before the plan starts, and the legend falls below the fold",
+          "evidence": "building-vacant__th-mobile-light.png: the header, title, meta, toggle, task tabs, help text, floor select plus dimensions, search row and 2D/3D/zoom row fill y=0–1030 (2x). The plan starts at about 515 CSS px of 844. The map/list icons float mid-row with no alignment to the select, the zoom row is right-aligned with an empty left gap, and the legend (ว่าง/จัดเก็บแล้ว/จองแล้ว) is not visible in the first viewport.",
+          "fix": "In FloorWorkspaceToolbar.tsx, put the floor select, map/list toggle and filter on one row, and move the floor dimensions into the select's secondary text. Put 2D/3D and zoom in a single full-width row, and pin the state legend to the top of the canvas on narrow widths so the plan and its key appear above the fold.",
+          "benchmark": "SAP GWL: plan-first layout with compact zoom/pan controls",
+          "id": "S4-L2-opus-141"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Vacant floor has no occupancy summary; empty is shown only by box style and a small legend",
+          "evidence": "building-vacant__th-desktop-light.png bottom-left legend (y≈866, ~11 px text) and all images: nothing on the screen says how many spots this floor has or that all of them are empty (for example '3 จุด · ว่าง 3'). An empty filter exists in source (FloorMap.tsx:210, 789), but it is hidden behind the filter icon.",
+          "fix": "Add a one-line summary beside the floor dimensions (under the floor select) with spot count, empty count and stored count, using the existing Badge/StatusText tokens. Make the empty count a button that applies the existing 'empty' filter.",
+          "benchmark": "Odoo Inventory locations: Is Empty column and Empty Locations filter; SAP EWM bin empty indicator and capacity",
+          "id": "S4-L2-opus-142"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "'จัดเก็บสินค้า / Store goods' looks like a mode tab but navigates away to Finished goods",
+          "evidence": "building-vacant__th-mobile-light.aria.yml group 'งาน': 'ค้นหาและดู' and 'แก้ไขชั้น 1' are pressed-state buttons, but 'จัดเก็บสินค้า' is a link to /th/finished-goods. All four images show the three items in one segmented control. The help text also says 'กด จัดเก็บ' while the item is labelled 'จัดเก็บสินค้า'.",
+          "fix": "Take Store goods out of the segmented mode group and render it as a separate secondary Button/link with an arrow or external-route icon (for example 'ไปเลือกสินค้าเพื่อจัดเก็บ'). Make the help text use the exact button label.",
+          "benchmark": "",
+          "id": "S4-L2-opus-143"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Lower phone plan, spot details and the empty filter are not captured",
+          "evidence": "building-vacant__th-mobile-light.png and building-vacant__en-mobile-dark.png end at y=1688 inside the plan. The canvas footer and legend, a selected-spot detail pop-up, the list view and the empty-filtered result are not captured for this vacant floor.",
+          "fix": "Capture a full-page phone view of the same floor, a selected-spot detail on phone and desktop, and the list view with the empty filter applied.",
+          "benchmark": "SAP GWL: click a bin to open details without leaving the plan",
+          "id": "S4-L2-opus-144"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Phone spots show their codes at default zoom with no annotation collisions, the floor states its spot and empty counts, and the phone toolbar is compact enough that the plan and legend sit above the fold.",
+      "average": 7.1,
+      "cap": 7,
+      "score": 7
     }
   ],
-  "missing": [
-    "building-vacant"
-  ],
+  "missing": [],
   "stageScore": 6,
   "stageMedian": 7,
   "notes": [
@@ -1805,6 +1885,7 @@
     "Images read as pixels: all 12 captures. The invalid-building screen uses the generic route error boundary instead of the module's own BuildingUnavailable not-found notice, so it disagrees with sibling recovery patterns (filed on building-unavailable). The 'Load more building choices' stray button and the phone filter stack (three full-width selects plus that button, ~560 CSS px before results) appear on both locations and locations-empty; filed once on locations. The All locations table has no responsive card layout, unlike the Buildings view on the same page. The catalogue strings in StorageLocationCatalogue.tsx are inline tr(en, th) pairs rather than messages/*.json keys, which makes Thai/English parity harder to audit; not scored. No Thai clipping of tone marks or above/below vowels was visible in buttons, badges or table cells in either theme. Status badges carry text plus a dot, not colour alone.",
     "All 12 images were read as pixels. Across the group, the storage workspace relies on canvas styling (opacity, colour fills) for state where sibling panels use explicit Notices. The map's no-match state is faded with no text, while StorageZonesPanel and StorageLocationCatalogue show 'ไม่พบจุดจัดเก็บที่ตรงกัน'. The offset editor (FloorOffsetPlan) uses a different card and legend style from the floor workspace (FloorMap theme), with no zoom/fit controls, so the two map surfaces feel like separate tools. Narrow two-column card grids in the right editor column cause both the Thai mid-word wrap and the English Remove overflow. Positives: spot codes follow one ANNEX-F01-Zxx pattern, the canvas stamp shows the building/floor path, 2D plan zoom controls are visible, and axe and page overflow are clean in every capture. Back/Forward and refresh behaviour comes from runtime-qa.json (32/32 passed), not from the screenshots.",
     "All twelve images were read as pixels; pixel sampling confirmed the desktop detail clipping and the dark switch colours. Dark-mode building status switch (floor-selection__en-mobile-dark.png y≈362, desktop y≈113) is a #0f2168 track with a black knob on black, about 1.4:1. It is disabled (locked by stock) and labelled \"Active\", so it is not filed as a defect, but the on/off position is hard to see in dark mode across building screens. Sibling consistency: the new-building form puts Create/Back as small side-by-side buttons at the end of the card, while the spot editor uses full-width stacked footer buttons on phones; both are acceptable but the pending primary loses its primary styling only on the building form. Thai line height and wrapping showed no clipping in any captured control; no page overflow at 390 px.",
-    "I read all 12 images as pixels. The shared shell (header, sidebar, breadcrumbs, theme and locale controls) is consistent with sibling screens in both modes, and none of the three screens shows clipped Thai tone marks. The confirmation dialog follows the shared Dialog pattern: primary action stacked on top on the phone, Cancel on the left on desktop, and the impact stated as counts. The review page breaks from sibling detail screens because it is a single column with its decisive action at the end; that is filed on review-draft. Two of the three screens put their primary action out of view on the phone (positions dialog and review page). Runtime QA (32/32 passed) covers Back/editor behaviour only. No write, pending or error states are exercised; these are filed as coverage."
+    "I read all 12 images as pixels. The shared shell (header, sidebar, breadcrumbs, theme and locale controls) is consistent with sibling screens in both modes, and none of the three screens shows clipped Thai tone marks. The confirmation dialog follows the shared Dialog pattern: primary action stacked on top on the phone, Cancel on the left on desktop, and the impact stated as counts. The review page breaks from sibling detail screens because it is a single column with its decisive action at the end; that is filed on review-draft. Two of the three screens put their primary action out of view on the phone (positions dialog and review page). Runtime QA (32/32 passed) covers Back/editor behaviour only. No write, pending or error states are exercised; these are filed as coverage.",
+    "I read all four images as pixels. Desktop captures at 1440 are clean: codes are readable, the legend is present, and the toolbar sits on one row. Most defects are phone-only and come from layout rules that do not adapt to width (fixed 14 px label size, opaque scale-bar backdrop, three-row toolbar). Minor inconsistency, not filed as a finding: the canvas footer reads 'ชั้น 01' and 'FLOOR 01' in uppercase, while the select and tab say 'ชั้น 1' and 'Floor 1'. Runtime QA reports 32/32 Back-navigation checks passed, but no write actions were exercised. I did not score down for unshown interactive states (D9)."
   ]
 }

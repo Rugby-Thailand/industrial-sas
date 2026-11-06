@@ -826,9 +826,12 @@ describe("exact position manager steps", () => {
     await screen.findByRole("dialog", {
       name: "Exact positions · PD-F01-Z01",
     });
-    fireEvent.change(screen.getByLabelText("Position marker / code"), {
-      target: { value: "P-12" },
-    });
+    fireEvent.change(
+      screen.getByRole("textbox", { name: "Position marker / code" }),
+      {
+        target: { value: "P-12" },
+      },
+    );
     fireEvent.click(screen.getByRole("button", { name: "Edit PD-F01-Z01-P1" }));
     await waitFor(() => expect(params().get("positionEdit")).toBe("1"));
     expect(screen.getByRole("form", { name: "Save position" })).toBeVisible();
@@ -839,7 +842,9 @@ describe("exact position manager steps", () => {
     expect(
       screen.getByRole("dialog", { name: "Exact positions · PD-F01-Z01" }),
     ).toBeVisible();
-    expect(screen.getByLabelText("Position marker / code")).toHaveValue("P-12");
+    expect(
+      screen.getByRole("textbox", { name: "Position marker / code" }),
+    ).toHaveValue("P-12");
   });
 
   it("a saved position edit consumes its step and keeps the manager open", async () => {
@@ -1030,7 +1035,9 @@ describe("registered location layout completion", () => {
     expect(
       await screen.findByText(/registered on another floor/),
     ).toBeVisible();
-    expect(screen.getByLabelText("Width (m)")).toHaveValue(1.2);
+    expect(screen.getByRole("spinbutton", { name: "Width (m)" })).toHaveValue(
+      1.2,
+    );
   });
 
   it("Cancel closes the unsent registration layout after consent and the next Back leaves", async () => {
@@ -1917,7 +1924,7 @@ describe("compact workspace spot completion", () => {
     await waitFor(() => expect(window.location.search).not.toMatch(/overlay/));
     expect(falsePrompt()).toBeNull();
     await nativeBack();
-    expect(href()).toBe(BUILDING_URL);
+    await waitFor(() => expect(href()).toBe(BUILDING_URL));
   });
 
   it("a pending compact spot create keeps its editor through native Back, then closes without a draft prompt once settled", async () => {

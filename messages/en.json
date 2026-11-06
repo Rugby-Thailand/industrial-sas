@@ -820,6 +820,7 @@
         "manageTitle": "Exact positions · {code}",
         "description": "Each exact position has its own code and QR. Editing size or name keeps both.",
         "none": "No exact positions yet. Scanning this spot's QR has nothing to choose.",
+        "codeHint": "Code: 1–48 letters A–Z, digits or hyphens; start with a letter or digit.",
         "codePreview": "Code {code}",
         "withinSpot": "Coordinates are on the floor and must stay inside the spot (X {x}–{right} m, Y {y}–{bottom} m).",
         "add": "Add exact position",

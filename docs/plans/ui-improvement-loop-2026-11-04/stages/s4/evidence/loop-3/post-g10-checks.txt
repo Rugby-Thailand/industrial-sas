@@ -1,0 +1,321 @@
+Stage 4 queued for one bounded heavy phase
+Stage 4 acquired heavy slot
+✔ retains a loading-versus-empty mismatch and accepts only a fresh consistent retry (1.380459ms)
+✔ does not take a screenshot when the immediate named-state gate is loading (32.978292ms)
+✔ rejects different ARIA content even when both semantic states appear settled (0.441459ms)
+✔ rejects a transient refresh between matching empty-state bookends (26.218542ms)
+✔ retains partial pixels when the following ARIA read fails and stops observation (44.152209ms)
+✔ requires the exact named screen state and localized indicators (1.4335ms)
+✔ checks live named empty/data/loading indicators and retained input independently of ARIA (1794.31275ms)
+✔ publishes only the accepted retry and returns its matching measurements (67.808041ms)
+✔ retains partial attempt and never falls back when the post-PNG ARIA read fails (9.748375ms)
+✔ refuses frozen output and mismatched destination before using the page (4.001584ms)
+✔ capture batches refuse frozen or invalid loops before build, browser, or authentication (19664.431416ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 31462.779542
+
+ RUN  v4.1.11 /Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d
+
+stderr | src/features/storageLayouts/StorageLayoutScreens.test.tsx > ReservedBlocks > opens a draggable live 3D editor for a new reserved zone
+useNavigationDraft: no NavigationGuardProvider is mounted; unsaved work is not guarded.
+
+ ❯ |unit| src/features/storageLayouts/StorageLayoutScreens.test.tsx (104 tests | 7 failed) 140672ms
+     ✓ keeps search and status in distinct responsive columns  2184ms
+     ✓ places a page action to the right of, and outside, the search field  507ms
+     ✓ shows one New building action beside the search in each catalogue view  2326ms
+     ✓ a warehouse without buildings shows first-use guidance instead of a filter mismatch (en)  429ms
+     ✓ a warehouse without buildings shows first-use guidance instead of a filter mismatch (th)  414ms
+     ✓ keeps the mismatch copy for an applied filter and clears it in one history step  424ms
+     ✓ names the unmatched search and clears both catalogue results without losing its origin (en)  625ms
+     ✓ names the unmatched search and clears both catalogue results without losing its origin (th)  892ms
+     ✓ keeps both result sections before expandable reference guidance without adding history  375ms
+     ✓ retains paging for empty scan pages and preserves automatic recovery from an empty final page  971ms
+     × opens persisted inventory and aisles directly, updates live data, and switches floors 7730ms
+     ✓ shares table selection with the map and renders only selected management details  2313ms
+     ✓ opens the existing create editor from the compact location toolbar  3423ms
+     ✓ puts the one building edit pen after the name and before the code  557ms
+     ✓ handles buildings without saved floors 95ms
+     ✓ states an empty location and its identity once in the en desktop inspector  2462ms
+     ✓ states an empty location and its identity once in the th desktop inspector  1758ms
+     ✓ states total units once beside the products in the en inspector  1219ms
+     ✓ states total units once beside the products in the th inspector  1927ms
+     ✓ consolidates floor dimensions and edits the selected floor in place  3907ms
+     × protects a draft when switching floors and discards only explicitly 8643ms
+     × retains a draft after a failed save-and-switch 5765ms
+     ✓ retains the original version and draft when a concurrent update arrives  2354ms
+     ✓ keeps archived layouts read-only even with an editing URL 260ms
+     ✓ opens the removed building form from a compact plus action  576ms
+     ✓ paints lower floors before upper floors so the building remains stacked 164ms
+     ✓ connects adjacent equal floor envelopes instead of exploding the stack 14ms
+     ✓ positions the floor on its previous floor and supports keyboard movement  425ms
+   ✓ matches floor nudges to Arrow movement and disables clamped directions (en)  744ms
+   ✓ matches floor nudges to Arrow movement and disables clamped directions (th)  1266ms
+     ✓ shows the edited zone contents at saved coordinates in both views and draws neighboring heights 15ms
+     ✓ moves the 3D draft immediately and warns when it exceeds the floor  311ms
+     ✓ rejects a storage stack that overlaps an unavailable area 174ms
+     ✓ opens a draggable live 3D editor for a new reserved zone  1108ms
+     ✓ opens an existing reserved zone in the same editor  624ms
+     × saves a color-only edit without changing geometry (occupied: false) 6300ms
+     × saves a color-only edit without changing geometry (occupied: true) 5519ms
+     ✓ disables zone mutation controls for read-only access (permissions loading: false)  1108ms
+     ✓ disables zone mutation controls for read-only access (permissions loading: true) 208ms
+     ✓ closes a zone editor when manage permission is revoked  1233ms
+     ✓ keeps floor dimensions, unavailable areas and save protected for a viewer  1384ms
+     ✓ requires saving unavailable areas before storage stacks can be drawn 70ms
+     ✓ opens an existing zone in the draggable 3D editor  908ms
+     × reports each stack write through one shared outcome: refusal keeps the editor, success names create or update 5641ms
+     ✓ keeps active planner spots editable without inventory workflows  624ms
+     ✓ focuses the linked location once data arrives without opening an editor or re-scrolling on query updates 100ms
+     ✓ supports the general section anchor and a later hash change to a specific location 92ms
+     ✓ ignores a missing or unrelated fragment without changing focus 272ms
+   ✓ shows reserved and stored exact positions on spot cards with pallet links and unchanged square QR boxes 300ms
+   ✓ keeps exact pallets inside the floor viewport and translates local coordinates through floor offsets  656ms
+   × disables confirmation for occupied zone geometry while allowing a label-only save 5523ms
+   ✓ localizes a concurrent occupancy refusal instead of displaying its raw code  1278ms
+   ✓ allows widening an occupied building but blocks changing its floor height  442ms
+     ✓ lists location-only units without showing an empty location or geometric footprint 30ms
+     ✓ keeps mixed and incomplete compact inventory explicit before geometry (en)  370ms
+     ✓ keeps mixed and incomplete compact inventory explicit before geometry (th)  536ms
+     ✓ shows persisted spot identity and plain floor-position rule while retaining a custom condition (en)  1073ms
+     ✓ shows persisted spot identity and plain floor-position rule while retaining a custom condition (th)  401ms
+     ✓ links directly to stored pallets and their move flow  373ms
+     ✓ keeps reserved units viewable without offering a new move  571ms
+     ✓ resumes existing moves and hides move shortcuts for view-only users  566ms
+     ✓ searches names, codes and pallet numbers without changing stored data  1311ms
+     ✓ supports Thai names and distinguishes an empty floor from zero search results 260ms
+     ✓ keeps the zone QR scannable in compact details without child positions  365ms
+     ✓ removes duplicate default QR labels but retains and searches distinct positions 209ms
+     ✓ does not let Enter in search submit the surrounding floor form  420ms
+     ✓ uses the shared live renderer for FG1 with one view toggle and the real inspector  1356ms
+     ✓ fills only the selected physical package and clears it when selecting a location  1077ms
+     ✓ inspects without moving geometry, retains selection across views, and only edits explicitly  1405ms
+     ✓ searches units while retaining context, handles no matches, and never submits the form  1151ms
+     ✓ preserves exact placement coordinates under camera rotation and shows local-coordinate details  1146ms
+     ✓ supports empty floors and gates map edits for read-only users  338ms
+     ✓ opens the existing editor from a map request without writing 181ms
+   ✓ renders dense demo scenarios without inventory links or writes  5063ms
+     ✓ freezes submitted creation fields while busy and restores the same values on failure (en) 130ms
+     ✓ freezes submitted creation fields while busy and restores the same values on failure (th) 197ms
+     ✓ associates each required measurement with the single shared precision and keyboard hint 31ms
+     ✓ names a single Thai floor without a one-to-one range and keeps the plural range accurate 15ms
+     ✓ preserves inputs and retry identity after a thrown response, then changes identity with the payload  393ms
+     ✓ does not navigate when the create resolves after the form unmounts 38ms
+     ✓ opens details only on interaction and keeps map selection, zoom and focus after Escape  1175ms
+     ✓ shares list selection and retains search through map/list switches  2612ms
+     ✓ closes the sheet before opening the single existing editor and retains selection on cancel  2958ms
+     ✓ waits for the mobile inspector's native Back before opening the zone editor and consumes Close before the next Back  2152ms
+     ✓ waits for the mobile inspector's exit animation before opening a single zone editor with focus  1663ms
+     ✓ does not replay a mobile inspector action after the workspace unmounts during its exit animation  1039ms
+     ✓ restores map focus after a refused inspector handoff is cancelled and the inspector is closed manually  1191ms
+     ✓ Close dialog dismisses the mobile zone editor with the shell guard and consumes its entry before the next Back (dirty: false)  2817ms
+     ✓ Cancel dismisses the mobile zone editor with the shell guard and consumes its entry before the next Back (dirty: false)  2769ms
+     ✓ Close dialog dismisses the mobile zone editor with the shell guard and consumes its entry before the next Back (dirty: true)  2687ms
+     ✓ Cancel dismisses the mobile zone editor with the shell guard and consumes its entry before the next Back (dirty: true)  3700ms
+     ✓ closes a directly linked mobile zone editor through native Back and restores it on Forward  1593ms
+     ✓ blocks mobile zone Close and native Back while a write is pending, then permits guarded closure  3312ms
+     ✓ restores URL selection as summary and resets its scope when changing floors  957ms
+     ✓ dismisses removed locations on refresh and releases the sheet on desktop resize  1044ms
+     ✓ shows the selected location code and floor once in the en mobile sheet  349ms
+     ✓ shows the selected location code and floor once in the th mobile sheet 217ms
+     ✓ blocks archive and identifies partial counts in en 163ms
+     ✓ blocks archive and identifies partial counts in th 183ms
+     ✓ shows a useful capacity explanation in the server readiness review 45ms
+   ✓ keeps the existing active notice once and omits preactivation copy only for ACTIVE (en) 181ms
+   ✓ keeps the existing active notice once and omits preactivation copy only for ACTIVE (th) 44ms
+   ✓ uses unavailable-area preview wording with unchanged 0.1m keyboard placement (en) 58ms
+   ✓ uses unavailable-area preview wording with unchanged 0.1m keyboard placement (th) 53ms
+ ❯ |unit| src/features/storageLayouts/StorageLayoutNavigation.test.tsx (59 tests | 1 failed) 38063ms
+     ✓ native Back closes the floor editor before leaving the building, keeping floor, query and hash  1775ms
+     ✓ Find and view consumes the editor entry so the next Back leaves the building  1054ms
+     ✓ header Back closes the floor offset editor, then the floor editor, then leaves the building  1283ms
+     ✓ retains nudged floor offsets after offset Close and guards the dirty floor on the next Back  1720ms
+     ✓ disables caller floor nudges during the pending save and protects offset Back  1137ms
+     ✓ clean native Forward reopens the floor editor without a duplicate entry  566ms
+     ✓ a direct editing link closes to the same building view instead of leaving  313ms
+     ✓ native Back from a dirty floor editor asks first and Keep editing retains the draft  767ms
+     ✓ saved floor overrides collapse and expand in place with every value retained  504ms
+     ✓ inherited floor dimensions open, retain typed overrides through collapse, and remain dirty for Back  849ms
+     ✓ remount with an owned editor entry restores the editor and Back still consumes it  663ms
+     ✓ native Back returns floor impact review to the dirty floor editor without discarding dimensions  867ms
+     ✓ Cancel from the impact review consumes both steps before closing the editor  1535ms
+     ✓ native Back closes the floor offset editor and returns to the map in the same editor  574ms
+     ✓ keeps an unsaved floor draft when a newer saved version arrives and offers an explicit reload  741ms
+     ✓ the standalone floor editor keeps its draft across a realtime version update 213ms
+     ✓ native Back returns from zone impact review to the same spot draft with the editor open  819ms
+     ✓ Cancel on a dirty spot editor asks before discarding, then the next Back leaves the building  692ms
+     ✓ a pending spot save keeps its editor through native Back and closes it once the write settles  659ms
+     ✓ retries a thrown spot save with the same request identity and keeps the draft  454ms
+     ✓ native Back cancels a spot archive confirmation and the next Back leaves the building 218ms
+     ✓ native Back returns from editing a position to the manager with the add draft retained 200ms
+     ✓ a saved position edit consumes its step and keeps the manager open 212ms
+     ✓ shows an equal registered en name and code once while keeping a distinct name 29ms
+     ✓ shows an equal registered th name and code once while keeping a distinct name 17ms
+     ✓ locks an assigned floor, completes on that floor and consumes the dialog entry  501ms
+     ✓ explains a floor conflict refusal and keeps the measured draft  303ms
+     ✓ Cancel closes the unsent registration layout after consent and the next Back leaves  374ms
+     ✓ native Back dismisses building settings before leaving the building 112ms
+     ✓ native Back keeps a pending floor removal confirmation and its settings open 195ms
+     ✓ blocks native Back while building creation is in flight 294ms
+     ✓ separates find, store and edit tasks and keeps viewing read-only  349ms
+     ✓ links an active building's Store task to the inventory selection flow 135ms
+     ✓ opens layout help with the business checklist and QR explanation  443ms
+     ✓ describes saved checklist facts without claiming physical verification (en) 23ms
+     ✓ describes saved checklist facts without claiming physical verification (th) 58ms
+     ✓ native Back dismisses the mobile location inspector before leaving the building  754ms
+     ✓ native Back guards unsent unavailable-area edits and keeps the area draft  740ms
+     ✓ discarding only the unavailable-area foreground retains dirty floor dimensions  1505ms
+     ✓ native Back cancels exact position archive before dismissing its retained manager  310ms
+     ✓ a saved spot edit consumes its editor entry and the next Back leaves the building  676ms
+     ✓ an older spot save cannot close a newer spot edit intent that replaced it  440ms
+     ✓ a spot save that resolves after unmount leaves the next route's edit intent alone  327ms
+     ✓ clean native Forward reopens the same spot editor from its saved values  389ms
+     ✓ remount retirement consumes the old spot entry before the next Back and stale editZone links open nothing 295ms
+     ✓ native Back after the first remount frame consumes orphan ownership before leaving 238ms
+     ✓ retiring nested position dialogs coalesces one traversal before the next native Back 109ms
+     ✓ StrictMode re-registration preserves a live position dialog instead of retiring its entry 103ms
+     ✓ a saved position edit returns to the manager, then Back closes the manager, then leaves  339ms
+     ✓ a position save that resolves after unmount does not traverse the next route 111ms
+     ✓ clean native Forward reopens the positions manager for the same spot  317ms
+     ✓ applying an unavailable area consumes only its dialog and keeps the floor draft guarded  1035ms
+     ✓ a compact workspace spot create closes through its live owner without a draft prompt, keeps its receipt, and the next Back closes the floor editor (en)  1657ms
+     ✓ a compact workspace spot create closes through its live owner without a draft prompt, keeps its receipt, and the next Back closes the floor editor (th)  1309ms
+     ✓ a compact workspace spot rename while browsing closes without a draft prompt, keeps its receipt, and consumes its entry  1792ms
+     ✓ a compact workspace spot rename while editing closes without a draft prompt, keeps its receipt, and consumes its entry  1769ms
+     × a compact inspector archive keeps its receipt after the archived spot leaves the live floor 1212ms
+     ✓ a pending compact spot create keeps its editor through native Back, then closes without a draft prompt once settled  1463ms
+     ✓ clean native Forward reopens an unfinished registration layout, but not a completed one  526ms
+stderr | src/features/storageLayouts/StorageLayoutActions.test.tsx > building settings precision and independent drafts > saves a rename of PD 11.96 m without rounding its survey geometry
+useNavigationDraft: no NavigationGuardProvider is mounted; unsaved work is not guarded.
+
+ ✓ |unit| src/features/storageLayouts/StorageLayoutActions.test.tsx (36 tests) 7323ms
+     ✓ saves a rename of PD 11.96 m without rounding its survey geometry  514ms
+     ✓ reports no room instead of opening an overlapping 0,0 draft  328ms
+     ✓ finds the narrow free gap and creates a rack-mode spot  493ms
+     ✓ keeps the floor draft visible after a thrown save and retries the same request  560ms
+   ✓ retains a newer named-layout floor intent after pending success  301ms
+   ✓ retains a newer named-layout floor intent after uncertain retry success  822ms
+ ✓ |unit| src/components/storageLayouts/FloorMap.workspace.test.tsx (14 tests) 11228ms
+     ✓ defaults to map, preserves query context and uses keyboard view controls  944ms
+     ✓ retains camera and selection between panels, and hides details without deselecting  1386ms
+     ✓ changes views and reopens details without submitting an editor form  1314ms
+     ✓ shares status filters and search across map and table without opening an inspector  721ms
+     ✓ gives built-in desktop details one close and keeps the selection when hidden  1028ms
+     ✓ gives the built-in compact sheet one close and reopens the same selection  859ms
+     ✓ lets the built-in inline table drawer clear the selection  579ms
+     ✓ shows a reserved area once in the sheet and reopens it on a second tap  612ms
+     ✓ reopens a closed location sheet by tapping the same location  1015ms
+     ✓ shows an equal name and code once in the en desktop inspector  672ms
+     ✓ shows an equal name and code once in the th desktop inspector  692ms
+     ✓ shows an equal name and code once in the en phone sheet  443ms
+     ✓ shows an equal name and code once in the th phone sheet  693ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/features/storageLayouts/StorageLayoutNavigation.test.tsx > compact workspace spot completion > a compact inspector archive keeps its receipt after the archived spot leaves the live floor
+AssertionError: expected '/en/master-data/storage-layouts/pd?fl…' to be '/en/master-data/storage-layouts/pd?fl…' // Object.is equality
+
+Expected: "/en/master-data/storage-layouts/pd?floor=1&view=storage&kept=yes#map"
+Received: "/en/master-data/storage-layouts/pd?floor=1&view=storage&kept=yes&editing=1#map"
+
+ ❯ src/features/storageLayouts/StorageLayoutNavigation.test.tsx:1920:20
+    1918|     expect(falsePrompt()).toBeNull();
+    1919|     await nativeBack();
+    1920|     expect(href()).toBe(BUILDING_URL);
+       |                    ^
+    1921|   });
+    1922|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯
+
+ FAIL  |unit| src/features/storageLayouts/StorageLayoutScreens.test.tsx > BuildingModelWorkspace > opens persisted inventory and aisles directly, updates live data, and switches floors
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/features/storageLayouts/StorageLayoutScreens.test.tsx:402:3
+    400|
+    401| describe("BuildingModelWorkspace", () => {
+    402|   it("opens persisted inventory and aisles directly, updates live data…
+       |   ^
+    403|     const zone = occupiedTestZone();
+    404|     const savedFloors = floors.map((floor) =>
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/8]⎯
+
+ FAIL  |unit| src/features/storageLayouts/StorageLayoutScreens.test.tsx > unified floor editing > protects a draft when switching floors and discards only explicitly
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/features/storageLayouts/StorageLayoutScreens.test.tsx:772:3
+    770|     );
+    771|   }
+    772|   it("protects a draft when switching floors and discards only explici…
+       |   ^
+    773|     mount();
+    774|     expect(
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/8]⎯
+
+ FAIL  |unit| src/features/storageLayouts/StorageLayoutScreens.test.tsx > unified floor editing > retains a draft after a failed save-and-switch
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/features/storageLayouts/StorageLayoutScreens.test.tsx:795:3
+    793|     expect(mutation).not.toHaveBeenCalled();
+    794|   });
+    795|   it("retains a draft after a failed save-and-switch", async () => {
+       |   ^
+    796|     mutation.mockRejectedValue(new Error("offline"));
+    797|     mount();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/8]⎯
+
+ FAIL  |unit| src/features/storageLayouts/StorageLayoutScreens.test.tsx > Unavailable area color saving > saves a color-only edit without changing geometry (occupied: false)
+ FAIL  |unit| src/features/storageLayouts/StorageLayoutScreens.test.tsx > Unavailable area color saving > saves a color-only edit without changing geometry (occupied: true)
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/features/storageLayouts/StorageLayoutScreens.test.tsx:1364:25
+    1362|
+    1363| describe("Unavailable area color saving", () => {
+    1364|   it.each([false, true])(
+       |                         ^
+    1365|     "saves a color-only edit without changing geometry (occupied: %s)",
+    1366|     async (occupied) => {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/8]⎯
+
+ FAIL  |unit| src/features/storageLayouts/StorageLayoutScreens.test.tsx > StorageZonesPanel > reports each stack write through one shared outcome: refusal keeps the editor, success names create or update
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/features/storageLayouts/StorageLayoutScreens.test.tsx:1657:3
+    1655|   });
+    1656|
+    1657|   it("reports each stack write through one shared outcome: refusal kee…
+       |   ^
+    1658|     const zone: StorageZoneRow = {
+    1659|       zoneId: "zone-a",
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/8]⎯
+
+ FAIL  |unit| src/features/storageLayouts/StorageLayoutScreens.test.tsx > disables confirmation for occupied zone geometry while allowing a label-only save
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/features/storageLayouts/StorageLayoutScreens.test.tsx:2060:1
+    2058| }
+    2059|
+    2060| it("disables confirmation for occupied zone geometry while allowing a …
+       | ^
+    2061|   const zone = occupiedTestZone();
+    2062|   renderWithIntl(
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/8]⎯
+
+
+ Test Files  2 failed | 2 passed (4)
+      Tests  8 failed | 205 passed (213)
+   Start at  00:47:52
+   Duration  245.31s (transform 17.77s, setup 3.21s, import 29.73s, tests 197.29s, environment 12.97s)
+
+JSON report written to /Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-3/post-g10-focused.json

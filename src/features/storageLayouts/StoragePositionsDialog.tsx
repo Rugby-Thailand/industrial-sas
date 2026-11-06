@@ -16,6 +16,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Notice } from "@/components/ui/Notice";
@@ -191,7 +192,7 @@ function PositionsManager({
           {t("layoutActions.positions.description")}
         </DialogDescription>
       </DialogHeader>
-      <div className="max-h-[calc(100dvh-14rem)] space-y-4 overflow-y-auto">
+      <div className="max-h-[calc(100dvh-14rem)] scroll-pb-24 space-y-4 overflow-y-auto pb-3">
         <p className="text-xs text-muted">
           {t("layoutActions.positions.withinSpot", {
             x: metres(zone.xMm),
@@ -515,66 +516,91 @@ function PositionForm({
     });
   };
   const field = (key: keyof Geometry, label: string) => (
-    <div key={key}>
-      <Label htmlFor={`position-${key}`}>{label}</Label>
-      <MeasureInput
-        id={`position-${key}`}
-        className="mt-2"
-        min={key === "x" || key === "y" ? 0 : 0.001}
-        value={draft[key]}
-        disabled={geometryLocked}
-        onChange={(event) =>
-          setDraft((current) => ({ ...current, [key]: event.target.value }))
-        }
-      />
-    </div>
+    <FormField
+      key={key}
+      id={`position-${key}`}
+      label={label}
+      required={!geometryLocked}
+    >
+      {(props) => (
+        <MeasureInput
+          {...props}
+          className="scroll-mb-24"
+          min={key === "x" || key === "y" ? 0 : 0.001}
+          value={draft[key]}
+          disabled={geometryLocked}
+          onChange={(event) =>
+            setDraft((current) => ({ ...current, [key]: event.target.value }))
+          }
+        />
+      )}
+    </FormField>
   );
   return (
     <form
       onSubmit={submit}
-      className="grid gap-3 rounded-lg border border-border p-3 sm:grid-cols-2"
+      className="grid grid-cols-2 gap-3 rounded-lg border border-border p-3"
       aria-label={submitLabel}
     >
-      <div>
-        <Label htmlFor="position-code">{t("positionCode")}</Label>
-        <Input
-          id="position-code"
-          className="mt-2"
-          value={draft.code}
-          disabled={codeLocked}
-          onChange={(event) =>
-            setDraft((current) => ({ ...current, code: event.target.value }))
-          }
-        />
-        {codeLocked ? null : (
-          <p className="mt-1 text-xs text-muted">
-            {t("layoutActions.positions.codePreview", {
-              code: `${zone.code}-${code || "…"}`,
-            })}
-          </p>
+      <FormField
+        id="position-code"
+        label={t("positionCode")}
+        required={!codeLocked}
+        className="col-span-2 sm:col-span-1"
+        hint={
+          codeLocked ? undefined : (
+            <>
+              {t("layoutActions.positions.codeHint")}
+              <span className="mt-1 block">
+                {t("layoutActions.positions.codePreview", {
+                  code: `${zone.code}-${code || "…"}`,
+                })}
+              </span>
+            </>
+          )
+        }
+      >
+        {(props) => (
+          <Input
+            {...props}
+            className="scroll-mb-24"
+            value={draft.code}
+            disabled={codeLocked}
+            onChange={(event) =>
+              setDraft((current) => ({ ...current, code: event.target.value }))
+            }
+          />
         )}
-      </div>
-      <div>
-        <Label htmlFor="position-label">{t("positionLabel")}</Label>
-        <Input
-          id="position-label"
-          className="mt-2"
-          value={draft.label}
-          onChange={(event) =>
-            setDraft((current) => ({ ...current, label: event.target.value }))
-          }
-        />
-      </div>
+      </FormField>
+      <FormField
+        id="position-label"
+        label={t("positionLabel")}
+        className="col-span-2 sm:col-span-1"
+      >
+        {(props) => (
+          <Input
+            {...props}
+            className="scroll-mb-24"
+            value={draft.label}
+            onChange={(event) =>
+              setDraft((current) => ({ ...current, label: event.target.value }))
+            }
+          />
+        )}
+      </FormField>
       {field("x", t("x"))}
       {field("y", t("y"))}
       {field("width", t("zoneWidth"))}
       {field("depth", t("zoneDepth"))}
       {geometry !== null && !inside ? (
-        <p className="text-xs text-warning sm:col-span-2" role="status">
+        <p
+          className="col-span-2 scroll-mb-24 text-xs text-warning"
+          role="status"
+        >
           {t("layoutActions.error.POSITION_OUT_OF_AREA")}
         </p>
       ) : null}
-      <div className="flex gap-2 sm:col-span-2">
+      <div className="sticky bottom-0 z-10 col-span-2 -mx-3 -mb-3 flex flex-wrap gap-2 border-t border-border bg-surface p-3">
         <Button type="submit" disabled={!valid || busy}>
           <Plus aria-hidden="true" className="size-4" />
           {busy ? t("layoutActions.positions.adding") : submitLabel}

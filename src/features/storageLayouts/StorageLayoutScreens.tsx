@@ -90,7 +90,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { StoragePlacementLayer } from "@/components/storageLayouts/StorageZoneVisualizer";
 import { QueryGate } from "@/components/system/QueryGate";
-import { DataTable } from "@/components/table/DataTable";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/IconButton";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
@@ -3963,6 +3962,7 @@ function ReviewContent({
   readonly warehouseId: string;
   readonly buildingId: string;
 }) {
+  const tableId = useId();
   const t = useTranslations("StorageLayouts");
   const router = useRouter();
   const canActivate = useCan("masterData.storageLayout.activate");
@@ -4165,57 +4165,107 @@ function ReviewContent({
       </aside>
       <div className="min-w-0 space-y-4">
         <IsometricBuilding building={building} floors={floors} />
-        <DataTable<StorageFloorRow>
-          caption={t("reviewTitle")}
-          rows={floors}
-          rowKey={(floor) => floor.floorId}
-          columns={[
-            {
-              key: "floor",
-              header: t("floors"),
-              rowHeader: true,
-              monospace: false,
-              cellClassName: "font-semibold",
-              render: (floor) => t("floor", { floor: floor.floorNumber }),
-            },
-            {
-              key: "dimensions",
-              header: t("dimensions"),
-              render: (floor) =>
-                `${metres(floor.widthMm ?? building.widthMm)} × ${metres(floor.depthMm ?? building.depthMm)} m`,
-            },
-            {
-              key: "usableArea",
-              header: t("usableArea"),
-              render: (floor) => `${squareMetres(floor.usableAreaSqMm)} m²`,
-            },
-            {
-              key: "reservedArea",
-              header: t("blockedArea"),
-              render: (floor) => `${squareMetres(floor.reservedAreaSqMm)} m²`,
-            },
-            {
-              key: "storageZones",
-              header: t("storageZones"),
-              render: (floor) => floor.storageZones.length,
-            },
-            {
-              key: "actions",
-              header: t("actions"),
-              render: (floor) =>
-                building.status === "ARCHIVED" ? null : (
-                  <Button size="sm" variant="ghost" asChild>
-                    <Link
-                      href={storageFloorPath(buildingId, floor.floorNumber)}
+        <table
+          role="table"
+          className="block w-full rounded-lg border border-border text-left text-sm sm:table"
+        >
+          <caption className="sr-only">{t("reviewTitle")}</caption>
+          <thead
+            role="rowgroup"
+            className="sr-only bg-raised sm:not-sr-only sm:table-header-group"
+          >
+            <tr role="row">
+              {(
+                [
+                  "floors",
+                  "dimensions",
+                  "usableArea",
+                  "blockedArea",
+                  "storageZones",
+                  "actions",
+                ] as const
+              ).map((key) => (
+                <th
+                  role="columnheader"
+                  scope="col"
+                  id={`${tableId}-${key}`}
+                  key={key}
+                  className="p-3 font-medium"
+                >
+                  {t(key)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody role="rowgroup" className="block sm:table-row-group">
+            {floors.map((floor) => {
+              const rowId = `${tableId}-floor-${floor.floorId}`;
+              const values = [
+                [
+                  "dimensions",
+                  `${metres(floor.widthMm ?? building.widthMm)} × ${metres(floor.depthMm ?? building.depthMm)} m`,
+                ],
+                ["usableArea", `${squareMetres(floor.usableAreaSqMm)} m²`],
+                ["blockedArea", `${squareMetres(floor.reservedAreaSqMm)} m²`],
+                ["storageZones", floor.storageZones.length],
+              ] as const;
+              return (
+                <tr
+                  key={floor.floorId}
+                  role="row"
+                  className="grid grid-cols-2 gap-3 border-t border-border p-4 first:border-t-0 sm:table-row sm:p-0 sm:first:border-t"
+                >
+                  <th
+                    role="rowheader"
+                    scope="row"
+                    id={rowId}
+                    headers={`${tableId}-floors`}
+                    className="col-span-2 text-base font-semibold sm:p-3 sm:text-sm"
+                  >
+                    {t("floor", { floor: floor.floorNumber })}
+                  </th>
+                  {values.map(([key, value]) => (
+                    <td
+                      role="cell"
+                      key={key}
+                      headers={`${rowId} ${tableId}-${key}`}
+                      className="min-w-0 tabular-nums sm:p-3"
                     >
-                      <Zap className="size-3.5" />
-                      {t("quickChange")}
-                    </Link>
-                  </Button>
-                ),
-            },
-          ]}
-        />
+                      <span
+                        aria-hidden="true"
+                        className="mb-1 block text-xs text-muted sm:hidden"
+                      >
+                        {t(key)}
+                      </span>
+                      {value}
+                    </td>
+                  ))}
+                  <td
+                    role="cell"
+                    headers={`${rowId} ${tableId}-actions`}
+                    className="col-span-2 sm:p-3"
+                  >
+                    {building.status === "ARCHIVED" ? null : (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="min-h-12 w-full sm:w-auto"
+                        asChild
+                      >
+                        <Link
+                          href={storageFloorPath(buildingId, floor.floorNumber)}
+                        >
+                          <Zap aria-hidden="true" className="size-3.5" />
+                          {t("quickChange")}
+                        </Link>
+                      </Button>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
     </div>
   );

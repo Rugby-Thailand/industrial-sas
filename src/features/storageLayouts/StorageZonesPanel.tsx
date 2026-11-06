@@ -1086,7 +1086,7 @@ export function StorageZonesPanel({
                 </dl>
                 {counts.incomplete && (
                   <p className="mt-2 text-xs text-muted">
-                    {t("mapUnmeasuredInventory")}
+                    {t("locationTable.incomplete")}
                   </p>
                 )}
                 <div className={canvasStyles.inventory}>
@@ -1094,7 +1094,7 @@ export function StorageZonesPanel({
                   <p>
                     {productNames ||
                       (counts.incomplete
-                        ? t("mapUnmeasuredInventory")
+                        ? t("mapStatusIncomplete")
                         : counts.units > 0
                           ? t("palletsAtLocation", { count: counts.units })
                           : t("noPalletsAtSpot"))}

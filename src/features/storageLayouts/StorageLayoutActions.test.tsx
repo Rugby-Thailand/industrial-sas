@@ -1,3 +1,7 @@
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  usePathname: () => window.location.pathname,
+}));
 import {
   act,
   cleanup,
@@ -59,6 +63,7 @@ vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: mocks.replace }),
 }));
 
+import { messagesFor } from "@/i18n/messages";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import type {
@@ -639,6 +644,89 @@ describe("exact positions and racks", () => {
     );
   });
 
+  it.each(["en", "th"] as const)(
+    "marks editable position requirements and describes its unchanged code grammar (%s)",
+    (locale) => {
+      const copy = messagesFor(locale).StorageLayouts;
+      renderWithIntl(
+        <StoragePositionsDialog
+          warehouseId="warehouse-a"
+          zone={spot({ mode: "FLOOR_POSITIONS" })}
+          onClose={vi.fn()}
+        />,
+        { locale, workspace: false },
+      );
+      const code = screen.getByRole("textbox", { name: copy.positionCode });
+      expect(code).toHaveAttribute("aria-required", "true");
+      expect(code).not.toHaveAttribute("required");
+      expect(code).toHaveAccessibleDescription(
+        expect.stringContaining(copy.layoutActions.positions.codeHint),
+      );
+      expect(
+        screen.getByRole("textbox", { name: copy.positionLabel }),
+      ).not.toHaveAttribute("aria-required");
+      for (const label of [copy.x, copy.y, copy.zoneWidth, copy.zoneDepth]) {
+        const field = screen.getByRole("spinbutton", { name: label });
+        expect(field).toHaveAttribute("aria-required", "true");
+        expect(field).not.toHaveAttribute("required");
+      }
+      fireEvent.change(code, { target: { value: "-INVALID" } });
+      expect(
+        screen.getByRole("button", { name: copy.layoutActions.positions.add }),
+      ).toBeDisabled();
+      fireEvent.change(code, { target: { value: " p-12 " } });
+      expect(code).toHaveValue(" p-12 ");
+      expect(code).toHaveAccessibleDescription(
+        expect.stringContaining("PD-F01-Z01-P-12"),
+      );
+    },
+  );
+
+  it("keeps occupied exact-position code and geometry locked without requesting reentry", () => {
+    const zone = spot({
+      mode: "FLOOR_POSITIONS",
+      unmeasuredPalletCount: 1,
+      positions: [
+        {
+          positionId: "position-a",
+          locationId: "position-location",
+          code: "POS-01",
+          label: "Exact spot",
+          qrValue: "ISAS:LOCATION:1:position-location",
+          kind: "FLOOR",
+          isDefault: false,
+          breadcrumb: "",
+          placements: [],
+          xMm: 0,
+          yMm: 0,
+          widthMm: 1000,
+          depthMm: 1000,
+          revision: "1:1",
+        },
+      ],
+    });
+    renderWithIntl(
+      <StoragePositionsDialog
+        warehouseId="warehouse-a"
+        zone={zone}
+        onClose={vi.fn()}
+      />,
+      { locale: "en", workspace: false },
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Edit POS-01" }));
+    const code = screen.getByRole("textbox", {
+      name: "Position marker / code",
+    });
+    expect(code).toBeDisabled();
+    expect(code).not.toHaveAttribute("aria-required");
+    expect(code).toHaveValue("POS-01");
+    for (const label of ["X (m)", "Y (m)", "Width (m)", "Depth (m)"]) {
+      const field = screen.getByRole("spinbutton", { name: label });
+      expect(field).toBeDisabled();
+      expect(field).not.toHaveAttribute("aria-required");
+    }
+  });
+
   it("adds a floor position with a code preview and keeps it inside the spot", async () => {
     renderWithIntl(
       <StoragePositionsDialog
@@ -648,20 +736,23 @@ describe("exact positions and racks", () => {
       />,
       { locale: "en", workspace: false },
     );
-    fireEvent.change(screen.getByLabelText("Position marker / code"), {
-      target: { value: "p-12" },
-    });
+    fireEvent.change(
+      screen.getByRole("textbox", { name: "Position marker / code" }),
+      {
+        target: { value: "p-12" },
+      },
+    );
     expect(screen.getByText("Code PD-F01-Z01-P-12")).toBeVisible();
-    fireEvent.change(screen.getByLabelText("Width (m)"), {
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Width (m)" }), {
       target: { value: "5" },
     });
-    fireEvent.change(screen.getByLabelText("Depth (m)"), {
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Depth (m)" }), {
       target: { value: "1" },
     });
     expect(
       screen.getByText("The exact position must stay inside its spot."),
     ).toBeVisible();
-    fireEvent.change(screen.getByLabelText("Width (m)"), {
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Width (m)" }), {
       target: { value: "1.25" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Add exact position" }));
@@ -711,6 +802,35 @@ describe("server-checked review", () => {
       value: { found: true, zones: [] },
     });
   });
+
+  it.each(["en", "th"] as const)(
+    "keeps one responsive review table with associated floor actions (%s)",
+    (locale) => {
+      const copy = messagesFor(locale).StorageLayouts;
+      renderWithIntl(<StorageBuildingReview buildingId="pd" />, {
+        locale,
+        workspace: false,
+      });
+      const table = screen.getByRole("table", { name: copy.reviewTitle });
+      expect(screen.getAllByRole("table")).toHaveLength(1);
+      const rowHeader = within(table).getByRole("rowheader");
+      const row = rowHeader.closest("tr")!;
+      expect(within(table).getAllByRole("columnheader")).toHaveLength(6);
+      for (const cell of within(row).getAllByRole("cell")) {
+        const ids = cell.getAttribute("headers")!.split(" ");
+        expect(ids).toContain(rowHeader.id);
+        for (const id of ids)
+          expect(document.getElementById(id)).not.toBeNull();
+      }
+      const quick = within(row).getByRole("link", { name: copy.quickChange });
+      expect(quick).toHaveAttribute(
+        "href",
+        "/master-data/storage-layouts/pd?floor=1&editing=1",
+      );
+      quick.focus();
+      expect(quick).toHaveFocus();
+    },
+  );
 
   it("never claims readiness from a spot count and lists blocking issues with fixes", () => {
     mocks.queries.set("storageLayouts/writes:layoutReadiness", {

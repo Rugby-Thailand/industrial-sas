@@ -1,0 +1,70 @@
+{
+  "source": "350052ec47e92db4778a974dbda5ece374b5030b",
+  "failed": [
+    {
+      "file": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+      "name": "compact workspace spot completion a compact inspector archive keeps its receipt after the archived spot leaves the live floor",
+      "title": "a compact inspector archive keeps its receipt after the archived spot leaves the live floor",
+      "duration": 1212.0802079999994
+    },
+    {
+      "file": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/src/features/storageLayouts/StorageLayoutScreens.test.tsx",
+      "name": "BuildingModelWorkspace opens persisted inventory and aisles directly, updates live data, and switches floors",
+      "title": "opens persisted inventory and aisles directly, updates live data, and switches floors",
+      "duration": 7729.673208
+    },
+    {
+      "file": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/src/features/storageLayouts/StorageLayoutScreens.test.tsx",
+      "name": "unified floor editing protects a draft when switching floors and discards only explicitly",
+      "title": "protects a draft when switching floors and discards only explicitly",
+      "duration": 8643.054457999999
+    },
+    {
+      "file": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/src/features/storageLayouts/StorageLayoutScreens.test.tsx",
+      "name": "unified floor editing retains a draft after a failed save-and-switch",
+      "title": "retains a draft after a failed save-and-switch",
+      "duration": 5765.482499999998
+    },
+    {
+      "file": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/src/features/storageLayouts/StorageLayoutScreens.test.tsx",
+      "name": "Unavailable area color saving saves a color-only edit without changing geometry (occupied: false)",
+      "title": "saves a color-only edit without changing geometry (occupied: false)",
+      "duration": 6300.489709000001
+    },
+    {
+      "file": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/src/features/storageLayouts/StorageLayoutScreens.test.tsx",
+      "name": "Unavailable area color saving saves a color-only edit without changing geometry (occupied: true)",
+      "title": "saves a color-only edit without changing geometry (occupied: true)",
+      "duration": 5519.4852500000125
+    },
+    {
+      "file": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/src/features/storageLayouts/StorageLayoutScreens.test.tsx",
+      "name": "StorageZonesPanel reports each stack write through one shared outcome: refusal keeps the editor, success names create or update",
+      "title": "reports each stack write through one shared outcome: refusal keeps the editor, success names create or update",
+      "duration": 5641.384665999998
+    },
+    {
+      "file": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/src/features/storageLayouts/StorageLayoutScreens.test.tsx",
+      "name": "disables confirmation for occupied zone geometry while allowing a label-only save",
+      "title": "disables confirmation for occupied zone geometry while allowing a label-only save",
+      "duration": 5522.5716669999965
+    }
+  ],
+  "command": [
+    "pnpm",
+    "exec",
+    "vitest",
+    "run",
+    "--project",
+    "unit",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/src/features/storageLayouts/StorageLayoutScreens.test.tsx",
+    "-t",
+    "a compact inspector archive keeps its receipt after the archived spot leaves the live floor|opens persisted inventory and aisles directly, updates live data, and switches floors|protects a draft when switching floors and discards only explicitly|retains a draft after a failed save-and-switch|saves a color-only edit without changing geometry \\(occupied: false\\)|saves a color-only edit without changing geometry \\(occupied: true\\)|reports each stack write through one shared outcome: refusal keeps the editor, success names create or update|disables confirmation for occupied zone geometry while allowing a label-only save",
+    "--reporter=default",
+    "--reporter=json",
+    "--outputFile.json=output/ui-loop/s4/loop-3/post-g10-isolated.json"
+  ],
+  "exitCode": 1,
+  "unchanged": true
+}

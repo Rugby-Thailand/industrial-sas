@@ -132,13 +132,13 @@
     {
       "loop": 2,
       "baseCommit": "3a1cd95c",
-      "status": "Frozen audits: Sol9/12 groups, Opus8/12 complete. No gate pass.",
+      "status": "audited-needs-improvement",
       "scores": {
         "sol": {
-          "complete": false,
-          "auditedScreens": 29,
+          "complete": true,
+          "auditedScreens": 30,
           "expectedScreens": 30,
-          "min": null,
+          "min": 7,
           "observedMinimum": 7,
           "screens": {
             "buildings": 7,
@@ -169,14 +169,15 @@
             "floor-spot-edit": 8,
             "floor-positions": 8,
             "building-status-confirm": 9,
-            "review-draft": 8
+            "review-draft": 8,
+            "building-vacant": 7
           }
         },
         "opus": {
-          "complete": false,
-          "auditedScreens": 29,
+          "complete": true,
+          "auditedScreens": 30,
           "expectedScreens": 30,
-          "min": null,
+          "min": 6,
           "observedMinimum": 6,
           "screens": {
             "buildings": 8,
@@ -207,7 +208,8 @@
             "floor-spot-edit": 8,
             "floor-positions": 7,
             "building-status-confirm": 9,
-            "review-draft": 7
+            "review-draft": 7,
+            "building-vacant": 7
           }
         }
       },

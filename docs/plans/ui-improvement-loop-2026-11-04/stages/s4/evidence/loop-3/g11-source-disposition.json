@@ -1,0 +1,8 @@
+{
+  "mainIntegrated": "4f35f6f77d936177648210c8406f36bfd6938019",
+  "mergeCommit": "350052ec47e92db4778a974dbda5ece374b5030b",
+  "sharedConflicts": [],
+  "frozenBindings": "24/24 before and after; no application-tree difference from merge",
+  "ownedChanges": ["Exact approved EN/TH code hint and FormField required semantics; geometry/code locks and validity unchanged", "Two-column phone geometry and sticky form actions with scroll margin/padding; browser focus/zoom pending", "One responsive native review table with column/row headers, existing quick-change paths, no duplicate visible caption", "Existing single preference/history owner extracted above owned query-error boundary; same sanitized error event and reload action", "Incomplete inventory explanation uses existing general incomplete wording, without inferring missing measurements"],
+  "validation": "Pending current-source tests/static/browser/audits. Failed213-case source and isolated retry retained. No gate claimed."
+}

@@ -1,7 +1,7 @@
 {
   "sourceCommit": "d2d70fc38e5f8cb5f059045512f4b0548422c7ed",
   "appHash": "adf3a6134702d0a51cd57aa5ce73e924b390e7ffd4eace2c8dfdf4ac9fb2db33",
-  "complete": false,
+  "complete": true,
   "registeredFixture": "CLOSED; no runner execution or registered auth",
   "auditGroups": [
     {
@@ -281,6 +281,28 @@
       "effectivePromptHash": "330671439efe6a1a72af2bf11b90df2396b997b4ebc43279955ce3aaeda32afa",
       "rawHash": "d5c806397845cb162d465693dffee9a921624bb25cf069e277a97e7f03faf4bd",
       "raw": "output/ui-loop/s4/loop-2/raw-opus-g11.json"
+    },
+    {
+      "model": "sol",
+      "group": 12,
+      "exitCode": 0,
+      "screens": [
+        "building-vacant"
+      ],
+      "effectivePromptHash": "56116c5d5481d035059951811ff77f6f88bea0a8d389a44246fdb19c5f629e2b",
+      "rawHash": "c61a04e61fdfe4ab603296b6732128a2a7b18712710f29942ba879ab66700fa9",
+      "raw": "output/ui-loop/s4/loop-2/raw-sol-g12.json"
+    },
+    {
+      "model": "opus",
+      "group": 12,
+      "exitCode": 0,
+      "screens": [
+        "building-vacant"
+      ],
+      "effectivePromptHash": "722de1bb2954c31d50eda460cf5eb76af72287f34173094d229e2faed70de357",
+      "rawHash": "f9a6d00785e6e848c37e9bf474f43ccbdaab12fc4af055c5dc30cb1a23d50c14",
+      "raw": "output/ui-loop/s4/loop-2/raw-opus-g12.json"
     }
   ],
   "limits": [
@@ -412,6 +434,20 @@
       ],
       "owner": "stage4",
       "action": "Both auditors corroborate inaccessible initial phone unavailable-area footer and review result buried after model/table. Root authorizes existing readiness/actions before details and reachable sticky footer with field/scroll/focus access preserved. Keep predicates/geometry/async owners; no speculative future-code preview or unapproved factual wording."
+    },
+    {
+      "groups": [
+        12
+      ],
+      "owner": "stage4",
+      "action": "Sol building-vacant7: phone spot IDs absent, scale-bar background overlaps horizontal dimension unit, stacked toolbar delays floor. EN phone actual pixels inspected. Kirogroup12 pending; preserve findings without unpaired redesign. Current-source and frozen-source distinction retained."
+    },
+    {
+      "groups": [
+        12
+      ],
+      "owner": "stage4",
+      "action": "Both models corroborate blank phone spot IDs, scale/dimension collision and tall toolbar. Inspect current caller layout/fit and propose full-code fallback size plus separate annotation bands; no geometry/domain change. Opus-only count summary remains outside approved scope; no new inferred capacity/occupancy summary or factual copy."
     }
   ],
   "nextSourceBoundary": {

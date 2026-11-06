@@ -13,6 +13,8 @@ vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
 
+import { messagesFor } from "@/i18n/messages";
+import { StoragePositionsDialog } from "./StoragePositionsDialog";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 
 import type { StorageZoneRow } from "@/lib/convex/storageLayoutApi";
@@ -98,3 +100,58 @@ it("keeps the Thai area, exact-position, and operator controls accessible", asyn
 
   expect(await axe(container)).toHaveNoViolations();
 });
+
+it.each(["en", "th"] as const)(
+  "keeps required position fields, code guidance and out-of-area feedback accessible (%s)",
+  async (locale) => {
+    const copy = messagesFor(locale).StorageLayouts;
+    const zone: StorageZoneRow = {
+      zoneId: "zone",
+      locationId: "default",
+      code: "A-F01-Z01",
+      label: "Area A",
+      qrValue: "QR",
+      mode: "FLOOR_POSITIONS",
+      xMm: 0,
+      yMm: 0,
+      widthMm: 8000,
+      depthMm: 6000,
+      maxStackHeightMm: 4000,
+      positions: [],
+      placements: [],
+    };
+    renderWithIntl(
+      <StoragePositionsDialog
+        warehouseId="warehouse"
+        zone={zone}
+        onClose={vi.fn()}
+      />,
+      { locale, workspace: false },
+    );
+    const dialog = screen.getByRole("dialog");
+    expect(await axe(dialog)).toHaveNoViolations();
+    fireEvent.change(
+      within(dialog).getByRole("textbox", { name: copy.positionCode }),
+      { target: { value: "P-1" } },
+    );
+    fireEvent.change(
+      within(dialog).getByRole("spinbutton", { name: copy.zoneWidth }),
+      { target: { value: "9" } },
+    );
+    const depth = within(dialog).getByRole("spinbutton", {
+      name: copy.zoneDepth,
+    });
+    fireEvent.change(depth, { target: { value: "1" } });
+    depth.focus();
+    expect(depth).toHaveFocus();
+    expect(within(dialog).getByRole("status")).toHaveTextContent(
+      copy.layoutActions.error.POSITION_OUT_OF_AREA,
+    );
+    expect(
+      within(dialog).getByRole("button", {
+        name: copy.layoutActions.positions.add,
+      }),
+    ).toBeDisabled();
+    expect(await axe(dialog)).toHaveNoViolations();
+  },
+);

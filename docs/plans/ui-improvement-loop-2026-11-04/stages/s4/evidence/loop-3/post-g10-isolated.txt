@@ -1,0 +1,288 @@
+Stage 4 queued for one bounded heavy phase
+Stage 4 acquired heavy slot
+
+ RUN  v4.1.11 /Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d
+
+stderr | src/features/storageLayouts/StorageLayoutScreens.test.tsx > Unavailable area color saving > saves a color-only edit without changing geometry (occupied: false)
+useNavigationDraft: no NavigationGuardProvider is mounted; unsaved work is not guarded.
+
+ ❯ |unit| src/features/storageLayouts/StorageLayoutScreens.test.tsx (104 tests | 2 failed | 97 skipped) 26548ms
+     ↓ keeps search and status in distinct responsive columns
+     ↓ places a page action to the right of, and outside, the search field
+     ↓ shows one New building action beside the search in each catalogue view
+     ↓ a warehouse without buildings shows first-use guidance instead of a filter mismatch (en)
+     ↓ a warehouse without buildings shows first-use guidance instead of a filter mismatch (th)
+     ↓ keeps the mismatch copy for an applied filter and clears it in one history step
+     ↓ names the unmatched search and clears both catalogue results without losing its origin (en)
+     ↓ names the unmatched search and clears both catalogue results without losing its origin (th)
+     ↓ keeps both result sections before expandable reference guidance without adding history
+     ↓ retains paging for empty scan pages and preserves automatic recovery from an empty final page
+     × opens persisted inventory and aisles directly, updates live data, and switches floors 6131ms
+     ↓ shares table selection with the map and renders only selected management details
+     ↓ opens the existing create editor from the compact location toolbar
+     ↓ puts the one building edit pen after the name and before the code
+     ↓ handles buildings without saved floors
+     ↓ states an empty location and its identity once in the en desktop inspector
+     ↓ states an empty location and its identity once in the th desktop inspector
+     ↓ states total units once beside the products in the en inspector
+     ↓ states total units once beside the products in the th inspector
+     ↓ consolidates floor dimensions and edits the selected floor in place
+     × protects a draft when switching floors and discards only explicitly 3467ms
+     ✓ retains a draft after a failed save-and-switch  2371ms
+     ↓ retains the original version and draft when a concurrent update arrives
+     ↓ keeps archived layouts read-only even with an editing URL
+     ↓ opens the removed building form from a compact plus action
+     ↓ paints lower floors before upper floors so the building remains stacked
+     ↓ connects adjacent equal floor envelopes instead of exploding the stack
+     ↓ positions the floor on its previous floor and supports keyboard movement
+   ↓ matches floor nudges to Arrow movement and disables clamped directions (en)
+   ↓ matches floor nudges to Arrow movement and disables clamped directions (th)
+     ↓ shows the edited zone contents at saved coordinates in both views and draws neighboring heights
+     ↓ moves the 3D draft immediately and warns when it exceeds the floor
+     ↓ rejects a storage stack that overlaps an unavailable area
+     ↓ opens a draggable live 3D editor for a new reserved zone
+     ↓ opens an existing reserved zone in the same editor
+     ✓ saves a color-only edit without changing geometry (occupied: false)  4340ms
+     ✓ saves a color-only edit without changing geometry (occupied: true)  4928ms
+     ↓ disables zone mutation controls for read-only access (permissions loading: false)
+     ↓ disables zone mutation controls for read-only access (permissions loading: true)
+     ↓ closes a zone editor when manage permission is revoked
+     ↓ keeps floor dimensions, unavailable areas and save protected for a viewer
+     ↓ requires saving unavailable areas before storage stacks can be drawn
+     ↓ opens an existing zone in the draggable 3D editor
+     ✓ reports each stack write through one shared outcome: refusal keeps the editor, success names create or update  3025ms
+     ↓ keeps active planner spots editable without inventory workflows
+     ↓ focuses the linked location once data arrives without opening an editor or re-scrolling on query updates
+     ↓ supports the general section anchor and a later hash change to a specific location
+     ↓ ignores a missing or unrelated fragment without changing focus
+   ↓ shows reserved and stored exact positions on spot cards with pallet links and unchanged square QR boxes
+   ↓ keeps exact pallets inside the floor viewport and translates local coordinates through floor offsets
+   ✓ disables confirmation for occupied zone geometry while allowing a label-only save  2284ms
+   ↓ localizes a concurrent occupancy refusal instead of displaying its raw code
+   ↓ allows widening an occupied building but blocks changing its floor height
+     ↓ lists location-only units without showing an empty location or geometric footprint
+     ↓ keeps mixed and incomplete compact inventory explicit before geometry (en)
+     ↓ keeps mixed and incomplete compact inventory explicit before geometry (th)
+     ↓ shows persisted spot identity and plain floor-position rule while retaining a custom condition (en)
+     ↓ shows persisted spot identity and plain floor-position rule while retaining a custom condition (th)
+     ↓ links directly to stored pallets and their move flow
+     ↓ keeps reserved units viewable without offering a new move
+     ↓ resumes existing moves and hides move shortcuts for view-only users
+     ↓ searches names, codes and pallet numbers without changing stored data
+     ↓ supports Thai names and distinguishes an empty floor from zero search results
+     ↓ keeps the zone QR scannable in compact details without child positions
+     ↓ removes duplicate default QR labels but retains and searches distinct positions
+     ↓ does not let Enter in search submit the surrounding floor form
+     ↓ uses the shared live renderer for FG1 with one view toggle and the real inspector
+     ↓ fills only the selected physical package and clears it when selecting a location
+     ↓ inspects without moving geometry, retains selection across views, and only edits explicitly
+     ↓ searches units while retaining context, handles no matches, and never submits the form
+     ↓ preserves exact placement coordinates under camera rotation and shows local-coordinate details
+     ↓ supports empty floors and gates map edits for read-only users
+     ↓ opens the existing editor from a map request without writing
+   ↓ renders dense demo scenarios without inventory links or writes
+     ↓ freezes submitted creation fields while busy and restores the same values on failure (en)
+     ↓ freezes submitted creation fields while busy and restores the same values on failure (th)
+     ↓ associates each required measurement with the single shared precision and keyboard hint
+     ↓ names a single Thai floor without a one-to-one range and keeps the plural range accurate
+     ↓ preserves inputs and retry identity after a thrown response, then changes identity with the payload
+     ↓ does not navigate when the create resolves after the form unmounts
+     ↓ opens details only on interaction and keeps map selection, zoom and focus after Escape
+     ↓ shares list selection and retains search through map/list switches
+     ↓ closes the sheet before opening the single existing editor and retains selection on cancel
+     ↓ waits for the mobile inspector's native Back before opening the zone editor and consumes Close before the next Back
+     ↓ waits for the mobile inspector's exit animation before opening a single zone editor with focus
+     ↓ does not replay a mobile inspector action after the workspace unmounts during its exit animation
+     ↓ restores map focus after a refused inspector handoff is cancelled and the inspector is closed manually
+     ↓ Close dialog dismisses the mobile zone editor with the shell guard and consumes its entry before the next Back (dirty: false)
+     ↓ Cancel dismisses the mobile zone editor with the shell guard and consumes its entry before the next Back (dirty: false)
+     ↓ Close dialog dismisses the mobile zone editor with the shell guard and consumes its entry before the next Back (dirty: true)
+     ↓ Cancel dismisses the mobile zone editor with the shell guard and consumes its entry before the next Back (dirty: true)
+     ↓ closes a directly linked mobile zone editor through native Back and restores it on Forward
+     ↓ blocks mobile zone Close and native Back while a write is pending, then permits guarded closure
+     ↓ restores URL selection as summary and resets its scope when changing floors
+     ↓ dismisses removed locations on refresh and releases the sheet on desktop resize
+     ↓ shows the selected location code and floor once in the en mobile sheet
+     ↓ shows the selected location code and floor once in the th mobile sheet
+     ↓ blocks archive and identifies partial counts in en
+     ↓ blocks archive and identifies partial counts in th
+     ↓ shows a useful capacity explanation in the server readiness review
+   ↓ keeps the existing active notice once and omits preactivation copy only for ACTIVE (en)
+   ↓ keeps the existing active notice once and omits preactivation copy only for ACTIVE (th)
+   ↓ uses unavailable-area preview wording with unchanged 0.1m keyboard placement (en)
+   ↓ uses unavailable-area preview wording with unchanged 0.1m keyboard placement (th)
+ ✓ |unit| src/features/storageLayouts/StorageLayoutNavigation.test.tsx (59 tests | 58 skipped) 4144ms
+     ✓ a compact inspector archive keeps its receipt after the archived spot leaves the live floor  4142ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/features/storageLayouts/StorageLayoutScreens.test.tsx > BuildingModelWorkspace > opens persisted inventory and aisles directly, updates live data, and switches floors
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/features/storageLayouts/StorageLayoutScreens.test.tsx:402:3
+    400|
+    401| describe("BuildingModelWorkspace", () => {
+    402|   it("opens persisted inventory and aisles directly, updates live data…
+       |   ^
+    403|     const zone = occupiedTestZone();
+    404|     const savedFloors = floors.map((floor) =>
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |unit| src/features/storageLayouts/StorageLayoutScreens.test.tsx > unified floor editing > protects a draft when switching floors and discards only explicitly
+Error: expect(element).toHaveAttribute("aria-pressed", "true") // element.getAttribute("aria-pressed") === "true"
+
+Expected the element to have attribute:
+  aria-pressed="true"
+Received:
+  aria-pressed="false"
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head />[39m
+  [36m<body[39m
+    [33mstyle[39m=[32m""[39m
+  [36m>[39m
+    [36m<span[39m
+      [33mdata-radix-focus-guard[39m=[32m""[39m
+      [33mstyle[39m=[32m"outline: none; opacity: 0; position: fixed; pointer-events: none;"[39m
+      [33mtabindex[39m=[32m"0"[39m
+    [36m/>[39m
+    [36m<div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"min-w-0 space-y-3"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex flex-wrap items-center justify-between gap-3"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"min-w-0 max-sm:w-full"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"mb-1 hidden min-[851px]:block"[39m
+            [36m>[39m
+              [36m<nav[39m
+                [33maria-label[39m=[32m"Breadcrumb"[39m
+                [33mclass[39m=[32m""[39m
+                [33mdata-slot[39m=[32m"breadcrumb"[39m
+              [36m>[39m
+                [36m<ol[39m
+                  [33mclass[39m=[32m"flex items-center wrap-break-word text-muted flex-nowrap gap-1 text-xs sm:gap-1.5 sm:text-sm"[39m
+                  [33mdata-slot[39m=[32m"breadcrumb-list"[39m
+                [36m>[39m
+                  [36m<li[39m
+                    [33mclass[39m=[32m"inline-flex items-center gap-1 min-w-0"[39m
+                    [33mdata-slot[39m=[32m"breadcrumb-item"[39m
+                  [36m>[39m
+                    [36m<a[39m
+                      [33mclass[39m=[32m"transition-colors hover:text-text block max-w-40 truncate sm:max-w-60"[39m
+                      [33mdata-slot[39m=[32m"breadcrumb-link"[39m
+                      [33mhref[39m=[32m"/master-data/storage-layouts"[39m
+                    [36m>[39m
+                      [0mBuildings & spots[0m
+                    [36m</a>[39m
+                  [36m</li>[39m
+                  [36m<li[39m
+                    [33maria-hidden[39m=[32m"true"[39m
+                    [33mclass[39m=[32m"[&>svg]:size-3.5"[39m
+                    [33mdata-slot[39m=[32m"breadcrumb-separator"[39m
+                    [33mrole[39m=[32m"presentation"[39m
+                  [36m>[39m
+                    [36m<svg[39m
+                      [33maria-hidden[39m=[32m"true"[39m
+                      [33mclass[39m=[32m"lucide lucide-chevron-right"[39m
+                      [33mfill[39m=[32m"none"[39m
+                      [33mheight[39m=[32m"24"[39m
+                      [33mstroke[39m=[32m"currentColor"[39m
+                      [33mstroke-linecap[39m=[32m"round"[39m
+                      [33mstroke-linejoin[39m=[32m"round"[39m
+                      [33mstroke-width[39m=[32m"2"[39m
+                      [33mviewBox[39m=[32m"0 0 24 24"[39m
+                      [33mwidth[39m=[32m"24"[39m
+                      [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                    [36m>[39m
+                      [36m<path[39m
+                        [33md[39m=[32m"m9 18 6-6-6-6"[39m
+                      [36m/>[39m
+                    [36m</svg>[39m
+                  [36m</li>[39m
+                  [36m<li[39m
+                    [33mclass[39m=[32m"inline-flex items-center gap-1 min-w-0"[39m
+                    [33mdata-slot[39m=[32m"breadcrumb-item"[39m
+                  [36m>[39m
+                    [36m<span[39m
+                      [33maria-current[39m=[32m"page"[39m
+                      [33maria-disabled[39m=[32m"true"[39m
+                      [33mclass[39m=[32m"font-normal text-text block truncate"[39m
+                      [33mdata-slot[39m=[32m"breadcrumb-page"[39m
+                      [33mrole[39m=[32m"link"[39m
+                    [36m>[39m
+                      [0mMain storage[0m
+                    [36m</span>[39m
+                  [36m</li>[39m
+                [36m</ol>[39m
+              [36m</nav>[39m
+            [36m</div>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1"[39m
+            [36m>[39m
+              [36m<button[39m
+                [33maria-label[39m=[32m"Back"[39m
+                [33mclass[39m=[32m"group/button inline-flex items-center justify-center rounded-md border border-transparent bg-clip-padding text-sm font-semibold whitespace-nowrap transition-colors select-none focus-ring active:not-aria-[haspopup]:not-aria-disabled:translate-y-px disabled:pointer-events-none aria-disabled:cursor-not-allowed aria-disabled:text-disabled aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-raised aria-expanded:bg-raised disabled:bg-transparent disabled:text-disabled aria-disabled:bg-transparent min-h-touch min-w-touch dense:min-h-control dense:min-w-control aria-pressed:border-transparent aria-pressed:bg-transparent aria-pressed:text-link aria-pressed:hover:bg-transparent aria-pressed:hover:text-link disabled:aria-pressed:text-disabled aria-disabled:aria-pressed:text-disabled -mr-1 -ml-3 shrink-0 text-muted hover:text-text"[39m
+                [33mdata-size[39m=[32m"icon"[39m
+                [33mdata-slot[39m=[32m"button"[39m
+                [33mdata-variant[39m=[32m"ghost"[39m
+                [33mtitle[39m=[32m"Back"[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-arrow-left"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"24"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"2"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"24"[39m
+                  [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                [36m>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"m12 19-7-7 7-7"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M19 12H5"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+              [36m</button>[39m
+              [36m<h1[39m
+                [33mclass[39m=[32m"min-w-0 flex-1 text-xl leading-7 font-semibold break-words text-text"[39m
+              [36m>[39m
+                [0mMain storage[0m
+              [36m</h1>[39m
+              [36m<p[39m
+                [33mclass[39m=[32m"col-span-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted"[39m
+              [36m>[39m
+                [36m<span[39m
+        ...
+ ❯ src/features/storageLayouts/StorageLayoutScreens.test.tsx:791:30
+    789|     fireEvent.click(screen.getByRole("button", { name: "Discard change…
+    790|     await waitFor(() =>
+    791|       expect(floorButton(1)).toHaveAttribute("aria-pressed", "true"),
+       |                              ^
+    792|     );
+    793|     expect(mutation).not.toHaveBeenCalled();
+ ❯ runWithExpensiveErrorDiagnosticsDisabled node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  2 failed | 6 passed | 155 skipped (163)
+   Start at  00:57:00
+   Duration  50.49s (transform 7.82s, setup 1.61s, import 11.60s, tests 30.69s, environment 5.02s)
+
+JSON report written to /Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-3/post-g10-isolated.json

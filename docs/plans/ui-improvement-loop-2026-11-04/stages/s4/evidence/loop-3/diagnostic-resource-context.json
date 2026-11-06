@@ -1,0 +1,5 @@
+{
+  "ownReadOnlySnapshot": {"atLocal": "2026-11-07 01:06 Asia/Bangkok", "loadAverage": [61.10,103.72,85.29]},
+  "coordinatorObservation": "High-CPU Vitest parent processes73448,73053,81493,88525,95953 belong to unrelated worktrees; multiple workers and children at73–86%CPU. Root inspected read-only. Stage4 did not signal or modify them.",
+  "interpretation": "External machine contention is established context, not proof of either failure cause. Preserve same5s limit and separate-process timings/history."
+}
