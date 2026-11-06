@@ -1,0 +1,17 @@
+
+> yongkit@0.0.0 lint /Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d
+> eslint . --max-warnings=0
+
+
+/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/src/features/storageLayouts/StorageCatalogueFailure.test.tsx
+  65:33  error  `import()` type annotations are forbidden  @typescript-eslint/consistent-type-imports
+
+/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/src/features/storageLayouts/StorageLayoutActions.test.tsx
+  2:35  error  `import()` type annotations are forbidden  @typescript-eslint/consistent-type-imports
+
+/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/src/features/storageLayouts/StorageLocationCatalogue.test.tsx
+  2:35  error  `import()` type annotations are forbidden  @typescript-eslint/consistent-type-imports
+
+✖ 3 problems (3 errors, 0 warnings)
+
+ ELIFECYCLE  Command failed with exit code 1.

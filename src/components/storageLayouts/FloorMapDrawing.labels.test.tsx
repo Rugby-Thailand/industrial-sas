@@ -5,7 +5,7 @@ import type { StorageZoneRow } from "@/lib/convex/storageLayoutApi";
 import type { AppLocale } from "@/i18n/routing";
 import { fg1ApprovedPlan } from "../../../convex/model/storageLayout/fg1ApprovedPlan";
 import { FloorMapDrawing } from "./FloorMapDrawing";
-import { PLAN_CELL_LABEL } from "./planCellLabelLayout";
+import { labelEm, PLAN_CELL_LABEL } from "./planCellLabelLayout";
 import { floorMapDemo } from "./storageFloorDemoData";
 
 let resize: ResizeObserverCallback;
@@ -105,7 +105,109 @@ function fg1Scene(
   return { svg, pixels };
 }
 
+/** Existing PAGINATION-0001 fixture geometry, with no fabricated occupancy. */
+function vacantScene(
+  locale: AppLocale,
+  viewport: [number, number],
+  zoom = 1,
+  focus?: { x: number; y: number },
+) {
+  const demo = floorMapDemo(false, false);
+  const zones = [0, 3000, 6000].map((xMm, index) => ({
+    ...demo.zones[0]!,
+    zoneId: `vacant-${index}`,
+    code: `PAGINATION-0001-Z${index + 1}`,
+    label: `Pagination spot 1-${index + 1}`,
+    xMm,
+    yMm: 0,
+    widthMm: 2000,
+    depthMm: 2000,
+    positions: [],
+    placements: [],
+    locationOnlyPlacements: [],
+    palletCount: 0,
+    unmeasuredPalletCount: 0,
+  }));
+  const view = renderWithIntl(
+    <FloorMapDrawing
+      {...demo}
+      widthMm={10000}
+      depthMm={10000}
+      zones={zones}
+      blocks={[]}
+      view="plan"
+      rotation={0}
+      zoom={zoom}
+      focus={focus}
+      onFocusChange={vi.fn()}
+      selectedAreaIndex={undefined}
+      onSelectArea={vi.fn()}
+      reference={false}
+      showLocationLabels={false}
+      showPackages={false}
+      selectedId={undefined}
+      selectedUnit={undefined}
+      matchIds={[]}
+      searching={false}
+      onSelect={vi.fn()}
+    >
+      Footer
+    </FloorMapDrawing>,
+    { locale, workspace: false },
+  );
+  const svg = view.container.querySelector("svg")!;
+  const footer = view.container.querySelector("[data-floor-map-footer]")!;
+  act(() =>
+    resize([entry(svg, ...viewport), entry(footer, viewport[0], 44)], observer),
+  );
+  const unit = Number(svg.getAttribute("viewBox")!.split(" ")[2]) / viewport[0];
+  return { svg, pixels: zoom / unit, unit };
+}
+
 describe("simple plan cell labels", () => {
+  it.each<[AppLocale, number, number, number]>([
+    ["th", 366, 462, 12],
+    ["en", 366, 462, 12],
+    ["th", 1100, 560, 14],
+    ["en", 1100, 560, 14],
+  ])(
+    "renders all three complete vacant fixture codes without enlarging their footprint (%s %s×%s)",
+    (locale, width, height, fontSize) => {
+      const { svg, pixels } = vacantScene(locale, [width, height]);
+      const floor = svg
+        .querySelector(":scope > g > polygon")!
+        .getAttribute("points")!
+        .split(" ")
+        .map((p) => p.split(",").map(Number));
+      const projectedWidth = floor[1]![0]! - floor[0]![0]!;
+      const projectedDepth = floor[3]![1]! - floor[0]![1]!;
+      for (const index of [0, 1, 2]) {
+        const label = svg.querySelector(
+          `[data-floor-zone-name="PAGINATION-0001-Z${index + 1}"]`,
+        )!;
+        expect(label).toHaveTextContent(new RegExp(`^0001-Z${index + 1}$`));
+        expect(Number(label.getAttribute("font-size")) * pixels).toBeCloseTo(
+          fontSize,
+          6,
+        );
+        const face = label.previousElementSibling!;
+        expect(Number(face.getAttribute("width")) / projectedWidth).toBeCloseTo(
+          0.2,
+          8,
+        );
+        expect(
+          Number(face.getAttribute("height")) / projectedDepth,
+        ).toBeCloseTo(0.2, 8);
+        expect(
+          (Number(face.getAttribute("x")) - floor[0]![0]!) / projectedWidth,
+        ).toBeCloseTo(index * 0.3, 8);
+        expect(
+          svg.querySelector(`[data-map-zone-id="vacant-${index}"]`),
+        ).toHaveAttribute("role", "button");
+      }
+    },
+  );
+
   it.each<[AppLocale, number]>([
     ["en", 1],
     ["en", 2],
@@ -126,7 +228,17 @@ describe("simple plan cell labels", () => {
         const bottom = top + Number(face.getAttribute("height"));
         const size = Number(label.getAttribute("font-size"));
         const y = Number(label.getAttribute("y"));
-        expect(size * pixels).toBeCloseTo(14, 6);
+        const cellWidth = Number(face.getAttribute("width")) * pixels;
+        const cellHeight = Number(face.getAttribute("height")) * pixels;
+        const em = labelEm(label.textContent!);
+        // The approved fallback keeps the same code at 12 px only when the
+        // original 14 px / 8 px padding treatment cannot fit.
+        const expectedSize =
+          cellWidth >= em * 14 + 16 && cellHeight >= 32 ? 14 : 12;
+        expect(size * pixels).toBeCloseTo(expectedSize, 6);
+        expect(
+          em * expectedSize + (expectedSize === 14 ? 16 : 8),
+        ).toBeLessThanOrEqual(cellWidth);
         expect(
           y - (size * PLAN_CELL_LABEL.codeLine) / 2,
         ).toBeGreaterThanOrEqual(top);
@@ -175,11 +287,15 @@ describe("simple plan cell labels", () => {
   });
 
   it("keeps all address segments in a long code and hides it until it fits", () => {
-    for (const zoom of [1, 5]) {
-      const { svg } = fg1Scene(
+    for (const [zoom, width, height, expectedSize] of [
+      [1, 294, 476, undefined],
+      [1, 1100, 560, 12],
+      [5, 1100, 560, 14],
+    ] as const) {
+      const { svg, pixels } = fg1Scene(
         zoom,
         "en",
-        [1100, 560],
+        [width, height],
         (zones) => {
           zones[7] = { ...zones[7]!, code: "FG1-R03-COLD-001" };
         },
@@ -188,8 +304,14 @@ describe("simple plan cell labels", () => {
       const label = svg.querySelector(
         '[data-floor-zone-name="FG1-R03-COLD-001"]',
       );
-      if (zoom === 1) expect(label).toBeNull();
-      else expect(label).toHaveTextContent("R03-COLD-001");
+      if (expectedSize === undefined) expect(label).toBeNull();
+      else {
+        expect(label).toHaveTextContent(/^R03-COLD-001$/);
+        expect(Number(label!.getAttribute("font-size")) * pixels).toBeCloseTo(
+          expectedSize,
+          6,
+        );
+      }
     }
   });
 

@@ -1,0 +1,53 @@
+{
+  "status": "implementation-in-progress, no current browser claim",
+  "priorSource": "c15fff3d",
+  "experiments": [
+    {
+      "name": "76px fit band",
+      "tests": "105/109 initial, then36/38 projection retry",
+      "disposition": "Rejected as sufficient fix: retained camera focus produces dimension/scale overlap; exact red source and logs retained. Old label assertions and incorrect new threshold test corrected separately."
+    },
+    {
+      "name": "14/12 full-code fit",
+      "tests": "31/31",
+      "evidence": "g12-codefit-tests.json",
+      "limits": "DOM/unit evidence only; no current browser pixels."
+    }
+  ],
+  "approvedNext": "Normal-flow external scale row, original dimension projection,48px dimension-only fit margin. Bounded halving for measured width; exact selected value drives line and local label. No global m() edit.",
+  "limits": [
+    "No backend deployment/auth/fixture actions.",
+    "Frozen Loop2 source/images/scores unchanged.",
+    "Browser line length, row bounds, font getBBox/CTM and phone/desktop pixels required.",
+    "No gate or score carried forward."
+  ],
+  "externalScale": {
+    "tests": "77/77 in7files exit0",
+    "scope": "Normal-flow plan-only row measured by existing owned viewport observer; row remount clears prior measurement. Original full dimension projection, camera transform, domain coordinates and hit targets retained.48px dimension-only fit margin.",
+    "selection": "Same nominal ruler while it fits. At most53 candidates halve only as needed for exact line plus endcaps and separately reserved label width. Selected mm determines both line and scale-local round-trip label; below1mm usesmm. Never global m() changes.",
+    "fallback": "No annotation for invalid/unmeasured/nonpositive values or when no exact readable ruler fits within bound; row retains28px space. No fabricated scale.",
+    "renderTargets": [
+      "div[data-map-scale-row][aria-hidden=true] normal-flow sibling of measured map SVG, ordered above it by owned CSS",
+      "span full distance label, svg[data-map-scale-bar]/path exact ruler; no controls/foreground/history entry",
+      "text[data-floor-dimension=width] stays under original scene pan/zoom transform",
+      "existing absolute div[data-floor-map-footer] unchanged"
+    ],
+    "callerCases": [
+      "keeps the complete width annotation at its projected edge and scale outside the map (%s × %s, zoom %s, focus %j)",
+      "measures only the plan scale row and clears stale width on plan remount",
+      "renders all three complete vacant fixture codes without enlarging their footprint (%s %s×%s)"
+    ],
+    "limits": [
+      "DOM/unit measurements do not establish CSS row bounds or actual font pixels.",
+      "Vitest import time899.49s/total905.91s retained; cause unproven.",
+      "Browser current-source checks pending and root consumer hold active."
+    ]
+  },
+  "static": {
+    "navigation": "pass",
+    "lint": "pass",
+    "typecheck": "1199files pass pinnedBun1.4.3",
+    "format": "failed21generated evidenceJSONs only; frozen bytes preserved, root sharedignore proposal pending"
+  },
+  "allFrozenBundlesUnchanged": 24
+}

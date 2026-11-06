@@ -1,0 +1,14 @@
+[
+  {
+    "artifact": "g12-projection-source.patch.gz",
+    "decodedName": "g12-projection-source.patch",
+    "sha256": "3d1829475618c5697101cccbdb73667e8152f41dbe95d44219ac2672f4a3feab",
+    "reason": "Preserve exact raw whitespace without Git diff whitespace diagnostics on embedded patches/logs."
+  },
+  {
+    "artifact": "static-g12-final-lint.txt.gz",
+    "decodedName": "static-g12-final-lint.txt",
+    "sha256": "3ede213c0623b76bf4c1a8e277927d221db416fb636c6b207735a6e236918113",
+    "reason": "Preserve exact raw whitespace without Git diff whitespace diagnostics on embedded patches/logs."
+  }
+]

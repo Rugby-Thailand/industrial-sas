@@ -11,11 +11,16 @@ import {
 import type { StorageZoneRow } from "@/lib/convex/storageLayoutApi";
 import type { FloorMapProps } from "./FloorMap";
 import styles from "./FloorMap.module.css";
+import { planScale } from "./planScale";
 import { useFloorMapViewport } from "./useFloorMapViewport";
 import { useFloorMapPan } from "./useFloorMapPan";
 import { useStorageLayoutMobile } from "./useStorageLayoutMobile";
 import { floorPositions, positionAisles } from "./floorPositionGeometry";
-import { labelEm, planCellLabelLayout } from "./planCellLabelLayout";
+import {
+  PLAN_CELL_LABEL,
+  labelEm,
+  planCellLabelLayout,
+} from "./planCellLabelLayout";
 import { ReservedAreaShape } from "./StorageZoneVisualizer";
 import {
   adjacentZone,
@@ -88,9 +93,11 @@ function SceneDrawing({
     svg: viewportSvg,
     footer,
     footerHeight,
+    scaleRow,
+    scaleWidth,
     aspect,
     size,
-  } = useFloorMapViewport();
+  } = useFloorMapViewport(view === "plan");
   const mobile = useStorageLayoutMobile();
   const frameWidth = mobile ? 400 : 920;
   const frameCenterX = frameWidth / 2;
@@ -190,7 +197,8 @@ function SceneDrawing({
   const labelMargin = labelSpace
     ? Math.min(220, frameHeight / 3)
     : Math.min(120, frameHeight / 4);
-  const fitTop = tightPlan ? 32 : labelMargin / (2 * screenUnit);
+  // Reserve only the dimension line and its full text above the floor.
+  const fitTop = tightPlan ? 48 : labelMargin / (2 * screenUnit);
   const fitBottom = Math.max(tightPlan ? 64 : fitTop, footerHeight + 16);
   const fitCenterY = frameCenterY + ((fitTop - fitBottom) * screenUnit) / 2;
   const horizontalMargin = tightPlan
@@ -314,10 +322,12 @@ function SceneDrawing({
     const unitCount = floorZoneUnitCount(zone);
     return { zone, anchor, x, y, unitCount };
   });
-  const scaleBarMm = 5000 / 2 ** Math.ceil(Math.log2(zoom));
-  const scaleBarRight = frameWidth - 24 * screenUnit;
-  const scaleBarY = 28 * screenUnit;
-  const scaleBarWidth = Math.max(scaleBarMm * scale * zoom, 40 * screenUnit);
+  const ruler = planScale({
+    zoom,
+    scale,
+    screenUnit,
+    availableWidth: size ? scaleWidth : undefined,
+  });
   const selected = props.zones.find((z) => z.zoneId === selectedId);
   const selectedArea =
     selectedAreaIndex === undefined
@@ -359,24 +369,27 @@ function SceneDrawing({
             target.yMm + target.depthMm / 2,
           )
         : framePoint(sceneCenter);
-  // Hide whole codes at the viewport edge or under fixed annotations.
-  // These are fixed occupied rectangles, not a label-placement algorithm.
-  const labelIsVisible = (code: string, x: number, y: number) => {
+  // Hide whole codes at the viewport edge or under the existing footer.
+  // The scale is outside the scene and no longer occludes cell labels.
+  const labelIsVisible = (
+    code: string,
+    x: number,
+    y: number,
+    fontSize: number,
+  ) => {
     const cx = (frameCenterX + (x - center.x) * zoom) / screenUnit;
     const cy = (frameCenterY + (y - center.y) * zoom) / screenUnit;
-    const halfWidth = labelEm(code) * 7;
+    const halfWidth = (labelEm(code) * fontSize) / 2;
     const left = cx - halfWidth,
       right = cx + halfWidth;
-    const top = cy - 10,
-      bottom = cy + 10;
-    const scaleLeft = (scaleBarRight - scaleBarWidth) / screenUnit - 8;
-    const scaleRight = scaleBarRight / screenUnit + 8;
+    const halfLine = (fontSize * PLAN_CELL_LABEL.codeLine) / 2;
+    const top = cy - halfLine,
+      bottom = cy + halfLine;
     return (
       left >= 2 &&
       right <= frameWidth / screenUnit - 2 &&
       top >= 2 &&
-      bottom <= frameHeight / screenUnit - footerHeight - 8 &&
-      !(left < scaleRight && right > scaleLeft && top < 36 && bottom > 4)
+      bottom <= frameHeight / screenUnit - footerHeight - 8
     );
   };
   const transform = (point: { x: number; y: number }) =>
@@ -679,7 +692,13 @@ function SceneDrawing({
               (base[0]!.y + base[3]!.y) / 2 +
               (markerInFirstRow ? 10 * pixelsToFrame : 0);
             const labelFontSize =
-              labelLayout.code && labelIsVisible(cellLabel, labelX, labelY)
+              labelLayout.code &&
+              labelIsVisible(
+                cellLabel,
+                labelX,
+                labelY,
+                labelLayout.code.fontSize,
+              )
                 ? labelLayout.code.fontSize * pixelsToFrame
                 : undefined;
             const top = rect(
@@ -1071,6 +1090,7 @@ function SceneDrawing({
                 fill="none"
               />
               <text
+                data-floor-dimension="width"
                 x={(floor[0]!.x + floor[1]!.x) / 2}
                 y={floor[0]!.y - 24 * screenUnit}
                 textAnchor="middle"
@@ -1175,38 +1195,34 @@ function SceneDrawing({
               </g>
             ))}
         </g>
-        {view === "plan" && (
-          <g
-            aria-hidden="true"
-            stroke="var(--plan-muted)"
-            fill="var(--plan-muted)"
-            className="pointer-events-none font-mono"
-          >
-            <rect
-              x={scaleBarRight - scaleBarWidth - 8 * screenUnit}
-              y={4 * screenUnit}
-              width={scaleBarWidth + 16 * screenUnit}
-              height={32 * screenUnit}
-              rx={4 * screenUnit}
-              fill="var(--plan-background)"
-              stroke="none"
-            />
-            <path
-              d={`M${scaleBarRight - scaleBarMm * scale * zoom} ${scaleBarY - 4 * screenUnit}v${4 * screenUnit}H${scaleBarRight}v${-4 * screenUnit}`}
-              fill="none"
-            />
-            <text
-              x={scaleBarRight - (scaleBarMm * scale * zoom) / 2}
-              y={scaleBarY - 7 * screenUnit}
-              textAnchor="middle"
-              fontSize={10 * screenUnit}
-              stroke="none"
-            >
-              {m(scaleBarMm)} m
-            </text>
-          </g>
-        )}
       </svg>
+      {view === "plan" && (
+        <div
+          ref={scaleRow}
+          className={styles.scaleRow}
+          data-map-scale-row
+          aria-hidden="true"
+        >
+          {ruler && (
+            <div className={styles.scaleMeasure}>
+              <span>{ruler.label}</span>
+              <svg
+                data-map-scale-bar
+                data-scale-mm={ruler.millimetres}
+                width={ruler.linePixels + 2}
+                height={6}
+                className={styles.scaleLine}
+              >
+                <path
+                  d={`M1 1v4h${ruler.linePixels}v-4`}
+                  fill="none"
+                  stroke="currentColor"
+                />
+              </svg>
+            </div>
+          )}
+        </div>
+      )}
       <div ref={footer} className={styles.canvasFooter} data-floor-map-footer>
         {children}
       </div>

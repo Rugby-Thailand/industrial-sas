@@ -1,0 +1,22 @@
+{
+  "sourceHash": "5643cafddd97282b10cebc1140c3f5e58207d92175f5524ec318895e0a9ac8bb",
+  "sourceUnchanged": true,
+  "command": [
+    "pnpm",
+    "exec",
+    "vitest",
+    "run",
+    "src/features/storageLayouts/StorageLayoutActions.test.tsx",
+    "src/features/storageLayouts/StorageCatalogueFailure.test.tsx",
+    "src/features/storageLayouts/StorageCataloguePending.test.tsx",
+    "src/features/storageLayouts/StoragePositions.a11y.test.tsx",
+    "src/components/storageLayouts/planCellLabelLayout.test.ts",
+    "src/components/storageLayouts/FloorMapDrawing.viewport.test.tsx",
+    "src/components/storageLayouts/FloorMapDrawing.labels.test.tsx",
+    "src/components/storageLayouts/FloorMap.workspace.test.tsx",
+    "--reporter=default",
+    "--reporter=json",
+    "--outputFile.json=output/ui-loop/s4/loop-3/g12-experiment-tests.json"
+  ],
+  "exitCode": 1
+}

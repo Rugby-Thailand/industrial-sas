@@ -20,6 +20,7 @@ import { NavigationGuardProvider } from "@/components/navigation/NavigationGuard
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { StorageBuildingCatalogue } from "./StorageLayoutScreens";
 import { StorageLocationCatalogue } from "./StorageLocationCatalogue";
+import type * as CatalogueStateModule from "./useLocationCatalogueState";
 import type { LocationCatalogueState } from "./useLocationCatalogueState";
 
 const mock = vi.hoisted(() => ({
@@ -61,8 +62,7 @@ vi.mock("@/i18n/navigation", () => ({
   Link: ({ children }: { children: ReactNode }) => children,
 }));
 vi.mock("./useLocationCatalogueState", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("./useLocationCatalogueState")>();
+  const actual = await importOriginal<typeof CatalogueStateModule>();
   return {
     ...actual,
     useLocationCatalogueState: (key: string) => {
@@ -202,8 +202,10 @@ it("retains preference-only table search and filters on first query failure with
     severity: "error",
     dimensions: {
       route: "en.master-data.storage-layouts",
-      warehouse: "warehouse-a",
     },
+  });
+  expect(mock.record.mock.calls[0]![0].dimensions).toEqual({
+    route: "en.master-data.storage-layouts",
   });
   expect(JSON.stringify(mock.record.mock.calls)).not.toContain("PRIVATE");
   expect(window.location.href).toBe(href);

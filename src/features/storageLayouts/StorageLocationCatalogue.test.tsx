@@ -1,5 +1,6 @@
+import type * as NextNavigation from "next/navigation";
 vi.mock("next/navigation", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("next/navigation")>()),
+  ...(await importOriginal<typeof NextNavigation>()),
   usePathname: () => window.location.pathname,
 }));
 import { getFunctionName } from "convex/server";

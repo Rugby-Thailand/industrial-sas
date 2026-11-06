@@ -1,0 +1,130 @@
+Stage 4 queued for one bounded heavy phase
+Stage 4 acquired heavy slot
+
+ RUN  v4.1.11 /Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d
+
+stderr | src/features/storageLayouts/StoragePositions.a11y.test.tsx > keeps required position fields, code guidance and out-of-area feedback accessible (en)
+useNavigationDraft: no NavigationGuardProvider is mounted; unsaved work is not guarded.
+
+ ✓ |a11y| src/features/storageLayouts/StoragePositions.a11y.test.tsx (4 tests) 1279ms
+   ✓ keeps required position fields, code guidance and out-of-area feedback accessible (en)  682ms
+   ✓ keeps required position fields, code guidance and out-of-area feedback accessible (th)  325ms
+stderr | src/features/storageLayouts/StorageLayoutActions.test.tsx > building settings precision and independent drafts > saves a rename of PD 11.96 m without rounding its survey geometry
+useNavigationDraft: no NavigationGuardProvider is mounted; unsaved work is not guarded.
+
+ ✓ |unit| src/features/storageLayouts/StorageLayoutActions.test.tsx (41 tests) 3096ms
+ ✓ |unit| src/features/storageLayouts/StorageCatalogueFailure.test.tsx (9 tests) 453ms
+ ✓ |unit| src/features/storageLayouts/StorageCataloguePending.test.tsx (4 tests) 253ms
+ ✓ |unit| src/components/storageLayouts/FloorMap.workspace.test.tsx (14 tests) 2402ms
+     ✓ retains camera and selection between panels, and hides details without deselecting  391ms
+stderr | src/components/storageLayouts/FloorMapDrawing.labels.test.tsx > simple plan cell labels > keeps all address segments in a long code and hides it until it fits
+g: `key` is not a prop. Trying to access it will result in `undefined` being returned. If you need to access the same value within the child component, you should pass it as a different prop. (https://react.dev/link/special-props)
+
+ ❯ |unit| src/components/storageLayouts/FloorMapDrawing.labels.test.tsx (11 tests | 3 failed) 372ms
+     × keep FG1 labels readable and inside each cell (en, 1×) 89ms
+     ✓ keep FG1 labels readable and inside each cell (en, 2×) 34ms
+     ✓ keep FG1 labels readable and inside each cell (en, 5×) 22ms
+     × keep FG1 labels readable and inside each cell (th, 1×) 16ms
+     ✓ keep FG1 labels readable and inside each cell (th, 2×) 20ms
+     ✓ keep FG1 labels readable and inside each cell (th, 5×) 16ms
+     ✓ keeps the code size stable from 200 % to 500 % 34ms
+     ✓ hides codes that cannot fit at a readable size on mobile 16ms
+     ✓ keeps full codes when their short suffix would be ambiguous 16ms
+     × keeps all address segments in a long code and hides it until it fits 32ms
+     ✓ encodes stored, reserved, mixed and incomplete inventory without a second label line 73ms
+ ✓ |unit| src/components/storageLayouts/FloorMapDrawing.viewport.test.tsx (10 tests) 115ms
+ ❯ |unit-node| src/components/storageLayouts/planCellLabelLayout.test.ts (16 tests | 1 failed) 12ms
+     ✓ keeps one centred 14 px code in a 43 × 32 px cell 1ms
+     ✓ keeps one centred 14 px code in a 86 × 58 px cell 0ms
+     ✓ keeps one centred 14 px code in a 215 × 145 px cell 0ms
+     ✓ keeps the same complete code at 12 px when 14 px does not fit (40 × 32, R04) 0ms
+     ✓ keeps the same complete code at 12 px when 14 px does not fit (86 × 31, R04) 0ms
+     ✓ keeps the same complete code at 12 px when 14 px does not fit (60 × 60, 0001-Z1) 0ms
+     × keeps the same complete code at 12 px when 14 px does not fit (88 × 100, R03-COLD-001) 5ms
+     ✓ hides an unfitting or invalid code without truncation or shrinking below 12 px (28 × 32, R04) 0ms
+     ✓ hides an unfitting or invalid code without truncation or shrinking below 12 px (86 × 28, R04) 0ms
+     ✓ hides an unfitting or invalid code without truncation or shrinking below 12 px (80 × 100, R03-COLD-001) 0ms
+     ✓ hides an unfitting or invalid code without truncation or shrinking below 12 px (0 × 0, R04) 0ms
+     ✓ hides an unfitting or invalid code without truncation or shrinking below 12 px (100 × 100, ) 0ms
+     ✓ hides an unfitting or invalid code without truncation or shrinking below 12 px (NaN × 100, R04) 0ms
+     ✓ hides an unfitting or invalid code without truncation or shrinking below 12 px (100 × Infinity, R04) 0ms
+     ✓ fits a complete long code once there is enough space 0ms
+     ✓ does not count Thai combining marks as separate glyph widths 0ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/components/storageLayouts/FloorMapDrawing.labels.test.tsx > simple plan cell labels > keep FG1 labels readable and inside each cell (en, 1×)
+ FAIL  |unit| src/components/storageLayouts/FloorMapDrawing.labels.test.tsx > simple plan cell labels > keep FG1 labels readable and inside each cell (th, 1×)
+AssertionError: expected 11.999999999999998 to be close to 14, received difference is 2.0000000000000018, but expected 5e-7
+ ❯ src/components/storageLayouts/FloorMapDrawing.labels.test.tsx:129:31
+    127|         const size = Number(label.getAttribute("font-size"));
+    128|         const y = Number(label.getAttribute("y"));
+    129|         expect(size * pixels).toBeCloseTo(14, 6);
+       |                               ^
+    130|         expect(
+    131|           y - (size * PLAN_CELL_LABEL.codeLine) / 2,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  |unit| src/components/storageLayouts/FloorMapDrawing.labels.test.tsx > simple plan cell labels > keeps all address segments in a long code and hides it until it fits
+AssertionError: expected SVGElement{ …(2), …(2) } to be null
+
+- Expected:
+null
+
++ Received:
+<text
+  class="pointer-events-none font-mono"
+  data-floor-zone-name="FG1-R03-COLD-001"
+  dominant-baseline="central"
+  fill="var(--plan-text)"
+  font-size="10.036363636363635"
+  font-weight="600"
+  text-anchor="middle"
+  x="482.53403395802326"
+  y="178.93319563830755"
+>
+  R03-COLD-001
+</text>
+
+ ❯ src/components/storageLayouts/FloorMapDrawing.labels.test.tsx:191:37
+    189|         '[data-floor-zone-name="FG1-R03-COLD-001"]',
+    190|       );
+    191|       if (zoom === 1) expect(label).toBeNull();
+       |                                     ^
+    192|       else expect(label).toHaveTextContent("R03-COLD-001");
+    193|     }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  |unit-node| src/components/storageLayouts/planCellLabelLayout.test.ts > plan cell labels > keeps the same complete code at 12 px when 14 px does not fit (88 × 100, R03-COLD-001)
+AssertionError: expected {} to deeply equal { code: { fontSize: 12, offsetY: +0 } }
+
+- Expected
++ Received
+
+- {
+-   "code": {
+-     "fontSize": 12,
+-     "offsetY": 0,
+-   },
+- }
++ {}
+
+ ❯ src/components/storageLayouts/planCellLabelLayout.test.ts:23:60
+     21|     "keeps the same complete code at 12 px when 14 px does not fit (%s…
+     22|     (width, height, code) => {
+     23|       expect(planCellLabelLayout({ width, height, code })).toEqual({
+       |                                                            ^
+     24|         code: { fontSize: 12, offsetY: 0 },
+     25|       });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+
+ Test Files  2 failed | 6 passed (8)
+      Tests  4 failed | 105 passed (109)
+   Start at  02:06:34
+   Duration  22.82s (transform 4.42s, setup 1.70s, import 7.93s, tests 7.98s, environment 4.11s)
+
+JSON report written to /Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-3/g12-experiment-tests.json

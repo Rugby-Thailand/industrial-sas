@@ -91,6 +91,33 @@
   min-height: 0;
   min-width: 0;
 }
+/* Normal flow keeps the scale outside the measured, clipped map viewport. */
+.scaleRow {
+  height: 28px;
+  min-width: 0;
+  order: -1;
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  padding: 4px 24px;
+  color: var(--plan-muted);
+  background: var(--plan-background);
+  pointer-events: none;
+}
+.scaleMeasure {
+  display: grid;
+  justify-items: center;
+  flex: none;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 14px;
+}
+.scaleLine {
+  display: block;
+  flex: none;
+  max-width: none;
+}
 .stamp {
   grid-column: 2;
   grid-row: 1 / 3;

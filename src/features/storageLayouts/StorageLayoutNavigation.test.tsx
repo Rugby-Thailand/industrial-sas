@@ -1035,9 +1035,7 @@ describe("registered location layout completion", () => {
     expect(
       await screen.findByText(/registered on another floor/),
     ).toBeVisible();
-    expect(screen.getByRole("spinbutton", { name: "Width (m)" })).toHaveValue(
-      1.2,
-    );
+    expect(screen.getByLabelText("Width (m)")).toHaveValue(1.2);
   });
 
   it("Cancel closes the unsent registration layout after consent and the next Back leaves", async () => {

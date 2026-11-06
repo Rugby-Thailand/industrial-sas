@@ -1,5 +1,6 @@
+import type * as NextNavigation from "next/navigation";
 vi.mock("next/navigation", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("next/navigation")>()),
+  ...(await importOriginal<typeof NextNavigation>()),
   usePathname: () => window.location.pathname,
 }));
 import {
@@ -720,7 +721,12 @@ describe("exact positions and racks", () => {
     expect(code).toBeDisabled();
     expect(code).not.toHaveAttribute("aria-required");
     expect(code).toHaveValue("POS-01");
-    for (const label of ["X (m)", "Y (m)", "Width (m)", "Depth (m)"]) {
+    for (const label of [
+      "X position (m)",
+      "Y position (m)",
+      "Width (m)",
+      "Depth (m)",
+    ]) {
       const field = screen.getByRole("spinbutton", { name: label });
       expect(field).toBeDisabled();
       expect(field).not.toHaveAttribute("aria-required");

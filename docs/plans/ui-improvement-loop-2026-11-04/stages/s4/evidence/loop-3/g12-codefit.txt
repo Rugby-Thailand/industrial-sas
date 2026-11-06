@@ -1,0 +1,14 @@
+Stage 4 queued for one bounded heavy phase
+Stage 4 acquired heavy slot
+
+ RUN  v4.1.11 /Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d
+
+ ✓ |unit| src/components/storageLayouts/FloorMapDrawing.labels.test.tsx (15 tests) 321ms
+ ✓ |unit-node| src/components/storageLayouts/planCellLabelLayout.test.ts (16 tests) 3ms
+
+ Test Files  2 passed (2)
+      Tests  31 passed (31)
+   Start at  02:21:34
+   Duration  1.32s (transform 220ms, setup 163ms, import 282ms, tests 324ms, environment 367ms)
+
+JSON report written to /Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-3/g12-codefit-tests.json

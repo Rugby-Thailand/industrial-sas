@@ -1,0 +1,20 @@
+Stage 4 queued for one bounded heavy phase
+Stage 4 acquired heavy slot
+
+ RUN  v4.1.11 /Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d
+
+ ✓ |unit| src/components/storageLayouts/FloorMapDrawing.viewport.test.tsx (11 tests) 89ms
+ ✓ |unit| src/components/storageLayouts/FloorMap.workspace.test.tsx (14 tests) 2217ms
+     ✓ retains camera and selection between panels, and hides details without deselecting  354ms
+ ✓ |unit| src/components/storageLayouts/FloorMapDrawing.labels.test.tsx (15 tests) 425ms
+ ✓ |unit| src/components/storageLayouts/useFloorMapPan.test.tsx (4 tests) 80ms
+ ✓ |unit| src/components/storageLayouts/useFloorMapViewport.test.tsx (2 tests) 27ms
+ ✓ |unit-node| src/components/storageLayouts/planScale.test.ts (15 tests) 5ms
+ ✓ |unit-node| src/components/storageLayouts/planCellLabelLayout.test.ts (16 tests) 3ms
+
+ Test Files  7 passed (7)
+      Tests  77 passed (77)
+   Start at  02:30:01
+   Duration  905.91s (transform 578ms, setup 824ms, import 899.49s, tests 2.85s, environment 2.05s)
+
+JSON report written to /Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-3/g12-external-scale-tests.json

@@ -78,3 +78,49 @@ it("ignores identical resize notifications but measures same-aspect resizes and 
   view.unmount();
   expect(disconnect).toHaveBeenCalledOnce();
 });
+
+it("measures only the plan scale row and clears stale width on plan remount", () => {
+  let resize: ResizeObserverCallback | undefined;
+  let observer: ResizeObserver;
+  const observe = vi.fn();
+  vi.stubGlobal(
+    "ResizeObserver",
+    class implements ResizeObserver {
+      constructor(callback: ResizeObserverCallback) {
+        resize = callback;
+        observer = this;
+      }
+      observe = observe;
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  function Scene({ plan }: { plan: boolean }) {
+    const { svg, scaleRow, scaleWidth } = useFloorMapViewport(plan);
+    return (
+      <>
+        <svg ref={svg} />
+        {plan && (
+          <div ref={scaleRow} data-scale>
+            {scaleWidth ?? "unmeasured"}
+          </div>
+        )}
+      </>
+    );
+  }
+  const view = render(<Scene plan />);
+  const row = () => view.container.querySelector("[data-scale]")!;
+  expect(row()).toHaveTextContent("unmeasured");
+  expect(observe).toHaveBeenCalledWith(row());
+  act(() => resize?.([entry(row(), 318, 20)], observer));
+  expect(row()).toHaveTextContent("318");
+  act(() => resize?.([entry(row(), 0, 20)], observer));
+  expect(row()).toHaveTextContent("unmeasured");
+  act(() => resize?.([entry(row(), 318, 20)], observer));
+  view.rerender(<Scene plan={false} />);
+  expect(view.container.querySelector("[data-scale]")).toBeNull();
+  observe.mockClear();
+  view.rerender(<Scene plan />);
+  expect(row()).toHaveTextContent("unmeasured");
+  expect(observe).toHaveBeenCalledWith(row());
+});

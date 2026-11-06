@@ -15,10 +15,26 @@ describe("plan cell labels", () => {
   it.each([
     [40, 32, "R04"],
     [86, 31, "R04"],
-    [90, 100, "R03-COLD-001"],
-    [0, 0, "R04"],
+    [60, 60, "0001-Z1"],
+    [96, 100, "R03-COLD-001"],
   ])(
-    "hides an unfitting code instead of shrinking or truncating it",
+    "keeps the same complete code at 12 px when 14 px does not fit (%s × %s, %s)",
+    (width, height, code) => {
+      expect(planCellLabelLayout({ width, height, code })).toEqual({
+        code: { fontSize: 12, offsetY: 0 },
+      });
+    },
+  );
+  it.each([
+    [28, 32, "R04"],
+    [86, 28, "R04"],
+    [80, 100, "R03-COLD-001"],
+    [0, 0, "R04"],
+    [100, 100, ""],
+    [NaN, 100, "R04"],
+    [100, Infinity, "R04"],
+  ])(
+    "hides an unfitting or invalid code without truncation or shrinking below 12 px (%s × %s, %s)",
     (width, height, code) => {
       expect(planCellLabelLayout({ width, height, code })).toEqual({});
     },

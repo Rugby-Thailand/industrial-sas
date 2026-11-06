@@ -41,12 +41,13 @@ function scene(
   zoom: number,
   focus?: { x: number; y: number },
   showLocationLabels = false,
+  square = false,
 ) {
   const view = renderWithIntl(
     <FloorMapDrawing
       {...floorMapDemo(false, false)}
-      widthMm={60000}
-      depthMm={120000}
+      widthMm={square ? 10000 : 60000}
+      depthMm={square ? 10000 : 120000}
       zones={[]}
       blocks={[]}
       view="plan"
@@ -71,12 +72,18 @@ function scene(
   );
   const svg = view.container.querySelector("svg")!;
   const footer = view.container.querySelector("[data-floor-map-footer]")!;
+  const scaleRow = view.container.querySelector("[data-map-scale-row]")!;
   return {
     svg,
+    scaleRow,
     resize(width: number, height: number, footerHeight: number) {
       act(() =>
         resize(
-          [entry(svg, width, height), entry(footer, width, footerHeight)],
+          [
+            entry(svg, width, height),
+            entry(footer, width, footerHeight),
+            entry(scaleRow, width - 48, 20),
+          ],
           observer,
         ),
       );
@@ -104,11 +111,64 @@ describe("floor viewport fitting", () => {
           .map(Number);
         const unit = width! / 294;
         const ys = view.floor().map((point) => point[1]!);
-        expect(Math.min(...ys)).toBeGreaterThanOrEqual(32 * unit - 0.001);
+        expect(Math.min(...ys)).toBeGreaterThanOrEqual(48 * unit - 0.001);
         expect(Math.max(...ys)).toBeLessThanOrEqual(
           height! - (footerHeight + 16) * unit + 0.001,
         );
       }
+    },
+  );
+
+  it.each([
+    [366, 462, 1, undefined],
+    [366, 462, 1.25, undefined],
+    [366, 462, 2, undefined],
+    [366, 462, 1.25, { x: 0, y: -1000 }],
+    [366, 462, 1.25, { x: -2000, y: 0 }],
+    [1100, 560, 1, undefined],
+    [1100, 560, 1.25, undefined],
+  ] as const)(
+    "keeps the complete width annotation at its projected edge and scale outside the map (%s × %s, zoom %s, focus %j)",
+    (width, height, zoom, focus) => {
+      const view = scene(zoom, focus, false, true);
+      // The row is 28 CSS px in the browser; the observer measures the actual
+      // remaining scene, not its parent. Pixel layout still needs browser proof.
+      view.resize(width, height - 28, 44);
+      const dimension = view.svg.querySelector<SVGTextElement>(
+        '[data-floor-dimension="width"]',
+      )!;
+      const [tx, ty, renderedZoom] = view.svg
+        .querySelector(":scope > g")!
+        .getAttribute("transform")!
+        .match(/-?[\d.]+/g)!
+        .map(Number);
+      const unit =
+        Number(view.svg.getAttribute("viewBox")!.split(" ")[2]) / width;
+      const floor = view.floor();
+      expect(dimension).toHaveTextContent(/^10 m$/);
+      // Includes the pan/zoom projection and preserves the original edge offset:
+      // no clamping dimension text into cells to avoid the former scale overlay.
+      expect(
+        Number(dimension.getAttribute("x")) * renderedZoom! + tx!,
+      ).toBeCloseTo(((floor[0]![0]! + floor[1]![0]!) / 2) * zoom + tx!, 8);
+      expect(
+        Number(dimension.getAttribute("y")) * renderedZoom! + ty!,
+      ).toBeCloseTo((floor[0]![1]! - 24 * unit) * zoom + ty!, 8);
+      expect(view.svg.querySelector("[data-map-scale-bar]")).toBeNull();
+      expect(view.scaleRow.parentElement).toBe(view.svg.parentElement);
+      expect(view.scaleRow.contains(view.svg)).toBe(false);
+      expect(view.scaleRow).toHaveAttribute("aria-hidden", "true");
+      const scaleMm = 5000 / 2 ** Math.ceil(Math.log2(zoom));
+      const exactLength =
+        (((floor[1]![0]! - floor[0]![0]!) / 10000) * scaleMm * zoom) / unit;
+      const bar = view.scaleRow.querySelector("svg")!;
+      const path = bar.querySelector("path")!;
+      const lineLength = Number(
+        path.getAttribute("d")!.match(/h([\d.e+-]+)/)![1],
+      );
+      expect(lineLength).toBeCloseTo(exactLength, 8);
+      expect(Number(bar.getAttribute("width"))).toBeCloseTo(exactLength + 2, 8);
+      expect(view.scaleRow).toHaveTextContent(`${scaleMm / 1000} m`);
     },
   );
 

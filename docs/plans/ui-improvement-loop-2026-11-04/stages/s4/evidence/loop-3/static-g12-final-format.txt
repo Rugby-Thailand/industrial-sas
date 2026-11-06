@@ -1,0 +1,28 @@
+
+> yongkit@0.0.0 format:check /Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d
+> prettier --check .
+
+Checking formatting...
+[warn] docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-2/audit-review.json
+[warn] docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-2/kiro-run-results-g10.json
+[warn] docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-2/kiro-run-results-g11.json
+[warn] docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-2/kiro-run-results-g12.json
+[warn] docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-2/kiro-run-results-g9.json
+[warn] docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-2/sol-run-results-g10.json
+[warn] docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-2/sol-run-results-g11.json
+[warn] docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-2/sol-run-results-g12.json
+[warn] docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-3/diagnostic-discard.json
+[warn] docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-3/diagnostic-inventory.json
+[warn] docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-3/diagnostic-resource-context.json
+[warn] docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-3/g11-source-disposition.json
+[warn] docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-3/g12-codefit-tests.json
+[warn] docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-3/g12-experiment-tests.json
+[warn] docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-3/g12-projection-tests.json
+[warn] docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-3/post-g10-focused.json
+[warn] docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-3/post-g10-isolated.json
+[warn] docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-3/post-g11-a11y.json
+[warn] docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-3/post-g11-callers.json
+[warn] docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-3/post-g9-focused.json
+[warn] docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-3/static-post-g9-initial.json
+[warn] Code style issues found in 21 files. Run Prettier with --write to fix.
+ ELIFECYCLE  Command failed with exit code 1.

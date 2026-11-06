@@ -36,13 +36,18 @@ export function planCellLabelLayout({
   readonly code?: { readonly fontSize: number; readonly offsetY: number };
 } {
   const spec = PLAN_CELL_LABEL;
-  if (
-    !code.trim() ||
-    !Number.isFinite(width) ||
-    !Number.isFinite(height) ||
-    width < labelEm(code) * spec.codeMax + 2 * spec.paddingX ||
-    height < spec.codeMax * spec.codeLine + 2 * spec.paddingY
-  )
+  if (!code.trim() || !Number.isFinite(width) || !Number.isFinite(height))
     return {};
-  return { code: { fontSize: spec.codeMax, offsetY: 0 } };
+  // Keep the complete existing display code; never invent a shorter identity.
+  for (const [fontSize, paddingX] of [
+    [spec.codeMax, spec.paddingX],
+    [12, 4],
+  ] as const) {
+    if (
+      width >= labelEm(code) * fontSize + 2 * paddingX &&
+      height >= fontSize * spec.codeLine + 2 * spec.paddingY
+    )
+      return { code: { fontSize, offsetY: 0 } };
+  }
+  return {};
 }

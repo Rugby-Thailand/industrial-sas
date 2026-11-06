@@ -1,0 +1,12 @@
+{
+  "at": "2026-11-06T19:29:14.960488+00:00",
+  "consumersClosed": true,
+  "ownedBrowserContexts": "None open; no browser or auth launched in this continuation",
+  "ownedQueryRunnerCandidates": [],
+  "activeWork": "Offline source/tests only; last static phase exited1 at lint",
+  "frontend": "Historical Loop2 frontend intentionally left running; no backend probe or signal",
+  "limits": [
+    "Process-name inspection is supplementary, not proof of backend quiescence. Parent owns backend and deployment.",
+    "No auth minted or backend request sent to confirm closure."
+  ]
+}

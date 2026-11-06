@@ -1,0 +1,1538 @@
+{
+  "status": "Schema/translation checks only; selectors not yet verified in current browser",
+  "count": 60,
+  "entries": [
+    {
+      "screen": "buildings",
+      "locale": "en",
+      "contract": {
+        "name": "populated",
+        "checks": [
+          {
+            "name": "building-rows",
+            "selector": "main article",
+            "min": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "buildings",
+      "locale": "th",
+      "contract": {
+        "name": "populated",
+        "checks": [
+          {
+            "name": "building-rows",
+            "selector": "main article",
+            "min": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "buildings-empty",
+      "locale": "en",
+      "contract": {
+        "name": "empty-filter",
+        "checks": [
+          {
+            "name": "no-building-matches",
+            "selector": "main [data-slot=empty-title]",
+            "text": "No buildings match “S4-no-matching-building”",
+            "attributes": {}
+          },
+          {
+            "name": "search",
+            "selector": "[data-testid=storage-catalogue-filters] input",
+            "value": "S4-no-matching-building",
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "buildings-empty",
+      "locale": "th",
+      "contract": {
+        "name": "empty-filter",
+        "checks": [
+          {
+            "name": "no-building-matches",
+            "selector": "main [data-slot=empty-title]",
+            "text": "ไม่มีอาคารที่ตรงกับ “S4-no-matching-building”",
+            "attributes": {}
+          },
+          {
+            "name": "search",
+            "selector": "[data-testid=storage-catalogue-filters] input",
+            "value": "S4-no-matching-building",
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "buildings-loading",
+      "locale": "en",
+      "contract": {
+        "name": "loading/offline",
+        "checks": [
+          {
+            "name": "pending-data",
+            "selector": "main [data-testid=panel-LOADING]",
+            "max": 1,
+            "attributes": {}
+          },
+          {
+            "name": "pending-controls",
+            "selector": "[data-testid=storage-catalogue-pending]",
+            "max": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main article",
+          "[data-workspace-toolbar]"
+        ]
+      }
+    },
+    {
+      "screen": "buildings-loading",
+      "locale": "th",
+      "contract": {
+        "name": "loading/offline",
+        "checks": [
+          {
+            "name": "pending-data",
+            "selector": "main [data-testid=panel-LOADING]",
+            "max": 1,
+            "attributes": {}
+          },
+          {
+            "name": "pending-controls",
+            "selector": "[data-testid=storage-catalogue-pending]",
+            "max": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main article",
+          "[data-workspace-toolbar]"
+        ]
+      }
+    },
+    {
+      "screen": "buildings-error",
+      "locale": "en",
+      "contract": {
+        "name": "error",
+        "checks": [
+          {
+            "name": "query-failure",
+            "selector": "[data-testid=workspace-query-error]",
+            "max": 1,
+            "attributes": {}
+          },
+          {
+            "name": "retained-catalogue-controls",
+            "selector": "[data-testid=storage-catalogue-pending]",
+            "max": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main article",
+          "main [aria-busy=true]"
+        ]
+      }
+    },
+    {
+      "screen": "buildings-error",
+      "locale": "th",
+      "contract": {
+        "name": "error",
+        "checks": [
+          {
+            "name": "query-failure",
+            "selector": "[data-testid=workspace-query-error]",
+            "max": 1,
+            "attributes": {}
+          },
+          {
+            "name": "retained-catalogue-controls",
+            "selector": "[data-testid=storage-catalogue-pending]",
+            "max": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main article",
+          "main [aria-busy=true]"
+        ]
+      }
+    },
+    {
+      "screen": "building-new",
+      "locale": "en",
+      "contract": {
+        "name": "empty-editor",
+        "checks": [
+          {
+            "name": "empty-code",
+            "selector": "input[name=code]",
+            "value": "",
+            "max": 1,
+            "attributes": {}
+          },
+          {
+            "name": "empty-name",
+            "selector": "input[name=name]",
+            "value": "",
+            "max": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "building-new",
+      "locale": "th",
+      "contract": {
+        "name": "empty-editor",
+        "checks": [
+          {
+            "name": "empty-code",
+            "selector": "input[name=code]",
+            "value": "",
+            "max": 1,
+            "attributes": {}
+          },
+          {
+            "name": "empty-name",
+            "selector": "input[name=name]",
+            "value": "",
+            "max": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "building-new-dirty",
+      "locale": "en",
+      "contract": {
+        "name": "dirty-dialog",
+        "checks": [
+          {
+            "name": "discard-confirmation",
+            "selector": "[role=dialog]",
+            "text": "Discard changes?",
+            "max": 1,
+            "attributes": {}
+          },
+          {
+            "name": "retained-unsent-code",
+            "selector": "input[name=code]",
+            "value": "S4-UNSAVED",
+            "max": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "building-new-dirty",
+      "locale": "th",
+      "contract": {
+        "name": "dirty-dialog",
+        "checks": [
+          {
+            "name": "discard-confirmation",
+            "selector": "[role=dialog]",
+            "text": "ละทิ้งการเปลี่ยนแปลง?",
+            "max": 1,
+            "attributes": {}
+          },
+          {
+            "name": "retained-unsent-code",
+            "selector": "input[name=code]",
+            "value": "S4-UNSAVED",
+            "max": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "building-map",
+      "locale": "en",
+      "contract": {
+        "name": "populated",
+        "checks": [
+          {
+            "name": "workspace-toolbar",
+            "selector": "[data-workspace-toolbar]",
+            "max": 1,
+            "attributes": {}
+          },
+          {
+            "name": "storage-spots",
+            "selector": "[data-zone-id]",
+            "min": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "building-map",
+      "locale": "th",
+      "contract": {
+        "name": "populated",
+        "checks": [
+          {
+            "name": "workspace-toolbar",
+            "selector": "[data-workspace-toolbar]",
+            "max": 1,
+            "attributes": {}
+          },
+          {
+            "name": "storage-spots",
+            "selector": "[data-zone-id]",
+            "min": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "building-table",
+      "locale": "en",
+      "contract": {
+        "name": "populated",
+        "checks": [
+          {
+            "name": "workspace-toolbar",
+            "selector": "[data-workspace-toolbar]",
+            "max": 1,
+            "attributes": {}
+          },
+          {
+            "name": "location-rows",
+            "selector": "[data-location-row]",
+            "min": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "building-table",
+      "locale": "th",
+      "contract": {
+        "name": "populated",
+        "checks": [
+          {
+            "name": "workspace-toolbar",
+            "selector": "[data-workspace-toolbar]",
+            "max": 1,
+            "attributes": {}
+          },
+          {
+            "name": "location-rows",
+            "selector": "[data-location-row]",
+            "min": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "building-model",
+      "locale": "en",
+      "contract": {
+        "name": "populated",
+        "checks": [
+          {
+            "name": "building-model",
+            "selector": "main svg[role=img]",
+            "attributes": {
+              "aria-label": "Isometric building model"
+            },
+            "max": 1
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "building-model",
+      "locale": "th",
+      "contract": {
+        "name": "populated",
+        "checks": [
+          {
+            "name": "building-model",
+            "selector": "main svg[role=img]",
+            "attributes": {
+              "aria-label": "แบบจำลองอาคารไอโซเมตริก"
+            },
+            "max": 1
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "building-settings",
+      "locale": "en",
+      "contract": {
+        "name": "editor",
+        "checks": [
+          {
+            "name": "settings-dialog",
+            "selector": "[role=dialog]",
+            "max": 1,
+            "attributes": {}
+          },
+          {
+            "name": "saved-name",
+            "selector": "[role=dialog] input[name=name]",
+            "min": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "building-settings",
+      "locale": "th",
+      "contract": {
+        "name": "editor",
+        "checks": [
+          {
+            "name": "settings-dialog",
+            "selector": "[role=dialog]",
+            "max": 1,
+            "attributes": {}
+          },
+          {
+            "name": "saved-name",
+            "selector": "[role=dialog] input[name=name]",
+            "min": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "building-help",
+      "locale": "en",
+      "contract": {
+        "name": "dialog",
+        "checks": [
+          {
+            "name": "help-dialog",
+            "selector": "[role=dialog]",
+            "max": 1,
+            "attributes": {}
+          },
+          {
+            "name": "help-description",
+            "selector": "[role=dialog]",
+            "text": "Checklist based on this building’s saved layout, plus how its QRs work.",
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "building-help",
+      "locale": "th",
+      "contract": {
+        "name": "dialog",
+        "checks": [
+          {
+            "name": "help-dialog",
+            "selector": "[role=dialog]",
+            "max": 1,
+            "attributes": {}
+          },
+          {
+            "name": "help-description",
+            "selector": "[role=dialog]",
+            "text": "รายการตรวจจากผังอาคารที่บันทึกไว้ และวิธีใช้ QR",
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "building-usage",
+      "locale": "en",
+      "contract": {
+        "name": "populated-dialog",
+        "checks": [
+          {
+            "name": "area-dialog",
+            "selector": "[role=dialog]",
+            "max": 1,
+            "attributes": {}
+          },
+          {
+            "name": "area-chart",
+            "selector": "[role=dialog] svg[role=img]",
+            "max": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "building-usage",
+      "locale": "th",
+      "contract": {
+        "name": "populated-dialog",
+        "checks": [
+          {
+            "name": "area-dialog",
+            "selector": "[role=dialog]",
+            "max": 1,
+            "attributes": {}
+          },
+          {
+            "name": "area-chart",
+            "selector": "[role=dialog] svg[role=img]",
+            "max": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "floor-editor",
+      "locale": "en",
+      "contract": {
+        "name": "editor",
+        "checks": [
+          {
+            "name": "workspace-toolbar",
+            "selector": "[data-workspace-toolbar]",
+            "max": 1,
+            "attributes": {}
+          },
+          {
+            "name": "save-floor",
+            "selector": "button",
+            "text": "Save floor",
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "floor-editor",
+      "locale": "th",
+      "contract": {
+        "name": "editor",
+        "checks": [
+          {
+            "name": "workspace-toolbar",
+            "selector": "[data-workspace-toolbar]",
+            "max": 1,
+            "attributes": {}
+          },
+          {
+            "name": "save-floor",
+            "selector": "button",
+            "text": "บันทึกชั้น",
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "floor-dimensions",
+      "locale": "en",
+      "contract": {
+        "name": "editor",
+        "checks": [
+          {
+            "name": "expanded-dimensions",
+            "selector": "[data-testid=floor-dimensions-toggle]",
+            "attributes": {
+              "aria-expanded": "true"
+            },
+            "max": 1
+          },
+          {
+            "name": "dimension-fields",
+            "selector": "[data-testid=floor-dimensions-toggle] + div input[type=number]",
+            "min": 3,
+            "max": 3,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "floor-dimensions",
+      "locale": "th",
+      "contract": {
+        "name": "editor",
+        "checks": [
+          {
+            "name": "expanded-dimensions",
+            "selector": "[data-testid=floor-dimensions-toggle]",
+            "attributes": {
+              "aria-expanded": "true"
+            },
+            "max": 1
+          },
+          {
+            "name": "dimension-fields",
+            "selector": "[data-testid=floor-dimensions-toggle] + div input[type=number]",
+            "min": 3,
+            "max": 3,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "floor-area-new",
+      "locale": "en",
+      "contract": {
+        "name": "editor",
+        "checks": [
+          {
+            "name": "area-label",
+            "selector": "[role=dialog] #reserved-zone-dialog-label",
+            "value": "",
+            "max": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "floor-area-new",
+      "locale": "th",
+      "contract": {
+        "name": "editor",
+        "checks": [
+          {
+            "name": "area-label",
+            "selector": "[role=dialog] #reserved-zone-dialog-label",
+            "value": "",
+            "max": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "floor-location-new",
+      "locale": "en",
+      "contract": {
+        "name": "editor",
+        "checks": [
+          {
+            "name": "spot-label",
+            "selector": "[role=dialog] #new-storage-zone-label",
+            "value": "",
+            "max": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "floor-location-new",
+      "locale": "th",
+      "contract": {
+        "name": "editor",
+        "checks": [
+          {
+            "name": "spot-label",
+            "selector": "[role=dialog] #new-storage-zone-label",
+            "value": "",
+            "max": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "review-active",
+      "locale": "en",
+      "contract": {
+        "name": "populated",
+        "checks": [
+          {
+            "name": "readiness-result",
+            "selector": "[data-testid=readiness-ready], [data-testid=readiness-blocking]",
+            "max": 1,
+            "attributes": {}
+          },
+          {
+            "name": "active-notice",
+            "selector": "main",
+            "text": "This building is active. The checks below still apply to every later change.",
+            "attributes": {}
+          },
+          {
+            "name": "floor-review-table",
+            "selector": "main table",
+            "max": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "review-active",
+      "locale": "th",
+      "contract": {
+        "name": "populated",
+        "checks": [
+          {
+            "name": "readiness-result",
+            "selector": "[data-testid=readiness-ready], [data-testid=readiness-blocking]",
+            "max": 1,
+            "attributes": {}
+          },
+          {
+            "name": "active-notice",
+            "selector": "main",
+            "text": "อาคารนี้เปิดใช้งานแล้ว การตรวจด้านล่างยังใช้กับการแก้ไขครั้งต่อไป",
+            "attributes": {}
+          },
+          {
+            "name": "floor-review-table",
+            "selector": "main table",
+            "max": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "building-unavailable",
+      "locale": "en",
+      "contract": {
+        "name": "invalid-id-error",
+        "checks": [
+          {
+            "name": "not-found",
+            "selector": "[data-testid=building-not-found]",
+            "max": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "building-unavailable",
+      "locale": "th",
+      "contract": {
+        "name": "invalid-id-error",
+        "checks": [
+          {
+            "name": "not-found",
+            "selector": "[data-testid=building-not-found]",
+            "max": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "locations",
+      "locale": "en",
+      "contract": {
+        "name": "populated",
+        "checks": [
+          {
+            "name": "location-filters",
+            "selector": "[data-testid=location-filters]",
+            "max": 1,
+            "attributes": {}
+          },
+          {
+            "name": "location-results",
+            "selector": "main table tbody tr",
+            "min": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "locations",
+      "locale": "th",
+      "contract": {
+        "name": "populated",
+        "checks": [
+          {
+            "name": "location-filters",
+            "selector": "[data-testid=location-filters]",
+            "max": 1,
+            "attributes": {}
+          },
+          {
+            "name": "location-results",
+            "selector": "main table tbody tr",
+            "min": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "locations-empty",
+      "locale": "en",
+      "contract": {
+        "name": "empty-filter",
+        "checks": [
+          {
+            "name": "no-location-matches",
+            "selector": "main [data-slot=empty-title]",
+            "text": "No matching locations",
+            "attributes": {}
+          },
+          {
+            "name": "search",
+            "selector": "[data-testid=location-filters] input",
+            "value": "S4-no-matching-location",
+            "max": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "locations-empty",
+      "locale": "th",
+      "contract": {
+        "name": "empty-filter",
+        "checks": [
+          {
+            "name": "no-location-matches",
+            "selector": "main [data-slot=empty-title]",
+            "text": "ไม่พบจุดจัดเก็บที่ตรงกัน",
+            "attributes": {}
+          },
+          {
+            "name": "search",
+            "selector": "[data-testid=location-filters] input",
+            "value": "S4-no-matching-location",
+            "max": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "floor-offset",
+      "locale": "en",
+      "contract": {
+        "name": "editor",
+        "checks": [
+          {
+            "name": "floor-volume",
+            "selector": "svg[role=group]",
+            "attributes": {
+              "aria-label": "3D floor volume"
+            },
+            "max": 1
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "floor-offset",
+      "locale": "th",
+      "contract": {
+        "name": "editor",
+        "checks": [
+          {
+            "name": "floor-volume",
+            "selector": "svg[role=group]",
+            "attributes": {
+              "aria-label": "ปริมาตรชั้นแบบ 3 มิติ"
+            },
+            "max": 1
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "floor-empty-search",
+      "locale": "en",
+      "contract": {
+        "name": "empty-filter",
+        "checks": [
+          {
+            "name": "no-map-matches",
+            "selector": "[role=status]",
+            "text": "No matching locations",
+            "attributes": {}
+          },
+          {
+            "name": "search",
+            "selector": "[data-workspace-toolbar] input",
+            "value": "S4-no-matching-spot",
+            "max": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "floor-empty-search",
+      "locale": "th",
+      "contract": {
+        "name": "empty-filter",
+        "checks": [
+          {
+            "name": "no-map-matches",
+            "selector": "[role=status]",
+            "text": "ไม่พบจุดจัดเก็บที่ตรงกัน",
+            "attributes": {}
+          },
+          {
+            "name": "search",
+            "selector": "[data-workspace-toolbar] input",
+            "value": "S4-no-matching-spot",
+            "max": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "building-loading",
+      "locale": "en",
+      "contract": {
+        "name": "loading",
+        "checks": [
+          {
+            "name": "pending-layout",
+            "selector": "main [data-testid=panel-LOADING]",
+            "max": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main article",
+          "[data-workspace-toolbar]"
+        ]
+      }
+    },
+    {
+      "screen": "building-loading",
+      "locale": "th",
+      "contract": {
+        "name": "loading",
+        "checks": [
+          {
+            "name": "pending-layout",
+            "selector": "main [data-testid=panel-LOADING]",
+            "max": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main article",
+          "[data-workspace-toolbar]"
+        ]
+      }
+    },
+    {
+      "screen": "building-new-pending",
+      "locale": "en",
+      "contract": {
+        "name": "pending",
+        "checks": [
+          {
+            "name": "pending-form",
+            "selector": "main form[aria-busy=true]",
+            "max": 1,
+            "attributes": {}
+          },
+          {
+            "name": "held-code",
+            "selector": "input[name=code]",
+            "value": "S4-NEVER-SENT",
+            "attributes": {
+              "disabled": ""
+            },
+            "max": 1
+          }
+        ],
+        "forbidden": [
+          "[role=dialog]"
+        ]
+      }
+    },
+    {
+      "screen": "building-new-pending",
+      "locale": "th",
+      "contract": {
+        "name": "pending",
+        "checks": [
+          {
+            "name": "pending-form",
+            "selector": "main form[aria-busy=true]",
+            "max": 1,
+            "attributes": {}
+          },
+          {
+            "name": "held-code",
+            "selector": "input[name=code]",
+            "value": "S4-NEVER-SENT",
+            "attributes": {
+              "disabled": ""
+            },
+            "max": 1
+          }
+        ],
+        "forbidden": [
+          "[role=dialog]"
+        ]
+      }
+    },
+    {
+      "screen": "floor-selection",
+      "locale": "en",
+      "contract": {
+        "name": "populated-detail",
+        "checks": [
+          {
+            "name": "selected-location",
+            "selector": "[data-location-row][aria-pressed=true], [data-location-row][data-state=selected]",
+            "max": 1,
+            "attributes": {}
+          },
+          {
+            "name": "inventory-counts",
+            "selector": "[data-testid=zone-inventory-counts]",
+            "max": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "floor-selection",
+      "locale": "th",
+      "contract": {
+        "name": "populated-detail",
+        "checks": [
+          {
+            "name": "selected-location",
+            "selector": "[data-location-row][aria-pressed=true], [data-location-row][data-state=selected]",
+            "max": 1,
+            "attributes": {}
+          },
+          {
+            "name": "inventory-counts",
+            "selector": "[data-testid=zone-inventory-counts]",
+            "max": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "floor-spot-edit",
+      "locale": "en",
+      "contract": {
+        "name": "editor",
+        "checks": [
+          {
+            "name": "spot-editor",
+            "selector": "[role=dialog] #new-storage-zone-label",
+            "max": 1,
+            "attributes": {}
+          },
+          {
+            "name": "saved-identity",
+            "selector": "[data-testid=zone-editor-identity]",
+            "max": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "floor-spot-edit",
+      "locale": "th",
+      "contract": {
+        "name": "editor",
+        "checks": [
+          {
+            "name": "spot-editor",
+            "selector": "[role=dialog] #new-storage-zone-label",
+            "max": 1,
+            "attributes": {}
+          },
+          {
+            "name": "saved-identity",
+            "selector": "[data-testid=zone-editor-identity]",
+            "max": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "floor-positions",
+      "locale": "en",
+      "contract": {
+        "name": "empty-editor",
+        "checks": [
+          {
+            "name": "position-manager",
+            "selector": "[role=dialog]",
+            "max": 1,
+            "attributes": {}
+          },
+          {
+            "name": "empty-position-code",
+            "selector": "#position-code",
+            "value": "",
+            "attributes": {
+              "aria-required": "true"
+            },
+            "max": 1
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "floor-positions",
+      "locale": "th",
+      "contract": {
+        "name": "empty-editor",
+        "checks": [
+          {
+            "name": "position-manager",
+            "selector": "[role=dialog]",
+            "max": 1,
+            "attributes": {}
+          },
+          {
+            "name": "empty-position-code",
+            "selector": "#position-code",
+            "value": "",
+            "attributes": {
+              "aria-required": "true"
+            },
+            "max": 1
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "building-status-confirm",
+      "locale": "en",
+      "contract": {
+        "name": "confirmation",
+        "checks": [
+          {
+            "name": "status-dialog",
+            "selector": "[role=dialog], [role=alertdialog]",
+            "max": 1,
+            "attributes": {}
+          },
+          {
+            "name": "impact",
+            "selector": "[data-testid=status-impact]",
+            "max": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "building-status-confirm",
+      "locale": "th",
+      "contract": {
+        "name": "confirmation",
+        "checks": [
+          {
+            "name": "status-dialog",
+            "selector": "[role=dialog], [role=alertdialog]",
+            "max": 1,
+            "attributes": {}
+          },
+          {
+            "name": "impact",
+            "selector": "[data-testid=status-impact]",
+            "max": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "review-draft",
+      "locale": "en",
+      "contract": {
+        "name": "ready",
+        "checks": [
+          {
+            "name": "ready-result",
+            "selector": "[data-testid=readiness-ready]",
+            "max": 1,
+            "attributes": {}
+          },
+          {
+            "name": "activate-action",
+            "selector": "button",
+            "text": "Activate layout",
+            "attributes": {}
+          },
+          {
+            "name": "floor-review-table",
+            "selector": "main table",
+            "max": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "review-draft",
+      "locale": "th",
+      "contract": {
+        "name": "ready",
+        "checks": [
+          {
+            "name": "ready-result",
+            "selector": "[data-testid=readiness-ready]",
+            "max": 1,
+            "attributes": {}
+          },
+          {
+            "name": "activate-action",
+            "selector": "button",
+            "text": "เปิดใช้งานผัง",
+            "attributes": {}
+          },
+          {
+            "name": "floor-review-table",
+            "selector": "main table",
+            "max": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "building-vacant",
+      "locale": "en",
+      "contract": {
+        "name": "empty-stock",
+        "checks": [
+          {
+            "name": "workspace-toolbar",
+            "selector": "[data-workspace-toolbar]",
+            "max": 1,
+            "attributes": {}
+          },
+          {
+            "name": "storage-spots",
+            "selector": "[data-zone-id]",
+            "min": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    },
+    {
+      "screen": "building-vacant",
+      "locale": "th",
+      "contract": {
+        "name": "empty-stock",
+        "checks": [
+          {
+            "name": "workspace-toolbar",
+            "selector": "[data-workspace-toolbar]",
+            "max": 1,
+            "attributes": {}
+          },
+          {
+            "name": "storage-spots",
+            "selector": "[data-zone-id]",
+            "min": 1,
+            "attributes": {}
+          }
+        ],
+        "forbidden": [
+          "main [data-testid=panel-LOADING]",
+          "main [aria-busy=true]",
+          "main [data-testid=workspace-query-error]"
+        ]
+      }
+    }
+  ]
+}

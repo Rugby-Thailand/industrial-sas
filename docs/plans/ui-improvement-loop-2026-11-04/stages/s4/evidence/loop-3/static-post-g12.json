@@ -1,0 +1,23 @@
+{
+  "sourceCommit": "c15fff3d39286c48c2ad1cb9d666cce6a171f22d",
+  "sourceHash": "fe715e5a675e620561857a738b1d2a367df75860e00695c1f67878091d7080ef",
+  "sourceUnchanged": true,
+  "checks": [
+    {
+      "name": "navigation",
+      "command": [
+        "pnpm",
+        "check:navigation"
+      ],
+      "exitCode": 0
+    },
+    {
+      "name": "lint",
+      "command": [
+        "pnpm",
+        "lint"
+      ],
+      "exitCode": 1
+    }
+  ]
+}

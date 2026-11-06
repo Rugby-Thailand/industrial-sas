@@ -144,9 +144,13 @@ it.each(["en", "th"] as const)(
     fireEvent.change(depth, { target: { value: "1" } });
     depth.focus();
     expect(depth).toHaveFocus();
-    expect(within(dialog).getByRole("status")).toHaveTextContent(
-      copy.layoutActions.error.POSITION_OUT_OF_AREA,
-    );
+    expect(
+      within(
+        within(dialog).getByRole("form", {
+          name: copy.layoutActions.positions.add,
+        }),
+      ).getByRole("status"),
+    ).toHaveTextContent(copy.layoutActions.error.POSITION_OUT_OF_AREA);
     expect(
       within(dialog).getByRole("button", {
         name: copy.layoutActions.positions.add,

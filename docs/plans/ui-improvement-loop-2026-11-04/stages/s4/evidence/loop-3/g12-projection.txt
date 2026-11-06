@@ -1,0 +1,93 @@
+Stage 4 queued for one bounded heavy phase
+Stage 4 acquired heavy slot
+
+ RUN  v4.1.11 /Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d
+
+stderr | src/components/storageLayouts/FloorMapDrawing.labels.test.tsx > simple plan cell labels > keeps all address segments in a long code and hides it until it fits
+g: `key` is not a prop. Trying to access it will result in `undefined` being returned. If you need to access the same value within the child component, you should pass it as a different prop. (https://react.dev/link/special-props)
+
+ ❯ |unit| src/components/storageLayouts/FloorMapDrawing.labels.test.tsx (11 tests | 1 failed) 322ms
+     ✓ keep FG1 labels readable and inside each cell (en, 1×) 63ms
+     ✓ keep FG1 labels readable and inside each cell (en, 2×) 19ms
+     ✓ keep FG1 labels readable and inside each cell (en, 5×) 17ms
+     ✓ keep FG1 labels readable and inside each cell (th, 1×) 17ms
+     ✓ keep FG1 labels readable and inside each cell (th, 2×) 18ms
+     ✓ keep FG1 labels readable and inside each cell (th, 5×) 20ms
+     ✓ keeps the code size stable from 200 % to 500 % 34ms
+     ✓ hides codes that cannot fit at a readable size on mobile 15ms
+     ✓ keeps full codes when their short suffix would be ambiguous 16ms
+     × keeps all address segments in a long code and hides it until it fits 34ms
+     ✓ encodes stored, reserved, mixed and incomplete inventory without a second label line 68ms
+ ❯ |unit| src/components/storageLayouts/FloorMapDrawing.viewport.test.tsx (11 tests | 1 failed) 102ms
+     ✓ reserves the measured wrapping footer below a portrait floor (labels=false) 30ms
+     ✓ reserves the measured wrapping footer below a portrait floor (labels=true) 7ms
+     ✓ keeps the projected complete width annotation clear of the fixed scale band (366 × 462, zoom 1, focus undefined) 12ms
+     ✓ keeps the projected complete width annotation clear of the fixed scale band (366 × 462, zoom 1.25, focus undefined) 6ms
+     ✓ keeps the projected complete width annotation clear of the fixed scale band (366 × 462, zoom 2, focus undefined) 5ms
+     ✓ keeps the projected complete width annotation clear of the fixed scale band (366 × 462, zoom 1.25, focus {"x":0,"y":-1000}) 7ms
+     × keeps the projected complete width annotation clear of the fixed scale band (366 × 462, zoom 1.25, focus {"x":-2000,"y":0}) 8ms
+     ✓ keeps the projected complete width annotation clear of the fixed scale band (1100 × 560, zoom 1, focus undefined) 4ms
+     ✓ keeps the projected complete width annotation clear of the fixed scale band (1100 × 560, zoom 1.25, focus undefined) 6ms
+     ✓ keeps the physical center across narrower and taller viewports at low zoom (focus=undefined) 7ms
+     ✓ keeps the physical center across narrower and taller viewports at low zoom (focus={ x: 4800, y: 10000 }) 10ms
+ ✓ |unit-node| src/components/storageLayouts/planCellLabelLayout.test.ts (16 tests) 3ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/components/storageLayouts/FloorMapDrawing.labels.test.tsx > simple plan cell labels > keeps all address segments in a long code and hides it until it fits
+AssertionError: expected SVGElement{ …(2), …(2) } to be null
+
+- Expected:
+null
+
++ Received:
+<text
+  class="pointer-events-none font-mono"
+  data-floor-zone-name="FG1-R03-COLD-001"
+  dominant-baseline="central"
+  fill="var(--plan-text)"
+  font-size="37.55102040816327"
+  font-weight="600"
+  text-anchor="middle"
+  x="544.31101140757"
+  y="669.477942864416"
+>
+  R03-COLD-001
+</text>
+
+ ❯ src/components/storageLayouts/FloorMapDrawing.labels.test.tsx:199:53
+    197|         '[data-floor-zone-name="FG1-R03-COLD-001"]',
+    198|       );
+    199|       if (expectedSize === undefined) expect(label).toBeNull();
+       |                                                     ^
+    200|       else {
+    201|         expect(label).toHaveTextContent(/^R03-COLD-001$/);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |unit| src/components/storageLayouts/FloorMapDrawing.viewport.test.tsx > floor viewport fitting > keeps the projected complete width annotation clear of the fixed scale band (366 × 462, zoom 1.25, focus {"x":-2000,"y":0})
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ src/components/storageLayouts/FloorMapDrawing.viewport.test.tsx:166:9
+    164|           textBox.top < rect.bottom &&
+    165|           textBox.bottom > rect.top,
+    166|       ).toBe(false);
+       |         ^
+    167|     },
+    168|   );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  2 failed | 1 passed (3)
+      Tests  2 failed | 36 passed (38)
+   Start at  02:17:18
+   Duration  2.47s (transform 350ms, setup 359ms, import 526ms, tests 427ms, environment 821ms)
+
+JSON report written to /Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-3/g12-projection-tests.json
