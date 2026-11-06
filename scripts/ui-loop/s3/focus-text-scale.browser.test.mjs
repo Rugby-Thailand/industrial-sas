@@ -15,8 +15,31 @@ test(
   { timeout: 120000 },
   async () => {
     const repo = process.cwd();
+    // Keep the fixture's actual Button row tied to the exact owned caller classes.
+    const production = readFileSync(
+      "src/features/finishedGoods/PackingScreen.tsx",
+      "utf8",
+    );
+    const fixture = readFileSync(
+      "scripts/ui-loop/s3/focus-fixture/main.tsx",
+      "utf8",
+    );
+    assert.equal(
+      production.match(
+        /className="([^"]+)"\s+aria-label=\{t\("copy.dimension-units"\)\}/,
+      )?.[1],
+      fixture.match(
+        /className="([^"]+)"\s+aria-label=\{t\("dimension-units"\)\}/,
+      )?.[1],
+    );
+    assert.equal(
+      readFileSync("src/features/finishedGoods/shared.tsx", "utf8").match(
+        /export const panel = "([^"]+)"/,
+      )?.[1],
+      fixture.match(/const panel = "([^"]+)"/)?.[1],
+    );
     const extraControls = process.env.S3_FIXTURE_CONTROLS === "1";
-    const out = `output/ui-loop/s3/loop-3/text-scale-offline-${Date.now()}`;
+    const out = `output/ui-loop/s3/loop-4/text-scale-offline-${Date.now()}`;
     mkdirSync(out, { recursive: true });
     const staticRoot = resolve(
       "output/ui-loop/s3/frozen-loop-1-585262da/app-build/static",
@@ -234,6 +257,26 @@ test(
                 maxWidth: getComputedStyle(el).maxWidth,
               })),
             ),
+          unitRow: extraControls
+            ? await page.getByTestId("dimension-units").evaluate((el) => {
+                const row = el.getBoundingClientRect();
+                return {
+                  width: row.width,
+                  wrap: getComputedStyle(el).flexWrap,
+                  children: [...el.children].map((child) => {
+                    const r = child.getBoundingClientRect();
+                    return {
+                      left: r.left - row.left,
+                      right: r.right - row.left,
+                      top: r.top - row.top,
+                      width: r.width,
+                      fullyInside:
+                        r.left >= row.left && r.right <= row.right + 0.5,
+                    };
+                  }),
+                };
+              })
+            : null,
           footerWhiteSpace: await save.evaluate(
             (el) => getComputedStyle(el).whiteSpace,
           ),
@@ -270,6 +313,14 @@ test(
           lang: document.documentElement.lang,
         }));
         assert.deepEqual(result.theme, { dark: locale === "en", lang: locale });
+        if (extraControls) {
+          assert.equal(
+            result.unitRow.children.every((c) => c.fullyInside),
+            true,
+            "Both actual unit controls fit their padded panel without local clipping",
+          );
+          assert.equal(result.unitRow.width, 262);
+        }
         assert.equal(result.footerWhiteSpace, "nowrap");
         assert.equal(result.actionsWrapped, true);
         assert.equal(result.overflow, 0);
@@ -278,6 +329,13 @@ test(
           [],
         );
         assert.deepEqual(errors, []);
+        if (extraControls) {
+          const unitRow = page.getByTestId("dimension-units");
+          await unitRow.scrollIntoViewIfNeeded();
+          await unitRow
+            .locator("..")
+            .screenshot({ path: `${out}/${locale}-unit-row-text200.png` });
+        }
         await ctx.close();
         contexts.pop();
       }

@@ -9,6 +9,8 @@ import { StickyActionBar } from "@/components/ui/StickyActionBar";
 import th from "../../../../messages/th.json";
 import en from "../../../../messages/en.json";
 import "../../../../src/app/globals.css";
+// Exact shared.panel classes checked against source by the browser regression.
+const panel = "rounded-lg border border-border bg-surface p-4";
 const locale =
   new URLSearchParams(location.search).get("locale") === "th" ? "th" : "en";
 const extraControls =
@@ -34,6 +36,23 @@ createRoot(document.getElementById("root")!).render(
               {t("exact-measurements-optional")}
             </Button>
           </div>
+          <section
+            className={`${panel} space-y-4`}
+            aria-label={t("selected-storage-unit")}
+          >
+            <div
+              className="flex flex-wrap gap-2"
+              aria-label={t("dimension-units")}
+              data-testid="dimension-units"
+            >
+              <Button type="button" variant="active" aria-pressed={true}>
+                {t("metres")}
+              </Button>
+              <Button type="button" variant="outline" aria-pressed={false}>
+                {t("centimetres")}
+              </Button>
+            </div>
+          </section>
         </fieldset>
       )}
       <h1 className="text-xl font-semibold">

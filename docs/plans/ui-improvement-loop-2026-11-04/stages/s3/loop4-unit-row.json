@@ -1,0 +1,38 @@
+{
+  "kind": "Owned dimension-unit row reflow after exact main17 integration",
+  "integratedMain": "17de256e8dd5aa72cafaa44700f056ea3bb6e656",
+  "merge": "898e7686f62405dbc2a0fc42380edf2108bdff99",
+  "sharedConflicts": [],
+  "frozenLoop3": {
+    "receipt": "output/ui-loop/s3/loop-3/frozen-boundary-d169.json",
+    "sha256": "35975b421d49462333acdf9f75ed8d544b6b57dab9ef122e19d0d105763d21f6"
+  },
+  "productionChange": "Only existing PackingScreen dimension-unit row gains flex-wrap; same Button sizes, strings, handlers, values, validation and navigation",
+  "originalFinding": "S3-F3-EN320-unit-toggle-clipped; actual focus3 EN320text200 PNG remains unchanged",
+  "red": {
+    "receipt": "output/ui-loop/s3/loop-4/text-scale-offline-1794008648135/receipt.json",
+    "sha256": "8bc2938a88561449f43634c8528f2e1550d7f1c9e0512064ccd4a280917ba027",
+    "observed": "EN second control right323.75 exceeds row262 by61.75px; real-controls local fixture also33px document overflow. TH fits. This is local fixture geometry, not a recapture of the original app."
+  },
+  "green": {
+    "receipt": "output/ui-loop/s3/loop-4/text-scale-offline-1794008836865/receipt.json",
+    "sha256": "69f6b6eaca5cded86467a5db3c581a30f8e636730145f143ce0a7a8ea6b48af6",
+    "observed": "EN Centimetres wraps to next row; right192.109375 inside262; TH fits on same row; both0overflow,0axe,0console and original Height/value/focus/hit-test/footer-wrap checks pass."
+  },
+  "failedFixtureImportAttempt": "output/ui-loop/s3/loop-4/text-scale-offline-1794008590129/receipt.json; no render, not clipping evidence",
+  "checks": {
+    "receipt": "output/ui-loop/s3/loop-4/checks-attempt-1.json",
+    "sha256": "3f486267cab6a9161dd6ee5a1ed38dee2c0e4a4c95193b3176865178368ae929",
+    "offlineCases": 204,
+    "callers": 323,
+    "navigation": "passed",
+    "normalEslint": "passed",
+    "credentialFreeChromiumScopeCases": 2
+  },
+  "limits": [
+    "No authenticated focus retry",
+    "No full-screen/stage pass or new audit scores",
+    "Eight-shot calibration not yet executed",
+    "Fixture windows CLOSED"
+  ]
+}

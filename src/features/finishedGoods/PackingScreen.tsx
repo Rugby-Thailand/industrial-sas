@@ -1263,7 +1263,7 @@ function PackingForm({
                         )}
                       </p>
                       <div
-                        className="flex gap-2"
+                        className="flex flex-wrap gap-2"
                         aria-label={t("copy.dimension-units")}
                       >
                         {(["m", "cm"] as const).map((unit) => (
