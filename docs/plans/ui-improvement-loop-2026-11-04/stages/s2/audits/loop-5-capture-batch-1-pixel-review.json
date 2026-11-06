@@ -1,0 +1,13 @@
+{
+  "source": "1346b086",
+  "inspected": [
+    "scan-ticket-complete__en-mobile-dark.png",
+    "scan-ticket-incomplete__th-mobile-light.png"
+  ],
+  "observations": [
+    "Ready Save is the sole filled primary; camera and image source actions are outline.",
+    "Incomplete state retains explicit next field and barcode identity; native form still extends below sticky footer. This is not proof content is unreachable.",
+    "Thai replacement has Latin/Thai adjacency in some phrases (Job followed immediately by Thai); retain for paired language triage."
+  ],
+  "noScoreClaim": true
+}

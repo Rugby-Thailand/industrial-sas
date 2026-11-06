@@ -953,6 +953,235 @@
         "opus5: partial compact runtime after successful retry"
       ],
       "note": "Raw scores unchanged; Kirog5 attempt1 exit143 cause unknown, once-authorized retry exit0. g6 lifecycle records314020ms actual child runtime, no timeout/signal. Loop5 annotation checkpoint due; all248 frozen base hashes unchanged."
+    },
+    {
+      "loop": 5,
+      "commit": "1346b08638d61856d7afbb18fcc87c1b855045e0",
+      "sourceCommit": "1346b08638d61856d7afbb18fcc87c1b855045e0",
+      "phase": "Both blind audits complete; below gate; annotation checkpoint",
+      "scores": {
+        "sol": {
+          "min": 8,
+          "median": 9,
+          "screens": {
+            "scan-location": 9,
+            "scan-location-camera": 9,
+            "scan-location-camera-denied": 9,
+            "scan-location-image-read": 9,
+            "scan-tickets-empty": 9,
+            "scan-ticket-incomplete": 8,
+            "scan-ticket-complete": 8,
+            "scan-save-blocked": 9,
+            "scan-records": 9,
+            "scan-records-all": 9,
+            "scan-records-no-match": 9,
+            "scan-saved": 9,
+            "scan-records-delete-confirm": 9,
+            "package-scan": 9,
+            "package-scan-progress": 9,
+            "package-scan-camera": 9,
+            "scan-ticket-manual": 9,
+            "scan-ticket-photo": 9,
+            "scan-image-crop": 8,
+            "scan-record-editor": 9,
+            "scan-records-loading": 9,
+            "package-scan-review": 9,
+            "scan-ticket-dirty-guard": 9,
+            "scan-editor-dirty-guard": 9,
+            "package-scan-camera-accepted": 9,
+            "package-scan-camera-error": 9
+          }
+        },
+        "opus": {
+          "min": 7,
+          "median": 8,
+          "screens": {
+            "scan-location": 8,
+            "scan-location-camera": 8,
+            "scan-location-camera-denied": 8,
+            "scan-location-image-read": 8,
+            "scan-tickets-empty": 8,
+            "scan-ticket-incomplete": 8,
+            "scan-ticket-complete": 8,
+            "scan-save-blocked": 8,
+            "scan-records": 8,
+            "scan-records-all": 8,
+            "scan-records-no-match": 8,
+            "scan-saved": 7,
+            "scan-records-delete-confirm": 9,
+            "package-scan": 8,
+            "package-scan-progress": 8,
+            "package-scan-camera": 8,
+            "scan-ticket-manual": 8,
+            "scan-ticket-photo": 8,
+            "scan-image-crop": 7,
+            "scan-record-editor": 8,
+            "scan-records-loading": 9,
+            "package-scan-review": 9,
+            "scan-ticket-dirty-guard": 9,
+            "scan-editor-dirty-guard": 9,
+            "package-scan-camera-accepted": 9,
+            "package-scan-camera-error": 9
+          }
+        }
+      },
+      "checks": {
+        "focused": "383/383 reconciled across27files; earlier failures retained",
+        "destinationScanner": "22/22",
+        "a11y": "20/20",
+        "static": "normal ESLint/navigation/pinned typecheck passed",
+        "build": "production webpack passed61.93s; exact tsconfig restored; TCqgtbNl5OtJG6mrWxLKB",
+        "captures": "68/68 across26definitions;0axe/overflow/console errors",
+        "runtime": "27/27 real Chromium checks on frozen source; reserved save/delete cleaned up",
+        "barcodeBrowser": "28/28 zero retries; credential-free Vite components/synthetic adapter; no production-backend claim",
+        "fullRepositoryCheck": "not run",
+        "packageAssignment": "not executed; root fixture window CLOSED"
+      },
+      "audits": {
+        "sol": "audits/loop-5-audit-sol.json",
+        "opus": "audits/loop-5-audit-opus.json",
+        "rawGroups": "6groups per model, interleaved, all exit0 and schema/exactcoverage valid",
+        "requiredInputs": "Full required docs/PNG/compact runtime access attested; original huge expansion notread, equivalent companion independently verified",
+        "limits": "Sol named image method not separately logged despite CLIattachments; Kiro generic events lack fullarguments/results and some attestations use relative/collective names. Logs/sourcehashes do not prove absenttemporarywrites. No effectivehigheffort claim forKiro."
+      },
+      "triage": "audits/loop-5-triage.json",
+      "nextGroups": [
+        {
+          "group": 1,
+          "name": "Language and code legibility",
+          "rawIndices": [
+            22, 29, 32, 34, 35, 37, 39, 41, 42, 43, 44, 46, 47, 54, 73, 75, 84,
+            88
+          ],
+          "scope": "Repair owned Thai/Latin spacing, scope the on-device privacy statement unambiguously, align search wording only with actual query semantics, and verify code glyph rendering before changing owned code classes.",
+          "findingIds": [
+            "S2-L5-opus-02",
+            "S2-L5-opus-09",
+            "S2-L5-opus-12",
+            "S2-L5-opus-14",
+            "S2-L5-opus-15",
+            "S2-L5-opus-17",
+            "S2-L5-opus-19",
+            "S2-L5-opus-21",
+            "S2-L5-opus-22",
+            "S2-L5-opus-23",
+            "S2-L5-opus-24",
+            "S2-L5-opus-26",
+            "S2-L5-opus-27",
+            "S2-L5-opus-34",
+            "S2-L5-opus-53",
+            "S2-L5-opus-55",
+            "S2-L5-opus-64",
+            "S2-L5-opus-68"
+          ],
+          "status": "selected for next loop; not implemented or verified"
+        },
+        {
+          "group": 2,
+          "name": "Acquisition semantics and recovery",
+          "rawIndices": [0, 2, 3, 4, 7, 21, 23, 25, 26, 30, 31, 62, 63, 65],
+          "scope": "Keep labeled actions and existing foreground lifecycle. Align explicit closure labels with disclosure semantics, use14px phone labels, remove empty source layout cells and prioritize working image recovery. Any camera presentation API must stay optional/backward compatible; rerun DestinationScanner.",
+          "findingIds": [
+            "S2-L5-sol-01",
+            "S2-L5-sol-03",
+            "S2-L5-sol-04",
+            "S2-L5-sol-05",
+            "S2-L5-sol-08",
+            "S2-L5-opus-01",
+            "S2-L5-opus-03",
+            "S2-L5-opus-05",
+            "S2-L5-opus-06",
+            "S2-L5-opus-10",
+            "S2-L5-opus-11",
+            "S2-L5-opus-42",
+            "S2-L5-opus-43",
+            "S2-L5-opus-45"
+          ],
+          "status": "selected for next loop; not implemented or verified"
+        },
+        {
+          "group": 3,
+          "name": "Ticket review and focus",
+          "rawIndices": [5, 8, 28, 36],
+          "scope": "Bring existing ticket identity/missing fields and existing location path into the review hierarchy. Use actual focus/scroll context to mark the blocked target without inventing a route or changing readiness/validation.",
+          "findingIds": [
+            "S2-L5-sol-06",
+            "S2-L5-sol-09",
+            "S2-L5-opus-08",
+            "S2-L5-opus-16"
+          ],
+          "status": "selected for next loop; not implemented or verified"
+        },
+        {
+          "group": 4,
+          "name": "Records scanability",
+          "rawIndices": [38, 40, 41],
+          "scope": "Compact owned row spacing and desktop columns. Clarify an actually absent quantity without treating zero as absent or inferring totals. Preserve selection, correction/delete actions and pagination rules.",
+          "findingIds": ["S2-L5-opus-18", "S2-L5-opus-20", "S2-L5-opus-21"],
+          "status": "selected for next loop; not implemented or verified"
+        },
+        {
+          "group": 5,
+          "name": "Crop and photo hierarchy",
+          "rawIndices": [15, 16, 64, 66, 67, 68],
+          "scope": "Surface existing margin guidance, order existing crop/precision controls coherently, distinguish barcode-only privacy from separate AI actions, and keep the photo capture control from covering the guide where possible. No decoder/AI lifecycle or recognition changes.",
+          "findingIds": [
+            "S2-L5-sol-16",
+            "S2-L5-sol-17",
+            "S2-L5-opus-44",
+            "S2-L5-opus-46",
+            "S2-L5-opus-47",
+            "S2-L5-opus-48"
+          ],
+          "status": "selected for next loop; not implemented or verified"
+        },
+        {
+          "group": 6,
+          "name": "Package form and destination review",
+          "rawIndices": [51, 52, 57, 58, 77, 78],
+          "scope": "Align package/location entry rows; keep verification beside the existing location value; size status as a badge; emphasize destination code and existing name. Explain only verified existing sameSize semantics; do not alter them or assignment payload.",
+          "findingIds": [
+            "S2-L5-opus-31",
+            "S2-L5-opus-32",
+            "S2-L5-opus-37",
+            "S2-L5-opus-38",
+            "S2-L5-opus-57",
+            "S2-L5-opus-58"
+          ],
+          "status": "selected for next loop; not implemented or verified"
+        },
+        {
+          "group": 7,
+          "name": "Receipt and editor hierarchy",
+          "rawIndices": [17, 45, 47, 70, 71, 72],
+          "scope": "Make receipt primary action full width on phone, distinguish prose from code, show existing correction-scope help, reclaim editor footer space while preserving48px targets and real keyboard/focus behavior.",
+          "findingIds": [
+            "S2-L5-sol-18",
+            "S2-L5-opus-25",
+            "S2-L5-opus-27",
+            "S2-L5-opus-50",
+            "S2-L5-opus-51",
+            "S2-L5-opus-52"
+          ],
+          "status": "selected for next loop; not implemented or verified"
+        },
+        {
+          "group": 8,
+          "name": "Footer and shared guard coordination",
+          "rawIndices": [11, 49, 60, 80, 82],
+          "scope": "Obtain actual keyboard Tab order/rectangles before shared conclusions; align owned package caller if warranted. Root owns optional guard description seam; no shared infra/primitive edits by Stage2.",
+          "findingIds": [
+            "S2-L5-sol-12",
+            "S2-L5-opus-29",
+            "S2-L5-opus-40",
+            "S2-L5-opus-60",
+            "S2-L5-opus-62"
+          ],
+          "status": "selected for next loop; not implemented or verified"
+        }
+      ],
+      "gatePassed": false,
+      "note": "Sol23/26≥9;Opus7/26≥9. Raw90findings retained;22coverage limits. All238 frozenartifacthashes andinputbindings unchanged. Shared renderer d9 applied as1374a1ae after scoring; no app/capture/score change. Actual package completion, physical camera/keyboard, worker permission and remote Clerk readback limits remain."
     }
   ]
 }

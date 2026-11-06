@@ -114,3 +114,21 @@ limitation. The owned runners explicitly link the companion, original report and
 its SHA provenance when it exists; frozen shared prompts/scoring stay unchanged.
 Record which groups received the companion. A group that could not read the
 original keeps that caveat; never relabel its evidence access.
+
+Loop 5 extends the existing runtime phase without another auth bootstrap. The
+package accept/reject case checks the rejected code separately from the retained
+accepted identity, then exercises Close, Done scanning and manual entry return
+through exact-origin Back/Forward; manual return also checks input focus. It does
+not submit a package assignment. Two Photo AI cases, one per viewport, collect an
+existing image without sending it to AI, check the 48px adjacent remove target,
+and verify explicit Close, native Back and Forward preserve the collection. The
+crop case now measures both dimensions of its 48px handle.
+
+Every blind group receives a neutral mandatory-input manifest with frozen paths
+and hashes. It requires full product/design/rubric/decision/benchmark documents,
+the complete compact runtime including every history trace, equality receipts,
+and original PNG pixels. Record the auditor's actual access attestation and tool
+log limits separately from process/schema validation. A successful process or a
+high score alone does not establish compliance. Kiro queue/acquisition receipts
+are separate from the child lifecycle and its unchanged 20-minute deadline;
+queue wait must not be reported as child execution time.

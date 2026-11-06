@@ -1,0 +1,21 @@
+commit d9fea499f45138f2c8cbfc02e3b1669a64c40fa3
+Author:     Rugby <rugbykritsakorn@gmail.com>
+AuthorDate: Sat Nov 7 04:05:22 2026 +0700
+Commit:     Rugby <rugbykritsakorn@gmail.com>
+CommitDate: Sat Nov 7 04:05:22 2026 +0700
+
+    fix: skip audit metadata when collecting annotation findings
+
+diff --git a/scripts/ui-loop/annotate.mjs b/scripts/ui-loop/annotate.mjs
+index f9219b4e..3e441c50 100644
+--- a/scripts/ui-loop/annotate.mjs
++++ b/scripts/ui-loop/annotate.mjs
+@@ -74,6 +74,8 @@ function allFindings() {
+       /^audit-.*\.json$/.test(f),
+     )) {
+       const a = JSON.parse(readFileSync(join(base, d, f), "utf8"));
++      // Audit-prefixed provenance receipts do not contain scored screens.
++      if (!Array.isArray(a?.screens)) continue;
+       for (const s of a.screens)
+         for (const x of s.findings) map.set(x.id, { ...x, auditor: a.auditor });
+     }

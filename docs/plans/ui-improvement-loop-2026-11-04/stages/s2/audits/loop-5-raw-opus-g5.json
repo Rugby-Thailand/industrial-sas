@@ -1,0 +1,141 @@
+{
+  "screens": [
+    {
+      "id": "scan-record-editor",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Quantity fields need the soft keyboard; no stepper or fill control on the phone editor",
+          "evidence": "scan-record-editor__th-mobile-light.png and scan-record-editor__en-mobile-dark.png, middle band: จำนวน / Quantity, Qty/pallet (leaving factory), Qty/pallet (at customer) are plain empty boxes; scan-record-editor__en-mobile-dark.aria.yml exposes them as bare spinbutton nodes; JobScanRecordEditor.tsx:265-268 renders NUMBER_FIELDS through the generic renderField",
+          "fix": "For the three NUMBER_FIELDS on narrow screens, add -1/+1 IconButtons (48px, accessible names such as “ลดจำนวน”/“Decrease quantity”) beside the existing input, keep inputMode=\"numeric\" for typed entry, and keep the current invalid-quantity validation unchanged",
+          "benchmark": "Odoo 18 Barcode: +1/-1, number pad and fill-to-expected in the line editor"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "On a 390 px phone the footer and scroll cue take about a third of the dialog, leaving half the record below the fold",
+          "evidence": "scan-record-editor__th-mobile-light.png and scan-record-editor__en-mobile-dark.png, bottom band: the cue row plus two stacked 48 px buttons occupy roughly y=1330-1620 of 1688 device px; Part name, Customer, Delivery date and MFG date (visible on scan-record-editor__th-desktop-light.png) are not visible; in en-mobile-dark the Unit type select is cut at the scroll edge (y≈1295)",
+          "fix": "Keep the sticky footer but put Cancel and Save correction side by side (grid-cols-2, each min-h-touch) under sm, and drop the cue's separate bordered row in favour of the existing EditorScroll fade, so four to five more field rows fit before scrolling",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Save correction is disabled at rest with no visible reason",
+          "evidence": "scan-record-editor__th-mobile-light.png footer (บันทึกการแก้ไข pale), scan-record-editor__en-desktop-dark.png bottom-right; aria button \"Save correction\" [disabled]; JobScanRecordEditor.tsx:203-211 disables on !dirty, stale, incomplete or invalid quantity",
+          "fix": "Add a muted 12px line beside or above the footer when the reason is !dirty (“ยังไม่มีการแก้ไข / No changes yet”), reusing the existing field errors for incomplete or invalid input",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Close icon and footer button share the accessible name “Cancel”",
+          "evidence": "scan-record-editor__en-mobile-dark.aria.yml lists button \"Cancel\" twice; JobScanRecordEditor.tsx:172 closeLabel={t(\"cancel\")}",
+          "fix": "Give the header close a distinct name such as “ปิดโดยไม่บันทึก / Close without saving” so screen-reader users can tell the two controls apart",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Thai title runs the Latin word into Thai with no space",
+          "evidence": "scan-record-editor__th-mobile-light.png title “แก้ใบ Jobที่บันทึกแล้ว”; messages/th.json:1902 editRecordTitle; the same file uses “ใบ Job โดย” with a space at :1904",
+          "fix": "Use “แก้ใบ Job ที่บันทึกแล้ว” and apply one spacing rule around Latin words across the JobScan namespace",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Dirty, stale-conflict, saving, failed-save and retry-recovery editor states are not captured",
+          "evidence": "Only the clean editor is captured (images 1-4); JobScanRecordEditor.tsx:238-260 defines the recordConflict alert with Reload and the correctionRecovery status; runtime-qa-compact.json caller cases for JobScanRecordEditor.test.tsx cover stale draft, dirty Cancel and Save consume",
+          "fix": "Capture the dirty editor with Save enabled, the stale-conflict alert, Saving…, a failed save with the draft retained, and Retry correction, in th/en and both themes",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Quantity can be changed with large on-screen steppers and the phone layout shows most of the record above a compact side-by-side footer."
+    },
+    {
+      "id": "scan-records-loading",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Thai page description joins “Job” and “หรือ” with no space",
+          "evidence": "scan-records-loading__th-mobile-light.png and scan-records-loading__th-desktop-light.png, description under the h1: “การบันทึกใบ Jobหรือระบุจุดจัดเก็บ”; messages/th.json:1741 locationNotStock (also :1636, :1637, :1740)",
+          "fix": "Change to “การบันทึกใบ Job หรือระบุจุดจัดเก็บ” and fix the sibling JobScan strings that omit the space after “Job”",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Reconnect recovery and permission-denied variants of this page are not captured",
+          "evidence": "Only the sustained-outage state is captured (images 5-8); runtime-qa-compact.json caller case “shows a denied query instead of loading indefinitely” (JobScanRecords.test.tsx) has no matching screenshot",
+          "fix": "Capture the page after the connection returns (banner gone, rows restored) and the denied-query state in th/en and both themes",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "It already reaches 9 on the captured state; only the Thai spacing nit remains."
+    },
+    {
+      "id": "package-scan-review",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "“Location verified” status stretches to full dialog width and reads like a toggle or button",
+          "evidence": "package-scan-review__th-mobile-light.png and package-scan-review__en-mobile-dark.png, y≈610-662: green bordered pill spanning the whole content width with a check, the same width as the footer buttons below; PackageScanScreen.tsx:805-809 renders StatusBadge directly in the flex-column DialogContent so it stretches",
+          "fix": "Wrap the StatusBadge in a self-start container (or pass className=\"self-start w-fit\") so it sizes to its label like other StatusBadge uses, and place it on the same block as the location code it qualifies",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Destination code is no more prominent than the package rows it governs",
+          "evidence": "package-scan-review__th-mobile-light.png y≈480-505: DEMO-ANNEX-F01-Z03 is set at the same mono semibold body size as the 1. P-000006 rows (y≈825-850); PackageScanScreen.tsx:800-802",
+          "fix": "Render the location code at the section-heading size (text-lg/28px semibold mono, slashed-zero) with the zone name beneath, so the confirmation leads with where the packages go",
+          "benchmark": "SAP EWM RF putaway: destination bin is the lead datum on the confirmation screen"
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Pending write, uncertain-result retry, failure and completion of the assignment are not captured or executed",
+          "evidence": "Only the unchecked review is captured (images 9-10); runtime-qa-compact.json limits: “Real package assignment pending/completion is NOT executed: the root fixture window remains CLOSED”; PackageScanScreen.tsx:842-849 defines the uncertain retry status",
+          "fix": "Run the gated package fixture and capture checked-and-enabled Confirm stored, Saving, uncertain Retry with the locked list, an error notice, and the completion receipt in th/en and both themes",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "SAP EWM RF (putaway confirmation with a verified destination bin)",
+      "reachesNineIf": "The verified badge sizes to its label and the destination code leads the dialog visually, with pending and completion states captured."
+    }
+  ],
+  "notes": "Auditor: Opus 5.5 via Kiro CLI. Frozen source 1346b08638d61856d7afbb18fcc87c1b855045e0, build TCqgtbNl5OtJG6mrWxLKB. Cross-screen: (1) JobScan Thai strings inconsistently omit the space after the Latin word “Job” (messages/th.json:1636, 1637, 1740, 1741, 1902 versus 1904); filed on scan-record-editor and scan-records-loading. (2) Close-icon accessible names copy the footer secondary label (editor “Cancel”, package review “กลับไปแก้ไข/Back to edit”), giving duplicate button names in both aria snapshots; filed on scan-record-editor where it is less descriptive. (3) The editor heading shows a full-width focus-visible ring in all four captures (JobScanRecordEditor.tsx:180, globals.css:444 focus-visible utility); it is likely harness keyboard-modality dependent, so not filed. (4) Shell search placeholder differs in meaning between locales (“ค้นหาเมนู…” vs “Search pages…”), seen on images 6 and 8; shell scope, not filed. Location names shown in Thai on English captures (ประตู 5, พื้นที่จ่ายสินค้า ชั้น 1) and DEMO-/QA product names are seeded data (D8), not filed. Coverage findings are set to P3 deliberately so that missing evidence does not act as a score cap (D9). EVIDENCE ACCESS ATTESTATION. Each SHA-256 below was recomputed with shasum and matched the manifest. READ IN FULL: output/ui-loop/s2/loop-5/frozen-inputs/PRODUCT.md (read_file, whole file); frozen-inputs/design-system.md (two bounded read_file calls, lines 1-182 and 183-274, complete); frozen-inputs/rubric.md (whole file); frozen-inputs/decisions.md (whole file); frozen-inputs/ui-competitive-benchmark-2026-11-04.md (bounded reads 0-59, 60-134, 135-204, 205-end, complete); frozen-inputs/audit.schema.json (whole file); output/ui-loop/s2/loop-5/runtime-qa-compact.json (bounded read_file calls from line 0 continuing at each returned offset: 700, 1462, 2303, 3142, 3972, 4794-4800, 4800, 5692, 6528 to end; every line range covered, including all callerCases, the case-145 literalSource/originalTitleSha256 entry, all 27 browser checks with urls and historyTrace events, limits, phaseBinding and compactEvidence); runtime-compaction-verification.json (whole file); runtime-independent-verification.json (whole file). IMAGES, all inspected as image pixels with the image reader, original captures only, no crops or transforms, at the delivered resolution (780x1688 phone, 1440x900 desktop); small glyph detail such as slashed zeros could not be resolved at that scale: scan-record-editor__th-mobile-light.png, scan-record-editor__th-desktop-light.png, scan-record-editor__en-mobile-dark.png, scan-record-editor__en-desktop-dark.png, scan-records-loading__th-mobile-light.png, scan-records-loading__th-desktop-light.png, scan-records-loading__en-mobile-dark.png, scan-records-loading__en-desktop-dark.png, package-scan-review__th-mobile-light.png, package-scan-review__en-mobile-dark.png. NOT READ: the optional original runtime-qa.json (SHA e41525305110ad2f3369d310b44b7678123d38b92d8751905eba26085198f549); only the verified compact companion was read. ACCESSIBILITY SNAPSHOTS read: scan-record-editor__en-mobile-dark.aria.yml and package-scan-review__th-mobile-light.aria.yml (whole files); the other eight .aria.yml files were not read. SOURCE (read-only, partial): src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx lines 161-310 plus a grep; src/features/finishedGoods/PackageScanScreen.tsx lines 771-860 plus a grep; src/components/ui/CheckboxControl.tsx grep (confirms 48px label row); src/app/globals.css grep for focus-ring; messages/th.json grep in JobScan. Not inspected: messages/en.json, the route folders under src/app/[locale]/(desktop)/finished-goods/, BarcodeCameraBox, BarcodeImagePicker, BarcodeCropControls, CameraFrame, useBarcodeCamera, shared.tsx. No previous scores, other auditors' raw or evidence files, changes notes, ledger, git diff, secrets or env files were read. No other agents were run and no file other than this one was written."
+}

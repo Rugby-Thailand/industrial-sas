@@ -1,0 +1,24 @@
+{
+  "command": [
+    "pnpm",
+    "exec",
+    "playwright",
+    "test",
+    "--config",
+    "playwright.workspace.config.ts",
+    "tests/e2e/workspace/barcode.spec.ts",
+    "tests/e2e/workspace/barcode-scanning.spec.ts",
+    "--workers=1",
+    "--retries=0"
+  ],
+  "sourceCommit": "1346b08638d61856d7afbb18fcc87c1b855045e0",
+  "productionBuildId": "TCqgtbNl5OtJG6mrWxLKB",
+  "harness": "Credential-free Vite real components/decoder; synthetic adapter, not production-backend evidence",
+  "portsVerifiedFreeBefore": [3190, 3199, 3219],
+  "exitCode": 0,
+  "elapsedSeconds": 96.53,
+  "retries": 0,
+  "workers": 1,
+  "authCalls": 0,
+  "businessWrites": 0
+}

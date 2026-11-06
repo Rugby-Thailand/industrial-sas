@@ -1,0 +1,10 @@
+{
+  "deploymentReceipt": "/Users/macbook/Development/industrial-sas-ui-loop/output/ui-loop/coordination/backend-pr127-deployment.json",
+  "deploymentReceiptSha256": "45db94ece72374f06bf835a14870b0020f28973f885f164f604ba8f2d5beb731",
+  "readyReceipt": "/tmp/industrial-sas-ui-backend-ready.json",
+  "readyReceiptSha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+  "expectedBackendPid": 31361,
+  "expectedSource": "4f35f6f77d936177648210c8406f36bfd6938019",
+  "expectedCodeCommit": "c9f71cff",
+  "note": "Read local coordinator receipts only; no probe/auth/business writes. This binding does not establish caller runtime or database quiescence."
+}

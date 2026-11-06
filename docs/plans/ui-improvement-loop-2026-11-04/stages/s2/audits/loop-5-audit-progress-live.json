@@ -1,0 +1,24 @@
+{
+  "active": "Full validation/scoring",
+  "status": "One bounded fair phase submitted afterSolg3exit",
+  "next": "Checkpoint/triage and authorized rendererfix; annotations; nextownedimplementationloop",
+  "sameFrozenSource": "1346b08638d61856d7afbb18fcc87c1b855045e0",
+  "groupsPerModel": 6,
+  "prior238ProvenanceArtifactsRemainFrozen": true,
+  "packageAssignment": "CLOSED/notexecuted",
+  "sessionId": null,
+  "completed": [
+    "Solg1 exit0/schema/coverage",
+    "Kirog1 exit0/schema/coverage; full input attestation, generic log limits retained",
+    "Solg2 exit0/schema/coverage; full mandatory attestation",
+    "Kirog2 exit0/schema/coverage; fullinputread attested,collectivePNGattestationlimit",
+    "Solg3 exit0/schema/coverage; allmandatory fullread attested",
+    "Kirog3 exit0/schema/coverage; fullmandatoryattestation retained",
+    "Solg4 exit0/schema/coverage; fullmandatoryattestation retained",
+    "Kirog4 exit0/schema/coverage; fullmandatoryattestation retained",
+    "Solg5 exit0/schema/coverage; fullmandatoryattestation retained",
+    "Kirog5 exit0/schema/coverage; fullmandatoryattestation retained",
+    "Solg6 exit0/schema/coverage; fullmandatoryattestation retained",
+    "Kirog6 exit0/schema/coverage; fullmandatoryattestation retained"
+  ]
+}

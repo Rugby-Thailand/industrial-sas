@@ -1,0 +1,25 @@
+{
+  "batch": 2,
+  "beforeLoop": 3,
+  "frames": 22,
+  "command": [
+    "python3",
+    "/tmp/industrial-ui-heavy.py",
+    "node",
+    "scripts/ui-loop/annotate.mjs",
+    "--stage",
+    "2",
+    "--loop",
+    "5",
+    "--before",
+    "3",
+    "--only",
+    "scan-ticket-manual__th-mobile-light,scan-ticket-manual__th-desktop-light,scan-ticket-photo__th-mobile-light,scan-image-crop__th-mobile-light,scan-record-editor__th-mobile-light,scan-record-editor__th-desktop-light,scan-ticket-manual__en-mobile-dark,scan-ticket-manual__en-desktop-dark,scan-ticket-photo__en-mobile-dark,scan-image-crop__en-mobile-dark,scan-record-editor__en-mobile-dark,scan-record-editor__en-desktop-dark,package-scan__th-mobile-light,package-scan__th-desktop-light,package-scan-progress__th-mobile-light,package-scan-camera__th-mobile-light,package-scan-review__th-mobile-light,package-scan__en-mobile-dark,package-scan__en-desktop-dark,package-scan-progress__en-mobile-dark,package-scan-camera__en-mobile-dark,package-scan-review__en-mobile-dark"
+  ],
+  "startedAt": "2026-11-06T22:51:18.546934+00:00",
+  "finishedAt": "2026-11-06T22:51:39.838306+00:00",
+  "exitCode": 0,
+  "applicationSource": "1346b08638d61856d7afbb18fcc87c1b855045e0",
+  "rendererCommit": "1374a1ae553ad66c53a730b3591f8e116d49bc25",
+  "rendererSha256": "6d7c5dc64dc44f66c67a6e4ecf8c0a9a034bb01c2e72da1ae754cce49821072a"
+}

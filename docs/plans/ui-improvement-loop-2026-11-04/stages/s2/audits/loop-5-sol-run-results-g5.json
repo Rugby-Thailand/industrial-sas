@@ -1,0 +1,20 @@
+{
+  "group": 5,
+  "startedAt": "2026-11-06T22:15:28.783Z",
+  "finishedAt": "2026-11-06T22:20:35.029Z",
+  "exitCode": 0,
+  "model": "gpt-6.1-sol",
+  "runtimeCompanion": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/runtime-qa-compact.json",
+  "images": [
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/scan-record-editor__th-mobile-light.png",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/scan-record-editor__th-desktop-light.png",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/scan-record-editor__en-mobile-dark.png",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/scan-record-editor__en-desktop-dark.png",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/scan-records-loading__th-mobile-light.png",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/scan-records-loading__th-desktop-light.png",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/scan-records-loading__en-mobile-dark.png",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/scan-records-loading__en-desktop-dark.png",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/package-scan-review__th-mobile-light.png",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/package-scan-review__en-mobile-dark.png"
+  ]
+}

@@ -1,0 +1,141 @@
+{
+  "screens": [
+    {
+      "id": "package-scan-camera",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 7,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Footer focus and reading order is the reverse of the visual order",
+          "evidence": "package-scan-camera__th-mobile-light.png and __en-mobile-dark.png, footer: 'สแกนเสร็จแล้ว / Done scanning' is drawn above 'กรอกรหัสแทน / Type the code instead'. The accessibility snapshot package-scan-camera__th-mobile-light.aria.yml lists 'กรอกรหัสแทน' before 'สแกนเสร็จแล้ว'. Cause: PackageScanScreen.tsx:755-775 renders typeInstead first, and DialogFooter (src/components/ui/dialog.tsx:200) applies flex-col-reverse below sm. Keyboard and screen-reader users meet the buttons in the opposite order to what sighted users see.",
+          "fix": "In this footer, render the buttons in their visual order (Done scanning, then Type the code instead) and pass className=\"flex-col\" to DialogFooter, or drop the reverse for this dialog. Keep the existing 48 px outline Buttons.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Package scanning uses a different acquisition pattern from the job-ticket and location scan screens",
+          "evidence": "package-scan-camera__*.png: a modal Dialog with a reticle and two equal outline footer buttons (Done scanning / Type the code instead). scan-ticket-photo__*.png and scan-image-crop__*.png: inline AcquisitionModes tiles, where the pressed tile becomes 'Close …'. On the same phone, workers learn two ways to open a scanner, close it and fall back to typing.",
+          "fix": "Align the shells. Either give the package flow the same AcquisitionModes row (Scan code / Choose image / Type code) with the camera inline, or document the Dialog as the warehouse scanner pattern and reuse its footer (Done / Type instead) for the ticket and location scanners.",
+          "benchmark": "Odoo 18 Barcode: one 'Tap to Scan' camera pattern across operations"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Footer focus order matches the visual order, the scanner shell matches the sibling scan screens, and the '0 added' chip stops showing a success checkmark before anything is accepted."
+    },
+    {
+      "id": "scan-ticket-manual",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Acquisition-mode tile labels shrink to 12 px on phones",
+          "evidence": "scan-ticket-manual__th-mobile-light.png and __en-mobile-dark.png, the 'สแกนรหัส / ถ่ายรูป AI / เพิ่มใบ Jobเอง' row: the labels are visibly smaller than the 14 px body text. AcquisitionModes.tsx:50 sets text-xs below sm (sm:text-sm only from 640 px). These are the screen's primary choices, and they are read at arm's length in glare.",
+          "fix": "Use text-sm (14px/20px) for the mobile labels and keep min-h-14. If 'Add manual ticket' then wraps, allow two lines with leading-5 rather than shrinking the type.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The filled 'Scan code' tile reads as the selected segment while the ticket is in Manual entry",
+          "evidence": "scan-ticket-manual__th-mobile-light.png, mode row: 'สแกนรหัส' is solid blue (AcquisitionModes.tsx:48, the primary 'default' variant) next to two outline tiles, inside a group named 'วิธีเพิ่มใบ Job' (aria.yml). The ticket below is tagged 'กรอกเอง / Manual'. A three-way row with one filled item looks like a segmented control whose current mode is Scan, which contradicts the Manual tag. The pressed state elsewhere uses the tonal 'active' variant.",
+          "fix": "Keep Scan as the highlighted primary action, but make it look like an action: put the scan icon and label in a full-width primary Button above two secondary outline actions (Photo AI, Add manual ticket). Reserve the three-tile row for real pressed/unpressed modes.",
+          "benchmark": "SAP Fiori: scan is the highlighted main action, distinct from mode selection"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Mobile mode labels are 14 px, the primary scan action no longer looks like a selected segment, and Thai strings put spaces around Latin words (th.json 'เพิ่มใบ Jobเอง', 'บันทึกใบ Jobของแต่ละพาเลท')."
+    },
+    {
+      "id": "scan-ticket-photo",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 7,
+        "language": 8,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Translucent shutter sits inside the framing area over the ticket, with no ticket guide",
+          "evidence": "scan-ticket-photo__th-mobile-light.png and __en-mobile-dark.png, camera frame: the shutter circle at bottom centre overlaps the lower half of the ticket the worker is asked to frame ('ให้เห็นใบ Jobหนึ่งใบเต็มกรอบ รวมบาร์โค้ดทั้งสองรหัส'). CameraFrame.tsx:122-131 draws it as border-white/80 over bg-black/10 and bg-white/15, so it hides content yet has weak contrast against white ticket paper. Unlike the package scanner's reticle, the frame has no outline showing where the ticket should go.",
+          "fix": "Move the shutter into a solid bar below the preview (or give it an opaque white ring with a dark backing for at least 3:1 contrast in both themes). Add a portrait ticket-shaped guide in the preview, matching the package-scan reticle style.",
+          "benchmark": "Google ML Kit Material showcase: reticle sized to the preview, with controls outside the target area"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The pressed mode button is renamed 'Close …' and also announced as pressed",
+          "evidence": "scan-ticket-photo__th-mobile-light.aria.yml: button 'ปิดถ่ายรูป AI' [pressed]. In the images, the Photo AI tile swaps its camera icon for an X and its label to 'ปิดถ่ายรูป AI / Close Photo AI' (AcquisitionModes.tsx:48-58). A screen reader says 'Close Photo AI, toggle, pressed', which mixes a state with a command. Sighted workers lose the mode's identity (the camera icon) while in that mode.",
+          "fix": "Keep the mode name and icon ('ถ่ายรูป AI') with aria-pressed=true and the tonal active variant. Give closing its own control, for example CameraFrame's existing top-right close IconButton, or a separate 'ปิด / Close' text button. Then one control is a toggle and the other is a command.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The shutter no longer covers the framed ticket, the preview shows a ticket guide, and mode toggles keep their name while a separate control closes the camera."
+    },
+    {
+      "id": "scan-image-crop",
+      "dimensions": {
+        "taskFocus": 6,
+        "hierarchy": 7,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 8,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Crop step offers seven actions and two AI paths, with a 'no AI' note directly above an AI button",
+          "evidence": "scan-image-crop__th-mobile-light.png and __en-mobile-dark.png, from y≈450 to the fold: Close scanner, Photo AI, Crop barcode, Read selected area, Start camera, Choose image, then the privacy note 'อ่านบาร์โค้ด/QR บนเครื่อง ไม่ใช้ AI หรืออัปโหลดภาพ' (en.json:1825) immediately followed by 'อ่านตำแหน่งจากรูปด้วย AI / Read location with AI' (en.json:1779), plus the 'ถ่ายรูป AI' mode tile at the top. Below these, scan-image-crop__th-mobile-light.aria.yml shows a 20-row location list. The one next step (read the cropped area) has to compete with every other path.",
+          "fix": "While a crop is active, show only 'อ่านเฉพาะในกรอบ' (primary) and a secondary 'ยกเลิกการครอบ', and put Start camera / Choose image / Read with AI behind the existing 'barcodeImageOptions' disclosure. Attach the on-device note to the Read selected area button, and keep exactly one AI entry: either the Photo AI mode or 'Read location with AI', not both.",
+          "benchmark": "Odoo 18 Barcode: one instruction line telling the worker what to do next"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The fine-adjustment disclosure sits above the toggle that reveals it and uses a different disclosure style",
+          "evidence": "scan-image-crop__*.png, y≈1114: '▶ ปรับกรอบอย่างละเอียด / Fine adjustment' is a native details triangle in muted text-sm (BarcodeImagePicker.tsx:385-388). It renders above 'ครอบบาร์โค้ด / Crop barcode' (BarcodeImagePicker.tsx:403), which controls it through aria-controls. The sibling disclosures 'รายละเอียดเพิ่มเติม' and 'รายละเอียด' on scan-ticket-manual use a chevron row inside a bordered card.",
+          "fix": "Place the details element after the Crop/Read button row, and style its summary like the existing CollapsibleSection/DetailsPanel row: a chevron at the right, foreground text and min-h-12.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Two tonal 'active' buttons on one screen mean different things",
+          "evidence": "scan-image-crop__th-mobile-light.png: 'ปิดตัวสแกน' (pressed mode, X icon, label changed to Close) and 'ครอบบาร์โค้ด' (aria-expanded disclosure, label unchanged) use the same light-blue active variant (AcquisitionModes.tsx:48 and BarcodeImagePicker.tsx:403). In dark mode both are grey tonal buttons with blue text. A worker cannot tell from the styling which one closes something and which one is an open panel.",
+          "fix": "Use the active variant only for pressed toggles that keep their own name. Show crop-on as a pressed toggle 'ครอบบาร์โค้ด' with a check, or as a plain outline button with a chevron for the expanded state.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "While cropping, the screen shows one primary read action and one cancel, with a single AI path and the disclosure placed and styled like its siblings."
+    }
+  ],
+  "notes": "Evidence access, per input. (1) /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/frozen-inputs/PRODUCT.md: read in full with read_file. SHA-256 recomputed with shasum and it matches 0ff6b6a3…. (2) frozen-inputs/design-system.md: read in full in two read_file calls (offset 0, then 183 to end). SHA matches 8550294b…. (3) frozen-inputs/rubric.md: read in full, SHA matches 859e2454…. (4) frozen-inputs/decisions.md: read in full, SHA matches 571839de…. (5) frozen-inputs/ui-competitive-benchmark-2026-11-04.md: read in full in three overlapping read_file calls (0, 84, 210 to end), SHA matches 46db72ad…. (6) frozen-inputs/audit.schema.json: read in full, SHA matches e5fc7e40…. (7) runtime-qa-compact.json: read in full in sequential read_file chunks (offsets 0, 700, 1400, 2100, 2800, 3500, 4200, 4900, 5600, 6300, 7035 to end), covering every callerCase, all 27 browser checks with their urls and historyTrace events, limits, phaseBinding and compactEvidence. SHA matches f2dc88fe…. (8) runtime-compaction-verification.json: read in full, SHA matches 433bba57…. (9) runtime-independent-verification.json: read in full, SHA matches 0e47bbc4…. (10)-(19) The ten PNGs were each opened directly as images with read_file (780×1688 phone captures, 1440×900 desktop captures), in the listed order, with no crops or transforms. SHAs recomputed: 0f67945f… th package camera, 54de135d… en package camera, 7937f009… / dd2899a6… / 764239ad… / 94158be0… manual, 9f4fefa5… / 1128e144… photo, 07fe6fb3… / 503ff3f3… crop, all matching the manifest. Reading limitation: I judged pixel sizes by eye from the full images, not by measurement. Optional original runtime-qa.json: NOT read. I only listed its byte size (22,280,739) with wc, and I rely on the compact companion plus both verification receipts, which record the sole replacement at callerCase index 145 (prepareJobTicketPhoto.test.tsx:118, original title SHA be64f262…). Runtime facts used: 383/383 latest caller tests pass. Browser checks pass, with an admin persona and Chromium fake camera only; real package assignment completion was not executed. Per D9, behaviour such as Back, Close and Forward was not scored from the screenshots. Accessibility snapshots read: package-scan-camera__th-mobile-light, scan-ticket-manual__th-mobile-light, scan-ticket-photo__th-mobile-light, scan-image-crop__th-mobile-light. Not read: the en-mobile-dark and desktop snapshots. Source inspected read-only: BarcodeCropControls.tsx (full), jobScan/AcquisitionModes.tsx (full), PackageScanScreen.tsx (lines 690-779 plus grep), BarcodeImagePicker.tsx (lines 340-419 plus grep), CameraFrame.tsx (lines 110-139 plus grep), jobScan/PhotoCapture.tsx (grep), components/ui/dialog.tsx (grep), jobScan/LocationPicker.tsx (grep), messages/th.json and en.json JobScan keys (grep). Not opened: the route folders, BarcodeCameraBox.tsx, shared.tsx, useBarcodeCamera.ts and other jobScan files (only listed or line-counted). The frozen-inputs folder also holds audit*.mjs/.py scripts, which I did not open. Nothing else was written. Cross-screen observations: (a) Thai strings glue Latin words to Thai with no space ('เพิ่มใบ Jobเอง', 'บันทึกใบ Jobของแต่ละพาเลท', 'ให้เห็นใบ Jobหนึ่งใบ', 'ใบ Jobที่ส่งแล้ว'; th.json:1636-1731). This is the main reason Language is 8 on the job-scan screens. (b) The pattern of a pressed tile renamed 'Close …' is shared by the ticket photo and location crop screens. (c) The package scanner uses a Dialog while the job-scan acquisition is inline (filed on package-scan-camera). (d) The package '0 packages added' chip keeps a success-style check icon at zero; the tone is muted (PackageScanScreen.tsx:710-716). This is a P3 not filed separately. (e) English blocker text 'Job No' drops the period used in the field label 'Job No.' (P3). Strengths seen: a per-ticket 0/2 required-codes counter, a disabled save with the named missing fields and a 'Go to ticket #1' link, a camera reticle with an aim prompt, on-device privacy copy, 48 px crop handle hit areas (size-12), 48 px photo-remove targets, and a 48rem desktop form width."
+}

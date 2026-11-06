@@ -1,0 +1,16 @@
+{
+  "model": "opus",
+  "group": 2,
+  "source": "1346b08638d61856d7afbb18fcc87c1b855045e0",
+  "exitCode": 0,
+  "schemaValid": true,
+  "exactScreenIds": [
+    "scan-ticket-incomplete",
+    "scan-ticket-complete",
+    "scan-save-blocked",
+    "scan-records",
+    "scan-records-all"
+  ],
+  "rawSha256": "6283b24090a853935df4f7caa1f49ea6b9e59494e5ea53cd0751be0bc4cbae38",
+  "mandatoryInputAccess": "Separate evidence-access review required; schema/process validation alone is not gate eligibility."
+}

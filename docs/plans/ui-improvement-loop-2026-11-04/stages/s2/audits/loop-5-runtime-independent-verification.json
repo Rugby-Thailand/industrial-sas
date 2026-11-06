@@ -1,0 +1,9 @@
+{
+  "originalSha256": "e41525305110ad2f3369d310b44b7678123d38b92d8751905eba26085198f549",
+  "companionSha256": "f2dc88fed116095ed52b72e9146df6281cd1b22b9e69e4dbd32007bf0b836f41",
+  "reversedOnlyCase145AndMetadata": true,
+  "recursiveEquality": true,
+  "literalSourcePresent": true,
+  "originalUnmodified": true,
+  "limits": "Equality/source verification, not a new execution of runtime tests or an audit score."
+}

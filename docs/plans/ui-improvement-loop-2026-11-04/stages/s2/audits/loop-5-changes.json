@@ -1,0 +1,194 @@
+[
+  {
+    "screen": "package-scan-camera",
+    "locator": "[role=dialog]",
+    "summary": "Scanner keeps accepted identity distinct from rejected code/reason, with explicit Done/manual return and stable phone placement.",
+    "findingIds": [
+      "S2-L4-sol-26",
+      "S2-L4-opus-62",
+      "S2-L4-opus-64",
+      "S2-L4-opus-65",
+      "S2-L4-opus-41",
+      "S2-L4-opus-42"
+    ],
+    "why": "Unknown-label recovery must identify the failed scan without implying that accepted packages were rejected."
+  },
+  {
+    "screen": "package-scan-camera-accepted",
+    "locator": "[role=dialog]",
+    "summary": "Scanner keeps accepted identity distinct from rejected code/reason, with explicit Done/manual return and stable phone placement.",
+    "findingIds": [
+      "S2-L4-sol-26",
+      "S2-L4-opus-62",
+      "S2-L4-opus-64",
+      "S2-L4-opus-65",
+      "S2-L4-opus-41",
+      "S2-L4-opus-42"
+    ],
+    "why": "Unknown-label recovery must identify the failed scan without implying that accepted packages were rejected."
+  },
+  {
+    "screen": "package-scan-camera-error",
+    "locator": "[role=dialog]",
+    "summary": "Scanner keeps accepted identity distinct from rejected code/reason, with explicit Done/manual return and stable phone placement.",
+    "findingIds": [
+      "S2-L4-sol-26",
+      "S2-L4-opus-62",
+      "S2-L4-opus-64",
+      "S2-L4-opus-65",
+      "S2-L4-opus-41",
+      "S2-L4-opus-42"
+    ],
+    "why": "Unknown-label recovery must identify the failed scan without implying that accepted packages were rejected."
+  },
+  {
+    "screen": "scan-ticket-complete",
+    "locator": "main fieldset",
+    "summary": "Compact scan progress, explicit Photo close and capacity limit; source priority yields to ready Save.",
+    "findingIds": [
+      "S2-L4-sol-03",
+      "S2-L4-sol-05",
+      "S2-L4-sol-06",
+      "S2-L4-sol-17",
+      "S2-L4-opus-15",
+      "S2-L4-opus-44",
+      "S2-L4-opus-46",
+      "S2-L4-opus-48"
+    ],
+    "why": "Bring the editable ticket into view while retaining actual values, Undo and all save rules."
+  },
+  {
+    "screen": "scan-ticket-incomplete",
+    "locator": "main fieldset",
+    "summary": "Compact scan progress, explicit Photo close and capacity limit; source priority yields to ready Save.",
+    "findingIds": [
+      "S2-L4-sol-03",
+      "S2-L4-sol-05",
+      "S2-L4-sol-06",
+      "S2-L4-sol-17",
+      "S2-L4-opus-15",
+      "S2-L4-opus-44",
+      "S2-L4-opus-46",
+      "S2-L4-opus-48"
+    ],
+    "why": "Bring the editable ticket into view while retaining actual values, Undo and all save rules."
+  },
+  {
+    "screen": "scan-ticket-manual",
+    "locator": "main fieldset",
+    "summary": "Compact scan progress, explicit Photo close and capacity limit; source priority yields to ready Save.",
+    "findingIds": [
+      "S2-L4-sol-03",
+      "S2-L4-sol-05",
+      "S2-L4-sol-06",
+      "S2-L4-sol-17",
+      "S2-L4-opus-15",
+      "S2-L4-opus-44",
+      "S2-L4-opus-46",
+      "S2-L4-opus-48"
+    ],
+    "why": "Bring the editable ticket into view while retaining actual values, Undo and all save rules."
+  },
+  {
+    "screen": "scan-ticket-photo",
+    "locator": "main fieldset",
+    "summary": "Compact scan progress, explicit Photo close and capacity limit; source priority yields to ready Save.",
+    "findingIds": [
+      "S2-L4-sol-03",
+      "S2-L4-sol-05",
+      "S2-L4-sol-06",
+      "S2-L4-sol-17",
+      "S2-L4-opus-15",
+      "S2-L4-opus-44",
+      "S2-L4-opus-46",
+      "S2-L4-opus-48"
+    ],
+    "why": "Bring the editable ticket into view while retaining actual values, Undo and all save rules."
+  },
+  {
+    "screen": "scan-image-crop",
+    "locator": "main",
+    "summary": "Crop handles reach48px; existing source switches become secondary to reading the selected area.",
+    "findingIds": ["S2-L4-sol-19", "S2-L4-sol-20", "S2-L4-opus-50"],
+    "why": "Keep crop completion the dominant action without changing recognition or source lifecycle."
+  },
+  {
+    "screen": "scan-location-camera-denied",
+    "locator": "[role=alert]",
+    "summary": "Permission title names the reason once; existing body and fallback actions remain.",
+    "findingIds": ["S2-L4-sol-02", "S2-L4-opus-06"],
+    "why": "Avoid repeating recovery instructions; preserve Stage3 caller vocabulary."
+  },
+  {
+    "screen": "scan-records",
+    "locator": "main",
+    "summary": "Loaded-record count, tighter toolbar and balanced desktop columns; free-text saved locations use the body font.",
+    "findingIds": [
+      "S2-L4-sol-08",
+      "S2-L4-sol-09",
+      "S2-L4-sol-10",
+      "S2-L4-sol-11",
+      "S2-L4-opus-20",
+      "S2-L4-opus-22",
+      "S2-L4-opus-25"
+    ],
+    "why": "Distinguish actual records shown from unknown totals and make each row easier to compare."
+  },
+  {
+    "screen": "scan-records-all",
+    "locator": "main",
+    "summary": "Loaded-record count, tighter toolbar and balanced desktop columns; free-text saved locations use the body font.",
+    "findingIds": [
+      "S2-L4-sol-08",
+      "S2-L4-sol-09",
+      "S2-L4-sol-10",
+      "S2-L4-sol-11",
+      "S2-L4-opus-20",
+      "S2-L4-opus-22",
+      "S2-L4-opus-25"
+    ],
+    "why": "Distinguish actual records shown from unknown totals and make each row easier to compare."
+  },
+  {
+    "screen": "scan-saved",
+    "locator": "main",
+    "summary": "Consistent receipt alignment and explicit saved identity labels/location emphasis.",
+    "findingIds": ["S2-L4-opus-29"],
+    "why": "Make saved facts easy to verify without implying physical storage confirmation."
+  },
+  {
+    "screen": "scan-record-editor",
+    "locator": "[role=dialog]",
+    "summary": "Original identity enables distinguishable zero glyphs.",
+    "findingIds": ["S2-L4-opus-54"],
+    "why": "Support comparison with the editable Job No. without changing its value."
+  },
+  {
+    "screen": "package-scan-review",
+    "locator": "[role=dialog]",
+    "summary": "Review carries the already verified location name beside its code.",
+    "findingIds": ["S2-L4-opus-58"],
+    "why": "Preserve context at confirmation without another lookup or rule change."
+  },
+  {
+    "screen": "package-scan-progress",
+    "locator": "main",
+    "summary": "Sticky summary omits repeated verified badge and ready sentence; actionable blockers remain.",
+    "findingIds": ["S2-L4-sol-12", "S2-L4-opus-38"],
+    "why": "Reduce footer height while preserving verification and review prerequisites."
+  },
+  {
+    "screen": "scan-ticket-dirty-guard",
+    "locator": "[role=dialog]:has(button.text-danger)",
+    "summary": "Coordinator copy-only guard patch says unsaved changes rather than details not sent.",
+    "findingIds": ["S2-L4-opus-60", "S2-L4-opus-61"],
+    "why": "Shared actions, dirty/pending registration and handlers remain unchanged; fresh caller proof required."
+  },
+  {
+    "screen": "scan-editor-dirty-guard",
+    "locator": "[role=dialog]:has(button.text-danger)",
+    "summary": "Coordinator copy-only guard patch says unsaved changes rather than details not sent.",
+    "findingIds": ["S2-L4-opus-60", "S2-L4-opus-61"],
+    "why": "Shared actions, dirty/pending registration and handlers remain unchanged; fresh caller proof required."
+  }
+]

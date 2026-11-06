@@ -1,0 +1,16 @@
+{
+  "model": "opus",
+  "group": 1,
+  "source": "1346b08638d61856d7afbb18fcc87c1b855045e0",
+  "exitCode": 0,
+  "schemaValid": true,
+  "exactScreenIds": [
+    "scan-location",
+    "scan-location-camera",
+    "scan-location-camera-denied",
+    "scan-location-image-read",
+    "scan-tickets-empty"
+  ],
+  "rawSha256": "a1dd17b772c41dc000a8ae741a09c49fdaf6cfd77ebf8398178196c88a161f48",
+  "mandatoryInputAccess": "Separate evidence-access review required; schema/process validation alone is not gate eligibility."
+}

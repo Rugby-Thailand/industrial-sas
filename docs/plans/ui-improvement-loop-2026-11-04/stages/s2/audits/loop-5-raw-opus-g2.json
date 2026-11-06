@@ -1,0 +1,189 @@
+{
+  "screens": [
+    {
+      "id": "scan-ticket-incomplete",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Pressed 'Scan code' mode shows a close (X) icon under an unchanged 'Scan code' label",
+          "evidence": "scan-ticket-incomplete__th-mobile-light.png and __en-mobile-dark.png, mode row (y≈565–680 px): first button shows X above 'สแกนรหัส' / 'Scan code'; a11y node button \"สแกนรหัส\" [pressed]. src/features/finishedGoods/jobScan/AcquisitionModes.tsx:54-58 swaps the icon to X when pressed but keeps the label. The sibling LocationPicker relabels the same state to 'Close scanner' (src/features/finishedGoods/jobScan/LocationPicker.tsx:339-340), so the same control reads two ways on one flow.",
+          "fix": "Give AcquisitionModes a pressedLabel per mode and pass t(\"closeScanner\") / t(\"closeLocationPhoto\") as LocationPicker already does, or keep the mode icon and show the pressed state through the existing 'active' variant alone. Apply the same in JobScanScreen's mode list so both pickers match.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Acquisition mode labels are 12 px on phones",
+          "evidence": "scan-ticket-incomplete__th-mobile-light.png, mode row: 'สแกนรหัส', 'ถ่ายรูป AI', 'เพิ่มใบ Jobเอง' render visibly smaller than the 14 px body text and the 'เปิดกล้อง' button. src/features/finishedGoods/jobScan/AcquisitionModes.tsx:50 sets text-xs below the sm breakpoint. These are the three primary ways to add a ticket for gloved workers in glare.",
+          "fix": "Use text-sm on mobile in AcquisitionModes (keep min-h-14 and whitespace-normal so Thai wraps to two lines if needed) to match the design-system 14 px body size.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Latest-scan line splits the product code across two lines in Thai",
+          "evidence": "scan-ticket-incomplete__th-mobile-light.png, latest line (y≈710–780 px): 'บาร์โค้ดสินค้า UILOOP-' / 'PRODUCT-02' breaks at the hyphen, so the code the worker must compare is read in two pieces. The English capture keeps the code on one line.",
+          "fix": "Wrap the scanned value in its own span with whitespace-nowrap (or break-all only when wider than the line) and font-mono, so the label wraps before the code instead of inside it.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Camera-active, camera-denied and unknown-code states are not in this image group",
+          "evidence": "All six intake captures show 'Start camera' idle. No capture here shows the live camera prompt (aim / hold still / processing), a camera-permission failure with its reason under the manual field, or a rejected/unknown code with its value and next action. Runtime companion lists caller tests for these (e.g. 'matches code length limits and rejects storage QR payloads without changing drafts', 'keeps image acquisition usable after camera denial…') but tests are not visual evidence.",
+          "fix": "Capture the scan-code panel with an active fake camera, with permission denied, and after a rejected QR payload, in th light and en dark at 390 px.",
+          "benchmark": "Google ML Kit Material showcase: live camera prompts; SAP Fiori: reason under manual input; Odoo/Katana: unknown code names the value plus an action"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The pressed mode reads unambiguously as 'close scanner', mode labels use 14 px, scanned codes never split mid-code, and the live/denied/rejected camera states are captured at the same quality."
+    },
+    {
+      "id": "scan-ticket-complete",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 7,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Thai footer note breaks 'พาเลท' mid-word and Thai copy omits the space after 'Job'",
+          "evidence": "scan-ticket-complete__th-mobile-light.png, sticky footer (y≈1580–1650 px): 'ไม่ใช่การยืนยันว่าจัดเก็บพา' / 'เลทแล้ว' splits the loanword พาเลท across lines. The same string runs 'ใบ Jobหรือ' together. messages/th.json:1741 ('การบันทึกใบ Jobหรือระบุจุดจัดเก็บ…'); the pattern repeats in th.json:1670 ('เพิ่มใบ Jobเอง', visible on the mode button) and th.json:1740 ('ใบ Jobด้วยตนเอง').",
+          "fix": "Add a space between 'Job' and the following Thai word in these th.json strings, and render พาเลท inside a no-break span via next-intl rich text (e.g. <nb>พาเลท</nb> mapped to <span className=\"whitespace-nowrap\">) so the line breaks before the word.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Job No. input shows letter O and digit 0 identically",
+          "evidence": "scan-ticket-complete__th-mobile-light.png and __en-mobile-dark.png, Job No. field (y≈1240–1330 px) reads 'F099990001'; the a11y snapshot of the same flow (scan-save-blocked__th-mobile-light.aria.yml) gives the value as 'FO99990001' (letter O). src/features/finishedGoods/jobScan/TicketCard.tsx:62 applies font-mono to code inputs without slashed-zero, unlike the records row. Inspected at native capture resolution without zoom.",
+          "fix": "Add slashed-zero to the large code-input class in TicketCard.tsx:62 and confirm the shipped mono font actually renders the 'zero' feature (see records finding); otherwise switch code fields to a mono face with a distinct zero.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Thai copy wraps by word with correct Latin–Thai spacing and code inputs distinguish O from 0; the ready state itself (2/2 with check, 'All tickets complete', Save promoted to primary) already reads clearly."
+    },
+    {
+      "id": "scan-save-blocked",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 7,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "After 'Go to ticket #2', the target ticket is not marked and runs into ticket #1's fields",
+          "evidence": "scan-save-blocked__th-mobile-light.png and __en-mobile-dark.png: the top half (y≈130–520 px) is ticket #1's product field, unit type and 'More details'; ticket #2 starts mid-screen with only a small muted '#2' (text-sm text-muted) and a thin divider. No highlight or visible focus marks the ticket the link jumped to. Field labels ('เลขที่ Job', 'บาร์โค้ดสินค้า') carry no ticket number. src/features/finishedGoods/jobScan/TicketCard.tsx:124-129 (li with border-b only, focus-ring only on keyboard focus) and :129 (index label styling).",
+          "fix": "Render each ticket as a bordered card (existing Panel/card surface, 16 px padding, 24 px gap between tickets) with the '#n' index at 18 px semibold, and apply a brief warning-surface outline to the ticket targeted by the blocker link (cleared on input). Focus the first invalid field's label region so the red field is the first thing in view.",
+          "benchmark": "Odoo 18 Barcode: each line is a distinct row with its own counter and colour"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Tickets are visually separate units and the ticket reached through the blocker link is clearly marked, so the worker cannot mistake ticket #1's fields for ticket #2's."
+    },
+    {
+      "id": "scan-records",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 7,
+        "feedback": 8,
+        "ergonomics": 7,
+        "language": 8,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Job numbers starting 'FO' display as 'F0': O and 0 are indistinguishable",
+          "evidence": "scan-records__th-mobile-light.png, scan-records__en-mobile-dark.png, scan-records__th-desktop-light.png, scan-records__en-desktop-dark.png: every row reads 'F069070999', 'F069070073'; the a11y snapshot (scan-records__th-mobile-light.aria.yml) gives 'FO69070999', 'FO69070073'. Product codes 'BXVMIO04' and 'BXVMI004' are different records but look near-identical in rows 2 and 4. src/features/finishedGoods/jobScan/JobScanRecordRow.tsx:80 already sets slashed-zero, yet no slashed or dotted zero is visible in the captures (native resolution, no zoom), so the feature is not taking effect in the rendered font.",
+          "fix": "Verify the loaded mono font exposes the OpenType 'zero' feature; if not, load a Geist Mono build or mono fallback that does, or set font-feature-settings: \"zero\" on a font that supports it. Apply the same to the product-code line, which is proportional text today.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Rows are tall on phones and leave a wide empty gap on desktop",
+          "evidence": "scan-records__th-mobile-light.png: each needs-location row spans about 190–240 CSS px (code, product, stacked 'ข้อความตำแหน่งที่บันทึก' label, badge, 48 px button, timestamp), so under three records fit in an 844 px viewport. scan-records__th-desktop-light.png / __en-desktop-dark.png: identity sits at x≈388 and location/status/action at x≈864, leaving roughly 470 px of empty row between them, while the location cluster uses 12–14 px text.",
+          "fix": "On mobile, put the badge on the code line and the saved label inline ('ประตู 5') with the Set location button on the same row when it fits. On desktop, lay the row out as columns (Job No. · product · quantity · saved label/location · status · action) using the existing data-table pattern with a consistent toolbar.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "English 'Saved label' is vague next to Thai 'ข้อความตำแหน่งที่บันทึก'",
+          "evidence": "scan-records__en-mobile-dark.png and __en-desktop-dark.png, location block: 'Saved label · ประตู 5'. Thai says 'recorded location text'; English 'label' can be read as a printed barcode label. messages/en.json:1925 (savedLocationLabel).",
+          "fix": "Change en.json savedLocationLabel to 'Location as written' or 'Recorded location text' so it matches the Thai meaning.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Manual records without a quantity show nothing instead of an explicit 'not entered'",
+          "evidence": "scan-records__th-mobile-light.png rows 1 and 3 (FO69070999 / TG-MANUAL-001) have no quantity line, while AI rows show 'จำนวน 1,000'. The a11y list confirms no quantity paragraph for those rows. Quantity is a primary fact for placement.",
+          "fix": "Render the quantity line for every row and show the existing muted unknown style ('จำนวน: ยังไม่ระบุ' / 'Quantity: not entered') when it is missing.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Job numbers read unambiguously, rows are compact on phones and use desktop width as columns, and every row states its quantity or that it is not entered."
+    },
+    {
+      "id": "scan-records-all",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 7,
+        "language": 8,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Same O/0 ambiguity and tall rows in the All view",
+          "evidence": "scan-records-all__th-mobile-light.png and __en-mobile-dark.png: row 3 reads 'F069070999' (data FO69070999); location-set rows take about 155 CSS px each, so only two full rows and part of a third fit below the toolbar. Location-set rows present the code in mono with 'อาคารสาธิต DEMO-ANNEX · ชั้น 1', which is clear.",
+          "fix": "Apply the records-row font fix (working slashed zero) and the compact mobile row layout from the scan-records finding; keep the code + building · floor path line as it is.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Thai subtitle runs 'Job' into the following word",
+          "evidence": "scan-records-all__th-mobile-light.png, subtitle (y≈265–330 px): 'การบันทึกใบ Jobหรือระบุจุดจัดเก็บ…'. messages/th.json:1741.",
+          "fix": "Insert a space after 'Job' in th.json:1741 (same fix as the intake footer).",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Codes distinguish O from 0, rows are denser on phones, and Thai copy spaces Latin words correctly; the status mix (Location set vs Needs location with text and colour) already reads well in both modes."
+    }
+  ],
+  "notes": "Evidence access attestation. All required inputs were hash-checked with shasum -a 256 before reading; every hash matched the frozen manifest. (1) frozen-inputs/PRODUCT.md: read, full, one read_file call. (2) frozen-inputs/design-system.md: read, full, two bounded read_file calls (lines 1-182, then 183-end; the tool marked the first call as truncated and I continued from its stated offset). (3) frozen-inputs/rubric.md: read, full. (4) frozen-inputs/decisions.md: read, full. (5) frozen-inputs/ui-competitive-benchmark-2026-11-04.md: read, full, four bounded read_file calls (1-59, 60-134, 135-194, 195-end) including all five modules and the cross-cutting anchors. (6) frozen-inputs/audit.schema.json: read, full. (7) runtime-qa-compact.json: read, full, by bounded read_file calls covering lines 1-727, 727-1503, 1503-2303, 2303-3142, 3142-3972, 3972-4795, 4795-5645, 5645-6481, 6480-6495 and 6495-7132; this covers all 158 callerCases, all browser checks with their urls and historyTrace events, limits, phaseBinding and compactEvidence. I also ran one jq command to list top-level keys before reading; that projection is not counted as the read. (8) runtime-compaction-verification.json: read, full. (9) runtime-independent-verification.json: read, full. Optional original runtime-qa.json: NOT read; I only computed its SHA-256 (e41525305110…f549, matches) and byte/line count. (10-21) The 12 PNGs: each read with the image tool as pixels, in the listed order, at native capture resolution (780x1688 phone, 1440x900 desktop). Limitation: no zoom, crop or transform was used, so fine glyph details (for example whether a zero is slashed or dotted) are judged at native resolution only; the O/0 findings rely on the visible rendering plus the accessibility snapshot values. Accessibility snapshots inspected: scan-records__th-mobile-light.aria.yml (full) and scan-save-blocked__th-mobile-light.aria.yml (full, via a 3000-byte head command plus read_file lines 48-62); the other ten snapshots were not read. Source inspected read-only: src/features/finishedGoods/jobScan/AcquisitionModes.tsx (full), TicketCard.tsx (lines 118-157 plus grep), grep hits in JobScanRecordRow.tsx, JobScanScreen.tsx, LocationPicker.tsx, TicketFieldScanner.tsx, JobScanRecordEditor.tsx, JobScanRecords.tsx, and grep hits in messages/en.json and messages/th.json (JobScan keys). Route files, PackageScanScreen.tsx, BarcodeCameraBox.tsx, BarcodeImagePicker.tsx, BarcodeCropControls.tsx, CameraFrame.tsx, useBarcodeCamera.ts and shared.tsx were not opened. Audit scripts present in frozen-inputs (audit*.mjs, audit-kiro-phase.py) were not read. No other auditor output, ledger, change notes, git diff or env files were read. The only file written is this JSON. Cross-screen observations: (a) The intake flow meets several benchmark anchors visibly: per-ticket n/N badge with icon on done (Odoo), a single 'Next: scan Job No. for ticket #1' instruction line (Odoo), Undo for the last scan, manual entry reachable from the mode row (SAP Fiori), a labelled primary 'Start camera' at about 48 CSS px that hands primary emphasis to Save when all tickets are complete, and a save blocker that names the ticket and missing field with a 'Go to ticket' link next to the disabled Save. (b) The mono code font does not visibly separate O from 0 on either the intake inputs or the records list; filed on scan-records (list) and scan-ticket-complete (input). (c) Thai copy repeatedly omits the space between 'Job' and the next Thai word (th.json:1670, 1740, 1741); filed on scan-ticket-complete and scan-records-all. (d) The pressed acquisition-mode presentation differs between the ticket picker (X + 'Scan code') and the location picker ('Close scanner'); filed on scan-ticket-incomplete. (e) The records list shows the same Job No./product pair more than once (FO69070999 and FO69070073 at 18:06 and 18:21) with no duplicate marker; this is seeded data per D8, so it is not filed, but the product owner may want to decide whether saved duplicates should be flagged in the list (behaviour question, not scored). (f) Runtime companion: 383/383 caller tests passed on the latest attempt per file (earlier attempts had 4 and 7 failures and are retained), and 27 browser checks passed with no console errors; its limits state admin persona only, Chromium fake camera, and that package assignment completion was not executed. These support D9 interactive coverage but do not replace captures of the camera-active, camera-denied and rejected-code states, filed as coverage on scan-ticket-incomplete. Header organisation-name truncation and the Next.js dev tooling were not assessed per instructions."
+}

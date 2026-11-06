@@ -1,0 +1,11 @@
+{
+  "commit": "d9fea499",
+  "status": "Apply at checkpoint evidence boundary after frozen audits",
+  "scope": "Skip metadata JSON without screens array in allFindings; no app/capture/score change",
+  "parentVerification": "7 scored reports,17metadata skipped,286unique findings preserved; syntax/format/diff pass",
+  "preserveFrozenEvidence": true,
+  "archivedPatch": "annotation-renderer-d9fea499.patch",
+  "patchSha256": "598f0632c09cf31ed817e86faed62b3b3b73dccdffc84b9b25cebc4ebd1e81f8",
+  "beforeRendererSha256": "f0a6d25f163fcf4d799b43e25246a2d2c1ce258b2091129b8210e5eef25e4d9a",
+  "sourceAppUnchanged": true
+}

@@ -1,0 +1,110 @@
+{
+  "frames": 56,
+  "batches": [
+    {
+      "batch": 1,
+      "beforeLoop": 3,
+      "frames": 20,
+      "command": [
+        "python3",
+        "/tmp/industrial-ui-heavy.py",
+        "node",
+        "scripts/ui-loop/annotate.mjs",
+        "--stage",
+        "2",
+        "--loop",
+        "5",
+        "--before",
+        "3",
+        "--only",
+        "scan-location__th-mobile-light,scan-location__th-desktop-light,scan-location-camera-denied__th-mobile-light,scan-location-image-read__th-mobile-light,scan-tickets-empty__th-mobile-light,scan-ticket-incomplete__th-mobile-light,scan-ticket-complete__th-mobile-light,scan-location__en-mobile-dark,scan-location__en-desktop-dark,scan-location-camera-denied__en-mobile-dark,scan-location-image-read__en-mobile-dark,scan-tickets-empty__en-mobile-dark,scan-ticket-incomplete__en-mobile-dark,scan-ticket-complete__en-mobile-dark,scan-records__th-mobile-light,scan-records__th-desktop-light,scan-records-all__th-mobile-light,scan-records__en-mobile-dark,scan-records__en-desktop-dark,scan-records-all__en-mobile-dark"
+      ],
+      "startedAt": "2026-11-06T22:49:44.631922+00:00",
+      "finishedAt": "2026-11-06T22:49:47.557433+00:00",
+      "exitCode": 0,
+      "applicationSource": "1346b08638d61856d7afbb18fcc87c1b855045e0",
+      "rendererCommit": "1374a1ae553ad66c53a730b3591f8e116d49bc25",
+      "rendererSha256": "6d7c5dc64dc44f66c67a6e4ecf8c0a9a034bb01c2e72da1ae754cce49821072a"
+    },
+    {
+      "batch": 2,
+      "beforeLoop": 3,
+      "frames": 22,
+      "command": [
+        "python3",
+        "/tmp/industrial-ui-heavy.py",
+        "node",
+        "scripts/ui-loop/annotate.mjs",
+        "--stage",
+        "2",
+        "--loop",
+        "5",
+        "--before",
+        "3",
+        "--only",
+        "scan-ticket-manual__th-mobile-light,scan-ticket-manual__th-desktop-light,scan-ticket-photo__th-mobile-light,scan-image-crop__th-mobile-light,scan-record-editor__th-mobile-light,scan-record-editor__th-desktop-light,scan-ticket-manual__en-mobile-dark,scan-ticket-manual__en-desktop-dark,scan-ticket-photo__en-mobile-dark,scan-image-crop__en-mobile-dark,scan-record-editor__en-mobile-dark,scan-record-editor__en-desktop-dark,package-scan__th-mobile-light,package-scan__th-desktop-light,package-scan-progress__th-mobile-light,package-scan-camera__th-mobile-light,package-scan-review__th-mobile-light,package-scan__en-mobile-dark,package-scan__en-desktop-dark,package-scan-progress__en-mobile-dark,package-scan-camera__en-mobile-dark,package-scan-review__en-mobile-dark"
+      ],
+      "startedAt": "2026-11-06T22:51:18.546934+00:00",
+      "finishedAt": "2026-11-06T22:51:39.838306+00:00",
+      "exitCode": 0,
+      "applicationSource": "1346b08638d61856d7afbb18fcc87c1b855045e0",
+      "rendererCommit": "1374a1ae553ad66c53a730b3591f8e116d49bc25",
+      "rendererSha256": "6d7c5dc64dc44f66c67a6e4ecf8c0a9a034bb01c2e72da1ae754cce49821072a"
+    },
+    {
+      "batch": 3,
+      "beforeLoop": 3,
+      "frames": 2,
+      "command": [
+        "python3",
+        "/tmp/industrial-ui-heavy.py",
+        "node",
+        "scripts/ui-loop/annotate.mjs",
+        "--stage",
+        "2",
+        "--loop",
+        "5",
+        "--before",
+        "3",
+        "--only",
+        "scan-saved__th-mobile-light,scan-saved__en-mobile-dark"
+      ],
+      "startedAt": "2026-11-06T22:53:53.174721+00:00",
+      "finishedAt": "2026-11-06T22:53:54.723215+00:00",
+      "exitCode": 0,
+      "applicationSource": "1346b08638d61856d7afbb18fcc87c1b855045e0",
+      "rendererCommit": "1374a1ae553ad66c53a730b3591f8e116d49bc25",
+      "rendererSha256": "6d7c5dc64dc44f66c67a6e4ecf8c0a9a034bb01c2e72da1ae754cce49821072a"
+    },
+    {
+      "batch": 4,
+      "beforeLoop": 4,
+      "frames": 12,
+      "command": [
+        "python3",
+        "/tmp/industrial-ui-heavy.py",
+        "node",
+        "scripts/ui-loop/annotate.mjs",
+        "--stage",
+        "2",
+        "--loop",
+        "5",
+        "--before",
+        "4",
+        "--only",
+        "scan-ticket-dirty-guard__th-mobile-light,scan-ticket-dirty-guard__th-desktop-light,scan-editor-dirty-guard__th-mobile-light,scan-editor-dirty-guard__th-desktop-light,package-scan-camera-accepted__th-mobile-light,package-scan-camera-error__th-mobile-light,scan-ticket-dirty-guard__en-mobile-dark,scan-ticket-dirty-guard__en-desktop-dark,scan-editor-dirty-guard__en-mobile-dark,scan-editor-dirty-guard__en-desktop-dark,package-scan-camera-accepted__en-mobile-dark,package-scan-camera-error__en-mobile-dark"
+      ],
+      "startedAt": "2026-11-06T22:54:11.298264+00:00",
+      "finishedAt": "2026-11-06T22:57:38.566985+00:00",
+      "exitCode": 0,
+      "applicationSource": "1346b08638d61856d7afbb18fcc87c1b855045e0",
+      "rendererCommit": "1374a1ae553ad66c53a730b3591f8e116d49bc25",
+      "rendererSha256": "6d7c5dc64dc44f66c67a6e4ecf8c0a9a034bb01c2e72da1ae754cce49821072a"
+    }
+  ],
+  "sampleInspection": [
+    "scan-ticket-complete__en-mobile-dark: before/after and lower Sol score visible, both loop findings retained",
+    "package-scan-camera-error__th-mobile-light: Loop4 first available before, accepted+rejected identity visible, actual9/9 shown"
+  ],
+  "originalPixelsUnchanged": true
+}

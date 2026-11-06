@@ -1,0 +1,77 @@
+{
+  "screens": [
+    {
+      "id": "scan-record-editor",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Quantity correction scope is hidden",
+          "evidence": "scan-record-editor__th-desktop-light.png and scan-record-editor__en-desktop-dark.png, quantity fields and collapsed correction-scope disclosure. The mobile captures show quantity fields without the scope explanation. src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx:302 places editRecordDescription inside closed details; messages/th.json:1903 and messages/en.json:1903 explain that stock quantities and the mapped location remain unchanged.",
+          "fix": "Show a short Thai/English explanation beside the quantity fields using the existing FormField hint or text-sm text-muted styling: ticket details change; stock and mapped location stay unchanged. Keep additional explanation in the disclosure.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Keep the stock and location consequences visible alongside editable quantities; the remaining captured presentation meets the 9 anchor."
+    },
+    {
+      "id": "scan-records-loading",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Recovery from the captured outage lacks browser evidence",
+          "evidence": "scan-records-loading__th-mobile-light.png and scan-records-loading__en-mobile-dark.png promise automatic retry and offer Reload page. The fully inspected runtime-qa-compact.json browser.checks contains no outage-to-reconnected records scenario or exercise of this Reload action.",
+          "fix": "Record a browser check starting in this unavailable state, restore the backend, and verify that records and navigation recover automatically; separately exercise Reload and check retained locale, query, and hash. This is an evidence request, not a UI change.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The captured unavailable state already meets 9; reconnection verification remains a separate coverage requirement."
+    },
+    {
+      "id": "package-scan-review",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Real package confirmation remains unverified",
+          "evidence": "runtime-qa-compact.json limits explicitly states that real package assignment pending/completion was not executed because the fixture window remained closed. Browser check 'Package review Back to edit consumes review, retains group, then Back returns to exact origin' passes, and caller tests cover pending/completion, but these do not establish real browser submission and persistence.",
+          "fix": "With an authorized reversible fixture, acknowledge placement and exercise real confirmation, pending-write protection, persisted destination/order/fullness, completion, and the next Back; restore the fixture afterward. Keep the captured-state scores unchanged.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "NetSuite WMS mobile",
+      "reachesNineIf": "The captured review already meets 9 for pre-confirmation review; real assignment completion remains a separate coverage requirement."
+    }
+  ],
+  "notes": "Cross-screen: the records page visibly distinguishes ticket recording from physical storage, while the correction editor hides its related stock/location scope; that presentation issue is filed on scan-record-editor. Shared dialog actions, Thai wrapping, semantic status text/icons, mobile target sizing, and light/dark presentation are coherent in these captures. The package checkbox has a 48 CSS px label target despite its smaller glyph. Coverage findings did not reduce captured-state dimensions. No inference was made that other image groups or their screens are absent.\n\nRequired frozen-input access attestations:\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/frozen-inputs/PRODUCT.md — READ IN FULL using cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/frozen-inputs/design-system.md — READ IN FULL using bounded sed reads covering lines 1–274; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/frozen-inputs/rubric.md — READ IN FULL using cat; no unread portion; its seven dimensions and severity definitions govern this audit.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/frozen-inputs/decisions.md — READ IN FULL using cat; no unread portion; accepted decisions were respected.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/frozen-inputs/ui-competitive-benchmark-2026-11-04.md — READ IN FULL using bounded sed reads covering lines 1–264, including every module and cross-cutting anchor; no unread portion. No live reference-product inspection was performed.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/frozen-inputs/audit.schema.json — READ IN FULL using cat; no unread portion. The live scripts/ui-loop/audit.schema.json was also read in full.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/runtime-qa-compact.json — READ IN FULL using bounded sed reads covering all 7,132 lines, every caller case, browser check, URL, historyTrace event, limit, phaseBinding, and compactEvidence field. An initially truncated output was repaired with overlapping reads, including lines 1–209 and 210–800; no unread portion remains. This was report inspection, not a fresh test execution.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/runtime-compaction-verification.json — READ IN FULL using cat; no unread portion. It reports exact reversal equality for the sole caller-case-145 title replacement and metadata additions, and unchanged original bytes.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/runtime-independent-verification.json — READ IN FULL using cat; no unread portion. Its scope is equality/source verification, not fresh runtime execution.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/scan-record-editor__th-mobile-light.png — READ as actual image pixels with view_image, first in the required sequence; static 2× phone capture, no live interaction.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/scan-record-editor__th-desktop-light.png — READ as actual image pixels with view_image, second; static capture, no live interaction.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/scan-record-editor__en-mobile-dark.png — READ as actual image pixels with view_image, third; static 2× phone capture, no live interaction.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/scan-record-editor__en-desktop-dark.png — READ as actual image pixels with view_image, fourth; static capture, no live interaction.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/scan-records-loading__th-mobile-light.png — READ as actual image pixels with view_image, fifth; static 2× phone capture, no live interaction.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/scan-records-loading__th-desktop-light.png — READ as actual image pixels with view_image, sixth; static capture, no live interaction.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/scan-records-loading__en-mobile-dark.png — READ as actual image pixels with view_image, seventh; static 2× phone capture, no live interaction.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/scan-records-loading__en-desktop-dark.png — READ as actual image pixels with view_image, eighth; static capture, no live interaction.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/package-scan-review__th-mobile-light.png — READ as actual image pixels with view_image, ninth; static 2× phone capture, no live interaction.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/package-scan-review__en-mobile-dark.png — READ as actual image pixels with view_image, tenth; static 2× phone capture, no live interaction.\nAll 19 required inputs had their SHA-256 checked with shasum and matched the supplied manifest. No derivatives, crops, scripts, or temporary files were created.\n\nOptional original /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/runtime-qa.json — UNREAD; neither its contents nor its hash were independently inspected. Reading the compact companion is not claimed as reading this original. The receipts identify original SHA-256 e41525305110ad2f3369d310b44b7678123d38b92d8751905eba26085198f549.\n\nAdditional evidence inspected: all ten corresponding .aria.yml snapshots in output/ui-loop/s2/loop-5 were read in full with cat: scan-record-editor__th-mobile-light.aria.yml, scan-record-editor__th-desktop-light.aria.yml, scan-record-editor__en-mobile-dark.aria.yml, scan-record-editor__en-desktop-dark.aria.yml, scan-records-loading__th-mobile-light.aria.yml, scan-records-loading__th-desktop-light.aria.yml, scan-records-loading__en-mobile-dark.aria.yml, scan-records-loading__en-desktop-dark.aria.yml, package-scan-review__th-mobile-light.aria.yml, and package-scan-review__en-mobile-dark.aria.yml. Axe-clean and zero-overflow results are supplied capture evidence; axe was not rerun.\nSource inspection used nl/sed and targeted rg: src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx in full; src/features/finishedGoods/PackageScanScreen.tsx partially, lines 779–866 plus relevant search matches; src/features/finishedGoods/jobScan/JobScanRecords.tsx partially, lines 1–90 plus relevant search matches; src/features/finishedGoods/shared.tsx partially, lines 140–220 plus relevant search matches; messages/th.json and messages/en.json partially, lines 1898–1937 plus relevant search matches; src/components/ui/dialog.tsx, CheckboxControl.tsx, input.tsx, and FormField.tsx in full. Other listed application sources were not read. Source/build binding is reported by the runtime companion as commit 1346b08638d61856d7afbb18fcc87c1b855045e0 and build TCqgtbNl5OtJG6mrWxLKB; no build or application runtime was executed during this audit.\nThe companion reports 383/383 reconciled tests passing and 27 passing browser checks, with earlier failed attempts retained. Its limits include an admin-only persona, mocked caller dependencies, fake-camera Chromium, no physical-device or worker-field verification, and no real package assignment completion. No previous audit scores, other auditor outputs, implementer notes outside the required documents, changes files, ledger, git diff, secrets, or environment files were read. No other agents or models were run."
+}

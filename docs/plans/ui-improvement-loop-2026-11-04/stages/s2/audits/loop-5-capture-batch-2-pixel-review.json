@@ -1,0 +1,14 @@
+{
+  "inspected": [
+    "scan-image-crop__en-mobile-dark.png",
+    "scan-records__th-desktop-light.png",
+    "scan-ticket-photo__th-mobile-light.png"
+  ],
+  "observations": [
+    "Crop read is sole filled primary; camera/image alternatives remain visible.",
+    "Loaded record count visible; free-text Thai location labels use body font and destination columns are closer to identity.",
+    "Photo removal beside thumbnail; actual48px hit area still needs runtime geometry verification.",
+    "Thai/Latin adjacency retained for next paired triage; no score inferred."
+  ],
+  "noGateClaim": true
+}

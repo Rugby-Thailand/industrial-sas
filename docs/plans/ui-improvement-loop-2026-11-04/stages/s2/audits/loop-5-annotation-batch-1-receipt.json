@@ -1,0 +1,25 @@
+{
+  "batch": 1,
+  "beforeLoop": 3,
+  "frames": 20,
+  "command": [
+    "python3",
+    "/tmp/industrial-ui-heavy.py",
+    "node",
+    "scripts/ui-loop/annotate.mjs",
+    "--stage",
+    "2",
+    "--loop",
+    "5",
+    "--before",
+    "3",
+    "--only",
+    "scan-location__th-mobile-light,scan-location__th-desktop-light,scan-location-camera-denied__th-mobile-light,scan-location-image-read__th-mobile-light,scan-tickets-empty__th-mobile-light,scan-ticket-incomplete__th-mobile-light,scan-ticket-complete__th-mobile-light,scan-location__en-mobile-dark,scan-location__en-desktop-dark,scan-location-camera-denied__en-mobile-dark,scan-location-image-read__en-mobile-dark,scan-tickets-empty__en-mobile-dark,scan-ticket-incomplete__en-mobile-dark,scan-ticket-complete__en-mobile-dark,scan-records__th-mobile-light,scan-records__th-desktop-light,scan-records-all__th-mobile-light,scan-records__en-mobile-dark,scan-records__en-desktop-dark,scan-records-all__en-mobile-dark"
+  ],
+  "startedAt": "2026-11-06T22:49:44.631922+00:00",
+  "finishedAt": "2026-11-06T22:49:47.557433+00:00",
+  "exitCode": 0,
+  "applicationSource": "1346b08638d61856d7afbb18fcc87c1b855045e0",
+  "rendererCommit": "1374a1ae553ad66c53a730b3591f8e116d49bc25",
+  "rendererSha256": "6d7c5dc64dc44f66c67a6e4ecf8c0a9a034bb01c2e72da1ae754cce49821072a"
+}

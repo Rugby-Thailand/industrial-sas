@@ -1,0 +1,149 @@
+{
+  "screens": [
+    {
+      "id": "scan-ticket-dirty-guard",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 9,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Leave-intake guard does not say what will be lost (unsaved ticket count) and uses generic 'continue' wording",
+          "evidence": "scan-ticket-dirty-guard__th-mobile-light.png and __en-mobile-dark.png, dialog body at y≈700-770px: 'มีการเปลี่ยนแปลงที่ยังไม่ได้บันทึก เลือกละทิ้งเพื่อไปต่อ หรือกลับไปแก้ไขต่อ' / 'You have unsaved changes. Discard them to continue, or keep editing.' Same text in __th-desktop-light.png / __en-desktop-dark.png at y≈430. The backdrop is the location question (step 1 of 2), so the worker cannot see the retained manual ticket while deciding. Source: generic descriptionNoSave in src/components/navigation/NavigationGuardProvider.tsx:1182-1184, rendered at :190-192; aria node 'paragraph: มีการเปลี่ยนแปลงที่ยังไม่ได้บันทึก…' in scan-ticket-dirty-guard__th-mobile-light.aria.yml.",
+          "fix": "Let the JobScan guard registration supply a summary line that the shared NavigationGuardProvider DialogDescription renders, for example 'ตั๋วที่ยังไม่บันทึก 1 ใบจะถูกลบ' / '1 unsaved ticket will be removed.' Keep the existing title and the Keep editing / Discard changes buttons.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Pending-write and failed-save variants of the intake guard are not captured",
+          "evidence": "Only the plain no-save prompt is captured. The guard also renders labels.pending (role=status) and labels.failed (role=alert) in NavigationGuardProvider.tsx:173-196. Runtime check 'Held save protects pending draft; released real write completes…' passed at 390 px (runtime-qa-compact.json), but its screenshot runtime-a1-26.png is not part of this image group and I did not inspect it.",
+          "fix": "Capture the guard while a save is held (pending text visible, Keep disabled state) and after a failed save, in th/en and light/dark at 390 px.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The guard names what Discard removes (for example '1 unsaved ticket will be removed') instead of the generic 'unsaved changes… continue' sentence."
+    },
+    {
+      "id": "scan-editor-dirty-guard",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 9,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Correction Cancel guard uses the generic 'discard to continue' copy and does not reassure that the saved ticket stays unchanged",
+          "evidence": "scan-editor-dirty-guard__en-mobile-dark.png dialog body y≈700-770px: 'You have unsaved changes. Discard them to continue, or keep editing.'; th: 'เลือกละทิ้งเพื่อไปต่อ' (scan-editor-dirty-guard__th-mobile-light.png, __th-desktop-light.png y≈430). The user pressed Cancel on 'Correct saved job ticket', so 'continue' does not match their intent, and nothing says the saved record is unaffected. Source: NavigationGuardProvider.tsx:1182-1184.",
+          "fix": "Pass an editor-specific description through the guard registration, for example 'ละทิ้งการแก้ไขนี้? ตั๋วที่บันทึกไว้จะไม่เปลี่ยน' / 'Discard this correction? The saved ticket stays as it was.' Keep the shared Dialog, the Keep editing outline button and the danger ghost Discard button.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Guard over the editor is captured only in the plain no-save state",
+          "evidence": "All four images show the same prompt. The editor's pending Save correction or failed-save retention inside the guard is not captured. The runtime check 'Dirty saved-ticket Cancel keeps draft; confirmed discard consumes editor before next Back' passed at 390 and 1440 (runtime-qa-compact.json). That is behaviour evidence, not a captured state.",
+          "fix": "Capture Cancel pressed while a correction save is pending, in th and en.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The editor guard says that discarding the correction leaves the saved ticket unchanged, worded for Cancel rather than 'continue'."
+    },
+    {
+      "id": "package-scan-camera-accepted",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Thai privacy/format helper is ambiguous: 'ไม่ใช้ AI หรืออัปโหลดภาพ · JPEG…' reads as 'no AI, or upload an image'",
+          "evidence": "package-scan-camera-accepted__th-mobile-light.png helper under Start camera/Choose image, y≈530-590px: 'อ่านบาร์โค้ด/QR บนเครื่อง ไม่ใช้ AI หรืออัปโหลดภาพ · JPEG, PNG, WebP ไม่เกิน 25 MB'. Followed directly by file formats, 'หรืออัปโหลดภาพ' parses as an alternative action ('or upload an image'), not as 'no upload'. The English version is clear: 'On-device barcode/QR read; no AI or upload.' Source: messages/th.json:1825 (barcodeImagePrivacy).",
+          "fix": "Reword messages/th.json barcodeImagePrivacy, for example 'อ่านบาร์โค้ด/QR บนเครื่อง ไม่ส่งภาพขึ้นระบบและไม่ใช้ AI · ภาพ JPEG, PNG, WebP ไม่เกิน 25 MB'.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Accepted scan has visual feedback only; no beep or vibration",
+          "evidence": "package-scan-camera-accepted__*-mobile-*.png: acceptance is shown only by the green '1 package added' chip and the 'Latest accepted package: P-000006' line (PackageScanScreen.tsx:709-725). A grep of src/features/finishedGoods for vibrate/AudioContext/beep finds only the job-ticket shutter sound (jobScan/playShutterSound.ts), and nothing in the package/barcode path.",
+          "fix": "On each accepted package call navigator.vibrate (short pulse) where supported and play a short tone, reusing the existing createShutterSound audio pattern. Use a distinct double pulse for rejection, and respect a user/OS setting.",
+          "benchmark": "Sortly Quick Actions: Enable Sound beeps and Vibrate buzzes on each successful scan"
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Accepted feedback is captured with the camera idle, not with a live frame",
+          "evidence": "Both images show 'Start camera' / 'เปิดกล้อง' rather than a running viewfinder after acceptance, so the image cannot show whether the accepted chip stays visible beside a live frame during continuous scanning. Runtime/unit case 'keeps the shared intake camera open for distinct codes' passed (useBarcodeCamera.test.tsx), but that is not a captured state.",
+          "fix": "Capture the accepted chip while the BarcodeCameraBox frame is live (fake camera) at 390 px in th and en.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The Thai helper line is unambiguous and accepted scans also give a short beep and vibration, as Sortly does."
+    },
+    {
+      "id": "package-scan-camera-error",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Rejected label has no distinct audible or haptic cue",
+          "evidence": "package-scan-camera-error__th-mobile-light.png / __en-mobile-dark.png: the rejection is a red Notice with reason and code 'UILOOP-NOT-A-PACKAGE' (PackageScanScreen.tsx:746-754, message from resolveError at :307). A worker looking at the label instead of the screen gets no cue that this scan failed, while the chip still reads '1 package added'. No vibrate or audio call exists in the package/barcode path (grep of src/features/finishedGoods).",
+          "fix": "Add a distinct rejection vibration pattern and tone, alongside the success cue, from the same resolve handler that sets op.error.",
+          "benchmark": "Sortly Quick Actions: sound and vibration feedback per scan"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Same ambiguous Thai privacy/format helper as the accepted state",
+          "evidence": "package-scan-camera-error__th-mobile-light.png y≈530-590px: 'ไม่ใช้ AI หรืออัปโหลดภาพ · JPEG, PNG, WebP ไม่เกิน 25 MB'; messages/th.json:1825.",
+          "fix": "Reword barcodeImagePrivacy as proposed on package-scan-camera-accepted.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Other rejection reasons not captured",
+          "evidence": "Only NOT_FOUND is shown. INVALID_IDENTITY and AMBIGUOUS_IDENTITY (messages/en.json:1614-1615), and a location label scanned in package mode, have different copy and remedies.",
+          "fix": "Capture AMBIGUOUS_IDENTITY and a wrong-entity scan in th/en at 390 px, so that their action wording and the code line can be checked.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Rejections also give a distinct haptic/audio cue and the Thai helper line is unambiguous. The code value plus rescan/type-instead recovery already meet the Odoo/Katana anchor."
+    }
+  ],
+  "notes": "Cross-screen observations: (1) Both dirty-guard screens use the one shared NavigationGuardProvider dialog with generic copy (NavigationGuardProvider.tsx:1176-1199). The fix belongs in a per-owner description slot, not separate dialogs. (2) The shared DialogFooter uses flex-col-reverse below sm (src/components/ui/dialog.tsx:195-200). On phones the visual order is the reverse of the DOM/focus order: Discard sits above Keep editing but Keep is first in the aria snapshot, and Done scanning sits above Type the code instead but Type comes first in package-scan-camera-error__th-mobile-light.aria.yml. This is P3 for keyboard/switch users on phones, so I did not file it as a finding. (3) Desktop places Keep editing (outline) left of Discard (danger ghost), and phones stack Discard above a full-width Keep editing. Both keep the safe action prominent, and buttons use min-h-touch, 48 px on touch (buttonVariants.ts). (4) The accepted chip uses an icon plus text, and the error uses text plus code, so status does not rely on colour in either mode. Thai tone marks were not clipped in any capture. No page overflow was seen. Benchmark anchors met: code value plus actions on rejection, manual entry reachable, a labelled primary scan button of at least 48 px.\n\nEVIDENCE ACCESS ATTESTATION (my actual access; all reads via the read_file tool unless stated):\n- output/ui-loop/s2/loop-5/frozen-inputs/PRODUCT.md: READ in full.\n- output/ui-loop/s2/loop-5/frozen-inputs/design-system.md: READ in full, in two bounded reads (start to the 30k-char cut-off, then offset 183 to end).\n- output/ui-loop/s2/loop-5/frozen-inputs/rubric.md: READ in full.\n- output/ui-loop/s2/loop-5/frozen-inputs/decisions.md: READ in full.\n- output/ui-loop/s2/loop-5/frozen-inputs/ui-competitive-benchmark-2026-11-04.md: READ in full, in three contiguous bounded reads (lines 1-84, 85-144, 145-264).\n- output/ui-loop/s2/loop-5/frozen-inputs/audit.schema.json: READ in full.\n- output/ui-loop/s2/loop-5/runtime-qa-compact.json: READ in full, in ten contiguous bounded reads covering lines 1-7132. That covers every command, attempt, callerCase (including index 145 with literalSource prepareJobTicketPhoto.test.tsx:118 and originalTitleSha256), every browser check and every historyTrace event, limits, phaseBinding and compactEvidence. Read as text; I did not re-execute anything.\n- output/ui-loop/s2/loop-5/runtime-compaction-verification.json: READ in full.\n- output/ui-loop/s2/loop-5/runtime-independent-verification.json: READ in full.\n- Optional original output/ui-loop/s2/loop-5/runtime-qa.json: UNREAD. I relied on the compact companion and the two verification receipts. I did not read the original.\n- SHA-256 of the compact runtime, the five frozen .md inputs and all 12 PNGs was computed with shasum. Every value matched the manifest. audit.schema.json and the two verification JSONs were not hashed.\n- All 12 PNGs (scan-ticket-dirty-guard th-mobile-light, th-desktop-light, en-mobile-dark, en-desktop-dark; scan-editor-dirty-guard same four; package-scan-camera-accepted th-mobile-light, en-mobile-dark; package-scan-camera-error th-mobile-light, en-mobile-dark): READ as image pixels from the original files with the image-reading tool. No crops or transforms. Limitation: images were viewed at the tool's display resolution, so pixel measurements are estimates from that view and I did not take contrast measurements myself (I relied on the reported axe-clean result).\n- Accessibility snapshots: READ scan-ticket-dirty-guard__th-mobile-light.aria.yml and package-scan-camera-error__th-mobile-light.aria.yml. The other 10 .aria.yml files were UNREAD.\n- Source (read-only, partial): src/components/navigation/NavigationGuardProvider.tsx lines 150-229 and 1150-1199 only; src/components/ui/dialog.tsx lines 160-219 plus a grep; src/components/ui/buttonVariants.ts in full; src/features/finishedGoods/PackageScanScreen.tsx lines 690-779 plus grep hits; messages/en.json and messages/th.json via grep only (barcodeImagePrivacy, packageScan keys); a grep of src/features/finishedGoods for vibrate/AudioContext/beep. NOT opened: the route folders src/app/[locale]/(desktop)/finished-goods/scan/ and packages/scan/, the rest of src/features/finishedGoods/jobScan/, BarcodeCameraBox.tsx, BarcodeImagePicker.tsx, BarcodeCropControls.tsx, CameraFrame.tsx, useBarcodeCamera.ts and shared.tsx.\n- Runtime browser screenshots runtime-a1-*.png: UNREAD.\n- I did not read prior audit scores, other auditors' outputs, implementer notes, change files, the ledger, git diff, secrets or env files. I ran no other agents or models. The only file written is this one."
+}

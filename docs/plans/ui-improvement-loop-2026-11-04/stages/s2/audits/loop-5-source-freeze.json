@@ -1,0 +1,9 @@
+{
+  "sourceCommit": "1346b08638d61856d7afbb18fcc87c1b855045e0",
+  "integratedMain": "4f35f6f77d936177648210c8406f36bfd6938019",
+  "sharedGuardCopy": "bb530423",
+  "build": "pending",
+  "capturedSource": "not yet captured",
+  "frozenInputs": "Prepare only after current-source capture/runtime; no scores from prior source",
+  "packageAssignment": "CLOSED"
+}

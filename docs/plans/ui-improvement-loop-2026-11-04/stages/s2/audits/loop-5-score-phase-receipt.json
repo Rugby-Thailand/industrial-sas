@@ -1,0 +1,94 @@
+{
+  "sourceCommit": "1346b08638d61856d7afbb18fcc87c1b855045e0",
+  "commands": [
+    ["node", "scripts/ui-loop/stage2/validate-audit.mjs", "5", "sol"],
+    [
+      "node",
+      "scripts/ui-loop/audit.mjs",
+      "--stage",
+      "2",
+      "--loop",
+      "5",
+      "--auditor",
+      "sol",
+      "--score",
+      "output/ui-loop/s2/loop-5/raw-sol-g1.json",
+      "--score",
+      "output/ui-loop/s2/loop-5/raw-sol-g2.json",
+      "--score",
+      "output/ui-loop/s2/loop-5/raw-sol-g3.json",
+      "--score",
+      "output/ui-loop/s2/loop-5/raw-sol-g4.json",
+      "--score",
+      "output/ui-loop/s2/loop-5/raw-sol-g5.json",
+      "--score",
+      "output/ui-loop/s2/loop-5/raw-sol-g6.json"
+    ],
+    ["node", "scripts/ui-loop/stage2/validate-audit.mjs", "5", "opus"],
+    [
+      "node",
+      "scripts/ui-loop/audit.mjs",
+      "--stage",
+      "2",
+      "--loop",
+      "5",
+      "--auditor",
+      "opus",
+      "--score",
+      "output/ui-loop/s2/loop-5/raw-opus-g1.json",
+      "--score",
+      "output/ui-loop/s2/loop-5/raw-opus-g2.json",
+      "--score",
+      "output/ui-loop/s2/loop-5/raw-opus-g3.json",
+      "--score",
+      "output/ui-loop/s2/loop-5/raw-opus-g4.json",
+      "--score",
+      "output/ui-loop/s2/loop-5/raw-opus-g5.json",
+      "--score",
+      "output/ui-loop/s2/loop-5/raw-opus-g6.json"
+    ]
+  ],
+  "exitCode": 0,
+  "completedAt": "2026-11-06T22:45:05.478246+00:00",
+  "results": {
+    "sol": {
+      "stageScore": 8,
+      "stageMedian": 9,
+      "screens": 26,
+      "atLeastNine": 23,
+      "belowNine": [
+        "scan-ticket-incomplete",
+        "scan-ticket-complete",
+        "scan-image-crop"
+      ]
+    },
+    "opus": {
+      "stageScore": 7,
+      "stageMedian": 8,
+      "screens": 26,
+      "atLeastNine": 7,
+      "belowNine": [
+        "scan-location",
+        "scan-location-camera",
+        "scan-location-camera-denied",
+        "scan-location-image-read",
+        "scan-tickets-empty",
+        "scan-ticket-incomplete",
+        "scan-ticket-complete",
+        "scan-save-blocked",
+        "scan-records",
+        "scan-records-all",
+        "scan-records-no-match",
+        "scan-saved",
+        "package-scan",
+        "package-scan-progress",
+        "package-scan-camera",
+        "scan-ticket-manual",
+        "scan-ticket-photo",
+        "scan-image-crop",
+        "scan-record-editor"
+      ]
+    }
+  },
+  "gate": "NOT PASSED: assess actual scores/protocol and real package completion remains unexecuted"
+}

@@ -1,0 +1,15 @@
+{
+  "model": "sol",
+  "group": 6,
+  "source": "1346b08638d61856d7afbb18fcc87c1b855045e0",
+  "exitCode": 0,
+  "schemaValid": true,
+  "exactScreenIds": [
+    "scan-ticket-dirty-guard",
+    "scan-editor-dirty-guard",
+    "package-scan-camera-accepted",
+    "package-scan-camera-error"
+  ],
+  "rawSha256": "77a7ddde22edfba9ed30321d5b67a2d7f027e6fe38169f05ddf753705fa30770",
+  "mandatoryInputAccess": "Separate evidence-access review required; schema/process validation alone is not gate eligibility."
+}

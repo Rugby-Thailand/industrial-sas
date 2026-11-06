@@ -193,6 +193,71 @@ try {
   await c.close();
   for (const width of [390, 1440]) {
     await run(
+      "Photo AI explicit Close and next Back retain the collected photo through Forward without an AI request",
+      async (p) => {
+        const target = base + "/en/finished-goods/scan?qa=photos#tickets";
+        const aiRequests = [];
+        p.on("request", (request) => {
+          if (new URL(request.url()).pathname.startsWith("/api/ai"))
+            aiRequests.push(request.method());
+        });
+        await p.goto(target);
+        await location(p);
+        await button(p, "Photo AI").click();
+        await p
+          .locator("input[type=file][multiple]")
+          .setInputFiles("output/ui-loop/assets/ticket-pair.jpg");
+        await expect(
+          p.getByText("1 / 20 photos", { exact: true }),
+        ).toBeVisible();
+        const remove = p.getByRole("button", {
+          name: "Remove photo 1",
+          exact: true,
+        });
+        const removeBox = await remove.boundingBox();
+        const previewBox = await p
+          .getByRole("button", { name: "Open photo", exact: true })
+          .boundingBox();
+        expect(removeBox?.width).toBeGreaterThanOrEqual(48);
+        expect(removeBox?.height).toBeGreaterThanOrEqual(48);
+        expect(previewBox).not.toBeNull();
+        expect(removeBox.x).toBeGreaterThanOrEqual(
+          previewBox.x + previewBox.width,
+        );
+        await button(p, "Close Photo AI").click();
+        await foregroundClosed(p);
+        await expect(button(p, "Photo AI")).toHaveAttribute(
+          "aria-pressed",
+          "false",
+        );
+        await p.goBack();
+        await expect(
+          p.getByRole("textbox", { name: "Search location", exact: true }),
+        ).toBeVisible();
+        await expect(p).toHaveURL(target);
+        await p.goForward();
+        await button(p, "Photo AI").click();
+        await expect(
+          p.getByText("1 / 20 photos", { exact: true }),
+        ).toBeVisible();
+        await p.goBack();
+        await foregroundClosed(p);
+        await expect(button(p, "Photo AI")).toHaveAttribute(
+          "aria-pressed",
+          "false",
+        );
+        await p.goBack();
+        await expect(p).toHaveURL(target);
+        await location(p);
+        await button(p, "Photo AI").click();
+        await expect(
+          p.getByText("1 / 20 photos", { exact: true }),
+        ).toBeVisible();
+        expect(aiRequests).toEqual([]);
+      },
+      width,
+    );
+    await run(
       "Ticket scanner Header Back closes foreground; native Back and Forward retain ticket draft",
       async (p) => {
         const target = base + "/en/finished-goods/scan?qa=draft#tickets";
@@ -298,7 +363,8 @@ try {
         const frameBox = await frame.boundingBox();
         const handle = await move.boundingBox();
         expect(frameBox?.width).toBeGreaterThan(0);
-        expect(handle?.width).toBeGreaterThanOrEqual(44);
+        expect(handle?.width).toBeGreaterThanOrEqual(48);
+        expect(handle?.height).toBeGreaterThanOrEqual(48);
         await p.mouse.move(
           handle.x + handle.width / 2,
           handle.y + handle.height / 2,
@@ -404,7 +470,7 @@ try {
       width,
     );
     await run(
-      "Package scanner accepts one real label then rejects another inside the same dialog; Close and Back retain exact origin",
+      "Package scanner accepts then rejects a real label; Close, Done and manual return consume their entries before exact-origin Back",
       async (p) => {
         const origin = base + "/th/finished-goods?qa=feedback-origin#stock";
         const target =
@@ -430,7 +496,12 @@ try {
         await expect(dialog.getByRole("alert")).toContainText(
           "No package found for this code",
         );
+        await expect(dialog.getByRole("alert")).toContainText(
+          "UILOOP-NOT-A-PACKAGE",
+        );
+        await expect(dialog.getByRole("alert")).not.toContainText("P-000006");
         await expect(accepted).toContainText("P-000006");
+        await expect(accepted).toContainText("Latest accepted package");
         await expect(dialog).toBeVisible();
         await p.screenshot({
           path: `${out}/runtime-a${attempt}-package-feedback-${width}.png`,
@@ -456,6 +527,29 @@ try {
           }),
         ).toHaveValue("100");
         await expect(p.getByRole("dialog")).toHaveCount(0);
+        for (const action of ["Done scanning", "Type the code instead"]) {
+          await button(p, "Scan packages").click();
+          await expect(dialog).toBeVisible();
+          await button(dialog, action).click();
+          await expect(dialog).toHaveCount(0);
+          await expect(p).toHaveURL(target);
+          if (action === "Type the code instead") {
+            await expect(
+              p.getByRole("textbox", { name: "Package code", exact: true }),
+            ).toBeFocused();
+          }
+          await expect(
+            p.getByRole("spinbutton", {
+              name: "Fullness (%) for package P-000006",
+              exact: true,
+            }),
+          ).toHaveValue("100");
+          await p.goBack();
+          await expect(p).toHaveURL(origin);
+          await p.goForward();
+          await expect(p).toHaveURL(target);
+          await expect(p.getByRole("dialog")).toHaveCount(0);
+        }
       },
       width,
     );

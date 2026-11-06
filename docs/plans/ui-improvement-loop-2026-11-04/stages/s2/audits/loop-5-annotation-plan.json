@@ -1,0 +1,166 @@
+{
+  "afterLoop": 5,
+  "sourceCommit": "1346b08638d61856d7afbb18fcc87c1b855045e0",
+  "status": "Prepared; execute after paired audits and shared renderer metadata guard fix",
+  "primaryBeforeLoop": 3,
+  "newStatesBeforeLoop": 4,
+  "note": "New accepted/error and dirty guard states lack Loop3 captures; show actual Loop4\u21925 comparison explicitly. Keep all original capture bytes and both loop finding IDs/explanations.",
+  "batches": [
+    {
+      "beforeLoop": 3,
+      "definitions": [
+        "scan-location",
+        "scan-location-camera-denied",
+        "scan-location-image-read",
+        "scan-tickets-empty",
+        "scan-ticket-incomplete",
+        "scan-ticket-complete",
+        "scan-records",
+        "scan-records-all"
+      ],
+      "names": [
+        "scan-location__th-mobile-light",
+        "scan-location__th-desktop-light",
+        "scan-location-camera-denied__th-mobile-light",
+        "scan-location-image-read__th-mobile-light",
+        "scan-tickets-empty__th-mobile-light",
+        "scan-ticket-incomplete__th-mobile-light",
+        "scan-ticket-complete__th-mobile-light",
+        "scan-location__en-mobile-dark",
+        "scan-location__en-desktop-dark",
+        "scan-location-camera-denied__en-mobile-dark",
+        "scan-location-image-read__en-mobile-dark",
+        "scan-tickets-empty__en-mobile-dark",
+        "scan-ticket-incomplete__en-mobile-dark",
+        "scan-ticket-complete__en-mobile-dark",
+        "scan-records__th-mobile-light",
+        "scan-records__th-desktop-light",
+        "scan-records-all__th-mobile-light",
+        "scan-records__en-mobile-dark",
+        "scan-records__en-desktop-dark",
+        "scan-records-all__en-mobile-dark"
+      ],
+      "command": [
+        "python3",
+        "/tmp/industrial-ui-heavy.py",
+        "node",
+        "scripts/ui-loop/annotate.mjs",
+        "--stage",
+        "2",
+        "--loop",
+        "5",
+        "--before",
+        "3",
+        "--only",
+        "scan-location__th-mobile-light,scan-location__th-desktop-light,scan-location-camera-denied__th-mobile-light,scan-location-image-read__th-mobile-light,scan-tickets-empty__th-mobile-light,scan-ticket-incomplete__th-mobile-light,scan-ticket-complete__th-mobile-light,scan-location__en-mobile-dark,scan-location__en-desktop-dark,scan-location-camera-denied__en-mobile-dark,scan-location-image-read__en-mobile-dark,scan-tickets-empty__en-mobile-dark,scan-ticket-incomplete__en-mobile-dark,scan-ticket-complete__en-mobile-dark,scan-records__th-mobile-light,scan-records__th-desktop-light,scan-records-all__th-mobile-light,scan-records__en-mobile-dark,scan-records__en-desktop-dark,scan-records-all__en-mobile-dark"
+      ]
+    },
+    {
+      "beforeLoop": 3,
+      "definitions": [
+        "scan-ticket-manual",
+        "scan-ticket-photo",
+        "scan-image-crop",
+        "scan-record-editor",
+        "package-scan",
+        "package-scan-progress",
+        "package-scan-camera",
+        "package-scan-review"
+      ],
+      "names": [
+        "scan-ticket-manual__th-mobile-light",
+        "scan-ticket-manual__th-desktop-light",
+        "scan-ticket-photo__th-mobile-light",
+        "scan-image-crop__th-mobile-light",
+        "scan-record-editor__th-mobile-light",
+        "scan-record-editor__th-desktop-light",
+        "scan-ticket-manual__en-mobile-dark",
+        "scan-ticket-manual__en-desktop-dark",
+        "scan-ticket-photo__en-mobile-dark",
+        "scan-image-crop__en-mobile-dark",
+        "scan-record-editor__en-mobile-dark",
+        "scan-record-editor__en-desktop-dark",
+        "package-scan__th-mobile-light",
+        "package-scan__th-desktop-light",
+        "package-scan-progress__th-mobile-light",
+        "package-scan-camera__th-mobile-light",
+        "package-scan-review__th-mobile-light",
+        "package-scan__en-mobile-dark",
+        "package-scan__en-desktop-dark",
+        "package-scan-progress__en-mobile-dark",
+        "package-scan-camera__en-mobile-dark",
+        "package-scan-review__en-mobile-dark"
+      ],
+      "command": [
+        "python3",
+        "/tmp/industrial-ui-heavy.py",
+        "node",
+        "scripts/ui-loop/annotate.mjs",
+        "--stage",
+        "2",
+        "--loop",
+        "5",
+        "--before",
+        "3",
+        "--only",
+        "scan-ticket-manual__th-mobile-light,scan-ticket-manual__th-desktop-light,scan-ticket-photo__th-mobile-light,scan-image-crop__th-mobile-light,scan-record-editor__th-mobile-light,scan-record-editor__th-desktop-light,scan-ticket-manual__en-mobile-dark,scan-ticket-manual__en-desktop-dark,scan-ticket-photo__en-mobile-dark,scan-image-crop__en-mobile-dark,scan-record-editor__en-mobile-dark,scan-record-editor__en-desktop-dark,package-scan__th-mobile-light,package-scan__th-desktop-light,package-scan-progress__th-mobile-light,package-scan-camera__th-mobile-light,package-scan-review__th-mobile-light,package-scan__en-mobile-dark,package-scan__en-desktop-dark,package-scan-progress__en-mobile-dark,package-scan-camera__en-mobile-dark,package-scan-review__en-mobile-dark"
+      ]
+    },
+    {
+      "beforeLoop": 3,
+      "definitions": ["scan-saved"],
+      "names": ["scan-saved__th-mobile-light", "scan-saved__en-mobile-dark"],
+      "command": [
+        "python3",
+        "/tmp/industrial-ui-heavy.py",
+        "node",
+        "scripts/ui-loop/annotate.mjs",
+        "--stage",
+        "2",
+        "--loop",
+        "5",
+        "--before",
+        "3",
+        "--only",
+        "scan-saved__th-mobile-light,scan-saved__en-mobile-dark"
+      ]
+    },
+    {
+      "beforeLoop": 4,
+      "definitions": [
+        "scan-ticket-dirty-guard",
+        "scan-editor-dirty-guard",
+        "package-scan-camera-accepted",
+        "package-scan-camera-error"
+      ],
+      "names": [
+        "scan-ticket-dirty-guard__th-mobile-light",
+        "scan-ticket-dirty-guard__th-desktop-light",
+        "scan-editor-dirty-guard__th-mobile-light",
+        "scan-editor-dirty-guard__th-desktop-light",
+        "package-scan-camera-accepted__th-mobile-light",
+        "package-scan-camera-error__th-mobile-light",
+        "scan-ticket-dirty-guard__en-mobile-dark",
+        "scan-ticket-dirty-guard__en-desktop-dark",
+        "scan-editor-dirty-guard__en-mobile-dark",
+        "scan-editor-dirty-guard__en-desktop-dark",
+        "package-scan-camera-accepted__en-mobile-dark",
+        "package-scan-camera-error__en-mobile-dark"
+      ],
+      "command": [
+        "python3",
+        "/tmp/industrial-ui-heavy.py",
+        "node",
+        "scripts/ui-loop/annotate.mjs",
+        "--stage",
+        "2",
+        "--loop",
+        "5",
+        "--before",
+        "4",
+        "--only",
+        "scan-ticket-dirty-guard__th-mobile-light,scan-ticket-dirty-guard__th-desktop-light,scan-editor-dirty-guard__th-mobile-light,scan-editor-dirty-guard__th-desktop-light,package-scan-camera-accepted__th-mobile-light,package-scan-camera-error__th-mobile-light,scan-ticket-dirty-guard__en-mobile-dark,scan-ticket-dirty-guard__en-desktop-dark,scan-editor-dirty-guard__en-mobile-dark,scan-editor-dirty-guard__en-desktop-dark,package-scan-camera-accepted__en-mobile-dark,package-scan-camera-error__en-mobile-dark"
+      ]
+    }
+  ]
+}

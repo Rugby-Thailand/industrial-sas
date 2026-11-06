@@ -1,0 +1,1144 @@
+{
+  "files": [
+    {
+      "source": "output/ui-loop/s2/loop-5/annotation-batch-1-receipt.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-annotation-batch-1-receipt.json",
+      "sha256": "82b9d463b9d76c9596fada64abfc42ab9015909c11ab79a382a7257b23a58b6a",
+      "bytes": 1309,
+      "copySha256": "82b9d463b9d76c9596fada64abfc42ab9015909c11ab79a382a7257b23a58b6a",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/annotation-batch-2-receipt.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-annotation-batch-2-receipt.json",
+      "sha256": "47e5366095cfa8387b94060989b40ebe48770ebbbfd5e17726f6c86d7337dd38",
+      "bytes": 1366,
+      "copySha256": "47e5366095cfa8387b94060989b40ebe48770ebbbfd5e17726f6c86d7337dd38",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/annotation-batch-3-receipt.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-annotation-batch-3-receipt.json",
+      "sha256": "d7138afd3941aa2890e76236f1c843332c09480f47562371e3324be358ed19fa",
+      "bytes": 655,
+      "copySha256": "d7138afd3941aa2890e76236f1c843332c09480f47562371e3324be358ed19fa",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/annotation-plan.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-annotation-plan.json",
+      "sha256": "75e2b304a34924a78989c1dce3b8c3119e91236ca3486414172e963c4ea033df",
+      "bytes": 7204,
+      "copySha256": "cf0aaea432eeaba587bcceb63fd18b853174b8f5a462774560409e5f3b5e2d56",
+      "exactBytes": false
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/annotation-renderer-applied.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-annotation-renderer-applied.json",
+      "sha256": "d482e50e62a85477a5bbae8adff6687679a0cb2ab6f5b1e74f85def3bab07124",
+      "bytes": 336,
+      "copySha256": "5f9e93b747a4d808cbb51fe31404ddd00c932bb3f1ac8a0fcd68b00623b8ec52",
+      "exactBytes": false
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/annotation-renderer-d9fea499-preflight.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-annotation-renderer-d9fea499-preflight.json",
+      "sha256": "b763231fd663b47f0e0c48d5187404a21b6f27826633c9b4f6bd7c5827d38b23",
+      "bytes": 616,
+      "copySha256": "b763231fd663b47f0e0c48d5187404a21b6f27826633c9b4f6bd7c5827d38b23",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/annotation-renderer-d9fea499.patch",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-annotation-renderer-d9fea499.patch",
+      "sha256": "598f0632c09cf31ed817e86faed62b3b3b73dccdffc84b9b25cebc4ebd1e81f8",
+      "bytes": 871,
+      "copySha256": "598f0632c09cf31ed817e86faed62b3b3b73dccdffc84b9b25cebc4ebd1e81f8",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/audit-opus.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-audit-opus.json",
+      "sha256": "d4b3c04967a98657bdef5c4f57fdcc5a99723ca1b65480d4f8e6be1e8d1cc195",
+      "bytes": 101947,
+      "copySha256": "d4b3c04967a98657bdef5c4f57fdcc5a99723ca1b65480d4f8e6be1e8d1cc195",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/audit-progress-live.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-audit-progress-live.json",
+      "sha256": "af48177ebba6c1cc0966253462422db04a05c2797c2a36ca40a21c74ed42f701",
+      "bytes": 1270,
+      "copySha256": "af48177ebba6c1cc0966253462422db04a05c2797c2a36ca40a21c74ed42f701",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/audit-sol.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-audit-sol.json",
+      "sha256": "217233b3d47517a7509758f69bb627b47ea7d51f8ac2aced10a7ed5fbf7b3add",
+      "bytes": 77156,
+      "copySha256": "217233b3d47517a7509758f69bb627b47ea7d51f8ac2aced10a7ed5fbf7b3add",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/backend-deployment-binding.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-backend-deployment-binding.json",
+      "sha256": "efbac1988fbf4dad645a03e50ecc42628ea929f654f3b78eb51ddf8d5a32aded",
+      "bytes": 673,
+      "copySha256": "efbac1988fbf4dad645a03e50ecc42628ea929f654f3b78eb51ddf8d5a32aded",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/barcode-browser-attempt-1-exit.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-barcode-browser-attempt-1-exit.json",
+      "sha256": "37153e0787d719bc894044d37ad367a890abf3cf46246949483040532164d3a8",
+      "bytes": 668,
+      "copySha256": "d3998fb33be307127e281667529ba2046b93f32118cd250f21574af723763862",
+      "exactBytes": false
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/barcode-browser-port-cleanup.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-barcode-browser-port-cleanup.json",
+      "sha256": "5379b9485aeca2429886028037a990df5b2268131a36f96ba7bd63bfab288f38",
+      "bytes": 121,
+      "copySha256": "5379b9485aeca2429886028037a990df5b2268131a36f96ba7bd63bfab288f38",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/blind-input-binding.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-blind-input-binding.json",
+      "sha256": "fa72c675f8c34cccc11e5eacab792c73fffb810d9b177196b1dd5f1066a10670",
+      "bytes": 3569,
+      "copySha256": "fa72c675f8c34cccc11e5eacab792c73fffb810d9b177196b1dd5f1066a10670",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/browser-runtime-attempt-1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-browser-runtime-attempt-1.json",
+      "sha256": "aaa336ff3e74a6eb426a8ac291c56fdd964a17a0cc7097d4095659766d1ccd4f",
+      "bytes": 213232,
+      "copySha256": "068cff01eb4885948739976ead6c8a709434369cdc8cd27bb49df5ee065fe2ee",
+      "exactBytes": false
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/browser-runtime-backend-ready-after.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-browser-runtime-backend-ready-after.json",
+      "sha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "bytes": 751,
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/browser-runtime-backend-ready-before.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-browser-runtime-backend-ready-before.json",
+      "sha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "bytes": 751,
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/browser-runtime-phase-source.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-browser-runtime-phase-source.json",
+      "sha256": "99431762cc8e87d3cf3ad256c1f78c1a5e0c39a2b95e233ae8f54cf466edb364",
+      "bytes": 406,
+      "copySha256": "99431762cc8e87d3cf3ad256c1f78c1a5e0c39a2b95e233ae8f54cf466edb364",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/browser-runtime.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-browser-runtime.json",
+      "sha256": "8dfad8facb1379686d6526240f2990231d6c51e4632884aa744838f7da964c62",
+      "bytes": 213349,
+      "copySha256": "e7d06d9c9ede9f51c8fa4a236f9b884878374b343430e342c7deff2fb80fb96f",
+      "exactBytes": false
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/build-provenance.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-build-provenance.json",
+      "sha256": "46fd0f606633a1e256613609dfd2717c1c744f75334a21a998272ae22ad62d30",
+      "bytes": 381,
+      "copySha256": "193806308c5ef0321dac02dc432d3591d940abaf82332d71adbf416f98dec1d4",
+      "exactBytes": false
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/capture-batch-1-backend-receipt.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-capture-batch-1-backend-receipt.json",
+      "sha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "bytes": 751,
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/capture-batch-1-complete.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-capture-batch-1-complete.json",
+      "sha256": "e0c6042cb2354055975ddfeb4c2d39d54e1782bc586c7eef0a4dce4a0577a3de",
+      "bytes": 15377,
+      "copySha256": "e0c6042cb2354055975ddfeb4c2d39d54e1782bc586c7eef0a4dce4a0577a3de",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/capture-batch-1-pixel-review.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-capture-batch-1-pixel-review.json",
+      "sha256": "8850b2e545a45c170b70cf2526b2dbd55e6567fa036b3ff27d641ebaf4b85c84",
+      "bytes": 585,
+      "copySha256": "8850b2e545a45c170b70cf2526b2dbd55e6567fa036b3ff27d641ebaf4b85c84",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/capture-batch-1-summary.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-capture-batch-1-summary.json",
+      "sha256": "fb8bd13b9ea0cac160deca69eda35577cee073f2c05d88199cbafb163b2bcae5",
+      "bytes": 173,
+      "copySha256": "fb8bd13b9ea0cac160deca69eda35577cee073f2c05d88199cbafb163b2bcae5",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/capture-batch-2-backend-receipt.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-capture-batch-2-backend-receipt.json",
+      "sha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "bytes": 751,
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/capture-batch-2-complete.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-capture-batch-2-complete.json",
+      "sha256": "65e848dfb29a128e06ee7fa8755b18ca2be5d3e455e7724cc44cde2fb8dd437e",
+      "bytes": 29675,
+      "copySha256": "65e848dfb29a128e06ee7fa8755b18ca2be5d3e455e7724cc44cde2fb8dd437e",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/capture-batch-2-pixel-review.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-capture-batch-2-pixel-review.json",
+      "sha256": "858cc421941343d5601a050290f34c89dec231832e76ee85523de3730813cece",
+      "bytes": 596,
+      "copySha256": "858cc421941343d5601a050290f34c89dec231832e76ee85523de3730813cece",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/capture-batch-2-summary.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-capture-batch-2-summary.json",
+      "sha256": "fa80ee40a73a1a5f284e2a1d65f1f62d77663d2be7885a9ac766efe29ccfd4c9",
+      "bytes": 143,
+      "copySha256": "fa80ee40a73a1a5f284e2a1d65f1f62d77663d2be7885a9ac766efe29ccfd4c9",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/capture-batch-3-backend-ready.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-capture-batch-3-backend-ready.json",
+      "sha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "bytes": 751,
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/capture-batch-3-backend-receipt.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-capture-batch-3-backend-receipt.json",
+      "sha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "bytes": 751,
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/capture-batch-3-complete.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-capture-batch-3-complete.json",
+      "sha256": "33acbf72295db0cf338059f175c73e39bdbcc498470ca1a73798d5ba511e2987",
+      "bytes": 43035,
+      "copySha256": "33acbf72295db0cf338059f175c73e39bdbcc498470ca1a73798d5ba511e2987",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/capture-batch-3-pixel-review.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-capture-batch-3-pixel-review.json",
+      "sha256": "e75c90856f131baee32c820146580b8f6239a888d37e6b78718496bf388e4735",
+      "bytes": 563,
+      "copySha256": "e75c90856f131baee32c820146580b8f6239a888d37e6b78718496bf388e4735",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/capture-batch-3-summary.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-capture-batch-3-summary.json",
+      "sha256": "cf9ad84cbe3973ffc02bd2ab0f27daa8c9de59414db011bff1d835fa3ee44b54",
+      "bytes": 143,
+      "copySha256": "cf9ad84cbe3973ffc02bd2ab0f27daa8c9de59414db011bff1d835fa3ee44b54",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/capture-batch-4-backend-ready.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-capture-batch-4-backend-ready.json",
+      "sha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "bytes": 751,
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/capture-batch-4-complete.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-capture-batch-4-complete.json",
+      "sha256": "d0093032b476ac47b12455174c795c2b7d259851a09579ce70b405de9c39c9c9",
+      "bytes": 45105,
+      "copySha256": "d0093032b476ac47b12455174c795c2b7d259851a09579ce70b405de9c39c9c9",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/capture-batch-4-summary.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-capture-batch-4-summary.json",
+      "sha256": "f8482a1d9f40433e0acff503c8365c6b5fccad9b55584b33b38578dbb8f12b5c",
+      "bytes": 142,
+      "copySha256": "f8482a1d9f40433e0acff503c8365c6b5fccad9b55584b33b38578dbb8f12b5c",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/capture-checks.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-capture-checks.json",
+      "sha256": "b50338a3933215be5a8b52c9e785edee468ab33c04622f5bb532bb1fdea1009e",
+      "bytes": 38,
+      "copySha256": "b50338a3933215be5a8b52c9e785edee468ab33c04622f5bb532bb1fdea1009e",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/captures.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-captures.json",
+      "sha256": "d0093032b476ac47b12455174c795c2b7d259851a09579ce70b405de9c39c9c9",
+      "bytes": 45105,
+      "copySha256": "d0093032b476ac47b12455174c795c2b7d259851a09579ce70b405de9c39c9c9",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/changes.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-changes.json",
+      "sha256": "5810c3a15513f42fd0f35b0d57ee11bbe5ca2e7df85fac40938b7a28f5569038",
+      "bytes": 7284,
+      "copySha256": "8054aa07f4a102262db32a197591f9a2d31ba6281d1137a7e89b4ee1ec88718d",
+      "exactBytes": false
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/evidence-access-opus-g1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-evidence-access-opus-g1.json",
+      "sha256": "a2211f1d2878b1242d2de233e901dd3b58a912d871541b09aeddac634fb872fb",
+      "bytes": 6739,
+      "copySha256": "a2211f1d2878b1242d2de233e901dd3b58a912d871541b09aeddac634fb872fb",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/evidence-access-opus-g2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-evidence-access-opus-g2.json",
+      "sha256": "7eedb1ad235e197596fa0e52108647e486744a829871d3022445d4e721c49eee",
+      "bytes": 6060,
+      "copySha256": "7eedb1ad235e197596fa0e52108647e486744a829871d3022445d4e721c49eee",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/evidence-access-opus-g3.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-evidence-access-opus-g3.json",
+      "sha256": "8a3ccf841e2d0cb230a84987f467472a08cfb931d283cd5f6b1b9a75b153173c",
+      "bytes": 4917,
+      "copySha256": "8a3ccf841e2d0cb230a84987f467472a08cfb931d283cd5f6b1b9a75b153173c",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/evidence-access-opus-g4.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-evidence-access-opus-g4.json",
+      "sha256": "7dbcfd1e3b0c55a42540de1c98eddfa51adff0664adcbbede44eb5206dc18e10",
+      "bytes": 5712,
+      "copySha256": "7dbcfd1e3b0c55a42540de1c98eddfa51adff0664adcbbede44eb5206dc18e10",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/evidence-access-opus-g5.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-evidence-access-opus-g5.json",
+      "sha256": "47a346c0844df08d9d981d59476fbea720adf47fa49193fdd0c6915ea733a942",
+      "bytes": 5435,
+      "copySha256": "47a346c0844df08d9d981d59476fbea720adf47fa49193fdd0c6915ea733a942",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/evidence-access-opus-g6.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-evidence-access-opus-g6.json",
+      "sha256": "c9b8e9684b67bc943e17a5136cbefe047bbc5852fc9a5661e360c820db2f5b37",
+      "bytes": 5836,
+      "copySha256": "c9b8e9684b67bc943e17a5136cbefe047bbc5852fc9a5661e360c820db2f5b37",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/evidence-access-sol-g1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-evidence-access-sol-g1.json",
+      "sha256": "32945d81ff51138c3689930c9aaf17f176b90109f569add200c3a8a7ddb1606f",
+      "bytes": 9652,
+      "copySha256": "b3e4ae9234fbac12e7a15d3eff7b220190ead631a23b67a6bca2e73703c7922d",
+      "exactBytes": false
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/evidence-access-sol-g2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-evidence-access-sol-g2.json",
+      "sha256": "500f7c6e0fc07b460afb0f0c4f36faa019daaf7158e77d84412b113de5598e78",
+      "bytes": 9891,
+      "copySha256": "500f7c6e0fc07b460afb0f0c4f36faa019daaf7158e77d84412b113de5598e78",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/evidence-access-sol-g3.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-evidence-access-sol-g3.json",
+      "sha256": "f466fd6c684514aef72a782e7bc3db67cc2d6ab858b7e352d40366ce88a5bce0",
+      "bytes": 11156,
+      "copySha256": "f466fd6c684514aef72a782e7bc3db67cc2d6ab858b7e352d40366ce88a5bce0",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/evidence-access-sol-g4.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-evidence-access-sol-g4.json",
+      "sha256": "8de543c0f980abecc34ac6b0eacb0837abcd0aeb82911310b897423c44341185",
+      "bytes": 12139,
+      "copySha256": "8de543c0f980abecc34ac6b0eacb0837abcd0aeb82911310b897423c44341185",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/evidence-access-sol-g5.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-evidence-access-sol-g5.json",
+      "sha256": "f0c2df1515ed179c755da63ec8a0d9eb68f7d4710bf7aefbbcf4125a7acabebe",
+      "bytes": 12109,
+      "copySha256": "f0c2df1515ed179c755da63ec8a0d9eb68f7d4710bf7aefbbcf4125a7acabebe",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/evidence-access-sol-g6.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-evidence-access-sol-g6.json",
+      "sha256": "b050e5c6051b8bcec6919c868f9baf2b89821b4c09cfcee36579f71d92278646",
+      "bytes": 11326,
+      "copySha256": "b050e5c6051b8bcec6919c868f9baf2b89821b4c09cfcee36579f71d92278646",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/focused-attempt-1-summary.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-focused-attempt-1-summary.json",
+      "sha256": "d5559e1985a1c3e33fd567c0bf103e38b7cd4cf32e8baf31ea878659133dee42",
+      "bytes": 1679,
+      "copySha256": "d5559e1985a1c3e33fd567c0bf103e38b7cd4cf32e8baf31ea878659133dee42",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/focused-summary.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-focused-summary.json",
+      "sha256": "00f1b67ed0abc21fc8d87c04e0565da4a7bf3af3e3db7fe7c093a6fa0c99bf21",
+      "bytes": 328,
+      "copySha256": "00f1b67ed0abc21fc8d87c04e0565da4a7bf3af3e3db7fe7c093a6fa0c99bf21",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/frontend-receipt.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-frontend-receipt.json",
+      "sha256": "ad11f19a1a8896a8fc641a2df707654fac398997c77bc9b50375771bf88e63ec",
+      "bytes": 229,
+      "copySha256": "ad11f19a1a8896a8fc641a2df707654fac398997c77bc9b50375771bf88e63ec",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/group-validation-opus-g1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-group-validation-opus-g1.json",
+      "sha256": "192ef8eac4b8a62aa5efcd99bfec78aa6d2f14e54e02429e0756ec47e68e9532",
+      "bytes": 511,
+      "copySha256": "192ef8eac4b8a62aa5efcd99bfec78aa6d2f14e54e02429e0756ec47e68e9532",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/group-validation-opus-g2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-group-validation-opus-g2.json",
+      "sha256": "b1563dde3a94351967c8e7908ea1603f74c23a42a5c8316bb9417c05a99f2511",
+      "bytes": 496,
+      "copySha256": "b1563dde3a94351967c8e7908ea1603f74c23a42a5c8316bb9417c05a99f2511",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/group-validation-opus-g3.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-group-validation-opus-g3.json",
+      "sha256": "1f1223057e6641e7a31cd9a2b9f720c1a4a3af7c3ed1a6baba45d1ec57114d15",
+      "bytes": 500,
+      "copySha256": "1f1223057e6641e7a31cd9a2b9f720c1a4a3af7c3ed1a6baba45d1ec57114d15",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/group-validation-opus-g4.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-group-validation-opus-g4.json",
+      "sha256": "5f5a19319439ea999ed6bad9d76583b48a5d00fc89083aedf8c70dcf5a634326",
+      "bytes": 470,
+      "copySha256": "5f5a19319439ea999ed6bad9d76583b48a5d00fc89083aedf8c70dcf5a634326",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/group-validation-opus-g5.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-group-validation-opus-g5.json",
+      "sha256": "c5c2481542a4bdc5f6155c835080b109ceaed301779d945622e5b33e442a4f39",
+      "bytes": 450,
+      "copySha256": "c5c2481542a4bdc5f6155c835080b109ceaed301779d945622e5b33e442a4f39",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/group-validation-opus-g6.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-group-validation-opus-g6.json",
+      "sha256": "ca4c94e1867dafbcfd2fcbe11e344bf771021c674186082b9a79dff10981d5fc",
+      "bytes": 500,
+      "copySha256": "ca4c94e1867dafbcfd2fcbe11e344bf771021c674186082b9a79dff10981d5fc",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/group-validation-sol-g1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-group-validation-sol-g1.json",
+      "sha256": "95189a4c16f459f32387645be77c77dfc00a49b455cf9be98dc1abf8d09d66f6",
+      "bytes": 510,
+      "copySha256": "95189a4c16f459f32387645be77c77dfc00a49b455cf9be98dc1abf8d09d66f6",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/group-validation-sol-g2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-group-validation-sol-g2.json",
+      "sha256": "ce18fc0aa6a9ad33c597c3455ac12e21353b2f93a25cb756aef7876e2497f7ba",
+      "bytes": 495,
+      "copySha256": "ce18fc0aa6a9ad33c597c3455ac12e21353b2f93a25cb756aef7876e2497f7ba",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/group-validation-sol-g3.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-group-validation-sol-g3.json",
+      "sha256": "31189f67071ddc333bbb8ddef2b921175e5e5e1dfba3dc74dad88438e5ffc878",
+      "bytes": 499,
+      "copySha256": "31189f67071ddc333bbb8ddef2b921175e5e5e1dfba3dc74dad88438e5ffc878",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/group-validation-sol-g4.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-group-validation-sol-g4.json",
+      "sha256": "6d483d5ec49a90a16581a208d2c16333008450d0a5c6666bf01991b43b574bf1",
+      "bytes": 469,
+      "copySha256": "6d483d5ec49a90a16581a208d2c16333008450d0a5c6666bf01991b43b574bf1",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/group-validation-sol-g5.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-group-validation-sol-g5.json",
+      "sha256": "6458bf7d876cd9fbfed933b949e85a17868926cfa77c8ef46714a78d0ad9ac24",
+      "bytes": 449,
+      "copySha256": "6458bf7d876cd9fbfed933b949e85a17868926cfa77c8ef46714a78d0ad9ac24",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/group-validation-sol-g6.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-group-validation-sol-g6.json",
+      "sha256": "d351f7845ec904320c2c79443705eea8a2e1c765ef67fcdd8aa79a2602ad0b68",
+      "bytes": 499,
+      "copySha256": "d351f7845ec904320c2c79443705eea8a2e1c765ef67fcdd8aa79a2602ad0b68",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/implementation-groups.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-implementation-groups.json",
+      "sha256": "8014b4f1603e945f1771f01fedcc4794fbdda897163f06a63b8df2424e397533",
+      "bytes": 4639,
+      "copySha256": "5ed4901e1bdd25dab7619079c7923bcbb86aeb4f0fd297c5ecb78303e4a0bd30",
+      "exactBytes": false
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/integrity-after-all-audits.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-integrity-after-all-audits.json",
+      "sha256": "ab83ea3c396055d264db4e9eaebb93f4b8310596e370d04ba100fd8837e2085b",
+      "bytes": 165,
+      "copySha256": "ab83ea3c396055d264db4e9eaebb93f4b8310596e370d04ba100fd8837e2085b",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/integrity-after-pair-1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-integrity-after-pair-1.json",
+      "sha256": "d21cd1fcb633452387f6412e1445156dbe849004e7087f1414c6f56bd5303f17",
+      "bytes": 328,
+      "copySha256": "66e15cf5de11def1d33522f4200ed2642122df90602a3e55baf118c7ef5ba701",
+      "exactBytes": false
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/integrity-after-pair-2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-integrity-after-pair-2.json",
+      "sha256": "4ef117a5eea9a44cbf8dc54f4f363517e4fad18f4d1e7d0833aee9244905ce7f",
+      "bytes": 345,
+      "copySha256": "cd9225efaa626d32d76eef4bc16ccc67e828ad6a11766094872678287db06c9e",
+      "exactBytes": false
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/integrity-after-pair-3.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-integrity-after-pair-3.json",
+      "sha256": "d2200686fca4e1f4dbf1f509da32b9e0354d09bb48c2fc250ef0faeeed66394e",
+      "bytes": 112,
+      "copySha256": "d2200686fca4e1f4dbf1f509da32b9e0354d09bb48c2fc250ef0faeeed66394e",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/integrity-after-pair-4.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-integrity-after-pair-4.json",
+      "sha256": "3e3dd5d9197491ada2cae0b7db7f920249d3da83cdab12dbd37735ed2f1a6675",
+      "bytes": 87,
+      "copySha256": "3e3dd5d9197491ada2cae0b7db7f920249d3da83cdab12dbd37735ed2f1a6675",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/integrity-after-pair-5.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-integrity-after-pair-5.json",
+      "sha256": "3e3dd5d9197491ada2cae0b7db7f920249d3da83cdab12dbd37735ed2f1a6675",
+      "bytes": 87,
+      "copySha256": "3e3dd5d9197491ada2cae0b7db7f920249d3da83cdab12dbd37735ed2f1a6675",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/kiro-lifecycle-g1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-kiro-lifecycle-g1.json",
+      "sha256": "ef0c0ca7e0693a63cab9938a560a9a379e2ac30c817cdb8d3c14c7eabfbd4ec4",
+      "bytes": 563,
+      "copySha256": "ef0c0ca7e0693a63cab9938a560a9a379e2ac30c817cdb8d3c14c7eabfbd4ec4",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/kiro-lifecycle-g2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-kiro-lifecycle-g2.json",
+      "sha256": "84b5b7a0e65b8d75efbccdb0a0e017f7202d7c302c12e49346a4c78323d59727",
+      "bytes": 563,
+      "copySha256": "84b5b7a0e65b8d75efbccdb0a0e017f7202d7c302c12e49346a4c78323d59727",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/kiro-lifecycle-g3.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-kiro-lifecycle-g3.json",
+      "sha256": "f075b209215765c3e4d137b7956d0fd33a6bcc36fd131cef97b7c04c8659b31e",
+      "bytes": 563,
+      "copySha256": "f075b209215765c3e4d137b7956d0fd33a6bcc36fd131cef97b7c04c8659b31e",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/kiro-lifecycle-g4.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-kiro-lifecycle-g4.json",
+      "sha256": "2b4792be7f78bc7acd645f4a4dd23a243cdec9860efb7201df698d5b9b61b7c2",
+      "bytes": 563,
+      "copySha256": "2b4792be7f78bc7acd645f4a4dd23a243cdec9860efb7201df698d5b9b61b7c2",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/kiro-lifecycle-g5.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-kiro-lifecycle-g5.json",
+      "sha256": "f0e8552e113a655645e11982868974d55f78f61cc624256a76341dde42933aff",
+      "bytes": 563,
+      "copySha256": "f0e8552e113a655645e11982868974d55f78f61cc624256a76341dde42933aff",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/kiro-lifecycle-g6.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-kiro-lifecycle-g6.json",
+      "sha256": "7d8f297ac53453c80807e48d72a015f895b3c469f90b290b1626c192f120a91a",
+      "bytes": 563,
+      "copySha256": "7d8f297ac53453c80807e48d72a015f895b3c469f90b290b1626c192f120a91a",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/kiro-model-availability.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-kiro-model-availability.json",
+      "sha256": "976f501887360df7227db41548e6a5e11615349f3ccebbfd21e7f219448778be",
+      "bytes": 5232,
+      "copySha256": "976f501887360df7227db41548e6a5e11615349f3ccebbfd21e7f219448778be",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/kiro-phase-g1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-kiro-phase-g1.json",
+      "sha256": "c3ec5c2dcaef7d12f67de4b0661ea4db62e03a01293afde839587243e65b7a53",
+      "bytes": 610,
+      "copySha256": "c3ec5c2dcaef7d12f67de4b0661ea4db62e03a01293afde839587243e65b7a53",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/kiro-phase-g2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-kiro-phase-g2.json",
+      "sha256": "20aa56908eedcae9cce9e0a9e994597c4956e0cda483f7e381a4f605ee3a4464",
+      "bytes": 610,
+      "copySha256": "20aa56908eedcae9cce9e0a9e994597c4956e0cda483f7e381a4f605ee3a4464",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/kiro-phase-g3.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-kiro-phase-g3.json",
+      "sha256": "1e8e4dc43a87fb9e92cccd6c885c86b25f1231af11856fced223f2d9fc187387",
+      "bytes": 610,
+      "copySha256": "1e8e4dc43a87fb9e92cccd6c885c86b25f1231af11856fced223f2d9fc187387",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/kiro-phase-g4.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-kiro-phase-g4.json",
+      "sha256": "7f3ab9e29bea074aaabbbe952bc7fd303fafc253c1a7ad0193c6abe0d0cb58a7",
+      "bytes": 610,
+      "copySha256": "7f3ab9e29bea074aaabbbe952bc7fd303fafc253c1a7ad0193c6abe0d0cb58a7",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/kiro-phase-g5.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-kiro-phase-g5.json",
+      "sha256": "2227716a4cefdffe9b2fb1bdd3f3924d26d45a226e17ec2d8de6b83c865c108c",
+      "bytes": 610,
+      "copySha256": "2227716a4cefdffe9b2fb1bdd3f3924d26d45a226e17ec2d8de6b83c865c108c",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/kiro-phase-g6.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-kiro-phase-g6.json",
+      "sha256": "5b5a2d8508230eb540dff008a91e04eb1e4ecf0f46e0ffb452bd2e65509276ab",
+      "bytes": 610,
+      "copySha256": "5b5a2d8508230eb540dff008a91e04eb1e4ecf0f46e0ffb452bd2e65509276ab",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/kiro-run-results-g1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-kiro-run-results-g1.json",
+      "sha256": "022db661981a6eebe966075a36c7bda9b881d95afdd575cec03fdb9846ac4c3c",
+      "bytes": 516,
+      "copySha256": "022db661981a6eebe966075a36c7bda9b881d95afdd575cec03fdb9846ac4c3c",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/kiro-run-results-g2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-kiro-run-results-g2.json",
+      "sha256": "a381a7392fd209a99325902e68db52e4b505e9abb85deb9fb04436ae77083d37",
+      "bytes": 501,
+      "copySha256": "a381a7392fd209a99325902e68db52e4b505e9abb85deb9fb04436ae77083d37",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/kiro-run-results-g3.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-kiro-run-results-g3.json",
+      "sha256": "a0b936d395e44b358f977cd85f28a3d35cf137b446540d5740ca9ce7b973008d",
+      "bytes": 505,
+      "copySha256": "a0b936d395e44b358f977cd85f28a3d35cf137b446540d5740ca9ce7b973008d",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/kiro-run-results-g4.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-kiro-run-results-g4.json",
+      "sha256": "94754f159b55797a247fb97fa3175913fef1410eefb4b220c25c4871e4241d4b",
+      "bytes": 471,
+      "copySha256": "94754f159b55797a247fb97fa3175913fef1410eefb4b220c25c4871e4241d4b",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/kiro-run-results-g5.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-kiro-run-results-g5.json",
+      "sha256": "2bdc012fca12c7723bcbaffc425677b000f76e800aa5af4e038e83f87dc0fb45",
+      "bytes": 447,
+      "copySha256": "2bdc012fca12c7723bcbaffc425677b000f76e800aa5af4e038e83f87dc0fb45",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/kiro-run-results-g6.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-kiro-run-results-g6.json",
+      "sha256": "8d3e2a81d8fec92fa7bf5a25852db9385d0e357cebccae62cee8e737201b98c2",
+      "bytes": 501,
+      "copySha256": "8d3e2a81d8fec92fa7bf5a25852db9385d0e357cebccae62cee8e737201b98c2",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/mandatory-inputs-g1.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-mandatory-inputs-g1.md",
+      "sha256": "9a0e962be456b0acddbf11796f08d7543c0bdbf9d54550ecfc37689ae040a55a",
+      "bytes": 6748,
+      "copySha256": "1e4c6c26153a4893a079650e3cbb6bf969cea1775d791c5043aec0193cdffa3e",
+      "exactBytes": false,
+      "formatOnly": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/mandatory-inputs-g2.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-mandatory-inputs-g2.md",
+      "sha256": "036720aff9491f56e999b614e03050b4e2739d9889431a4c1c9d017d7aab619f",
+      "bytes": 6716,
+      "copySha256": "c9f8970ca1f5e983a3647dcb9e5a42d1f91ed99016caa4a3cc961577f6d09008",
+      "exactBytes": false,
+      "formatOnly": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/mandatory-inputs-g3.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-mandatory-inputs-g3.md",
+      "sha256": "727aaec7923547365e895cbf77d1ed8c2fc46dd0e8fabd5f422e3cbc05160f84",
+      "bytes": 6724,
+      "copySha256": "eb4ecc03cca190a21232da2f3076bbc75b56d3eafb80b2e30e8e9e1c0824658f",
+      "exactBytes": false,
+      "formatOnly": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/mandatory-inputs-g4.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-mandatory-inputs-g4.md",
+      "sha256": "6e3b697c36cdb9242cf6d86f0f5917f635f980c635d13fd50526513d46f87bc2",
+      "bytes": 6297,
+      "copySha256": "4a68e5d66b054083a62eb7859a6ca40d4eb6d366ef98d12c08f93f10eb6d0317",
+      "exactBytes": false,
+      "formatOnly": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/mandatory-inputs-g5.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-mandatory-inputs-g5.md",
+      "sha256": "9c7bacb3b06dc3b8fbf1f75769ba9fcd69f02e8b03716f503db2f4c82dd9c797",
+      "bytes": 6315,
+      "copySha256": "94e4e3b07bd152d70c5d2381e0f18e7453efe29a0aae73ae23d4fe4269df9ebf",
+      "exactBytes": false,
+      "formatOnly": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/mandatory-inputs-g6.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-mandatory-inputs-g6.md",
+      "sha256": "7162fb51b291fdf7ce1c570ea17516c9e79cc355c3e170c1a579b6cd74a24415",
+      "bytes": 6810,
+      "copySha256": "90562e3274a6fa687fb42000365cd27a8b1db053d4a1afdfc8d9f42c091aa72c",
+      "exactBytes": false,
+      "formatOnly": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/prompt-opus-g1.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-prompt-opus-g1.md",
+      "sha256": "2e4fc43014a3b5433bc629894a6c871517e31e14b0695e2d74d7add499a8e20d",
+      "bytes": 29073,
+      "copySha256": "a07e7b2a42122cd538323efec2a8554f990e46f9993306bf1acd1707ba81c0ba",
+      "exactBytes": false,
+      "formatOnly": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/prompt-opus-g2.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-prompt-opus-g2.md",
+      "sha256": "48140f5a5461219ba1d7e210cf212f79350188205795b4b5fb83688b913db544",
+      "bytes": 29230,
+      "copySha256": "948411dc30c5a768bed1d61fe109b040ba665b375c9ec5444a293b1e7d484f49",
+      "exactBytes": false,
+      "formatOnly": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/prompt-opus-g3.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-prompt-opus-g3.md",
+      "sha256": "1a9542c5507ae11507b8e6cd7d8fa975fd444aeefb9f1af934eeb23f0c734f83",
+      "bytes": 29458,
+      "copySha256": "a7b45100b0bbba85fd6d6a19c3cf7169a738e3eadaf79f8d50edc52eb3d4d73f",
+      "exactBytes": false,
+      "formatOnly": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/prompt-opus-g4.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-prompt-opus-g4.md",
+      "sha256": "cbf1cbbf6b496791f5fb52cd53b9ac3b8ff4d03bdeb3dce8456db1e12c0c8d26",
+      "bytes": 28032,
+      "copySha256": "5eb300fe11e1a9a82d383db91339a4c9fe737f56036c1885e6268802d3013bf7",
+      "exactBytes": false,
+      "formatOnly": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/prompt-opus-g5.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-prompt-opus-g5.md",
+      "sha256": "918598f3619b1ddcccd49b9bc9bf10c1be0a95497252211e82ac89cd4751b79c",
+      "bytes": 27974,
+      "copySha256": "2218196855631dafad27574426e4ec4aa710014917bc6669dc2c420c54a93545",
+      "exactBytes": false,
+      "formatOnly": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/prompt-opus-g6.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-prompt-opus-g6.md",
+      "sha256": "cde30863ce63ce480234eea0d29f5836a4e5ee6d488b07eb35dc1f87b2fc3d60",
+      "bytes": 29257,
+      "copySha256": "bc96c195dc782cbba48c017590e4ea4d9fcf96192db3f72beb86524e68741806",
+      "exactBytes": false,
+      "formatOnly": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/prompt-sol-g1.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-prompt-sol-g1.md",
+      "sha256": "2e4fc43014a3b5433bc629894a6c871517e31e14b0695e2d74d7add499a8e20d",
+      "bytes": 29073,
+      "copySha256": "a07e7b2a42122cd538323efec2a8554f990e46f9993306bf1acd1707ba81c0ba",
+      "exactBytes": false,
+      "formatOnly": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/prompt-sol-g2.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-prompt-sol-g2.md",
+      "sha256": "48140f5a5461219ba1d7e210cf212f79350188205795b4b5fb83688b913db544",
+      "bytes": 29230,
+      "copySha256": "948411dc30c5a768bed1d61fe109b040ba665b375c9ec5444a293b1e7d484f49",
+      "exactBytes": false,
+      "formatOnly": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/prompt-sol-g3.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-prompt-sol-g3.md",
+      "sha256": "1a9542c5507ae11507b8e6cd7d8fa975fd444aeefb9f1af934eeb23f0c734f83",
+      "bytes": 29458,
+      "copySha256": "a7b45100b0bbba85fd6d6a19c3cf7169a738e3eadaf79f8d50edc52eb3d4d73f",
+      "exactBytes": false,
+      "formatOnly": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/prompt-sol-g4.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-prompt-sol-g4.md",
+      "sha256": "cbf1cbbf6b496791f5fb52cd53b9ac3b8ff4d03bdeb3dce8456db1e12c0c8d26",
+      "bytes": 28032,
+      "copySha256": "5eb300fe11e1a9a82d383db91339a4c9fe737f56036c1885e6268802d3013bf7",
+      "exactBytes": false,
+      "formatOnly": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/prompt-sol-g5.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-prompt-sol-g5.md",
+      "sha256": "918598f3619b1ddcccd49b9bc9bf10c1be0a95497252211e82ac89cd4751b79c",
+      "bytes": 27974,
+      "copySha256": "2218196855631dafad27574426e4ec4aa710014917bc6669dc2c420c54a93545",
+      "exactBytes": false,
+      "formatOnly": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/prompt-sol-g6.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-prompt-sol-g6.md",
+      "sha256": "cde30863ce63ce480234eea0d29f5836a4e5ee6d488b07eb35dc1f87b2fc3d60",
+      "bytes": 29257,
+      "copySha256": "bc96c195dc782cbba48c017590e4ea4d9fcf96192db3f72beb86524e68741806",
+      "exactBytes": false,
+      "formatOnly": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/provenance.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-provenance.json",
+      "sha256": "50a11634926f3f725c78909f9069aa8fdfcbd6e854da59fa71b0661958d0e9bf",
+      "bytes": 29769,
+      "copySha256": "50a11634926f3f725c78909f9069aa8fdfcbd6e854da59fa71b0661958d0e9bf",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/raw-opus-g1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-raw-opus-g1.json",
+      "sha256": "a1dd17b772c41dc000a8ae741a09c49fdaf6cfd77ebf8398178196c88a161f48",
+      "bytes": 16425,
+      "copySha256": "a1dd17b772c41dc000a8ae741a09c49fdaf6cfd77ebf8398178196c88a161f48",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/raw-opus-g2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-raw-opus-g2.json",
+      "sha256": "6283b24090a853935df4f7caa1f49ea6b9e59494e5ea53cd0751be0bc4cbae38",
+      "bytes": 18808,
+      "copySha256": "6283b24090a853935df4f7caa1f49ea6b9e59494e5ea53cd0751be0bc4cbae38",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/raw-opus-g3.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-raw-opus-g3.json",
+      "sha256": "924a3ce33a5c16f2dfd02043e71edc97d5ad72940da220c80e9c07b47ace4c19",
+      "bytes": 18338,
+      "copySha256": "924a3ce33a5c16f2dfd02043e71edc97d5ad72940da220c80e9c07b47ace4c19",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/raw-opus-g4.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-raw-opus-g4.json",
+      "sha256": "37b1592b53fda9b987269415e75b9cb662433c32c658439a47acc0dbbe52c7ac",
+      "bytes": 15815,
+      "copySha256": "37b1592b53fda9b987269415e75b9cb662433c32c658439a47acc0dbbe52c7ac",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/raw-opus-g5.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-raw-opus-g5.json",
+      "sha256": "5c0894caf0597c13245987f5e74373acfe6d69ab806126096372f407853be200",
+      "bytes": 13460,
+      "copySha256": "5c0894caf0597c13245987f5e74373acfe6d69ab806126096372f407853be200",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/raw-opus-g6.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-raw-opus-g6.json",
+      "sha256": "95938b7a209d2958a3e05637b9cecbae710981d70c4e3f3b8b1cd6b29d3cc518",
+      "bytes": 15357,
+      "copySha256": "95938b7a209d2958a3e05637b9cecbae710981d70c4e3f3b8b1cd6b29d3cc518",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/raw-sol-g1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-raw-sol-g1.json",
+      "sha256": "e46db42e819bc773c2c34ef5584902b540bed051f83964998da7be6d25d04b6a",
+      "bytes": 13419,
+      "copySha256": "b032525347651db9662ef37b0cca3239fa7dc54907c34dcabba33b9644e9e86d",
+      "exactBytes": false
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/raw-sol-g2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-raw-sol-g2.json",
+      "sha256": "70a69f83ed4c038364a4d55f356cd6f875c989562e6e1525bf0b5118e217c1a9",
+      "bytes": 13145,
+      "copySha256": "baaa958e463e3fb388e8f754dca9035ad8ae302ede32329fa5a8c47f747a59b2",
+      "exactBytes": false
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/raw-sol-g3.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-raw-sol-g3.json",
+      "sha256": "ff03a42966f9ab8a197301afb39971df39535123c8ae8820bfdedd912dc3a0e7",
+      "bytes": 11166,
+      "copySha256": "b200763208cba5ce612f4ea41495eef676b73ae12995372d0f234fe0fcf6e7e3",
+      "exactBytes": false
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/raw-sol-g4.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-raw-sol-g4.json",
+      "sha256": "6385a3e1f1931853b656a68d44957b15de70a290b1af407b52407bbf4e1ebad8",
+      "bytes": 15513,
+      "copySha256": "65a3c6d32ceaf640305189e3dff9101a193d6223958829ff0710d9a120aafc35",
+      "exactBytes": false
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/raw-sol-g5.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-raw-sol-g5.json",
+      "sha256": "09aceff622cd6ddc38d24a98bc38d2337e8f91cb589ee96ed75cecdcf0752f6e",
+      "bytes": 11755,
+      "copySha256": "6195eae0e413b2360b1030f1997b6f20d76e1f6b28d0124370153645fccd97f3",
+      "exactBytes": false
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/raw-sol-g6.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-raw-sol-g6.json",
+      "sha256": "77a7ddde22edfba9ed30321d5b67a2d7f027e6fe38169f05ddf753705fa30770",
+      "bytes": 10029,
+      "copySha256": "c992f156e355dd7be634f9b1105efa806fafcf2efcf8e58bb6e03585e0ddac9b",
+      "exactBytes": false
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/runtime-compaction-verification.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-runtime-compaction-verification.json",
+      "sha256": "433bba57539ca226716f76fdfa328d6ee6aa8f48c29350dfc0e547e462fe32d5",
+      "bytes": 596,
+      "copySha256": "72500454246493a6bf189e167dc33c78fc8ffc2f357e6e8a26d268070d9fb11e",
+      "exactBytes": false
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/runtime-extra-closures-receipt.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-runtime-extra-closures-receipt.json",
+      "sha256": "3c176a057192db5614b091d5f607ee875a830078c7c1c794448919e8282b1c4c",
+      "bytes": 752,
+      "copySha256": "3c176a057192db5614b091d5f607ee875a830078c7c1c794448919e8282b1c4c",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/runtime-independent-verification.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-runtime-independent-verification.json",
+      "sha256": "0e47bbc422584203a4bcd5f1d97147b31a2a7716474a872a273f337d265cc02c",
+      "bytes": 414,
+      "copySha256": "0e47bbc422584203a4bcd5f1d97147b31a2a7716474a872a273f337d265cc02c",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/runtime-qa-compact.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-runtime-qa-compact.json",
+      "sha256": "f2dc88fed116095ed52b72e9146df6281cd1b22b9e69e4dbd32007bf0b836f41",
+      "bytes": 264033,
+      "copySha256": "36e6ba6b0e85755892b4ff94e63e9f4b69787aee2be53114b7690ce6e140d4b0",
+      "exactBytes": false
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/score-phase-receipt.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-score-phase-receipt.json",
+      "sha256": "ea043b88bbce1d79a96c64340eb92fe4c7d31123a2a2160062a969af1300c808",
+      "bytes": 2529,
+      "copySha256": "9a5f02b8f55aadec90b791f1d851b73b9662ecb29c2a447068b0f2c94c0093f3",
+      "exactBytes": false
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/sol-run-results-g1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-sol-run-results-g1.json",
+      "sha256": "bae97b85ea512dc4808ec2c0554dd05ec944c88bb1521582853fffe8761cbf1e",
+      "bytes": 1841,
+      "copySha256": "bae97b85ea512dc4808ec2c0554dd05ec944c88bb1521582853fffe8761cbf1e",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/sol-run-results-g2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-sol-run-results-g2.json",
+      "sha256": "fe937d652342a6e8ace56604413ad9d7c01c336087143f91a490158462a12e52",
+      "bytes": 1809,
+      "copySha256": "fe937d652342a6e8ace56604413ad9d7c01c336087143f91a490158462a12e52",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/sol-run-results-g3.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-sol-run-results-g3.json",
+      "sha256": "59f06effddc0f7c13c098399b55429b041b28eaada57d25586720eccabe6c0e4",
+      "bytes": 1817,
+      "copySha256": "59f06effddc0f7c13c098399b55429b041b28eaada57d25586720eccabe6c0e4",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/sol-run-results-g4.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-sol-run-results-g4.json",
+      "sha256": "c8b92aab5d8dcdb129da0e52580d95db22cbcaa125318a18297073910228fe20",
+      "bytes": 1566,
+      "copySha256": "c8b92aab5d8dcdb129da0e52580d95db22cbcaa125318a18297073910228fe20",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/sol-run-results-g5.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-sol-run-results-g5.json",
+      "sha256": "2961cb5ff39dd489366c747d0604e5af336deccd80a0563bf3066eee6a4353c4",
+      "bytes": 1584,
+      "copySha256": "2961cb5ff39dd489366c747d0604e5af336deccd80a0563bf3066eee6a4353c4",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/sol-run-results-g6.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-sol-run-results-g6.json",
+      "sha256": "d94281b99c515bf7af76a51a0f350258720a30dfae30fc8eaf86cae2703f9290",
+      "bytes": 1903,
+      "copySha256": "d94281b99c515bf7af76a51a0f350258720a30dfae30fc8eaf86cae2703f9290",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/source-boundary.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-source-boundary.json",
+      "sha256": "fd7cbe9ec1ba4bb275d46fa08c93a1c85f559d7da351335c583f266b878d4f63",
+      "bytes": 922,
+      "copySha256": "fd7cbe9ec1ba4bb275d46fa08c93a1c85f559d7da351335c583f266b878d4f63",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/source-freeze.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-source-freeze.json",
+      "sha256": "a9311798a10e4b65d3ed94cdd7a0974a5ffe464a72407855c767bddad48d5049",
+      "bytes": 357,
+      "copySha256": "a9311798a10e4b65d3ed94cdd7a0974a5ffe464a72407855c767bddad48d5049",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/static-checks-attempt-2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-static-checks-attempt-2.json",
+      "sha256": "d1d0cc964393997c4f97e274aa9d188c7ed095c5c814b0a9810b8d0c68f64b43",
+      "bytes": 1121,
+      "copySha256": "90d200c0711de0ea8b112e1a5be183c9f3c392297cfac06c7eafe99f75ecdcfe",
+      "exactBytes": false
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/triage.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-triage.json",
+      "sha256": "e6a68c572ccb0dd543d30d6a294a434f16fc69bb77836ae1892ac7d8fb3c2ff9",
+      "bytes": 121914,
+      "copySha256": "9f897928e9c9549abe4b18cfaaa28825e7336db5691eb35b7e33200bb39f5663",
+      "exactBytes": false
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/validation-opus.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-validation-opus.json",
+      "sha256": "5e0471881a442abf4e6c52faed136c609a6d286f4c30b0b6dbf8f92afeb6b682",
+      "bytes": 3032,
+      "copySha256": "5e0471881a442abf4e6c52faed136c609a6d286f4c30b0b6dbf8f92afeb6b682",
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-5/validation-sol.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-5-validation-sol.json",
+      "sha256": "fd767c931dbece35e87dff1aee31e0418e7188527a2b0dd3fae79b67c9a164ef",
+      "bytes": 3031,
+      "copySha256": "fd767c931dbece35e87dff1aee31e0418e7188527a2b0dd3fae79b67c9a164ef",
+      "exactBytes": true
+    }
+  ],
+  "copyPolicy": "Review copies are formatted where required. JSON copies verified recursively equal; original ignored artifacts remain byte-bound by provenance. Markdown copy formatting is disclosed.",
+  "excluded": "Original 22MB runtime/test expansion remains local; equivalent complete companion and original hashes retained."
+}

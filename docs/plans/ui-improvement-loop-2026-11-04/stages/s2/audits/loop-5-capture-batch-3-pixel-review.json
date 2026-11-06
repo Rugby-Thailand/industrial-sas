@@ -1,0 +1,12 @@
+{
+  "sourceCommit": "1346b08638d61856d7afbb18fcc87c1b855045e0",
+  "inspected": [
+    "package-scan-camera-error__en-mobile-dark.png",
+    "scan-editor-dirty-guard__th-desktop-light.png"
+  ],
+  "observations": [
+    "Accepted count1/P-000006 plus separate rejected code/error simultaneously visible; camera and two closure controls visible.",
+    "Thai desktop dirty guard uses new unsaved-change copy, outline Keep editing and text-danger Discard; all actions visible."
+  ],
+  "limits": "Narrow actual pixel inspection, not scoring or full runtime acceptance."
+}

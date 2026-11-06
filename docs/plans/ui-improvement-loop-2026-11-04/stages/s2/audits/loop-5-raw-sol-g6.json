@@ -1,0 +1,74 @@
+{
+  "screens": [
+    {
+      "id": "scan-ticket-dirty-guard",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "",
+      "reachesNineIf": "Already meets 9 for the captured confirmation state: clear consequences, a prominent safe return, and readable Thai and English."
+    },
+    {
+      "id": "scan-editor-dirty-guard",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "",
+      "reachesNineIf": "Already meets 9 for the captured confirmation state, with clear separation from the underlying editor and explicit discard and keep-editing actions."
+    },
+    {
+      "id": "package-scan-camera-accepted",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Physical warehouse scanning remains unverified",
+          "evidence": "runtime-qa-compact.json: limits explicitly restrict browser evidence to an admin persona, emulated viewports and Chromium fake camera; physical camera, keyboard and worker field behavior are not established.",
+          "fix": "Validate the existing BarcodeCameraBox and CameraFrame on real warehouse phones: repeated distinct package scans, readable accepted identity under glare, gloved operation, manual fallback, and camera release after Close. Record device, OS, browser and observed results.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "SAP Fiori barcode guideline",
+      "reachesNineIf": "The captured accepted-feedback state already meets 9; physical-device validation remains a separate coverage task."
+    },
+    {
+      "id": "package-scan-camera-error",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "Odoo 18 Barcode",
+      "reachesNineIf": "Already meets 9 for the captured rejection state: the rejected code and recovery instruction are explicit while the previously accepted package remains clearly identified."
+    }
+  ],
+  "notes": "No substantive UI defect was established in these four captured states. The two guards use the same clear presentation across viewport sizes. Package success uses a check icon, count and latest identity; rejection uses explicit text and preserves that accepted identity. Mobile acquisition and footer buttons are 48 CSS px tall in the supplied 2× captures, with no visible Thai clipping. Accessibility snapshots expose named dialogs and buttons, a success status region, and an error alert. Supplied capture checks report no overflow, console errors or axe violations. The physical-device coverage finding does not reduce captured-state dimensions under D9.\n\nRuntime evidence: I read the entire compact companion, including every caller case, browser check, URL list, historyTrace event, limits and compactEvidence metadata. It reports 383/383 latest reconciled tests and 27 passing browser checks; tests use their declared mocks, browser checks use an admin persona and fake camera, and real package-assignment pending/completion writes were explicitly not executed. I did not execute new runtime checks. Source/build binding is reported as 1346b08638d61856d7afbb18fcc87c1b855045e0 / TCqgtbNl5OtJG6mrWxLKB. Both verification receipts were read; their equality assertions are evidence, not an independently repeated reversal by me. SHA-256 checks performed with shasum matched all 21 required manifest inputs.\n\nRequired-input access attestation:\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/frozen-inputs/PRODUCT.md — READ FULL via cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/frozen-inputs/design-system.md — READ FULL via bounded sed reads; an initially truncated section was reread; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/frozen-inputs/rubric.md — READ FULL via cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/frozen-inputs/decisions.md — READ FULL via cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/frozen-inputs/ui-competitive-benchmark-2026-11-04.md — READ FULL via bounded sed reads, lines 1–264; no unread portion; external reference products were not independently browsed.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/frozen-inputs/audit.schema.json — READ FULL via cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/runtime-qa-compact.json — READ FULL via bounded sed reads, lines 1–7132, with the initially truncated caller section reread; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/runtime-compaction-verification.json — READ FULL via cat; no unread portion; receipt inspected without repeating reversal.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/runtime-independent-verification.json — READ FULL via cat; no unread portion; receipt inspected without repeating verification.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/scan-ticket-dirty-guard__th-mobile-light.png — READ: directly inspected actual PNG pixels using view_image, first in the requested order; static-image limitation.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/scan-ticket-dirty-guard__th-desktop-light.png — READ: directly inspected actual PNG pixels using view_image, second; static-image limitation.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/scan-ticket-dirty-guard__en-mobile-dark.png — READ: directly inspected actual PNG pixels using view_image, third; static-image limitation.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/scan-ticket-dirty-guard__en-desktop-dark.png — READ: directly inspected actual PNG pixels using view_image, fourth; static-image limitation.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/scan-editor-dirty-guard__th-mobile-light.png — READ: directly inspected actual PNG pixels using view_image, fifth; static-image limitation.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/scan-editor-dirty-guard__th-desktop-light.png — READ: directly inspected actual PNG pixels using view_image, sixth; static-image limitation.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/scan-editor-dirty-guard__en-mobile-dark.png — READ: directly inspected actual PNG pixels using view_image, seventh; static-image limitation.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/scan-editor-dirty-guard__en-desktop-dark.png — READ: directly inspected actual PNG pixels using view_image, eighth; static-image limitation.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/package-scan-camera-accepted__th-mobile-light.png — READ: directly inspected actual PNG pixels using view_image, ninth; static-image limitation.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/package-scan-camera-accepted__en-mobile-dark.png — READ: directly inspected actual PNG pixels using view_image, tenth; static-image limitation.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/package-scan-camera-error__th-mobile-light.png — READ: directly inspected actual PNG pixels using view_image, eleventh; static-image limitation.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/package-scan-camera-error__en-mobile-dark.png — READ: directly inspected actual PNG pixels using view_image, twelfth; static-image limitation.\nOptional original /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-5/runtime-qa.json — UNREAD; the verified compact companion was used instead. Its original hash and replacement provenance were read from the companion and receipts, not independently established from the original report.\n\nAdditional evidence inspected: all 12 corresponding .aria.yml files at the same exact PNG paths with .png replaced by .aria.yml were read in full using cat. Source inspection was partial and targeted: src/features/finishedGoods/PackageScanScreen.tsx:678–778; src/features/finishedGoods/BarcodeCameraBox.tsx in full; src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx:60–104 plus rg matches; src/features/finishedGoods/jobScan/JobScanScreen.tsx:194–240 plus rg matches; src/features/finishedGoods/BarcodeImagePicker.tsx through rg matches only; src/components/ui/dialog.tsx:90–243; src/components/ui/ConfirmDialog.tsx in full; src/components/ui/button.tsx in full. scripts/ui-loop/audit.schema.json was also read in full. Other listed application source and messages/th.json and messages/en.json were not read. The impeccable SKILL.md and audit reference were read as guidance; the supplied seven-dimension rubric governed scoring. No other auditors, prior scores, ledger, changes notes, git diff, secrets or environment files were inspected; no agents, models, derivatives or temporary files were created."
+}
