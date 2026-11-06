@@ -1,0 +1,29 @@
+{
+  "status": "Preparation only; no capture/auth execution authorized beyond the separately queued single probe",
+  "reason": "Current capture-batch.mjs invokes shared capture.mjs signIn, which does not use ownedAuthLifecycle; page-level error simulation would override a context socket fence if copied directly",
+  "sharedHarness": {
+    "path": "scripts/ui-loop/capture.mjs",
+    "sha256": "3ae77682b1ca9c9c4cb5fa9bb86d93ca71cf7f3341ebaaa859e7702dd110827a",
+    "change": "None; coordinator-owned"
+  },
+  "ownedAdapterRequirements": [
+    "Use withSession without onMutation and the existing exact owned-ticket/session cleanup for every capture batch",
+    "Use createContext and closeContext for every viewport; never call raw browser.newContext or add a page-level socket route",
+    "Keep one eight-definition maximum batch; preserve manifest TH/light EN/dark,390x844 DPR2 and1440x900 DPR1, original selectors and requested state",
+    "Copy only capture setup/settle/ARIA/screenshot/axe/overflow/annotation behavior into Stage3 helper; source provenance identifies adaptation",
+    "Fail before auth for unsupported persona/camera/fault/step options; no silent skip or automatic auth retry",
+    "Apply any loading/error simulation only after existing frame classification in an owned read-only fault adapter; regression ensures Mutation/Action/Worker/HTTP denial remains unchanged",
+    "Retain exact source/build/manifest/helper hashes, per-capture errors and complete owned cleanup status; failed captures never pass merely because process exits0"
+  ],
+  "specialDefinitions": {
+    "fg-loading": "block Convex reads (sustained outage)",
+    "fg-error": "fail only finishedGoods/workflow:getProduct response",
+    "fg-destination-denied": "deny camera acquisition; requires root fixture window for reserved owned unit"
+  },
+  "validationBeforeUse": [
+    "Auth compatibility established and coordinator capture release",
+    "Offline installed adapter write-denial and read-fault tests",
+    "One bounded capture batch followed by actual pixel/overflow/axe/console inspection"
+  ],
+  "currentSource": "585262daa9bf314b2baf1e3a135c87afd05f2367"
+}
