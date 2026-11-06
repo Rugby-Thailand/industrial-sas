@@ -58,7 +58,7 @@ export function JobScanRecordsScreen() {
   const viewScope = useDraftKey("job-scan-records");
   const loadingLabel = t("recordList.loading");
   return (
-    <PageContainer size="wide" actionInset="responsive">
+    <PageContainer size="wide" actionInset="responsive" className="max-w-5xl">
       <Heading
         backFallbackHref="/finished-goods/scan"
         title={t("records")}

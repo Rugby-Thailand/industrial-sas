@@ -1,6 +1,6 @@
 "use client";
 
-import type { LucideIcon } from "lucide-react";
+import { X, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -51,7 +51,11 @@ export function AcquisitionModes({
             onClick={onSelect}
             disabled={disabled}
           >
-            <Icon className="size-5 sm:size-4" aria-hidden="true" />
+            {pressed ? (
+              <X className="size-5 sm:size-4" aria-hidden="true" />
+            ) : (
+              <Icon className="size-5 sm:size-4" aria-hidden="true" />
+            )}
             {name}
           </Button>
         ),

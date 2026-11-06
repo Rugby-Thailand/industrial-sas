@@ -124,7 +124,7 @@ export function BarcodeCropOverlay({
             aria-label={t(
               action === "move" ? "moveBarcodeCrop" : "resizeBarcodeCrop",
             )}
-            className="absolute z-10 flex size-11 touch-none items-center justify-center rounded-md border border-text bg-surface text-text focus-ring disabled:opacity-50"
+            className="absolute z-10 flex size-11 touch-none items-center justify-center rounded-md text-text focus-ring disabled:opacity-50"
             style={{
               left: `clamp(0px, calc(${x * 100}% - 22px), calc(100% - 44px))`,
               top: `clamp(0px, calc(${y * 100}% - 22px), calc(100% - 44px))`,
@@ -143,7 +143,10 @@ export function BarcodeCropOverlay({
             }}
             onKeyDown={(event) => keyboard(event, action)}
           >
-            <Icon aria-hidden="true" className="size-5" />
+            <Icon
+              aria-hidden="true"
+              className="size-7 rounded border border-text bg-surface p-1"
+            />
           </button>
         );
       })}

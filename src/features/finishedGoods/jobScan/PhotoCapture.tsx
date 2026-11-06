@@ -53,6 +53,7 @@ export function PhotoCapture({
       onDragOver={(event) => event.preventDefault()}
       onDrop={drop}
     >
+      <p className="text-sm text-muted">{t("photoFramingHint")}</p>
       <StillPhotoCamera
         ref={camera}
         onPhoto={(file) => add([file], "camera")}

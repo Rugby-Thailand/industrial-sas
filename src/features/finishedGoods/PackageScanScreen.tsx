@@ -385,10 +385,7 @@ export function PackageAssignment({
       <PageHeader
         title={t("packageScan.title")}
         backFallbackHref={parent}
-        summary={tr(
-          "Scan existing packages in top-to-bottom order, then verify their storage location. This records a location without measured coordinates.",
-          "สแกนบรรจุภัณฑ์ที่มีอยู่จากบนลงล่าง แล้วตรวจตำแหน่งจัดเก็บ บันทึกตำแหน่งโดยไม่มีพิกัดที่วัด",
-        )}
+        summary={t("packageScan.instructions")}
       />
       {!canManage ? (
         <ViewOnlyNotice />
@@ -414,13 +411,21 @@ export function PackageAssignment({
               {expected?.ok ? (expected.value?.pallet.code ?? unitId) : unitId}
             </p>
           )}
-          <fieldset disabled={op.busy || uncertain} className="space-y-3">
+          <fieldset disabled={op.busy || uncertain} className="space-y-4">
+            <Button
+              type="button"
+              className="min-h-12 w-full sm:w-auto"
+              variant={units.length === 0 ? "default" : "outline"}
+              onClick={() => scan("PACKAGES")}
+            >
+              {tr("Scan packages", "สแกนบรรจุภัณฑ์")}
+            </Button>
             <form
               onSubmit={(event) => {
                 event.preventDefault();
                 void resolve(code, "PACKAGES");
               }}
-              className="flex flex-wrap items-end gap-2"
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 sm:max-w-xl"
             >
               <Field
                 label={tr("Package code", "รหัสบรรจุภัณฑ์")}
@@ -439,30 +444,39 @@ export function PackageAssignment({
               >
                 {tr("Add package", "เพิ่มบรรจุภัณฑ์")}
               </Button>
-              <Button
-                type="button"
-                variant={units.length === 0 ? "default" : "outline"}
-                onClick={() => scan("PACKAGES")}
-              >
-                {tr("Scan packages", "สแกนบรรจุภัณฑ์")}
-              </Button>
             </form>
             <ol className="divide-y divide-border">
               {units.map((unit, index) => (
-                <li
-                  key={unit.id}
-                  className="flex flex-wrap items-end gap-3 py-3"
-                >
-                  <p className="min-w-40 flex-1 break-words">
-                    {index + 1}. {unit.code}
-                    <span className="block text-sm text-muted">
-                      {unit.productName}
-                    </span>
-                  </p>
+                <li key={unit.id} className="space-y-3 py-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="min-w-0 flex-1 break-words">
+                      <span className="font-mono font-semibold">
+                        {index + 1}. {unit.code}
+                      </span>
+                      <span className="block text-sm text-muted">
+                        {unit.productName}
+                      </span>
+                    </p>
+                    <Button
+                      variant="ghost"
+                      className="min-h-12 shrink-0 dense:min-h-11"
+                      aria-label={t("packageScan.removePackage", {
+                        code: unit.code,
+                      })}
+                      onClick={() => {
+                        generation.current++;
+                        setUnits((current) =>
+                          current.filter((row) => row.id !== unit.id),
+                        );
+                      }}
+                    >
+                      {tr("Remove", "ลบ")}
+                    </Button>
+                  </div>
                   <FormField
                     id={`package-fill-${unit.id}`}
                     label={tr("Fullness (%)", "ความเต็ม (%)")}
-                    className="w-full sm:w-auto"
+                    className="max-w-sm"
                   >
                     {(field) => (
                       <div className="flex items-center gap-2">
@@ -529,20 +543,6 @@ export function PackageAssignment({
                       </div>
                     )}
                   </FormField>
-                  <Button
-                    variant="outline"
-                    aria-label={t("packageScan.removePackage", {
-                      code: unit.code,
-                    })}
-                    onClick={() => {
-                      generation.current++;
-                      setUnits((current) =>
-                        current.filter((row) => row.id !== unit.id),
-                      );
-                    }}
-                  >
-                    {tr("Remove", "ลบ")}
-                  </Button>
                 </li>
               ))}
             </ol>
@@ -584,6 +584,7 @@ export function PackageAssignment({
               </Button>
               <Button
                 type="button"
+                className="min-h-12 w-full sm:w-auto"
                 variant={units.length > 0 && !location ? "default" : "outline"}
                 onClick={() => scan("LOCATION")}
               >
@@ -619,6 +620,17 @@ export function PackageAssignment({
                   />
                 )}
               </div>
+              <p className="text-sm text-muted">
+                {t(
+                  units.length === 0
+                    ? "packageScan.nextPackages"
+                    : !location
+                      ? "packageScan.nextLocation"
+                      : !valid
+                        ? "packageScan.nextFullness"
+                        : "packageScan.nextReview",
+                )}
+              </p>
               <Button
                 className="min-h-12 w-full md:w-auto"
                 disabled={!valid}
@@ -631,6 +643,12 @@ export function PackageAssignment({
               </Button>
             </StickyActionBar>
           </fieldset>
+          <details className="text-sm text-muted">
+            <summary className="min-h-11 cursor-pointer content-center rounded focus-ring">
+              {t("packageScan.recordingHelp")}
+            </summary>
+            <p className="mt-1">{t("packageScan.recordingExplanation")}</p>
+          </details>
           <ErrorNotice message={op.error} />
           {storageWarning && (
             <p role="alert" className="text-sm text-warning">
@@ -667,6 +685,29 @@ export function PackageAssignment({
               )}
             </DialogDescription>
           </DialogHeader>
+          {scanner === "PACKAGES" && (
+            <div role="status" aria-atomic="true" className="space-y-1">
+              <p className="font-medium">
+                {t("packageScan.scannerAccepted", { count: units.length })}
+              </p>
+              {units.at(-1) && (
+                <p className="text-sm text-muted">
+                  {t("packageScan.latestPackage")}{" "}
+                  <span className="font-mono font-semibold text-foreground">
+                    {units.at(-1)!.code}
+                  </span>{" "}
+                  · {units.at(-1)!.productName}
+                </p>
+              )}
+            </div>
+          )}
+          {scanner === "LOCATION" && location && (
+            <p role="status" aria-atomic="true" className="text-sm">
+              {t("packageScan.locationVerified")}: {location.code} ·{" "}
+              {location.name}
+            </p>
+          )}
+          <ErrorNotice message={op.error} />
           {scanner && (
             <BarcodeCameraBox
               key={scanner}
@@ -704,8 +745,14 @@ export function PackageAssignment({
               {location?.code}
             </dd>
           </dl>
+          <StatusBadge
+            tone="success"
+            icon={<Check className="size-3.5" aria-hidden="true" />}
+            label={t("packageScan.locationVerified")}
+          />
           <p className="font-medium">
-            {t("packageScan.packageCount", { count: units.length })}
+            {t("packageScan.packageCount", { count: units.length })} ·{" "}
+            {t("packageScan.topToBottom")}
           </p>
           <ol className="divide-y divide-border break-words">
             {units.map((unit, index) => (
@@ -713,9 +760,12 @@ export function PackageAssignment({
                 key={unit.id}
                 className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2"
               >
-                <span className="font-mono">
-                  {index + 1}. {unit.code}
-                </span>
+                <div className="min-w-0">
+                  <p className="font-mono font-semibold">
+                    {index + 1}. {unit.code}
+                  </p>
+                  <p className="text-sm text-muted">{unit.productName}</p>
+                </div>
                 <span className="text-sm text-muted">
                   {tr("Fullness", "ความเต็ม")} {unit.fill}%
                 </span>

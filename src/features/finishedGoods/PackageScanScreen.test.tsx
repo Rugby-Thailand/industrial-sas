@@ -4,6 +4,7 @@ import {
   fireEvent,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { getFunctionName } from "convex/server";
@@ -307,6 +308,64 @@ it("native Back closes the package scanner and retains the group and query hash"
   ).toHaveValue(100);
   expect(window.location.search).toContain("batchId=batch-a");
   expect(window.location.hash).toBe("#queue");
+});
+it("open package scanner announces accepted identity and rejected feedback while Close and the next Back retain the draft", async () => {
+  stopHistory?.();
+  window.history.replaceState(
+    { __NA: true, appNavigationIndex: 0 },
+    "",
+    "/en/finished-goods?view=packages#origin",
+  );
+  stopHistory = trackAppHistory();
+  window.history.pushState(
+    { __NA: true },
+    "",
+    "/en/finished-goods/packages/scan?batchId=batch-a#queue",
+  );
+  show();
+  fireEvent.click(screen.getByRole("button", { name: "Scan packages" }));
+  const dialog = await screen.findByRole("dialog", { name: "Scan packages" });
+  await act(async () => mocks.decode!("P-A"));
+  expect(dialog).toBeVisible();
+  expect(within(dialog).getByRole("status")).toHaveTextContent(
+    "1 package added",
+  );
+  expect(within(dialog).getByRole("status")).toHaveTextContent("P-A");
+  expect(within(dialog).getByRole("status")).toHaveTextContent("Boxes");
+  mocks.query.mockResolvedValueOnce(
+    querySuccess({ ok: false, error: { code: "NOT_FOUND" } }),
+  );
+  await act(async () => mocks.decode!("UNKNOWN"));
+  expect(within(dialog).getByRole("alert")).toHaveTextContent(
+    "This label cannot be assigned",
+  );
+  expect(within(dialog).getByRole("status")).toHaveTextContent(
+    "1 package added",
+  );
+  expect(within(dialog).getByRole("status")).toHaveTextContent("P-A");
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: "Close scanner" }),
+  );
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() =>
+    expect(
+      window.location.pathname + window.location.search + window.location.hash,
+    ).toBe("/en/finished-goods/packages/scan?batchId=batch-a#queue"),
+  );
+  expect(
+    screen.getByRole("spinbutton", { name: /Fullness \(%\) for package/ }),
+  ).toHaveValue(100);
+  act(() => window.history.back());
+  await waitFor(() =>
+    expect(
+      window.location.pathname + window.location.search + window.location.hash,
+    ).toBe("/en/finished-goods?view=packages#origin"),
+  );
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(
+    screen.getByRole("spinbutton", { name: /Fullness \(%\) for package/ }),
+  ).toHaveValue(100);
+  expect(mocks.assign).not.toHaveBeenCalled();
 });
 it("explicit scanner Close consumes its entry before the next Back and rejects late delivery", async () => {
   show();

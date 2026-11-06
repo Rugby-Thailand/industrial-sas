@@ -4,7 +4,7 @@ import { useId, useRef, useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { useContentBelow } from "@/components/shell/useContentBelow";
 import { useMutation, useQuery } from "convex/react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { Button } from "@/components/ui/button";
 import { SelectControl } from "@/components/ui/SelectControl";
@@ -31,6 +31,7 @@ import {
   isComplete,
   toPayload,
   type TicketDraft,
+  type TicketField,
 } from "./ticketDraft";
 import { written } from "../shared";
 
@@ -57,6 +58,8 @@ export function JobScanRecordEditor({
   onClose: () => void;
 }) {
   const t = useTranslations("JobScan");
+  const format = useFormatter();
+  const title = useRef<HTMLHeadingElement>(null);
   const draftScope = useId();
   const formatId = useId();
   const completion = useRef<DialogCompletionHandle>(null);
@@ -127,6 +130,32 @@ export function JobScanRecordEditor({
       },
     );
   }
+  const renderField = (field: TicketField) => (
+    <Field
+      key={field}
+      label={t(field)}
+      value={ticket.values[field] ?? ""}
+      required={REQUIRED_FIELDS.includes(
+        field as (typeof REQUIRED_FIELDS)[number],
+      )}
+      maxLength={
+        field in TICKET_CODE_LIMITS
+          ? TICKET_CODE_LIMITS[field as keyof typeof TICKET_CODE_LIMITS]
+          : 500
+      }
+      type={NUMBER_FIELDS.has(field) ? "number" : "text"}
+      {...(field === "deliveryDate" || field === "manufacturingDate"
+        ? { hint: t("dateAsPrintedHint") }
+        : {})}
+      {...(NUMBER_FIELDS.has(field) ? { min: 0, step: "any" } : {})}
+      onChange={(value) =>
+        setTicket((current) => ({
+          ...current,
+          values: { ...current.values, [field]: value },
+        }))
+      }
+    />
+  );
   return (
     <Dialog
       draftScope={draftScope}
@@ -142,10 +171,16 @@ export function JobScanRecordEditor({
         className="flex flex-col overflow-hidden"
         closeLabel={t("cancel")}
         showCloseButton={!op.busy}
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          title.current?.focus();
+        }}
       >
         <DialogHeader>
-          <DialogTitle>{t("editRecordTitle")}</DialogTitle>
-          <DialogDescription>{t("editRecordDescription")}</DialogDescription>
+          <DialogTitle ref={title} tabIndex={-1} className="rounded focus-ring">
+            {t("editRecordTitle")}
+          </DialogTitle>
+          <DialogDescription>{t("editRecordSummary")}</DialogDescription>
         </DialogHeader>
         <form
           onSubmit={(event) => {
@@ -185,6 +220,21 @@ export function JobScanRecordEditor({
               </DialogFooter>
             }
           >
+            <div className="space-y-1 text-sm text-muted">
+              <p>
+                {t("originalRecord")}{" "}
+                <span className="font-mono font-semibold text-foreground">
+                  {baseline.factoryOrder}
+                </span>
+              </p>
+              <p>
+                {baseline.locationCode ?? baseline.locationText} ·{" "}
+                {format.dateTime(baseline.createdAt, {
+                  dateStyle: "medium",
+                  timeStyle: "short",
+                })}
+              </p>
+            </div>
             {stale && !pendingCommand && (
               <div role="alert" className="space-y-2">
                 <p>{t("recordConflict")}</p>
@@ -212,34 +262,10 @@ export function JobScanRecordEditor({
               disabled={op.busy || Boolean(pendingCommand)}
               className="grid gap-3 sm:grid-cols-2"
             >
-              {[...REQUIRED_FIELDS, ...DETAIL_FIELDS].map((field) => (
-                <Field
-                  key={field}
-                  label={t(field)}
-                  value={ticket.values[field] ?? ""}
-                  required={REQUIRED_FIELDS.includes(
-                    field as (typeof REQUIRED_FIELDS)[number],
-                  )}
-                  maxLength={
-                    field in TICKET_CODE_LIMITS
-                      ? TICKET_CODE_LIMITS[
-                          field as keyof typeof TICKET_CODE_LIMITS
-                        ]
-                      : 500
-                  }
-                  type={NUMBER_FIELDS.has(field) ? "number" : "text"}
-                  {...(field === "deliveryDate" || field === "manufacturingDate"
-                    ? { hint: t("dateAsPrintedHint") }
-                    : {})}
-                  {...(NUMBER_FIELDS.has(field) ? { min: 0, step: "any" } : {})}
-                  onChange={(value) =>
-                    setTicket((current) => ({
-                      ...current,
-                      values: { ...current.values, [field]: value },
-                    }))
-                  }
-                />
-              ))}
+              {REQUIRED_FIELDS.map(renderField)}
+              {DETAIL_FIELDS.filter((field) => NUMBER_FIELDS.has(field)).map(
+                renderField,
+              )}
               <FormField id={formatId} label={t("storageFormat")}>
                 {(control) => (
                   <SelectControl
@@ -269,7 +295,16 @@ export function JobScanRecordEditor({
                   />
                 )}
               </FormField>
+              {DETAIL_FIELDS.filter((field) => !NUMBER_FIELDS.has(field)).map(
+                renderField,
+              )}
             </fieldset>
+            <details className="text-sm text-muted">
+              <summary className="min-h-11 cursor-pointer content-center rounded focus-ring">
+                {t("correctionScope")}
+              </summary>
+              <p>{t("editRecordDescription")}</p>
+            </details>
             <ErrorNotice message={op.error} />
             {history?.ok && history.value && history.value.items.length > 0 && (
               <details className="text-sm">
@@ -321,13 +356,13 @@ function EditorScroll({
     <>
       <div
         ref={body}
-        className="min-h-0 space-y-4 overflow-y-auto overscroll-contain px-1 pb-8"
+        className="min-h-0 space-y-4 overflow-y-auto overscroll-contain px-1 pb-2"
       >
         {children}
       </div>
-      <div className="relative shrink-0">
+      <div className="shrink-0">
         {more && (
-          <p className="pointer-events-none absolute inset-x-0 bottom-full flex items-center justify-center gap-1 border-t border-border bg-popover py-1 text-xs text-muted">
+          <p className="flex items-center justify-center gap-1 border-t border-border bg-popover py-1 text-xs text-muted">
             <ChevronDown aria-hidden="true" className="size-4" />
             {t("moreEditorFields")}
           </p>

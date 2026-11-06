@@ -31,7 +31,11 @@ const browser = await chromium.launch({
 });
 const checks = [];
 let auth, session;
-const button = (p, name) => p.getByRole("button", { name, exact: true });
+const button = (p, name) =>
+  p.getByRole("button", {
+    name: name === "Use scanned code(s)" ? /^Use [12] codes?$/ : name,
+    exact: true,
+  });
 const foregroundClosed = (p) =>
   expect(p).toHaveURL(
     (url) =>
@@ -45,10 +49,10 @@ async function location(p) {
     .getByRole("button", { name: /DEMO-ANNEX-F01-Z01/ })
     .first()
     .click();
-  await expect(button(p, "Manual")).toBeVisible();
+  await expect(button(p, "Add manual ticket")).toBeVisible();
 }
 async function ticket(p) {
-  await button(p, "Manual").click();
+  await button(p, "Add manual ticket").click();
   await p
     .getByRole("textbox", { name: "Job No.", exact: true })
     .fill("FO99990001");
@@ -282,12 +286,13 @@ try {
         const file = p.locator('input[type=file][accept^="image/jpeg"]');
         await file.setInputFiles("output/ui-loop/assets/location-label.jpg");
         await expect(button(p, "Use scanned code(s)")).toBeVisible();
-        await expect(button(p, "Read image")).toBeHidden();
+        await expect(button(p, "Read selected area")).toBeHidden();
         const before = p.url();
         const previewSrc = await p.locator("main img").getAttribute("src");
         await button(p, "Image and scan options").click();
         await button(p, "Crop barcode").click();
         const move = p.getByRole("button", { name: /Move crop/ });
+        await p.getByText("Fine adjustment", { exact: true }).click();
         const left = p.getByRole("slider", { name: /Left/ });
         const frame = move.locator("..");
         const frameBox = await frame.boundingBox();
@@ -323,14 +328,14 @@ try {
           await p
             .getByRole("slider", { name })
             .press(value === "0" ? "Home" : "End");
-        await button(p, "Read image").click();
+        await button(p, "Read selected area").click();
         await expect(button(p, "Use scanned code(s)")).toBeVisible();
         await p.screenshot({
           path: `${out}/runtime-a${attempt}-crop-review-${width}.png`,
           animations: "disabled",
         });
         await button(p, "Use scanned code(s)").click();
-        await expect(button(p, "Manual")).toBeVisible();
+        await expect(button(p, "Add manual ticket")).toBeVisible();
       },
       width,
     );
@@ -394,6 +399,110 @@ try {
           p.getByRole("textbox", { name: "Search location", exact: true }),
         ).toBeVisible();
         await p.goBack();
+        await expect(p).toHaveURL(origin);
+      },
+      width,
+    );
+    await run(
+      "Package scanner accepts one real label then rejects another inside the same dialog; Close and Back retain exact origin",
+      async (p) => {
+        const origin = base + "/th/finished-goods?qa=feedback-origin#stock";
+        const target =
+          base + "/en/finished-goods/packages/scan?qa=feedback#group";
+        await p.goto(origin);
+        await expect(p.locator("main h1")).toBeVisible();
+        await p.goto(target);
+        await button(p, "Scan packages").click();
+        const dialog = p.getByRole("dialog", {
+          name: "Scan packages",
+          exact: true,
+        });
+        await expect(dialog).toBeVisible();
+        const input = dialog.locator("input[type=file]");
+        await input.setInputFiles("output/ui-loop/assets/package-accepted.png");
+        await button(dialog, "Use scanned code(s)").click();
+        const accepted = dialog
+          .getByRole("status")
+          .filter({ hasText: "1 package added" });
+        await expect(accepted).toContainText("P-000006");
+        await input.setInputFiles("output/ui-loop/assets/package-rejected.png");
+        await button(dialog, "Use scanned code(s)").click();
+        await expect(dialog.getByRole("alert")).toContainText(
+          "This label cannot be assigned",
+        );
+        await expect(accepted).toContainText("P-000006");
+        await expect(dialog).toBeVisible();
+        await p.screenshot({
+          path: `${out}/runtime-a${attempt}-package-feedback-${width}.png`,
+          animations: "disabled",
+        });
+        await button(dialog, "Close scanner").click();
+        await expect(dialog).toHaveCount(0);
+        await expect(p).toHaveURL(target);
+        await expect(
+          p.getByRole("spinbutton", {
+            name: "Fullness (%) for package P-000006",
+            exact: true,
+          }),
+        ).toHaveValue("100");
+        await p.goBack();
+        await expect(p).toHaveURL(origin);
+        await p.goForward();
+        await expect(p).toHaveURL(target);
+        await expect(
+          p.getByRole("spinbutton", {
+            name: "Fullness (%) for package P-000006",
+            exact: true,
+          }),
+        ).toHaveValue("100");
+        await expect(p.getByRole("dialog")).toHaveCount(0);
+      },
+      width,
+    );
+    await run(
+      "Intake dirty guard keyboard Keep and Discard preserve the draft then return to exact origin",
+      async (p) => {
+        const origin = base + "/th/finished-goods?qa=guard-origin#stock";
+        await p.goto(origin);
+        await expect(p.locator("main h1")).toBeVisible();
+        await p.goto(base + "/en/finished-goods/scan?qa=guard#tickets");
+        await location(p);
+        await ticket(p);
+        await button(p, "Back").click();
+        await expect(
+          p.getByRole("textbox", { name: "Search location", exact: true }),
+        ).toBeVisible();
+        await button(p, "Back").click();
+        const guard = p.getByRole("dialog", {
+          name: "Discard changes?",
+          exact: true,
+        });
+        await expect(guard).toBeVisible();
+        const keep = button(guard, "Keep editing");
+        const discard = button(guard, "Discard changes");
+        await expect(guard.getByRole("button")).toHaveCount(3);
+        await keep.focus();
+        await p.keyboard.press("Tab");
+        await expect(discard).toBeFocused();
+        await p.keyboard.press("Tab");
+        await expect(button(guard, "Close dialog")).toBeFocused();
+        await p.keyboard.press("Tab");
+        await expect(keep).toBeFocused();
+        await p.keyboard.press("Enter");
+        await expect(guard).toHaveCount(0);
+        await location(p);
+        await expect(
+          p.getByRole("textbox", { name: "Job No.", exact: true }),
+        ).toHaveValue("FO99990001");
+        await button(p, "Back").click();
+        await expect(
+          p.getByRole("textbox", { name: "Search location", exact: true }),
+        ).toBeVisible();
+        await button(p, "Back").click();
+        await expect(guard).toBeVisible();
+        await discard.focus();
+        await p.keyboard.press("Enter");
+        await expect(guard).toHaveCount(0);
         await expect(p).toHaveURL(origin);
       },
       width,
@@ -558,32 +667,39 @@ try {
       await expect(p).toHaveURL(origin);
     },
   );
-  await run(
-    "Dirty saved-ticket Cancel keeps draft; confirmed discard consumes editor before next Back",
-    async (p) => {
-      const origin = base + "/en/finished-goods/scan?qa=editor#origin";
-      await p.goto(origin);
-      await expect(p.locator("main h1")).toBeVisible();
-      const target = base + "/en/finished-goods/scan/records?qa=editor#rows";
-      await p.goto(target);
-      await p
-        .locator("main ul[aria-busy] > li button[aria-haspopup=menu]")
-        .first()
-        .click();
-      await p.getByRole("menuitem", { name: "Correct ticket details" }).click();
-      const field = p.getByRole("textbox", { name: "Job No.", exact: true });
-      await field.fill("FO99990001");
-      await button(p, "Cancel").last().click();
-      await button(p, "Keep editing").click();
-      await expect(field).toHaveValue("FO99990001");
-      await button(p, "Cancel").last().click();
-      await button(p, "Discard changes").click();
-      await expect(p.getByRole("dialog")).toHaveCount(0);
-      await foregroundClosed(p);
-      await p.goBack();
-      await expect(p).toHaveURL(origin);
-    },
-  );
+  for (const width of [390, 1440]) {
+    await run(
+      "Dirty saved-ticket Cancel keeps draft; confirmed discard consumes editor before next Back",
+      async (p) => {
+        const origin = base + "/en/finished-goods/scan?qa=editor#origin";
+        await p.goto(origin);
+        await expect(p.locator("main h1")).toBeVisible();
+        const target = base + "/en/finished-goods/scan/records?qa=editor#rows";
+        await p.goto(target);
+        await p
+          .locator("main ul[aria-busy] > li button[aria-haspopup=menu]")
+          .first()
+          .click();
+        await p
+          .getByRole("menuitem", { name: "Correct ticket details" })
+          .click();
+        const field = p.getByRole("textbox", { name: "Job No.", exact: true });
+        await field.fill("FO99990001");
+        await button(p, "Cancel").last().click();
+        await expect(button(p, "Keep editing")).toBeFocused();
+        await p.keyboard.press("Enter");
+        await expect(field).toHaveValue("FO99990001");
+        await button(p, "Cancel").last().click();
+        await button(p, "Discard changes").focus();
+        await p.keyboard.press("Enter");
+        await expect(p.getByRole("dialog")).toHaveCount(0);
+        await foregroundClosed(p);
+        await p.goBack();
+        await expect(p).toHaveURL(origin);
+      },
+      width,
+    );
+  }
   await run(
     "Held save protects pending draft; released real write completes and saved tickets cannot replay on Back",
     async (p) => {

@@ -118,8 +118,8 @@
           "waitFor": {
             "role": "button",
             "name": {
-              "th": "ใช้รหัสที่อ่านได้",
-              "en": "Use scanned code(s)"
+              "en": "Use 1 code",
+              "th": "ใช้ 1 รหัสที่อ่านได้"
             }
           }
         }
@@ -159,8 +159,8 @@
           "waitFor": {
             "role": "button",
             "name": {
-              "th": "กรอกเอง",
-              "en": "Manual"
+              "th": "เพิ่มใบงานเอง",
+              "en": "Add manual ticket"
             }
           }
         }
@@ -202,8 +202,8 @@
           "waitFor": {
             "role": "button",
             "name": {
-              "th": "กรอกเอง",
-              "en": "Manual"
+              "th": "เพิ่มใบงานเอง",
+              "en": "Add manual ticket"
             }
           }
         },
@@ -235,8 +235,8 @@
           "waitFor": {
             "role": "button",
             "name": {
-              "th": "ใช้รหัสที่อ่านได้",
-              "en": "Use scanned code(s)"
+              "en": "Use 1 code",
+              "th": "ใช้ 1 รหัสที่อ่านได้"
             }
           }
         },
@@ -244,8 +244,8 @@
           "click": {
             "role": "button",
             "name": {
-              "th": "ใช้รหัสที่อ่านได้",
-              "en": "Use scanned code(s)"
+              "en": "Use 1 code",
+              "th": "ใช้ 1 รหัสที่อ่านได้"
             }
           }
         },
@@ -290,8 +290,8 @@
           "waitFor": {
             "role": "button",
             "name": {
-              "th": "กรอกเอง",
-              "en": "Manual"
+              "th": "เพิ่มใบงานเอง",
+              "en": "Add manual ticket"
             }
           }
         },
@@ -323,8 +323,8 @@
           "waitFor": {
             "role": "button",
             "name": {
-              "th": "ใช้รหัสที่อ่านได้",
-              "en": "Use scanned code(s)"
+              "en": "Use 2 codes",
+              "th": "ใช้ 2 รหัสที่อ่านได้"
             }
           }
         },
@@ -332,8 +332,8 @@
           "click": {
             "role": "button",
             "name": {
-              "th": "ใช้รหัสที่อ่านได้",
-              "en": "Use scanned code(s)"
+              "en": "Use 2 codes",
+              "th": "ใช้ 2 รหัสที่อ่านได้"
             }
           }
         },
@@ -378,8 +378,8 @@
           "waitFor": {
             "role": "button",
             "name": {
-              "th": "กรอกเอง",
-              "en": "Manual"
+              "th": "เพิ่มใบงานเอง",
+              "en": "Add manual ticket"
             }
           }
         },
@@ -411,8 +411,8 @@
           "waitFor": {
             "role": "button",
             "name": {
-              "th": "ใช้รหัสที่อ่านได้",
-              "en": "Use scanned code(s)"
+              "en": "Use 2 codes",
+              "th": "ใช้ 2 รหัสที่อ่านได้"
             }
           }
         },
@@ -420,8 +420,8 @@
           "click": {
             "role": "button",
             "name": {
-              "th": "ใช้รหัสที่อ่านได้",
-              "en": "Use scanned code(s)"
+              "en": "Use 2 codes",
+              "th": "ใช้ 2 รหัสที่อ่านได้"
             }
           }
         },
@@ -438,8 +438,8 @@
           "waitFor": {
             "role": "button",
             "name": {
-              "th": "ใช้รหัสที่อ่านได้",
-              "en": "Use scanned code(s)"
+              "en": "Use 2 codes",
+              "th": "ใช้ 2 รหัสที่อ่านได้"
             }
           }
         },
@@ -447,8 +447,8 @@
           "click": {
             "role": "button",
             "name": {
-              "th": "ใช้รหัสที่อ่านได้",
-              "en": "Use scanned code(s)"
+              "en": "Use 2 codes",
+              "th": "ใช้ 2 รหัสที่อ่านได้"
             }
           }
         },
@@ -549,8 +549,8 @@
           "waitFor": {
             "role": "button",
             "name": {
-              "th": "กรอกเอง",
-              "en": "Manual"
+              "th": "เพิ่มใบงานเอง",
+              "en": "Add manual ticket"
             }
           }
         },
@@ -582,8 +582,8 @@
           "waitFor": {
             "role": "button",
             "name": {
-              "th": "ใช้รหัสที่อ่านได้",
-              "en": "Use scanned code(s)"
+              "en": "Use 2 codes",
+              "th": "ใช้ 2 รหัสที่อ่านได้"
             }
           }
         },
@@ -591,8 +591,8 @@
           "click": {
             "role": "button",
             "name": {
-              "th": "ใช้รหัสที่อ่านได้",
-              "en": "Use scanned code(s)"
+              "en": "Use 2 codes",
+              "th": "ใช้ 2 รหัสที่อ่านได้"
             }
           }
         },
@@ -842,8 +842,8 @@
           "waitFor": {
             "role": "button",
             "name": {
-              "th": "กรอกเอง",
-              "en": "Manual"
+              "th": "เพิ่มใบงานเอง",
+              "en": "Add manual ticket"
             }
           }
         },
@@ -851,8 +851,8 @@
           "click": {
             "role": "button",
             "name": {
-              "th": "กรอกเอง",
-              "en": "Manual"
+              "th": "เพิ่มใบงานเอง",
+              "en": "Add manual ticket"
             }
           }
         },
@@ -894,8 +894,8 @@
           "waitFor": {
             "role": "button",
             "name": {
-              "th": "กรอกเอง",
-              "en": "Manual"
+              "th": "เพิ่มใบงานเอง",
+              "en": "Add manual ticket"
             }
           }
         },
@@ -967,8 +967,8 @@
           "waitFor": {
             "role": "button",
             "name": {
-              "th": "ใช้รหัสที่อ่านได้",
-              "en": "Use scanned code(s)"
+              "en": "Use 1 code",
+              "th": "ใช้ 1 รหัสที่อ่านได้"
             }
           }
         },
@@ -991,7 +991,13 @@
           }
         },
         {
-          "waitFor": "input[type=range]"
+          "waitFor": {
+            "role": "button",
+            "name": {
+              "en": "Move crop with arrow keys or drag",
+              "th": "ย้ายกรอบครอบภาพด้วยปุ่มลูกศรหรือลาก"
+            }
+          }
         }
       ]
     },
@@ -1144,6 +1150,309 @@
           "waitFor": "[role=dialog]"
         }
       ]
+    },
+    {
+      "id": "scan-ticket-dirty-guard",
+      "title": "Leave ticket intake with an unsaved manual ticket",
+      "state": "dirty-guard",
+      "path": "/finished-goods/scan",
+      "viewports": ["mobile", "desktop"],
+      "ready": "main h1",
+      "steps": [
+        {
+          "fill": [
+            {
+              "role": "textbox",
+              "name": {
+                "th": "ค้นหาตำแหน่ง",
+                "en": "Search location"
+              }
+            },
+            "DEMO-ANNEX-F01-Z01"
+          ]
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": {
+              "th": "DEMO-ANNEX-F01-Z01",
+              "en": "DEMO-ANNEX-F01-Z01"
+            }
+          }
+        },
+        {
+          "waitFor": {
+            "role": "button",
+            "name": {
+              "th": "เพิ่มใบงานเอง",
+              "en": "Add manual ticket"
+            }
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": {
+              "en": "Add manual ticket",
+              "th": "เพิ่มใบงานเอง"
+            }
+          }
+        },
+        {
+          "fill": [
+            {
+              "role": "textbox",
+              "name": {
+                "en": "Job No.",
+                "th": "Job No."
+              }
+            },
+            "FO99990001"
+          ]
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": {
+              "en": "Back",
+              "th": "ย้อนกลับ"
+            }
+          }
+        },
+        {
+          "waitFor": {
+            "role": "textbox",
+            "name": {
+              "en": "Search location",
+              "th": "ค้นหาตำแหน่ง"
+            }
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": {
+              "en": "Back",
+              "th": "ย้อนกลับ"
+            }
+          }
+        },
+        {
+          "waitFor": {
+            "role": "dialog",
+            "name": {
+              "en": "Discard changes?",
+              "th": "ละทิ้งการเปลี่ยนแปลง?"
+            }
+          }
+        }
+      ],
+      "notes": "Existing intake draft has no Save guard action. Header Back restores location step before another Back requests discard. No business mutation."
+    },
+    {
+      "id": "scan-editor-dirty-guard",
+      "title": "Cancel a changed saved-ticket correction",
+      "state": "dirty-guard",
+      "path": "/finished-goods/scan/records",
+      "ready": "main h1",
+      "steps": [
+        {
+          "waitFor": "main ul[aria-busy] > li"
+        },
+        {
+          "click": "main ul[aria-busy] > li button[aria-haspopup=menu]"
+        },
+        {
+          "click": {
+            "role": "menuitem",
+            "name": {
+              "th": "แก้ข้อมูลใบงาน",
+              "en": "Correct ticket details"
+            }
+          }
+        },
+        {
+          "waitFor": "[role=dialog] input"
+        },
+        {
+          "fill": ["[role=dialog] input", "FO99990001"]
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": {
+              "en": "Cancel",
+              "th": "ยกเลิก"
+            }
+          }
+        },
+        {
+          "waitFor": {
+            "role": "dialog",
+            "name": {
+              "en": "Discard changes?",
+              "th": "ละทิ้งการเปลี่ยนแปลง?"
+            }
+          }
+        }
+      ],
+      "viewports": ["mobile", "desktop"],
+      "notes": "Change only browser editor draft, then Cancel to show no-save guard. No correction submitted."
+    },
+    {
+      "id": "package-scan-camera-accepted",
+      "title": "Package scanner after accepting an existing package",
+      "state": "accepted-feedback",
+      "path": "/finished-goods/packages/scan",
+      "viewports": ["mobile"],
+      "camera": "output/ui-loop/assets/camera-scene.y4m",
+      "ready": "main h1",
+      "steps": [
+        {
+          "click": {
+            "role": "button",
+            "name": {
+              "th": "สแกนบรรจุภัณฑ์",
+              "en": "Scan packages"
+            }
+          }
+        },
+        {
+          "waitFor": {
+            "text": {
+              "th": "เล็งกล้องไปที่บาร์โค้ดหรือ QR",
+              "en": "Point the camera at a barcode"
+            }
+          }
+        },
+        {
+          "wait": 1000
+        },
+        {
+          "files": [
+            "[role=dialog] input[type=file]",
+            "output/ui-loop/assets/package-accepted.png"
+          ]
+        },
+        {
+          "waitFor": {
+            "role": "button",
+            "name": {
+              "en": "Use 1 code",
+              "th": "ใช้ 1 รหัสที่อ่านได้"
+            }
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": {
+              "en": "Use 1 code",
+              "th": "ใช้ 1 รหัสที่อ่านได้"
+            }
+          }
+        },
+        {
+          "waitFor": {
+            "text": {
+              "en": "1 package added",
+              "th": "เพิ่มแล้ว 1 รายการ"
+            }
+          }
+        }
+      ],
+      "notes": "Real read-only resolvePackageCode of seeded P-000006 through the image reader; dialog remains open and no assignment is submitted."
+    },
+    {
+      "id": "package-scan-camera-error",
+      "title": "Package scanner rejects a label while retaining the accepted package",
+      "state": "rejected-feedback",
+      "path": "/finished-goods/packages/scan",
+      "viewports": ["mobile"],
+      "camera": "output/ui-loop/assets/camera-scene.y4m",
+      "ready": "main h1",
+      "steps": [
+        {
+          "click": {
+            "role": "button",
+            "name": {
+              "th": "สแกนบรรจุภัณฑ์",
+              "en": "Scan packages"
+            }
+          }
+        },
+        {
+          "waitFor": {
+            "text": {
+              "th": "เล็งกล้องไปที่บาร์โค้ดหรือ QR",
+              "en": "Point the camera at a barcode"
+            }
+          }
+        },
+        {
+          "wait": 1000
+        },
+        {
+          "files": [
+            "[role=dialog] input[type=file]",
+            "output/ui-loop/assets/package-accepted.png"
+          ]
+        },
+        {
+          "waitFor": {
+            "role": "button",
+            "name": {
+              "en": "Use 1 code",
+              "th": "ใช้ 1 รหัสที่อ่านได้"
+            }
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": {
+              "en": "Use 1 code",
+              "th": "ใช้ 1 รหัสที่อ่านได้"
+            }
+          }
+        },
+        {
+          "waitFor": {
+            "text": {
+              "en": "1 package added",
+              "th": "เพิ่มแล้ว 1 รายการ"
+            }
+          }
+        },
+        {
+          "files": [
+            "[role=dialog] input[type=file]",
+            "output/ui-loop/assets/package-rejected.png"
+          ]
+        },
+        {
+          "waitFor": {
+            "role": "button",
+            "name": {
+              "en": "Use 1 code",
+              "th": "ใช้ 1 รหัสที่อ่านได้"
+            }
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": {
+              "en": "Use 1 code",
+              "th": "ใช้ 1 รหัสที่อ่านได้"
+            }
+          }
+        },
+        {
+          "waitFor": "[role=dialog] [role=alert]"
+        }
+      ],
+      "notes": "After real accepted resolution, resolve a nonexistent UILOOP label. Existing error and accepted count stay in the same dialog. Read-only; no assignment."
     }
   ]
 }

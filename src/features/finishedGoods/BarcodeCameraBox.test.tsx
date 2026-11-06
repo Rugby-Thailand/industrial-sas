@@ -96,7 +96,7 @@ it("pauses the camera without closing the location session and applies the image
   const { onCode, onClose } = setup();
   select();
   fireEvent.click(
-    await screen.findByRole("button", { name: "Use scanned code(s)" }),
+    await screen.findByRole("button", { name: /^Use [12] codes?$/ }),
   );
   await waitFor(() => expect(onCode).toHaveBeenCalledWith("F2-L28-1"));
   expect(onCode).toHaveBeenCalledOnce();
@@ -131,7 +131,7 @@ it("discards the earlier image when another file is selected", async () => {
   await waitFor(() => expect(mocks.decode).toHaveBeenCalledOnce());
   select("another.png", "image/png");
   fireEvent.click(
-    await screen.findByRole("button", { name: "Use scanned code(s)" }),
+    await screen.findByRole("button", { name: /^Use [12] codes?$/ }),
   );
   await waitFor(() => expect(onCode).toHaveBeenCalledWith("F2-L28-1"));
   await act(async () => finish(["OLD"]));
@@ -191,13 +191,13 @@ it("allows selecting the same file again and preserves single-result shutdown", 
   const { onCode, onClose } = setup({ stopAfterScan: true });
   select();
   fireEvent.click(
-    await screen.findByRole("button", { name: "Use scanned code(s)" }),
+    await screen.findByRole("button", { name: /^Use [12] codes?$/ }),
   );
   await waitFor(() => expect(onCode).toHaveBeenCalledOnce());
   expect(onClose).toHaveBeenCalledOnce();
   select();
   fireEvent.click(
-    await screen.findByRole("button", { name: "Use scanned code(s)" }),
+    await screen.findByRole("button", { name: /^Use [12] codes?$/ }),
   );
   await waitFor(() => expect(onCode).toHaveBeenCalledTimes(2));
   expect(onClose).toHaveBeenCalledTimes(2);

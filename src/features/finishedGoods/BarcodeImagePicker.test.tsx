@@ -48,11 +48,11 @@ it("keeps image acquisition usable after camera denial and switches sources with
   );
   expect(screen.getByRole("button", { name: "Choose image" })).toBeEnabled();
   choose();
-  await screen.findByRole("button", { name: "Use scanned code(s)" });
+  await screen.findByRole("button", { name: /^Use [12] codes?$/ });
   expect(mocks.stop).toHaveBeenCalled();
   expect(onClose).not.toHaveBeenCalled();
   expect(onCode).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: "Use scanned code(s)" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Use [12] codes?$/ }));
   expect(onCode).toHaveBeenCalledWith("DEMO-PRODUCT");
 });
 it("requires explicit label review before delivering a curved result", async () => {
@@ -83,8 +83,8 @@ it("delivers a JOB/product pair together only after image acceptance", async () 
     { locale: "en" },
   );
   choose();
-  await screen.findByRole("button", { name: "Use scanned code(s)" });
-  fireEvent.click(screen.getByRole("button", { name: "Use scanned code(s)" }));
+  await screen.findByRole("button", { name: /^Use [12] codes?$/ });
+  fireEvent.click(screen.getByRole("button", { name: /^Use [12] codes?$/ }));
   expect(batch).toHaveBeenCalledWith(["FO12345678", "DEMO-PRODUCT"]);
   expect(single).not.toHaveBeenCalled();
 });
@@ -154,16 +154,16 @@ it("manual crop retries the selected file and still requires acceptance", async 
     locale: "en",
   });
   choose();
-  await screen.findByRole("button", { name: "Use scanned code(s)" });
+  await screen.findByRole("button", { name: /^Use [12] codes?$/ });
   fireEvent.click(
     screen.getByRole("button", { name: "Image and scan options" }),
   );
   fireEvent.click(screen.getByRole("button", { name: "Crop barcode" }));
   expect(
-    screen.queryByRole("button", { name: "Use scanned code(s)" }),
+    screen.queryByRole("button", { name: /^Use [12] codes?$/ }),
   ).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Read image" }));
-  await screen.findByRole("button", { name: "Use scanned code(s)" });
+  fireEvent.click(screen.getByRole("button", { name: "Read selected area" }));
+  await screen.findByRole("button", { name: /^Use [12] codes?$/ });
   expect(mocks.read.mock.calls[1]![3]).toEqual({
     x: 0.1,
     y: 0.25,
@@ -183,7 +183,7 @@ it("successful image review keeps confirmation visible and preserves file and fo
   const review = await screen.findByRole("region", { name: "Barcode read" });
   await waitFor(() => expect(review).toHaveFocus());
   expect(
-    screen.queryByRole("button", { name: "Read image" }),
+    screen.queryByRole("button", { name: "Read selected area" }),
   ).not.toBeInTheDocument();
   fireEvent.click(
     screen.getByRole("button", { name: "Image and scan options" }),
@@ -198,8 +198,8 @@ it("successful image review keeps confirmation visible and preserves file and fo
   fireEvent.keyDown(screen.getByRole("button", { name: /Resize crop/ }), {
     key: "ArrowDown",
   });
-  fireEvent.click(screen.getByRole("button", { name: "Read image" }));
-  await screen.findByRole("button", { name: "Use scanned code(s)" });
+  fireEvent.click(screen.getByRole("button", { name: "Read selected area" }));
+  await screen.findByRole("button", { name: /^Use [12] codes?$/ });
   expect(mocks.read.mock.calls[1]![0]).toBe(mocks.read.mock.calls[0]![0]);
   expect(mocks.read.mock.calls[1]![3]).toEqual({
     x: 0.11,
@@ -208,7 +208,7 @@ it("successful image review keeps confirmation visible and preserves file and fo
     height: 0.51,
   });
   expect(onCode).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: "Use scanned code(s)" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Use [12] codes?$/ }));
   expect(onCode).toHaveBeenCalledWith("DEMO-PRODUCT");
 });
 
@@ -223,7 +223,7 @@ it("only transfers a selected image to AI after the explicit AI action", async (
     { locale: "en" },
   );
   choose();
-  await screen.findByRole("button", { name: "Use scanned code(s)" });
+  await screen.findByRole("button", { name: /^Use [12] codes?$/ });
   expect(handoff).not.toHaveBeenCalled();
   fireEvent.click(
     screen.getByRole("button", { name: "Image and scan options" }),
@@ -248,7 +248,7 @@ it("selecting the same file again starts a new read", async () => {
     locale: "en",
   });
   choose();
-  await screen.findByRole("button", { name: "Use scanned code(s)" });
+  await screen.findByRole("button", { name: /^Use [12] codes?$/ });
   fireEvent.click(screen.getByRole("button", { name: "Scan again" }));
   choose();
   await waitFor(() => expect(mocks.read).toHaveBeenCalledTimes(2));
@@ -267,8 +267,8 @@ it("a JOB-only image cannot populate a product field", async () => {
     { locale: "en" },
   );
   choose();
-  await screen.findByRole("button", { name: "Use scanned code(s)" });
-  fireEvent.click(screen.getByRole("button", { name: "Use scanned code(s)" }));
+  await screen.findByRole("button", { name: /^Use [12] codes?$/ });
+  fireEvent.click(screen.getByRole("button", { name: /^Use [12] codes?$/ }));
   expect(apply).not.toHaveBeenCalled();
   expect(
     screen.getByText(
@@ -289,8 +289,8 @@ it("image scans retain explicit field replacement confirmation", async () => {
     { locale: "en" },
   );
   choose();
-  await screen.findByRole("button", { name: "Use scanned code(s)" });
-  fireEvent.click(screen.getByRole("button", { name: "Use scanned code(s)" }));
+  await screen.findByRole("button", { name: /^Use [12] codes?$/ });
+  fireEvent.click(screen.getByRole("button", { name: /^Use [12] codes?$/ }));
   expect(apply).not.toHaveBeenCalled();
   expect(screen.getByText("OLD-CODE")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Replace value" }));
@@ -325,7 +325,7 @@ it("reviews the full label as an image without navigating to file contents", asy
     locale: "en",
   });
   choose();
-  await screen.findByRole("button", { name: "Use scanned code(s)" });
+  await screen.findByRole("button", { name: /^Use [12] codes?$/ });
   fireEvent.click(
     screen.getByRole("button", { name: "View full label image" }),
   );
@@ -339,6 +339,6 @@ it("reviews the full label as an image without navigating to file contents", asy
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(
-    screen.getByRole("button", { name: "Use scanned code(s)" }),
+    screen.getByRole("button", { name: /^Use [12] codes?$/ }),
   ).toBeVisible();
 });

@@ -2284,13 +2284,14 @@
       "id": "src/features/finishedGoods/BarcodeImagePicker.tsx#BarcodeImagePicker:cropping",
       "policy": "presentation",
       "uses": ["branch"],
-      "expectation": "BarcodeCropOverlay and the existing sliders adjust the same normalized crop inline within acquisition and retain the selected file. The toggle remains mounted when a crop change clears a stale decoded result. Pointer or keyboard correction does not open another editor or history entry; explicit acceptance is still required.",
+      "expectation": "BarcodeCropOverlay and the existing sliders adjust the same normalized crop inline within acquisition and retain the selected file. The toggle remains mounted when a crop change clears a stale decoded result. Pointer or keyboard correction does not open another editor or history entry; explicit acceptance is still required. The fine slider fieldset is revealed by a native details/summary in that same inline crop area; the larger image and smaller visual handle icons preserve 44px hit targets and the same adjustment callbacks.",
       "render": [
         {
           "shape": "and",
           "truthy": [
-            "div",
-            "src/features/finishedGoods/BarcodeCropControls#BarcodeCropControls"
+            "details",
+            "src/features/finishedGoods/BarcodeCropControls#BarcodeCropControls",
+            "summary"
           ],
           "falsy": []
         },
@@ -2344,7 +2345,7 @@
       "id": "src/features/finishedGoods/BarcodeImagePicker.tsx#BarcodeImagePicker:image",
       "policy": "presentation",
       "uses": ["branch"],
-      "expectation": "Chosen image remains preview data within acquisition, including BarcodeCropOverlay pointer/keyboard handles over the same image and the existing inline sliders. fullPreview owns the independent shared photo Dialog and acquisition owns scanner Back. Selected-image confirmation precedes the secondary repair disclosure; choosing another source still cancels only its pending decode.",
+      "expectation": "Chosen image remains preview data within acquisition, including BarcodeCropOverlay pointer/keyboard handles over the same image and the existing inline sliders. fullPreview owns the independent shared photo Dialog and acquisition owns scanner Back. Selected-image confirmation precedes the secondary repair disclosure; choosing another source still cancels only its pending decode. Fine sliders now sit in a native inline details/summary disclosure below the direct crop handles; opening it does not create a foreground or change normalized crop bounds.",
       "render": [
         {
           "shape": "and",
@@ -2362,10 +2363,12 @@
         {
           "shape": "and",
           "truthy": [
+            "details",
             "div",
             "lucide-react#Crop",
             "src/components/ui/button#Button",
-            "src/features/finishedGoods/BarcodeCropControls#BarcodeCropControls"
+            "src/features/finishedGoods/BarcodeCropControls#BarcodeCropControls",
+            "summary"
           ],
           "falsy": []
         },
@@ -2916,12 +2919,18 @@
     {
       "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWorkflow:location",
       "policy": "presentation",
-      "expectation": "Selected location data supplies status and the earlier location question only when the connected jobScanStep is inactive; jobScanStep enter/active owns the Location-to-ticket predecessor and retains ticket drafts. The selected-location strip now places its read-only descriptive metadata in a native details/summary disclosure; its code and status remain visible and Change retains the existing workflow transition.",
+      "expectation": "Selected location data supplies status and the earlier location question only when the connected jobScanStep is inactive; jobScanStep enter/active owns the Location-to-ticket predecessor and retains ticket drafts. The selected-location strip now places its read-only descriptive metadata in a native details/summary disclosure; its code and status remain visible and Change retains the existing workflow transition. A visible Details span identifies this existing inline disclosure.",
       "uses": ["branch", "return"],
       "render": [
         {
           "shape": "conditional",
-          "truthy": ["details", "lucide-react#ChevronDown", "p", "summary"],
+          "truthy": [
+            "details",
+            "lucide-react#ChevronDown",
+            "p",
+            "span",
+            "summary"
+          ],
           "falsy": ["div"]
         },
         {
@@ -3036,7 +3045,7 @@
     {
       "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWorkflow:saved",
       "policy": "presentation",
-      "expectation": "Successful job-ticket persistence replaces entry controls with a terminal saved receipt. Live operation completion consumes the old task, and Scan more explicitly starts a fresh ticket group; Back must not replay saved inputs.",
+      "expectation": "Successful job-ticket persistence replaces entry controls with a terminal saved receipt. Live operation completion consumes the old task, and Scan more explicitly starts a fresh ticket group; Back must not replay saved inputs. The terminal receipt now lists identities from the successfully submitted ticket snapshot and uses the existing safe FG_PATH Heading parent. Its header Back is the shared real-origin/fallback action; completion and Scan more ownership are unchanged.",
       "uses": ["branch", "return"],
       "render": [
         {
@@ -3048,15 +3057,26 @@
           "shape": "early-return",
           "truthy": [
             "div",
-            "h1",
+            "li",
             "lucide-react#CheckCircle2",
             "p",
             "src/components/ui/PageContainer#PageContainer",
             "src/components/ui/Panel#Panel",
             "src/components/ui/button#Button",
-            "src/i18n/navigation#Link"
+            "src/features/finishedGoods/shared#Heading",
+            "src/i18n/navigation#Link",
+            "ul"
           ],
           "falsy": []
+        }
+      ],
+      "tests": [
+        "src/features/finishedGoods/jobScan/JobScanScreen.capacity.test.tsx"
+      ],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanScreen.capacity.test.tsx",
+          "name": "saves a ticket acquired just before submit without silently dropping it from an older render"
         }
       ]
     },
@@ -7711,7 +7731,7 @@
     {
       "id": "src/features/finishedGoods/PackageScanScreen.tsx#PackageAssignment:location",
       "policy": "presentation",
-      "expectation": "Resolved location identity appears as inline status in the package group form. The separately owned scanner and physical review control foreground history. The Check and StatusBadge label the already resolved identity within that same status paragraph; they do not confirm physical storage or create a foreground. The same resolved-identity Check/StatusBadge also appears beside Review in the sticky action bar; physical storage still requires the owned review confirmation.",
+      "expectation": "Resolved location identity appears as inline status in the package group form. The separately owned scanner and physical review control foreground history. The Check and StatusBadge label the already resolved identity within that same status paragraph; they do not confirm physical storage or create a foreground. The same resolved-identity Check/StatusBadge also appears beside Review in the sticky action bar; physical storage still requires the owned review confirmation. The already resolved location is also announced inside the existing scanner Dialog; this status adds no workflow or history entry.",
       "uses": ["branch"],
       "render": [
         {
@@ -7730,6 +7750,11 @@
             "lucide-react#Check",
             "src/components/ui/StatusBadge#StatusBadge"
           ],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": ["p[role=status]"],
           "falsy": []
         }
       ],
@@ -7775,7 +7800,7 @@
     {
       "id": "src/features/finishedGoods/PackageScanScreen.tsx#PackageAssignment:receiptId",
       "policy": "presentation",
-      "expectation": "Successful assignment replaces command fields with a terminal inventory receipt. Completion closes its owned review, and the receipt cannot resurrect an editable assignment on Back. The retained command form now uses the shared CheckboxField touch wrapper and an inline verified-location badge; the receipt branch, live operation completion, and separately owned scanner/review Dialogs are unchanged. The same Review action now occupies a responsive StickyActionBar within the disabled fieldset, with PageContainer reserving its height. Per-package FormField/Input controls retain the same numeric bounds and update callback while including the package code in their accessible names. The retained form adds Minus/Plus and reset-to-100 controls around the same fill input, with unchanged 1–100 bounds and sameSize rule. These controls do not alter the receipt or completion owner.",
+      "expectation": "Successful assignment replaces command fields with a terminal inventory receipt. Completion closes its owned review, and the receipt cannot resurrect an editable assignment on Back. The retained command form now uses the shared CheckboxField touch wrapper and an inline verified-location badge; the receipt branch, live operation completion, and separately owned scanner/review Dialogs are unchanged. The same Review action now occupies a responsive StickyActionBar within the disabled fieldset, with PageContainer reserving its height. Per-package FormField/Input controls retain the same numeric bounds and update callback while including the package code in their accessible names. The retained form adds Minus/Plus and reset-to-100 controls around the same fill input, with unchanged 1–100 bounds and sameSize rule. These controls do not alter the receipt or completion owner. The retained form puts existing Scan first and moves the unchanged no-coordinates explanation into native inline details/summary. Package Remove stays beside identity; numeric edits, sameSize, review and completion rules stay unchanged.",
       "uses": ["branch"],
       "render": [
         {
@@ -7788,6 +7813,7 @@
             "src/i18n/navigation#Link"
           ],
           "falsy": [
+            "details",
             "div",
             "fieldset",
             "form",
@@ -7807,7 +7833,8 @@
             "src/components/ui/button#Button",
             "src/components/ui/input#Input",
             "src/features/finishedGoods/shared#ErrorNotice",
-            "src/features/finishedGoods/shared#Field"
+            "src/features/finishedGoods/shared#Field",
+            "summary"
           ]
         }
       ],
@@ -8413,26 +8440,34 @@
     {
       "id": "src/features/finishedGoods/PackageScanScreen.tsx#PackageAssignment:scanner",
       "policy": "overlay",
-      "expectation": "The actual package scanner Dialog owns Back/Close and late decoder delivery; dismissal retains the selected group, original query/hash and draft.",
+      "expectation": "The actual package scanner Dialog owns Back/Close and late decoder delivery; dismissal retains the selected group, original query/hash and draft. Accepted count/latest identity and the existing operation error remain visible inside the same open Dialog; accepted/rejected resolution does not close it or change assignment rules.",
       "integration": "dialog",
       "tests": ["src/features/finishedGoods/PackageScanScreen.test.tsx"],
       "cases": [
         {
           "file": "src/features/finishedGoods/PackageScanScreen.test.tsx",
           "name": "native Back closes the package scanner and retains the group and query hash"
+        },
+        {
+          "file": "src/features/finishedGoods/PackageScanScreen.test.tsx",
+          "name": "open package scanner announces accepted identity and rejected feedback while Close and the next Back retain the draft"
         }
       ]
     },
     {
       "id": "src/features/finishedGoods/PackageScanScreen.tsx#PackageAssignment:$overlay:Dialog:scanner",
       "policy": "overlay",
-      "expectation": "The actual package scanner Dialog owns Back/Close and late decoder delivery; dismissal retains the selected group, original query/hash and draft.",
+      "expectation": "The actual package scanner Dialog owns Back/Close and late decoder delivery; dismissal retains the selected group, original query/hash and draft. Accepted count/latest identity and the existing operation error remain visible inside the same open Dialog; accepted/rejected resolution does not close it or change assignment rules.",
       "integration": "dialog",
       "tests": ["src/features/finishedGoods/PackageScanScreen.test.tsx"],
       "cases": [
         {
           "file": "src/features/finishedGoods/PackageScanScreen.test.tsx",
           "name": "native Back closes the package scanner and retains the group and query hash"
+        },
+        {
+          "file": "src/features/finishedGoods/PackageScanScreen.test.tsx",
+          "name": "open package scanner announces accepted identity and rejected feedback while Close and the next Back retain the draft"
         }
       ]
     },
@@ -9241,6 +9276,26 @@
         {
           "file": "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx",
           "name": "location details preserve the ticket and add no history entry before Back to the location question"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/PackageScanScreen.tsx#PackageAssignment:units",
+      "policy": "presentation",
+      "uses": ["branch"],
+      "expectation": "The latest retained package identity appears in p/span inside the already owned scanner Dialog, beside its atomic accepted count. An accepted resolution leaves the Dialog open; a later rejected resolution retains that same units data and displays the existing error inside the Dialog. No resolver, deduplication, assignment or foreground lifecycle changes. Close and the next Back retain the package draft and exact origin.",
+      "render": [
+        {
+          "shape": "and",
+          "truthy": ["p", "span"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/finishedGoods/PackageScanScreen.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/PackageScanScreen.test.tsx",
+          "name": "open package scanner announces accepted identity and rejected feedback while Close and the next Back retain the draft"
         }
       ]
     }

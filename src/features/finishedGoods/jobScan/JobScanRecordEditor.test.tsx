@@ -67,6 +67,25 @@ function show() {
     { locale: "en", workspace: false, preserveProviders: true },
   );
 }
+it("opens on the correction title and keeps the original identity beside quantity-first fields", async () => {
+  show();
+  const title = screen.getByRole("heading", {
+    name: "Correct saved job ticket",
+  });
+  await waitFor(() => expect(title).toHaveFocus());
+  expect(screen.getByText("FO12345", { selector: "span" })).toBeVisible();
+  expect(screen.getByText(/Dock ·/)).toBeVisible();
+  const quantity = screen.getByRole("spinbutton", { name: "Quantity" });
+  const optional = screen.getByRole("textbox", { name: "Part name" });
+  expect(
+    quantity.compareDocumentPosition(optional) &
+      Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(screen.getByRole("textbox", { name: /Job No\./ })).toHaveValue(
+    "FO12345",
+  );
+  expect(mocks.save).not.toHaveBeenCalled();
+});
 it("explains printed date entry and saves the Buddhist year without conversion", async () => {
   show();
   const delivery = screen.getByRole("textbox", { name: "Delivery date" });

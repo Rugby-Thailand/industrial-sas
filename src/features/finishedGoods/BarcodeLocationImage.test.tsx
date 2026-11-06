@@ -59,9 +59,9 @@ it("real shared image controls resolve and select a position even with camera pe
     preserveProviders: true,
   });
   upload();
-  await screen.findByRole("button", { name: "Use scanned code(s)" });
+  await screen.findByRole("button", { name: /^Use [12] codes?$/ });
   expect(pick).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: "Use scanned code(s)" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Use [12] codes?$/ }));
   await waitFor(() =>
     expect(pick).toHaveBeenCalledWith({
       text: "F2-L28-18",

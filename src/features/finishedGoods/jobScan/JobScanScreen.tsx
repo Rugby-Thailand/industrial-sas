@@ -158,6 +158,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
   const [saved, setSaved] = useState<{
     count: number;
     location: PickedLocation;
+    identities: { job: string; product: string }[];
   }>();
   const saving = operation.busy;
   // Stop late camera/file callbacks synchronously, before React commits busy UI.
@@ -470,7 +471,14 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
         currentTickets.forEach(releasePreview);
         draft.settle();
         setTickets([]);
-        setSaved({ count: currentTickets.length, location });
+        setSaved({
+          count: currentTickets.length,
+          location,
+          identities: currentTickets.map((ticket) => ({
+            job: ticket.values.factoryOrder ?? "",
+            product: ticket.values.productBarcodeText ?? "",
+          })),
+        });
         changePanel(null);
         operation.complete(() => completeTask(JOB_SCAN_PATH, router.replace));
       },
@@ -483,14 +491,15 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
   if (saved)
     return (
       <PageContainer size="form">
+        <Heading
+          backFallbackHref={FG_PATH}
+          title={t("saved", { count: saved.count })}
+        />
         <Panel className="space-y-3 text-center">
           <CheckCircle2
             className="mx-auto size-12 text-success"
             aria-hidden="true"
           />
-          <h1 className="text-2xl font-semibold">
-            {t("saved", { count: saved.count })}
-          </h1>
           <p className="text-muted">
             {t("savedAt", {
               location: saved.location.code ?? saved.location.text,
@@ -504,6 +513,21 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
                 : ` · ${t("floorNumber", { number: saved.location.floorNumber })}`}
             </p>
           )}
+          <ul
+            aria-label={t("savedTickets")}
+            className="max-h-48 divide-y divide-border overflow-y-auto text-left"
+          >
+            {saved.identities.map((identity, index) => (
+              <li key={index} className="py-2">
+                <p className="font-mono font-semibold break-all slashed-zero">
+                  {identity.job}
+                </p>
+                <p className="font-mono text-sm break-all text-muted">
+                  {identity.product}
+                </p>
+              </li>
+            ))}
+          </ul>
           <p className="text-sm text-muted">{t("locationNotStock")}</p>
           <div className="flex flex-wrap justify-center gap-3 pt-2">
             <Button
@@ -684,6 +708,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
               className="flex min-h-12 cursor-pointer list-none items-center gap-2 rounded focus-ring [&::-webkit-details-marker]:hidden"
             >
               {locationSummary}
+              <span className="ml-auto text-xs text-muted">{t("details")}</span>
               <ChevronDown
                 aria-hidden="true"
                 className="size-4 shrink-0 text-muted group-open:rotate-180"
@@ -722,22 +747,22 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
           label={t("ticketModes")}
           modes={[
             {
-              key: "PHOTO",
+              key: "BARCODE",
               primary: !panel && tickets.length === 0,
+              label: t("scanCode"),
+              icon: ScanIcon,
+              pressed: panel === "BARCODE",
+              onSelect: () =>
+                changePanel(panel === "BARCODE" ? null : "BARCODE"),
+            },
+            {
+              key: "PHOTO",
               disabled:
                 tickets.length >= MAX_JOB_SCAN_ITEMS && !photos.photos.length,
               label: t("photoAi"),
               icon: Camera,
               pressed: panel === "PHOTO",
               onSelect: () => changePanel(panel === "PHOTO" ? null : "PHOTO"),
-            },
-            {
-              key: "BARCODE",
-              label: t("scanCode"),
-              icon: ScanIcon,
-              pressed: panel === "BARCODE",
-              onSelect: () =>
-                changePanel(panel === "BARCODE" ? null : "BARCODE"),
             },
             {
               key: "MANUAL",

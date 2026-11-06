@@ -865,7 +865,10 @@ function ChoiceText({ choice }: { choice: Choice }) {
   const detail = [
     choice.buildingName,
     choice.buildingName && choice.floorNumber !== undefined
-      ? t("floorNumber", { number: choice.floorNumber })
+      ? t("floorNumber", { number: choice.floorNumber }).replaceAll(
+          " ",
+          "\u00a0",
+        )
       : undefined,
     name,
   ]

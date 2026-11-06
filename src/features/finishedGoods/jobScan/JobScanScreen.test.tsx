@@ -185,7 +185,7 @@ function start() {
   return view;
 }
 function addTicket(index = 0) {
-  fireEvent.click(screen.getByRole("button", { name: "Manual" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add manual ticket" }));
   fireEvent.change(
     screen.getAllByRole("textbox", { name: /Job No\./ })[index]!,
     { target: { value: "FO69070073" } },
@@ -269,7 +269,9 @@ it("locks editing and prevents a second write while a save is pending", async ()
     "DEMO-BOX",
   );
   expect(screen.getByRole("textbox", { name: /Job No\./ })).toBeDisabled();
-  expect(screen.getByRole("button", { name: "Manual" })).toBeDisabled();
+  expect(
+    screen.getByRole("button", { name: "Add manual ticket" }),
+  ).toBeDisabled();
   fireEvent.click(screen.getByRole("button", { name: /Saving/ }));
   expect(mocks.save).toHaveBeenCalledTimes(1);
   resolve(writeSuccess("scan-a"));
@@ -282,8 +284,8 @@ it("locks editing and prevents a second write while a save is pending", async ()
 
 it("scans into the selected ticket field without choosing a different incomplete ticket", () => {
   start();
-  fireEvent.click(screen.getByRole("button", { name: "Manual" }));
-  fireEvent.click(screen.getByRole("button", { name: "Manual" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add manual ticket" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add manual ticket" }));
   fireEvent.click(screen.getAllByRole("button", { name: "Scan Job No." })[0]!);
   expect(screen.getByRole("dialog")).toHaveTextContent("Ticket #1");
   act(() => mocks.decode!("DEMO-BOX"));
@@ -604,7 +606,7 @@ it("keeps one acquisition panel open and Manual closes the barcode scanner", () 
   expect(
     screen.queryByRole("button", { name: "Submit demo photo" }),
   ).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Manual" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add manual ticket" }));
   expect(scan).toHaveAttribute("aria-pressed", "false");
   expect(
     screen.queryByText("QA barcode scanner active"),
@@ -643,7 +645,7 @@ it("preserves the photo collection when adding a manual ticket", async () => {
   start();
   fireEvent.click(screen.getByRole("button", { name: "Photo AI" }));
   const collection = screen.getByRole("button", { name: "Submit demo photo" });
-  fireEvent.click(screen.getByRole("button", { name: "Manual" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add manual ticket" }));
   // The same mounted collection must survive, along with its unsent photos.
   expect(screen.getByRole("button", { name: "Submit demo photo" })).toBe(
     collection,

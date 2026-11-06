@@ -1,12 +1,13 @@
 "use client";
 
 import { useRef } from "react";
-import { ImageOff, MapPin, MoreVertical, Trash2, Pencil } from "lucide-react";
+import { MapPin, MoreVertical, Trash2, Pencil } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { useFormatter, useTranslations } from "next-intl";
 import { CheckboxControl } from "@/components/ui/CheckboxControl";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/IconButton";
+import { cn } from "@/lib/utils";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import type { RefValue } from "@/lib/convex/clientRef";
 import type { fgRefs } from "@/lib/convex/finishedGoodsApi";
@@ -43,7 +44,14 @@ export function JobScanRecordRow({
   const locationName =
     record.locationName || (record.mapped ? record.locationText : undefined);
   return (
-    <li className="grid grid-cols-[1.5rem_2.75rem_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 py-3 sm:grid-cols-[1.5rem_3.5rem_minmax(0,1fr)_auto] sm:gap-x-3 lg:grid-cols-[1.5rem_3.5rem_minmax(0,1fr)_17rem_auto]">
+    <li
+      className={cn(
+        "grid items-start gap-x-3 gap-y-2 py-3",
+        record.imageUrl
+          ? "grid-cols-[1.5rem_2.75rem_minmax(0,1fr)_auto] sm:grid-cols-[1.5rem_3.5rem_minmax(0,1fr)_auto] lg:grid-cols-[1.5rem_3.5rem_minmax(0,1fr)_17rem_auto]"
+          : "grid-cols-[1.5rem_minmax(0,1fr)_auto] lg:grid-cols-[1.5rem_minmax(0,1fr)_17rem_auto]",
+      )}
+    >
       {canManage && (
         <label className="col-start-1 row-start-1 -mx-3 flex min-h-touch min-w-touch cursor-pointer items-start justify-center pt-2">
           <CheckboxControl
@@ -55,24 +63,21 @@ export function JobScanRecordRow({
           />
         </label>
       )}
-      <div className="col-start-2 row-start-1">
-        {record.imageUrl ? (
+      {record.imageUrl && (
+        <div className="col-start-2 row-start-1">
           <JobScanPhotoPreview
             src={record.imageUrl}
             thumbnailClassName="h-16 w-11 rounded-lg object-cover sm:h-20 sm:w-14"
           />
-        ) : (
-          <div
-            className="flex h-16 w-11 items-center justify-center rounded-lg bg-linear-to-br from-border-strong/50 via-border-strong/30 to-raised sm:h-20 sm:w-14"
-            aria-label={t("noPhoto")}
-            role="img"
-          >
-            <ImageOff className="size-5 text-muted/60" aria-hidden="true" />
-          </div>
+        </div>
+      )}
+      <div
+        className={cn(
+          "row-start-1 min-w-0 space-y-1",
+          record.imageUrl ? "col-start-3" : "col-start-2",
         )}
-      </div>
-      <div className="col-start-3 row-start-1 min-w-0 space-y-1.5">
-        <p className="font-mono text-base font-semibold break-all">
+      >
+        <p className="font-mono text-base font-semibold break-all slashed-zero">
           {record.factoryOrder}
         </p>
         <p className="text-xs break-all text-muted sm:text-sm">
@@ -88,7 +93,14 @@ export function JobScanRecordRow({
           </p>
         )}
       </div>
-      <div className="col-span-3 col-start-2 row-start-2 min-w-0 space-y-2 lg:col-span-1 lg:col-start-4 lg:row-start-1">
+      <div
+        className={cn(
+          "col-start-2 row-start-2 min-w-0 space-y-1.5 lg:col-span-1 lg:row-start-1",
+          record.imageUrl
+            ? "col-span-3 lg:col-start-4"
+            : "col-span-2 lg:col-start-3",
+        )}
+      >
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <span className="flex min-w-0 items-center gap-2">
             <MapPin className="size-5 shrink-0 text-muted" aria-hidden="true" />
@@ -146,7 +158,14 @@ export function JobScanRecordRow({
         </p>
       </div>
       {canManage && (
-        <div className="col-start-4 row-start-1 flex items-center gap-0.5 lg:col-start-5">
+        <div
+          className={cn(
+            "row-start-1 flex items-center gap-0.5",
+            record.imageUrl
+              ? "col-start-4 lg:col-start-5"
+              : "col-start-3 lg:col-start-4",
+          )}
+        >
           <DropdownMenu.Root>
             <DropdownMenu.Trigger asChild>
               <IconButton

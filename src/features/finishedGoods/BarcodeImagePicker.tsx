@@ -209,7 +209,7 @@ export function BarcodeImagePicker({
         <div className="space-y-3">
           <div
             ref={cropFrame}
-            className="relative w-fit overflow-hidden rounded"
+            className="relative w-fit max-w-full overflow-hidden rounded"
           >
             <button
               type="button"
@@ -220,13 +220,13 @@ export function BarcodeImagePicker({
               <Image
                 src={image}
                 alt={t("barcodeImagePreview")}
-                width={120}
-                height={160}
+                width={800}
+                height={1000}
                 unoptimized
                 className={
                   cropping
-                    ? "max-h-44 w-auto max-w-full rounded object-contain"
-                    : "max-h-40 w-auto max-w-full rounded object-contain"
+                    ? "max-h-80 w-auto max-w-full rounded object-contain"
+                    : "max-h-64 w-auto max-w-full rounded object-contain"
                 }
               />
             </button>
@@ -307,7 +307,10 @@ export function BarcodeImagePicker({
           )}
           <ul className="space-y-2">
             {result.codes.map((code) => (
-              <li key={code} className="font-mono text-sm break-all">
+              <li
+                key={code}
+                className="font-mono text-base font-semibold break-all"
+              >
                 {code}
               </li>
             ))}
@@ -338,6 +341,7 @@ export function BarcodeImagePicker({
                 result.reviewRequired
                   ? "barcodeImageConfirm"
                   : "barcodeImageUse",
+                { count: result.codes.length },
               )}
             </Button>
           )}
@@ -376,7 +380,10 @@ export function BarcodeImagePicker({
         {image && (
           <div className="space-y-3">
             {cropping && (
-              <div id={cropControlsId}>
+              <details id={cropControlsId}>
+                <summary className="min-h-11 cursor-pointer content-center rounded text-sm text-muted focus-ring">
+                  {t("fineCropAdjustment")}
+                </summary>
                 <BarcodeCropControls
                   crop={crop}
                   disabled={disabled || reading}
@@ -385,7 +392,7 @@ export function BarcodeImagePicker({
                     setResult(undefined);
                   }}
                 />
-              </div>
+              </details>
             )}
             {!reading && (
               <div className="flex flex-wrap gap-2">
@@ -417,7 +424,7 @@ export function BarcodeImagePicker({
                       );
                   }}
                 >
-                  {t("readBarcodeImage")}
+                  {t(cropping ? "readBarcodeCrop" : "readBarcodeImage")}
                 </Button>
               </div>
             )}

@@ -180,7 +180,7 @@ export function BarcodeCameraBox({
           !camera ? (
             <Button
               type="button"
-              variant="outline"
+              variant="default"
               className="min-h-12 w-full"
               onClick={open}
               disabled={scanDisabled}
