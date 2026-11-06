@@ -19,6 +19,8 @@ import type { writeSuccess } from "@tests/fixtures/finished-goods-ui";
 
 const mocks = vi.hoisted(() => ({
   canManage: true,
+  canViewLayout: true,
+  followLinks: false,
   authLoaded: true,
   actorId: "user-a",
   push: vi.fn(),
@@ -42,9 +44,13 @@ vi.mock("@/components/providers/WorkspaceProvider", async (importOriginal) => {
     ...actual,
     useWorkspace: () => ({
       ...finishedGoodsWorkspace,
-      navigationPermissions: mocks.canManage
+      navigationPermissions: (mocks.canManage
         ? finishedGoodsWorkspace.navigationPermissions
-        : ["masterData.storageLayout.read"],
+        : ["masterData.storageLayout.read"]
+      ).filter(
+        (permission) =>
+          mocks.canViewLayout || permission !== "masterData.storageLayout.read",
+      ),
     }),
   };
 });
@@ -63,7 +69,26 @@ vi.mock("@/components/system/QueryGate", () => ({
 }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, ...props }: ComponentProps<"a">) => (
-    <a {...props}>{children}</a>
+    <a
+      {...props}
+      onClick={(event) => {
+        props.onClick?.(event);
+        if (!mocks.followLinks || event.defaultPrevented || !props.href) return;
+        event.preventDefault();
+        const locale = window.location.pathname.startsWith("/th/")
+          ? "th"
+          : "en";
+        window.history.pushState(
+          {},
+          "",
+          /^\/(en|th)(\/|$)/.test(props.href)
+            ? props.href
+            : `/${locale}${props.href}`,
+        );
+      }}
+    >
+      {children}
+    </a>
   ),
   useRouter: () => ({
     push: mocks.push,
@@ -129,6 +154,8 @@ beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
   mocks.canManage = true;
+  mocks.canViewLayout = true;
+  mocks.followLinks = false;
   mocks.authLoaded = true;
   mocks.actorId = "user-a";
   currentDetail = measuredPalletDetail;
@@ -1365,6 +1392,57 @@ describe("exact storage recommendations", () => {
   });
 });
 
+describe("unavailable geometric reservation presentation", () => {
+  it.each(["destination", "placement"] as const)(
+    "verified reservation with missing %s cannot send confirmation",
+    (missing) => {
+      currentDetail = {
+        ...reservedPalletDetail,
+        destinationVerifiedForCurrentUser: true,
+        [missing]: null,
+      };
+      renderPallet();
+      const confirm = screen.getByRole("button", { name: "Confirm stored" });
+      expect(confirm).toBeDisabled();
+      fireEvent.click(confirm);
+      expect(callsFor("confirmStored")).toHaveLength(0);
+      expect(
+        screen.queryByText(
+          "Scanning verifies the location identity. Place the pallet at the exact highlighted position, then confirm below.",
+        ),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Cancel reservation" }),
+      ).toBeEnabled();
+    },
+  );
+
+  it("verified resolved floor at zero coordinates can confirm without support IDs", async () => {
+    currentDetail = {
+      ...reservedPalletDetail,
+      destinationVerifiedForCurrentUser: true,
+      placement: { ...reservedPalletDetail.placement, xMm: 0, yMm: 0, zMm: 0 },
+      destination: { ...finishedGoodDestination, xMm: 0, yMm: 0, zMm: 0 },
+    };
+    expect(Object.hasOwn(currentDetail.placement!, "supportPositionId")).toBe(
+      false,
+    );
+    expect(Object.hasOwn(currentDetail.destination!, "supportPositionId")).toBe(
+      false,
+    );
+    renderPallet();
+    const confirm = screen.getByRole("button", { name: "Confirm stored" });
+    expect(confirm).toBeEnabled();
+    fireEvent.click(confirm);
+    await waitFor(() => expect(callsFor("confirmStored")).toHaveLength(1));
+    expect(callsFor("confirmStored")[0]?.[1]).toEqual({
+      warehouseId: "warehouse-a",
+      palletId: "pallet-a",
+      requestId: expect.any(String),
+    });
+  });
+});
+
 describe("reserved destination and physical storage confirmation", () => {
   beforeEach(() => {
     currentDetail = reservedPalletDetail;
@@ -1956,4 +2034,95 @@ it("refuses fractional discrete measurement quantities before calling the server
   expect(
     screen.getByRole("spinbutton", { name: "Actual quantity" }),
   ).toHaveAttribute("step", "1");
+});
+
+it("unresolved reservation pending release blocks Back and completion preserves catalogue origin", async () => {
+  currentDetail = {
+    ...reservedPalletDetail,
+    destination: null,
+    destinationVerifiedForCurrentUser: true,
+  };
+  let resolveRelease!: () => void;
+  mocks.write.mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        resolveRelease = () => resolve(success("pallet-a"));
+      }),
+  );
+  ownedPallet();
+  fireEvent.click(screen.getByRole("button", { name: "Cancel reservation" }));
+  const dialog = await screen.findByRole("dialog", {
+    name: "Release this reserved space?",
+  });
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: "Release space" }),
+  );
+  await waitFor(() => expect(callsFor("cancelReservation")).toHaveLength(1));
+  await palletBack();
+  expect(window.location.pathname).toBe("/th/finished-goods/pallets/pallet-a");
+  expect(dialog).toBeVisible();
+  await act(async () => resolveRelease());
+  await waitFor(() =>
+    expect(window.location.pathname).toBe(
+      "/th/finished-goods/pallets/pallet-a/storage",
+    ),
+  );
+  await palletBack();
+  await waitFor(() =>
+    expect(
+      window.location.pathname + window.location.search + window.location.hash,
+    ).toBe("/th/finished-goods?search=box#origin"),
+  );
+  expect(callsFor("confirmStored")).toHaveLength(0);
+});
+
+import { PageHeader } from "@/components/ui/PageHeader";
+it("unresolved reservation warning link and hub Back preserve the pallet locale query and hash", async () => {
+  currentDetail = {
+    ...reservedPalletDetail,
+    destination: null,
+    destinationVerifiedForCurrentUser: true,
+  };
+  mocks.followLinks = true;
+  const pallet = ownedPallet();
+  const origin =
+    window.location.pathname + window.location.search + window.location.hash;
+  const link = screen.getByRole("link", { name: "Check storage layout" });
+  expect(link).toHaveAttribute("href", "/master-data/storage-layouts");
+  fireEvent.click(link);
+  expect(window.location.pathname).toBe("/th/master-data/storage-layouts");
+  pallet.unmount();
+  render(
+    <NextIntlClientProvider
+      locale="en"
+      messages={messagesFor("en")}
+      timeZone="Asia/Bangkok"
+    >
+      <NavigationGuardProvider>
+        <PageHeader title="Storage layout" backFallbackHref={null} />
+      </NavigationGuardProvider>
+    </NextIntlClientProvider>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  await waitFor(() =>
+    expect(
+      window.location.pathname + window.location.search + window.location.hash,
+    ).toBe(origin),
+  );
+  expect(mocks.write).not.toHaveBeenCalled();
+});
+
+it("unresolved reservation layout warning does not offer a link without layout-view permission", () => {
+  mocks.canViewLayout = false;
+  currentDetail = {
+    ...reservedPalletDetail,
+    destination: null,
+    destinationVerifiedForCurrentUser: true,
+  };
+  renderPallet();
+  expect(
+    screen.queryByRole("link", { name: "Check storage layout" }),
+  ).not.toBeInTheDocument();
+  expect(screen.getByText("Destination unavailable")).toBeVisible();
+  expect(mocks.write).not.toHaveBeenCalled();
 });
