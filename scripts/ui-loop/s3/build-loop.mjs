@@ -1,7 +1,13 @@
 // One bounded production build phase under /tmp/industrial-ui-heavy.py.
 // Baseline .next-loop and its independent preservation copy are never overwritten.
 import { spawnSync, execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import {
+  readFileSync,
+  writeFileSync,
+  mkdirSync,
+  existsSync,
+  readdirSync,
+} from "node:fs";
 import { resolve } from "node:path";
 import { sha256 } from "./recorded-build.mjs";
 const loop = process.argv[2];
@@ -10,11 +16,33 @@ if (!/^[1-9]\d*$/.test(loop ?? ""))
 const dir = `output/ui-loop/s3/loop-${loop}`;
 mkdirSync(dir, { recursive: true });
 const distDir = `${dir}/app-build`;
-const baseline = JSON.parse(
-  readFileSync("output/ui-loop/s3/loop-0/build-source.json", "utf8"),
-);
+if (existsSync(resolve(distDir, "BUILD_ID")))
+  throw Error("Never overwrite a completed recorded build; select a new loop");
+const sourcePaths = execFileSync(
+  "git",
+  [
+    "ls-files",
+    "-z",
+    "src",
+    "messages",
+    "convex",
+    "public",
+    "next.config.ts",
+    "package.json",
+    "pnpm-lock.yaml",
+    "postcss.config.mjs",
+    "tsconfig.json",
+    "next-env.d.ts",
+    "pnpm-workspace.yaml",
+  ],
+  { encoding: "utf8" },
+)
+  .split("\0")
+  .filter(Boolean)
+  .sort();
+execFileSync("git", ["diff", "--quiet", "HEAD", "--", ...sourcePaths]);
 const files = Object.fromEntries(
-  Object.keys(baseline.files).map((p) => [p, sha256(readFileSync(p))]),
+  sourcePaths.map((p) => [p, sha256(readFileSync(p))]),
 );
 const sourceCommit = execFileSync("git", ["rev-parse", "HEAD"], {
   encoding: "utf8",
@@ -109,3 +137,34 @@ writeFileSync(
   ) + "\n",
 );
 process.exitCode = check.status ?? 1;
+
+if (check.status === 0) {
+  const buildFiles = {};
+  function inventory(dir, prefix = "") {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const relative = prefix + entry.name;
+      if (entry.isDirectory())
+        inventory(resolve(dir, entry.name), relative + "/");
+      else if (entry.isFile())
+        buildFiles[relative] = sha256(readFileSync(resolve(dir, entry.name)));
+      else throw Error("Unexpected build file type");
+    }
+  }
+  inventory(resolve(distDir));
+  writeFileSync(
+    `${dir}/build-identity.json`,
+    JSON.stringify(
+      {
+        sourceCommit,
+        buildId,
+        buildSourceSha256: sha256(readFileSync(`${dir}/build-source.json`)),
+        helperSha256: sha256(readFileSync(import.meta.filename)),
+        buildFiles,
+        completedAt: new Date().toISOString(),
+      },
+      null,
+      2,
+    ) + "\n",
+    { flag: "wx", mode: 0o444 },
+  );
+}
