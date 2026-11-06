@@ -58,5 +58,15 @@
     "sourceFile": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
     "sourceFileSha256": "b941c497710bda356827f9d94610285b19e504a8c3347412c058c98a837a0d0c",
     "scope": "Entire navigation caller file; exact URL assertions now await their semantic state. No production change or timeout increase; parent Forward waits retained."
+  },
+  "staticInitial": {
+    "exitCode": 1,
+    "receipt": "output/ui-loop/s4/loop-2/static-checks.json",
+    "receiptSha256": "290adbc72cb89d7e4956e09a6fed43e58b189379f2cc73f7077c75c6cf79732d",
+    "passed": ["navigation", "normal ESLint"],
+    "failed": "Pinned Bun 1.4.3 typecheck: three unsupported exact options on Testing Library ByRoleOptions in the new pagination test.",
+    "format": "not run after prior failure",
+    "fix": "Remove unsupported exact options; literal string name matching already requires the same exact accessible name. Production source unchanged.",
+    "retry": "pending"
   }
 }

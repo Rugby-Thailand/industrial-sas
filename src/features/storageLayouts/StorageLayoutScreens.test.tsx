@@ -263,13 +263,12 @@ describe("StorageBuildingCatalogue empty states", () => {
     });
     const pagination = screen.getByRole("navigation", {
       name: "Pagination",
-      exact: true,
     });
     fireEvent.click(
       within(pagination).getByRole("button", { name: "Next page" }),
     );
     const previous = within(
-      screen.getByRole("navigation", { name: "Pagination", exact: true }),
+      screen.getByRole("navigation", { name: "Pagination" }),
     ).getByRole("button", { name: "Previous page" });
     expect(previous).toBeEnabled();
     expect(within(pagination).getByText("Page 2")).toBeVisible();
@@ -277,7 +276,7 @@ describe("StorageBuildingCatalogue empty states", () => {
     view.rerender(<StorageBuildingCatalogue />);
     await waitFor(() =>
       expect(
-        screen.queryByRole("navigation", { name: "Pagination", exact: true }),
+        screen.queryByRole("navigation", { name: "Pagination" }),
       ).toBeNull(),
     );
   });
