@@ -477,7 +477,7 @@
     "cache": "Exact owned-initial-ticket-removal capability delivered one reviewed cache action; response200, all delivery accounted.",
     "firstRefusal": "Owned session /touch POST: active_organization_id matched, one other redacted field. No duplicate keys/override. Unknown field not identified by observed evidence.",
     "subsequentRefusals": "Three token requests carried organization_id/tab_state/token after sticky refusal. They do not independently establish failure or success of the new token capability.",
-    "sourceOnly": "Pinned SDK pretty7597\u20137620 _touchPost sends activeOrganizationId:lastActiveOrganizationId plus intent. setActive15121\u201315128 chooses select_org/select_session before __internal_touch. This supports an intent-field hypothesis but does not retroactively identify this redacted field/value. No touch policy change made.",
+    "sourceOnly": "Pinned SDK pretty7597\u20137620 _touchPost sends active_organization_id:lastActiveOrganizationId plus intent. setActive15121\u201315128 chooses select_org/select_session before __internal_touch. This supports an intent-field hypothesis but does not retroactively identify this redacted field/value. No touch policy change made.",
     "cleanup": "Durable exact current-ticket consumption and matching owned session revoke/readback verified. Contexts/transports closed, all8 auth deliveries responded,0 business writes,4 refusals,0 uncertainties; overall safe=false.",
     "state": "Single authorization consumed. No retry, additional policy change, focus/capture or fixture execution. Production585/build unchanged; historical unknowns unchanged."
   }
