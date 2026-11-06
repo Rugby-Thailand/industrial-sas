@@ -1,0 +1,36 @@
+--- a/src/features/finishedGoods/ProductBatches.tsx
++++ b/src/features/finishedGoods/ProductBatches.tsx
+@@ -403,25 +403,27 @@
+                 {batch.lot ? ` · ${t("copy.lot")} ${batch.lot}` : ""}
+               </p>
+             </div>
+-            <div className="flex gap-1">
++            <div className="flex flex-wrap gap-2">
+               <Button
+-                variant="ghost"
+-                size="icon"
++                variant="outline"
++                className="h-auto min-h-touch whitespace-normal py-2 text-left"
+                 title={t("copy.view-storage")}
+                 aria-label={`${t("copy.view-storage")} ${batch._id.slice(-8)}`}
+                 onClick={() => openManager({ id: batch._id, mode: "view" })}
+               >
+-                <MapPin className="size-4" />
++                <MapPin className="size-4 shrink-0" aria-hidden="true" />
++                {t("copy.view-storage")}
+               </Button>
+               {canManage && batch.status === "CREATED" && (
+                 <Button
+                   variant="ghost"
+-                  size="icon"
++                  className="h-auto min-h-touch whitespace-normal py-2 text-left"
+                   title={t("copy.edit-available-units")}
+                   aria-label={`${t("copy.edit-available-units")} ${batch._id.slice(-8)}`}
+                   onClick={() => openManager({ id: batch._id, mode: "edit" })}
+                 >
+-                  <Pencil className="size-4" />
++                  <Pencil className="size-4 shrink-0" aria-hidden="true" />
++                  {t("copy.edit-available-units")}
+                 </Button>
+               )}
+               {canManage && batch.status === "DRAFT" && (

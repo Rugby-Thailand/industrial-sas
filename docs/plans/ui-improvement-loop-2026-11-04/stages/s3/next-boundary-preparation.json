@@ -1,0 +1,15 @@
+{
+  "status": "Prepared only; NOT applied to frozen loop1 source",
+  "integrateMainFirst": "dbf419a84b0ab082397c742b6ce4cdd88b8c4de4",
+  "source": "src/features/finishedGoods/ProductBatches.tsx",
+  "sourceSha256": "f9b0287485590dfa69c82d7e9f848a86e45fd217c90a5039ac09ae2ed8c8a70e",
+  "patch": "prepared-product-batch-actions.patch",
+  "patchSha256": "d56ef3fc5c6c00a0f905a4ae860b08b94566a378d974f6974112942035882d7f",
+  "evidence": "Frozen fg-product-batch-card__en-mobile-dark pixels + Sol g11 finding",
+  "behavior": "Existing openManager(view/edit), accessible names, permissions, drafts and pending flows unchanged",
+  "validationPending": [
+    "Rebase patch against integrated main at next boundary",
+    "Existing ProductBatches navigation/caller checks",
+    "TH/light and EN/dark phone/desktop captures"
+  ]
+}

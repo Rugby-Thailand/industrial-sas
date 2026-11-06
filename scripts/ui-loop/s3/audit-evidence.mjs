@@ -50,7 +50,9 @@ export function auditInputs(dir, model, group) {
       identitySha256,
       readScope: cwd,
       scopeEnforcement:
-        "Read-only CLI sandbox plus explicit exclusive evidence read instruction; not an OS-level read jail",
+        model === "sol"
+          ? "Codex read-only CLI sandbox plus explicit exclusive evidence read instruction; not an OS-level read jail"
+          : "Kiro trust-all-tools with explicit exclusive evidence read/write instructions and frozen-bundle cwd; no CLI or OS read sandbox claimed",
       images: Object.fromEntries(images.map((p) => [p, hash(readFileSync(p))])),
     },
   };
