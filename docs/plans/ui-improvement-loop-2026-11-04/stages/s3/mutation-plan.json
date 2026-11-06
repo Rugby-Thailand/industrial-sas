@@ -37,5 +37,16 @@
   ],
   "skuCanonicalization": "Existing saveProduct uppercases SKU. Name and lot keep the exact designated mixed-case run key; absence/readback checks also cover the uppercase persisted SKU. Root cleanup must check both forms.",
   "optionalReservationEnvironment": "Set exactly one: UI_LOOP_S3_RESERVE_POSITION=<reviewed supportPositionId>, or UI_LOOP_S3_RESERVE_ZONE=<reviewed wholly empty SIMPLE floor zoneId>. Neither means product/packing only. The exact destination must have passed read-only selector verification.",
-  "floorDestinationProposal": "Existing SIMPLE floor zones have no storagePositions row. If no named-position proposal qualifies, the probe may propose a wholly empty measured floor zone identified by exact zoneId/locationId and x/y/rotation. This is a proposal for root designation, not authority to run: root must explicitly select UI_LOOP_S3_RESERVE_ZONE inside its snapshot window. No storage structure is edited. The resulting owned placement ID is recorded."
+  "floorDestinationProposal": "Existing SIMPLE floor zones have no storagePositions row. If no named-position proposal qualifies, the probe may propose a wholly empty measured floor zone identified by exact zoneId/locationId and x/y/rotation. This is a proposal for root designation, not authority to run: root must explicitly select UI_LOOP_S3_RESERVE_ZONE inside its snapshot window. No storage structure is edited. The resulting owned placement ID is recorded.",
+  "cleanupReceiptShape": {
+    "snapshotId": "<root snapshot identity matching run.json>",
+    "runKey": "UIL3-20261106-0-en-phone",
+    "canonicalRowsVerified": true,
+    "storedFileHashesVerified": true,
+    "ownedRecordsAbsent": true,
+    "prefixesAbsent": true,
+    "fixturesResolve": true
+  },
+  "cleanupReceiptNote": "Root produces this non-secret receipt only after performing every actual restore/re-export/absence check. Child never manufactures cleanup success. Existing coordinator report may be adapted to these fields after review; no import is allowed from command exit code alone.",
+  "importCommand": "node scripts/ui-loop/s3/import-reserved.mjs 0 output/ui-loop/s3/mutation-UIL3-20261106-0-en-phone <root cleanup receipt path>"
 }

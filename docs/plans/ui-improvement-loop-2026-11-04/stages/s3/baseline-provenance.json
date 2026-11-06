@@ -18,7 +18,7 @@
     "sol": "not run",
     "opus": "not run"
   },
-  "capture": "122 shots complete in four batches. 40 definitions /158 shots after pixel review added the exact coordinate/action viewport. Batch 4 pending; three reserved scanner definitions need the root-owned fixture window.",
+  "capture": "146/158 shots complete across five bounded batches. Only the three valid reserved/scanner definitions (12 shots) require the root-owned fixture window. No objective health issues in existing captures after exact intentional-console review.",
   "checks": [
     {
       "command": "VITEST_MAX_WORKERS=1 pnpm exec vitest run --project unit src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx src/features/finishedGoods/ProductBatches.navigation.test.tsx src/features/finishedGoods/MoveScreen.test.tsx",
@@ -169,6 +169,23 @@
         "fg-storage-editor__en-mobile-dark"
       ],
       "coverageFollowup": "The fieldset scroll shows the 3D placement preview but coordinates/action remain below the phone viewport. Append exact coordinate/action view."
+    },
+    {
+      "batch": 4,
+      "shots": 24,
+      "exitCode": 0,
+      "errors": 0,
+      "overflow": 0,
+      "seriousCriticalAxe": 0,
+      "unexpectedConsole": 0,
+      "skipped": ["fg-destination-manual", "fg-pallet-reserved-resolved"],
+      "inspectedPixels": [
+        "fg-product-batch-card__th-mobile-light",
+        "fg-packing-dimensions__en-desktop-dark",
+        "fg-packing-dimensions__th-mobile-light",
+        "fg-storage-coordinates__en-mobile-dark",
+        "fg-move-editor__en-desktop-dark"
+      ]
     }
   ],
   "runtime": {

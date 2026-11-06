@@ -122,6 +122,33 @@ writeFileSync(
     2,
   ) + "\n",
 );
+const runtimePath = `${dir}/runtime-qa.json`;
+if (existsSync(runtimePath)) {
+  const runtime = JSON.parse(readFileSync(runtimePath, "utf8"));
+  runtime.ownedMutationPasses = [
+    ...(runtime.ownedMutationPasses ?? []).filter((p) => p.run !== run.run),
+    {
+      run: run.run,
+      snapshotId: run.snapshotId,
+      sourceCommit: run.sourceCommit,
+      buildId: run.buildId,
+      buildFingerprint: run.buildFingerprint,
+      locale: run.locale,
+      viewport: run.viewport,
+      checks: run.checks,
+      sessionsClosed: true,
+      rootCleanupVerified: true,
+      cleanupReceipt: resolve(receiptPath),
+      evidence: `${runDir}/run.json`,
+      limits: [
+        "Admin persona only",
+        "No physical camera, keyboard or physical placement validation",
+        "Move and stack writes are not exercised by this one-unit reservation pass",
+      ],
+    },
+  ];
+  writeFileSync(runtimePath, JSON.stringify(runtime, null, 2) + "\n");
+}
 console.log(
   JSON.stringify({
     imported: supplemental.results.length,
