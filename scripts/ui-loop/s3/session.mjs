@@ -79,7 +79,7 @@ export async function withSession(
     ],
     sessionId: undefined,
   };
-  const documents = createCompatibilityDocuments(base, accounting);
+  const documents = createCompatibilityDocuments(base, accounting, auth);
   const createContext = async (
     options,
     { readOnly = true, readFault } = {},

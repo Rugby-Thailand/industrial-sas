@@ -66,6 +66,9 @@ test("exact committed sign-in then catalogue documents each receive one touch wi
     plannedPaths: ["/th/sign-in", "/th/finished-goods"],
     admitted: 2,
     touches: 2,
+    routePhaseBudget: 2,
+    routePhasesConsumed: 2,
+    transitionKind: "new-document",
   });
   assert.equal(
     f.admit(

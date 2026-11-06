@@ -11,14 +11,23 @@ import {
   classifyDocumentPath,
   observeDocumentIdentity,
 } from "./document-diagnostics.mjs";
+import {
+  installCompatibilityRouteObserver,
+  observeCompatibilityRoute,
+} from "./route-transition.mjs";
 // Compatibility operation only. No generic capture budget or navigation reset.
 // HTTP redirects do not execute init scripts and cannot admit another document.
-export function createCompatibilityDocuments(base, accounting) {
+export function createCompatibilityDocuments(base, accounting, auth = {}) {
   const origin = new URL(base).origin;
   const plan = Object.freeze(["/th/sign-in", "/th/finished-goods"]);
   let ownedPage;
   const records = [];
   let current;
+  let phasesConsumed = 0;
+  let transitionKind = null;
+  let transitionPromise;
+  let transitionAttempted = false;
+  const destination = origin + plan[1];
   const live = (record) => {
     if (
       !record ||
@@ -35,6 +44,7 @@ export function createCompatibilityDocuments(base, accounting) {
     return (
       url.origin === origin &&
       url.pathname === record.path &&
+      (record.path !== plan[1] || record.frame.url() === destination) &&
       !url.username &&
       !url.password
     );
@@ -55,9 +65,10 @@ export function createCompatibilityDocuments(base, accounting) {
       typeof token !== "string" ||
       !/^[0-9a-f-]{36}$/.test(token) ||
       records.some((r) => r.token === token) ||
-      records.length >= plan.length ||
+      phasesConsumed >= plan.length ||
       url.origin !== origin ||
-      url.pathname !== plan[records.length] ||
+      url.pathname !== plan[phasesConsumed] ||
+      (phasesConsumed === 1 && frame.url() !== destination) ||
       url.username ||
       url.password ||
       accounting.state.refusals.length ||
@@ -70,12 +81,14 @@ export function createCompatibilityDocuments(base, accounting) {
     current = {
       frame,
       token,
-      path: plan[records.length],
+      path: plan[phasesConsumed],
       used: false,
       sessionTouches: new Set(),
       initialUrl: frame.url(),
     };
     records.push(current);
+    phasesConsumed++;
+    if (phasesConsumed === 2) transitionKind = "new-document";
     return true;
   };
   const identity = (frame) =>
@@ -83,6 +96,90 @@ export function createCompatibilityDocuments(base, accounting) {
       const admitted = await globalThis.__s3DocumentReady;
       return admitted === true ? globalThis.__s3DocumentToken : undefined;
     });
+  const advanceSameDocument = async (record, token, sessionId) => {
+    const ownedSession = auth.durableSessionId;
+    const orgId = auth.orgId;
+    const available = () =>
+      Boolean(
+        record &&
+        record === current &&
+        ownedPage &&
+        !ownedPage.isClosed() &&
+        record.frame === ownedPage.mainFrame() &&
+        record.token === token &&
+        record.frame.url() === destination &&
+        typeof ownedSession === "string" &&
+        ownedSession.length > 0 &&
+        sessionId === ownedSession &&
+        auth.sessionId === ownedSession &&
+        auth.durableSessionId === ownedSession &&
+        auth.orgId === orgId &&
+        !auth.closing &&
+        !accounting.state.refusals.length &&
+        !accounting.state.uncertainties.length &&
+        !accounting.state.transportsClosed,
+      );
+    if (!available()) return false;
+    if (phasesConsumed === 2) return record.path === plan[1] && live(record);
+    if (phasesConsumed !== 1 || record.path !== plan[0]) return false;
+    if (transitionPromise)
+      return (await transitionPromise) && available() && live(record);
+    if (transitionAttempted) return false;
+    transitionAttempted = true;
+    transitionPromise = (async () => {
+      const args = {
+        sessionId: ownedSession,
+        orgId,
+        documentToken: token,
+        expectedUrl: destination,
+      };
+      try {
+        if (
+          !(await record.frame.evaluate(observeCompatibilityRoute, {
+            ...args,
+            bind: true,
+          })) ||
+          !available()
+        )
+          return false;
+        if (
+          !(await record.frame.evaluate(observeCompatibilityRoute, {
+            ...args,
+            bind: false,
+          })) ||
+          !available()
+        )
+          return false;
+        if (phasesConsumed !== 1 || record.path !== plan[0]) return false;
+        // Advance the route, never replace the document or reset its owned caps.
+        record.path = plan[1];
+        record.routeProof = args;
+        phasesConsumed = 2;
+        transitionKind = "same-document";
+        return true;
+      } catch {
+        return false;
+      }
+    })();
+    return (await transitionPromise) && available() && live(record);
+  };
+  const verifyRoute = async (record) => {
+    if (!record?.routeProof) return true;
+    const args = record.routeProof;
+    return Boolean(
+      live(record) &&
+      !auth.closing &&
+      auth.sessionId === args.sessionId &&
+      auth.durableSessionId === args.sessionId &&
+      auth.orgId === args.orgId &&
+      (await record.frame.evaluate(observeCompatibilityRoute, args)) &&
+      live(record) &&
+      !auth.closing &&
+      auth.sessionId === args.sessionId &&
+      auth.durableSessionId === args.sessionId &&
+      auth.orgId === args.orgId,
+    );
+  };
   // Read-only bounded history evidence. It does not call admit or change caps.
   const navigationTrace = [];
   const pendingNavigation = new Set();
@@ -153,10 +250,21 @@ export function createCompatibilityDocuments(base, accounting) {
     own(page) {
       if (ownedPage) throw Error("Compatibility page already owned");
       ownedPage = page;
-      ownedPage.on?.("framenavigated", traceNavigation);
+      ownedPage.on?.("framenavigated", (frame) => {
+        traceNavigation(frame);
+        if (frame !== ownedPage.mainFrame()) return;
+        if (
+          (phasesConsumed === 2 || transitionPromise) &&
+          frame.url() !== destination
+        )
+          accounting.refuse(
+            "Unplanned compatibility route after catalogue transition",
+          );
+      });
     },
     async install(context) {
       await context.addInitScript(installSdkBindingObserver);
+      await context.addInitScript(installCompatibilityRouteObserver);
       await context.exposeBinding("__s3AdmitDocument", admit);
       await context.addInitScript(() => {
         // getRandomValues also exists in initial blank/non-secure frames.
@@ -309,7 +417,12 @@ export function createCompatibilityDocuments(base, accounting) {
         if (!ownedPage || frame !== ownedPage.mainFrame()) return undefined;
         const token = await identity(frame);
         const record = current;
+        if (record && token === record.token && !live(record)) {
+          if (!(await advanceSameDocument(record, token, sessionId)))
+            return undefined;
+        }
         if (!live(record) || token !== record.token) return undefined;
+        if (!(await verifyRoute(record))) return undefined;
         if (purpose === "environment-touch" && record.used) return undefined;
         if (
           !["environment-touch", "cache", "tokens", "session-touch"].includes(
@@ -360,6 +473,7 @@ export function createCompatibilityDocuments(base, accounting) {
                 expectedTabState: view.tabState,
                 bindingKey: `${record.token}:${++captureSequence}`,
                 bindingPurpose: purpose === "session-touch" ? "touch" : "token",
+                routeProof: record.routeProof,
               }
             : undefined;
         const sdkState = {
@@ -376,6 +490,7 @@ export function createCompatibilityDocuments(base, accounting) {
         };
         if (!live(record) || (view && frame.url() !== view.url))
           return undefined;
+        if (!(await verifyRoute(record))) return undefined;
         const capability = Object.freeze({
           available: () =>
             live(record) &&
@@ -462,6 +577,7 @@ export function createCompatibilityDocuments(base, accounting) {
           )
             return false;
         }
+        if (!(await verifyRoute(record))) return false;
         if (capture.sdkArgs) {
           capture.sdkState.verified = false;
           capture.sdkState.verified = (
@@ -512,6 +628,9 @@ export function createCompatibilityDocuments(base, accounting) {
       plannedPaths: [...plan],
       admitted: records.length,
       touches: records.filter((r) => r.used).length,
+      routePhaseBudget: plan.length,
+      routePhasesConsumed: phasesConsumed,
+      transitionKind,
     }),
   };
 }

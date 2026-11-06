@@ -208,15 +208,15 @@ test("new or stale immutable document token cannot produce an owned SDK diagnost
   assert.equal(d.sdk, undefined);
   assert.equal(d.navigationHistory.events[0].sameDocument, false);
 });
-test("document live/admission/capture/verify/consumption implementations remain byte-identical", async () => {
+test("finite route policy functions and unchanged consumption remain pinned", async () => {
   const { default: ts } = await import("typescript");
   const { readFileSync } = await import("node:fs");
   const { createHash } = await import("node:crypto");
   const expected = {
-    live: "b94685f16b012ad3d777ea25153121f20ec085ad170e6c49c24b28a1cc8ebe6c",
-    admit: "37616e018e0768ac03748da0ed1415d81a0df4f1d809bab99d9571f921896b64",
-    capture: "19a9c7b484e979ddee53022c72bf67224b44665359fcc084bc05b2937b100e04",
-    verify: "6b94366293f3421d6192552f231e050d727c4788230203fa78f8826b4018d887",
+    live: "cea41f975562f3af1184fce3f23ba59361e93ae8b4f78a58fb04165563e20768",
+    admit: "e35ceb6491769b436541118d8376cab9c910610356e23fa3f0690f101ad2ef49",
+    capture: "7a26f094a9f722504558760d8e9096ac79a2b11f27480b365e2bf995d2e3afc5",
+    verify: "5dff5897006df771bef99fdccc99e4dab90605c1e88cde5bc886124fdb798840",
     consume: "d3f4f5107804145878d8e8354488cb5d9db255f2c0106c870d5c2adb4207e21b",
     consumeSessionTouch:
       "eae44491ef0cd2f5e0b42bc86f30c221705cabdc973a70f9edd655b02b6bfe5e",
@@ -237,7 +237,9 @@ test("document live/admission/capture/verify/consumption implementations remain 
     const name = node.name?.getText(sf);
     if (
       expected[name] &&
-      (ts.isVariableDeclaration(node) || ts.isMethodDeclaration(node))
+      (["live", "admit"].includes(name)
+        ? ts.isVariableDeclaration(node)
+        : ts.isMethodDeclaration(node))
     ) {
       const text = ts.isVariableDeclaration(node)
         ? node.initializer.getText(sf)

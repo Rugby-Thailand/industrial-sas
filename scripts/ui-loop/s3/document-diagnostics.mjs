@@ -71,6 +71,7 @@ export function observeOwnedSdk({
   bindingKey,
   bindSdk = false,
   bindingPurpose = "token",
+  routeProof,
 }) {
   const clerk = globalThis.Clerk;
   const documentTokenMatches = globalThis.__s3DocumentToken === documentToken;
@@ -136,7 +137,9 @@ export function observeOwnedSdk({
       owned,
       owned.lastActiveToken,
       bindingPurpose,
-    ) === true;
+    ) === true &&
+    (!routeProof ||
+      globalThis.__s3ObserveCompatibilityRoute?.(routeProof) === true);
   return {
     sdkBindingMatches,
     documentTokenMatches,

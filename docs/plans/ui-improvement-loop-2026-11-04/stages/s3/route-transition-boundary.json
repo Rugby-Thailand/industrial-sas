@@ -1,0 +1,84 @@
+{
+  "kind": "Exact finite compatibility route transition; no endpoint or business permission expansion",
+  "sourceCommit": "585262daa9bf314b2baf1e3a135c87afd05f2367",
+  "buildId": "Sj8B06ynG0pYehEEg2v5z",
+  "evidenceBoundary": "3b1423bc",
+  "helpers": {
+    "recorded-build.mjs": "34a11f64f72ffe72ab6c14216ae54d8b2c2993062f2c6f89c77fcc62e7af2138",
+    "auth-redirects.mjs": "792222f75af615202bc28a6c8ba683a647fe50ca3aa2418e613bbb5e4058c0f8",
+    "runtime-guards.mjs": "91b472fe78b9ddc4182696005eccdaa34b10d86a9ab5cebe6334774e26390500",
+    "clerk-asset.mjs": "4b80295491e65b2b02a1082ffe613745072d3a061aacd5370311c4ef53248f13",
+    "clerk-cache-action.mjs": "ccd9d62f37781960fd053dae08b21662294518b400ff0c24d5568fc32c7606a2",
+    "auth-lifecycle.mjs": "62b64129ff05a127c426160409cdf290491c0d643560f6791e30eb8b27cef8c6",
+    "session-teardown.mjs": "42670bb55fe1fb273b2f89daa6bb33d94a09314bfab6eebf845b86a4d22b9137",
+    "session.mjs": "9a00387eff91541bda639b2db3ff833edcde5837bdd0053f446b504c55f7a97d",
+    "auth-http.mjs": "a862cb160b1e3104d9418c9c2b662c05587b20e494ab070572b358cebe4c2b76",
+    "document-budget.mjs": "e9e1d8c4ecfebc87341ba261c40f6064b037656e202626709c533bf470c15157",
+    "http-diagnostics.mjs": "97610316229551edc363382d46758fcf8ef48fcaf2446036b5403e1ecf188125",
+    "capture-read-faults.mjs": "e456782368ae6038c914bf6ca014a95b5e9680edcb5f33400ccd7a9afa645e6a",
+    "document-diagnostics.mjs": "f86329c3b0d17dfaf9574295a0e793f79e8d8c4064ef419cb645b3b5e738c1c7",
+    "auth-capabilities.mjs": "0e46df90a7d11e8b5e4731190ff84b6f6eb7896da185810251dea2bf595cc3f2",
+    "route-transition.mjs": "6a08d55f42738e435ac08758cab4a5e02095c36bae283fd6f3b02e8f12dd8e15"
+  },
+  "schema": {
+    "phasePlan": ["/th/sign-in", "/th/finished-goods"],
+    "phaseBudget": 2,
+    "documentBudget": 2,
+    "spa": "Exact base origin + /th/finished-goods, no credentials/query/hash; prior admitted sign-in phase, same owned main frame, unchanged immutable token and readiness, exact durable session + unique owned client session + active session match, expected organization, clean refusal/uncertainty/closure state.",
+    "serialization": "Single shared in-flight promise; same-transition concurrent requests are idempotent. Phase advances synchronously once after two passive reference-proof observations.",
+    "proof": "Private immutable browser observer retains Clerk/client/collection/owned session/active session references; revalidates after await. Existing SDK token/touch observation additionally checks route reference proof in the same final browser evaluation. No JWT access in route observer.",
+    "preservedState": [
+      "same document record",
+      "actual document count",
+      "environment touch consumed flag",
+      "session touch intent Set",
+      "initial ticket URL",
+      "sign-in/cache caps",
+      "existing SDK binding observer Map"
+    ],
+    "fullNavigation": "The original second committed document consumes the same second phase only if still available. Exact destination only.",
+    "laterNavigation": "After phase2, reload/new document and reverse/third/different path are refused. Same exact destination history events do not reset or advance counts.",
+    "business": "All existing Action/Mutation/HTTP business transports remain denied. No onMutation callback.",
+    "unchanged": "HTTP permission/schema functions and cleanup lifecycle; token capability remains mandatory and revalidated after successful transition."
+  },
+  "functionHashes": {
+    "live": "cea41f975562f3af1184fce3f23ba59361e93ae8b4f78a58fb04165563e20768",
+    "admit": "e35ceb6491769b436541118d8376cab9c910610356e23fa3f0690f101ad2ef49",
+    "capture": "7a26f094a9f722504558760d8e9096ac79a2b11f27480b365e2bf995d2e3afc5",
+    "verify": "5dff5897006df771bef99fdccc99e4dab90605c1e88cde5bc886124fdb798840",
+    "consume": "d3f4f5107804145878d8e8354488cb5d9db255f2c0106c870d5c2adb4207e21b",
+    "consumeSessionTouch": "eae44491ef0cd2f5e0b42bc86f30c221705cabdc973a70f9edd655b02b6bfe5e"
+  },
+  "hashTestCorrection": "AST selector now binds actual capture/verify methods, excluding local variables of the same name. Earlier receipts preserved; current planned permission changes are explicitly pinned.",
+  "tests": {
+    "offlinePassed": 147,
+    "offlineTotal": 147,
+    "scopedLintExitCode": 0,
+    "initialChromiumPassed": 4,
+    "initialChromiumLimit": "Before final combined route/token verification ordering; preserved separately, not current final proof.",
+    "finalChromium": {
+      "passed": 4,
+      "total": 4,
+      "frozenHashesUnchanged": true,
+      "authCalls": 0,
+      "businessWrites": 0,
+      "spaOneDocumentTwoPhases": true,
+      "fullDocumentAlternative": true,
+      "reloadThirdRouteRefused": true
+    },
+    "logs": {
+      "route-phase-initial-existing.log": "7f50fa3e58a20115e0584d68a2f479355be1bd4bbb660ba9f4809514d7d0ebb0",
+      "route-phase-first.log": "ff0dc97627ffe348e646b4d6542b4f86bc00200acffc46e7eb9ffd7df2327335",
+      "route-phase-second.log": "0e6a32775e84a883ef69cc07df6e7ca9d8a35d086a2cf9948863ee871e2fd9db",
+      "route-phase-full-offline-first.log": "7331dd4efcb2c57cd4c8ee5d1f5f3ac9767b4cff53fe83e3a5d461dfdcf982e1",
+      "route-phase-final-races.log": "cd3770cd617dd5f4fb5ed5c8cab1175b1df425f1e9da5f46b5a66dbb5f997c84",
+      "route-phase-full-offline-final.log": "a8b97b79ffbfbd8f4b27f8682f2627accd685b87b703ac0c59ddd18bf3472fff",
+      "route-phase-eslint.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "route-phase-eslint-final.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "route-phase-chromium.log": "d7b5c5223e555e44788fc6be90e30cb6f08a4253e93be6a2a8e6dcdbf6cfeb37",
+      "route-phase-final-helper-hashes.json": "363a08f0bcb44d0021b2aafd6cf18e188a993dac88fb5cd7c87853669f57ecda",
+      "route-phase-chromium-final.log": "7463d0c56665efc5e3e1250ebbf78f429283443a58852cb194a0a1b3f1448aa8"
+    }
+  },
+  "remaining": "Implementation complete offline. Separate metadata-only probe pin commit and exactly one authorized compatibility probe next. No retry/focus/capture/fixture release."
+}
