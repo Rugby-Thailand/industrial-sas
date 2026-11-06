@@ -52,6 +52,20 @@ export function recordedBuild(loop) {
         sha256(readFileSync(resolve(distDir, asset)))
     )
       throw Error("Port 3173 is not serving this recorded production build");
+    // A static asset does not exercise Next's localized proxy/rewrite path.
+    // This GET carries no ticket/cookie and does not execute browser auth code.
+    const signIn = await fetch(`${base}/en/sign-in`, {
+      signal: AbortSignal.timeout(10_000),
+      redirect: "error",
+    });
+    if (
+      signIn.status !== 200 ||
+      !signIn.headers.get("content-type")?.includes("text/html")
+    )
+      throw Error(
+        "Localized /en/sign-in must return HTTP 200 before authentication",
+      );
+    await signIn.arrayBuffer();
   }
   verify();
   return {

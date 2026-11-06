@@ -2,6 +2,7 @@
 import { spawn } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { createServer } from "node:net";
+import { relative } from "node:path";
 import { recordedBuild } from "./recorded-build.mjs";
 const loop = process.argv[2];
 if (!/^\d+$/.test(loop ?? "")) throw Error("Expected numeric loop");
@@ -13,18 +14,11 @@ await new Promise((resolve, reject) => {
 });
 const child = spawn(
   "node",
-  [
-    "node_modules/next/dist/bin/next",
-    "start",
-    "--hostname",
-    "127.0.0.1",
-    "--port",
-    "3173",
-  ],
+  ["node_modules/next/dist/bin/next", "start", "--port", "3173"],
   {
     env: {
       ...process.env,
-      NEXT_DIST_DIR: record.distDir,
+      NEXT_DIST_DIR: relative(process.cwd(), record.distDir),
       NEXT_PUBLIC_APP_URL: "http://127.0.0.1:3173",
     },
     stdio: "inherit",
