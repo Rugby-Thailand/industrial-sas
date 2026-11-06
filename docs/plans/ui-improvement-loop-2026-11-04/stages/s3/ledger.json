@@ -62,10 +62,13 @@
             "fg-cards": 8,
             "fg-filters": 8,
             "fg-empty": 8,
-            "fg-loading": 9
+            "fg-loading": 9,
+            "fg-error": 8,
+            "fg-new": 7,
+            "fg-product": 7
           },
-          "throughGroup": 2,
-          "evidence": "output/ui-loop/s3/loop-0/score-opus-through-g2.log",
+          "throughGroup": 3,
+          "evidence": "output/ui-loop/s3/loop-0/score-opus-through-g3.log",
           "scopeCorrection": "output/ui-loop/s3/loop-0/kiro-g1-scope-correction.json"
         }
       },
