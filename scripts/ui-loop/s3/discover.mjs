@@ -83,9 +83,7 @@ await withSession(async ({ fixture, query }) => {
       saveCandidates();
       if (eligible) return pallet._id;
     }
-    throw Error(
-      `No ${status} unit with resolved geometric destination available within 100 candidates`,
-    );
+    return undefined;
   }
   const s3 = {
     product: product._id,
