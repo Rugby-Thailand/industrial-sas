@@ -10,6 +10,7 @@ import { PackagePlus } from "lucide-react";
 import { QueryGate } from "@/components/system/QueryGate";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Button } from "@/components/ui/button";
+import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { SelectControl } from "@/components/ui/SelectControl";
 import {
   Dialog,
@@ -18,6 +19,7 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
+  type DialogCompletionHandle,
 } from "@/components/ui/dialog";
 import { Link, useRouter } from "@/i18n/navigation";
 import { fgRefs, type Product } from "@/lib/convex/finishedGoodsApi";
@@ -290,6 +292,7 @@ function ProductForm({
     }
   }
   const [cancel, setCancel] = useState(false);
+  const cancelCompletion = useRef<DialogCompletionHandle>(null);
   const duplicateCatalogue = useQuery(
     fgRefs.productBySku,
     op.errorCode === "DUPLICATE_KEY" && op.error
@@ -604,10 +607,7 @@ function ProductForm({
                   </productForm.Field>
                 </div>
               </section>
-              <details className="border-b border-border pb-3">
-                <summary className="flex min-h-11 cursor-pointer items-center font-medium">
-                  {t("copy.references-optional")}
-                </summary>
+              <CollapsibleSection label={t("copy.references-optional")}>
                 <div className="mt-4 grid gap-4 sm:grid-cols-2">
                   <productForm.Field name="customerReference">
                     {(field) => (
@@ -636,26 +636,16 @@ function ProductForm({
                     )}
                   </productForm.Field>
                 </div>
-              </details>
+              </CollapsibleSection>
             </fieldset>
-            <aside className="border-t border-border py-3">
-              <h2 className="text-base leading-6 font-semibold">
-                {t("copy.product-information-only")}
-              </h2>
-              <p className="mt-3 text-sm text-muted">
-                {t(
-                  "copy.quantities-packaging-and-actual-outer-dimensions-belong-to-each-preparat",
-                )}
-              </p>
-            </aside>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border py-3">
+          <div className="space-y-3 border-t border-border py-3">
             <p className="max-w-xl text-xs text-muted">
               {t(
                 "copy.saving-product-details-does-not-add-storage-units-prepare-more-goods-to-",
               )}
             </p>
-            <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+            <div className="flex w-full flex-wrap gap-2 sm:justify-end">
               <Button
                 type="button"
                 variant="ghost"
@@ -713,26 +703,34 @@ function ProductForm({
           </div>
         </fieldset>
       </form>
-      <Dialog open={cancel} onOpenChange={setCancel}>
+      <Dialog
+        open={cancel}
+        onOpenChange={setCancel}
+        completionRef={cancelCompletion}
+      >
         <DialogContent closeLabel={t("copy.close")}>
           <DialogHeader>
             <DialogTitle>{t("copy.discard-unsaved-changes")}</DialogTitle>
             <DialogDescription>
-              {t("copy.your-last-server-saved-version-will-remain-available")}
+              {product || form.savedProductId
+                ? t("copy.your-last-server-saved-version-will-remain-available")
+                : t("copy.new-product-discard-device-draft")}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setCancel(false)}>
+            <Button onClick={() => setCancel(false)}>
               {t("copy.continue-editing")}
             </Button>
             <Button
+              variant="destructive"
               onClick={() => {
                 drafts.remove(key);
                 setConfirmedValues(productForm.state.values);
                 productForm.reset(productForm.state.values);
-                setCancel(false);
-                navigationDraft.settle(() =>
-                  returnFromTask(FG_PATH, router.replace),
+                cancelCompletion.current?.complete(() =>
+                  navigationDraft.settle(() =>
+                    returnFromTask(FG_PATH, router.replace),
+                  ),
                 );
               }}
             >

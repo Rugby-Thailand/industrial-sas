@@ -442,25 +442,34 @@ export function ProductBatches({
           />
         </article>
       ))}
-      <CursorPagination
-        label={tr(
-          "Preparation batches pagination",
-          "แบ่งหน้าชุดจัดเตรียมสินค้า",
-        )}
-        page={paging.page}
-        pageSize={paging.pageSize}
-        onPageSizeChange={paging.setPageSize}
-        onPrevious={paging.previous}
-        onNext={() => paging.next(outcome.value.continueCursor)}
-        canPrevious={paging.canPrevious}
-        canNext={outcome.value.status === "ready" && !outcome.value.isDone}
-        loading={outcome.value.status !== "ready"}
-        locale={locale}
-        onFirst={paging.reset}
-        historyTruncated={
-          paging.historyTruncated || outcome.value.status === "reset"
-        }
-      />
+      {(batches.length > 0 ||
+        paging.page > 1 ||
+        outcome.value.status !== "ready") && (
+        <div className="space-y-2 border-t border-border pt-3">
+          <p className="text-xs font-medium text-muted">
+            {t("copy.preparation-batches")}
+          </p>
+          <CursorPagination
+            label={tr(
+              "Preparation batches pagination",
+              "แบ่งหน้าชุดจัดเตรียมสินค้า",
+            )}
+            page={paging.page}
+            pageSize={paging.pageSize}
+            onPageSizeChange={paging.setPageSize}
+            onPrevious={paging.previous}
+            onNext={() => paging.next(outcome.value.continueCursor)}
+            canPrevious={paging.canPrevious}
+            canNext={outcome.value.status === "ready" && !outcome.value.isDone}
+            loading={outcome.value.status !== "ready"}
+            locale={locale}
+            onFirst={paging.reset}
+            historyTruncated={
+              paging.historyTruncated || outcome.value.status === "reset"
+            }
+          />
+        </div>
+      )}
       {legacyOutcome.value.status === "reset" ? (
         <ErrorNotice
           message={t(
@@ -490,26 +499,31 @@ export function ProductBatches({
       {(legacyUnits.length > 0 ||
         legacyPaging.page > 1 ||
         legacyOutcome.value.status === "reset") && (
-        <CursorPagination
-          label={tr("Legacy units pagination", "แบ่งหน้ารายการเดิม")}
-          page={legacyPaging.page}
-          pageSize={legacyPaging.pageSize}
-          onPageSizeChange={legacyPaging.setPageSize}
-          onPrevious={legacyPaging.previous}
-          onNext={() => legacyPaging.next(legacyOutcome.value.continueCursor)}
-          canPrevious={legacyPaging.canPrevious}
-          canNext={
-            legacyOutcome.value.status === "ready" &&
-            !legacyOutcome.value.isDone
-          }
-          loading={legacyOutcome.value.status !== "ready"}
-          locale={locale}
-          onFirst={legacyPaging.reset}
-          historyTruncated={
-            legacyPaging.historyTruncated ||
-            legacyOutcome.value.status === "reset"
-          }
-        />
+        <div className="space-y-2 border-t border-border pt-3">
+          <p className="text-xs font-medium text-muted">
+            {t("copy.legacy-units-no-recorded-batch")}
+          </p>
+          <CursorPagination
+            label={tr("Legacy units pagination", "แบ่งหน้ารายการเดิม")}
+            page={legacyPaging.page}
+            pageSize={legacyPaging.pageSize}
+            onPageSizeChange={legacyPaging.setPageSize}
+            onPrevious={legacyPaging.previous}
+            onNext={() => legacyPaging.next(legacyOutcome.value.continueCursor)}
+            canPrevious={legacyPaging.canPrevious}
+            canNext={
+              legacyOutcome.value.status === "ready" &&
+              !legacyOutcome.value.isDone
+            }
+            loading={legacyOutcome.value.status !== "ready"}
+            locale={locale}
+            onFirst={legacyPaging.reset}
+            historyTruncated={
+              legacyPaging.historyTruncated ||
+              legacyOutcome.value.status === "reset"
+            }
+          />
+        </div>
       )}
       {manage && (
         <Suspense fallback={<Loading />}>
@@ -646,7 +660,7 @@ function BatchHistory({
       className="text-sm"
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
-      <summary className="cursor-pointer text-muted">
+      <summary className="flex list-item min-h-touch cursor-pointer items-center py-2 text-muted">
         {t("copy.packing-history")}
       </summary>
       {open &&

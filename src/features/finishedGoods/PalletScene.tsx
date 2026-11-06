@@ -629,6 +629,10 @@ export function PalletScene({
                   <RotateCw aria-hidden="true" />
                 </Button>
               )}
+            </>
+          }
+          secondary={
+            <>
               <div
                 role="group"
                 aria-label={t.zoom}
@@ -664,12 +668,7 @@ export function PalletScene({
                 >
                   <ZoomIn aria-hidden="true" />
                 </Button>
-              </div>
-            </>
-          }
-          secondary={
-            <>
-              {" "}
+              </div>{" "}
               <Button
                 type="button"
                 variant="ghost"
@@ -1133,7 +1132,7 @@ export function PalletScene({
         <div className="space-y-2 border-t border-border px-4 py-3 text-sm">
           <p
             aria-live="polite"
-            className={`flex items-center gap-1.5 ${issue ? "text-destructive" : sourceStatus ? "text-muted" : reserved ? "text-warning" : "text-success"}`}
+            className={`flex items-center gap-1.5 ${issue ? "text-destructive" : sourceStatus || !area ? "text-muted" : reserved ? "text-warning" : "text-success"}`}
           >
             {stored && !issue && (
               <CircleCheck className="size-4 shrink-0" aria-hidden="true" />

@@ -1568,7 +1568,15 @@
       "reserved-awaiting-storage": "จองแล้ว · รอจัดเก็บ",
       "storage-unit-ced501": "หน่วยจัดเก็บ",
       "replace-retired-package-labels-before-storage": "เปลี่ยนฉลากบรรจุภัณฑ์ที่เลิกใช้ก่อนจัดเก็บ",
-      "labels-map-to-replacement-group": "ฉลากเก่าถูกแทนที่ด้วยกลุ่มฉลากใหม่นี้ จำนวนอาจถูกแบ่งหรือรวม"
+      "labels-map-to-replacement-group": "ฉลากเก่าถูกแทนที่ด้วยกลุ่มฉลากใหม่นี้ จำนวนอาจถูกแบ่งหรือรวม",
+      "record-storage-location-context": "บันทึกตำแหน่งจัดเก็บ",
+      "new-product-discard-device-draft": "สินค้านี้ยังไม่ได้บันทึก การละทิ้งจะลบฉบับร่างออกจากอุปกรณ์นี้",
+      "reservation-destination-unavailable": "บันทึกการจองแล้ว แต่ไม่พบข้อมูลปลายทาง จึงยังยืนยันจัดเก็บไม่ได้ กรุณาตรวจสอบผังจัดเก็บ",
+      "destination-verification-recorded-unavailable": "บันทึกการตรวจสอบปลายทางไว้แล้ว แต่ยังยืนยันจัดเก็บไม่ได้จนกว่าจะแสดงปลายทางและตำแหน่งวางได้",
+      "move-storage-not-confirmed": "พาเลทนี้ยังไม่ได้ยืนยันจัดเก็บ",
+      "move-source-unavailable": "ไม่พบข้อมูลจุดจัดเก็บต้นทางที่บันทึกไว้",
+      "view-pallet-details": "ดูข้อมูลพาเลท",
+      "check-support-choose-upper-preview-verify": "ตรวจสอบข้อจำกัดพาเลทรองรับ → เลือกพาเลทด้านบน → ดูภาพและตรวจสอบการวาง"
     },
     "paging": {
       "historyPages": "หน้าประวัติการย้าย",

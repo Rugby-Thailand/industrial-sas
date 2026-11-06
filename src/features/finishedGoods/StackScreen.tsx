@@ -148,7 +148,7 @@ function Limits({
         disabled={locked || !canManage || op.busy}
         className="space-y-3"
       >
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex min-h-touch items-center gap-3 py-2 text-sm">
           <input
             type="checkbox"
             checked={stackable}
@@ -323,12 +323,10 @@ function StackLoader({
       <Heading
         breadcrumbs={crumbs}
         title={t("copy.stack-on-top-c3ca8e")}
-        description={t(
-          "copy.choose-support-preview-and-check-verify-physical-placement",
-        )}
+        description={t("copy.check-support-choose-upper-preview-verify")}
       />
       <div className="grid items-start gap-4 xl:grid-cols-[1.35fr_1fr]">
-        <section className={`${panel} space-y-4`}>
+        <section className={`${panel} order-2 space-y-4 xl:order-1`}>
           <h2 className="flex items-center gap-2 text-lg leading-7 font-semibold">
             <Layers3 className="size-5" />
             {t("copy.preview-and-check")}
@@ -401,7 +399,7 @@ function StackLoader({
               ) : null}
             </>
           ) : (
-            <div className="flex min-h-72 items-center justify-center rounded-xl border border-dashed border-border p-6 text-center text-muted">
+            <div className="flex min-h-32 items-center justify-center rounded-xl border border-dashed border-border p-6 text-center text-muted">
               {t("copy.choose-an-upper-pallet-to-preview-its-exact-position")}
             </div>
           )}
@@ -422,7 +420,7 @@ function StackLoader({
             )}
           </p>
         </section>
-        <div className="space-y-4">
+        <div className="order-1 space-y-4 xl:order-2">
           <section className={`${panel} space-y-4`}>
             <h2 className="text-lg leading-7 font-semibold">
               1. {t("copy.support-cb893d")} ·{" "}

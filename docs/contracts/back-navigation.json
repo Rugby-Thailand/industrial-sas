@@ -3572,9 +3572,20 @@
     {
       "id": "src/features/finishedGoods/PackingScreen.tsx#PackingForm:draft",
       "policy": "presentation",
-      "expectation": "Retained batch values select format-specific input fields, geometry preview, inline conflict/receipt status and recovery controls in the packing page. The physical review is a separately owned Dialog, and completion consumes the task.",
+      "expectation": "Retained batch values select format-specific input fields, geometry preview, inline conflict/receipt status and recovery controls in the packing page. The physical review is a separately owned Dialog, and completion consumes the task. The fullness buttons are a labelled inline div[role=group] with pressed states; this does not introduce a foreground or alter review ownership.",
       "uses": ["branch", "return"],
       "render": [
+        {
+          "shape": "and",
+          "truthy": [
+            "div",
+            "div[role=group]",
+            "p",
+            "src/components/ui/button#Button",
+            "src/features/finishedGoods/shared#Field"
+          ],
+          "falsy": []
+        },
         {
           "shape": "and",
           "truthy": [
@@ -3584,16 +3595,6 @@
             "lucide-react#Copy",
             "p",
             "src/components/ui/button#Button"
-          ],
-          "falsy": []
-        },
-        {
-          "shape": "and",
-          "truthy": [
-            "div",
-            "p",
-            "src/components/ui/button#Button",
-            "src/features/finishedGoods/shared#Field"
           ],
           "falsy": []
         },
@@ -3805,7 +3806,7 @@
       "id": "src/features/finishedGoods/PalletScreens.tsx#Measurement:form",
       "policy": "presentation",
       "uses": ["branch"],
-      "expectation": "Form fields change validation/packing options within the active editor; they are not a separate predecessor. Conflict recovery displays inline copy and an explicit discard-and-reload button in the retained measurement form, without opening or navigating to another foreground.",
+      "expectation": "Form fields change validation/packing options within the active editor; they are not a separate predecessor. Conflict recovery displays inline copy and an explicit discard-and-reload button in the retained measurement form, without opening or navigating to another foreground. Complete dimension text shows PalletScene; missing dimension text shows an inline EmptyState with Ruler. Inputs remain the same retained measurement editor and neither preview branch owns history.",
       "render": [
         {
           "shape": "and",
@@ -3819,8 +3820,11 @@
         },
         {
           "shape": "conditional",
-          "truthy": ["p"],
-          "falsy": []
+          "truthy": ["src/features/finishedGoods/PalletScene#PalletScene"],
+          "falsy": [
+            "lucide-react#Ruler",
+            "src/components/ui/EmptyState#EmptyState"
+          ]
         }
       ],
       "tests": ["src/features/finishedGoods/PalletScreens.test.tsx"],
@@ -3839,7 +3843,7 @@
       "id": "src/features/finishedGoods/PalletScreens.tsx#PalletDetailScreen:cancel",
       "policy": "overlay",
       "integration": "dialog",
-      "expectation": "Back restores the predecessor owned by PalletDetailScreen.cancel, preserving route intent and retained drafts; pending writes remain protected.",
+      "expectation": "Back restores the predecessor owned by PalletDetailScreen.cancel, preserving route intent and retained drafts; pending writes remain protected. An unresolved geometric reservation retains this cancel operation, while its inline Notice blocks confirmation. Only masterData.storageLayout.read permission exposes the src/i18n/navigation#Link target /master-data/storage-layouts; that hub returns to the actual pallet origin, including locale/query/hash.",
       "tests": ["src/features/finishedGoods/PalletScreens.test.tsx"],
       "cases": [
         {
@@ -3849,6 +3853,26 @@
         {
           "file": "src/features/finishedGoods/PalletScreens.test.tsx",
           "name": "pending reservation release blocks native Back and success consumes its modal and task entry"
+        },
+        {
+          "file": "src/features/finishedGoods/PalletScreens.test.tsx",
+          "name": "verified reservation with missing %s cannot send confirmation"
+        },
+        {
+          "file": "src/features/finishedGoods/PalletScreens.test.tsx",
+          "name": "verified resolved floor at zero coordinates can confirm without support IDs"
+        },
+        {
+          "file": "src/features/finishedGoods/PalletScreens.test.tsx",
+          "name": "unresolved reservation pending release blocks Back and completion preserves catalogue origin"
+        },
+        {
+          "file": "src/features/finishedGoods/PalletScreens.test.tsx",
+          "name": "unresolved reservation warning link and hub Back preserve the pallet locale query and hash"
+        },
+        {
+          "file": "src/features/finishedGoods/PalletScreens.test.tsx",
+          "name": "unresolved reservation layout warning does not offer a link without layout-view permission"
         }
       ]
     },
@@ -3957,13 +3981,20 @@
     {
       "id": "src/features/finishedGoods/ProductScreen.tsx#ProductForm:cancel",
       "policy": "overlay",
-      "expectation": "Explicit product cancellation uses an actual shared confirmation Dialog and retains dirty values when canceled; confirmed return consumes the task entry.",
+      "expectation": "Explicit product cancellation uses an actual shared confirmation Dialog and retains dirty values when canceled; confirmed return consumes the task entry. Confirmed dirty discard consumes Dialog completion before settling the product draft and returning to the catalogue origin.",
       "integration": "dialog",
-      "tests": ["src/features/finishedGoods/ProductScreens.test.tsx"],
+      "tests": [
+        "src/features/finishedGoods/ProductScreens.test.tsx",
+        "src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx"
+      ],
       "cases": [
         {
           "file": "src/features/finishedGoods/ProductScreens.test.tsx",
           "name": "keeps editing or explicitly discards unsaved work"
+        },
+        {
+          "file": "src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx",
+          "name": "dirty product discard consumes its confirmation before returning to the catalogue origin"
         }
       ]
     },
@@ -9517,7 +9548,7 @@
     {
       "id": "src/features/hr/ShortcutCustomizeScreen.tsx#ShortcutEditor:$task:returnFromTask:$dynamic",
       "intent": "return",
-      "expectation": "Back to Today abandons customization through guarded returnFromTask, consumes its owned entry and preserves the actual originating locale/query/hash; direct entry replaces with Today\u2019s safe shortcut anchor. Dirty drafts require consent and pending writes cannot depart.",
+      "expectation": "Back to Today abandons customization through guarded returnFromTask, consumes its owned entry and preserves the actual originating locale/query/hash; direct entry replaces with Today’s safe shortcut anchor. Dirty drafts require consent and pending writes cannot depart.",
       "tests": ["src/features/hr/ShortcutNavigation.test.tsx"],
       "cases": [
         {

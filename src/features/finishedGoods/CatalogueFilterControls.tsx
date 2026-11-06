@@ -81,7 +81,15 @@ export type FilterControlsProps = {
   units: readonly string[];
   onChange: (filters: CatalogueFilters) => void;
 };
-function Field({ label, children }: { label: string; children: ReactNode }) {
+function Field({
+  label,
+  children,
+  describedBy,
+}: {
+  label: string;
+  children: ReactNode;
+  describedBy?: string;
+}) {
   const id = useId();
   return (
     <FormField id={id} label={label}>
@@ -89,7 +97,13 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
         isValidElement(children)
           ? cloneElement(
               children as React.ReactElement<Record<string, unknown>>,
-              field,
+              {
+                ...field,
+                "aria-describedby":
+                  [field["aria-describedby"], describedBy]
+                    .filter(Boolean)
+                    .join(" ") || undefined,
+              },
             )
           : children
       }
@@ -100,19 +114,24 @@ function RangeFields({
   label,
   value,
   onChange,
+  disabled = false,
+  describedBy,
 }: {
   label: string;
   value: Range;
   onChange: (value: Range) => void;
+  disabled?: boolean;
+  describedBy?: string;
 }) {
   const { t } = useFGText();
   return (
-    <fieldset className="space-y-2">
+    <fieldset className="space-y-2" disabled={disabled}>
       <legend className="text-sm font-medium">{label}</legend>
       <div className="grid grid-cols-2 gap-2">
         {(["min", "max"] as const).map((k) => (
           <Field
             key={k}
+            describedBy={describedBy}
             label={k === "min" ? t("copy.minimum") : t("copy.maximum")}
           >
             <Input
@@ -137,6 +156,7 @@ function FilterFields({
   onChange,
 }: FilterControlsProps & { column: FilterColumn }) {
   const { t, tr } = useFGText();
+  const quantityHintId = useId();
   const update = (value: Partial<CatalogueFilters>) =>
     onChange({ ...f, ...value });
   const choices = (
@@ -198,16 +218,18 @@ function FilterFields({
               emptyLabel={t("copy.no-units-available")}
             />
           </Field>
-          <RangeFields
-            label={t("copy.quantity")}
-            value={f.quantity}
-            onChange={(quantity) => update({ quantity })}
-          />
-          <p className="text-xs text-muted">
+          <p id={quantityHintId} className="text-xs text-muted">
             {t(
               "copy.choose-a-counting-unit-before-setting-a-range-sorting-groups-different-u",
             )}
           </p>
+          <RangeFields
+            label={t("copy.quantity")}
+            value={f.quantity}
+            onChange={(quantity) => update({ quantity })}
+            disabled={!f.unit}
+            describedBy={quantityHintId}
+          />
         </>
       )}
       {column === "format" && choices("formats", formatOptions)}

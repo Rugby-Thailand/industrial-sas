@@ -212,36 +212,6 @@ function Catalogue({
             )}
           </div>
         )}
-      <div className="mb-4 grid grid-cols-2 gap-x-4 gap-y-2 border-b border-border pb-3 lg:grid-cols-4">
-        {[
-          [t("copy.products"), summary?.products ?? "…"],
-          [t("copy.awaiting-measurement"), summary?.awaitingMeasurement ?? "…"],
-          [t("copy.awaiting-storage"), summary?.awaitingStorage ?? "…"],
-          [t("copy.stored-units"), summary?.stored ?? "…"],
-        ].map(([label, count], index) => (
-          <div
-            key={label}
-            className={`relative flex min-h-11 min-w-0 items-center gap-x-2 border-border lg:border-r ${index === 0 ? "pr-10" : ""}`}
-          >
-            <p className="order-2 min-w-0 text-xs leading-4 text-muted">
-              {label}
-            </p>
-            <p className="shrink-0 text-lg font-semibold tabular-nums">
-              {count}
-            </p>
-            {index === 0 ? (
-              <div className="absolute top-0 right-0">
-                <StatusReason
-                  label={t("copy.about-warehouse-totals")}
-                  message={t(
-                    "copy.totals-cover-the-selected-warehouse-not-just-this-page-or-the-filtered-r",
-                  )}
-                />
-              </div>
-            ) : null}
-          </div>
-        ))}
-      </div>
       {!!summary?.moving && (
         <p role="status" className="mb-4 text-sm text-warning">
           {t("copy.moving-units")}: {summary?.moving}
@@ -402,9 +372,11 @@ function Catalogue({
                     <h2 className="mt-1 text-lg leading-7 font-semibold break-words">
                       {product.name || t("copy.untitled-draft")}
                     </h2>
-                    <p className="mt-3 text-right text-sm text-muted tabular-nums">
-                      {t("copy.total-in-storage-units")}: {summary.quantity}{" "}
-                      {product.unit}
+                    <p className="mt-3 text-sm text-muted">
+                      {t("copy.total-in-storage-units")}:{" "}
+                      <strong className="font-semibold text-text tabular-nums">
+                        {summary.quantity} {product.unit}
+                      </strong>
                     </p>
                     <p className="mt-2 text-xs text-muted">
                       {summaryFormatText(summary, tr)}
@@ -422,6 +394,11 @@ function Catalogue({
                   storageFormat: pallet.storageFormat,
                 };
                 const action = unitNextAction(pallet, canManage);
+                const storageContextId =
+                  pallet.status === "AWAITING_PLACEMENT" &&
+                  action.href === packageScanPath({ unitId: pallet._id })
+                    ? `fg-cards-storage-${pallet._id}`
+                    : undefined;
                 return (
                   <article
                     key={pallet._id}
@@ -462,9 +439,18 @@ function Catalogue({
                         : t("copy.dimensions-not-complete")}
                     </p>
                     <div className="mt-auto pt-4">
+                      {storageContextId && (
+                        <p
+                          id={storageContextId}
+                          className="mb-2 text-xs text-muted"
+                        >
+                          {t("copy.record-storage-location-context")}
+                        </p>
+                      )}
                       <Button asChild variant="outline" className="w-full">
                         <Link
                           href={action.href}
+                          aria-describedby={storageContextId}
                           aria-label={`${tr(...action.label)} ${pallet.code}`}
                         >
                           {tr(...action.label)}
@@ -491,6 +477,36 @@ function Catalogue({
         loading={loading}
         locale={locale}
       />
+      <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-border pt-3 lg:grid-cols-4">
+        {[
+          [t("copy.products"), summary?.products ?? "…"],
+          [t("copy.awaiting-measurement"), summary?.awaitingMeasurement ?? "…"],
+          [t("copy.awaiting-storage"), summary?.awaitingStorage ?? "…"],
+          [t("copy.stored-units"), summary?.stored ?? "…"],
+        ].map(([label, count], index) => (
+          <div
+            key={label}
+            className={`relative flex min-h-11 min-w-0 items-center gap-x-2 border-border lg:border-r ${index === 0 ? "pr-10" : ""}`}
+          >
+            <p className="order-2 min-w-0 text-xs leading-4 text-muted">
+              {label}
+            </p>
+            <p className="shrink-0 text-lg font-semibold tabular-nums">
+              {count}
+            </p>
+            {index === 0 ? (
+              <div className="absolute top-0 right-0">
+                <StatusReason
+                  label={t("copy.about-warehouse-totals")}
+                  message={t(
+                    "copy.totals-cover-the-selected-warehouse-not-just-this-page-or-the-filtered-r",
+                  )}
+                />
+              </div>
+            ) : null}
+          </div>
+        ))}
+      </div>
     </>
   );
 }

@@ -449,16 +449,21 @@ describe("finished good creation", () => {
     expect(screen.getByRole("textbox", { name: "SKU" })).toHaveValue("");
   });
 
-  it("keeps editing or explicitly discards unsaved work", () => {
+  it("keeps editing or explicitly discards unsaved work", async () => {
     renderProduct();
     fillValidProduct();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     fireEvent.click(screen.getByRole("button", { name: "Continue editing" }));
+    await waitFor(() =>
+      expect(window.location.search).not.toContain("overlay"),
+    );
     expect(screen.getByRole("textbox", { name: "SKU" })).toHaveValue("FG-001");
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
     expect(localStorage.getItem(draftKey)).toBeNull();
-    expect(mocks.replace).toHaveBeenCalledWith("/finished-goods");
+    await waitFor(() =>
+      expect(mocks.replace).toHaveBeenCalledWith("/finished-goods"),
+    );
   });
 
   it("repeated product detail edits never submit packing settings or create storage units", async () => {
@@ -1155,9 +1160,9 @@ describe("product quantity and recorded pallet count", () => {
       workspace: false,
     });
     fireEvent.click(screen.getByRole("button", { name: "Card view" }));
-    expect(
-      screen.getByText("Total in storage units: 400 pieces"),
-    ).toBeVisible();
+    expect(screen.getByText("400 pieces").closest("p")).toHaveTextContent(
+      "Total in storage units: 400 pieces",
+    );
     expect(screen.getByText("4 pallets")).toBeVisible();
     expect(
       screen.queryByText("Default per storage unit: 50 pieces"),
@@ -1191,9 +1196,9 @@ describe("product quantity and recorded pallet count", () => {
       workspace: false,
     });
     fireEvent.click(screen.getByRole("button", { name: "Card view" }));
-    expect(
-      screen.getByText("Total in storage units: 100 pieces"),
-    ).toBeVisible();
+    expect(screen.getByText("100 pieces").closest("p")).toHaveTextContent(
+      "Total in storage units: 100 pieces",
+    );
     expect(screen.getByText("2 pallets")).toBeVisible();
   });
 });

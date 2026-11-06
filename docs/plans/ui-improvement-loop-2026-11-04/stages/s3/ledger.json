@@ -33,16 +33,16 @@
             "fg-pallet-reserved": 7,
             "fg-measurement": 7,
             "fg-storage": 7,
-            "fg-move": 7
+            "fg-move": 7,
+            "fg-stack": 7,
+            "fg-batch-storage": 8,
+            "fg-batch-editor": 7,
+            "fg-destination-empty": 9,
+            "fg-product-actions": 8,
+            "fg-measurement-fields": 9
           },
           "missing": [
-            "fg-stack",
-            "fg-batch-storage",
-            "fg-batch-editor",
-            "fg-destination-empty",
             "fg-destination-denied",
-            "fg-product-actions",
-            "fg-measurement-fields",
             "fg-storage-editor",
             "fg-destination-manual",
             "fg-stack-controls",
@@ -631,6 +631,141 @@
           "type": "ui",
           "status": "accepted for first UI loop",
           "plan": "Keep the exact current eligibility condition; distinguish non-STORED from missing source with existing status facts and add localized View pallet details using palletPath. Preserve LOCATION_ONLY explanation and view-only gate; do not invent repair actions."
+        },
+        {
+          "id": "S3-L0-sol-66",
+          "screen": "fg-stack",
+          "title": "Support permission checkbox has an undersized mobile target",
+          "severity": "P1",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Give the associated native checkbox label min-h-touch and padded spacing using existing tokens, preserving the current save and dirty-state handling."
+        },
+        {
+          "id": "S3-L0-sol-67",
+          "screen": "fg-stack",
+          "title": "Empty preview precedes and overwhelms mobile setup",
+          "severity": "P2",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Place numbered setup controls before the preview on mobile, retaining the desktop two-column layout. Use a compact empty prompt until an upper pallet is selected."
+        },
+        {
+          "id": "S3-L0-sol-68",
+          "screen": "fg-stack",
+          "title": "Workflow instruction names the wrong selection",
+          "severity": "P2",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Update both translations to describe the actual sequence: check support limits, choose the upper pallet, preview, then verify placement."
+        },
+        {
+          "id": "S3-L0-sol-69",
+          "screen": "fg-stack",
+          "title": "Selected stack preview and write outcomes remain unverified",
+          "severity": "P2",
+          "type": "coverage",
+          "status": "coverage follow-up",
+          "plan": "Capture a selected valid preview and a rejected placement; verify limits-save and reservation pending, success, failure, and retained-draft behavior using disposable records."
+        },
+        {
+          "id": "S3-L0-sol-70",
+          "screen": "fg-batch-storage",
+          "title": "Desktop unit rows clip identification and quantity text",
+          "severity": "P2",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Keep the existing selectable Button and status badge, but override whitespace-nowrap, align contents to the start, and place quantity/unit on a wrapping second line. Keep the checkmark in a nonshrinking slot."
+        },
+        {
+          "id": "S3-L0-sol-71",
+          "screen": "fg-batch-storage",
+          "title": "Located-unit presentation is not captured",
+          "severity": "P2",
+          "type": "coverage",
+          "status": "coverage follow-up",
+          "plan": "Capture those selections in both layouts and verify the full location path, current versus reserved position, and corresponding continuation action."
+        },
+        {
+          "id": "S3-L0-sol-72",
+          "screen": "fg-batch-editor",
+          "title": "Required dimension confirmations have undersized touch targets",
+          "severity": "P1",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Make each associated checkbox label a min-h-touch row with existing spacing tokens and a wrapping text span, preserving the per-unit confirmation requirement."
+        },
+        {
+          "id": "S3-L0-sol-73",
+          "screen": "fg-batch-editor",
+          "title": "Nested mobile scrolling separates editing from validation and review",
+          "severity": "P2",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Use one scrolling editor body on mobile within the shared DialogContent. Keep allocation, the current blocking reason, and the existing Review changes Button in a visible footer using bg-surface and border-border tokens; retain the bounded row list on desktop if needed."
+        },
+        {
+          "id": "S3-L0-sol-74",
+          "screen": "fg-batch-editor",
+          "title": "Correction review and save recovery lack runtime evidence",
+          "severity": "P2",
+          "type": "coverage",
+          "status": "coverage follow-up",
+          "plan": "Verify confirmed dimensions enabling review, quantity mismatch feedback, replacement review, pending submission, failed-save draft retention, and successful replacement-label presentation on disposable records."
+        },
+        {
+          "id": "S3-L0-sol-75",
+          "screen": "fg-destination-empty",
+          "title": "Mobile scene toolbar consumes three rows before the preview",
+          "severity": "P2",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Adjust the existing SceneToolbar container layout so the title and overflow trigger share a row, with essential controls on one subsequent row; move rotation into the existing overflow menu when necessary. Retain 48px touch targets. No shared primitive change; use owned caller composition where sufficient."
+        },
+        {
+          "id": "S3-L0-sol-76",
+          "screen": "fg-product-actions",
+          "title": "Repeated product-versus-batch explanations crowd the actions",
+          "severity": "P2",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Consolidate these into one concise text-sm explanation immediately beside the existing action group, preserving the distinction between updating product details and starting a preparation batch. Remove the duplicate heading, paragraph and separator."
+        },
+        {
+          "id": "S3-L0-sol-77",
+          "screen": "fg-product-actions",
+          "title": "References disclosure looks like a static section heading",
+          "severity": "P2",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Use the existing CollapsibleSection presentation, or add its visible expanding chevron to this summary. Preserve native disclosure semantics and a 48px mobile target."
+        },
+        {
+          "id": "S3-L0-sol-78",
+          "screen": "fg-product-actions",
+          "title": "An empty batch collection still displays a full pagination footer",
+          "severity": "P2",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Suppress the existing CursorPagination when the first batch page is successfully loaded and empty. Retain it for populated or later pages and preserve loading/error recovery. Bring the existing legacy-unit section directly after the empty message."
+        },
+        {
+          "id": "S3-L0-sol-79",
+          "screen": "fg-product-actions",
+          "title": "Current-build completion and refresh-discard outcomes remain unverified",
+          "severity": "P2",
+          "type": "coverage",
+          "status": "coverage follow-up",
+          "plan": "Provide verification against commit 435651050dedb02cde4a00505da8bc1dfe248d25 and build IJP3Vn0d77ghC3sHgQq8F using disposable records: product save, preparation handoff, measurement completion, and refresh followed by explicit discard. Preserve the accepted navigation contract."
+        },
+        {
+          "id": "S3-L0-sol-80",
+          "screen": "fg-measurement-fields",
+          "title": "Missing measurements are presented as an invalid pallet",
+          "severity": "P2",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Present wholly blank dimensions through the existing EmptyState with one neutral instruction naming length, width and height. Render measured geometry after valid dimensions exist, and reserve destructive styling for invalid entered values, with errors connected to the relevant FormField controls."
         }
       ],
       "checks": {
@@ -661,7 +796,76 @@
         }
       },
       "evidence": "output/ui-loop/s3/loop-0",
-      "note": "Sol groups1–8 completed exit0;24/40 definitions scored with frozen script. Group9 sole bounded heavy phase. Full baseline and stage gate incomplete; all457 app source hashes unchanged."
+      "note": "Sol groups1–8 completed exit0;24/40 definitions scored with frozen script. Group9 sole bounded heavy phase. Full baseline and stage gate incomplete; all457 app source hashes unchanged. Live-source audits ended after g9; g10 and remaining groups use the immutable baseline bundle. Runtime commit f931b527 is the evidence-runner head, not a different production build: all 457 production hashes remained 435. Original runtime evidence is retained without retroactive rewriting. Missing12 remain blocked on root fixture window.",
+      "frozenBoundary": "docs/plans/ui-improvement-loop-2026-11-04/stages/s3/frozen-boundary.json"
+    },
+    {
+      "loop": 1,
+      "status": "owned implementation and caller validation; production build/capture pending",
+      "baselineBoundary": "5bc4cb6f",
+      "scores": {
+        "sol": {
+          "complete": false,
+          "status": "not run; no baseline scores inherited"
+        },
+        "opus": {
+          "complete": false,
+          "status": "not run"
+        }
+      },
+      "changes": [
+        "Product discard consumes confirmation before task return; truthful new-draft copy and references disclosure",
+        "Unresolved geometric reservation blocks confirmation with permission-gated layout recovery; valid floor/zero-coordinate payload and LOCATION_ONLY behavior preserved",
+        "Responsive owned packing action bar, phone field ordering, compact allocation and product identity in review",
+        "Neutral missing-measurement previews; compact caller-owned scene toolbar",
+        "Clear blocked move reason and pallet detail recovery link",
+        "Catalogue action context preserves Scan Packages href/sameSize; quantity hierarchy and totals below results",
+        "Wrapping destination and batch unit rows; 48px stack/batch confirmation targets; single mobile batch editor scroll; visible pagination scope",
+        "Hide pagination only for a successfully loaded empty first batch page; preserve later/loading/recovery pages"
+      ],
+      "limits": [
+        "No new production pixels or scores yet",
+        "Fixture window CLOSED; no server writes/auth executed by new runtime runners",
+        "Baseline missing12 preserved as incomplete",
+        "Admin only; emulation does not establish physical camera/keyboard/field behavior"
+      ],
+      "checks": [
+        {
+          "check": "Owned caller suites, VITEST_MAX_WORKERS=1",
+          "passed": true,
+          "tests": 347,
+          "files": 8,
+          "log": "output/ui-loop/s3/loop-1/owned-callers-final.log",
+          "boundary": "Before final empty-pagination suppression only"
+        },
+        {
+          "check": "Product and batch navigation after final pagination adjustment",
+          "passed": true,
+          "tests": 107,
+          "files": 2,
+          "log": "output/ui-loop/s3/loop-1/product-pagination-final.log"
+        },
+        {
+          "check": "Navigation contract and fixtures",
+          "passed": true,
+          "log": "output/ui-loop/s3/loop-1/navigation-final.log"
+        },
+        {
+          "check": "Scoped ESLint and diff check",
+          "passed": true,
+          "logs": [
+            "output/ui-loop/s3/loop-1/eslint.log",
+            "output/ui-loop/s3/loop-1/eslint-final-scope.log",
+            "output/ui-loop/s3/loop-1/final-adapter-eslint.log"
+          ]
+        },
+        {
+          "check": "Offline runtime guard negatives",
+          "passed": true,
+          "tests": 16,
+          "log": "output/ui-loop/s3/loop-1/runtime-guards.log"
+        }
+      ]
     }
   ]
 }

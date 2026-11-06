@@ -18,6 +18,9 @@ import {
 import { QueryGate } from "@/components/system/QueryGate";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Button } from "@/components/ui/button";
+import { useCan } from "@/hooks/useCan";
+import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { Notice } from "@/components/ui/Notice";
 import {
   Dialog,
@@ -434,25 +437,28 @@ function Measurement({
             </div>
           )}
           <div className="grid items-start gap-4 xl:grid-cols-[1.3fr_1fr]">
-            <div className={panel}>
-              <PalletScene
-                storageFormat={
-                  detail.pallet.storageFormat ?? detail.product?.storageFormat
-                }
-                dimensions={dimensions}
-                locale={locale}
-                label={pallet.code}
-              />
-              {!valid ? (
-                <p className="mt-3 text-sm text-muted">
-                  {tr(
+            <div className={`${panel} order-2 xl:order-1`}>
+              {form.length.trim() && form.width.trim() && form.height.trim() ? (
+                <PalletScene
+                  storageFormat={
+                    detail.pallet.storageFormat ?? detail.product?.storageFormat
+                  }
+                  dimensions={dimensions}
+                  locale={locale}
+                  label={pallet.code}
+                />
+              ) : (
+                <EmptyState
+                  icon={<Ruler className="size-6" />}
+                  title={tr("Enter dimensions", "กรอกขนาด")}
+                  body={tr(
                     "Enter length, width and height to see a measured preview.",
                     "กรอกความยาว ความกว้าง และความสูง เพื่อดูภาพตามขนาดจริง",
                   )}
-                </p>
-              ) : null}
+                />
+              )}
             </div>
-            <div className={`${panel} space-y-5`}>
+            <div className={`${panel} order-1 space-y-5 xl:order-2`}>
               <h2 className="text-lg leading-7 font-semibold">
                 {tr("Physical pallet", "พาเลทจริง")}
               </h2>
@@ -853,10 +859,11 @@ function PalletDetailScreen({
   detail: PalletDetail;
 }) {
   const crumbs = usePalletTrail(detail, false);
-  const { tr, locale } = useUnitText(
+  const { tr, locale, t } = useUnitText(
     detail.pallet.storageFormat ?? detail.product?.storageFormat,
   );
   const canManage = useCanManage();
+  const canViewLayout = useCan("masterData.storageLayout.read");
   const router = useRouter();
   const cancelMutation = useMutation(fgRefs.cancelReservation);
   const verifyMutation = useMutation(fgRefs.verifyDestination);
@@ -871,6 +878,7 @@ function PalletDetailScreen({
   const pallet = detail.pallet;
   const destination = detail.destination;
   const placement = detail.placement;
+  const destinationReady = Boolean(destination && placement);
   const stored = pallet.status === "STORED";
   const activeMove = detail.activeMove;
   const reserved = pallet.status === "RESERVED";
@@ -892,6 +900,7 @@ function PalletDetailScreen({
     if (result === null) throw new Error("Verification failed");
   }
   async function store() {
+    if (!destinationReady) return;
     await op.run(async () => {
       written(
         await storeMutation({
@@ -956,7 +965,9 @@ function PalletDetailScreen({
             : stored
               ? tr("Stored successfully", "จัดเก็บสำเร็จ")
               : reserved
-                ? tr("Move pallet to storage", "นำพาเลทไปจัดเก็บ")
+                ? destinationReady
+                  ? tr("Move pallet to storage", "นำพาเลทไปจัดเก็บ")
+                  : tr("Check reserved destination", "ตรวจสอบปลายทางที่จอง")
                 : tr("Pallet details", "ข้อมูลพาเลท")
         }
         description={
@@ -971,10 +982,12 @@ function PalletDetailScreen({
                   "ยืนยันการวางพาเลทจริงแล้ว และบันทึกการใช้พื้นที่นี้",
                 )
               : reserved
-                ? tr(
-                    "Follow the exact placement guide and verify the destination before confirming storage.",
-                    "วางพาเลทตามตำแหน่งที่แสดง และตรวจสอบปลายทางก่อนยืนยันจัดเก็บ",
-                  )
+                ? destinationReady
+                  ? tr(
+                      "Follow the exact placement guide and verify the destination before confirming storage.",
+                      "วางพาเลทตามตำแหน่งที่แสดง และตรวจสอบปลายทางก่อนยืนยันจัดเก็บ",
+                    )
+                  : t("copy.reservation-destination-unavailable")
                 : tr(
                     "Continue measuring or choosing a storage position when ready.",
                     "ดำเนินการวัดขนาดหรือเลือกตำแหน่งจัดเก็บต่อเมื่อพร้อม",
@@ -1012,7 +1025,7 @@ function PalletDetailScreen({
       {!(reserved && canManage) && !cancel ? (
         <ErrorNotice message={op.error} />
       ) : null}
-      {(reserved || stored) && !destination ? (
+      {(reserved || stored) && !destinationReady ? (
         <div className="mb-5">
           <Notice
             title={tr("Destination unavailable", "ไม่พบข้อมูลปลายทาง")}
@@ -1020,7 +1033,15 @@ function PalletDetailScreen({
               "The pallet record is saved, but its destination cannot be displayed. Check the storage layout before moving it.",
               "ข้อมูลพาเลทยังถูกบันทึกอยู่ แต่ไม่สามารถแสดงปลายทางได้ กรุณาตรวจสอบผังก่อนเคลื่อนย้าย",
             )}
-          />
+          >
+            {canViewLayout && (
+              <Button asChild variant="outline">
+                <Link href="/master-data/storage-layouts">
+                  {tr("Check storage layout", "ตรวจสอบผังจัดเก็บ")}
+                </Link>
+              </Button>
+            )}
+          </Notice>
         </div>
       ) : null}
       {activeMove ? (
@@ -1046,7 +1067,7 @@ function PalletDetailScreen({
           </Button>
         </div>
       ) : null}
-      {stored && !activeMove ? (
+      {stored && !activeMove && destinationReady ? (
         <div className="mb-5 flex items-center gap-3 rounded-xl border border-success/40 bg-success/10 p-4 text-success">
           <CheckCircle2 className="size-6" aria-hidden="true" />
           <span className="font-medium">
@@ -1117,7 +1138,7 @@ function PalletDetailScreen({
                 label={pallet.code}
               />
             </>
-          ) : (
+          ) : pallet.lengthMm && pallet.widthMm && pallet.heightMm ? (
             <PalletScene
               storageFormat={
                 pallet.storageFormat ?? detail.product?.storageFormat
@@ -1129,6 +1150,15 @@ function PalletDetailScreen({
               }}
               locale={locale}
               label={pallet.code}
+            />
+          ) : (
+            <EmptyState
+              icon={<Ruler className="size-6" />}
+              title={tr("Measurements not recorded", "ยังไม่ได้บันทึกขนาด")}
+              body={tr(
+                "Measure the outside dimensions to preview this pallet.",
+                "วัดขนาดภายนอกเพื่อแสดงภาพพาเลทนี้",
+              )}
             />
           )}
         </div>
@@ -1214,55 +1244,69 @@ function PalletDetailScreen({
                   "ตรวจสอบปลายทางและการวาง",
                 )}
               </h2>
-              <DestinationScanner
-                storageFormat={
-                  detail.pallet.storageFormat ?? detail.product?.storageFormat
-                }
-                expectedLocation={
-                  detail.supportPallet?.code ?? destination?.locationName ?? ""
-                }
-                purpose={detail.supportPallet ? "SUPPORT" : "DESTINATION"}
-                showVerificationErrors={false}
-                onCode={verify}
-                busy={op.busy}
-                verified={verified}
-              />
-              {placement?.supportPalletId ? (
-                <div className="space-y-3">
-                  <p className="text-sm font-semibold">
-                    {tr("Supporting pallet", "พาเลทรองรับ")}:{" "}
-                    {detail.supportPallet?.code}
-                  </p>
-                  <Field
-                    label={tr(
-                      "Upper pallet code or QR",
-                      "รหัสหรือ QR พาเลทด้านบน",
-                    )}
-                    value={upperCode}
-                    onChange={setUpperCode}
+              {destinationReady ? (
+                <>
+                  <DestinationScanner
+                    storageFormat={
+                      detail.pallet.storageFormat ??
+                      detail.product?.storageFormat
+                    }
+                    expectedLocation={
+                      detail.supportPallet?.code ??
+                      destination?.locationName ??
+                      ""
+                    }
+                    purpose={detail.supportPallet ? "SUPPORT" : "DESTINATION"}
+                    showVerificationErrors={false}
+                    onCode={verify}
+                    busy={op.busy}
+                    verified={verified}
                   />
-                  <label className="flex items-start gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={physicalStack}
-                      onChange={(e) => setPhysicalStack(e.target.checked)}
-                    />
+                  {placement?.supportPalletId ? (
+                    <div className="space-y-3">
+                      <p className="text-sm font-semibold">
+                        {tr("Supporting pallet", "พาเลทรองรับ")}:{" "}
+                        {detail.supportPallet?.code}
+                      </p>
+                      <Field
+                        label={tr(
+                          "Upper pallet code or QR",
+                          "รหัสหรือ QR พาเลทด้านบน",
+                        )}
+                        value={upperCode}
+                        onChange={setUpperCode}
+                      />
+                      <label className="flex items-start gap-2 text-sm">
+                        <input
+                          type="checkbox"
+                          checked={physicalStack}
+                          onChange={(e) => setPhysicalStack(e.target.checked)}
+                        />
+                        {tr(
+                          "I placed this upper pallet on the support at the shown position.",
+                          "ฉันวางพาเลทด้านบนบนพาเลทรองรับตามตำแหน่งที่แสดงแล้ว",
+                        )}
+                      </label>
+                    </div>
+                  ) : null}
+                  <p className="text-sm text-muted">
                     {tr(
-                      "I placed this upper pallet on the support at the shown position.",
-                      "ฉันวางพาเลทด้านบนบนพาเลทรองรับตามตำแหน่งที่แสดงแล้ว",
+                      "Scanning verifies the location identity. Place the pallet at the exact highlighted position, then confirm below.",
+                      "การสแกนตรวจสอบจุดจัดเก็บ กรุณาวางพาเลทตามตำแหน่งที่แสดง แล้วกดยืนยันด้านล่าง",
                     )}
-                  </label>
-                </div>
-              ) : null}
-              <p className="text-sm text-muted">
-                {tr(
-                  "Scanning verifies the location identity. Place the pallet at the exact highlighted position, then confirm below.",
-                  "การสแกนตรวจสอบจุดจัดเก็บ กรุณาวางพาเลทตามตำแหน่งที่แสดง แล้วกดยืนยันด้านล่าง",
-                )}
-              </p>
+                  </p>
+                </>
+              ) : (
+                <p className="text-sm text-muted">
+                  {verified
+                    ? t("copy.destination-verification-recorded-unavailable")
+                    : t("copy.reservation-destination-unavailable")}
+                </p>
+              )}
               <ErrorNotice message={op.error} />
               <Button
                 disabled={
+                  !destinationReady ||
                   !verified ||
                   op.busy ||
                   Boolean(
@@ -1278,10 +1322,9 @@ function PalletDetailScreen({
               </Button>
             </section>
           ) : null}
-          <details className="border-t border-border pt-2">
-            <summary className="flex min-h-11 cursor-pointer items-center font-semibold">
-              {tr("Pallet QR and dimensions", "QR และขนาดพาเลท")}
-            </summary>
+          <CollapsibleSection
+            label={tr("Pallet QR and dimensions", "QR และขนาดพาเลท")}
+          >
             <div className="space-y-3 pb-3">
               <QR value={`ISAS:PALLET:1:${pallet._id}`} label={pallet.code} />
               <dl className="grid grid-cols-3 gap-3 text-sm">
@@ -1299,7 +1342,7 @@ function PalletDetailScreen({
                 ))}
               </dl>
             </div>
-          </details>
+          </CollapsibleSection>
         </div>
       </div>
       <div className="mt-5 flex flex-wrap justify-end gap-3 rounded-lg border border-border bg-surface p-3">

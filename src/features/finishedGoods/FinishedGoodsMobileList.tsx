@@ -1,4 +1,5 @@
 "use client";
+import { packageScanPath } from "@/lib/navigation";
 
 import { ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -60,7 +61,7 @@ export function FinishedGoodsMobileList({
               <li key={product._id} className={row}>
                 <Link
                   href={productPath(product._id)}
-                  className="flex min-h-11 items-center justify-between gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-link"
+                  className="flex min-h-touch items-center justify-between gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-link"
                 >
                   <span className="min-w-0">
                     <span className="block font-medium break-words">
@@ -100,38 +101,58 @@ export function FinishedGoodsMobileList({
             const sku =
               product?.sku ?? ("sku" in pallet ? String(pallet.sku) : "");
             const action = unitNextAction(pallet, canManage);
+            const storageContextId =
+              pallet.status === "AWAITING_PLACEMENT" &&
+              action.href === packageScanPath({ unitId: pallet._id })
+                ? `fg-mobile-storage-${pallet._id}`
+                : undefined;
             return (
               <li key={pallet._id} className={row}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Link
                     href={palletPath(pallet._id)}
-                    className="flex min-h-11 max-w-full items-center font-mono font-semibold break-all text-link hover:underline"
+                    className="flex min-h-touch max-w-full items-center font-mono font-semibold break-all text-link hover:underline"
                   >
                     {pallet.code}
                   </Link>
                   <Status value={palletDisplayStatus(pallet)} />
                 </div>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
+                  <p className="font-semibold tabular-nums">
+                    {pallet.quantity} {unit}
+                  </p>
+                  {pallet.lot && (
+                    <p className="min-w-0 break-words">
+                      <span className="text-muted">{t("copy.lot")}: </span>
+                      <span className="font-mono">{pallet.lot}</span>
+                    </p>
+                  )}
+                </div>
+                <p className="text-sm break-words">
+                  {name}
+                  {sku && (
+                    <span className="font-mono text-xs break-all text-muted">
+                      {" · "}
+                      {sku}
+                    </span>
+                  )}
+                </p>
                 <p className="text-xs text-muted">
                   {unitNoun(pallet.storageFormat ?? product?.storageFormat, tr)}
-                </p>
-                <p className="break-words">{name}</p>
-                {sku && (
-                  <p className="font-mono text-xs break-all text-muted">
-                    {sku}
-                  </p>
-                )}
-                <p className="text-right text-sm tabular-nums">
-                  {pallet.quantity} {unit}
-                  {pallet.lot ? ` · ${pallet.lot}` : ""}
-                </p>
-                <p className="text-xs text-muted">
+                  {" · "}
                   {pallet.lengthMm && pallet.widthMm && pallet.heightMm
                     ? `${pallet.lengthMm / 1000} × ${pallet.widthMm / 1000} × ${pallet.heightMm / 1000} m`
                     : t("copy.not-measured")}
                 </p>
+                {storageContextId && (
+                  <p id={storageContextId} className="mb-2 text-xs text-muted">
+                    {t("copy.record-storage-location-context")}
+                  </p>
+                )}
                 <Button asChild variant="outline" className="w-full">
                   <Link
                     href={action.href}
+                    aria-describedby={storageContextId}
                     aria-label={`${tr(...action.label)} ${pallet.code}`}
                   >
                     {tr(...action.label)}

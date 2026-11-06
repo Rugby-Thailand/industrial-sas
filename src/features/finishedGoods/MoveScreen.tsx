@@ -21,7 +21,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { useRouter } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import {
   fgRefs,
   type ListedCandidate,
@@ -144,11 +144,18 @@ function MoveLoader({
                 ? t(
                     "copy.this-unit-has-a-saved-location-without-measured-coordinates-moving-and-s",
                   )
-                : t(
-                    "copy.only-a-stored-pallet-with-a-valid-source-can-be-moved",
-                  )
+                : detail.pallet.status !== "STORED"
+                  ? t("copy.move-storage-not-confirmed")
+                  : t("copy.move-source-unavailable")
           }
-        />
+        >
+          <Summary detail={detail} compact />
+          <Button asChild variant="outline">
+            <Link href={palletPath(detail.pallet._id)}>
+              {t("copy.view-pallet-details")}
+            </Link>
+          </Button>
+        </Notice>
 
         <MoveHistory detail={detail} />
       </>

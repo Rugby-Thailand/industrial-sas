@@ -1,4 +1,5 @@
 "use client";
+import { packageScanPath } from "@/lib/navigation";
 import { useMemo, type ReactNode } from "react";
 import {
   flexRender,
@@ -146,6 +147,11 @@ export function FinishedGoodsTable({
               }
             : undefined);
         const action = unitNextAction(pallet, canManage);
+        const storageContextId =
+          pallet.status === "AWAITING_PLACEMENT" &&
+          action.href === packageScanPath({ unitId: pallet._id })
+            ? `fg-table-storage-${pallet._id}`
+            : undefined;
 
         return {
           id: pallet._id,
@@ -177,9 +183,15 @@ export function FinishedGoodsTable({
               <Status value={palletDisplayStatus(pallet)} />
             </>,
             <>
+              {storageContextId && (
+                <p id={storageContextId} className="mb-2 text-xs text-muted">
+                  {t("copy.record-storage-location-context")}
+                </p>
+              )}
               <Button asChild variant="outline">
                 <Link
                   href={action.href}
+                  aria-describedby={storageContextId}
                   aria-label={`${tr(...action.label)} ${pallet.code}`}
                 >
                   {tr(...action.label)}

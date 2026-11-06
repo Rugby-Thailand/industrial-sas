@@ -366,19 +366,19 @@ function StorageView({
                 type="button"
                 aria-pressed={unit._id === u._id}
                 onClick={() => setSelected(u._id)}
-                className={`flex min-w-0 flex-1 flex-col gap-1 rounded-lg p-3 text-left text-sm ${unit._id === u._id ? "bg-accent-surface text-selected-foreground hover:bg-accent-surface" : "hover:bg-raised"}`}
+                className={`flex h-auto min-h-touch min-w-0 flex-1 flex-col items-start gap-1 rounded-lg p-3 text-left text-sm whitespace-normal ${unit._id === u._id ? "bg-accent-surface text-selected-foreground hover:bg-accent-surface" : "hover:bg-raised"}`}
               >
-                <span className="inline-flex items-center gap-2 font-medium break-words">
+                <span className="inline-flex max-w-full min-w-0 items-start gap-2 font-medium">
                   {unit._id === u._id && (
                     <Check
                       className="size-4 shrink-0 text-link"
                       aria-hidden="true"
                     />
                   )}
-                  {u.code}{" "}
-                  <span className="text-muted">
-                    {u.quantity} {data.product.unit}
-                  </span>
+                  <span className="min-w-0 break-words">{u.code}</span>
+                </span>
+                <span className="text-muted tabular-nums">
+                  {u.quantity} {data.product.unit}
                 </span>
                 <span className="min-w-0 self-start [&>span]:whitespace-normal">
                   <Status value={palletDisplayStatus(u)} />
@@ -799,7 +799,7 @@ function AvailableEditor({
             </Button>
           </div>
         )}
-        <div className="max-h-[42dvh] space-y-3 overflow-y-auto pr-1">
+        <div className="space-y-3 sm:max-h-[42dvh] sm:overflow-y-auto sm:pr-1">
           {rows.map((r, i) => (
             <div
               key={r.id}
@@ -860,7 +860,7 @@ function AvailableEditor({
                 )}
               </div>
               {!data.batch.simplePacking && (
-                <label className="mt-3 flex items-center gap-2 text-xs">
+                <label className="mt-3 flex min-h-touch items-center gap-3 py-2 text-sm">
                   <input
                     type="checkbox"
                     checked={r.checked}
@@ -886,31 +886,33 @@ function AvailableEditor({
           {t("copy.add-unit")}
         </Button>
       </fieldset>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-        <p
-          className={`text-sm ${allocatedMinor === totalMinor ? "text-success" : "text-danger"}`}
-        >
-          {t("copy.allocated")} {allocatedMinor / 1000} / {base.total}{" "}
-          {data.product.unit}
-        </p>
-        <Button
-          disabled={
-            !!invalid ||
-            rows.length > maxNewUnits ||
-            stale ||
-            op.busy ||
-            !canManage
-          }
-          onClick={() => setReview(true)}
-        >
-          {t("copy.review-changes")}
-        </Button>
+      <div className="sticky -bottom-6 z-10 -mx-6 border-t border-border bg-surface px-6 py-4 sm:static sm:mx-0 sm:px-0">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p
+            className={`text-sm ${allocatedMinor === totalMinor ? "text-success" : "text-danger"}`}
+          >
+            {t("copy.allocated")} {allocatedMinor / 1000} / {base.total}{" "}
+            {data.product.unit}
+          </p>
+          <Button
+            disabled={
+              !!invalid ||
+              rows.length > maxNewUnits ||
+              stale ||
+              op.busy ||
+              !canManage
+            }
+            onClick={() => setReview(true)}
+          >
+            {t("copy.review-changes")}
+          </Button>
+        </div>
+        {invalid && (
+          <p className="text-xs text-muted">
+            {resolveWriteError(invalid, writeError, "packing")}
+          </p>
+        )}
       </div>
-      {invalid && (
-        <p className="text-xs text-muted">
-          {resolveWriteError(invalid, writeError, "packing")}
-        </p>
-      )}
       {review && (
         <div
           role="region"

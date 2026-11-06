@@ -1568,7 +1568,15 @@
       "reserved-awaiting-storage": "Reserved · Awaiting storage",
       "storage-unit-ced501": "Storage unit",
       "replace-retired-package-labels-before-storage": "Replace retired package labels before storage.",
-      "labels-map-to-replacement-group": "Retired labels map to this complete replacement group. Quantities may be split or combined."
+      "labels-map-to-replacement-group": "Retired labels map to this complete replacement group. Quantities may be split or combined.",
+      "record-storage-location-context": "Record storage location",
+      "new-product-discard-device-draft": "This product has not been saved. Discarding removes its draft from this device.",
+      "reservation-destination-unavailable": "Reservation saved. The destination is unavailable, so storage cannot be confirmed. Check the storage layout.",
+      "destination-verification-recorded-unavailable": "Destination verification is recorded. Confirmation is unavailable until the destination and placement guide can be displayed.",
+      "move-storage-not-confirmed": "Storage is not confirmed for this pallet.",
+      "move-source-unavailable": "The saved source location is unavailable.",
+      "view-pallet-details": "View pallet details",
+      "check-support-choose-upper-preview-verify": "Check support limits → Choose an upper pallet → Preview and verify placement"
     },
     "paging": {
       "historyPages": "Movement history pages",

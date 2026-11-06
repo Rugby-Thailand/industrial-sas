@@ -771,7 +771,19 @@ function PackingForm({
         description={`${product.sku} · ${product.name} · ${product.unit}`}
         breadcrumbs={crumbs}
       />
-      <div className="space-y-5">
+      <div
+        data-action-scope=""
+        className="space-y-5 pb-[var(--sticky-action-height,10rem)] md:pb-0 [&_input]:scroll-mb-[calc(var(--sticky-action-height,10rem)+1rem)] md:[&_input]:scroll-mb-4"
+        onFocusCapture={(event) => {
+          const input = event.target;
+          if (input instanceof HTMLInputElement) {
+            requestAnimationFrame(() => {
+              if (document.activeElement === input)
+                input.scrollIntoView({ block: "nearest" });
+            });
+          }
+        }}
+      >
         {!review && <ErrorNotice message={localError || op.error} />}
         {product.status !== "ACTIVE" && (
           <Notice
@@ -832,7 +844,7 @@ function PackingForm({
           </Notice>
         )}
         <fieldset disabled={!editable} className="min-w-0 space-y-5">
-          <Panel className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Panel className="grid max-w-3xl gap-4 sm:grid-cols-2">
             <Field
               label={t("copy.batch-total-quantity")}
               value={draft.total}
@@ -1012,7 +1024,11 @@ function PackingForm({
                   ))}
                 </div>
                 <p className="font-medium">{t("copy.how-full-are-they")}</p>
-                <div className="flex flex-wrap gap-2">
+                <div
+                  role="group"
+                  aria-label={t("copy.how-full-are-they")}
+                  className="flex flex-wrap gap-2"
+                >
                   {[
                     ["100", t("copy.full-100")],
                     ["75", "¾ (75%)"],
@@ -1030,6 +1046,12 @@ function PackingForm({
                           ? "active"
                           : "outline"
                       }
+                      aria-pressed={
+                        draft.groupFill === value &&
+                        draft.rows.every(
+                          (r) => !r.fillPercent || r.fillPercent === value,
+                        )
+                      }
                       onClick={() =>
                         persist({
                           ...draft,
@@ -1045,24 +1067,26 @@ function PackingForm({
                     </Button>
                   ))}
                 </div>
-                <Field
-                  label={t("copy.custom-fullness-for-all")}
-                  value={draft.groupFill}
-                  type="number"
-                  min={1}
-                  max={100}
-                  step="1"
-                  onChange={(groupFill) =>
-                    persist({
-                      ...draft,
-                      groupFill,
-                      rows: draft.rows.map((r) => ({
-                        ...r,
-                        fillPercent: groupFill,
-                      })),
-                    })
-                  }
-                />
+                <div className="max-w-xs">
+                  <Field
+                    label={t("copy.custom-fullness-for-all")}
+                    value={draft.groupFill}
+                    type="number"
+                    min={1}
+                    max={100}
+                    step="1"
+                    onChange={(groupFill) =>
+                      persist({
+                        ...draft,
+                        groupFill,
+                        rows: draft.rows.map((r) => ({
+                          ...r,
+                          fillPercent: groupFill,
+                        })),
+                      })
+                    }
+                  />
+                </div>
                 <p className="text-sm text-muted">
                   {t(
                     "copy.apply-one-answer-to-all-units-adjust-only-exceptions-below-no-measuremen",
@@ -1154,24 +1178,24 @@ function PackingForm({
             </div>
           ) : (
             <>
-              <div className="grid min-w-0 items-start gap-4 xl:grid-cols-2">
-                <div className="min-w-0 space-y-3">
-                  <div
-                    className="flex flex-wrap gap-2"
-                    aria-label={t("copy.select-storage-unit")}
+              <div
+                className="flex flex-wrap gap-2"
+                aria-label={t("copy.select-storage-unit")}
+              >
+                {draft.rows.map((r, i) => (
+                  <Button
+                    type="button"
+                    key={r.id}
+                    variant={selected?.id === r.id ? "active" : "outline"}
+                    aria-pressed={selected?.id === r.id}
+                    onClick={() => persist({ ...draft, selected: r.id })}
                   >
-                    {draft.rows.map((r, i) => (
-                      <Button
-                        type="button"
-                        key={r.id}
-                        variant={selected?.id === r.id ? "active" : "outline"}
-                        aria-pressed={selected?.id === r.id}
-                        onClick={() => persist({ ...draft, selected: r.id })}
-                      >
-                        {rowName(i)}
-                      </Button>
-                    ))}
-                  </div>
+                    {rowName(i)}
+                  </Button>
+                ))}
+              </div>
+              <div className="grid min-w-0 items-start gap-4 xl:grid-cols-2">
+                <div className="order-2 min-w-0 space-y-3 xl:order-1">
                   <div className={panel}>
                     {selected &&
                     Number(selected.length) > 0 &&
@@ -1196,7 +1220,7 @@ function PackingForm({
                     )}
                   </div>
                 </div>
-                <div className="min-w-0 space-y-3">
+                <div className="order-1 min-w-0 space-y-3 xl:order-2">
                   {selected ? (
                     <section
                       className={`${panel} space-y-4`}
@@ -1474,8 +1498,17 @@ function PackingForm({
             </>
           )}
         </fieldset>
-        <StickyActionBar className="flex flex-wrap items-center justify-between gap-4">
-          <div aria-live="polite">
+        {issue && !draft.pending && (
+          <p className="text-sm text-muted">{issueText}</p>
+        )}
+        <StickyActionBar
+          placement="responsive"
+          className="flex flex-wrap items-center justify-between gap-3"
+        >
+          <div
+            aria-live="polite"
+            className="flex flex-wrap gap-x-4 gap-y-1 text-sm"
+          >
             <p>
               {t("copy.allocated")}:{" "}
               <strong>
@@ -1516,9 +1549,6 @@ function PackingForm({
                 : t("copy.review-and-create")}
             </Button>
           </div>
-          {issue && !draft.pending && (
-            <p className="w-full text-sm text-muted">{issueText}</p>
-          )}
         </StickyActionBar>
       </div>
       <Dialog
@@ -1546,6 +1576,10 @@ function PackingForm({
                   )}
             </DialogDescription>
           </DialogHeader>
+          <p className="text-sm">
+            <span className="font-semibold">{product.sku}</span> ·{" "}
+            {product.name}
+          </p>
           <p className="font-semibold">
             {t("copy.batch-total-7885f8")}: {draft.total} {product.unit} ·{" "}
             {draft.rows.length} {plural}
