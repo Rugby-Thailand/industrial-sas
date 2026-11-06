@@ -5,6 +5,8 @@ export function calibrationResultPassed(result, shot) {
   const p = result.presentation;
   return (
     !result.error &&
+    result.png?.width === shot.width * shot.deviceScaleFactor &&
+    result.png.height === shot.height * shot.deviceScaleFactor &&
     result.overflowPx === 0 &&
     result.consoleErrors?.length === 0 &&
     Array.isArray(result.axe) &&

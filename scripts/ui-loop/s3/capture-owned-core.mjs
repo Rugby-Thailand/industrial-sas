@@ -1,7 +1,7 @@
 import { calibrationShot } from "./calibration-plan.mjs";
 // Stage3-only adaptation of capture.mjs selectors/pixels/ARIA/axe contracts.
 // Receives only the reviewed session's fenced context and bounded close APIs.
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 export const CAPTURE_VIEWPORTS = Object.freeze({
   mobile: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 },
@@ -222,6 +222,19 @@ export async function captureOwnedState(
       fullPage: screen.fullPage ?? false,
       animations: "disabled",
     });
+    if (planned) {
+      const png = readFileSync(`${out}/${name}.png`);
+      if (
+        png.length < 24 ||
+        png.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a"
+      )
+        throw Error("Capture did not produce a PNG");
+      result.png = {
+        sha256: hash(png),
+        width: png.readUInt32BE(16),
+        height: png.readUInt32BE(20),
+      };
+    }
     const afterAria = await page.locator("body").ariaSnapshot();
     writeFileSync(`${out}/${name}.aria.yml`, afterAria);
     if (planned)

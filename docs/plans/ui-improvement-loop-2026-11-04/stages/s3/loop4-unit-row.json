@@ -34,5 +34,14 @@
     "No full-screen/stage pass or new audit scores",
     "Eight-shot calibration not yet executed",
     "Fixture windows CLOSED"
-  ]
+  ],
+  "pixelConfirmation": {
+    "receipt": "output/ui-loop/s3/loop-4/text-scale-offline-1794009268332/receipt.json",
+    "sha256": "74ff453c73a7c5ba0bc83df28e24ac0ee1623dff6c7b7cd61cbe943e74da97ee",
+    "inspected": ["th-unit-row-text200.png", "en-unit-row-text200.png"],
+    "observed": "TH fits one row, EN Centimetres wraps wholly to second row; no clipped glyphs in actual control PNGs",
+    "a11yCases": 12,
+    "checksReceipt": "output/ui-loop/s3/loop-4/checks-attempt-2.json",
+    "checksSha256": "85b65d4364a67b95cdcdf8d974baad88e765b508e0f42b4597c96e5ade6484af"
+  }
 }

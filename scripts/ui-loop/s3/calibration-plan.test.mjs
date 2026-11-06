@@ -164,6 +164,10 @@ test("calibration denies extra query/hash/route/origin and foreign frame, retain
   );
 });
 const good = (s) => ({
+  png: {
+    width: s.width * s.deviceScaleFactor,
+    height: s.height * s.deviceScaleFactor,
+  },
   overflowPx: 0,
   consoleErrors: [],
   axe: [],
@@ -223,6 +227,7 @@ test("calibration cannot pass missing or inconsistent PNG/ARIA/theme/viewport, l
   assert.equal(calibrationResultPassed(good(shot), shot), true);
   for (const patch of [
     { error: "failure" },
+    { png: { width: 390, height: 844 } },
     { overflowPx: 1 },
     { consoleErrors: ["error"] },
     { axe: [{ impact: "serious" }] },

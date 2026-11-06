@@ -7,9 +7,9 @@
     "session.mjs": "5556b687de2288f58aaed8f6bd97c421e31f75f362897739d2dfe96fa2dd9227",
     "document-budget.mjs": "35ae3fece5aed26c00dea81f645472e4fe1d9ceeb98af7e586084b372d60c1a0",
     "context-drain.mjs": "926acee89dfdca7e3e6ad4bed1fe7856e203848283e4bd8e2aad74b8cd1cf982",
-    "capture-owned-core.mjs": "9773be070f7038bfa5428028cc42ec637b93d02dcf11310ddc084baec838cbaf",
+    "capture-owned-core.mjs": "ed078748906413c6af37de692e028a29e42423feeed819ee0e32cbef5154528d",
     "calibration-plan.mjs": "bfca3d1fcbd49712a0dfdc88f2e740b1cfc13a5052cbc7554ca049f4d160e0b5",
-    "calibration-core.mjs": "87f0b5459aa46f7f0be5c84bc454345b6df1237fca05db64942c8a8de50b0004"
+    "calibration-core.mjs": "30ecec38204f6d446828494a4d020967a40ac46fafecd0a55f1c3171b0569e7b"
   },
   "unchangedDocumentPolicyBodySha256": "3495747836cdffa54abb7bc1142a472de6a9e29acf2da0c18e0d6f3248510187",
   "scope": "Only operation selection/exact finite allocation, nine scope ceiling bound to authenticated calibration plan; all HTTP/WS/auth/lifecycle policy bytes unchanged",
@@ -73,5 +73,9 @@
     "Scope ceiling changes3 to9 ONLY for authenticated exact calibration plan; focus default remains3",
     "Whole batch stops first auth/accounting/cleanup/capture failure",
     "No full40screen/reserved-fixture release"
-  ]
+  ],
+  "captureArtifactExtension": {
+    "purpose": "Verify actual PNG signature/pixel dimensions in addition to before/after ARIA and viewport/theme; required calibration assertion",
+    "checks": "Full offline suite/lint repeats after new build/cache metadata binding before any auth"
+  }
 }
