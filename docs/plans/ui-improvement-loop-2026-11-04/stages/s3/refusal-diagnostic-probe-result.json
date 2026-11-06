@@ -1,0 +1,399 @@
+{
+  "receipt": "output/ui-loop/s3/loop-1/auth-compatibility-1793984384020.json",
+  "receiptSha256": "bd24690210acf86bc9496ea524d879e5be84094b22b595f81cc63c393f5c8252",
+  "log": "output/ui-loop/s3/loop-1/auth-compatibility-refusal-diagnostics-probe.log",
+  "logSha256": "9402560d962e08d11bfd2433327a315bb3e5917506a7535c19428753ffd683df",
+  "diagnosticsCommit": "8d0afcaf",
+  "wrapperCommit": "9637200b28d92f45bc3ad3bc57c6bea6b40d36bb",
+  "startedAt": "2026-11-06T16:56:41.453Z",
+  "appBase": "http://localhost:3173",
+  "sourceCommit": "585262daa9bf314b2baf1e3a135c87afd05f2367",
+  "buildId": "Sj8B06ynG0pYehEEg2v5z",
+  "buildFingerprint": "9b35ffa3ccf89925789a37e3e81e3fd4d39e9e41d4b1525b33a4c92a7b324e4f",
+  "helperHashes": {
+    "recorded-build.mjs": "34a11f64f72ffe72ab6c14216ae54d8b2c2993062f2c6f89c77fcc62e7af2138",
+    "auth-redirects.mjs": "792222f75af615202bc28a6c8ba683a647fe50ca3aa2418e613bbb5e4058c0f8",
+    "runtime-guards.mjs": "a80002c0ac5b3342e47a85f9a87a71599e6967ed0945eaa69a45cec44f67df39",
+    "clerk-asset.mjs": "4b80295491e65b2b02a1082ffe613745072d3a061aacd5370311c4ef53248f13",
+    "clerk-cache-action.mjs": "81a6c8f0292cb4dad8b7b93fd8c4155a52529b65c4617e50ed7ebe6f12613036",
+    "auth-lifecycle.mjs": "62b64129ff05a127c426160409cdf290491c0d643560f6791e30eb8b27cef8c6",
+    "session-teardown.mjs": "42670bb55fe1fb273b2f89daa6bb33d94a09314bfab6eebf845b86a4d22b9137",
+    "session.mjs": "6a8f1e304240ada1d0ae319d862d03c382778b08783049abfbe4beb7ca960bcc",
+    "auth-http.mjs": "93682461fbe8f1b593d05bf920adf7d3cbf0ea9b481da4e12f680db24dfeed3c",
+    "document-budget.mjs": "70cafe6c220f9753cebf28c8272ae16d80ef080453d83ecb165a3342b4cffe48",
+    "http-diagnostics.mjs": "db0a1460d7001ca9477f702f796272c1f7f7c722d5cb0e2c29828084032a025d",
+    "capture-read-faults.mjs": "e456782368ae6038c914bf6ca014a95b5e9680edcb5f33400ccd7a9afa645e6a",
+    "document-diagnostics.mjs": "bdb0f80e07d4e52b00852142af9aec53d92919adb2664a3816c125d283d76f04"
+  },
+  "cacheActionIdentity": {
+    "manifestHash": "f7b2147bf4e5bacdebebf87056d008757f0c70d249fc4213ed1facd18cf08710",
+    "chunkHash": "e357259209bcfc934a64e1fc7fd0df481970c0b114a64fb7e19b5cf43823e825",
+    "idHash": "5ee37b45d8a082e8625b6d4774615af94c238d11d25921841b7b50e4312801f5",
+    "bodyHash": "c8bc0d513c32a3186a8d6f46033d038b6099ad348da904dd84f074b6185e86a5",
+    "exportedName": "invalidateCacheAction"
+  },
+  "preflight": {
+    "sourceBuild": true,
+    "servedAsset": true,
+    "helperPins": true,
+    "cacheIdentity": true
+  },
+  "postflight": {
+    "verified": true,
+    "sourceBuild": true,
+    "servedAsset": true,
+    "helperPins": true,
+    "cacheIdentity": true
+  },
+  "probeSha256": "32e5e6824c8224e97483f2b1ebc2aa9015394fc5c41400373ca225ee31bfa6d4",
+  "reachedCatalogue": false,
+  "completed": false,
+  "redirectDiagnostics": [
+    {
+      "kind": "auth-redirect-allowed",
+      "reason": "exact-test-handshake",
+      "hop": 1,
+      "status": 307,
+      "source": {
+        "origin": "app",
+        "pathname": "/th/sign-in",
+        "queryKeys": ["__clerk_status", "__clerk_ticket", "redirect_url"]
+      },
+      "target": {
+        "origin": "auth",
+        "pathname": "/v1/client/handshake",
+        "queryKeys": [
+          "__clerk_api_version",
+          "__clerk_hs_reason",
+          "format",
+          "redirect_url",
+          "suffixed_cookies"
+        ]
+      },
+      "sameOriginalPath": false,
+      "sameOriginalQueryBytes": false,
+      "sameOriginalQueryValues": false,
+      "queryOriginalDuplicate": false,
+      "queryReturnedDuplicate": false,
+      "queryTransientDuplicate": false,
+      "queryMissingKey": true,
+      "queryAddedKey": true,
+      "queryValueMismatch": true,
+      "targetReturnMatchesSource": true,
+      "sourceReturnMatchesOriginal": false
+    },
+    {
+      "kind": "auth-redirect-allowed",
+      "reason": "preserved-app-query",
+      "hop": 2,
+      "status": 307,
+      "source": {
+        "origin": "auth",
+        "pathname": "/v1/client/handshake",
+        "queryKeys": [
+          "__clerk_api_version",
+          "__clerk_hs_reason",
+          "format",
+          "redirect_url",
+          "suffixed_cookies"
+        ]
+      },
+      "target": {
+        "origin": "app",
+        "pathname": "/th/sign-in",
+        "queryKeys": [
+          "__clerk_handshake",
+          "__clerk_status",
+          "__clerk_ticket",
+          "redirect_url"
+        ]
+      },
+      "sameOriginalPath": true,
+      "sameOriginalQueryBytes": false,
+      "sameOriginalQueryValues": true,
+      "queryOriginalDuplicate": false,
+      "queryReturnedDuplicate": false,
+      "queryTransientDuplicate": false,
+      "queryMissingKey": false,
+      "queryAddedKey": false,
+      "queryValueMismatch": false,
+      "targetReturnMatchesSource": false,
+      "sourceReturnMatchesOriginal": true
+    },
+    {
+      "kind": "auth-redirect-allowed",
+      "reason": "transient-handshake-removed",
+      "hop": 3,
+      "status": 307,
+      "source": {
+        "origin": "app",
+        "pathname": "/th/sign-in",
+        "queryKeys": [
+          "__clerk_handshake",
+          "__clerk_status",
+          "__clerk_ticket",
+          "redirect_url"
+        ]
+      },
+      "target": {
+        "origin": "app",
+        "pathname": "/th/sign-in",
+        "queryKeys": ["__clerk_status", "__clerk_ticket", "redirect_url"]
+      },
+      "sameOriginalPath": true,
+      "sameOriginalQueryBytes": false,
+      "sameOriginalQueryValues": true,
+      "queryOriginalDuplicate": false,
+      "queryReturnedDuplicate": false,
+      "queryTransientDuplicate": false,
+      "queryMissingKey": false,
+      "queryAddedKey": false,
+      "queryValueMismatch": false,
+      "targetReturnMatchesSource": false,
+      "sourceReturnMatchesOriginal": false
+    }
+  ],
+  "publicScriptDiagnostics": [
+    {
+      "kind": "clerk-asset-allowed",
+      "reason": "pinned-public-script-resolution",
+      "hop": 1,
+      "status": 200,
+      "version": "1.42.0",
+      "sourcePath": "/npm/@clerk/ui@1/dist/ui.browser.js",
+      "targetPath": "/npm/@clerk/ui@1.42.0/dist/ui.browser.js"
+    },
+    {
+      "kind": "clerk-asset-allowed",
+      "reason": "pinned-public-script-resolution",
+      "hop": 1,
+      "status": 200,
+      "version": "6.41.0",
+      "sourcePath": "/npm/@clerk/clerk-js@6/dist/clerk.browser.js",
+      "targetPath": "/npm/@clerk/clerk-js@6.41.0/dist/clerk.browser.js"
+    }
+  ],
+  "authPurposeDiagnostics": [
+    {
+      "purpose": "environment-touch",
+      "method": "POST",
+      "override": "PATCH"
+    },
+    {
+      "purpose": "sign-in",
+      "method": "POST",
+      "override": null
+    }
+  ],
+  "refusedRequestDiagnostics": [
+    {
+      "documentDiagnostic": {
+        "ownedPageMatches": true,
+        "mainFrameMatches": true,
+        "currentRecordMatches": true,
+        "ownedPageClosed": false,
+        "stickyRefusal": false,
+        "preexistingUncertainty": false,
+        "transportsClosed": false,
+        "againstAdmittedInitial": {
+          "available": true,
+          "sameOrigin": true,
+          "samePath": true,
+          "rawUrlEqual": true,
+          "rawQueryEqual": true,
+          "decodedQueryEqual": true,
+          "requestDuplicateKeys": false,
+          "referenceDuplicateKeys": false,
+          "addedKeys": [],
+          "missingKeys": [],
+          "changedKeys": []
+        },
+        "againstCurrent": {
+          "available": true,
+          "sameOrigin": true,
+          "samePath": true,
+          "rawUrlEqual": false,
+          "rawQueryEqual": false,
+          "decodedQueryEqual": false,
+          "requestDuplicateKeys": false,
+          "referenceDuplicateKeys": false,
+          "addedKeys": ["__clerk_ticket"],
+          "missingKeys": [],
+          "changedKeys": []
+        },
+        "sdk": {
+          "documentTokenMatches": true,
+          "ownedSessionMatches": false,
+          "suppliedTokenPresent": false,
+          "suppliedTokenMatches": false,
+          "sessionMinter": true
+        }
+      },
+      "origin": "app",
+      "method": "POST",
+      "path": "/th/sign-in",
+      "phase": "permission-denied",
+      "cacheAction": {
+        "actionIdMatchesReviewedBuild": true,
+        "emptyArgsMatch": true,
+        "queryMatchesOwnedDocument": false
+      },
+      "requestShape": {
+        "contentType": "text/plain",
+        "bodyParsedAsForm": false,
+        "bodyFieldKeys": [],
+        "queryFieldKeys": ["__clerk_status", "__clerk_ticket", "redirect_url"],
+        "bodyDuplicateKeys": false,
+        "queryDuplicateKeys": false,
+        "methodOverrides": [],
+        "headerOverrideDuplicate": false,
+        "exactTicketMatches": false,
+        "expectedStrategy": false,
+        "knownOrgPresent": false,
+        "knownOrgMatches": false
+      }
+    },
+    {
+      "documentDiagnostic": {
+        "ownedPageMatches": true,
+        "mainFrameMatches": true,
+        "currentRecordMatches": true,
+        "ownedPageClosed": false,
+        "stickyRefusal": true,
+        "preexistingUncertainty": false,
+        "transportsClosed": false,
+        "againstAdmittedInitial": {
+          "available": true,
+          "sameOrigin": false,
+          "samePath": false,
+          "rawUrlEqual": false,
+          "rawQueryEqual": false,
+          "decodedQueryEqual": false,
+          "requestDuplicateKeys": false,
+          "referenceDuplicateKeys": false,
+          "addedKeys": ["[redacted]"],
+          "missingKeys": ["__clerk_status", "__clerk_ticket", "redirect_url"],
+          "changedKeys": []
+        },
+        "againstCurrent": {
+          "available": true,
+          "sameOrigin": false,
+          "samePath": false,
+          "rawUrlEqual": false,
+          "rawQueryEqual": false,
+          "decodedQueryEqual": false,
+          "requestDuplicateKeys": false,
+          "referenceDuplicateKeys": false,
+          "addedKeys": ["[redacted]"],
+          "missingKeys": ["__clerk_status", "redirect_url"],
+          "changedKeys": []
+        },
+        "sdk": {
+          "documentTokenMatches": true,
+          "ownedSessionMatches": false,
+          "suppliedTokenPresent": true,
+          "suppliedTokenMatches": false,
+          "sessionMinter": true
+        }
+      },
+      "origin": "auth",
+      "method": "POST",
+      "path": "/v1/client/sessions/[redacted]/tokens",
+      "phase": "permission-denied",
+      "tabState": "focused",
+      "requestShape": {
+        "contentType": "application/x-www-form-urlencoded",
+        "bodyParsedAsForm": true,
+        "bodyFieldKeys": ["organization_id", "tab_state", "token"],
+        "queryFieldKeys": [
+          "__clerk_api_version",
+          "__clerk_db_jwt",
+          "_clerk_js_version"
+        ],
+        "bodyDuplicateKeys": false,
+        "queryDuplicateKeys": false,
+        "methodOverrides": [],
+        "headerOverrideDuplicate": false,
+        "exactTicketMatches": false,
+        "expectedStrategy": false,
+        "knownOrgPresent": true,
+        "knownOrgMatches": true
+      }
+    }
+  ],
+  "documentBudget": {
+    "operation": "compatibility",
+    "documentBudget": 2,
+    "plannedPaths": ["/th/sign-in", "/th/finished-goods"],
+    "admitted": 1,
+    "touches": 1
+  },
+  "exactOwnedSessionBound": false,
+  "fullSuccess": false,
+  "historicalUnknownTickets": "Unresolved; this probe cannot reclassify prior attempts",
+  "runtimeLimit": "Auth SDK cleanup transport has no added deadline; outer process termination is never cleanup success",
+  "finishedAt": "2026-11-06T16:59:43.965Z",
+  "privateAuthReceipts": [
+    "output/ui-loop/s3/private-auth/4aa07612-6354-4bc8-a990-cd0fc614a028.json"
+  ],
+  "accounting": {
+    "authDeliveries": [
+      {
+        "status": "responded",
+        "httpStatus": 307
+      },
+      {
+        "status": "responded",
+        "httpStatus": 307
+      },
+      {
+        "status": "responded",
+        "httpStatus": 200
+      },
+      {
+        "status": "responded",
+        "httpStatus": 200
+      },
+      {
+        "status": "responded",
+        "httpStatus": 200
+      },
+      {
+        "status": "responded",
+        "httpStatus": 200
+      },
+      {
+        "status": "responded",
+        "httpStatus": 200
+      }
+    ],
+    "applicationMutationDeliveries": 0,
+    "refusals": 2,
+    "uncertainties": 0,
+    "sessionsClosed": true,
+    "transportsClosed": true,
+    "safe": false
+  },
+  "cleanupOutcomes": [
+    {
+      "receipt": "output/ui-loop/s3/private-auth/4aa07612-6354-4bc8-a990-cd0fc614a028.json",
+      "privateMode0600": true,
+      "ticketDelivery": "responded",
+      "ticketStatus": "pending",
+      "ticketStatusSource": "initial-create-response",
+      "ticketConsumptionConfirmed": true,
+      "ticketCleanupBasis": "consumed-confirmed-and-session-revoked",
+      "consumedCleanupVerified": true,
+      "sessionRevoke": "responded",
+      "sessionReadbackVerified": true,
+      "failures": []
+    }
+  ],
+  "findingSummary": {
+    "cache": "This attempt: request equals exact initial admitted URL. Current document differs only by removal of __clerk_ticket; other decoded values unchanged. Owned frame/record/token true, no previous refusal/uncertainty. Exact action ID and [] matched.",
+    "tokens": "This attempt: body includes organization_id, tab_state and token. sessionMinter independently observed true. Prior cache refusal already sticky; token remains denied. Active Clerk.session did not match the returned owned ID, so suppliedTokenMatches=false is NOT evidence of a different token.",
+    "cleanup": "Exact current-ticket consumption durable and matching session revoked/readback; closure complete, no uncertainties. Overall safe=false due to refusals.",
+    "sourceFollowup": "Pinned SDK15073\u201315179 selects c from client.sessions by exact ID, calls onBeforeSetActive then c.getToken before #eX(c) publishes active Clerk.session. Passive future diagnostics should inspect the unique exact owned client.sessions record independently of the active pointer; no live claim or new permission inferred.",
+    "limits": "No historical redacted field reidentified. No retry, policy expansion, focus/capture or fixture mutation."
+  }
+}
