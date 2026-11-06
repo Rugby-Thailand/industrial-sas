@@ -81,11 +81,15 @@ await withSession(async ({ browser, context, base, fixture }) => {
     },
   );
   await run(
-    "Pristine product Cancel restores actual query and hash origin",
+    "Pristine product Cancel restores query/hash origin and consumes its entry before next Back",
     async (page) => {
+      const earlier = "/en/finished-goods#s3-earlier";
+      await goto(page, earlier);
       await newProduct(page);
       await button(page, "Cancel").click();
       await expect(page).toHaveURL(base + origin);
+      await page.goBack();
+      await expect(page).toHaveURL(base + earlier);
     },
   );
   for (const [task, identity] of [
