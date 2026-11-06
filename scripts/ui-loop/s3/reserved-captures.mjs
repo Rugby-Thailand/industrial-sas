@@ -89,8 +89,14 @@ export async function captureReserved({
           await expect(start).toBeVisible({ timeout: 30000 });
           if (screen === "fg-destination-denied") {
             await start.click();
-            // The existing scanner renders denial asynchronously.
-            await page.waitForTimeout(1000);
+            const messages = JSON.parse(
+              readFileSync(`messages/${locale}.json`, "utf8"),
+            );
+            await expect(
+              page
+                .getByRole("alert")
+                .filter({ hasText: messages.JobScan.cameraPermission }),
+            ).toBeVisible();
           }
           if (screen !== "fg-pallet-reserved-resolved")
             await page

@@ -512,7 +512,8 @@
         {
           "scroll": "main input[placeholder]"
         }
-      ]
+      ],
+      "captureReady": "main [role=alert]"
     },
     {
       "id": "fg-product-actions",
@@ -560,7 +561,8 @@
         {
           "scroll": "main input[placeholder]"
         }
-      ]
+      ],
+      "captureReady": "main input[placeholder]"
     },
     {
       "id": "fg-stack-controls",
@@ -686,14 +688,16 @@
       "title": "Reserved unit awaiting destination verification",
       "state": "populated",
       "path": "/finished-goods/pallets/{s3.reserved}",
-      "ready": "main:not(:has([data-testid=panel-LOADING])) h1"
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1",
+      "captureReady": "main input[placeholder]"
     },
     {
       "id": "fg-move-editor",
       "title": "Move destination editor for a valid stored unit",
       "state": "editor",
       "path": "/finished-goods/pallets/{s3.stored}/move",
-      "ready": "main:not(:has([data-testid=panel-LOADING])) h1"
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1",
+      "captureReady": "main fieldset"
     }
   ],
   "sources": [
