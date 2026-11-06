@@ -33,6 +33,7 @@ await withSession(async ({ browser, context, base, fixture }) => {
       await page.addInitScript(() => {
         const record = (event, args = []) => {
           void window.__s3HistoryTrace({
+            at: Date.now(),
             event,
             args,
             path: location.pathname + location.search + location.hash,
@@ -170,6 +171,18 @@ await withSession(async ({ browser, context, base, fixture }) => {
       await expect(
         page.getByRole("textbox", { name: "SKU", exact: true }),
       ).toHaveValue("S3-REFRESH-DRAFT");
+      await button(page, "Cancel").click();
+      await button(page, "Discard changes").click();
+      await expect(page).toHaveURL(base + origin);
+    },
+  );
+  await run(
+    "Product dirty discard without refresh restores origin",
+    async (page) => {
+      await newProduct(page);
+      await page
+        .getByRole("textbox", { name: "SKU", exact: true })
+        .fill("S3-DISCARD-DRAFT");
       await button(page, "Cancel").click();
       await button(page, "Discard changes").click();
       await expect(page).toHaveURL(base + origin);

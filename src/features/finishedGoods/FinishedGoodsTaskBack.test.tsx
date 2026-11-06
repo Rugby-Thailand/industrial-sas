@@ -211,6 +211,27 @@ it("pristine product Cancel consumes its task entry and restores catalogue state
   await back();
   await waitFor(() => expect(url()).toBe("/en/warehouse?search=origin#stock"));
 });
+it("dirty product discard consumes its confirmation before returning to the catalogue origin", async () => {
+  const origin = "/en/finished-goods?search=kept#catalogue";
+  window.history.pushState({}, "", origin);
+  window.history.pushState({}, "", "/en/finished-goods/new");
+  show(<ProductScreen />);
+  fireEvent.change(screen.getByRole("textbox", { name: "SKU" }), {
+    target: { value: "LOCAL-DISCARD" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+  );
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 80));
+  });
+  expect(url()).toBe(origin);
+  expect(mocks.write).not.toHaveBeenCalled();
+  await back();
+  expect(url()).toBe("/en/warehouse?search=origin#stock");
+});
 it("ProductBatches Forward after conditional manager closure removes its invisible foreground entry", async () => {
   const path = "/en/finished-goods/products/product-a?search=keep#batches";
   window.history.pushState({}, "", path);
