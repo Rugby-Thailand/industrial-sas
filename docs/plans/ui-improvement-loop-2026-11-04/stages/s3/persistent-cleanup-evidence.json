@@ -1,0 +1,22 @@
+{
+  "commit": "da50fbd6760aa9bf597fb26f6de94be278acb5ef",
+  "authLifecycleSha256": "62b64129ff05a127c426160409cdf290491c0d643560f6791e30eb8b27cef8c6",
+  "testSha256": "a4b87e532d8c1c7fe078caf3e5f5ca755861b75b42ea77507162732fdaa37365",
+  "nodeTests": 105,
+  "passed": 105,
+  "failed": 0,
+  "logs": {
+    "persistent-cleanup-red.log": "1ee3b513147572a56d11b4bdfd7c69f0d0a5ecae14f063ffd5d03f9669f83696",
+    "persistent-cleanup-red-actual.log": "dd25894b7513fa30adcf1cfb92412e9be9d70372da6b7759dee439f3e8be0478",
+    "persistent-cleanup-green.log": "007b72b079b0aa757a69bb208cf94cec3b2181a3d2b935ee28563c77ae8c1468",
+    "persistent-cleanup-all-final.log": "f586b996427d991c57472ef4b3c21cd0fd72466c5677d710d53caf23aebc4f8c",
+    "persistent-cleanup-eslint.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "originalBoundaryReceipt": "cache-consumption-evidence-f8131543.json",
+  "originalBoundaryReceiptSha256": "1fac97f7640bc850960bfc3fe700df4a6c0090753bdd885aeba815857c2fb788",
+  "authExecuted": false,
+  "allSubsequentReceiptWritesFailRegression": true,
+  "exactOwnedCleanupCallsStillAttempted": true,
+  "safe": false,
+  "priorUnknownReceiptsUnchanged": true
+}
