@@ -1,0 +1,1653 @@
+{
+  "sourceCommit": "435651050dedb02cde4a00505da8bc1dfe248d25",
+  "routes": [
+    {
+      "file": "src/app/[locale]/(desktop)/finished-goods/batches/[batchId]/page.tsx",
+      "policy": "parent",
+      "parent": "/finished-goods",
+      "targets": ["src/features/finishedGoods/PackingScreen#PackingScreen"],
+      "expectation": "Back dismisses foreground/earlier workflow first, otherwise preserves the actual origin locale/query/hash; direct links use the declared module parent.",
+      "tests": ["src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx",
+          "name": "native Back closes Packing review before page departure and retains draft"
+        }
+      ]
+    },
+    {
+      "file": "src/app/[locale]/(desktop)/finished-goods/new/page.tsx",
+      "policy": "parent",
+      "parent": "/finished-goods",
+      "targets": ["src/features/finishedGoods/ProductScreen#ProductScreen"],
+      "expectation": "Back dismisses foreground/earlier workflow first, otherwise preserves the actual origin locale/query/hash; direct links use the declared module parent.",
+      "tests": ["src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx",
+          "name": "pristine product Cancel consumes its task entry and restores catalogue state"
+        }
+      ]
+    },
+    {
+      "file": "src/app/[locale]/(desktop)/finished-goods/page.tsx",
+      "policy": "hub",
+      "targets": [
+        "src/features/finishedGoods/FinishedGoodsCatalogue#FinishedGoodsCatalogue"
+      ],
+      "expectation": "A module hub preserves actual-origin and foreground Back; direct entry has no synthetic parent or self-navigation.",
+      "tests": [
+        "src/lib/FinishedGoodsBackPolicy.test.tsx",
+        "src/features/finishedGoods/HubLoadingHeader.test.tsx"
+      ],
+      "cases": [
+        {
+          "file": "src/lib/FinishedGoodsBackPolicy.test.tsx",
+          "name": "actual finished-goods catalogue is a direct-entry hub while its projections load"
+        },
+        {
+          "file": "src/features/finishedGoods/HubLoadingHeader.test.tsx",
+          "name": "the finished-goods hub keeps its header without Back while %s loads"
+        }
+      ]
+    },
+    {
+      "file": "src/app/[locale]/(desktop)/finished-goods/pallets/[palletId]/measure/page.tsx",
+      "policy": "parent",
+      "parent": "/finished-goods/pallets/[palletId]",
+      "targets": ["src/features/finishedGoods/PalletScreens#PalletScreen"],
+      "expectation": "Back dismisses foreground/earlier workflow first, otherwise preserves the actual origin locale/query/hash; direct links use the declared module parent.",
+      "tests": [
+        "src/lib/pageBackFallback.test.ts",
+        "src/lib/PageBackPolicy.test.tsx"
+      ],
+      "cases": [
+        {
+          "file": "src/lib/pageBackFallback.test.ts",
+          "name": "keeps %s within its module"
+        },
+        {
+          "file": "src/lib/PageBackPolicy.test.tsx",
+          "name": "uses a valid in-module breadcrumb parent for directly opened detail"
+        }
+      ]
+    },
+    {
+      "file": "src/app/[locale]/(desktop)/finished-goods/pallets/[palletId]/move/page.tsx",
+      "policy": "parent",
+      "parent": "/finished-goods/pallets/[palletId]",
+      "targets": ["src/features/finishedGoods/MoveScreen#MoveScreen"],
+      "expectation": "Back dismisses foreground/earlier workflow first, otherwise preserves the actual origin locale/query/hash; direct links use the declared module parent.",
+      "tests": ["src/features/finishedGoods/MoveScreen.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/MoveScreen.test.tsx",
+          "name": "%s Back returns from Change destination to the prepared move"
+        },
+        {
+          "file": "src/features/finishedGoods/MoveScreen.test.tsx",
+          "name": "explicit destination Cancel consumes its step and next Back restores the actual locale query and hash origin"
+        },
+        {
+          "file": "src/features/finishedGoods/MoveScreen.test.tsx",
+          "name": "Forward restores the move destination step and remount retains its connected ownership"
+        },
+        {
+          "file": "src/features/finishedGoods/MoveScreen.test.tsx",
+          "name": "direct destination links dismiss selection before using the safe pallet parent"
+        }
+      ]
+    },
+    {
+      "file": "src/app/[locale]/(desktop)/finished-goods/pallets/[palletId]/page.tsx",
+      "policy": "parent",
+      "parent": "/finished-goods",
+      "targets": ["src/features/finishedGoods/PalletScreens#PalletScreen"],
+      "expectation": "Back dismisses foreground/earlier workflow first, otherwise preserves the actual origin locale/query/hash; direct links use the declared module parent.",
+      "tests": [
+        "src/lib/pageBackFallback.test.ts",
+        "src/lib/PageBackPolicy.test.tsx"
+      ],
+      "cases": [
+        {
+          "file": "src/lib/pageBackFallback.test.ts",
+          "name": "keeps %s within its module"
+        },
+        {
+          "file": "src/lib/PageBackPolicy.test.tsx",
+          "name": "uses a valid in-module breadcrumb parent for directly opened detail"
+        }
+      ]
+    },
+    {
+      "file": "src/app/[locale]/(desktop)/finished-goods/pallets/[palletId]/stack/page.tsx",
+      "policy": "parent",
+      "parent": "/finished-goods/pallets/[palletId]",
+      "targets": ["src/features/finishedGoods/StackScreen#StackScreen"],
+      "expectation": "Back dismisses foreground/earlier workflow first, otherwise preserves the actual origin locale/query/hash; direct links use the declared module parent.",
+      "tests": [
+        "src/lib/pageBackFallback.test.ts",
+        "src/lib/PageBackPolicy.test.tsx"
+      ],
+      "cases": [
+        {
+          "file": "src/lib/pageBackFallback.test.ts",
+          "name": "keeps %s within its module"
+        },
+        {
+          "file": "src/lib/PageBackPolicy.test.tsx",
+          "name": "uses a valid in-module breadcrumb parent for directly opened detail"
+        }
+      ]
+    },
+    {
+      "file": "src/app/[locale]/(desktop)/finished-goods/pallets/[palletId]/storage/page.tsx",
+      "policy": "parent",
+      "parent": "/finished-goods/pallets/[palletId]",
+      "targets": ["src/features/finishedGoods/PalletScreens#PalletScreen"],
+      "expectation": "Back dismisses foreground/earlier workflow first, otherwise preserves the actual origin locale/query/hash; direct links use the declared module parent.",
+      "tests": [
+        "src/lib/pageBackFallback.test.ts",
+        "src/lib/PageBackPolicy.test.tsx"
+      ],
+      "cases": [
+        {
+          "file": "src/lib/pageBackFallback.test.ts",
+          "name": "keeps %s within its module"
+        },
+        {
+          "file": "src/lib/PageBackPolicy.test.tsx",
+          "name": "uses a valid in-module breadcrumb parent for directly opened detail"
+        }
+      ]
+    },
+    {
+      "file": "src/app/[locale]/(desktop)/finished-goods/products/[productId]/packing/page.tsx",
+      "policy": "parent",
+      "parent": "/finished-goods/products/[productId]",
+      "targets": ["src/features/finishedGoods/PackingScreen#PackingScreen"],
+      "expectation": "Back dismisses foreground/earlier workflow first, otherwise preserves the actual origin locale/query/hash; direct links use the declared module parent.",
+      "tests": ["src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx",
+          "name": "native Back closes Packing review before page departure and retains draft"
+        }
+      ]
+    },
+    {
+      "file": "src/app/[locale]/(desktop)/finished-goods/products/[productId]/page.tsx",
+      "policy": "parent",
+      "parent": "/finished-goods",
+      "targets": ["src/features/finishedGoods/ProductScreen#ProductScreen"],
+      "expectation": "Back dismisses foreground/earlier workflow first, otherwise preserves the actual origin locale/query/hash; direct links use the declared module parent.",
+      "tests": [
+        "src/lib/pageBackFallback.test.ts",
+        "src/lib/PageBackPolicy.test.tsx"
+      ],
+      "cases": [
+        {
+          "file": "src/lib/pageBackFallback.test.ts",
+          "name": "keeps %s within its module"
+        },
+        {
+          "file": "src/lib/PageBackPolicy.test.tsx",
+          "name": "uses a valid in-module breadcrumb parent for directly opened detail"
+        }
+      ]
+    }
+  ],
+  "states": [
+    {
+      "id": "src/features/finishedGoods/BatchManager.tsx#AvailableEditor:base",
+      "policy": "presentation",
+      "expectation": "The authoritative correction baseline controls inline conflict/loading headings and the same retained row editor. Its review has a separate connected workflow owner.",
+      "uses": ["branch", "return"],
+      "render": [
+        {
+          "shape": "and",
+          "truthy": ["h3"],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": ["p"],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": ["src/features/finishedGoods/shared#ErrorNotice"],
+          "falsy": []
+        },
+        {
+          "shape": "early-return",
+          "truthy": ["div"],
+          "falsy": []
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/BatchManager.tsx#AvailableEditor:done",
+      "policy": "presentation",
+      "expectation": "A successful correction replaces editable controls with a terminal receipt and label/inventory links inside the retained Dialog; returning cannot replay a command.",
+      "uses": ["return"],
+      "render": [
+        {
+          "shape": "early-return",
+          "truthy": [
+            "div",
+            "p",
+            "src/components/ui/button#Button",
+            "src/i18n/navigation#Link"
+          ],
+          "falsy": []
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/BatchManager.tsx#AvailableEditor:reviewStep",
+      "policy": "workflow",
+      "expectation": "Named repack review Back returns to the same measured correction draft; live success consumes review before closing its containing Dialog.",
+      "integration": "useWorkflowStep",
+      "tests": ["src/features/finishedGoods/BatchManager.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/BatchManager.test.tsx",
+          "name": "native Back dismisses batch repack review and retains its measured draft"
+        },
+        {
+          "file": "src/features/finishedGoods/BatchManager.test.tsx",
+          "name": "successful batch repack consumes review before Close and the next native Back"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/BatchManager.tsx#AvailableEditor:rows",
+      "policy": "presentation",
+      "uses": ["branch"],
+      "expectation": "Packing row data updates quantities and validations within the editor; review and outer dialog own predecessors.",
+      "render": [
+        {
+          "shape": "and",
+          "truthy": ["p"],
+          "falsy": []
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/BatchManager.tsx#BatchManager:$overlay:Dialog:controlled",
+      "policy": "overlay",
+      "expectation": "The actual batch details Dialog owns native and explicit closure, retains dirty corrections when leaving is canceled, and consumes its entry before the next Back.",
+      "integration": "dialog",
+      "tests": ["src/features/finishedGoods/BatchManager.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/BatchManager.test.tsx",
+          "name": "native Back closes an untouched batch modal before leaving its product page"
+        },
+        {
+          "file": "src/features/finishedGoods/BatchManager.test.tsx",
+          "name": "native Back retains dirty batch corrections when leaving is canceled"
+        },
+        {
+          "file": "src/features/finishedGoods/BatchManager.test.tsx",
+          "name": "successful batch repack consumes review before Close and the next native Back"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/BatchManager.tsx#BatchManager:$overlay:Dialog:discardOpen",
+      "policy": "overlay",
+      "expectation": "The explicit discard confirmation is a separately owned shared Dialog over retained batch corrections; canceled dismissal keeps the original edits.",
+      "integration": "dialog",
+      "tests": ["src/features/finishedGoods/BatchManager.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/BatchManager.test.tsx",
+          "name": "protects dirty corrections on Escape, keeps the draft on cancel, and discards only explicitly"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/BatchManager.tsx#BatchManager:discardOpen",
+      "policy": "overlay",
+      "expectation": "The explicit discard confirmation is a separately owned shared Dialog over retained batch corrections; canceled dismissal keeps the original edits.",
+      "integration": "dialog",
+      "tests": ["src/features/finishedGoods/BatchManager.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/BatchManager.test.tsx",
+          "name": "protects dirty corrections on Escape, keeps the draft on cancel, and discards only explicitly"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/BatchManager.tsx#BatchManager:hasEdited",
+      "policy": "presentation",
+      "uses": ["branch"],
+      "expectation": "Lazy editor mounting preserves unsent corrections while batch tabs switch; it is not a new predecessor.",
+      "render": [
+        {
+          "shape": "and",
+          "truthy": ["AvailableEditor", "div"],
+          "falsy": []
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/BatchManager.tsx#BatchManager:mode",
+      "policy": "presentation",
+      "uses": ["hidden"],
+      "expectation": "Storage/Edit tabs share one mounted batch dialog and retain editor memory; the outer shared Dialog governs dismissal.",
+      "render": [
+        {
+          "shape": "prop:hidden",
+          "truthy": ["div"],
+          "falsy": []
+        }
+      ],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/BatchManager.test.tsx",
+          "name": "keeps unsaved edits while switching between storage and packing"
+        },
+        {
+          "file": "src/features/finishedGoods/BatchManager.test.tsx",
+          "name": "preserves dirty packing through storage tabs and still protects closing there"
+        }
+      ],
+      "tests": ["src/features/finishedGoods/BatchManager.test.tsx"]
+    },
+    {
+      "id": "src/features/finishedGoods/BatchManager.tsx#StorageView:selected",
+      "policy": "presentation",
+      "expectation": "Selected unit identity only updates the retained storage detail, loading/refusal explanation and inventory links inside the containing owned BatchManager Dialog; it does not open a new editor. The selected row also renders an aria-hidden lucide Check as a visual selection marker without owning navigation.",
+      "uses": ["branch", "return"],
+      "render": [
+        {
+          "shape": "and",
+          "truthy": ["lucide-react#Check"],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": ["lucide-react#LockKeyhole", "p"],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": ["p"],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": [
+            "src/components/ui/button#Button",
+            "src/i18n/navigation#Link"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "div",
+            "p",
+            "src/components/ui/button#Button",
+            "src/i18n/navigation#Link"
+          ],
+          "falsy": [
+            "div",
+            "lucide-react#MapPin",
+            "p",
+            "src/features/finishedGoods/PalletScene#PalletScene"
+          ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p", "src/features/finishedGoods/PalletScene#PalletScene"],
+          "falsy": ["div", "lucide-react#MapPin", "p"]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/features/finishedGoods/shared#ErrorNotice"],
+          "falsy": [
+            "div",
+            "lucide-react#ArrowUpRight",
+            "lucide-react#LockKeyhole",
+            "lucide-react#MapPin",
+            "p",
+            "src/components/ui/button#Button",
+            "src/features/finishedGoods/PalletScene#PalletScene",
+            "src/i18n/navigation#Link"
+          ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/features/finishedGoods/shared#Loading"],
+          "falsy": [
+            "div",
+            "lucide-react#ArrowUpRight",
+            "lucide-react#LockKeyhole",
+            "lucide-react#MapPin",
+            "p",
+            "src/components/ui/button#Button",
+            "src/features/finishedGoods/PalletScene#PalletScene",
+            "src/features/finishedGoods/shared#ErrorNotice",
+            "src/i18n/navigation#Link"
+          ]
+        },
+        {
+          "shape": "early-return",
+          "truthy": ["p"],
+          "falsy": []
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/CatalogueFilterControls.tsx#CatalogueFiltersButton:$overlay:Sheet:open",
+      "policy": "overlay",
+      "integration": "sheet",
+      "expectation": "Back dismisses this shared foreground overlay before page departure; pending writes prevent dismissal and retained underlay drafts survive.",
+      "tests": ["src/components/ui/ForegroundOrdering.test.tsx"],
+      "cases": [
+        {
+          "file": "src/components/ui/ForegroundOrdering.test.tsx",
+          "name": "real PageBackButton in foreground dismisses the topmost and next Back dismisses remaining root"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/CatalogueFilterControls.tsx#CatalogueFiltersButton:open",
+      "policy": "overlay",
+      "integration": "sheet",
+      "expectation": "Back restores the predecessor owned by CatalogueFiltersButton.open, preserving route intent and retained drafts; pending writes remain protected.",
+      "tests": ["src/components/ui/ForegroundOrdering.test.tsx"],
+      "cases": [
+        {
+          "file": "src/components/ui/ForegroundOrdering.test.tsx",
+          "name": "real PageBackButton in foreground dismisses the topmost and next Back dismisses remaining root"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/CatalogueFilterControls.tsx#ColumnFilter:open",
+      "policy": "presentation",
+      "uses": ["open"],
+      "expectation": "This named inline disclosure/popover expands supporting content; it does not replace the active page or foreground workflow.",
+      "render": [
+        {
+          "shape": "prop:open",
+          "truthy": ["Popover.Root"],
+          "falsy": []
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/CatalogueFilterControls.tsx#FilterEditor:draft",
+      "policy": "presentation",
+      "uses": ["branch"],
+      "expectation": "Form/draft fields control inline validation and receipt/recovery rendering; its audited route/review owners govern Back and pending writes.",
+      "tests": ["src/features/finishedGoods/CatalogueFilterControls.test.tsx"],
+      "render": [
+        {
+          "shape": "and",
+          "truthy": ["p[role=alert]"],
+          "falsy": []
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/MoveScreen.tsx#ActiveMove:$overlay:Dialog:dialog",
+      "policy": "overlay",
+      "integration": "dialog",
+      "expectation": "Back dismisses this shared foreground overlay before page departure; pending writes prevent dismissal and retained underlay drafts survive.",
+      "tests": ["src/features/finishedGoods/MoveScreen.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/MoveScreen.test.tsx",
+          "name": "explicit issue Close protects its unsent description and discarding consumes only that foreground"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/MoveScreen.tsx#ActiveMove:dialog",
+      "policy": "overlay",
+      "integration": "dialog",
+      "expectation": "Back restores the predecessor owned by ActiveMove.dialog, preserving route intent and retained drafts; pending writes remain protected.",
+      "tests": ["src/features/finishedGoods/MoveScreen.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/MoveScreen.test.tsx",
+          "name": "explicit issue Close protects its unsent description and discarding consumes only that foreground"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/MoveScreen.tsx#ActiveMove:issueSaved",
+      "policy": "presentation",
+      "uses": ["branch"],
+      "expectation": "An issue receipt stays within the existing move surface and does not create another command or predecessor.",
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["div", "src/components/ui/Notice#Notice"],
+          "falsy": []
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/MoveScreen.tsx#ActiveMove:returnScanMode",
+      "policy": "presentation",
+      "expectation": "The optional inline return scanner changes verification method in the retained move. Its shared acquisition owns camera Back; toggling method clears acknowledgement without opening another move view.",
+      "tests": ["src/features/finishedGoods/MoveScreen.test.tsx"],
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "and",
+          "truthy": [
+            "div",
+            "src/features/finishedGoods/DestinationScanner#DestinationScanner"
+          ],
+          "falsy": []
+        }
+      ],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/MoveScreen.test.tsx",
+          "name": "clears acknowledgement on changing verification method and allows an explicit checkbox fallback"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/MoveScreen.tsx#ActiveMove:scanMode",
+      "policy": "presentation",
+      "expectation": "The optional inline DestinationScanner changes verification method while the move stays mounted. BarcodeCameraBox owns actual hardware acquisition; changing method resets acknowledgement rather than replacing the move.",
+      "tests": ["src/features/finishedGoods/MoveScreen.test.tsx"],
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "and",
+          "truthy": [
+            "div",
+            "src/features/finishedGoods/DestinationScanner#DestinationScanner"
+          ],
+          "falsy": []
+        }
+      ],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/MoveScreen.test.tsx",
+          "name": "clears acknowledgement on changing verification method and allows an explicit checkbox fallback"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/MoveScreen.tsx#MoveLoader:destinationStep",
+      "policy": "workflow",
+      "integration": "useWorkflowStep",
+      "expectation": "Back restores the predecessor owned by MoveLoader.destinationStep, preserving route intent and retained drafts; pending writes remain protected.",
+      "tests": ["src/features/finishedGoods/MoveScreen.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/MoveScreen.test.tsx",
+          "name": "%s Back returns from Change destination to the prepared move"
+        },
+        {
+          "file": "src/features/finishedGoods/MoveScreen.test.tsx",
+          "name": "explicit destination Cancel consumes its step and next Back restores the actual locale query and hash origin"
+        },
+        {
+          "file": "src/features/finishedGoods/MoveScreen.test.tsx",
+          "name": "Forward restores the move destination step and remount retains its connected ownership"
+        },
+        {
+          "file": "src/features/finishedGoods/MoveScreen.test.tsx",
+          "name": "direct destination links dismiss selection before using the safe pallet parent"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/PackingScreen.tsx#PackingForm:$overlay:Dialog:review",
+      "policy": "overlay",
+      "expectation": "Physical packing review is an actual shared Dialog: native Back returns to the retained quantities/measurements first, explicit Close consumes its entry, and Forward/restoration preserves the draft.",
+      "integration": "dialog",
+      "tests": ["src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx",
+          "name": "native Back closes Packing review before page departure and retains draft"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/PackingScreen.tsx#PackingForm:draft",
+      "policy": "presentation",
+      "expectation": "Retained batch values select format-specific input fields, geometry preview, inline conflict/receipt status and recovery controls in the packing page. The physical review is a separately owned Dialog, and completion consumes the task.",
+      "uses": ["branch", "return"],
+      "render": [
+        {
+          "shape": "and",
+          "truthy": [
+            "div",
+            "input",
+            "label",
+            "lucide-react#Copy",
+            "p",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": [
+            "div",
+            "p",
+            "src/components/ui/button#Button",
+            "src/features/finishedGoods/shared#Field"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": [
+            "div",
+            "src/components/ui/Notice#Notice",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": ["p"],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": ["p[role=status]"],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": [
+            "src/components/ui/Notice#Notice",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": ["src/components/ui/Notice#Notice"],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": ["src/features/finishedGoods/shared#Field"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "div",
+            "h2",
+            "input",
+            "label",
+            "lucide-react#Copy",
+            "lucide-react#Trash2",
+            "p",
+            "section",
+            "src/components/ui/CheckboxControl#CheckboxControl",
+            "src/components/ui/button#Button",
+            "src/features/finishedGoods/PackingDimensionFields#PackingDimensionFields",
+            "src/features/finishedGoods/shared#Field"
+          ],
+          "falsy": ["src/components/ui/Notice#Notice"]
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "div",
+            "h2",
+            "lucide-react#Plus",
+            "lucide-react#Trash2",
+            "section",
+            "src/components/ui/button#Button",
+            "src/features/finishedGoods/shared#Field"
+          ],
+          "falsy": [
+            "caption",
+            "div",
+            "h2",
+            "input",
+            "label",
+            "lucide-react#Copy",
+            "lucide-react#Plus",
+            "lucide-react#Trash2",
+            "p",
+            "section",
+            "src/components/ui/CheckboxControl#CheckboxControl",
+            "src/components/ui/Notice#Notice",
+            "src/components/ui/button#Button",
+            "src/features/finishedGoods/PackingDimensionFields#PackingDimensionFields",
+            "src/features/finishedGoods/PalletScene#PalletScene",
+            "src/features/finishedGoods/shared#Field",
+            "strong",
+            "table",
+            "tbody",
+            "td",
+            "th",
+            "thead",
+            "tr"
+          ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/features/finishedGoods/PalletScene#PalletScene"],
+          "falsy": ["div"]
+        },
+        {
+          "shape": "conditional",
+          "truthy": [],
+          "falsy": ["input", "label"]
+        },
+        {
+          "shape": "early-return",
+          "truthy": [
+            "src/components/ui/Notice#Notice",
+            "src/components/ui/button#Button",
+            "src/features/finishedGoods/shared#Heading",
+            "src/i18n/navigation#Link"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "early-return",
+          "truthy": [
+            "src/components/ui/Notice#Notice",
+            "src/components/ui/button#Button",
+            "src/features/finishedGoods/shared#Heading"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "early-return",
+          "truthy": [
+            "src/features/finishedGoods/PackingCompletion#PackingCompletion",
+            "src/features/finishedGoods/shared#Heading"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "early-return",
+          "truthy": ["src/features/finishedGoods/shared#Loading"],
+          "falsy": []
+        },
+        {
+          "shape": "early-return",
+          "truthy": ["src/features/finishedGoods/shared#Missing"],
+          "falsy": []
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/PackingScreen.tsx#PackingForm:review",
+      "policy": "overlay",
+      "expectation": "Physical packing review is an actual shared Dialog: native Back returns to the retained quantities/measurements first, explicit Close consumes its entry, and Forward/restoration preserves the draft.",
+      "integration": "dialog",
+      "tests": ["src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx",
+          "name": "native Back closes Packing review before page departure and retains draft"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/PackingScreen.tsx#PackingForm:saved",
+      "policy": "presentation",
+      "uses": ["branch"],
+      "expectation": "Server-save feedback is a terminal/inline receipt; Back must not replay a successful mutation.",
+      "tests": ["src/features/finishedGoods/PackingScreen.test.tsx"],
+      "render": [
+        {
+          "shape": "and",
+          "truthy": ["p[role=status]"],
+          "falsy": []
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/PackingScreen.tsx#PackingForm:storageWarning",
+      "policy": "presentation",
+      "uses": ["branch"],
+      "expectation": "Draft-storage feedback stays within the same form and cannot create another Back entry.",
+      "render": [
+        {
+          "shape": "and",
+          "truthy": ["src/components/ui/Notice#Notice"],
+          "falsy": []
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/PalletScene.tsx#PalletScene:annotations",
+      "policy": "presentation",
+      "uses": ["branch"],
+      "expectation": "Scene annotation visibility changes rendering of the same package, not the workflow or navigation origin.",
+      "render": [
+        {
+          "shape": "and",
+          "truthy": ["circle", "g", "text"],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": ["text"],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": [],
+          "falsy": []
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/PalletScreens.tsx#Measurement:form",
+      "policy": "presentation",
+      "uses": ["branch"],
+      "expectation": "Form fields change validation/packing options within the active editor; they are not a separate predecessor. Conflict recovery displays inline copy and an explicit discard-and-reload button in the retained measurement form, without opening or navigating to another foreground.",
+      "render": [
+        {
+          "shape": "and",
+          "truthy": ["div", "p", "src/components/ui/button#Button"],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": ["input", "label"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/finishedGoods/PalletScreens.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/PalletScreens.test.tsx",
+          "name": "measurement native Back retains the dirty draft and discard restores the actual catalogue origin"
+        },
+        {
+          "file": "src/features/finishedGoods/PalletScreens.test.tsx",
+          "name": "retains the loaded measurement baseline across live updates and reloads only after explicit discard"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/PalletScreens.tsx#PalletDetailScreen:cancel",
+      "policy": "overlay",
+      "integration": "dialog",
+      "expectation": "Back restores the predecessor owned by PalletDetailScreen.cancel, preserving route intent and retained drafts; pending writes remain protected.",
+      "tests": ["src/features/finishedGoods/PalletScreens.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/PalletScreens.test.tsx",
+          "name": "reservation explicit Close consumes its dialog before the next native Back"
+        },
+        {
+          "file": "src/features/finishedGoods/PalletScreens.test.tsx",
+          "name": "pending reservation release blocks native Back and success consumes its modal and task entry"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/ProductBatches.tsx#BatchHistory:open",
+      "policy": "presentation",
+      "uses": ["branch"],
+      "expectation": "Inline revision disclosure now includes bounded page controls; it expands supporting history without replacing the page or creating a workflow predecessor.",
+      "render": [
+        {
+          "shape": "and",
+          "truthy": [
+            "li",
+            "p",
+            "span",
+            "src/components/system/CursorPagination#CursorPagination",
+            "src/features/finishedGoods/shared#ErrorNotice",
+            "src/features/finishedGoods/shared#Loading",
+            "ul"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "li",
+            "span",
+            "src/components/system/CursorPagination#CursorPagination",
+            "ul"
+          ],
+          "falsy": ["p"]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/features/finishedGoods/shared#ErrorNotice"],
+          "falsy": [
+            "li",
+            "p",
+            "span",
+            "src/components/system/CursorPagination#CursorPagination",
+            "ul"
+          ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/features/finishedGoods/shared#Loading"],
+          "falsy": [
+            "li",
+            "p",
+            "span",
+            "src/components/system/CursorPagination#CursorPagination",
+            "src/features/finishedGoods/shared#ErrorNotice",
+            "ul"
+          ]
+        }
+      ],
+      "tests": [
+        "src/features/finishedGoods/ProductBatches.navigation.test.tsx"
+      ],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/ProductBatches.navigation.test.tsx",
+          "name": "loads revision history only when expanded and pages without changing locale query or hash"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/ProductBatches.tsx#ProductBatches:correctionError",
+      "policy": "presentation",
+      "uses": ["branch"],
+      "expectation": "Unavailable-unit feedback explains the refused editor target without opening another workflow.",
+      "render": [
+        {
+          "shape": "and",
+          "truthy": ["div", "src/features/finishedGoods/shared#ErrorNotice"],
+          "falsy": []
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/ProductBatches.tsx#ProductBatches:manage",
+      "policy": "overlay",
+      "expectation": "Conditional BatchManager delegates to its actual shared Dialog; closure and Forward cannot leave an invisible owned entry in the retained product page.",
+      "tests": ["src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx",
+          "name": "ProductBatches Forward after conditional manager closure removes its invisible foreground entry"
+        }
+      ],
+      "integration": "delegated-overlay"
+    },
+    {
+      "id": "src/features/finishedGoods/ProductBatches.tsx#ProductBatches:reviewId",
+      "policy": "overlay",
+      "expectation": "Legacy-record cancellation is an actual shared Dialog with a required reason, exact before/after totals and protected pending mutation.",
+      "integration": "dialog",
+      "tests": ["src/features/finishedGoods/ProductScreens.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/ProductScreens.test.tsx",
+          "name": "reviews exact before and after totals and requires a reason before cancelling a legacy record"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/ProductScreen.tsx#ProductForm:cancel",
+      "policy": "overlay",
+      "expectation": "Explicit product cancellation uses an actual shared confirmation Dialog and retains dirty values when canceled; confirmed return consumes the task entry.",
+      "integration": "dialog",
+      "tests": ["src/features/finishedGoods/ProductScreens.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/ProductScreens.test.tsx",
+          "name": "keeps editing or explicitly discards unsaved work"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/StackScreen.tsx#Limits:stackable",
+      "policy": "presentation",
+      "expectation": "Stackable is an actual form field which reveals max-level inputs within the same guarded stacking-limits form.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["div", "src/features/finishedGoods/shared#Field"],
+          "falsy": []
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/StackScreen.tsx#StackLoader:lowerDirty",
+      "policy": "presentation",
+      "uses": ["branch"],
+      "expectation": "Lower-unit edit feedback affects the same stack proposal and does not create another workflow view.",
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["p[role=status]"],
+          "falsy": []
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/StackScreen.tsx#StackLoader:rotation",
+      "policy": "presentation",
+      "expectation": "Rotation is an input to the inline stacking preview and capacity feedback in the same guarded stack task, not an earlier view. The supporting pallet's inline limits form may show a stale-settings alert with an explicit load-current action in place of its error notice.",
+      "uses": ["branch", "return"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["Limits"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "dd",
+            "div",
+            "dl",
+            "dt",
+            "lucide-react#CheckCircle2",
+            "lucide-react#LockKeyhole",
+            "lucide-react#RotateCw",
+            "p",
+            "span",
+            "src/components/ui/button#Button",
+            "src/features/finishedGoods/PalletScene#PalletScene"
+          ],
+          "falsy": ["div"]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["lucide-react#CheckCircle2", "p"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": ["src/features/finishedGoods/shared#ErrorNotice"]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/button#Button"],
+          "falsy": []
+        },
+        {
+          "shape": "early-return",
+          "truthy": ["src/features/finishedGoods/shared#Loading"],
+          "falsy": []
+        },
+        {
+          "shape": "early-return",
+          "truthy": ["src/features/finishedGoods/shared#Missing"],
+          "falsy": []
+        }
+      ],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/StackScreen.test.tsx",
+          "name": "refreshes clean stacking limits from live settings and saves against them"
+        },
+        {
+          "file": "src/features/finishedGoods/StackScreen.test.tsx",
+          "name": "keeps a dirty stacking draft over live changes and reloads only after a stale refusal"
+        }
+      ],
+      "tests": ["src/features/finishedGoods/StackScreen.test.tsx"]
+    },
+    {
+      "id": "src/features/finishedGoods/StackScreen.tsx#StackLoader:upperDirty",
+      "policy": "presentation",
+      "uses": ["branch"],
+      "expectation": "Upper-unit edit feedback affects the same stack proposal and does not create another workflow view.",
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["p[role=status]"],
+          "falsy": []
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/StackScreen.tsx#StackLoader:upperId",
+      "policy": "presentation",
+      "expectation": "The chosen upper pallet identity updates inline limits, geometric preview, validation/loading and reserve controls within the same stack task; pending operation completion owns task departure. The upper pallet's inline limits form may show a stale-settings alert with an explicit load-current action in place of its error notice.",
+      "uses": ["branch", "return"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["Limits"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "dd",
+            "div",
+            "dl",
+            "dt",
+            "lucide-react#CheckCircle2",
+            "lucide-react#LockKeyhole",
+            "lucide-react#RotateCw",
+            "p",
+            "span",
+            "src/components/ui/button#Button",
+            "src/features/finishedGoods/PalletScene#PalletScene"
+          ],
+          "falsy": ["div"]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["lucide-react#CheckCircle2", "p"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": ["src/features/finishedGoods/shared#ErrorNotice"]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/button#Button"],
+          "falsy": []
+        },
+        {
+          "shape": "early-return",
+          "truthy": ["src/features/finishedGoods/shared#Loading"],
+          "falsy": []
+        },
+        {
+          "shape": "early-return",
+          "truthy": ["src/features/finishedGoods/shared#Missing"],
+          "falsy": []
+        }
+      ],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/StackScreen.test.tsx",
+          "name": "refreshes clean stacking limits from live settings and saves against them"
+        },
+        {
+          "file": "src/features/finishedGoods/StackScreen.test.tsx",
+          "name": "keeps a dirty stacking draft over live changes and reloads only after a stale refusal"
+        }
+      ],
+      "tests": ["src/features/finishedGoods/StackScreen.test.tsx"]
+    },
+    {
+      "id": "src/features/finishedGoods/SummaryPreparation.tsx#SummaryPreparation:error",
+      "policy": "presentation",
+      "uses": ["branch"],
+      "expectation": "Inline operation failure feedback stays within the current editor and does not create a predecessor.",
+      "render": [
+        {
+          "shape": "and",
+          "truthy": ["src/features/finishedGoods/shared#ErrorNotice"],
+          "falsy": []
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/PalletScreens.tsx#PalletDetailScreen:$overlay:Dialog:cancel",
+      "policy": "overlay",
+      "integration": "dialog",
+      "expectation": "Release cancellation uses the actual shared Dialog; native Back closes it before the task and a pending release blocks leaving.",
+      "tests": ["src/features/finishedGoods/PalletScreens.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/PalletScreens.test.tsx",
+          "name": "reservation explicit Close consumes its dialog before the next native Back"
+        },
+        {
+          "file": "src/features/finishedGoods/PalletScreens.test.tsx",
+          "name": "pending reservation release blocks native Back and success consumes its modal and task entry"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/BatchManager.tsx#AvailableEditor:undoRows",
+      "policy": "presentation",
+      "expectation": "Undo restores previous measured correction rows through an inline status action within the same retained correction form.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "and",
+          "truthy": [
+            "div[role=status]",
+            "p",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/BatchManager.tsx#AvailableEditor:receiptId",
+      "policy": "presentation",
+      "expectation": "The successful repack receipt exposes replacement label links in the retained correction result, after the review entry has been consumed.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "and",
+          "truthy": [
+            "div",
+            "p",
+            "src/components/ui/button#Button",
+            "src/i18n/navigation#Link"
+          ],
+          "falsy": []
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/PackingScreen.tsx#PackingForm:undoDraft",
+      "policy": "presentation",
+      "expectation": "The previous split is an inline Undo status action which restores actual quantities and measurements without opening a foreground view.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "and",
+          "truthy": [
+            "div[role=status]",
+            "p",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/ProductScreen.tsx#ProductForm:defaultValues",
+      "policy": "presentation",
+      "expectation": "Authoritative form defaults produce same-form dirty/conflict comparisons and saved continuation links. They do not open an editor separate from the existing task form.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "and",
+          "truthy": [
+            "dd",
+            "div",
+            "div[role=alert]",
+            "dl",
+            "dt",
+            "p",
+            "span",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": ["span"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/components/ui/button#Button",
+            "src/i18n/navigation#Link"
+          ],
+          "falsy": []
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/ProductScreen.tsx#ProductForm:confirmedValues",
+      "policy": "presentation",
+      "expectation": "The reviewed saved values produce inline conflict comparisons and continuation guidance within the same product task form; Cancel is separately owned.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "and",
+          "truthy": [
+            "dd",
+            "div",
+            "div[role=alert]",
+            "dl",
+            "dt",
+            "p",
+            "span",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": ["span"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/components/ui/button#Button",
+            "src/i18n/navigation#Link"
+          ],
+          "falsy": []
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/ProductScreen.tsx#ProductForm:storageWarning",
+      "policy": "presentation",
+      "expectation": "Persistence refusal appears as inline form guidance. The memory draft remains guarded; this flag does not reveal an independent editor.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "and",
+          "truthy": [
+            "dd",
+            "div",
+            "div[role=alert]",
+            "dl",
+            "dt",
+            "p",
+            "span",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": ["span"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/components/ui/button#Button",
+            "src/i18n/navigation#Link"
+          ],
+          "falsy": []
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/StackScreen.tsx#useStackChoices:search",
+      "policy": "presentation",
+      "expectation": "Server search criteria drive inline option loading, bounded continuation and refusal/retry feedback within the same upper-pallet picker.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "and",
+          "truthy": ["src/components/system/CursorPagination#CursorPagination"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p[role=status]"],
+          "falsy": ["p[role=status]"]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p[role=status]"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": ["p[role=status]", "src/components/ui/button#Button"]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/button#Button"],
+          "falsy": ["p[role=status]"]
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/ProductScreen.tsx#ProductForm:$overlay:Dialog:cancel",
+      "policy": "overlay",
+      "expectation": "Explicit product cancellation uses an actual shared confirmation Dialog and retains dirty values when canceled; confirmed return consumes the task entry.",
+      "integration": "dialog",
+      "tests": ["src/features/finishedGoods/ProductScreens.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/ProductScreens.test.tsx",
+          "name": "keeps editing or explicitly discards unsaved work"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/ProductBatches.tsx#ProductBatches:$overlay:Dialog:reviewId",
+      "policy": "overlay",
+      "expectation": "Legacy-record cancellation is an actual shared Dialog with a required reason, exact before/after totals and protected pending mutation.",
+      "integration": "dialog",
+      "tests": ["src/features/finishedGoods/ProductScreens.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/ProductScreens.test.tsx",
+          "name": "reviews exact before and after totals and requires a reason before cancelling a legacy record"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "id": "src/features/finishedGoods/BatchManager.tsx#BatchManager:$navigate:push:useState",
+      "intent": "dispatch",
+      "expectation": "An explicit chosen Storage destination dispatches only after foreground dirty-work consent; it is not manager Cancel/Close or command completion.",
+      "tests": ["src/features/finishedGoods/BatchManager.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/BatchManager.test.tsx",
+          "name": "keeps edits on cancelled Storage navigation and discards to the exact chosen destination"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/MoveScreen.tsx#command:$task:completeTask:palletPath",
+      "intent": "completion",
+      "expectation": "Move commands retain source/verification state during pending writes, then publish successful task completion through live op.complete and validated pallet replacement.",
+      "tests": ["src/features/finishedGoods/MoveScreen.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/MoveScreen.test.tsx",
+          "name": "returns to the held source using acknowledgement only"
+        },
+        {
+          "file": "src/features/finishedGoods/MoveScreen.test.tsx",
+          "name": "blocks native Back while Start move is in flight"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/PackingScreen.tsx#PackingForm:$navigate:push:$dynamic",
+      "intent": "advance",
+      "expectation": "An explicit Load latest/next-batch action advances to the chosen batch; it is separate from guarded Cancel and successful write completion.",
+      "tests": ["src/features/finishedGoods/PackingScreen.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/PackingScreen.test.tsx",
+          "name": "starts an explicitly requested next batch without reusing the completed batch ID"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/PackingScreen.tsx#finish:$task:completeTask:$dynamic",
+      "intent": "completion",
+      "expectation": "Packing save queues live completion after pending registration settles, consumes its predecessor, and replaces with the validated batch destination.",
+      "tests": ["src/features/finishedGoods/PackingScreen.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/PackingScreen.test.tsx",
+          "name": "saves incomplete dimensions as a server draft and navigates to the same batch"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/PalletScreens.tsx#release:$task:completeTask:storagePath",
+      "intent": "completion",
+      "expectation": "Successful pallet write completes through the live operation owner, consumes the task entry, and replaces with its validated pallet/storage destination.",
+      "tests": ["src/features/finishedGoods/PalletScreens.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/PalletScreens.test.tsx",
+          "name": "reservation explicit Close consumes its dialog before the next native Back"
+        },
+        {
+          "file": "src/features/finishedGoods/PalletScreens.test.tsx",
+          "name": "pending reservation release blocks native Back and success consumes its modal and task entry"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/PalletScreens.tsx#save:$task:completeTask:palletPath|storagePath",
+      "intent": "completion",
+      "expectation": "Successful pallet write completes through the live operation owner, consumes the task entry, and replaces with its validated pallet/storage destination.",
+      "tests": ["src/features/finishedGoods/PalletScreens.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/PalletScreens.test.tsx",
+          "name": "converts units without changing physical measurements and saves millimetres"
+        },
+        {
+          "file": "src/features/finishedGoods/PalletScreens.test.tsx",
+          "name": "does not navigate or clear the draft when the measurement save resolves after unmount"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/PlacementEditor.tsx#reserve:$task:completeTask:$dynamic|palletPath",
+      "intent": "completion",
+      "expectation": "Successful placement reservation uses live op.complete and consumes its task before replacement; Change destination stays inside the parent-owned move step.",
+      "tests": ["src/features/finishedGoods/MoveScreen.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/MoveScreen.test.tsx",
+          "name": "reviews source and target before reserving with a source revision"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/ProductBatches.tsx#closeManager:$task:completeTask:packageScanPath|storagePath",
+      "intent": "completion",
+      "lifetime": "synchronous-exit",
+      "expectation": "Synchronous guarded manager close consumes foreground/task entries, returning only to the validated active unit or measurement hub without reopening the closed correction.",
+      "tests": [
+        "src/features/finishedGoods/ProductBatches.navigation.test.tsx"
+      ],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/ProductBatches.navigation.test.tsx",
+          "name": "returns directly to the active unit after closing a correction"
+        },
+        {
+          "file": "src/features/finishedGoods/ProductBatches.navigation.test.tsx",
+          "name": "does not navigate to a retired or foreign return unit"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/ProductScreen.tsx#ProductForm:$task:returnFromTask:FG_PATH",
+      "intent": "return",
+      "expectation": "Cancel consumes the product task entry and restores catalogue state; direct task links use a safe catalogue parent.",
+      "tests": ["src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx",
+          "name": "pristine product Cancel consumes its task entry and restores catalogue state"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/ProductScreen.tsx#saveValues:$task:completeTask:$dynamic|FG_PATH|measurePath",
+      "intent": "completion",
+      "expectation": "Product mutation navigation uses live op.complete after settlement, consumes the owned task, and replaces with the validated product/packing/unit destination.",
+      "tests": ["src/features/finishedGoods/ProductScreens.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/ProductScreens.test.tsx",
+          "name": "saves an existing finished good without adding pallets"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/StackScreen.tsx#prepare:$task:completeTask:$dynamic",
+      "intent": "completion",
+      "expectation": "Successful stack preparation consumes the owned task through live op.complete before replacing with the validated move/pallet destination.",
+      "tests": ["src/features/finishedGoods/StackScreen.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/StackScreen.test.tsx",
+          "name": "reserves using explicit supporting pallet identity and server-derived preview coordinates"
+        }
+      ]
+    }
+  ],
+  "coverage": {
+    "captured": false,
+    "persona": "admin only",
+    "writes": "No baseline server writes; local drafts are discarded with fresh browser contexts",
+    "requiredRuntime": [
+      "header/native Back",
+      "Close/Cancel followed by next Back",
+      "direct links and safe parents",
+      "actual locale/query/hash restoration",
+      "dirty drafts and pending writes",
+      "nested foregrounds",
+      "completion",
+      "Forward",
+      "refresh/remount"
+    ],
+    "uncapturedStates": [
+      "active move and issue dialog",
+      "packing terminal completion",
+      "batch correction review/discard",
+      "destination verification pending/error",
+      "empty warehouse and summary preparation",
+      "permission-derived read-only UI"
+    ],
+    "limits": [
+      "No worker persona supplied",
+      "No physical camera, handheld scanner, software keyboard, or field validation"
+    ]
+  }
+}

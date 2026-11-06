@@ -1,0 +1,31 @@
+{
+  "sourceCommit": "435651050dedb02cde4a00505da8bc1dfe248d25",
+  "appSourceChanged": false,
+  "framework": "Next.js 16.4.1",
+  "dependencyInstall": "pnpm install --frozen-lockfile: exit 0",
+  "port": 3173,
+  "backend": "coordinator-owned 3370/3371",
+  "frozenInputHashes": {
+    "PRODUCT.md": "0ff6b6a3c538d84466b0cac9798942177011f430f363b5945726d168281b39e7",
+    "docs/plans/design-system.md": "8550294b2dcef0cf3c70001f291f6b420da091ca10118777333fcedc64756534",
+    "docs/contracts/back-navigation.md": "bbbc690c2c3e0b069fe3237eccc70eef3f4d971d1fa395615ac25dfcddfa4056",
+    "docs/contracts/back-navigation.json": "8ba9f54438849204ddc7cfaa5c06b29f3c794f8c5d88c497a4b6848069ddc06a",
+    "docs/plans/ui-improvement-loop-2026-11-04/rubric.md": "859e245408bec4ade764cbec3c0bdf5746a98fd11d486477b2bf7caea653d680",
+    "docs/plans/ui-improvement-loop-2026-11-04/decisions.md": "571839de5b06c39816eadb8639f00afb2b4b53c674e126ab34eea9b8961a6d41",
+    "docs/research/ui-competitive-benchmark-2026-11-04.md": "46db72ad307796fa817577bbbbf62e90498db6a7fa7ec00ee9146f53c3fbee89"
+  },
+  "audits": {
+    "sol": "not run",
+    "opus": "not run"
+  },
+  "capture": "not run; queued production build",
+  "checks": [
+    {
+      "command": "VITEST_MAX_WORKERS=1 pnpm exec vitest run --project unit src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx src/features/finishedGoods/ProductBatches.navigation.test.tsx src/features/finishedGoods/MoveScreen.test.tsx",
+      "files": 3,
+      "tests": 69,
+      "passed": true,
+      "log": "output/ui-loop/s3/loop-0/caller-navigation.log"
+    }
+  ]
+}

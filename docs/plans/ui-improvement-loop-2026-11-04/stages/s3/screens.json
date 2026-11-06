@@ -1,0 +1,530 @@
+{
+  "stage": 3,
+  "title": "Warehouse records",
+  "module": "Finished goods catalogue, product, batch, packing, pallet, placement, move and stack",
+  "sourceBaseline": "435651050dedb02cde4a00505da8bc1dfe248d25",
+  "persona": "admin",
+  "variants": ["th-light", "en-dark"],
+  "screens": [
+    {
+      "id": "fg-catalogue",
+      "title": "Product catalogue: phone list and desktop table",
+      "state": "populated",
+      "path": "/finished-goods",
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1"
+    },
+    {
+      "id": "fg-units",
+      "title": "Storage unit catalogue",
+      "state": "populated",
+      "path": "/finished-goods?fg=%7B%22tab%22%3A%22pallets%22%7D",
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1"
+    },
+    {
+      "id": "fg-cards",
+      "title": "Product catalogue card view",
+      "state": "populated",
+      "path": "/finished-goods?fg=%7B%22layout%22%3A%22cards%22%7D",
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1",
+      "viewports": ["desktop"]
+    },
+    {
+      "id": "fg-filters",
+      "title": "Catalogue filter sheet",
+      "state": "editor",
+      "path": "/finished-goods",
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1",
+      "steps": [
+        {
+          "click": {
+            "role": "button",
+            "name": {
+              "en": "Filters",
+              "th": "ตัวกรอง"
+            }
+          }
+        },
+        {
+          "waitFor": "[role=dialog]"
+        }
+      ]
+    },
+    {
+      "id": "fg-empty",
+      "title": "Catalogue search with no matches",
+      "state": "empty",
+      "path": "/finished-goods?fg=%7B%22search%22%3A%22S3-NO-MATCH-20261106%22%7D",
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1"
+    },
+    {
+      "id": "fg-loading",
+      "title": "Catalogue while backend is unreachable",
+      "state": "loading",
+      "path": "/finished-goods",
+      "block": "convex",
+      "steps": [
+        {
+          "wait": 10000
+        }
+      ]
+    },
+    {
+      "id": "fg-error",
+      "title": "Product read failure and route recovery",
+      "state": "error",
+      "path": "/finished-goods",
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1",
+      "failQuery": "finishedGoods/workflow:getProduct",
+      "steps": [
+        {
+          "click": "main a[href*='/finished-goods/products/']"
+        },
+        {
+          "waitFor": "[data-testid=route-error]"
+        }
+      ]
+    },
+    {
+      "id": "fg-new",
+      "title": "New finished good form",
+      "state": "empty",
+      "path": "/finished-goods/new",
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1"
+    },
+    {
+      "id": "fg-product",
+      "title": "Product details form",
+      "state": "editor",
+      "path": "/finished-goods/products/k97073bn82jqzcr49bmqafhhgd8eqqf9",
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1"
+    },
+    {
+      "id": "fg-product-batches",
+      "title": "Product preparation batches and legacy units",
+      "state": "populated",
+      "path": "/finished-goods/products/k97073bn82jqzcr49bmqafhhgd8eqqf9",
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1",
+      "steps": [
+        {
+          "scroll": "main section[aria-label]"
+        }
+      ]
+    },
+    {
+      "id": "fg-product-cancel",
+      "title": "Product dirty draft discard confirmation",
+      "state": "editor",
+      "path": "/finished-goods/new",
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1",
+      "steps": [
+        {
+          "fill": [
+            {
+              "role": "textbox",
+              "name": {
+                "en": "SKU",
+                "th": "รหัสสินค้า"
+              }
+            },
+            "S3-UNSAVED-DRAFT"
+          ]
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": {
+              "en": "Cancel",
+              "th": "ยกเลิก"
+            }
+          }
+        },
+        {
+          "waitFor": "[role=dialog]"
+        }
+      ]
+    },
+    {
+      "id": "fg-packing",
+      "title": "Prepare packages with simple packing",
+      "state": "empty",
+      "path": "/finished-goods/products/k97073bn82jqzcr49bmqafhhgd8eqqf9/packing",
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1"
+    },
+    {
+      "id": "fg-packing-filled",
+      "title": "Simple packing quantities entered",
+      "state": "editor",
+      "path": "/finished-goods/products/k97073bn82jqzcr49bmqafhhgd8eqqf9/packing",
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1",
+      "steps": [
+        {
+          "fill": [
+            {
+              "role": "spinbutton",
+              "name": {
+                "en": "Batch total quantity",
+                "th": "จำนวนสินค้ารวมของชุดนี้"
+              }
+            },
+            "50"
+          ]
+        },
+        {
+          "fill": [
+            {
+              "role": "spinbutton",
+              "name": {
+                "en": "Quantity per pallet",
+                "th": "จำนวนต่อพาเลท"
+              }
+            },
+            "50"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fg-packing-measured",
+      "title": "Exact dimensions and physical-unit preview",
+      "state": "editor",
+      "path": "/finished-goods/products/k97073bn82jqzcr49bmqafhhgd8eqqf9/packing",
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1",
+      "steps": [
+        {
+          "click": {
+            "role": "button",
+            "name": {
+              "en": "Exact measurements (optional)",
+              "th": "วัดขนาดละเอียด (ไม่บังคับ)"
+            }
+          }
+        },
+        {
+          "fill": [
+            {
+              "role": "spinbutton",
+              "name": {
+                "en": "Batch total quantity",
+                "th": "จำนวนสินค้ารวมของชุดนี้"
+              }
+            },
+            "50"
+          ]
+        },
+        {
+          "fill": [
+            {
+              "role": "spinbutton",
+              "name": {
+                "en": "Quantity per pallet",
+                "th": "จำนวนต่อพาเลท"
+              }
+            },
+            "50"
+          ]
+        },
+        {
+          "fill": [
+            {
+              "role": "spinbutton",
+              "name": {
+                "en": "Length (m)",
+                "th": "ยาว (ม.)"
+              }
+            },
+            "1"
+          ]
+        },
+        {
+          "fill": [
+            {
+              "role": "spinbutton",
+              "name": {
+                "en": "Width (m)",
+                "th": "กว้าง (ม.)"
+              }
+            },
+            "1"
+          ]
+        },
+        {
+          "fill": [
+            {
+              "role": "spinbutton",
+              "name": {
+                "en": "Height (m)",
+                "th": "สูง (ม.)"
+              }
+            },
+            "1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fg-packing-review",
+      "title": "Packing review before creating units",
+      "state": "editor",
+      "path": "/finished-goods/products/k97073bn82jqzcr49bmqafhhgd8eqqf9/packing",
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1",
+      "steps": [
+        {
+          "click": {
+            "role": "button",
+            "name": {
+              "en": "Exact measurements (optional)",
+              "th": "วัดขนาดละเอียด (ไม่บังคับ)"
+            }
+          }
+        },
+        {
+          "fill": [
+            {
+              "role": "spinbutton",
+              "name": {
+                "en": "Batch total quantity",
+                "th": "จำนวนสินค้ารวมของชุดนี้"
+              }
+            },
+            "50"
+          ]
+        },
+        {
+          "fill": [
+            {
+              "role": "spinbutton",
+              "name": {
+                "en": "Quantity per pallet",
+                "th": "จำนวนต่อพาเลท"
+              }
+            },
+            "50"
+          ]
+        },
+        {
+          "fill": [
+            {
+              "role": "spinbutton",
+              "name": {
+                "en": "Length (m)",
+                "th": "ยาว (ม.)"
+              }
+            },
+            "1"
+          ]
+        },
+        {
+          "fill": [
+            {
+              "role": "spinbutton",
+              "name": {
+                "en": "Width (m)",
+                "th": "กว้าง (ม.)"
+              }
+            },
+            "1"
+          ]
+        },
+        {
+          "fill": [
+            {
+              "role": "spinbutton",
+              "name": {
+                "en": "Height (m)",
+                "th": "สูง (ม.)"
+              }
+            },
+            "1"
+          ]
+        },
+        {
+          "click": {
+            "role": "checkbox",
+            "name": {
+              "en": "I checked this unit",
+              "th": "ตรวจสอบขนาดภายนอกจริงของหน่วยนี้แล้ว"
+            }
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": {
+              "en": "Review and create",
+              "th": "ตรวจสอบและสร้าง"
+            }
+          }
+        },
+        {
+          "waitFor": "[role=dialog]"
+        }
+      ]
+    },
+    {
+      "id": "fg-batch-draft",
+      "title": "Existing preparation batch draft",
+      "state": "editor",
+      "path": "/finished-goods/batches/{s3.draftBatch}",
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1"
+    },
+    {
+      "id": "fg-batch-created",
+      "title": "Existing created batch packing",
+      "state": "editor",
+      "path": "/finished-goods/batches/{s3.createdBatch}",
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1"
+    },
+    {
+      "id": "fg-pallet-unmeasured",
+      "title": "Storage unit awaiting measurement",
+      "state": "populated",
+      "path": "/finished-goods/pallets/{s3.unmeasured}",
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1"
+    },
+    {
+      "id": "fg-pallet-ready",
+      "title": "Measured unit awaiting placement",
+      "state": "populated",
+      "path": "/finished-goods/pallets/{s3.ready}",
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1"
+    },
+    {
+      "id": "fg-pallet-stored",
+      "title": "Stored pallet with location and move history",
+      "state": "populated",
+      "path": "/finished-goods/pallets/{s3.stored}",
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1"
+    },
+    {
+      "id": "fg-pallet-reserved",
+      "title": "Reserved pallet with destination verification",
+      "state": "populated",
+      "path": "/finished-goods/pallets/{s3.reserved}",
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1"
+    },
+    {
+      "id": "fg-measurement",
+      "title": "Unit measurement form",
+      "state": "editor",
+      "path": "/finished-goods/pallets/{s3.unmeasured}/measure",
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1"
+    },
+    {
+      "id": "fg-storage",
+      "title": "Recommended storage and placement editor",
+      "state": "editor",
+      "path": "/finished-goods/pallets/{s3.ready}/storage",
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1"
+    },
+    {
+      "id": "fg-move",
+      "title": "Move destination selection and placement preview",
+      "state": "editor",
+      "path": "/finished-goods/pallets/{s3.stored}/move",
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1"
+    },
+    {
+      "id": "fg-stack",
+      "title": "Stack support limits and upper-unit choices",
+      "state": "editor",
+      "path": "/finished-goods/pallets/{s3.stored}/stack",
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1"
+    },
+    {
+      "id": "fg-batch-storage",
+      "title": "Batch manager storage view",
+      "state": "editor",
+      "path": "/finished-goods/products/k97073bn82jqzcr49bmqafhhgd8eqqf9",
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1",
+      "steps": [
+        {
+          "click": "main article:has-text(\"DEMO-R26-CREATED\") button:has(svg.lucide-map-pin)"
+        },
+        {
+          "waitFor": "[role=dialog]"
+        }
+      ]
+    },
+    {
+      "id": "fg-batch-editor",
+      "title": "Batch manager available-unit correction",
+      "state": "editor",
+      "path": "/finished-goods/products/k97073bn82jqzcr49bmqafhhgd8eqqf9",
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1",
+      "steps": [
+        {
+          "click": "main article:has-text(\"DEMO-R26-CREATED\") button:has(svg.lucide-pencil)"
+        },
+        {
+          "waitFor": "[role=dialog]"
+        }
+      ]
+    },
+    {
+      "id": "fg-destination-empty",
+      "title": "Destination search no matches retains placement preview",
+      "state": "empty",
+      "path": "/finished-goods/pallets/{s3.ready}/storage",
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1",
+      "steps": [
+        {
+          "fill": [
+            {
+              "role": "textbox",
+              "name": {
+                "en": "Search storage locations",
+                "th": "ค้นหาจุดจัดเก็บ"
+              }
+            },
+            "S3-NO-MATCH"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fg-destination-denied",
+      "title": "Destination camera denied with manual verification",
+      "state": "error",
+      "path": "/finished-goods/pallets/{s3.reserved}",
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1",
+      "camera": "deny",
+      "steps": [
+        {
+          "click": {
+            "role": "button",
+            "name": {
+              "en": "Start camera",
+              "th": "เปิดกล้อง"
+            }
+          }
+        },
+        {
+          "wait": 1000
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "src/features/finishedGoods/FinishedGoodsCatalogue.tsx",
+    "src/features/finishedGoods/FinishedGoodsTable.tsx",
+    "src/features/finishedGoods/FinishedGoodsMobileList.tsx",
+    "src/features/finishedGoods/CatalogueFilterControls.tsx",
+    "src/features/finishedGoods/ProductScreen.tsx",
+    "src/features/finishedGoods/ProductScreens.tsx",
+    "src/features/finishedGoods/ProductBatches.tsx",
+    "src/features/finishedGoods/BatchManager.tsx",
+    "src/features/finishedGoods/PackingScreen.tsx",
+    "src/features/finishedGoods/PackingCompletion.tsx",
+    "src/features/finishedGoods/PackingDimensionFields.tsx",
+    "src/features/finishedGoods/SummaryPreparation.tsx",
+    "src/features/finishedGoods/PalletScreens.tsx",
+    "src/features/finishedGoods/PalletScene.tsx",
+    "src/features/finishedGoods/PalletSummary.tsx",
+    "src/features/finishedGoods/PlacementEditor.tsx",
+    "src/features/finishedGoods/MoveScreen.tsx",
+    "src/features/finishedGoods/MoveHistory.tsx",
+    "src/features/finishedGoods/StackScreen.tsx",
+    "src/features/finishedGoods/DestinationPicker.tsx",
+    "src/features/finishedGoods/DestinationScanner.tsx"
+  ]
+}

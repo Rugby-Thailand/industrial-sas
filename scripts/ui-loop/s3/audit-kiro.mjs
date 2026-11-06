@@ -1,0 +1,79 @@
+// Run only under /tmp/industrial-ui-heavy.py. Independent, read-only Kiro audits.
+import { spawn } from "node:child_process";
+import {
+  createWriteStream,
+  readFileSync,
+  writeFileSync,
+  readdirSync,
+} from "node:fs";
+import { resolve } from "node:path";
+const loop = process.argv[2];
+if (!loop || !/^[\w-]+$/.test(loop)) throw Error("Expected loop identifier");
+const dir = resolve(`output/ui-loop/s3/loop-${loop}`);
+const prompts = readdirSync(dir)
+  .filter((p) => /^prompt-opus-g\d+\.md$/.test(p))
+  .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+if (!prompts.length) throw Error("Generate frozen audit prompts first");
+const results = await Promise.allSettled(
+  prompts.map(
+    (name) =>
+      new Promise((done, fail) => {
+        const group = name.match(/g(\d+)/)[1];
+        const output = resolve(dir, `raw-opus-g${group}.json`);
+        const prompt = `Perform the independent visual audit below. Read every listed image as image pixels with your image tool, not only source or OCR; report inability honestly. Do not read previous scores, other auditors' outputs, implementer notes, changes files, ledger, git diff, secrets or environment files. Source inspection is read-only. Do not run other agents or models. The ONLY file you may write is ${output}. Write JSON matching the provided schema, without Markdown fences. You are Opus 5.5 accessed through Kiro CLI. Read the binding rubric and inspect all images before scoring.\n\n${readFileSync(resolve(dir, name), "utf8")}`;
+        const log = createWriteStream(resolve(dir, `kiro-opus-g${group}.log`));
+        const child = spawn(
+          "/Users/macbook/.local/bin/kiro-cli",
+          [
+            "chat",
+            "--model",
+            "claude-opus-5.5",
+            "--effort",
+            "high",
+            "--trust-all-tools",
+            "--no-interactive",
+            prompt,
+          ],
+          { stdio: ["ignore", "pipe", "pipe"] },
+        );
+        child.stdout.pipe(log);
+        child.stderr.pipe(log);
+        const timer = setTimeout(() => child.kill("SIGTERM"), 30 * 60_000);
+        child.on("error", (error) => {
+          clearTimeout(timer);
+          log.end();
+          fail(error);
+        });
+        child.on("close", (code) => {
+          clearTimeout(timer);
+          log.end();
+          console.log(`Kiro group ${group}: exit ${code}`);
+          if (code !== 0) return fail(Error(`group ${group} exit ${code}`));
+          try {
+            const raw = JSON.parse(readFileSync(output, "utf8"));
+            if (!Array.isArray(raw.screens)) throw Error("missing screens");
+            done({
+              group,
+              exitCode: code,
+              screens: raw.screens.map((s) => s.id),
+            });
+          } catch (error) {
+            fail(error);
+          }
+        });
+      }),
+  ),
+);
+writeFileSync(
+  resolve(dir, "kiro-run-results.json"),
+  JSON.stringify(
+    results.map((r) =>
+      r.status === "fulfilled"
+        ? r
+        : { status: r.status, reason: String(r.reason) },
+    ),
+    null,
+    2,
+  ) + "\n",
+);
+if (results.some((r) => r.status === "rejected")) process.exitCode = 1;
