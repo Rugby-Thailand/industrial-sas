@@ -1,0 +1,15 @@
+{
+  "originCommit": "baf79cbb",
+  "scope": "scripts/ui-loop/annotate.mjs only",
+  "coordinatorAuthorization": "Apply at audit/evidence boundary; no UI recapture or rescore required.",
+  "behavior": "Retain first identical locator and exact x/y/width/height; preserve missing-box entries. Legend/findings/scoring unchanged.",
+  "verifiedCoordinatorCounts": {
+    "beforeBoxes": 116,
+    "afterBoxes": 90,
+    "duplicates": 26,
+    "affectedCaptures": 20
+  },
+  "applicationSource": "7a23cef0d5a1de112045b303fc7892f08344600c",
+  "status": "applied; app source/captures/scores unchanged",
+  "appliedCommit": "2e56ce2459f682f03069b5d2344ebc196f6e2b4c"
+}

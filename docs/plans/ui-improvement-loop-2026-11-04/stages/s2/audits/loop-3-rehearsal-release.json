@@ -1,0 +1,18 @@
+{
+  "releasedAt": "2026-11-06T13:22:08.471302+00:00",
+  "backendAfterRehearsal": {
+    "sourceCommit": "435651050dedb02cde4a00505da8bc1dfe248d25",
+    "cloudPort": 3370,
+    "sitePort": 3371,
+    "ownerPid": 31361,
+    "fixture": "/Users/macbook/Development/industrial-sas-ui-loop/output/local-test-data.json",
+    "recovery": "Cold restore verified byte-for-byte; canonical all-table rows and stored files matched; second lifecycle rehearsal completed; no explicit business mutations or Clerk calls",
+    "backendLog": "/tmp/industrial-ui-fixture/rehearsal-20261106T132002Z-17d4fd-restored-2.log",
+    "verifiedAt": "2026-11-06T13:20:54.623381+00:00"
+  },
+  "rootRehearsalReceipt": "/Users/macbook/.t3/worktrees/industrial-sas/ui-loop-coordinator-2026-11-06/output/ui-loop/coordination/fixture-lifecycle-rehearsal.json",
+  "appPid": 14489,
+  "uiSource": "7a23cef0d5a1de112045b303fc7892f08344600c",
+  "buildId": "f5ykrKZPSUHSaSUOb3_gP",
+  "mutationWindows": "CLOSED; only prior authorized reserved job-scan cleanup allowed"
+}

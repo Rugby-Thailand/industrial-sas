@@ -1,0 +1,11 @@
+{
+  "model": "claude-opus-5.5",
+  "executable": "/Users/macbook/.local/bin/kiro-cli",
+  "requestedEffort": "high",
+  "effectiveEffort": "not established; CLI reports model offers no effort levels",
+  "warning": "failed to set effort 'high': model 'claude-opus-5.5' offers no effort levels",
+  "modelChanged": false,
+  "providerChanged": false,
+  "firstObservedLog": "kiro-opus-g1.log",
+  "recordedAt": "2026-11-06T13:42:38.138264+00:00"
+}

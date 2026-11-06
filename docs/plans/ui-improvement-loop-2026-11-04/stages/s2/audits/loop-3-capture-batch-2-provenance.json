@@ -1,0 +1,30 @@
+{
+  "phase": "capture batch2 after lifecycle rehearsal",
+  "sourceCommit": "7a23cef0d5a1de112045b303fc7892f08344600c",
+  "buildId": "f5ykrKZPSUHSaSUOb3_gP",
+  "backendAtPhase": {
+    "sourceCommit": "435651050dedb02cde4a00505da8bc1dfe248d25",
+    "cloudPort": 3370,
+    "sitePort": 3371,
+    "ownerPid": 31361,
+    "fixture": "/Users/macbook/Development/industrial-sas-ui-loop/output/local-test-data.json",
+    "recovery": "Cold restore verified byte-for-byte; canonical all-table rows and stored files matched; second lifecycle rehearsal completed; no explicit business mutations or Clerk calls",
+    "backendLog": "/tmp/industrial-ui-fixture/rehearsal-20261106T132002Z-17d4fd-restored-2.log",
+    "verifiedAt": "2026-11-06T13:20:54.623381+00:00"
+  },
+  "runs": [
+    {
+      "variant": "th-light",
+      "exitCode": 0,
+      "finishedAt": "2026-11-06T13:27:24.636Z"
+    },
+    {
+      "variant": "en-dark",
+      "exitCode": 0,
+      "finishedAt": "2026-11-06T13:28:24.151Z"
+    }
+  ],
+  "cumulativeCaptures": 38,
+  "capturesSha256": "2b55a5ced973f9584568384b67dfb57fdeecd36d35610782d32238b578a947e7",
+  "frozenCaptureFile": "capture-batch-2-frozen.json"
+}

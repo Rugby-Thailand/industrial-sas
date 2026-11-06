@@ -1,0 +1,132 @@
+{
+  "screens": [
+    {
+      "id": "scan-ticket-incomplete",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The next scan action lacks visual priority",
+          "evidence": "scan-ticket-incomplete__th-mobile-light.png and scan-ticket-incomplete__en-mobile-dark.png, camera/image action row: Start camera and Choose image have identical outline treatment, while the highlighted Scan code button controls the panel. src/features/finishedGoods/BarcodeCameraBox.tsx:183.",
+          "fix": "Use the existing Button primary variant for Start camera while acquisition is idle, retaining Choose image as outline and the mode selector as a selected-state control.",
+          "benchmark": "SAP Fiori barcode scanning: visually highlight scanning when it is the main interaction."
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Acquisition information pushes the missing field beneath the footer",
+          "evidence": "Both incomplete captures, lower viewport: the Job No. input starts around CSS y=665 and is partially covered by the footer beginning around y=707; its inline recovery message is below the visible area. Location, capacity, modes, scan feedback and file-format information precede it. src/features/finishedGoods/jobScan/JobScanScreen.tsx:709.",
+          "fix": "Compact the acquisition presentation using existing spacing tokens and CollapsibleSection for file-format details; keep the next-code instruction prominent and expose the complete missing-field control above the StickyActionBar at 390×844.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Physical-phone acquisition and keyboard ergonomics remain unverified",
+          "evidence": "output/ui-loop/s2/loop-3/runtime-qa.json explicitly limits evidence to an emulated viewport and fake camera, with software-keyboard occlusion, physical camera and glare unverified.",
+          "fix": "Verify this partial-ticket state on a physical phone: start and resume scanning, complete Job No. manually with the keyboard open, and check field visibility, footer reachability and glare readability.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Make Start camera the dominant next action and compact acquisition information so the missing field remains comfortably visible above the footer."
+    },
+    {
+      "id": "scan-ticket-complete",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The source badge resembles another incomplete requirement",
+          "evidence": "scan-ticket-complete__th-mobile-light.png and scan-ticket-complete__en-mobile-dark.png, ticket header: a checked green 2/2 badge sits beside an open-circle Barcode badge. The same open circle means missing in ScanProgress. src/features/finishedGoods/jobScan/TicketCard.tsx:143; src/features/finishedGoods/jobScan/ScanProgress.tsx:72; src/components/ui/StatusBadge.tsx:23.",
+          "fix": "Present acquisition source as muted metadata with a barcode icon and a localized Source label, reserving open-circle and check indicators for actual completion status.",
+          "benchmark": "Odoo 18 Barcode: scanned/expected counts and done indicators communicate completion unambiguously."
+        }
+      ],
+      "bestReference": "Odoo 18 Barcode",
+      "reachesNineIf": "Distinguish acquisition-source metadata from missing/done indicators while retaining the clear paired-code summary and prominent Save action."
+    },
+    {
+      "id": "scan-save-blocked",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "English recovery messages end with doubled periods",
+          "evidence": "scan-save-blocked__en-mobile-dark.png, inline error and footer: “Enter or scan Job No..” and “Ticket #2 needs: Job No..”. messages/en.json:1640, messages/en.json:1882 and messages/en.json:1883.",
+          "fix": "Adjust the localized sentence composition so the abbreviated Job No. label receives only one terminal period.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The captured blocked state already meets 9; remove the doubled English punctuation for final polish."
+    },
+    {
+      "id": "scan-records",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Warehouse-worker permissions lack runtime verification",
+          "evidence": "output/ui-loop/s2/loop-3/runtime-qa.json lists an admin-only browser persona and explicitly identifies worker-role permissions as unverified.",
+          "fix": "Exercise the records list as the intended warehouse-worker role, verifying permitted row actions, location assignment and selection controls, plus clear feedback for denied actions.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The captured populated state already meets 9; worker-role verification remains a separate coverage requirement."
+    },
+    {
+      "id": "scan-records-all",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "",
+      "reachesNineIf": "The captured All view already meets 9, with readable identifiers and clearly differentiated location states."
+    }
+  ],
+  "notes": "All 12 images were reviewed in order. Thai text remains readable, both themes preserve semantic status distinctions, and the supplied captures report no overflow, console errors or axe violations. Intake source badges reuse the open-circle missing-state symbol; this shared issue is filed on the complete state where the ambiguity is clearest. The records views consistently distinguish saved location text from mapped locations. Runtime evidence reports 367 passing caller tests and 20 passing browser cases; physical-device and worker-role limits are coverage findings and do not reduce captured-state dimensions."
+}

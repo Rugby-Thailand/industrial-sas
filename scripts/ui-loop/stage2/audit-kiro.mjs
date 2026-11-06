@@ -14,6 +14,10 @@ const requestedGroup = process.argv[3];
 if (!/^[1-9]\d*$/.test(requestedGroup ?? ""))
   throw Error("Provide one group number for this bounded phase");
 const dir = resolve(`output/ui-loop/s2/loop-${loop}`);
+const runtimeCompanion = resolve(dir, "runtime-qa-compact.json");
+const runtimeNote = existsSync(runtimeCompanion)
+  ? `Read the verified runtime companion at ${runtimeCompanion}. It preserves the runtime evidence and replaces an oversized rendered test parameter with its exact source title and hash; the original report remains available at ${resolve(dir, "runtime-qa.json")}. The companion compactEvidence metadata gives the original SHA and exact replacement provenance.\n\n`
+  : "";
 const groups = [`prompt-opus-g${requestedGroup}.md`];
 if (!existsSync(resolve(dir, groups[0])))
   throw Error("Generate prompts with the frozen audit harness first");
@@ -25,7 +29,7 @@ const results = await Promise.allSettled(
         const output = resolve(dir, `raw-opus-g${group}.json`);
         if (existsSync(output))
           return fail(Error(`Refusing to reuse existing ${output}`));
-        const prompt = `Perform the independent visual audit described below. Read every listed image as image pixels with your image tool, not only source or OCR. Report inability honestly. Do not read previous audit scores, other auditors' outputs, implementer notes, changes files, ledger, git diff, secrets or environment files. Source inspection is read-only. Do not run other agents or models. The ONLY file you may write is ${output}. Write JSON matching the supplied schema; no Markdown fences. You are Opus 5.5 through Kiro CLI. Read the binding rubric and inspect all images before scoring.\n\n${readFileSync(resolve(dir, file), "utf8")}`;
+        const prompt = `Perform the independent visual audit described below. Read every listed image as image pixels with your image tool, not only source or OCR. Report inability honestly. Do not read previous audit scores, other auditors' outputs, implementer notes, changes files, ledger, git diff, secrets or environment files. Source inspection is read-only. Do not run other agents or models. The ONLY file you may write is ${output}. Do not create temporary crops, transformed images, scripts or other files, even if you intend to delete them. Inspect the original captures directly; report any reading limitation. Write JSON matching the supplied schema; no Markdown fences. You are Opus 5.5 through Kiro CLI. Read the binding rubric and inspect all images before scoring.\n\n${readFileSync(resolve(dir, file), "utf8")}`;
         const log = createWriteStream(resolve(dir, `kiro-opus-g${group}.log`));
         const startedAt = new Date().toISOString();
         const child = spawn(
@@ -38,7 +42,7 @@ const results = await Promise.allSettled(
             "high",
             "--trust-all-tools",
             "--no-interactive",
-            prompt,
+            runtimeNote + prompt,
           ],
           { stdio: ["ignore", "pipe", "pipe"] },
         );
@@ -63,6 +67,7 @@ const results = await Promise.allSettled(
               startedAt,
               finishedAt: new Date().toISOString(),
               exitCode: code,
+              runtimeCompanion: runtimeNote ? runtimeCompanion : null,
               screens: raw.screens.map((s) => s.id),
             });
           } catch (e) {

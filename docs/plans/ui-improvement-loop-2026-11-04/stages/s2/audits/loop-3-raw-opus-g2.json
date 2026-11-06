@@ -1,0 +1,181 @@
+{
+  "screens": [
+    {
+      "id": "scan-ticket-incomplete",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The camera control is not the dominant action while the screen asks for the next scan",
+          "evidence": "scan-ticket-incomplete__th-mobile-light.png, mid band y≈940–1034 px: 'เปิดกล้อง' and 'เลือกภาพ' are equal-weight outline buttons, directly under the instruction 'ถัดไป: สแกน เลขที่ Job ของใบที่ 1'. The only filled button on the page is the disabled Save. Same in scan-ticket-incomplete__en-mobile-dark.png ('Start camera' / 'Choose image'). Source: BarcodeCameraBox.tsx:180-190 renders Start camera as variant=\"outline\".",
+          "fix": "When Scan code mode is pressed and the camera is closed, render Start camera with the default (primary) Button variant and keep Choose image as outline, so the next-scan instruction points to one highlighted control. Keep min-h-12.",
+          "benchmark": "SAP Fiori barcode guideline: when scanning is the main interaction, the scan button is the highlighted main action"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Visible Undo label 'ย้อน' reads as navigation Back in Thai",
+          "evidence": "scan-ticket-incomplete__th-mobile-light.png, latest-scan card right side: button text 'ย้อน' with an undo icon, on a screen whose header Back is named 'ย้อนกลับ'. The accessible name (th.json:1802 'ย้อนการสแกนล่าสุด (ใบที่ {number})') is clear, but the visible word alone is the usual Thai word for going back. English shows 'Undo'.",
+          "fix": "Change the visible Thai label to 'เลิกทำ' or 'ย้อนสแกน', keeping the existing accessible name and icon.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Live camera, camera-denied and wrong/unknown-code states of the intake are not captured",
+          "evidence": "All captures of this screen show the camera closed. No image shows the live reticle prompt (BarcodeCameraBox.tsx:161 'pointCamera'), the camera-denied fallback, or a rejected code such as a storage QR scanned into a ticket (en.json:1712 'invalidTicketBarcode').",
+          "fix": "Capture th/en phone frames for: camera open with prompt, camera denied with manual fallback, and a rejected label showing the code and its next action.",
+          "benchmark": "ML Kit Material showcase live prompts; Odoo/Katana unknown-code actions"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Start camera becomes the single highlighted control under the 'next: scan Job No.' instruction and the Thai Undo label can no longer be mistaken for Back."
+    },
+    {
+      "id": "scan-ticket-complete",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 7,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The source chip uses the same hollow-circle glyph as an unfinished status, next to the done chip",
+          "evidence": "scan-ticket-complete__th-mobile-light.png, ticket #1 header y≈1195–1245 px: green '✓ รหัสที่ต้องมี 2/2' beside a grey '○ บาร์โค้ด' chip; the en-dark capture shows '○ Barcode'. The same '○' marks the incomplete '○ 1/2 required codes' chip in scan-ticket-incomplete. Source: TicketCard.tsx:143 renders the source with StatusBadge tone=\"muted\", whose glyph is '○' (StatusBadge.tsx:23).",
+          "fix": "Render the source as plain muted metadata text (for example 'อ่านจากบาร์โค้ด / From barcode' in text-sm text-muted) or pass a source icon (ScanBarcode) to StatusBadge, so '○' stays reserved for unfinished states.",
+          "benchmark": "Odoo 18 Barcode: done lines are marked by colour and an explicit done mark; nothing beside them signals unfinished"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Thai latest-scan sentence runs Latin into Thai and names the ticket differently from the incomplete state",
+          "evidence": "scan-ticket-complete__th-mobile-light.png, latest-scan card first line: 'ล่าสุด → ใบงาน #1 · อ่านเลขที่ Jobแล้ว' with no space between 'Job' and 'แล้ว'. The incomplete state uses 'ล่าสุด → ใบที่ 1 · …'. Source: th.json:1892 'อ่าน{field}แล้ว' and 'ใบงาน #{number}' vs th.json:1796 'ใบที่ {number}'.",
+          "fix": "Change th.json:1892 to 'ล่าสุด → ใบที่ {number} · อ่าน{field} แล้ว' (a space after the field), matching the 'ใบที่ {number}' wording used by scanProgressLatest, goToTicket and ticketNeedsFields.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Pending save and saved confirmation are not captured",
+          "evidence": "Only the ready state with an enabled 'บันทึก 1 ใบ / Save 1 ticket' is shown. The runtime check 'Held save protects pending draft; released real write completes' passed, but no image shows the pending or success presentation.",
+          "fix": "Capture th/en phone frames while the save is held and immediately after it succeeds.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The source chip stops reusing the unfinished-status glyph and the Thai latest-scan sentence uses the same 'ใบที่ n' wording and spacing as the other ticket messages."
+    },
+    {
+      "id": "scan-save-blocked",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "English blocker and field error end with a double period",
+          "evidence": "scan-save-blocked__en-mobile-dark.png: field error 'Enter or scan Job No..' under the empty Job No. input and footer 'Ticket #2 needs: Job No..'. Also in scan-ticket-incomplete__en-mobile-dark.png footer. Source: en.json:1882 'Ticket #{number} needs: {fields}.' and en.json:1883 'Enter or scan {field}.' interpolate the label 'Job No.' (en.json:1640).",
+          "fix": "Drop the trailing period from both templates (or add it only when the last field label does not already end in '.'), giving 'Ticket #2 needs: Job No.' and 'Enter or scan Job No.'.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The English blocker copy reads cleanly and the Thai Undo/latest-scan wording issues found on the sibling intake states are fixed, since this view shares them."
+    },
+    {
+      "id": "scan-records",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 7,
+        "feedback": 8,
+        "ergonomics": 7,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Desktop rows leave a wide empty gap between the Job No. and its status and action",
+          "evidence": "scan-records__th-desktop-light.png and scan-records__en-desktop-dark.png: Job No./part text sits at x≈416–630, while the saved label, status badge, 'ระบุตำแหน่ง / Set location' button and date are pushed to x≈1096–1360, leaving roughly 450 px of empty space per row at 1440 px. Source: JobScanRecordRow.tsx:46 lg grid 'minmax(0,1fr)_17rem_auto' gives all spare width to the text column.",
+          "fix": "At lg, cap the list at the design-system reading width or give the identity column a max width (e.g. minmax(0,28rem)) and let the location/status column follow it, so the Job No., status and Set location read in one glance.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Phone rows in the Needs-location view repeat the active filter and fit only two records per screen",
+          "evidence": "scan-records__th-mobile-light.png: each row (~200 CSS px tall) carries a 'รอระบุตำแหน่ง' badge although the pressed tab is already 'รอระบุตำแหน่ง', plus a 44×64 'ไม่มีรูปถ่าย' placeholder tile; only two records are visible below the search. aria: listitem 'img \"ไม่มีรูปถ่าย\"' on every row. Source: JobScanRecordRow.tsx:66-70.",
+          "fix": "Hide the status badge when the active filter equals the row status (keep it in All), and collapse the thumbnail column to nothing when a record has no photo, so the Set location button sits under the Job No. and three or more rows fit per screen.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Thai copy names the job number two ways",
+          "evidence": "scan-records__th-mobile-light.png search placeholder 'ค้นหา Job No., บาร์โค้ด, ชื่อสินค้า หรือตำแหน่ง' while the intake field label is 'เลขที่ Job' (scan-ticket-incomplete__th-mobile-light.png). Source: th.json:1664 and th.json:1656 use 'Job No.'; the field and messages use 'เลขที่ Job'.",
+          "fix": "Use one Thai term in th.json: change 1656 and 1664 to 'เลขที่ Job' (e.g. 'ค้นหาเลขที่ Job, บาร์โค้ด, ชื่อสินค้า หรือตำแหน่ง').",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Empty, filtered-to-nothing, loading, denied and selection states of the records list are not captured",
+          "evidence": "Only populated lists are captured. JobScanRecords tests ('shows a denied query instead of loading indefinitely', no-match hint en.json:1826) exist, but no image shows these states or the bulk-action bar after selecting rows.",
+          "fix": "Capture th/en phone frames for: no records, search with no match, loading, permission denied, and two rows selected.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Desktop rows keep status and Set location next to the Job No., phone rows drop the redundant badge and empty photo tile, and Thai uses one term for the job number."
+    },
+    {
+      "id": "scan-records-all",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Every row reserves a broken-image placeholder, including manual entries that never have a photo",
+          "evidence": "scan-records-all__th-mobile-light.png and scan-records-all__en-mobile-dark.png: rows '2', '1' (กรอกเอง / Manual) and 'FO69070999' each show a grey ImageOff tile at x≈96–184; aria listitems expose 'img \"ไม่มีรูปถ่าย\"'. The tile pushes the code and location to the right and makes manual rows look like a failed image load. Source: JobScanRecordRow.tsx:66-70.",
+          "fix": "Render the thumbnail column only when the record has a photo; for MANUAL/BARCODE sources drop the tile and let the Job No. start at the thumbnail column, keeping 'Open photo' for AI rows.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Rows without photos drop the placeholder tile so mixed-status rows are shorter and the code, location and status read in one line group."
+    }
+  ],
+  "notes": "Runtime companion read: 367/367 caller tests pass on the latest run and all 20 browser checks pass at 390/1440 px; axe reports no violations and page overflow is 0 px for every capture. Strong points across the intake: per-ticket 'n/2' code counter with check icon and green done state, a one-line 'next: scan …' instruction, Undo of the last scan, a 1/50 capacity counter, manual entry one tap away, and a save blocker that names the ticket and links to it, with a role=alert field message. Status badges carry a glyph plus text in both modes. Slashed zeros in Geist Mono keep 'FO…' job numbers distinguishable. Cross-screen issues: the Thai Undo label 'ย้อน' and the '○ Barcode' source chip appear in all three intake states (filed on incomplete and complete). English double periods come from en.json:1882-1883 (filed on save-blocked). Thai uses both 'Job No.' and 'เลขที่ Job' (filed on scan-records). Process disclosure: to zoom into one job number I wrote a temporary crop to /tmp/crop_jobno.png with sips, outside the permitted output file. I deleted it immediately and wrote nothing else."
+}

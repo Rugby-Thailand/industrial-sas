@@ -1,0 +1,165 @@
+{
+  "screens": [
+    {
+      "id": "package-scan-camera",
+      "dimensions": {
+        "taskFocus": 7,
+        "hierarchy": 8,
+        "feedback": 6,
+        "ergonomics": 7,
+        "language": 9,
+        "accessibility": 8,
+        "consistency": 6
+      },
+      "findings": [
+        {
+          "severity": "P1",
+          "type": "ui",
+          "title": "The package scanner dialog shows no scanned count and no accepted or rejected scan feedback, and errors land behind the modal",
+          "evidence": "package-scan-camera__th-mobile-light.png and __en-mobile-dark.png, dialog body between the camera frame and 'เลือกภาพ / Choose image': only the static prompt 'เล็งกล้องไปที่บาร์โค้ดหรือ QR', no 'n packages scanned' line. PackageScanScreen.tsx:270-279 keeps the dialog open and appends units silently; the rejection message is set with op.setError (PackageScanScreen.tsx:289-293) and rendered by <ErrorNotice> at PackageScanScreen.tsx:634, outside the DialogContent (656-679), under the dimmed overlay. The units list (PackageScanScreen.tsx:451) is also behind the overlay.",
+          "fix": "Inside the dialog, under the camera status line, render a running count and the last accepted package code ('สแกนแล้ว 3 ชิ้น · ล่าสุด PKG-…'), plus an in-dialog ErrorNotice that names the rejected code with a Rescan action. Reuse the ScanProgress pattern (count + Undo) that JobScanScreen already shows for its barcode panel (JobScanScreen.tsx:776-781).",
+          "benchmark": "Odoo 18 Barcode: scanned/expected counter and green confirmation banner after each scan; Katana: unknown code shows an action"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "No manual code entry inside the scanner dialog",
+          "evidence": "package-scan-camera__th-mobile-light.png dialog: the only controls are the camera, 'เลือกภาพ' and the close X (a11y snapshot lists only button 'เลือกภาพ' and 'ปิดเครื่องสแกน'). The typed package field exists on the page behind the overlay (PackageScanScreen.tsx:~449 form), so a worker with an unreadable label must close the dialog first.",
+          "fix": "Add an outline 'พิมพ์รหัสเอง / Enter code' button (min-h-12, full width) below 'เลือกภาพ' that closes the dialog and focuses the existing package code field, or embed the same Field + submit inside DialogContent.",
+          "benchmark": "SAP Fiori barcode guideline: manual entry fallback reachable from the scan screen"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Camera denied/unavailable, accepted scan, rejected label and duplicate package states are not captured",
+          "evidence": "Only state camera-live is attached for package-scan-camera (images #1 and #2). BarcodeCameraBox.tsx:144-162 has permission/decoder/torch error branches that are not shown.",
+          "fix": "Capture the dialog after one accepted package, after a rejected label, and with camera permission denied, in th light and en dark.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The dialog itself shows the running package count, the last accepted code and any rejection with a Rescan action, plus a manual-entry path, so the worker never has to close the scanner to learn what happened."
+    },
+    {
+      "id": "scan-ticket-manual",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 7,
+        "accessibility": 8,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The screen uses three names for the same task: page title 'สแกนพาเลท', nav 'สแกนใบ Job', and count line 'ใบงาน'",
+          "evidence": "scan-ticket-manual__th-desktop-light.png: active sidebar item 'สแกนใบ Job' next to page heading 'สแกนพาเลท'; count line 'ใบงาน 1/50 ใบ' while the subtitle says 'บันทึกใบ Job'. en desktop: 'Scan job tickets' nav vs 'Scan pallet' heading. messages/th.json:79 (jobScan), :1611 (palletStepTitle), :1859 (groupCapacity uses ใบงาน).",
+          "fix": "Use one term per concept: make the step heading match the nav ('สแกนใบ Job' / 'Scan job tickets') and change groupCapacity/groupCapacityEmpty to 'ใบ Job {count}/{max} ใบ'. Keep 'พาเลท' only where the unit type is meant.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "No acquisition mode is visually dominant once a ticket exists; scan is one of three equal outline tiles",
+          "evidence": "scan-ticket-manual__th-mobile-light.png and __en-mobile-dark.png, row at y≈572-688 (2×): 'ถ่ายรูป AI', 'สแกนรหัส', 'กรอกเอง' share the same outline style. JobScanScreen.tsx:726 sets primary only when no panel is open and tickets.length === 0, so after the first ticket no mode is highlighted.",
+          "fix": "Keep a primary (filled) treatment on the worker's main capture mode (Photo AI or Scan code, whichever the product owner names as primary) regardless of ticket count, so the next capture action stays obvious; leave Manual as outline.",
+          "benchmark": "SAP Fiori barcode guideline: when scanning is the main interaction the scan button is the highlighted main action"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The ticket source tag 'กรอกเอง / Manual' looks like an incomplete status chip",
+          "evidence": "scan-ticket-manual__th-mobile-light.png, ticket #1 header: '○ รหัสที่ต้องมี 0/2' and '○ กรอกเอง' use the same muted pill with the same hollow-circle glyph, so the source reads as a second pending check. TicketCard.tsx:142 renders the source with the same muted StatusBadge as the progress badge (TicketCard.tsx:130-141).",
+          "fix": "Render the source as a plain text label or an icon tag (Keyboard / Camera / Scan icon + 'กรอกเอง') without the StatusBadge status glyph, so only the 0/2 badge carries completion state.",
+          "benchmark": "Odoo 18 Barcode: per-line scanned/expected counter is the only status marker on a line"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "One consistent name for job-ticket scanning across nav, heading and counts, a clearly dominant capture mode, and a source tag that cannot be mistaken for a status."
+    },
+    {
+      "id": "scan-ticket-photo",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 7,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 8,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The pressed 'ถ่ายรูป AI' tile is the only way to close the camera, but it keeps the camera icon and label, unlike the location picker",
+          "evidence": "scan-ticket-photo__th-mobile-light.png and __en-mobile-dark.png, first mode tile: tinted 'ถ่ายรูป AI / Photo AI' with a camera icon; the camera frame has no close control. JobScanScreen.tsx:729-733 keeps label t('photoAi') and icon Camera while pressed. The sibling LocationPicker swaps to an X icon and 'ปิดตัวสแกน / Close scanner' when pressed (LocationPicker.tsx:339-341, visible in scan-image-crop__th-mobile-light.png).",
+          "fix": "Apply the LocationPicker pattern in the AcquisitionModes call in JobScanScreen: when panel === 'PHOTO' use icon X and label t('closePhotoAi'); when panel === 'BARCODE' use X and t('closeScanner').",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The ticket camera preview has no framing guide or live instruction",
+          "evidence": "scan-ticket-photo__th-mobile-light.png, camera frame y≈712-1124 (2×): only the shutter circle; no outline for the ticket and no prompt line. The package scanner on images #1/#2 shows a reticle and 'เล็งกล้องไปที่บาร์โค้ดหรือ QR'. The shutter also sits over the lower part of the framed scene.",
+          "fix": "Add a ticket-shaped guide rectangle in the CameraFrame for PhotoCapture and a role=status line under the frame such as 'ให้ใบ Job อยู่ในกรอบ ทั้งเลขที่ Job และบาร์โค้ด', matching the BarcodeCameraBox status line style.",
+          "benchmark": "Google ML Kit Material showcase: reticle plus live prompts (point camera, hold still, move closer)"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "AI reading, AI failure and camera-denied states for Photo AI are not captured",
+          "evidence": "Only state photo-review is attached (images #7, #8).",
+          "fix": "Capture the tickets while 'กำลังอ่าน' is pending, after an extraction failure, and with camera permission denied.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The camera gets a framing guide with a live prompt and the pressed mode tile clearly reads as Close, matching the location picker."
+    },
+    {
+      "id": "scan-image-crop",
+      "dimensions": {
+        "taskFocus": 7,
+        "hierarchy": 7,
+        "feedback": 8,
+        "ergonomics": 7,
+        "language": 9,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The crop canvas is small and the 44 px handles cover a large part of the label",
+          "evidence": "scan-image-crop__th-mobile-light.png and __en-mobile-dark.png, image at y≈590-942 (2×): the preview is about 283×176 CSS px and does not fill the column (empty strip on the right). The move handle hides the first letter of 'DEMO-ANNEX-F01-Z01' and the resize handle sits over the barcode's right quiet zone, which is exactly the area the hint asks the worker to include. The crop's white border is hard to see against the white label. BarcodeImagePicker.tsx:228 (max-h-44 while cropping), BarcodeCropControls.tsx:104-111 (border-2 border-white) and :126-130 (size-11 handles).",
+          "fix": "While cropping, let the preview use the full column width (w-full, max-h around 50dvh, object-contain) and place the handles outside the crop corner (offset by the handle size) so they do not cover the barcode ends; give the crop edge a 2 px primary-colour outline instead of white.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The primary 'อ่านรูปภาพ / Read image' button is smaller than the secondary buttons around it, in a stack of seven controls",
+          "evidence": "scan-image-crop__th-mobile-light.png y≈1328-1540 (2×): 'ครอบบาร์โค้ด' and 'อ่านรูปภาพ' are auto-width in a wrap row (BarcodeImagePicker.tsx:390-420), while 'เปิดกล้อง' and 'เลือกภาพ' below are wider half-grid buttons, and 'อ่านตำแหน่งจากรูปด้วย AI' follows full width. 'ปิดตัวสแกน' (pressed) and 'เปิดกล้อง' are both visible at once, which reads as contradictory camera state.",
+          "fix": "Make 'อ่านรูปภาพ' a full-width primary row directly under the crop sliders, put the crop toggle beside the image, and group 'เปิดกล้อง / เลือกภาพ' under a small 'เปลี่ยนภาพ' label so the source switch is clearly secondary to reading.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Read result after crop (decoded location, no code found) is not captured",
+          "evidence": "Only state crop is attached (images #9, #10).",
+          "fix": "Capture the crop screen after Read image succeeds, and after it finds no barcode, in th light and en dark.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "A full-width crop canvas whose handles never cover the barcode, with Read image as the single full-width primary action."
+    }
+  ],
+  "notes": "All ten images were read as pixels at their original 2x size (phones) or 1x (desktop); no crops were made, so very small text inside the seeded label image and photo thumbnail was judged only at captured resolution. The camera feed in images #1, #2, #7 and #8 is an emulated illustration, so real framing and glare could not be judged. Cross-screen: (1) the pressed acquisition mode becomes an X 'Close scanner' in LocationPicker but stays 'Photo AI' with a camera icon in JobScanScreen (filed on scan-ticket-photo). (2) The job-ticket barcode panel shows ScanProgress with count and Undo, while the package scanner dialog shows no count or feedback (filed on package-scan-camera). (3) Naming varies across nav, heading and counters: 'สแกนใบ Job' / 'สแกนพาเลท' / 'ใบงาน' (filed on scan-ticket-manual). Thai tone marks and vowels were not clipped in any captured button, badge or input; light and dark captures kept readable contrast, and status chips pair icon with text. axe reported no violations and page overflow was 0 on every capture. Runtime evidence (runtime-qa-compact.json) reports 367/367 caller tests passing on the latest run and 20 browser Back/Forward checks passing; it is not a substitute for the uncaptured states listed as coverage."
+}

@@ -1,0 +1,14 @@
+[
+  {
+    "check": "typecheck",
+    "exitCode": 0
+  },
+  {
+    "check": "lint",
+    "exitCode": 0
+  },
+  {
+    "check": "a11y",
+    "exitCode": 0
+  }
+]

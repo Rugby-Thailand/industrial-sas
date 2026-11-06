@@ -1,0 +1,41 @@
+{
+  "applicationSource": "7a23cef0d5a1de112045b303fc7892f08344600c",
+  "imagesAndFrozenRubricUnchanged": true,
+  "priorHarnessSha256": {
+    "scripts/ui-loop/stage2/audit-sol.mjs": "23d47df102ef3af5cd7dde92900edc04c37fc4742c7f834d8100f1be0e404be1",
+    "scripts/ui-loop/stage2/audit-kiro.mjs": "c511fdfda892020af50d58a212a1893da093761e71a8b03b6d599b0f606854eb"
+  },
+  "companionHarnessSha256": {
+    "scripts/ui-loop/stage2/audit-sol.mjs": "6d075b4b4536a8c3dc5a9a82bc090803aca6529fc7cc5694a8ad8a8a087195e5",
+    "scripts/ui-loop/stage2/audit-kiro.mjs": "d81782fa7594e4be832fc125d5910067cd1c9197b188135f98aace4d7f5d33d3"
+  },
+  "withoutCompanion": ["sol-g1", "opus-g1", "sol-g2"],
+  "withCompanion": [
+    "opus-g2",
+    "sol-g3",
+    "opus-g3",
+    "sol-g4",
+    "opus-g4",
+    "sol-g5",
+    "opus-g5"
+  ],
+  "companion": "runtime-qa-compact.json",
+  "companionSha256": "25979d8c6deff6e65ef2c13b72b356eec92b20b87b01cdcd552038adacf99ad4",
+  "originalRuntimeSha256": "e5ce87c67711f58670f4fae0662097fd7d7533d8b5cd592775dc1a78617e6749",
+  "reason": "Kiro g1 reports original report exceeds file reader size limit; original preserved and limitation retained. One Blob parameter expansion replaced by verified source literal and original hash. No score/finding/implementation note added to audit input.",
+  "recordedAt": "2026-11-06T13:46:07.097321+00:00",
+  "coordinatorVerification": "Independently compared recursively: only callerCases[133].case and associated provenance/compactEvidence metadata differ; approved remaining groups, preserve G1 caveat.",
+  "gateRequirement": "If runtime-dependent final gate relies on original Kiro G1, perform a narrowly scoped evidence-completeness review at gate while retaining original visual scores.",
+  "kiroPromptRestrictionAfterG2": {
+    "groups": ["opus-g3", "opus-g4", "opus-g5"],
+    "sha256": "15bd5a6d3181b6e9c1f9c3b719d999f73c056a92ac0173ce1d95a4a1ce518d96",
+    "restriction": "No temporary crops/transformed images/scripts/other files, even if deleted. Read existing captures directly; disclose reading limitations."
+  },
+  "archivedRunnerBytes": [
+    "audit-runner-original-sol.mjs",
+    "audit-runner-companion-sol.mjs",
+    "audit-runner-original-kiro.mjs",
+    "audit-runner-companion-kiro.mjs",
+    "audit-runner-strict-kiro.mjs"
+  ]
+}

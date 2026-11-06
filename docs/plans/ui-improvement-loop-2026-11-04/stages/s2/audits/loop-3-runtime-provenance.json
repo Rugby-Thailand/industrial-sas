@@ -1,0 +1,20 @@
+{
+  "phase": "Loop3 authenticated runtime",
+  "sourceCommit": "7a23cef0d5a1de112045b303fc7892f08344600c",
+  "backendAtPhase": {
+    "sourceCommit": "435651050dedb02cde4a00505da8bc1dfe248d25",
+    "cloudPort": 3370,
+    "sitePort": 3371,
+    "ownerPid": 31361,
+    "fixture": "/Users/macbook/Development/industrial-sas-ui-loop/output/local-test-data.json",
+    "recovery": "Cold restore verified byte-for-byte; canonical all-table rows and stored files matched; second lifecycle rehearsal completed; no explicit business mutations or Clerk calls",
+    "backendLog": "/tmp/industrial-ui-fixture/rehearsal-20261106T132002Z-17d4fd-restored-2.log",
+    "verifiedAt": "2026-11-06T13:20:54.623381+00:00"
+  },
+  "buildId": "f5ykrKZPSUHSaSUOb3_gP",
+  "exitCode": 0,
+  "passed": 20,
+  "total": 20,
+  "runtimeSha256": "00affe654421b63f369fe98e71000f552d7c3f72316fee69634f5a4cbca006a9",
+  "recordedAt": "2026-11-06T13:37:54.960134+00:00"
+}

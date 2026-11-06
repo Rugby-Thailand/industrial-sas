@@ -458,6 +458,305 @@
         "belowNine": 8,
         "uiP0P1": 0
       }
+    },
+    {
+      "loop": 3,
+      "commit": "7a23cef0d5a1de112045b303fc7892f08344600c",
+      "sourceCommit": "7a23cef0d5a1de112045b303fc7892f08344600c",
+      "phase": "Both blind audits complete; below threshold; Kiro group2 ineligible for final gate",
+      "scores": {
+        "sol": {
+          "min": 8,
+          "median": 9,
+          "atLeastNine": 18,
+          "screens": {
+            "scan-location": 9,
+            "scan-location-camera": 9,
+            "scan-location-camera-denied": 9,
+            "scan-location-image-read": 9,
+            "scan-tickets-empty": 9,
+            "scan-ticket-incomplete": 8,
+            "scan-ticket-complete": 9,
+            "scan-save-blocked": 9,
+            "scan-records": 9,
+            "scan-records-all": 9,
+            "scan-records-no-match": 9,
+            "scan-saved": 9,
+            "scan-records-delete-confirm": 9,
+            "package-scan": 8,
+            "package-scan-progress": 9,
+            "package-scan-camera": 9,
+            "scan-ticket-manual": 8,
+            "scan-ticket-photo": 9,
+            "scan-image-crop": 8,
+            "scan-record-editor": 9,
+            "scan-records-loading": 9,
+            "package-scan-review": 9
+          }
+        },
+        "opus": {
+          "min": 7,
+          "median": 8,
+          "atLeastNine": 3,
+          "screens": {
+            "scan-location": 8,
+            "scan-location-camera": 8,
+            "scan-location-camera-denied": 8,
+            "scan-location-image-read": 8,
+            "scan-tickets-empty": 8,
+            "scan-ticket-incomplete": 8,
+            "scan-ticket-complete": 8,
+            "scan-save-blocked": 8,
+            "scan-records": 8,
+            "scan-records-all": 8,
+            "scan-records-no-match": 9,
+            "scan-saved": 8,
+            "scan-records-delete-confirm": 9,
+            "package-scan": 7,
+            "package-scan-progress": 8,
+            "package-scan-camera": 7,
+            "scan-ticket-manual": 8,
+            "scan-ticket-photo": 8,
+            "scan-image-crop": 8,
+            "scan-record-editor": 8,
+            "scan-records-loading": 9,
+            "package-scan-review": 8
+          }
+        }
+      },
+      "checks": {
+        "sourceCommit": "7a23cef0d5a1de112045b303fc7892f08344600c",
+        "tests": {
+          "total": 367,
+          "passed": 367,
+          "failed": 0,
+          "reconciliation": "Latest executed result per test file; all earlier attempts retained below."
+        },
+        "testAttempts": [
+          {
+            "file": "output/ui-loop/s2/loop-3/tests.json",
+            "total": 367,
+            "passed": 361,
+            "failed": 6
+          },
+          {
+            "file": "output/ui-loop/s2/loop-3/tests-rerun.json",
+            "total": 143,
+            "passed": 143,
+            "failed": 0
+          }
+        ],
+        "normalChecks": [
+          {
+            "check": "typecheck",
+            "exitCode": 0
+          },
+          {
+            "check": "lint",
+            "exitCode": 0
+          },
+          {
+            "check": "a11y",
+            "exitCode": 0
+          }
+        ],
+        "captures": "56/56; zero overflow, axe violations, console errors; all annotation targets resolved",
+        "runtime": "20/20 authenticated cases including real held/released job-scan save and reserved cleanup",
+        "productionBuild": {
+          "status": "passed",
+          "buildId": "f5ykrKZPSUHSaSUOb3_gP",
+          "next": "16.4.1",
+          "tsconfigRestoredSha256": "152abf174d3c86c4cbb0ea24999dac98d3cd5647496ee70fc23c13d1c4300239"
+        },
+        "navigation": "61 routes, 314 owners, 26 actions; 68 fixtures passed",
+        "a11y": "20/20 passed",
+        "fullCheck": "Not executed on Stage2 source yet",
+        "packagePreparation": "7 pure guards, scoped lint, closed-window rejection passed; zero live auth/business writes",
+        "audit": "Both models: five exit0 groups, frozen schema, 22 unique expected screens; lower scores and limitations retained",
+        "backendProvenance": "Batch1 PID37095 before rehearsal; batches2/3 and runtime PID31361 after restored canonical equality",
+        "limits": [
+          "Kiro g2 created/deleted unapproved temporary image; raw notes/scores retained and run ineligible for final dual gate.",
+          "Kiro g1 could not read oversized runtime evidence; original caveat retained.",
+          "Requested high effort not supported by Opus5.5 CLI model; no effective-high claim.",
+          "Real package assignment not executed; OPEN window/strict adapter still required.",
+          "Admin browser persona only",
+          "Emulated camera and viewport do not establish physical hardware or worker field behavior",
+          "Unit test assertions are not a substitute for real browser runtime evidence",
+          "Real package-assignment completion has not been executed against the backend; package caller tests use mocked writes.",
+          "Software keyboard occlusion, physical camera/glare, and worker-role permissions remain unverified.",
+          "Existing capture/runtime harness closes browser contexts and attempts session revocation, but catches revocation errors without independent remote readback; historical Clerk revocation is not established by these traces."
+        ]
+      },
+      "implementedGroups": [
+        {
+          "name": "Location acquisition and permission recovery",
+          "findings": ["S2-L2-sol-01", "S2-L2-sol-02", "S2-L2-sol-04"]
+        },
+        {
+          "name": "Compact location context, capacity and save guidance",
+          "findings": [
+            "S2-L2-sol-07",
+            "S2-L2-sol-08",
+            "S2-L2-sol-10",
+            "S2-L2-sol-19",
+            "S2-L2-sol-20",
+            "S2-L2-sol-21",
+            "S2-L2-sol-22"
+          ]
+        },
+        {
+          "name": "Ticket code-pair review and visible unit label",
+          "findings": ["S2-L2-sol-12", "S2-L2-sol-13"]
+        },
+        {
+          "name": "Image confirmation, action hierarchy and direct crop adjustment",
+          "findings": [
+            "S2-L2-sol-05",
+            "S2-L2-sol-06",
+            "S2-L2-sol-11",
+            "S2-L2-sol-24",
+            "S2-L2-sol-25"
+          ]
+        },
+        {
+          "name": "Labeled Photo AI image alternative",
+          "findings": ["S2-L2-sol-23"]
+        },
+        {
+          "name": "Record deletion identity",
+          "findings": ["S2-L2-sol-14"]
+        },
+        {
+          "name": "Record editor continuation and date guidance",
+          "findings": ["S2-L2-sol-26", "S2-L2-sol-27"]
+        },
+        {
+          "name": "Package verification and fullness controls",
+          "findings": ["S2-L2-sol-16", "S2-L2-sol-17"]
+        }
+      ],
+      "nextLoopGroups": [
+        {
+          "group": 1,
+          "name": "Package scanner feedback",
+          "findingIds": ["S2-L3-opus-40", "S2-L3-opus-41"],
+          "scope": "Surface the existing unit count/identity and op.error inside the open scanner; preserve resolve/dedup/assignment and Back/Close. Verify accepted then rejected resolves in the actual open-dialog caller flow.",
+          "status": "selected for next owned implementation loop; not implemented or verified yet"
+        },
+        {
+          "group": 2,
+          "name": "Package task hierarchy",
+          "findingIds": [
+            "S2-L3-sol-10",
+            "S2-L3-opus-32",
+            "S2-L3-opus-33",
+            "S2-L3-opus-34",
+            "S2-L3-opus-35"
+          ],
+          "scope": "Keep scan actions clear, state the next step/missing prerequisites, and move unchanged coordinate explanation into existing help. Preserve sameSize and all validation.",
+          "status": "selected for next owned implementation loop; not implemented or verified yet"
+        },
+        {
+          "group": 3,
+          "name": "Package list and review",
+          "findingIds": [
+            "S2-L3-sol-12",
+            "S2-L3-opus-37",
+            "S2-L3-opus-38",
+            "S2-L3-opus-58",
+            "S2-L3-opus-59"
+          ],
+          "scope": "Compact identity/removal rows while retaining touch targets; carry existing product/location/order facts into review.",
+          "status": "selected for next owned implementation loop; not implemented or verified yet"
+        },
+        {
+          "group": 4,
+          "name": "Location and acquisition clarity",
+          "findingIds": [
+            "S2-L3-sol-04",
+            "S2-L3-sol-05",
+            "S2-L3-sol-15",
+            "S2-L3-opus-01",
+            "S2-L3-opus-02",
+            "S2-L3-opus-03",
+            "S2-L3-opus-04",
+            "S2-L3-opus-07",
+            "S2-L3-opus-08",
+            "S2-L3-opus-12",
+            "S2-L3-opus-13",
+            "S2-L3-opus-15",
+            "S2-L3-opus-43",
+            "S2-L3-opus-44",
+            "S2-L3-opus-46",
+            "S2-L3-opus-47"
+          ],
+          "scope": "Use stable mode ordering, explicit creation/close labels, contextual camera priority, visible detail labels and framing/recovery guidance. Keep existing actions, API and routing.",
+          "status": "selected for next owned implementation loop; not implemented or verified yet"
+        },
+        {
+          "group": 5,
+          "name": "Ticket status and language",
+          "findingIds": [
+            "S2-L3-sol-07",
+            "S2-L3-sol-08",
+            "S2-L3-opus-14",
+            "S2-L3-opus-16",
+            "S2-L3-opus-18",
+            "S2-L3-opus-19",
+            "S2-L3-opus-21",
+            "S2-L3-opus-24",
+            "S2-L3-opus-45"
+          ],
+          "scope": "Separate source metadata from completion status and correct scoped Thai/English terminology, spacing, punctuation and redundant capacity copy.",
+          "status": "selected for next owned implementation loop; not implemented or verified yet"
+        },
+        {
+          "group": 6,
+          "name": "Image confirmation and crop workspace",
+          "findingIds": [
+            "S2-L3-sol-03",
+            "S2-L3-sol-17",
+            "S2-L3-sol-18",
+            "S2-L3-opus-09",
+            "S2-L3-opus-10",
+            "S2-L3-opus-11",
+            "S2-L3-opus-49",
+            "S2-L3-opus-50"
+          ],
+          "scope": "Improve code typography, count-aware confirmation, usable crop area and explicit read/adjust controls. No early location lookup or recognition change.",
+          "status": "selected for next owned implementation loop; not implemented or verified yet"
+        },
+        {
+          "group": 7,
+          "name": "Records and saved confirmation",
+          "findingIds": [
+            "S2-L3-opus-22",
+            "S2-L3-opus-23",
+            "S2-L3-opus-26",
+            "S2-L3-opus-28",
+            "S2-L3-opus-29",
+            "S2-L3-opus-30",
+            "S2-L3-opus-31"
+          ],
+          "scope": "Compact records without unnecessary missing-photo tiles; preserve useful status and show truthful saved identity/location with safe header Back. Distinguish zeros and pluralize deletion copy.",
+          "status": "selected for next owned implementation loop; not implemented or verified yet"
+        },
+        {
+          "group": 8,
+          "name": "Correction editor",
+          "findingIds": [
+            "S2-L3-sol-19",
+            "S2-L3-opus-52",
+            "S2-L3-opus-53",
+            "S2-L3-opus-54"
+          ],
+          "scope": "Reserve continuation-cue space, retain original record identity, focus non-editable dialog content initially and place quantity fields before optional descriptive fields.",
+          "status": "selected for next owned implementation loop; not implemented or verified yet"
+        }
+      ],
+      "gatePassed": false,
+      "opusFinalGateEligible": false,
+      "note": "Sol 18/22 >=9; Opus 3/22 >=9. Original G1 read-limit and G2 temp-image-write caveats retained. Both models graded same frozen application; no scores replaced. Twenty captures are byte-identical to Loop2, so reassessment is distinguished from visual regression. Loop1→3 annotated checkpoint follows with coordinator renderer-only dedup fix. Real package assignment not executed."
     }
   ]
 }

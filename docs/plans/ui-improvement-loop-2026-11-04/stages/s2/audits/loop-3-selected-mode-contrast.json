@@ -1,0 +1,24 @@
+{
+  "source": "scan-location-camera__en-mobile-dark.png",
+  "rectangleRasterPixels": {
+    "x": 30,
+    "y": 460,
+    "width": 340,
+    "height": 90
+  },
+  "method": "Read original PNG RGB bytes in memory; no derivative image or original image write. Compare dominant flat fill and full-strength text/icon RGB samples; anti-alias pixels excluded.",
+  "colors": [
+    ["51,51,51", 28827],
+    ["169,186,255", 729],
+    ["150,164,223", 71],
+    ["62,64,70", 67],
+    ["87,93,114", 36],
+    ["58,59,63", 23],
+    ["51,52,52", 23],
+    ["140,153,206", 22]
+  ],
+  "background": [51, 51, 51],
+  "foreground": [169, 186, 255],
+  "contrastRatio": 6.711146627043592,
+  "scope": "This measures captured sRGB text/icon-to-fill contrast only, not subjective relative prominence."
+}

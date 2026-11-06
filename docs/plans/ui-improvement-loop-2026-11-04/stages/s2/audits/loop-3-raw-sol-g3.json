@@ -1,0 +1,114 @@
+{
+  "screens": [
+    {
+      "id": "scan-records-no-match",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "Shopify Polaris",
+      "reachesNineIf": "Already meets 9 for the captured filtered-empty state."
+    },
+    {
+      "id": "scan-saved",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "NetSuite WMS mobile",
+      "reachesNineIf": "Already meets 9 for the captured save confirmation, with clear quantity, location and continuation actions."
+    },
+    {
+      "id": "scan-records-delete-confirm",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "",
+      "reachesNineIf": "Already meets 9 for the captured confirmation, which identifies the record, explains permanence and provides clear Delete and Cancel controls."
+    },
+    {
+      "id": "package-scan",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The empty form repeats ordering guidance and introduces coordinate jargon",
+          "evidence": "package-scan__th-mobile-light.png and package-scan__en-mobile-dark.png, introductory paragraph and paragraph below Scan packages; the same blocks appear in both desktop captures. src/features/finishedGoods/PackageScanScreen.tsx:388–391 and :549–553 repeat top-to-bottom ordering before any package exists. The Thai phrase “บันทึกตำแหน่งโดยไม่มีพิกัดที่วัด” is technical and awkward for an immediate scanning instruction.",
+          "fix": "Give PageHeader one short instruction naming the next scan. Put the coordinate distinction in its existing helpText disclosure, and show the remove-and-rescan ordering guidance beside a populated package list. Preserve the existing storage rules.",
+          "benchmark": "Odoo 18 Barcode: one instruction tells the worker what to scan next."
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Worker-role and physical-phone operation remain unverified",
+          "evidence": "runtime-qa-compact.json, limits: browser evidence uses an admin persona and emulated camera/viewport; software-keyboard occlusion, physical camera/glare and worker-role permissions remain unverified.",
+          "fix": "Record a worker-role check on a physical phone covering manual package/location entry with the keyboard open, scanning under warehouse lighting, and access to the primary controls. Retain screenshots and observed results.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Reduce the empty form to a concise next-scan instruction and reveal ordering and coordinate explanations where they become relevant."
+    },
+    {
+      "id": "package-scan-progress",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Separate removal rows make the package list unnecessarily tall",
+          "evidence": "package-scan-progress__th-mobile-light.png and package-scan-progress__en-mobile-dark.png, package rows: two packages occupy roughly 380 CSS px, with each Remove button taking its own row beneath the fullness controls. Package intake is above the captured viewport and location entry follows the tall list. src/features/finishedGoods/PackageScanScreen.tsx:450–546 confirms the wrapping row structure and separate removal control.",
+          "fix": "Place the existing package-specific removal action beside the package identity using IconButton with a 48px target. Keep product metadata and the labelled fullness stepper below, retaining all current bounds and accessible names. Use the existing spacing tokens to shorten each row without reducing touch targets.",
+          "benchmark": "Odoo 18 Barcode: compact line editing with increment, decrement and fill-to-expected controls."
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Real package-assignment completion lacks backend runtime evidence",
+          "evidence": "runtime-qa-compact.json, limits and requiredPendingPackageTrace explicitly state that real package-assignment completion has not run against the backend and package caller tests use mocked writes. Browser checks verify package scanner navigation, draft restoration and review cancellation.",
+          "fix": "Capture one real package assignment through Review and confirmation, hold the write to verify pending protection, then verify the resulting receipt and persisted package order, fullness and location. Confirm that revisiting cannot replay the completed draft.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Compact the package rows while preserving the accessible 48px fullness and removal controls."
+    }
+  ],
+  "notes": "The companion's original-report SHA-256 matches runtime-qa.json, and its replacement title matches the cited test source. It reports 367 reconciled passing tests and 20 passing browser checks. All supplied captures report zero page overflow, no console errors and no axe violations. Coverage findings do not lower captured-state dimensions. The progress captures' footer overlap alone is not treated as a defect: PageContainer and StickyActionBar reserve measured bottom space for scrolling."
+}

@@ -1,0 +1,76 @@
+{
+  "sourceCommit": "7a23cef0d5a1de112045b303fc7892f08344600c",
+  "recordedAt": "2026-11-06T15:03:56.152954+00:00",
+  "scores": {
+    "sol": {
+      "min": 8,
+      "median": 9,
+      "atLeastNine": 18,
+      "screens": {
+        "scan-location": 9,
+        "scan-location-camera": 9,
+        "scan-location-camera-denied": 9,
+        "scan-location-image-read": 9,
+        "scan-tickets-empty": 9,
+        "scan-ticket-incomplete": 8,
+        "scan-ticket-complete": 9,
+        "scan-save-blocked": 9,
+        "scan-records": 9,
+        "scan-records-all": 9,
+        "scan-records-no-match": 9,
+        "scan-saved": 9,
+        "scan-records-delete-confirm": 9,
+        "package-scan": 8,
+        "package-scan-progress": 9,
+        "package-scan-camera": 9,
+        "scan-ticket-manual": 8,
+        "scan-ticket-photo": 9,
+        "scan-image-crop": 8,
+        "scan-record-editor": 9,
+        "scan-records-loading": 9,
+        "package-scan-review": 9
+      }
+    },
+    "opus": {
+      "min": 7,
+      "median": 8,
+      "atLeastNine": 3,
+      "screens": {
+        "scan-location": 8,
+        "scan-location-camera": 8,
+        "scan-location-camera-denied": 8,
+        "scan-location-image-read": 8,
+        "scan-tickets-empty": 8,
+        "scan-ticket-incomplete": 8,
+        "scan-ticket-complete": 8,
+        "scan-save-blocked": 8,
+        "scan-records": 8,
+        "scan-records-all": 8,
+        "scan-records-no-match": 9,
+        "scan-saved": 8,
+        "scan-records-delete-confirm": 9,
+        "package-scan": 7,
+        "package-scan-progress": 8,
+        "package-scan-camera": 7,
+        "scan-ticket-manual": 8,
+        "scan-ticket-photo": 8,
+        "scan-image-crop": 8,
+        "scan-record-editor": 8,
+        "scan-records-loading": 9,
+        "package-scan-review": 8
+      }
+    }
+  },
+  "passed": false,
+  "allGroupsExitZero": true,
+  "frozenSchemaAndExactCoverage": "22/22 for both models",
+  "opusEligibleForFinalGate": false,
+  "limits": [
+    "Kiro g2 created/deleted unapproved temporary image; raw notes/scores retained and run ineligible for final dual gate.",
+    "Kiro g1 could not read oversized runtime evidence; original caveat retained.",
+    "Requested high effort not supported by Opus5.5 CLI model; no effective-high claim.",
+    "Real package assignment not executed; OPEN window/strict adapter still required."
+  ],
+  "candidateGateRequirement": "Fresh compliant group on candidate frozen source, no derivative files; runtime-dependent completeness required.",
+  "frozenInputsUnchanged": true
+}

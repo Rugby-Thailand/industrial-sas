@@ -1,0 +1,63 @@
+{
+  "sourceCommit": "7a23cef0d5a1de112045b303fc7892f08344600c",
+  "tests": {
+    "total": 367,
+    "passed": 367,
+    "failed": 0,
+    "reconciliation": "Latest executed result per test file; all earlier attempts retained below."
+  },
+  "testAttempts": [
+    {
+      "file": "output/ui-loop/s2/loop-3/tests.json",
+      "total": 367,
+      "passed": 361,
+      "failed": 6
+    },
+    {
+      "file": "output/ui-loop/s2/loop-3/tests-rerun.json",
+      "total": 143,
+      "passed": 143,
+      "failed": 0
+    }
+  ],
+  "normalChecks": [
+    {
+      "check": "typecheck",
+      "exitCode": 0
+    },
+    {
+      "check": "lint",
+      "exitCode": 0
+    },
+    {
+      "check": "a11y",
+      "exitCode": 0
+    }
+  ],
+  "captures": "56/56; zero overflow, axe violations, console errors; all annotation targets resolved",
+  "runtime": "20/20 authenticated cases including real held/released job-scan save and reserved cleanup",
+  "productionBuild": {
+    "status": "passed",
+    "buildId": "f5ykrKZPSUHSaSUOb3_gP",
+    "next": "16.4.1",
+    "tsconfigRestoredSha256": "152abf174d3c86c4cbb0ea24999dac98d3cd5647496ee70fc23c13d1c4300239"
+  },
+  "navigation": "61 routes, 314 owners, 26 actions; 68 fixtures passed",
+  "a11y": "20/20 passed",
+  "fullCheck": "Not executed on Stage2 source yet",
+  "packagePreparation": "7 pure guards, scoped lint, closed-window rejection passed; zero live auth/business writes",
+  "audit": "Both models: five exit0 groups, frozen schema, 22 unique expected screens; lower scores and limitations retained",
+  "backendProvenance": "Batch1 PID37095 before rehearsal; batches2/3 and runtime PID31361 after restored canonical equality",
+  "limits": [
+    "Kiro g2 created/deleted unapproved temporary image; raw notes/scores retained and run ineligible for final dual gate.",
+    "Kiro g1 could not read oversized runtime evidence; original caveat retained.",
+    "Requested high effort not supported by Opus5.5 CLI model; no effective-high claim.",
+    "Real package assignment not executed; OPEN window/strict adapter still required.",
+    "Admin browser persona only",
+    "Emulated camera and viewport do not establish physical hardware or worker field behavior",
+    "Unit test assertions are not a substitute for real browser runtime evidence",
+    "Real package-assignment completion has not been executed against the backend; package caller tests use mocked writes.",
+    "Software keyboard occlusion, physical camera/glare, and worker-role permissions remain unverified.",
+    "Existing capture/runtime harness closes browser contexts and attempts session revocation, but catches revocation errors without independent remote readback; historical Clerk revocation is not established by these traces."
+  ]
+}

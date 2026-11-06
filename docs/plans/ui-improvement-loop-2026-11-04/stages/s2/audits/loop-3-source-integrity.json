@@ -1,0 +1,8 @@
+{
+  "checkedAt": "2026-11-06T14:51:51.376365+00:00",
+  "sourceCommit": "7a23cef0d5a1de112045b303fc7892f08344600c",
+  "productionSourceSha256": "bcfa540525c4d56af9c871195f1fdb8ce07583767a9762a5554c3884826f1a59",
+  "files": 897,
+  "unchangedFromPreAuditProvenance": true,
+  "hashScope": "All tracked files under src, messages and convex (including tests), plus package.json, pnpm-lock.yaml and next.config.ts"
+}

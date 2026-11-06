@@ -14,6 +14,10 @@ const [loop, group] = process.argv.slice(2);
 if (!/^\d+$/.test(loop ?? "") || !/^[1-9]\d*$/.test(group ?? ""))
   throw Error("Provide loop and one group number");
 const dir = resolve(`output/ui-loop/s2/loop-${loop}`);
+const runtimeCompanion = resolve(dir, "runtime-qa-compact.json");
+const runtimeNote = existsSync(runtimeCompanion)
+  ? `Read the verified runtime companion at ${runtimeCompanion}. It preserves the runtime evidence and replaces an oversized rendered test parameter with its exact source title and hash; the original report remains available at ${resolve(dir, "runtime-qa.json")}. The companion compactEvidence metadata gives the original SHA and exact replacement provenance.\n\n`
+  : "";
 const prompt = readFileSync(resolve(dir, `prompt-sol-g${group}.md`), "utf8");
 const output = resolve(dir, `raw-sol-g${group}.json`);
 if (existsSync(output)) throw Error(`Refusing to reuse ${output}`);
@@ -51,7 +55,7 @@ const child = spawn(
 child.stdout.pipe(log);
 child.stderr.pipe(log);
 child.stdin.end(
-  `Do not read previous audit scores, other auditors' outputs, implementer notes, changes files, ledger, git diff, secrets or environment files. Do not run other agents or models.\n\n${prompt}`,
+  `Do not read previous audit scores, other auditors' outputs, implementer notes, changes files, ledger, git diff, secrets or environment files. Do not run other agents or models.\n\n${runtimeNote}${prompt}`,
 );
 const timer = setTimeout(() => child.kill("SIGTERM"), 30 * 60_000);
 const exitCode = await new Promise((done, fail) => {
@@ -70,6 +74,7 @@ writeFileSync(
       finishedAt: new Date().toISOString(),
       exitCode,
       model: "gpt-6.1-sol",
+      runtimeCompanion: runtimeNote ? runtimeCompanion : null,
       images,
     },
     null,

@@ -1,0 +1,3362 @@
+{
+  "sourceCommit": "7a23cef0d5a1de112045b303fc7892f08344600c",
+  "checks": [
+    {
+      "case": "Ticket scanner Header Back closes foreground; native Back and Forward retain ticket draft",
+      "width": 390,
+      "pass": true,
+      "screenshot": "runtime-a1-1.png",
+      "consoleErrors": [],
+      "urls": [
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1&overlay_r_d_=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1&overlay_r_d_=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1&overlay_r_d_=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1&overlay_r_d_=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1&overlay_r_d_=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets"
+      ],
+      "historyTrace": [
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": "/en/finished-goods/scan?qa=draft#tickets",
+          "stateKeys": [],
+          "at": 166.79999999701977
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": null,
+          "stateKeys": ["__NA", "__PRIVATE_NEXTJS_INTERNALS_TREE"],
+          "at": 168.29999999701977
+        },
+        {
+          "method": "pushState",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1390.7000000029802
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1428.8999999985099
+        },
+        {
+          "method": "pushState",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": "http://localhost:3172/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1461.7999999970198
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1509.7999999970198
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": "/en/finished-goods/scan?qa=draft&jobScanStep=1&overlay_r_d_=1#tickets",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1510.2000000029802
+        },
+        {
+          "method": "pushState",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1&overlay_r_d_=1#tickets",
+          "url": "http://localhost:3172/en/finished-goods/scan?qa=draft&jobScanStep=1&overlay_r_d_=1#tickets",
+          "stateKeys": [
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_d_Origin",
+            "overlay_r_d_OriginIndex",
+            "__NA"
+          ],
+          "at": 1510.7000000029802
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1&overlay_r_d_=1#tickets",
+          "url": "/en/finished-goods/scan?qa=draft&jobScanStep=1&overlay_r_d_=1#tickets",
+          "stateKeys": [
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_d_Origin",
+            "overlay_r_d_OriginIndex",
+            "__NA",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1520
+        },
+        {
+          "method": "back",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1&overlay_r_d_=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_d_Origin",
+            "overlay_r_d_OriginIndex",
+            "__NA",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1583.6000000014901
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1&overlay_r_d_=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_d_Origin",
+            "overlay_r_d_OriginIndex",
+            "__NA"
+          ],
+          "at": 1584.5
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1&overlay_r_d_=1#tickets",
+          "url": "http://localhost:3172/en/finished-goods/scan?qa=draft&jobScanStep=1&overlay_r_d_=1#tickets",
+          "stateKeys": [
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_d_Origin",
+            "overlay_r_d_OriginIndex",
+            "__NA"
+          ],
+          "at": 1584.6000000014901
+        },
+        {
+          "method": "back",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1&overlay_r_d_=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_d_Origin",
+            "overlay_r_d_OriginIndex",
+            "__NA"
+          ],
+          "at": 1584.8999999985099
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1585.2999999970198
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1585.3999999985099
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1587.3999999985099
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1589.1000000014901
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1605.7000000029802
+        },
+        {
+          "method": "forward",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1605.7999999970198
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1606.1000000014901
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1606.2000000029802
+        },
+        {
+          "method": "back",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1606.2999999970198
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1606.7999999970198
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1606.8999999985099
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": "/en/finished-goods/scan?qa=draft#tickets",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1608.7000000029802
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1609.8999999985099
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1626.5
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1626.6000000014901
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1628.8999999985099
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1640.2000000029802
+        },
+        {
+          "method": "forward",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1640.2000000029802
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1640.6000000014901
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1640.7999999970198
+        },
+        {
+          "method": "back",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1640.8999999985099
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1641.2999999970198
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1641.2999999970198
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1641.3999999985099
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": "/en/finished-goods/scan?qa=draft#tickets",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1643.1000000014901
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1644.2000000029802
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1651.7000000029802
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1651.7999999970198
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1653.7000000029802
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1663.8999999985099
+        },
+        {
+          "method": "forward",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1663.8999999985099
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1664.2999999970198
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1664.2999999970198
+        },
+        {
+          "method": "back",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1664.3999999985099
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1664.7999999970198
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1664.8999999985099
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1664.8999999985099
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": "/en/finished-goods/scan?qa=draft#tickets",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1666.3999999985099
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1667.6000000014901
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1673.6000000014901
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1673.7000000029802
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1675.5
+        }
+      ]
+    },
+    {
+      "case": "Location details disclosure adds no history entry and native Back retains both ticket codes",
+      "width": 390,
+      "pass": true,
+      "screenshot": "runtime-a1-2.png",
+      "consoleErrors": [],
+      "urls": [
+        "/en/finished-goods/scan?qa=details#ticket",
+        "/en/finished-goods/scan?qa=details#ticket",
+        "/en/finished-goods/scan?qa=details#ticket",
+        "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+        "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+        "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+        "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+        "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+        "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+        "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+        "/en/finished-goods/scan?qa=details#ticket",
+        "/en/finished-goods/scan?qa=details#ticket",
+        "/en/finished-goods/scan?qa=details#ticket",
+        "/en/finished-goods/scan?qa=details#ticket",
+        "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+        "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+        "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket"
+      ],
+      "historyTrace": [
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=details#ticket",
+          "url": "/en/finished-goods/scan?qa=details#ticket",
+          "stateKeys": [],
+          "at": 129.60000000149012
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=details#ticket",
+          "url": null,
+          "stateKeys": ["__NA", "__PRIVATE_NEXTJS_INTERNALS_TREE"],
+          "at": 131.10000000149012
+        },
+        {
+          "method": "pushState",
+          "href": "/en/finished-goods/scan?qa=details#ticket",
+          "url": "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1350.5
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+          "url": "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1389.9000000059605
+        },
+        {
+          "method": "pushState",
+          "href": "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+          "url": "http://localhost:3172/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1419.3000000044703
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1498.7000000029802
+        },
+        {
+          "method": "forward",
+          "href": "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1498.9000000059605
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1500
+        },
+        {
+          "method": "back",
+          "href": "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1500.4000000059605
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1500.7000000029802
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+          "url": "http://localhost:3172/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1500.8000000044703
+        },
+        {
+          "method": "back",
+          "href": "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1501
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=details#ticket",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1501.4000000059605
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=details#ticket",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1501.4000000059605
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=details#ticket",
+          "url": "/en/finished-goods/scan?qa=details#ticket",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1503.5
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=details#ticket",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1505.3000000044703
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1509.9000000059605
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1510
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+          "url": "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1513
+        }
+      ]
+    },
+    {
+      "case": "Image repair disclosure retains the selected image while direct crop handles and sliders agree before explicit acceptance",
+      "width": 390,
+      "pass": true,
+      "screenshot": "runtime-a1-3.png",
+      "consoleErrors": [],
+      "urls": [
+        "/en/finished-goods/scan?qa=crop#label",
+        "/en/finished-goods/scan?qa=crop#label",
+        "/en/finished-goods/scan?qa=crop#label",
+        "/en/finished-goods/scan?qa=crop&overlay_r_h_=1#label",
+        "/en/finished-goods/scan?qa=crop&overlay_r_h_=1#label",
+        "/en/finished-goods/scan?qa=crop#label",
+        "/en/finished-goods/scan?qa=crop#label",
+        "/en/finished-goods/scan?qa=crop#label",
+        "/en/finished-goods/scan?qa=crop&jobScanStep=1#label",
+        "/en/finished-goods/scan?qa=crop&jobScanStep=1#label"
+      ],
+      "historyTrace": [
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=crop#label",
+          "url": "/en/finished-goods/scan?qa=crop#label",
+          "stateKeys": [],
+          "at": 131.70000000298023
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=crop#label",
+          "url": null,
+          "stateKeys": ["__NA", "__PRIVATE_NEXTJS_INTERNALS_TREE"],
+          "at": 133.10000000149012
+        },
+        {
+          "method": "pushState",
+          "href": "/en/finished-goods/scan?qa=crop#label",
+          "url": "/en/finished-goods/scan?qa=crop&overlay_r_h_=1#label",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1019
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=crop&overlay_r_h_=1#label",
+          "url": "/en/finished-goods/scan?qa=crop&overlay_r_h_=1#label",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_h_Origin",
+            "overlay_r_h_OriginIndex",
+            "__NA"
+          ],
+          "at": 1058.5
+        },
+        {
+          "method": "back",
+          "href": "/en/finished-goods/scan?qa=crop&overlay_r_h_=1#label",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_h_Origin",
+            "overlay_r_h_OriginIndex",
+            "__NA"
+          ],
+          "at": 3017.5
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=crop#label",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 3018.39999999851
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=crop#label",
+          "url": "/en/finished-goods/scan?qa=crop#label",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 3020.2999999970198
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=crop#label",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 3022.10000000149
+        },
+        {
+          "method": "pushState",
+          "href": "/en/finished-goods/scan?qa=crop#label",
+          "url": "/en/finished-goods/scan?qa=crop&jobScanStep=1#label",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 3024.7999999970198
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=crop&jobScanStep=1#label",
+          "url": "/en/finished-goods/scan?qa=crop&jobScanStep=1#label",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 3032.10000000149
+        }
+      ]
+    },
+    {
+      "case": "Editor continuation cue clears at the last field and footer stays reachable without changing saved data",
+      "width": 390,
+      "pass": true,
+      "screenshot": "runtime-a1-4.png",
+      "consoleErrors": [],
+      "urls": [
+        "/en/finished-goods/scan/records?qa=scroll#editor",
+        "/en/finished-goods/scan/records?qa=scroll#editor",
+        "/en/finished-goods/scan/records?qa=scroll#editor",
+        "/en/finished-goods/scan/records?qa=scroll&overlay_r_1a_=1#editor",
+        "/en/finished-goods/scan/records?qa=scroll&overlay_r_1a_=1#editor",
+        "/en/finished-goods/scan/records?qa=scroll#editor",
+        "/en/finished-goods/scan/records?qa=scroll#editor",
+        "/en/finished-goods/scan/records?qa=scroll#editor"
+      ],
+      "historyTrace": [
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan/records?qa=scroll#editor",
+          "url": "/en/finished-goods/scan/records?qa=scroll#editor",
+          "stateKeys": [],
+          "at": 142
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan/records?qa=scroll#editor",
+          "url": null,
+          "stateKeys": ["__NA", "__PRIVATE_NEXTJS_INTERNALS_TREE"],
+          "at": 143.39999999850988
+        },
+        {
+          "method": "pushState",
+          "href": "/en/finished-goods/scan/records?qa=scroll#editor",
+          "url": "/en/finished-goods/scan/records?qa=scroll&overlay_r_1a_=1#editor",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1117.8999999985099
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan/records?qa=scroll&overlay_r_1a_=1#editor",
+          "url": "/en/finished-goods/scan/records?qa=scroll&overlay_r_1a_=1#editor",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_1a_Origin",
+            "overlay_r_1a_OriginIndex",
+            "__NA"
+          ],
+          "at": 1143.7000000029802
+        },
+        {
+          "method": "back",
+          "href": "/en/finished-goods/scan/records?qa=scroll&overlay_r_1a_=1#editor",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_1a_Origin",
+            "overlay_r_1a_OriginIndex",
+            "__NA"
+          ],
+          "at": 1412.5
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan/records?qa=scroll#editor",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1413.2000000029802
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan/records?qa=scroll#editor",
+          "url": "/en/finished-goods/scan/records?qa=scroll#editor",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1414.2000000029802
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan/records?qa=scroll#editor",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1417.3999999985099
+        }
+      ]
+    },
+    {
+      "case": "Explicit Change consumes location workflow before next Back to exact origin",
+      "width": 390,
+      "pass": true,
+      "screenshot": "runtime-a1-5.png",
+      "consoleErrors": [],
+      "urls": [
+        "/en/finished-goods?qa=origin#start",
+        "/en/finished-goods?qa=origin#start",
+        "/en/finished-goods?qa=origin#start",
+        "/en/finished-goods/scan?qa=change#question",
+        "/en/finished-goods/scan?qa=change#question",
+        "/en/finished-goods/scan?qa=change#question",
+        "/en/finished-goods/scan?qa=change&jobScanStep=1#question",
+        "/en/finished-goods/scan?qa=change&jobScanStep=1#question",
+        "/en/finished-goods/scan?qa=change#question",
+        "/en/finished-goods/scan?qa=change#question",
+        "/en/finished-goods/scan?qa=change#question",
+        "/en/finished-goods?qa=origin#start",
+        "/en/finished-goods?qa=origin#start",
+        "/en/finished-goods?qa=origin#start"
+      ],
+      "historyTrace": [
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods?qa=origin#start",
+          "url": "/en/finished-goods?qa=origin#start",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 43.400000005960464
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods?qa=origin#start",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 43.80000000447035
+        }
+      ]
+    },
+    {
+      "case": "Package scanner explicit Close then native Back preserves origin locale/query/hash",
+      "width": 390,
+      "pass": true,
+      "screenshot": "runtime-a1-6.png",
+      "consoleErrors": [],
+      "urls": [
+        "/th/finished-goods?qa=package-origin#stock",
+        "/th/finished-goods?qa=package-origin#stock",
+        "/th/finished-goods?qa=package-origin#stock",
+        "/en/finished-goods/packages/scan?qa=package#scan",
+        "/en/finished-goods/packages/scan?qa=package#scan",
+        "/en/finished-goods/packages/scan?qa=package#scan",
+        "/en/finished-goods/packages/scan?qa=package&overlay_r_g_=1#scan",
+        "/en/finished-goods/packages/scan?qa=package&overlay_r_g_=1#scan",
+        "/en/finished-goods/packages/scan?qa=package#scan",
+        "/en/finished-goods/packages/scan?qa=package#scan",
+        "/en/finished-goods/packages/scan?qa=package#scan",
+        "/th/finished-goods?qa=package-origin#stock",
+        "/th/finished-goods?qa=package-origin#stock",
+        "/th/finished-goods?qa=package-origin#stock"
+      ],
+      "historyTrace": [
+        {
+          "method": "replaceState",
+          "href": "/th/finished-goods?qa=package-origin#stock",
+          "url": "/th/finished-goods?qa=package-origin#stock",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 43.80000000447035
+        },
+        {
+          "method": "replaceState",
+          "href": "/th/finished-goods?qa=package-origin#stock",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 44.30000000447035
+        }
+      ]
+    },
+    {
+      "case": "Ticket scanner Header Back closes foreground; native Back and Forward retain ticket draft",
+      "width": 1440,
+      "pass": true,
+      "screenshot": "runtime-a1-7.png",
+      "consoleErrors": [],
+      "urls": [
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1&overlay_r_s_=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1&overlay_r_s_=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1&overlay_r_s_=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1&overlay_r_s_=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1&overlay_r_s_=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+        "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets"
+      ],
+      "historyTrace": [
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": "/en/finished-goods/scan?qa=draft#tickets",
+          "stateKeys": [],
+          "at": 138.69999999552965
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": null,
+          "stateKeys": ["__NA", "__PRIVATE_NEXTJS_INTERNALS_TREE"],
+          "at": 140.19999999552965
+        },
+        {
+          "method": "pushState",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1365.6000000014901
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1403.1000000014901
+        },
+        {
+          "method": "pushState",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": "http://localhost:3172/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1436.6999999955297
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1484.2999999970198
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": "/en/finished-goods/scan?qa=draft&jobScanStep=1&overlay_r_s_=1#tickets",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1484.6999999955297
+        },
+        {
+          "method": "pushState",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1&overlay_r_s_=1#tickets",
+          "url": "http://localhost:3172/en/finished-goods/scan?qa=draft&jobScanStep=1&overlay_r_s_=1#tickets",
+          "stateKeys": [
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_s_Origin",
+            "overlay_r_s_OriginIndex",
+            "__NA"
+          ],
+          "at": 1485.1999999955297
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1&overlay_r_s_=1#tickets",
+          "url": "/en/finished-goods/scan?qa=draft&jobScanStep=1&overlay_r_s_=1#tickets",
+          "stateKeys": [
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_s_Origin",
+            "overlay_r_s_OriginIndex",
+            "__NA",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1494.6999999955297
+        },
+        {
+          "method": "back",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1&overlay_r_s_=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_s_Origin",
+            "overlay_r_s_OriginIndex",
+            "__NA",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1529.1999999955297
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1&overlay_r_s_=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_s_Origin",
+            "overlay_r_s_OriginIndex",
+            "__NA"
+          ],
+          "at": 1529.7999999970198
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1&overlay_r_s_=1#tickets",
+          "url": "http://localhost:3172/en/finished-goods/scan?qa=draft&jobScanStep=1&overlay_r_s_=1#tickets",
+          "stateKeys": [
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_s_Origin",
+            "overlay_r_s_OriginIndex",
+            "__NA"
+          ],
+          "at": 1530
+        },
+        {
+          "method": "back",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1&overlay_r_s_=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_s_Origin",
+            "overlay_r_s_OriginIndex",
+            "__NA"
+          ],
+          "at": 1531
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1531.6000000014901
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1531.6999999955297
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1533.7999999970198
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1536.1999999955297
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1543.8999999985099
+        },
+        {
+          "method": "forward",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1544
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1544.3999999985099
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1544.3999999985099
+        },
+        {
+          "method": "back",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1544.5
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1545.1000000014901
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1545.1999999955297
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": "/en/finished-goods/scan?qa=draft#tickets",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1546.7999999970198
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1548
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1554.3999999985099
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1554.5
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1556.5
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1566.8999999985099
+        },
+        {
+          "method": "forward",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1567
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1567.2999999970198
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1567.3999999985099
+        },
+        {
+          "method": "back",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1567.5
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1568.1000000014901
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1568.1999999955297
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1568.1999999955297
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": "/en/finished-goods/scan?qa=draft#tickets",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1570
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1571.1999999955297
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1576.8999999985099
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1577
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1579.2999999970198
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1589.1000000014901
+        },
+        {
+          "method": "forward",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1589.1999999955297
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1589.6000000014901
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1589.6000000014901
+        },
+        {
+          "method": "back",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1589.6999999955297
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1590
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1590.1000000014901
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1590.1000000014901
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": "/en/finished-goods/scan?qa=draft#tickets",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1591.6000000014901
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft#tickets",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1592.6999999955297
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1598.6999999955297
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1598.7999999970198
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "url": "/en/finished-goods/scan?qa=draft&jobScanStep=1#tickets",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1600.6000000014901
+        }
+      ]
+    },
+    {
+      "case": "Location details disclosure adds no history entry and native Back retains both ticket codes",
+      "width": 1440,
+      "pass": true,
+      "screenshot": "runtime-a1-8.png",
+      "consoleErrors": [],
+      "urls": [
+        "/en/finished-goods/scan?qa=details#ticket",
+        "/en/finished-goods/scan?qa=details#ticket",
+        "/en/finished-goods/scan?qa=details#ticket",
+        "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+        "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+        "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+        "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+        "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+        "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+        "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+        "/en/finished-goods/scan?qa=details#ticket",
+        "/en/finished-goods/scan?qa=details#ticket",
+        "/en/finished-goods/scan?qa=details#ticket",
+        "/en/finished-goods/scan?qa=details#ticket",
+        "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+        "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+        "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket"
+      ],
+      "historyTrace": [
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=details#ticket",
+          "url": "/en/finished-goods/scan?qa=details#ticket",
+          "stateKeys": [],
+          "at": 146
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=details#ticket",
+          "url": null,
+          "stateKeys": ["__NA", "__PRIVATE_NEXTJS_INTERNALS_TREE"],
+          "at": 147.39999999850988
+        },
+        {
+          "method": "pushState",
+          "href": "/en/finished-goods/scan?qa=details#ticket",
+          "url": "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1368.1000000014901
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+          "url": "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1407
+        },
+        {
+          "method": "pushState",
+          "href": "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+          "url": "http://localhost:3172/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1447.7000000029802
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1543.8999999985099
+        },
+        {
+          "method": "forward",
+          "href": "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1544.1000000014901
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1544.3999999985099
+        },
+        {
+          "method": "back",
+          "href": "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1544.7000000029802
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1545.1000000014901
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+          "url": "http://localhost:3172/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1545.1000000014901
+        },
+        {
+          "method": "back",
+          "href": "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1545.2000000029802
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=details#ticket",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1546.2999999970198
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=details#ticket",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1546.2999999970198
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=details#ticket",
+          "url": "/en/finished-goods/scan?qa=details#ticket",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1548.3999999985099
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=details#ticket",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1550
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1556.7000000029802
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 1556.7999999970198
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+          "url": "/en/finished-goods/scan?qa=details&jobScanStep=1#ticket",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1559.1000000014901
+        }
+      ]
+    },
+    {
+      "case": "Image repair disclosure retains the selected image while direct crop handles and sliders agree before explicit acceptance",
+      "width": 1440,
+      "pass": true,
+      "screenshot": "runtime-a1-9.png",
+      "consoleErrors": [],
+      "urls": [
+        "/en/finished-goods/scan?qa=crop#label",
+        "/en/finished-goods/scan?qa=crop#label",
+        "/en/finished-goods/scan?qa=crop#label",
+        "/en/finished-goods/scan?qa=crop&overlay_r_10_=1#label",
+        "/en/finished-goods/scan?qa=crop&overlay_r_10_=1#label",
+        "/en/finished-goods/scan?qa=crop#label",
+        "/en/finished-goods/scan?qa=crop#label",
+        "/en/finished-goods/scan?qa=crop#label",
+        "/en/finished-goods/scan?qa=crop&jobScanStep=1#label",
+        "/en/finished-goods/scan?qa=crop&jobScanStep=1#label"
+      ],
+      "historyTrace": [
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=crop#label",
+          "url": "/en/finished-goods/scan?qa=crop#label",
+          "stateKeys": [],
+          "at": 136.59999999403954
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=crop#label",
+          "url": null,
+          "stateKeys": ["__NA", "__PRIVATE_NEXTJS_INTERNALS_TREE"],
+          "at": 138
+        },
+        {
+          "method": "pushState",
+          "href": "/en/finished-goods/scan?qa=crop#label",
+          "url": "/en/finished-goods/scan?qa=crop&overlay_r_10_=1#label",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1066.5
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=crop&overlay_r_10_=1#label",
+          "url": "/en/finished-goods/scan?qa=crop&overlay_r_10_=1#label",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_10_Origin",
+            "overlay_r_10_OriginIndex",
+            "__NA"
+          ],
+          "at": 1105.5999999940395
+        },
+        {
+          "method": "back",
+          "href": "/en/finished-goods/scan?qa=crop&overlay_r_10_=1#label",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_10_Origin",
+            "overlay_r_10_OriginIndex",
+            "__NA"
+          ],
+          "at": 3138.39999999851
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=crop#label",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 3141
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=crop#label",
+          "url": "/en/finished-goods/scan?qa=crop#label",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 3142.89999999851
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=crop#label",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 3144.7999999970198
+        },
+        {
+          "method": "pushState",
+          "href": "/en/finished-goods/scan?qa=crop#label",
+          "url": "/en/finished-goods/scan?qa=crop&jobScanStep=1#label",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 3149.5
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=crop&jobScanStep=1#label",
+          "url": "/en/finished-goods/scan?qa=crop&jobScanStep=1#label",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 3155.6999999955297
+        }
+      ]
+    },
+    {
+      "case": "Editor continuation cue clears at the last field and footer stays reachable without changing saved data",
+      "width": 1440,
+      "pass": true,
+      "screenshot": "runtime-a1-10.png",
+      "consoleErrors": [],
+      "urls": [
+        "/en/finished-goods/scan/records?qa=scroll#editor",
+        "/en/finished-goods/scan/records?qa=scroll#editor",
+        "/en/finished-goods/scan/records?qa=scroll#editor",
+        "/en/finished-goods/scan/records?qa=scroll&overlay_r_1q_=1#editor",
+        "/en/finished-goods/scan/records?qa=scroll&overlay_r_1q_=1#editor",
+        "/en/finished-goods/scan/records?qa=scroll#editor",
+        "/en/finished-goods/scan/records?qa=scroll#editor",
+        "/en/finished-goods/scan/records?qa=scroll#editor"
+      ],
+      "historyTrace": [
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan/records?qa=scroll#editor",
+          "url": "/en/finished-goods/scan/records?qa=scroll#editor",
+          "stateKeys": [],
+          "at": 176.60000000149012
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan/records?qa=scroll#editor",
+          "url": null,
+          "stateKeys": ["__NA", "__PRIVATE_NEXTJS_INTERNALS_TREE"],
+          "at": 178
+        },
+        {
+          "method": "pushState",
+          "href": "/en/finished-goods/scan/records?qa=scroll#editor",
+          "url": "/en/finished-goods/scan/records?qa=scroll&overlay_r_1q_=1#editor",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1136.2000000029802
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan/records?qa=scroll&overlay_r_1q_=1#editor",
+          "url": "/en/finished-goods/scan/records?qa=scroll&overlay_r_1q_=1#editor",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_1q_Origin",
+            "overlay_r_1q_OriginIndex",
+            "__NA"
+          ],
+          "at": 1161.3000000044703
+        },
+        {
+          "method": "back",
+          "href": "/en/finished-goods/scan/records?qa=scroll&overlay_r_1q_=1#editor",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_1q_Origin",
+            "overlay_r_1q_OriginIndex",
+            "__NA"
+          ],
+          "at": 1354.6000000014901
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan/records?qa=scroll#editor",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1355.3000000044703
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan/records?qa=scroll#editor",
+          "url": "/en/finished-goods/scan/records?qa=scroll#editor",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1356.6000000014901
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan/records?qa=scroll#editor",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1360
+        }
+      ]
+    },
+    {
+      "case": "Explicit Change consumes location workflow before next Back to exact origin",
+      "width": 1440,
+      "pass": true,
+      "screenshot": "runtime-a1-11.png",
+      "consoleErrors": [],
+      "urls": [
+        "/en/finished-goods?qa=origin#start",
+        "/en/finished-goods?qa=origin#start",
+        "/en/finished-goods?qa=origin#start",
+        "/en/finished-goods/scan?qa=change#question",
+        "/en/finished-goods/scan?qa=change#question",
+        "/en/finished-goods/scan?qa=change#question",
+        "/en/finished-goods/scan?qa=change&jobScanStep=1#question",
+        "/en/finished-goods/scan?qa=change&jobScanStep=1#question",
+        "/en/finished-goods/scan?qa=change#question",
+        "/en/finished-goods/scan?qa=change#question",
+        "/en/finished-goods/scan?qa=change#question",
+        "/en/finished-goods?qa=origin#start",
+        "/en/finished-goods?qa=origin#start",
+        "/en/finished-goods?qa=origin#start"
+      ],
+      "historyTrace": [
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods?qa=origin#start",
+          "url": "/en/finished-goods?qa=origin#start",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 98.5
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods?qa=origin#start",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 98.89999999850988
+        }
+      ]
+    },
+    {
+      "case": "Package scanner explicit Close then native Back preserves origin locale/query/hash",
+      "width": 1440,
+      "pass": true,
+      "screenshot": "runtime-a1-12.png",
+      "consoleErrors": [],
+      "urls": [
+        "/th/finished-goods?qa=package-origin#stock",
+        "/th/finished-goods?qa=package-origin#stock",
+        "/th/finished-goods?qa=package-origin#stock",
+        "/en/finished-goods/packages/scan?qa=package#scan",
+        "/en/finished-goods/packages/scan?qa=package#scan",
+        "/en/finished-goods/packages/scan?qa=package#scan",
+        "/en/finished-goods/packages/scan?qa=package&overlay_r_v_=1#scan",
+        "/en/finished-goods/packages/scan?qa=package&overlay_r_v_=1#scan",
+        "/en/finished-goods/packages/scan?qa=package#scan",
+        "/en/finished-goods/packages/scan?qa=package#scan",
+        "/en/finished-goods/packages/scan?qa=package#scan",
+        "/th/finished-goods?qa=package-origin#stock",
+        "/th/finished-goods?qa=package-origin#stock",
+        "/th/finished-goods?qa=package-origin#stock"
+      ],
+      "historyTrace": [
+        {
+          "method": "replaceState",
+          "href": "/th/finished-goods?qa=package-origin#stock",
+          "url": "/th/finished-goods?qa=package-origin#stock",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 54.5
+        },
+        {
+          "method": "replaceState",
+          "href": "/th/finished-goods?qa=package-origin#stock",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 54.899999998509884
+        }
+      ]
+    },
+    {
+      "case": "Nested label preview Back restores camera review, then camera Back restores location search",
+      "width": 390,
+      "pass": true,
+      "screenshot": "runtime-a1-13.png",
+      "consoleErrors": [],
+      "urls": [
+        "/en/finished-goods/scan?qa=nested#location",
+        "/en/finished-goods/scan?qa=nested#location",
+        "/en/finished-goods/scan?qa=nested#location",
+        "/en/finished-goods/scan?qa=nested&overlay_r_h_=1#location",
+        "/en/finished-goods/scan?qa=nested&overlay_r_h_=1#location",
+        "/en/finished-goods/scan?qa=nested&overlay_r_h_=1&overlay_r_r_=1#location",
+        "/en/finished-goods/scan?qa=nested&overlay_r_h_=1&overlay_r_r_=1#location",
+        "/en/finished-goods/scan?qa=nested&overlay_r_h_=1#location",
+        "/en/finished-goods/scan?qa=nested&overlay_r_h_=1#location",
+        "/en/finished-goods/scan?qa=nested#location",
+        "/en/finished-goods/scan?qa=nested#location"
+      ],
+      "historyTrace": [
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=nested#location",
+          "url": "/en/finished-goods/scan?qa=nested#location",
+          "stateKeys": [],
+          "at": 147.20000000298023
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=nested#location",
+          "url": null,
+          "stateKeys": ["__NA", "__PRIVATE_NEXTJS_INTERNALS_TREE"],
+          "at": 148.60000000149012
+        },
+        {
+          "method": "pushState",
+          "href": "/en/finished-goods/scan?qa=nested#location",
+          "url": "/en/finished-goods/scan?qa=nested&overlay_r_h_=1#location",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1026.3000000044703
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=nested&overlay_r_h_=1#location",
+          "url": "/en/finished-goods/scan?qa=nested&overlay_r_h_=1#location",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_h_Origin",
+            "overlay_r_h_OriginIndex",
+            "__NA"
+          ],
+          "at": 1066
+        },
+        {
+          "method": "pushState",
+          "href": "/en/finished-goods/scan?qa=nested&overlay_r_h_=1#location",
+          "url": "/en/finished-goods/scan?qa=nested&overlay_r_h_=1&overlay_r_r_=1#location",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_h_Origin",
+            "overlay_r_h_OriginIndex",
+            "__NA"
+          ],
+          "at": 1943.5
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=nested&overlay_r_h_=1&overlay_r_r_=1#location",
+          "url": "/en/finished-goods/scan?qa=nested&overlay_r_h_=1&overlay_r_r_=1#location",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_h_Origin",
+            "overlay_r_h_OriginIndex",
+            "overlay_r_r_Origin",
+            "overlay_r_r_OriginIndex",
+            "__NA"
+          ],
+          "at": 1957.5
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=nested&overlay_r_h_=1#location",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_h_Origin",
+            "overlay_r_h_OriginIndex",
+            "__NA"
+          ],
+          "at": 1975.7000000029802
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=nested&overlay_r_h_=1#location",
+          "url": "/en/finished-goods/scan?qa=nested&overlay_r_h_=1#location",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_h_Origin",
+            "overlay_r_h_OriginIndex",
+            "__NA"
+          ],
+          "at": 1977.8999999985099
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=nested#location",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 2008.1000000014901
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=nested#location",
+          "url": "/en/finished-goods/scan?qa=nested#location",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 2009.7000000029802
+        }
+      ]
+    },
+    {
+      "case": "Direct scan header uses safe parent; orphan workflow on refresh restores location question",
+      "width": 390,
+      "pass": true,
+      "screenshot": "runtime-a1-14.png",
+      "consoleErrors": [],
+      "urls": [
+        "/en/finished-goods/scan?jobScanStep=1&qa=direct#location",
+        "/en/finished-goods/scan?jobScanStep=1&qa=direct#location",
+        "/en/finished-goods/scan?jobScanStep=1&qa=direct#location",
+        "/en/finished-goods/scan?qa=direct#location",
+        "/en/finished-goods/scan?qa=direct#location",
+        "/en/finished-goods/scan?qa=direct&jobScanStep=1#location",
+        "/en/finished-goods/scan?qa=direct&jobScanStep=1#location",
+        "/en/finished-goods/scan?qa=direct&jobScanStep=1#location",
+        "/en/finished-goods/scan?qa=direct&jobScanStep=1#location",
+        "/en/finished-goods/scan?qa=direct&jobScanStep=1#location",
+        "/en/finished-goods/scan?qa=direct#location",
+        "/en/finished-goods/scan?qa=direct#location",
+        "/en/finished-goods/scan?qa=direct#location",
+        "/en/finished-goods"
+      ],
+      "historyTrace": [
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=direct&jobScanStep=1#location",
+          "url": "/en/finished-goods/scan?qa=direct&jobScanStep=1#location",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 61.100000001490116
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=direct&jobScanStep=1#location",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 61.5
+        },
+        {
+          "method": "back",
+          "href": "/en/finished-goods/scan?qa=direct&jobScanStep=1#location",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "jobScanStepOrigin",
+            "jobScanStepOriginIndex",
+            "__NA"
+          ],
+          "at": 651.5
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan?qa=direct#location",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "__NA"
+          ],
+          "at": 655.3999999985099
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=direct#location",
+          "url": "/en/finished-goods/scan?qa=direct#location",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "__NA"
+          ],
+          "at": 657.5
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=direct#location",
+          "url": "/en/finished-goods/scan?qa=direct#location",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "__NA"
+          ],
+          "at": 688.5
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=direct#location",
+          "url": "/en/finished-goods",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "__NA"
+          ],
+          "at": 954.3999999985099
+        }
+      ]
+    },
+    {
+      "case": "Package native Back/Forward restores scanner; refresh retains entered package",
+      "width": 390,
+      "pass": true,
+      "screenshot": "runtime-a1-15.png",
+      "consoleErrors": [],
+      "urls": [
+        "/en/finished-goods/packages/scan?qa=forward#group",
+        "/en/finished-goods/packages/scan?qa=forward#group",
+        "/en/finished-goods/packages/scan?qa=forward#group",
+        "/en/finished-goods/packages/scan?qa=forward&overlay_r_g_=1#group",
+        "/en/finished-goods/packages/scan?qa=forward&overlay_r_g_=1#group",
+        "/en/finished-goods/packages/scan?qa=forward#group",
+        "/en/finished-goods/packages/scan?qa=forward#group",
+        "/en/finished-goods/packages/scan?qa=forward&overlay_r_g_=1#group",
+        "/en/finished-goods/packages/scan?qa=forward&overlay_r_g_=1#group",
+        "/en/finished-goods/packages/scan?qa=forward#group",
+        "/en/finished-goods/packages/scan?qa=forward#group",
+        "/en/finished-goods/packages/scan?qa=forward#group",
+        "/en/finished-goods/packages/scan?qa=forward#group",
+        "/en/finished-goods/packages/scan?qa=forward#group",
+        "/en/finished-goods/packages/scan?qa=forward#group"
+      ],
+      "historyTrace": [
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/packages/scan?qa=forward#group",
+          "url": "/en/finished-goods/packages/scan?qa=forward#group",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 57.399999998509884
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/packages/scan?qa=forward#group",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 57.69999999552965
+        }
+      ]
+    },
+    {
+      "case": "Package review Back to edit consumes review, retains group, then Back returns to exact origin",
+      "width": 390,
+      "pass": true,
+      "screenshot": "runtime-a1-16.png",
+      "consoleErrors": [],
+      "urls": [
+        "/en/finished-goods?qa=review-origin#packages",
+        "/en/finished-goods?qa=review-origin#packages",
+        "/en/finished-goods?qa=review-origin#packages",
+        "/en/finished-goods/packages/scan?qa=review#group",
+        "/en/finished-goods/packages/scan?qa=review#group",
+        "/en/finished-goods/packages/scan?qa=review#group",
+        "/en/finished-goods/packages/scan?qa=review&overlay_r_k_=1#group",
+        "/en/finished-goods/packages/scan?qa=review&overlay_r_k_=1#group",
+        "/en/finished-goods/packages/scan?qa=review#group",
+        "/en/finished-goods/packages/scan?qa=review#group",
+        "/en/finished-goods/packages/scan?qa=review#group",
+        "/en/finished-goods?qa=review-origin#packages",
+        "/en/finished-goods?qa=review-origin#packages",
+        "/en/finished-goods?qa=review-origin#packages"
+      ],
+      "historyTrace": [
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods?qa=review-origin#packages",
+          "url": "/en/finished-goods?qa=review-origin#packages",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 101.5
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods?qa=review-origin#packages",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 101.90000000596046
+        }
+      ]
+    },
+    {
+      "case": "Record bulk and menu delete Cancel preserve row, selection and focus before next Back to exact origin",
+      "width": 390,
+      "pass": true,
+      "screenshot": "runtime-a1-17.png",
+      "consoleErrors": [],
+      "urls": [
+        "/en/finished-goods/scan?qa=delete-origin#records",
+        "/en/finished-goods/scan?qa=delete-origin#records",
+        "/en/finished-goods/scan?qa=delete-origin#records",
+        "/en/finished-goods/scan/records?qa=delete#rows",
+        "/en/finished-goods/scan/records?qa=delete#rows",
+        "/en/finished-goods/scan/records?qa=delete#rows",
+        "/en/finished-goods/scan/records?qa=delete&overlay_r_h_=1#rows",
+        "/en/finished-goods/scan/records?qa=delete&overlay_r_h_=1#rows",
+        "/en/finished-goods/scan/records?qa=delete#rows",
+        "/en/finished-goods/scan/records?qa=delete#rows",
+        "/en/finished-goods/scan/records?qa=delete#rows",
+        "/en/finished-goods/scan/records?qa=delete&overlay_r_h_=1#rows",
+        "/en/finished-goods/scan/records?qa=delete&overlay_r_h_=1#rows",
+        "/en/finished-goods/scan/records?qa=delete#rows",
+        "/en/finished-goods/scan/records?qa=delete#rows",
+        "/en/finished-goods/scan/records?qa=delete#rows",
+        "/en/finished-goods/scan?qa=delete-origin#records",
+        "/en/finished-goods/scan?qa=delete-origin#records",
+        "/en/finished-goods/scan?qa=delete-origin#records"
+      ],
+      "historyTrace": [
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=delete-origin#records",
+          "url": "/en/finished-goods/scan?qa=delete-origin#records",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 53.5
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=delete-origin#records",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 53.899999998509884
+        }
+      ]
+    },
+    {
+      "case": "Dirty saved-ticket Cancel keeps draft; confirmed discard consumes editor before next Back",
+      "width": 390,
+      "pass": true,
+      "screenshot": "runtime-a1-18.png",
+      "consoleErrors": [],
+      "urls": [
+        "/en/finished-goods/scan?qa=editor#origin",
+        "/en/finished-goods/scan?qa=editor#origin",
+        "/en/finished-goods/scan?qa=editor#origin",
+        "/en/finished-goods/scan/records?qa=editor#rows",
+        "/en/finished-goods/scan/records?qa=editor#rows",
+        "/en/finished-goods/scan/records?qa=editor#rows",
+        "/en/finished-goods/scan/records?qa=editor&overlay_r_1a_=1#rows",
+        "/en/finished-goods/scan/records?qa=editor&overlay_r_1a_=1#rows",
+        "/en/finished-goods/scan/records?qa=editor&overlay_r_1a_=1#rows",
+        "/en/finished-goods/scan/records?qa=editor&overlay_r_1a_=1#rows",
+        "/en/finished-goods/scan/records?qa=editor&overlay_r_1a_=1#rows",
+        "/en/finished-goods/scan/records?qa=editor#rows",
+        "/en/finished-goods/scan/records?qa=editor#rows",
+        "/en/finished-goods/scan/records?qa=editor#rows",
+        "/en/finished-goods/scan?qa=editor#origin",
+        "/en/finished-goods/scan?qa=editor#origin",
+        "/en/finished-goods/scan?qa=editor#origin"
+      ],
+      "historyTrace": [
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=editor#origin",
+          "url": "/en/finished-goods/scan?qa=editor#origin",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 42.599999994039536
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan?qa=editor#origin",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 42.899999998509884
+        }
+      ]
+    },
+    {
+      "case": "Held save protects pending draft; released real write completes and saved tickets cannot replay on Back",
+      "width": 390,
+      "pass": true,
+      "screenshot": "runtime-a1-19.png",
+      "consoleErrors": [],
+      "urls": [
+        "/en/finished-goods?qa=save-origin#stock",
+        "/en/finished-goods?qa=save-origin#stock",
+        "/en/finished-goods?qa=save-origin#stock",
+        "/en/finished-goods/scan?qa=save#receipt",
+        "/en/finished-goods/scan?qa=save#receipt",
+        "/en/finished-goods/scan?qa=save#receipt",
+        "/en/finished-goods/scan?qa=save&jobScanStep=1#receipt",
+        "/en/finished-goods/scan?qa=save&jobScanStep=1#receipt",
+        "/en/finished-goods/scan?qa=save&jobScanStep=1#receipt",
+        "/en/finished-goods/scan?qa=save&jobScanStep=1#receipt",
+        "/en/finished-goods/scan?qa=save&jobScanStep=1#receipt",
+        "/en/finished-goods/scan?qa=save#receipt",
+        "/en/finished-goods/scan?qa=save#receipt",
+        "/en/finished-goods/scan",
+        "/en/finished-goods?qa=save-origin#stock",
+        "/en/finished-goods?qa=save-origin#stock",
+        "/en/finished-goods?qa=save-origin#stock"
+      ],
+      "historyTrace": [
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods?qa=save-origin#stock",
+          "url": "/en/finished-goods?qa=save-origin#stock",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 54.5
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods?qa=save-origin#stock",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 54.899999998509884
+        }
+      ]
+    },
+    {
+      "case": "Cleanup verifies no Stage 2 FO99990001 record remains",
+      "width": 390,
+      "pass": true,
+      "screenshot": "runtime-a1-20.png",
+      "consoleErrors": [],
+      "urls": [
+        "/en/finished-goods/scan/records?scans=%7B%22filter%22%3A%22ALL%22%2C%22search%22%3A%22FO99990001%22%7D",
+        "/en/finished-goods/scan/records?scans=%7B%22filter%22%3A%22ALL%22%2C%22search%22%3A%22FO99990001%22%7D",
+        "/en/finished-goods/scan/records?scans=%7B%22filter%22%3A%22ALL%22%2C%22search%22%3A%22FO99990001%22%7D",
+        "/en/finished-goods/scan/records?scans=%7B%22filter%22%3A%22ALL%22%2C%22search%22%3A%22FO99990001%22%7D&overlay_r_h_=1",
+        "/en/finished-goods/scan/records?scans=%7B%22filter%22%3A%22ALL%22%2C%22search%22%3A%22FO99990001%22%7D&overlay_r_h_=1",
+        "/en/finished-goods/scan/records?scans=%7B%22filter%22%3A%22ALL%22%2C%22search%22%3A%22FO99990001%22%7D&overlay_r_h_=1",
+        "/en/finished-goods/scan/records?scans=%7B%22filter%22%3A%22ALL%22%2C%22search%22%3A%22FO99990001%22%7D&overlay_r_h_=1",
+        "/en/finished-goods/scan/records?scans=%7B%22filter%22%3A%22ALL%22%2C%22search%22%3A%22FO99990001%22%7D&overlay_r_h_=1",
+        "/en/finished-goods/scan/records?scans=%7B%22filter%22%3A%22ALL%22%2C%22search%22%3A%22FO99990001%22%7D",
+        "/en/finished-goods/scan/records?scans=%7B%22filter%22%3A%22ALL%22%2C%22search%22%3A%22FO99990001%22%7D",
+        "/en/finished-goods/scan/records?scans=%7B%22filter%22%3A%22ALL%22%2C%22search%22%3A%22FO99990001%22%7D",
+        "/en/finished-goods/scan/records?scans=%7B%22filter%22%3A%22ALL%22%2C%22search%22%3A%22FO99990001%22%7D"
+      ],
+      "historyTrace": [
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan/records?scans=%7B%22filter%22%3A%22ALL%22%2C%22search%22%3A%22FO99990001%22%7D",
+          "url": "/en/finished-goods/scan/records?scans=%7B%22filter%22%3A%22ALL%22%2C%22search%22%3A%22FO99990001%22%7D",
+          "stateKeys": [],
+          "at": 154
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan/records?scans=%7B%22filter%22%3A%22ALL%22%2C%22search%22%3A%22FO99990001%22%7D",
+          "url": null,
+          "stateKeys": ["__NA", "__PRIVATE_NEXTJS_INTERNALS_TREE"],
+          "at": 155.39999999850988
+        },
+        {
+          "method": "pushState",
+          "href": "/en/finished-goods/scan/records?scans=%7B%22filter%22%3A%22ALL%22%2C%22search%22%3A%22FO99990001%22%7D",
+          "url": "/en/finished-goods/scan/records?scans=%7B%22filter%22%3A%22ALL%22%2C%22search%22%3A%22FO99990001%22%7D&overlay_r_h_=1",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1120.7999999970198
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan/records?scans=%7B%22filter%22%3A%22ALL%22%2C%22search%22%3A%22FO99990001%22%7D&overlay_r_h_=1",
+          "url": "/en/finished-goods/scan/records?scans=%7B%22filter%22%3A%22ALL%22%2C%22search%22%3A%22FO99990001%22%7D&overlay_r_h_=1",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_h_Origin",
+            "overlay_r_h_OriginIndex",
+            "__NA"
+          ],
+          "at": 1135.2999999970198
+        },
+        {
+          "method": "pushState",
+          "href": "/en/finished-goods/scan/records?scans=%7B%22filter%22%3A%22ALL%22%2C%22search%22%3A%22FO99990001%22%7D&overlay_r_h_=1",
+          "url": "http://localhost:3172/en/finished-goods/scan/records?scans=%7B%22filter%22%3A%22ALL%22%2C%22search%22%3A%22FO99990001%22%7D&overlay_r_h_=1",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_h_Origin",
+            "overlay_r_h_OriginIndex",
+            "__NA"
+          ],
+          "at": 1164.5
+        },
+        {
+          "method": "back",
+          "href": "/en/finished-goods/scan/records?scans=%7B%22filter%22%3A%22ALL%22%2C%22search%22%3A%22FO99990001%22%7D&overlay_r_h_=1",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_h_Origin",
+            "overlay_r_h_OriginIndex",
+            "__NA",
+            "__storageWorkspaceGuard"
+          ],
+          "at": 1274
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan/records?scans=%7B%22filter%22%3A%22ALL%22%2C%22search%22%3A%22FO99990001%22%7D&overlay_r_h_=1",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_h_Origin",
+            "overlay_r_h_OriginIndex",
+            "__NA"
+          ],
+          "at": 1277.2999999970198
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan/records?scans=%7B%22filter%22%3A%22ALL%22%2C%22search%22%3A%22FO99990001%22%7D&overlay_r_h_=1",
+          "url": "http://localhost:3172/en/finished-goods/scan/records?scans=%7B%22filter%22%3A%22ALL%22%2C%22search%22%3A%22FO99990001%22%7D&overlay_r_h_=1",
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_h_Origin",
+            "overlay_r_h_OriginIndex",
+            "__NA"
+          ],
+          "at": 1277.3999999985099
+        },
+        {
+          "method": "back",
+          "href": "/en/finished-goods/scan/records?scans=%7B%22filter%22%3A%22ALL%22%2C%22search%22%3A%22FO99990001%22%7D&overlay_r_h_=1",
+          "url": null,
+          "stateKeys": [
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex",
+            "overlay_r_h_Origin",
+            "overlay_r_h_OriginIndex",
+            "__NA"
+          ],
+          "at": 1277.7999999970198
+        },
+        {
+          "method": "popstate",
+          "href": "/en/finished-goods/scan/records?scans=%7B%22filter%22%3A%22ALL%22%2C%22search%22%3A%22FO99990001%22%7D",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1278.6999999955297
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan/records?scans=%7B%22filter%22%3A%22ALL%22%2C%22search%22%3A%22FO99990001%22%7D",
+          "url": "/en/finished-goods/scan/records?scans=%7B%22filter%22%3A%22ALL%22%2C%22search%22%3A%22FO99990001%22%7D",
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1279.6000000014901
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan/records?scans=%7B%22filter%22%3A%22ALL%22%2C%22search%22%3A%22FO99990001%22%7D",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1281.3999999985099
+        },
+        {
+          "method": "replaceState",
+          "href": "/en/finished-goods/scan/records?scans=%7B%22filter%22%3A%22ALL%22%2C%22search%22%3A%22FO99990001%22%7D",
+          "url": null,
+          "stateKeys": [
+            "__NA",
+            "__PRIVATE_NEXTJS_INTERNALS_TREE",
+            "appNavigationIndex"
+          ],
+          "at": 1284.1999999955297
+        }
+      ]
+    }
+  ],
+  "attempt": 1,
+  "filter": null,
+  "limits": [
+    "Admin persona only",
+    "Chromium fake camera; no physical keyboard/camera or worker field verification",
+    "Pending save request held before reaching real local backend, then released; no fake success responses"
+  ]
+}

@@ -1,0 +1,108 @@
+{
+  "screens": [
+    {
+      "id": "package-scan-camera",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Physical phone scanning remains unverified",
+          "evidence": "runtime-qa-compact.json, limits and browser.limits: Chromium fake camera, admin persona only, and no physical camera/glare or worker field verification.",
+          "fix": "Verify package decoding, framing, supported flashlight controls, and image fallback on representative warehouse phones under worker permissions and warehouse lighting; include the shared ticket-photo camera in this device pass.",
+          "benchmark": "Google ML Kit Material showcase: camera framing, flashlight, and gallery fallback."
+        }
+      ],
+      "bestReference": "Odoo 18 Barcode",
+      "reachesNineIf": "The captured live-camera state already meets 9; physical-device verification remains a coverage requirement."
+    },
+    {
+      "id": "scan-ticket-manual",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Manual ticket creation looks like another mode switch",
+          "evidence": "scan-ticket-manual__th-mobile-light.png and scan-ticket-manual__en-mobile-dark.png, three-button acquisition row: “กรอกเอง / Manual” has the same presentation as the camera modes despite an existing manual editor. src/features/finishedGoods/jobScan/JobScanScreen.tsx:743–755 confirms that every activation appends another ticket, while the adjacent controls toggle panels.",
+          "fix": "Label the existing action “เพิ่มใบกรอกเอง / Add manual ticket” and use an add cue so its creation behavior is explicit. Retain AcquisitionModes, existing tokens, and the current ticket-creation logic.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Manual entry has no physical software-keyboard verification",
+          "evidence": "runtime-qa-compact.json, limits explicitly lists software keyboard occlusion as unverified; the supplied manual-entry images show the keyboard closed.",
+          "fix": "On a physical phone, enter both required codes and an optional detail, then verify focused-field visibility, scrolling above StickyActionBar, and access to the save blocker and Save action.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Make manual ticket creation visibly distinct from switching acquisition modes."
+    },
+    {
+      "id": "scan-ticket-photo",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "",
+      "reachesNineIf": "The captured photo-review state already meets 9, with a clear photo count, accessible preview/removal, and dominant AI submission action."
+    },
+    {
+      "id": "scan-image-crop",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Crop preview is undersized relative to its adjustment controls",
+          "evidence": "scan-image-crop__th-mobile-light.png and scan-image-crop__en-mobile-dark.png, crop workspace: the preview occupies approximately 283 of 366 available CSS pixels, while four sliders occupy the full width below it. The 44px handles cover parts of the label. src/features/finishedGoods/BarcodeImagePicker.tsx:210–229 caps the cropping image at max-h-44.",
+          "fix": "Use the available mobile width for the cropping image within the existing preview container. Keep direct handles prominent and place the existing percentage sliders behind an optional fine-adjustment disclosure, preserving their labels and keyboard access.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Crop disclosure is labelled like an apply action",
+          "evidence": "Both crop images, action row below the sliders: “ครอบบาร์โค้ด / Crop barcode” appears beside “อ่านรูปภาพ / Read image.” The accessibility snapshot identifies Crop barcode as expanded; src/features/finishedGoods/BarcodeImagePicker.tsx:392–416 confirms it toggles cropping, while Read image performs decoding with the selected crop.",
+          "fix": "Label the existing disclosure “ปรับกรอบบาร์โค้ด / Adjust barcode crop” with a chevron, and label the primary action “อ่านจากกรอบนี้ / Read cropped barcode” while cropping is enabled. Preserve the existing handlers and Button variants.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Give the label more editing space and distinguish crop adjustment from reading the selected crop."
+    }
+  ],
+  "notes": "All ten images were reviewed in order. The runtime companion matches the original report’s SHA and records 367 passing tests and 20 passing browser checks. Supplied captures report no overflow, console errors, or axe violations. Thai text remains readable and status badges use text/icons alongside colour. The mixed-purpose acquisition row appears on both ticket screens; its finding is filed on manual entry, where the ambiguity is most evident. Physical-camera coverage also applies to ticket Photo AI. Coverage gaps did not lower captured-state dimensions."
+}

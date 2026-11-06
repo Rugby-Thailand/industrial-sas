@@ -1,0 +1,22 @@
+{
+  "group": 3,
+  "startedAt": "2026-11-06T14:01:44.114Z",
+  "finishedAt": "2026-11-06T14:05:14.271Z",
+  "exitCode": 0,
+  "model": "gpt-6.1-sol",
+  "runtimeCompanion": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-3/runtime-qa-compact.json",
+  "images": [
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-3/scan-records-no-match__th-mobile-light.png",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-3/scan-records-no-match__en-mobile-dark.png",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-3/scan-saved__th-mobile-light.png",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-3/scan-saved__en-mobile-dark.png",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-3/scan-records-delete-confirm__th-mobile-light.png",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-3/scan-records-delete-confirm__en-mobile-dark.png",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-3/package-scan__th-mobile-light.png",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-3/package-scan__th-desktop-light.png",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-3/package-scan__en-mobile-dark.png",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-3/package-scan__en-desktop-dark.png",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-3/package-scan-progress__th-mobile-light.png",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-3/package-scan-progress__en-mobile-dark.png"
+  ]
+}

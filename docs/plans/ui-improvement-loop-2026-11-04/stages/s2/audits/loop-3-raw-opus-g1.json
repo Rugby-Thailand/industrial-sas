@@ -1,0 +1,197 @@
+{
+  "screens": [
+    {
+      "id": "scan-location",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Floor number orphaned onto its own line in Thai location rows",
+          "evidence": "scan-location__th-mobile-light.png, row DEMO-ANNEX-F01-Z03: the description wraps as '…พื้นที่จ่ายสินค้า ชั้น' / '1', leaving a lone '1' on line 2. The en-dark image keeps 'ชั้น 1' together, so the break comes from wrapping, not the data",
+          "fix": "Render each ' · '-separated segment of the location description in a whitespace-nowrap span (or join the unit and number with U+00A0), so 'ชั้น 1' and 'Floor 1' always wrap as one unit",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Nothing tells the worker this is step 1 of 2 or what comes after the location",
+          "evidence": "scan-location__th-mobile-light.png, header band: 'เราอยู่ที่ไหน?' plus a subtitle about finding a location. No step marker or 'next: scan job tickets' cue, although the next screen (scan-tickets-empty) is a different step titled 'สแกนพาเลท'",
+          "fix": "Add a small step line under the title, such as 'ขั้นที่ 1/2 · เลือกตำแหน่ง แล้วสแกนใบ Job' / 'Step 1 of 2 · Choose the location, then scan job tickets', in the existing muted text style",
+          "benchmark": "Odoo 18 Barcode: 'Scan the source location' prompt before products"
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "On desktop, the scan and photo buttons are shorter than the search field",
+          "evidence": "scan-location__th-desktop-light.png: the search input is about 44 px tall, while the 'สแกนรหัส' and 'ถ่ายรูป AI' buttons below are about 36 px. On mobile they are 57 px",
+          "fix": "Use the same control height token for the input and the mode buttons at the desktop breakpoint",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Thai location descriptions keep the number and unit together on one line, and the page says it is the first of two steps."
+    },
+    {
+      "id": "scan-location-camera",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Aiming prompt sits below the preview instead of inside the camera view",
+          "evidence": "scan-location-camera__th-mobile-light.png: 'เล็งกล้องไปที่บาร์โค้ดหรือ QR' is plain body text under the preview, outside the reticle area, where a worker looking at the frame is unlikely to read it",
+          "fix": "Show the prompt as a caption overlay at the bottom inside the CameraFrame (the frame already has top-slot controls) and keep the text below only for screen readers via the existing live region",
+          "benchmark": "Google ML Kit Material showcase: live prompts overlaid on the camera preview"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "'Close scanner' toggle has low contrast against its own tinted fill in dark mode",
+          "evidence": "scan-location-camera__en-mobile-dark.png, left mode button: lavender 'Close scanner' text and icon on a mid-grey fill read noticeably dimmer than the white 'Photo AI' label beside it",
+          "fix": "Use the same selected-toggle token pair as other selected segmented controls (primary-subtle background with primary-strong foreground) and check it reaches 4.5:1",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Flashlight control and live decode feedback are not captured",
+          "evidence": "BarcodeCameraBox.tsx:112 renders a torch IconButton only when torchAvailable. The harness camera exposes no torch, and no capture shows a successful-scan confirmation",
+          "fix": "Add a capture with torchAvailable=true and one taken immediately after a successful live decode",
+          "benchmark": "Google ML Kit Material showcase: flash toggle"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The aiming prompt is inside the camera frame and the selected 'Close scanner' toggle has clear contrast in dark mode."
+    },
+    {
+      "id": "scan-location-camera-denied",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Denied message tells the worker to close the scanner to type, although the search field is already visible above",
+          "evidence": "scan-location-camera-denied__en-mobile-dark.png, alert title: 'Allow access and retry, or close and type the code.' The 'Location code or name' input sits above it on the same screen. Copy is in messages/en.json:1719 (cameraPermission)",
+          "fix": "Change the copy to point at the field that is already there, for example 'Camera access was denied. Allow it and retry, or type the location code in the search box above.', with the matching Thai, and keep the settings instruction as the detail line",
+          "benchmark": "SAP Fiori: the reason sits right under the manual input"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Retry and Choose image are identical outline buttons, so the recovery path has no lead action",
+          "evidence": "scan-location-camera-denied__th-mobile-light.png: 'ลองเปิดกล้องอีกครั้ง' and 'เลือกภาพ' are two full-width outline buttons of equal weight. Only one of them has an icon",
+          "fix": "Give 'Retry camera' the camera icon and the secondary-filled variant, and keep 'Choose image' outline, so the two actions differ in weight and both carry an icon",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "SAP Fiori (barcode guideline)",
+      "reachesNineIf": "The denied copy points at the visible search field, and Retry stands out from Choose image."
+    },
+    {
+      "id": "scan-location-image-read",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 7,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 7,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Decoded location code is plain body text and is not matched to the location it names",
+          "evidence": "scan-location-image-read__th-mobile-light.png, under the preview: 'อ่านบาร์โค้ดแล้ว' and 'DEMO-ANNEX-F01-Z01' are both regular-weight body text. The building, floor and zone are not shown, although the list rows below give them for the same code",
+          "fix": "Show the read result as the same location row the list uses (pin icon, bold mono code, building · floor · zone line) inside a bordered card above 'ใช้รหัสที่อ่านได้', so the worker confirms a place and not a raw string",
+          "benchmark": "SAP EWM RF: putaway screen shows the destination bin data before confirmation"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "English confirm button reads 'Use scanned code(s)' when one code was read",
+          "evidence": "scan-location-image-read__en-mobile-dark.png, primary button; messages/en.json:1813 barcodeImageUse",
+          "fix": "Use an ICU plural ('Use this code' / 'Use these {count} codes'), or for the location step use 'Use this location'",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Label preview is narrower than the content column",
+          "evidence": "scan-location-image-read__th-mobile-light.png: the image card is about 257 CSS px wide and left-aligned, leaving an empty gutter of about 110 px on the right, while every other block is full width",
+          "fix": "Make the preview full width with object-fit: contain, matching the live camera frame",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The read result is shown as a resolved location row with building and floor, and the English button says 'Use this location'."
+    },
+    {
+      "id": "scan-tickets-empty",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Scan and Photo AI swap position and emphasis between the location step and the ticket step",
+          "evidence": "scan-location__th-mobile-light.png: 'สแกนรหัส' is first and blue, 'ถ่ายรูป AI' second. scan-tickets-empty__th-mobile-light.png: 'ถ่ายรูป AI' is first and blue, 'สแกนรหัส' second. The same thumb position triggers a different action on consecutive steps",
+          "fix": "Keep the same order on both steps (for example Scan code, Photo AI, Manual). Show which mode is primary on each step by fill colour only, not by moving it",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Location card has two change affordances: a bare chevron and 'Change'",
+          "evidence": "scan-tickets-empty__en-mobile-dark.png, location card: an unlabeled chevron sits next to the 'Change' link. It is unclear whether the chevron expands details or also changes the location",
+          "fix": "If the chevron expands location details, give it a visible label ('รายละเอียด / Details') or place it on the code row. Otherwise remove it and keep 'Change' as the single action",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Ticket capacity line repeats the limit",
+          "evidence": "scan-tickets-empty__en-mobile-dark.png: '0/50 tickets · Add up to 50 tickets'; messages/en.json:1881 groupCapacityEmpty",
+          "fix": "Use '0/50 tickets' alone, or '0 tickets · up to 50'",
+          "benchmark": "Odoo 18 Barcode: scanned/expected counter"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The capture buttons keep the same order across both steps, and the location card has one clearly labelled change action."
+    }
+  ],
+  "notes": "I read all 12 captures as images. runtime-qa.json is 21.2 MB, above the read tool's limit, so I could not read it. These scores rest on the images, source and copy. Shared shell: the mobile header truncates the long seeded organisation name (D8), so I did not report it. Cross-screen: (1) the mode buttons change order between the location and ticket steps (filed on scan-tickets-empty). (2) The location read from an image is shown as a raw string, while the list rows show the full building · floor · zone line (filed on scan-location-image-read). (3) The Thai wrapping orphan 'ชั้น' / '1' appears in every capture that shows the location list (filed on scan-location). Strengths: the primary scan button is labelled and 57 CSS px tall on mobile, the search field gives manual entry, the done badge uses an icon as well as colour, and the camera-denied state explains why and offers retry plus an image path. The image path also states that it is on-device and uses no AI."
+}

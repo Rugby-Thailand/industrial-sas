@@ -1,0 +1,34 @@
+{
+  "phase": "capture batch 1 before coordinator lifecycle rehearsal",
+  "sourceCommit": "7a23cef0d5a1de112045b303fc7892f08344600c",
+  "buildId": "f5ykrKZPSUHSaSUOb3_gP",
+  "appPid": 14489,
+  "backendAtPhase": {
+    "sourceCommit": "435651050dedb02cde4a00505da8bc1dfe248d25",
+    "cloudPort": 3370,
+    "sitePort": 3371,
+    "ownerPid": 37095,
+    "fixture": "/Users/macbook/Development/industrial-sas-ui-loop/output/local-test-data.json",
+    "recovery": "restarted same pinned binary and existing database; no deploy or seed"
+  },
+  "runs": [
+    {
+      "variant": "th-light",
+      "exitCode": 0,
+      "finishedAt": "2026-11-06T13:03:34.436Z"
+    },
+    {
+      "variant": "en-dark",
+      "exitCode": 0,
+      "finishedAt": "2026-11-06T13:04:22.097Z"
+    }
+  ],
+  "captures": 18,
+  "capturesSha256": "9925b9de475a69763e21c1122e05be3bffea80ee361813e7013713b7e5600ba0",
+  "manifestSha256": "c1acfef36aeba7e9821e0f89f09267bcccd3d97c0447c9e28f90f093b4256ac5",
+  "frozenCaptureFile": "capture-batch-1-frozen.json",
+  "nextPhase": "batch 2 withdrawn while waiting; await explicit coordinator release",
+  "limits": [
+    "Shared harness awaited browser closure but swallowed revoke errors; successful remote session revocation not independently receipted."
+  ]
+}

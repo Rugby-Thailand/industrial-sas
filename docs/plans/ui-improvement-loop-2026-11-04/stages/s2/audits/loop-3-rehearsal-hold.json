@@ -1,0 +1,35 @@
+{
+  "at": "2026-11-06T13:07:06.344214+00:00",
+  "rehearsalPlan": "/tmp/industrial-ui-fixture/rehearsal-20261106T130448Z-780480.json",
+  "ownerObserved": "17739 /Users/macbook/.t3/worktrees/industrial-sas/t3-3a50627e",
+  "withdrawn": [
+    {
+      "pid": 18173,
+      "command": "/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python /tmp/industrial-ui-heavy.py node scripts/ui-loop/stage2/capture.mjs --loop 3 --changes-from 2 --only scan-records,scan-records-all,scan-records-no-match,scan-saved,scan-records-delete-confirm,package-scan,package-scan-progress,package-scan-camera",
+      "children": [],
+      "queueEntry": {
+        "id": "41db689efaca4f88a42c594df412f3eb",
+        "pid": 18173,
+        "stage": 2,
+        "cwd": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+        "schedulerVersion": 2
+      },
+      "signal": "SIGTERM"
+    }
+  ],
+  "frontendLeftRunning": 14489,
+  "holdNewHeavyAndAuthenticatedConsumers": true,
+  "remainingStage2ConsumerProcesses": [],
+  "wrapperExitConfirmed": true,
+  "lastCompletedPhase": {
+    "command": "capture batch 1",
+    "exitCode": 0,
+    "captures": 18,
+    "log": "capture-batch-1.log"
+  },
+  "verifiedAt": "2026-11-06T13:07:24.981040+00:00",
+  "consumersClosed": true,
+  "sessionCleanupUncertainty": "Completed shared capture harness awaited context/browser closure and attempted revocation, but catches Clerk revocation errors without recording a receipt; successful server-side session revocation is not independently proven. No active Stage2 runner/context process remains.",
+  "queuedPhaseAuthenticated": false,
+  "wrapperExitCode": 143
+}

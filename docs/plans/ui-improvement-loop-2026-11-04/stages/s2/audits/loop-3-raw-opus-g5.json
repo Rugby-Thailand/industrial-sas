@@ -1,0 +1,125 @@
+{
+  "screens": [
+    {
+      "id": "scan-record-editor",
+      "dimensions": {
+        "taskFocus": 7,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The correction dialog does not say which saved record is being corrected",
+          "evidence": "Images #1–#4: the title 'แก้ใบงานที่บันทึกแล้ว / Correct saved job ticket' and the description name no record. The only identifier is the editable Job No. field, so after the worker edits it nothing on screen confirms which record this is. The description says the mapped location stays unchanged but does not show it. JobScanRecordEditor.tsx:147-150 renders only DialogTitle and DialogDescription before the fieldset.",
+          "fix": "Under DialogDescription, add a read-only summary line built from `record`: the original job number and location code in font-mono, plus the scan time. Use the same format as JobScanRecordRow, so the identity stays visible while Job No. is being edited.",
+          "benchmark": "SAP EWM RF putaway: the task screen shows the fixed destination data (product, quantity, batch, destination bin) next to the editable values"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The dialog opens with the required Job No. focused and its whole value selected",
+          "evidence": "Images #1 and #3: FO69070999 is highlighted inside a focused input as soon as the dialog opens. JobScanRecordEditor.tsx:142-147 passes no onOpenAutoFocus, so Radix focuses and selects the first input (dialog.tsx:136-142). On a phone, a single stray key press with a gloved hand replaces the job number, which is the record's key value.",
+          "fix": "Pass onOpenAutoFocus to DialogContent in JobScanRecordEditor. Call event.preventDefault() and move focus to the DialogContent or DialogTitle, which can be made focusable with tabIndex=-1. That keeps the first Tab on Job No. but nothing is selected and the phone keyboard does not open.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "At 390 px the quantity fields sit below the fold, under four optional text fields",
+          "evidence": "Images #1 and #3: the first screen shows Job No., barcode, part name, customer, delivery date and MFG date. Quantity, both Qty/pallet fields and Unit type only appear after scrolling past the 'เลื่อนลงเพื่อดูข้อมูลเพิ่มเติม' cue (aria snapshot: the three spinbuttons and the combobox come after the date hints). The fields render in the order REQUIRED_FIELDS then DETAIL_FIELDS (ticketDraft.ts:13, 30; JobScanRecordEditor.tsx:213). Quantity is a primary fact for a warehouse correction.",
+          "fix": "In the editor, put Quantity, Qty/pallet (leaving factory), Qty/pallet (at customer) and Unit type directly after the two required codes. Put part name, customer and the two dates after them. On desktop, keep the existing two-column FormField grid.",
+          "benchmark": "Odoo 18 Barcode: the line editor leads with the quantity (scanned/expected, +1/−1) before secondary details"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "The editor's non-pristine states are not captured",
+          "evidence": "Images #1–#4 show only the untouched form with Save disabled. Not captured: a dirty form with Save enabled, saving ('saving'), the stale-version alert with Reload record (JobScanRecordEditor.tsx:189-205), retry recovery ('correctionRecovery', :206-210), ErrorNotice, the expanded correction history (:262-290), and the dirty-Cancel guard.",
+          "fix": "Add captures in th mobile light and en mobile dark for: dirty, saving, stale conflict, error, and correction history expanded.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The dialog shows a fixed identity for the record (original job number, location, scan time), opens without selecting Job No., and on a phone puts the quantity fields before the optional text fields."
+    },
+    {
+      "id": "scan-records-loading",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "On the Thai phone view, the page subtitle wraps a lone 'แล้ว' onto its second line",
+          "evidence": "Image #5: the subtitle under 'รายการที่สแกนแล้ว' breaks as '…ไม่ใช่การยืนยันว่าจัดเก็บพาเลท' / 'แล้ว'. The break falls at a valid word boundary but leaves a one-word line.",
+          "fix": "Apply text-pretty (text-wrap: pretty) to the page-header description in the shared page header so short final words are balanced. The copy does not need to change.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Recovery after the connection returns and a permission-denied records state are not captured",
+          "evidence": "Images #5–#8 show only the sustained outage. Runtime tests cover 'shows a denied query instead of loading indefinitely' (JobScanRecords.test.tsx), but there is no capture of the denied state or of the list coming back once the backend reconnects.",
+          "fix": "Capture the denied state and the reconnected list (th mobile light, en desktop dark).",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "It is already at 9. Only polish remains: balanced wrapping of the Thai subtitle and captures of the recovery and denied states."
+    },
+    {
+      "id": "package-scan-review",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The review list drops the product name and the location-verified state shown on the screen behind it",
+          "evidence": "Images #9 and #10: each line shows only '1. P-000006' and 'ความเต็ม 100% / Fullness 100%'. Behind the dialog, the edit list renders unit.productName under each code (PackageScanScreen.tsx:457-460) and a success 'Location verified' badge (:599-601). The review <ol> (PackageScanScreen.tsx:714-725) and the location <dl> (:704-709) show neither. The checkbox asks the worker to attest that the physical packages are correct, but the codes alone cannot be checked against what is on the shelf.",
+          "fix": "In the review <ol>, add the existing `block text-sm text-muted` productName line under each code. Next to the location code, show the same success badge with the Check icon (t('packageScan.locationVerified')). Label item 1 as the top position, for example 'บนสุด / Top' in text-muted, so the top-to-bottom order in the description and the checkbox is explicit.",
+          "benchmark": "SAP EWM RF putaway: the confirmation shows product and destination bin together, and the bin is verified, not just recorded"
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "'ความเต็ม 100%' reads as a literal translation",
+          "evidence": "Images #9 list lines; PackageScanScreen.tsx:721 tr('Fullness', 'ความเต็ม'). Warehouse Thai would more naturally say 'เต็ม 100%'.",
+          "fix": "Use 'เต็ม {fill}%' in the review line. Keep 'ความเต็ม (%)' as the edit field label.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "The checked, saving, uncertain-retry and error states of the confirmation are not captured",
+          "evidence": "Images #9 and #10 show only the unchecked state with 'ยืนยันจัดเก็บแล้ว / Confirm stored' disabled. The uncertain-retry status (PackageScanScreen.tsx:735-742), ErrorNotice (:733) and the completed receipt are not captured.",
+          "fix": "Capture these states: checked and enabled, saving, uncertain retry, error, and the success receipt.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Each review line carries its product name, the location shows its verified badge, and the top position is labelled, so the worker can check the attestation against the shelf."
+    }
+  ],
+  "notes": "All 10 images were read directly as pixels: phone captures at 780×1688 (2×) and desktop captures at 1440×900. Nothing was cropped or transformed, and no reading limitation affected the findings. Source and aria snapshots were used only to confirm findings. Cross-screen: both dialogs stack the disabled primary button above an outlined secondary button on phones (DialogFooter flex-col-reverse, dialog.tsx:191-200). In the pristine state, Cancel or Back to edit therefore looks stronger than the disabled primary. This is consistent across the module and is not filed as a defect. In the editor, the 'more fields' cue (JobScanRecordEditor.tsx:330-334) cuts the second date hint mid-glyph on phones (images #1 and #3, just above the cue). A gradient fade above the cue would read better; this is a P3 and is not filed separately. The outage state follows the loop-13 loading presentation in decisions.md: a quiet dash for the organisation and warehouse, the banner owns Reload, and the page shows a short local label. It reads cleanly in both themes. The amber and brown banner accent is paired with a title and text, so it does not rely on colour."
+}

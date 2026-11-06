@@ -1,0 +1,57 @@
+{
+  "loop": 3,
+  "baselineUi": "be2b4d0033c67006c5f6427d4398147bb8d56d87",
+  "baselineEvidence": "19854fe3",
+  "groups": [
+    {
+      "name": "Location acquisition and permission recovery",
+      "findings": ["S2-L2-sol-01", "S2-L2-sol-02", "S2-L2-sol-04"]
+    },
+    {
+      "name": "Compact location context, capacity and save guidance",
+      "findings": [
+        "S2-L2-sol-07",
+        "S2-L2-sol-08",
+        "S2-L2-sol-10",
+        "S2-L2-sol-19",
+        "S2-L2-sol-20",
+        "S2-L2-sol-21",
+        "S2-L2-sol-22"
+      ]
+    },
+    {
+      "name": "Ticket code-pair review and visible unit label",
+      "findings": ["S2-L2-sol-12", "S2-L2-sol-13"]
+    },
+    {
+      "name": "Image confirmation, action hierarchy and direct crop adjustment",
+      "findings": [
+        "S2-L2-sol-05",
+        "S2-L2-sol-06",
+        "S2-L2-sol-11",
+        "S2-L2-sol-24",
+        "S2-L2-sol-25"
+      ]
+    },
+    {
+      "name": "Labeled Photo AI image alternative",
+      "findings": ["S2-L2-sol-23"]
+    },
+    {
+      "name": "Record deletion identity",
+      "findings": ["S2-L2-sol-14"]
+    },
+    {
+      "name": "Record editor continuation and date guidance",
+      "findings": ["S2-L2-sol-26", "S2-L2-sol-27"]
+    },
+    {
+      "name": "Package verification and fullness controls",
+      "findings": ["S2-L2-sol-16", "S2-L2-sol-17"]
+    }
+  ],
+  "sourceRuleEvidence": {
+    "dateHint": "convex/model/finishedGoods/jobScans.ts JOB_TICKET_PROMPT copies dates as printed and retains the Thai Buddhist year; backend text handling unchanged."
+  },
+  "status": "Source committed 7a23cef0; build/type/lint/navigation/a11y pass; 367 latest focused tests pass; first18/56 captures clean. Batch2 withdrawn for explicit coordinator lifecycle rehearsal hold; runtime and audits pending."
+}

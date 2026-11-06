@@ -71,3 +71,32 @@ Committed `audits/loop-<n>-*.json` copies are formatted for review; verify their
 content equals the originals rather than treating their formatted bytes as the
 hashed artifacts. A backend restart is recorded separately from the frozen
 capture/runtime receipt; it never turns an earlier result into a post-restart run.
+
+At the every-two-loop annotation checkpoint, pass `--changes-from 2` to each
+Loop 3 capture batch. The owned wrapper forwards that existing shared-harness
+option so the Loop 1→3 gallery can mark both intervening implementation loops.
+This does not change the frozen capture or scoring implementation.
+
+Loop 3 adds authenticated checks for the read-only location disclosure's history,
+direct crop pointer controls and rereading the retained image before acceptance,
+and the editor's measured scroll cue and visible final field above its footer.
+Package review also checks the same 1–100 fullness bounds through the new controls;
+it still does not submit an assignment against existing seed packages. Browser
+emulation is not evidence of physical phone or software-keyboard behavior.
+
+The separately prepared `package-runtime.mjs` is closed by default. It requires a
+root-pinned package OPEN window and the finalized owned-session/handshake adapter;
+ordinary capture authorization does not enable it. Root creates its one disposable
+product/batch/unit, and the browser may forward only one exact assignment request.
+See the Stage 2 package-completion proposal for the bounded payload and cleanup
+contract. Pure guards run with `node --test scripts/ui-loop/stage2/package-runtime-guards.test.mjs`
+through the shared lock. No real package assignment is part of `runtime.mjs`.
+
+If a rendered parameterized test title exceeds an auditor's file-reader limit,
+preserve the original runtime report. A `runtime-qa-compact.json` companion may
+replace only that expansion with the verified literal source title, source
+location and original-title hash, retaining every status, count, browser trace and
+limitation. The owned runners explicitly link the companion, original report and
+its SHA provenance when it exists; frozen shared prompts/scoring stay unchanged.
+Record which groups received the companion. A group that could not read the
+original keeps that caveat; never relabel its evidence access.

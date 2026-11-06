@@ -1,0 +1,189 @@
+{
+  "screens": [
+    {
+      "id": "scan-records-no-match",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Thai page summary leaves the single word แล้ว alone on the second line",
+          "evidence": "scan-records-no-match__th-mobile-light.png, page summary under the title (y≈270-330 px at 2×): 'การบันทึกใบงานหรือระบุจุดจัดเก็บ ไม่ใช่การยืนยันว่าจัดเก็บพาเลท' / 'แล้ว'. The same sentence wraps evenly in the centred success panel (scan-saved__th-mobile-light.png).",
+          "fix": "Apply text-wrap: pretty (Tailwind text-pretty) to the PageHeader summary paragraph so the last line carries more than one word, or keep the phrase 'พาเลทแล้ว' together with a non-breaking word joiner.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "It already reaches 9: the no-match state names the query and the searched fields and offers one Clear search action in both locales; only the Thai summary widow remains as polish."
+    },
+    {
+      "id": "scan-saved",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Success panel does not show which job tickets were saved, and the location (the primary fact) is muted body text",
+          "evidence": "scan-saved__th-mobile-light.png and scan-saved__en-mobile-dark.png, success card: 'บันทึกแล้ว 1 ใบ / Saved 1 ticket', then 'ที่ DEMO-ANNEX-F01-Z01' in text-muted at body size; no Job No. is listed. JobScanScreen.tsx:487-505 renders only saved.count and the location.",
+          "fix": "Keep the job numbers in the saved state and list them under the title (font-semibold tabular-nums, max ~5 then '+N'), and render the location code with text-foreground font-semibold instead of text-muted so the worker can confirm both facts at a glance before scanning on.",
+          "benchmark": "NetSuite WMS mobile: final confirmation page shows the saved receiving details"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Saved state drops the page heading and header Back that every sibling scan screen has",
+          "evidence": "scan-saved__*.png: the card starts directly under the shell header with no back arrow or page title, while scan-records and package-scan show '← title'. JobScanScreen.tsx:482-484 returns PageContainer + Panel without the Heading used at :531-535.",
+          "fix": "Render the same Heading (title 'สแกนใบ Job', backFallbackHref={FG_PATH}) above the success Panel, wired through the existing Back-navigation contract owner so Back leaves the completed task to its safe parent.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "List the saved job numbers with an emphasised location code and restore the page heading with header Back so the success state matches its sibling scan screens."
+    },
+    {
+      "id": "scan-records-delete-confirm",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 8,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Job number in the delete list cannot be told apart from zeros (letter O vs digit 0)",
+          "evidence": "scan-records-delete-confirm__th-mobile-light.png and __en-mobile-dark.png, record card: the code reads 'F099990001' although the record was found by searching 'FO99990001' (URL scans.search). At capture resolution the second glyph is indistinguishable from the zeros. JobScanRecords.tsx:770 uses font-mono (Geist Mono, globals.css:14) with no slashed-zero feature.",
+          "fix": "Add [font-variant-numeric:slashed-zero] (or font-feature-settings 'zero') to the font-mono job-number style used in the delete list and record rows, so O and 0 differ before a permanent delete.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "English description is plural for a single record",
+          "evidence": "scan-records-delete-confirm__en-mobile-dark.png: title 'Delete 1 scanned record?' but body 'The selected job tickets and the location details saved in those records…'. messages/en.json:1679 deleteDescription has no plural form.",
+          "fix": "Make JobScan.deleteDescription an ICU plural on count ('The selected job ticket and the location saved in it…' / '…tickets… those records…') and pass count at JobScanRecords.tsx:759.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Render job numbers with a slashed zero so the confirmed ticket is unambiguous; the dialog is otherwise ship-ready."
+    },
+    {
+      "id": "package-scan",
+      "dimensions": {
+        "taskFocus": 7,
+        "hierarchy": 7,
+        "feedback": 8,
+        "ergonomics": 7,
+        "language": 7,
+        "accessibility": 9,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Primary scan action is a narrow button wrapped below the manual field instead of the dominant control",
+          "evidence": "package-scan__th-mobile-light.png / __en-mobile-dark.png: input + 'เพิ่มบรรจุภัณฑ์' fill the first row, the blue 'สแกนบรรจุภัณฑ์ / Scan packages' wraps to a ~130-140 CSS px button on a second row, and 'สแกนตำแหน่ง / Scan location' wraps the same way. PackageScanScreen.tsx:420-447 and :551-584 place all three in one flex-wrap form.",
+          "fix": "On mobile, render the scan button full width (min-h-12 w-full sm:w-auto) above the manual row, and keep the code input + Add/Verify as the secondary row; apply the same order to the location form so both scan steps read 'scan first, type if needed'.",
+          "benchmark": "SAP Fiori barcode guideline: scan is the highlighted main action, manual entry is the fallback"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "No single instruction line telling the worker what to scan next",
+          "evidence": "package-scan__*.png: both the package and the location sections are shown at equal weight from the start; the only guidance is the page summary paragraph. The primary-variant switch at PackageScanScreen.tsx:444 and :578 changes button colour but not wording.",
+          "fix": "Add one step line above the forms driven by the same state that picks the default variant: 'ขั้นที่ 1: สแกนบรรจุภัณฑ์จากบนลงล่าง' → 'ขั้นที่ 2: สแกนฉลากตำแหน่งจัดเก็บ' → 'ขั้นที่ 3: ตรวจรายการจัดเก็บ', with English parity.",
+          "benchmark": "Odoo 18 Barcode: 'Scan the source location' prompt before products"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Page summary uses system jargon and the Thai and English titles describe different tasks",
+          "evidence": "package-scan__en-mobile-dark.png summary: 'This records a location without measured coordinates.'; Thai 'บันทึกตำแหน่งโดยไม่มีพิกัดที่วัด' (PackageScanScreen.tsx:389-390). Thai title 'จัดเก็บบรรจุภัณฑ์ตามฉลาก' (store packages by label) vs English 'Record package storage'.",
+          "fix": "Replace the second sentence with worker language or drop it (e.g. 'ระบบบันทึกเฉพาะตำแหน่ง ไม่ได้วัดตำแหน่งจริงบนชั้น'), and align the titles (e.g. 'บันทึกที่จัดเก็บบรรจุภัณฑ์ / Record package storage').",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Disabled Review button does not say what is still missing",
+          "evidence": "package-scan__th-mobile-light.png bottom bar: 'บรรจุภัณฑ์ 0 รายการที่ต้องตรวจ' above a disabled 'ตรวจรายการจัดเก็บ'; the location requirement is not mentioned. Same on desktop (package-scan__th-desktop-light.png, below the location row).",
+          "fix": "When !valid, replace the summary with the missing items, e.g. 'ยังไม่มีบรรจุภัณฑ์ · ยังไม่ได้ตรวจตำแหน่ง / No packages yet · Location not verified', using the existing StickyActionBar text slot.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Camera open, unknown/wrong package code and mismatched location states are not in this group",
+          "evidence": "Only the empty and in-progress captures are attached for packages/scan; the error path at PackageScanScreen.tsx:290-293 and the scanner dialog are not shown.",
+          "fix": "Capture the open scanner with its live prompt, an unrecognised package code, a location label that fails verification, and a pending assignment write, in th light and en dark.",
+          "benchmark": "Odoo 18 Barcode / Katana: unknown code shows the value plus a next action"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Make scan the full-width primary control in each step, add a one-line 'scan next' instruction that advances with state, and replace the coordinates jargon with worker language."
+    },
+    {
+      "id": "package-scan-progress",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 7,
+        "feedback": 8,
+        "ergonomics": 7,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Each package row is about 200 CSS px tall and its code is not emphasised",
+          "evidence": "package-scan-progress__th-mobile-light.png / __en-mobile-dark.png: two packages fill the first ~470 CSS px (code line, product line, label, stepper row, then a separate Remove row). '1. P-000006' renders at body weight, the same as the product line below. PackageScanScreen.tsx:452-458 (no font weight) and :532-543 (Remove wraps to its own row).",
+          "fix": "Put the code (font-semibold tabular-nums) and the Remove action on one header row, with the stepper below; this keeps the 48 px targets and roughly halves row height so the location step stays near the list.",
+          "benchmark": "Odoo 18 Barcode: compact per-line rows with the code first"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Remove looks identical to the stepper buttons and sits directly under '−'",
+          "evidence": "package-scan-progress__*.png: outline 'ลบ / Remove' button 12 px below the outline '−' button with the same style; one gloved mis-tap drops a scanned package, and the order hint says re-adding means rescanning.",
+          "fix": "Move Remove to the row header as a ghost button with the Trash2 icon and text-danger label, separated from the stepper, and announce the removal with the code in the existing role=status line.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Review step, assignment saving and saved result for packages are not in this group",
+          "evidence": "Only the list with a verified location is captured; the review dialog and completion after 'ตรวจรายการจัดเก็บ' are not attached.",
+          "fix": "Capture the review dialog, the pending write and the completed assignment in th light and en dark.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Compact the package rows with a bold code and a separated, danger-toned Remove so a long top-to-bottom list stays scannable and safe to edit with gloves."
+    }
+  ],
+  "notes": "All 12 images were read directly as pixels at their native size; no crops or transforms were made. One reading limit: at 2× the letter O and digit 0 in the Geist Mono job number could not be told apart, which is itself the finding on scan-records-delete-confirm. Cross-screen: (1) the 'does not confirm pallet storage' sentence is repeated on the records page and the saved panel, which is consistent; (2) the job-scan success state is the only scan screen without a page heading and header Back (filed on scan-saved); (3) package scan relies on button colour changes (PackageScanScreen.tsx:444, :578, :621) to show the next step, while the job-scan flow uses step pages; a shared one-line step instruction would make the two modules read alike (filed on package-scan). Fullness editing (−/+/100%) at 48 px meets the 'quantity without the keyboard' anchor, and the verified-location chip uses an icon and text, not colour alone. 'ใบ Job' is used in the sidebar and dialogs alike, so it was treated as the product's term, not a defect."
+}

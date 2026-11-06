@@ -1,0 +1,58 @@
+{
+  "translationKeys": {
+    "en": [
+      "FinishedGoods.packageScan.decreaseFullness",
+      "FinishedGoods.packageScan.increaseFullness",
+      "FinishedGoods.packageScan.resetFullness",
+      "JobScan.barcodeImageOptions",
+      "JobScan.buildingFilterLabel",
+      "JobScan.cameraPermissionHelp",
+      "JobScan.dateAsPrintedHint",
+      "JobScan.groupCapacity",
+      "JobScan.locationDetails",
+      "JobScan.moreEditorFields",
+      "JobScan.moreSelectedRecords",
+      "JobScan.moveBarcodeCrop",
+      "JobScan.recordsToDelete",
+      "JobScan.resizeBarcodeCrop",
+      "JobScan.scanProgressCompletePair"
+    ],
+    "th": [
+      "FinishedGoods.packageScan.decreaseFullness",
+      "FinishedGoods.packageScan.increaseFullness",
+      "FinishedGoods.packageScan.resetFullness",
+      "JobScan.barcodeImageOptions",
+      "JobScan.buildingFilterLabel",
+      "JobScan.cameraPermissionHelp",
+      "JobScan.dateAsPrintedHint",
+      "JobScan.groupCapacity",
+      "JobScan.locationDetails",
+      "JobScan.moreEditorFields",
+      "JobScan.moreSelectedRecords",
+      "JobScan.moveBarcodeCrop",
+      "JobScan.recordsToDelete",
+      "JobScan.resizeBarcodeCrop",
+      "JobScan.scanProgressCompletePair"
+    ]
+  },
+  "unchangedCriticalFiles": {
+    "src/features/finishedGoods/barcodeDecoder.ts": "a8ed0ce5a20aea57b857335aa4d36571cc8de4bb41bd5aad97a364bb699f283f",
+    "src/features/finishedGoods/barcodeImage.ts": "d1fcc30b771bfdb1d747ab0d7e797cd070faa5a02f24d7d4b9c1f1615bd44ed5",
+    "src/features/finishedGoods/useBarcodeCamera.ts": "f14b8590784029daf02735440931d913f44debe14471e858f358bc1ec93cf0c5",
+    "src/features/finishedGoods/CameraFrame.tsx": "711818eef847574a256dd3f412be024b95a8c618793a292d77068b5493c8ebab",
+    "convex/finishedGoods/scanning.ts": "d208c17d3e0e87b6e7e2c6dca62f7d400c9c064417d0f9bf6c91febf72830e8d",
+    "convex/model/finishedGoods/jobScans.ts": "45bf473425d29bf93f5ed67ee4a2c5f890da37e97700aaccd5eb597e1071ea71",
+    "src/lib/navigation.ts": "0a125b4f95eebdbf848ea7eb14aa5f18aa4b6126e29bd35b983c8d264ab8faea"
+  },
+  "reviewNotes": [
+    "Image repair retains stable DOM and explicit acceptance; source callbacks and decoder imports remain unchanged.",
+    "Direct crop uses the existing normalized crop type and bounds; pointer/keyboard changes clear stale results.",
+    "Package validation, physical confirmation, sameSize rule and live operation completion unchanged; only bounded fill editing controls added.",
+    "Date hints match the existing extraction prompt; payload date strings remain unchanged.",
+    "Selected location metadata is readonly; workflow predecessor and pending-write guard remain existing owners.",
+    "Editor scroll measurement mounts with the portal body, cleans through the existing hook and has no network effects."
+  ],
+  "limitations": [
+    "Current visual/runtime captures and independent audits still pending; self-review is not independent scoring."
+  ]
+}

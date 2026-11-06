@@ -1,0 +1,107 @@
+{
+  "screens": [
+    {
+      "id": "scan-location",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Worker-role and software-keyboard checks remain unverified",
+          "evidence": "output/ui-loop/s2/loop-3/runtime-qa.json, limits: browser evidence uses an administrator persona; software-keyboard occlusion and worker-role permissions remain unverified.",
+          "fix": "Exercise location search and selection with a warehouse-worker account on a physical phone, including typing with the software keyboard open; record control visibility and permission results.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "NetSuite WMS mobile",
+      "reachesNineIf": "The captured state meets 9; the remaining worker-role and keyboard checks are coverage gaps."
+    },
+    {
+      "id": "scan-location-camera",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Live scanning has only simulated-camera evidence",
+          "evidence": "scan-location-camera__th-mobile-light.png and scan-location-camera__en-mobile-dark.png, preview region; output/ui-loop/s2/loop-3/runtime-qa.json explicitly limits browser checks to a Chromium fake camera.",
+          "fix": "Verify printed location barcodes and QR labels on physical phones under warehouse lighting, including focus, glare, framing, supported flashlight controls, and repeated-frame suppression.",
+          "benchmark": "Google ML Kit Material showcase: camera framing, acquisition guidance, and flashlight support."
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The captured camera state meets 9; physical-camera performance remains unverified."
+    },
+    {
+      "id": "scan-location-camera-denied",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "SAP Fiori",
+      "reachesNineIf": "Already meets 9: denial is explained beside recovery controls, with retry, image selection, and typed search available."
+    },
+    {
+      "id": "scan-location-image-read",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "English confirmation retains template-style plural notation",
+          "evidence": "scan-location-image-read__en-mobile-dark.png, primary button: “Use scanned code(s)” despite one decoded location; src/features/finishedGoods/BarcodeImagePicker.tsx:337 selects the generic barcodeImageUse translation.",
+          "fix": "Use count-aware JobScan copy, such as “Use this code” for one result, while retaining the existing primary Button and Thai wording.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Already meets 9; count-aware English confirmation copy would remove the remaining wording nit."
+    },
+    {
+      "id": "scan-tickets-empty",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "",
+      "reachesNineIf": "Already meets 9: the selected location, explicit status, capacity, primary photo action, and alternative intake methods establish the next step clearly."
+    }
+  ],
+  "notes": "Reviewed all 12 images in order. No substantive shared-shell defect was established. Acquisition controls, spacing, readable Thai text, and theme treatment are consistent across the captured states. Supplied evidence reports no overflow, console errors, or axe violations; runtime QA reconciles 367 passing tests and 20 passing browser checks. Coverage findings do not reduce captured-state dimensions under D9. No missing screens from other image groups were inferred."
+}

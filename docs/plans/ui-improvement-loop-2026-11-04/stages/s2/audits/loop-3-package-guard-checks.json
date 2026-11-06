@@ -1,0 +1,40 @@
+{
+  "checks": [
+    {
+      "check": "pure-guards",
+      "command": [
+        "node",
+        "--test",
+        "scripts/ui-loop/stage2/package-runtime-guards.test.mjs"
+      ],
+      "exitCode": 0
+    },
+    {
+      "check": "package-helper-lint",
+      "command": [
+        "pnpm",
+        "exec",
+        "eslint",
+        "scripts/ui-loop/stage2/package-runtime.mjs",
+        "scripts/ui-loop/stage2/package-runtime-guards.mjs",
+        "scripts/ui-loop/stage2/package-runtime-guards.test.mjs",
+        "--max-warnings=0"
+      ],
+      "exitCode": 0
+    },
+    {
+      "check": "package-closed-window",
+      "command": ["node", "scripts/ui-loop/stage2/package-runtime.mjs"],
+      "exitCode": 1,
+      "expectedExit": 1,
+      "passed": true
+    }
+  ],
+  "sourceHashes": {
+    "scripts/ui-loop/stage2/package-runtime.mjs": "c9788710ce17ab0e7c0f2476ee8a0edd6e57f5b4f59baf8f266eaea89ed844c2",
+    "scripts/ui-loop/stage2/package-runtime-guards.mjs": "94dc8c946bc9837b1da18f13abd3996de8f371c666e8d471d3f5f3a178c664ad",
+    "scripts/ui-loop/stage2/package-runtime-guards.test.mjs": "db2f596a5eb663df747ada9bd02e9cb42670d7ba402d04a98c304424b9f0ca93"
+  },
+  "liveAuth": false,
+  "businessMutations": 0
+}

@@ -1,0 +1,946 @@
+{
+  "sourceCommit": "7a23cef0d5a1de112045b303fc7892f08344600c",
+  "bothAuditsComplete": true,
+  "rawScoresUnchanged": true,
+  "nextLoopGroups": [
+    {
+      "group": 1,
+      "name": "Package scanner feedback",
+      "findingIds": ["S2-L3-opus-40", "S2-L3-opus-41"],
+      "scope": "Surface the existing unit count/identity and op.error inside the open scanner; preserve resolve/dedup/assignment and Back/Close. Verify accepted then rejected resolves in the actual open-dialog caller flow.",
+      "status": "selected for next owned implementation loop; not implemented or verified yet"
+    },
+    {
+      "group": 2,
+      "name": "Package task hierarchy",
+      "findingIds": [
+        "S2-L3-sol-10",
+        "S2-L3-opus-32",
+        "S2-L3-opus-33",
+        "S2-L3-opus-34",
+        "S2-L3-opus-35"
+      ],
+      "scope": "Keep scan actions clear, state the next step/missing prerequisites, and move unchanged coordinate explanation into existing help. Preserve sameSize and all validation.",
+      "status": "selected for next owned implementation loop; not implemented or verified yet"
+    },
+    {
+      "group": 3,
+      "name": "Package list and review",
+      "findingIds": [
+        "S2-L3-sol-12",
+        "S2-L3-opus-37",
+        "S2-L3-opus-38",
+        "S2-L3-opus-58",
+        "S2-L3-opus-59"
+      ],
+      "scope": "Compact identity/removal rows while retaining touch targets; carry existing product/location/order facts into review.",
+      "status": "selected for next owned implementation loop; not implemented or verified yet"
+    },
+    {
+      "group": 4,
+      "name": "Location and acquisition clarity",
+      "findingIds": [
+        "S2-L3-sol-04",
+        "S2-L3-sol-05",
+        "S2-L3-sol-15",
+        "S2-L3-opus-01",
+        "S2-L3-opus-02",
+        "S2-L3-opus-03",
+        "S2-L3-opus-04",
+        "S2-L3-opus-07",
+        "S2-L3-opus-08",
+        "S2-L3-opus-12",
+        "S2-L3-opus-13",
+        "S2-L3-opus-15",
+        "S2-L3-opus-43",
+        "S2-L3-opus-44",
+        "S2-L3-opus-46",
+        "S2-L3-opus-47"
+      ],
+      "scope": "Use stable mode ordering, explicit creation/close labels, contextual camera priority, visible detail labels and framing/recovery guidance. Keep existing actions, API and routing.",
+      "status": "selected for next owned implementation loop; not implemented or verified yet"
+    },
+    {
+      "group": 5,
+      "name": "Ticket status and language",
+      "findingIds": [
+        "S2-L3-sol-07",
+        "S2-L3-sol-08",
+        "S2-L3-opus-14",
+        "S2-L3-opus-16",
+        "S2-L3-opus-18",
+        "S2-L3-opus-19",
+        "S2-L3-opus-21",
+        "S2-L3-opus-24",
+        "S2-L3-opus-45"
+      ],
+      "scope": "Separate source metadata from completion status and correct scoped Thai/English terminology, spacing, punctuation and redundant capacity copy.",
+      "status": "selected for next owned implementation loop; not implemented or verified yet"
+    },
+    {
+      "group": 6,
+      "name": "Image confirmation and crop workspace",
+      "findingIds": [
+        "S2-L3-sol-03",
+        "S2-L3-sol-17",
+        "S2-L3-sol-18",
+        "S2-L3-opus-09",
+        "S2-L3-opus-10",
+        "S2-L3-opus-11",
+        "S2-L3-opus-49",
+        "S2-L3-opus-50"
+      ],
+      "scope": "Improve code typography, count-aware confirmation, usable crop area and explicit read/adjust controls. No early location lookup or recognition change.",
+      "status": "selected for next owned implementation loop; not implemented or verified yet"
+    },
+    {
+      "group": 7,
+      "name": "Records and saved confirmation",
+      "findingIds": [
+        "S2-L3-opus-22",
+        "S2-L3-opus-23",
+        "S2-L3-opus-26",
+        "S2-L3-opus-28",
+        "S2-L3-opus-29",
+        "S2-L3-opus-30",
+        "S2-L3-opus-31"
+      ],
+      "scope": "Compact records without unnecessary missing-photo tiles; preserve useful status and show truthful saved identity/location with safe header Back. Distinguish zeros and pluralize deletion copy.",
+      "status": "selected for next owned implementation loop; not implemented or verified yet"
+    },
+    {
+      "group": 8,
+      "name": "Correction editor",
+      "findingIds": [
+        "S2-L3-sol-19",
+        "S2-L3-opus-52",
+        "S2-L3-opus-53",
+        "S2-L3-opus-54"
+      ],
+      "scope": "Reserve continuation-cue space, retain original record identity, focus non-editable dialog content initially and place quantity fields before optional descriptive fields.",
+      "status": "selected for next owned implementation loop; not implemented or verified yet"
+    }
+  ],
+  "findings": [
+    {
+      "id": "S2-L3-sol-01",
+      "screen": "scan-location",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "Worker-role and software-keyboard checks remain unverified",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-sol-02",
+      "screen": "scan-location-camera",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "Live scanning has only simulated-camera evidence",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-sol-03",
+      "screen": "scan-location-image-read",
+      "type": "ui",
+      "severity": "P3",
+      "title": "English confirmation retains template-style plural notation",
+      "disposition": "selected",
+      "group": 6,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-sol-04",
+      "screen": "scan-ticket-incomplete",
+      "type": "ui",
+      "severity": "P2",
+      "title": "The next scan action lacks visual priority",
+      "disposition": "selected",
+      "group": 4,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-sol-05",
+      "screen": "scan-ticket-incomplete",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Acquisition information pushes the missing field beneath the footer",
+      "disposition": "selected",
+      "group": 4,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-sol-06",
+      "screen": "scan-ticket-incomplete",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "Physical-phone acquisition and keyboard ergonomics remain unverified",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-sol-07",
+      "screen": "scan-ticket-complete",
+      "type": "ui",
+      "severity": "P2",
+      "title": "The source badge resembles another incomplete requirement",
+      "disposition": "selected",
+      "group": 5,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-sol-08",
+      "screen": "scan-save-blocked",
+      "type": "ui",
+      "severity": "P3",
+      "title": "English recovery messages end with doubled periods",
+      "disposition": "selected",
+      "group": 5,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-sol-09",
+      "screen": "scan-records",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "Warehouse-worker permissions lack runtime verification",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-sol-10",
+      "screen": "package-scan",
+      "type": "ui",
+      "severity": "P2",
+      "title": "The empty form repeats ordering guidance and introduces coordinate jargon",
+      "disposition": "selected",
+      "group": 2,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-sol-11",
+      "screen": "package-scan",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "Worker-role and physical-phone operation remain unverified",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-sol-12",
+      "screen": "package-scan-progress",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Separate removal rows make the package list unnecessarily tall",
+      "disposition": "selected",
+      "group": 3,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-sol-13",
+      "screen": "package-scan-progress",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "Real package-assignment completion lacks backend runtime evidence",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-sol-14",
+      "screen": "package-scan-camera",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "Physical phone scanning remains unverified",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-sol-15",
+      "screen": "scan-ticket-manual",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Manual ticket creation looks like another mode switch",
+      "disposition": "selected",
+      "group": 4,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-sol-16",
+      "screen": "scan-ticket-manual",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "Manual entry has no physical software-keyboard verification",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-sol-17",
+      "screen": "scan-image-crop",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Crop preview is undersized relative to its adjustment controls",
+      "disposition": "selected",
+      "group": 6,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-sol-18",
+      "screen": "scan-image-crop",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Crop disclosure is labelled like an apply action",
+      "disposition": "selected",
+      "group": 6,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-sol-19",
+      "screen": "scan-record-editor",
+      "type": "ui",
+      "severity": "P2",
+      "title": "The continuation cue overlaps form content",
+      "disposition": "selected",
+      "group": 8,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-sol-20",
+      "screen": "scan-record-editor",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "Software-keyboard interaction remains unverified",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-sol-21",
+      "screen": "package-scan-review",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "Real package-assignment completion lacks runtime evidence",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-01",
+      "screen": "scan-location",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Floor number orphaned onto its own line in Thai location rows",
+      "disposition": "selected",
+      "group": 4,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-02",
+      "screen": "scan-location",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Nothing tells the worker this is step 1 of 2 or what comes after the location",
+      "disposition": "selected",
+      "group": 4,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-03",
+      "screen": "scan-location",
+      "type": "ui",
+      "severity": "P3",
+      "title": "On desktop, the scan and photo buttons are shorter than the search field",
+      "disposition": "selected",
+      "group": 4,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-04",
+      "screen": "scan-location-camera",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Aiming prompt sits below the preview instead of inside the camera view",
+      "disposition": "selected",
+      "group": 4,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-05",
+      "screen": "scan-location-camera",
+      "type": "ui",
+      "severity": "P2",
+      "title": "'Close scanner' toggle has low contrast against its own tinted fill in dark mode",
+      "disposition": "unsupported contrast-failure portion: captured text/fill 6.71:1; no global token change",
+      "group": null,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-06",
+      "screen": "scan-location-camera",
+      "type": "coverage",
+      "severity": "P3",
+      "title": "Flashlight control and live decode feedback are not captured",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-07",
+      "screen": "scan-location-camera-denied",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Denied message tells the worker to close the scanner to type, although the search field is already visible above",
+      "disposition": "selected",
+      "group": 4,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-08",
+      "screen": "scan-location-camera-denied",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Retry and Choose image are identical outline buttons, so the recovery path has no lead action",
+      "disposition": "selected",
+      "group": 4,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-09",
+      "screen": "scan-location-image-read",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Decoded location code is plain body text and is not matched to the location it names",
+      "disposition": "selected",
+      "group": 6,
+      "note": "Accept code hierarchy/explicit unverified read result; defer proposed building/floor lookup before acceptance because it adds a new query/flow behavior."
+    },
+    {
+      "id": "S2-L3-opus-10",
+      "screen": "scan-location-image-read",
+      "type": "ui",
+      "severity": "P2",
+      "title": "English confirm button reads 'Use scanned code(s)' when one code was read",
+      "disposition": "selected",
+      "group": 6,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-11",
+      "screen": "scan-location-image-read",
+      "type": "ui",
+      "severity": "P3",
+      "title": "Label preview is narrower than the content column",
+      "disposition": "selected",
+      "group": 6,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-12",
+      "screen": "scan-tickets-empty",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Scan and Photo AI swap position and emphasis between the location step and the ticket step",
+      "disposition": "selected",
+      "group": 4,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-13",
+      "screen": "scan-tickets-empty",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Location card has two change affordances: a bare chevron and 'Change'",
+      "disposition": "selected",
+      "group": 4,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-14",
+      "screen": "scan-tickets-empty",
+      "type": "ui",
+      "severity": "P3",
+      "title": "Ticket capacity line repeats the limit",
+      "disposition": "selected",
+      "group": 5,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-15",
+      "screen": "scan-ticket-incomplete",
+      "type": "ui",
+      "severity": "P2",
+      "title": "The camera control is not the dominant action while the screen asks for the next scan",
+      "disposition": "selected",
+      "group": 4,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-16",
+      "screen": "scan-ticket-incomplete",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Visible Undo label 'ย้อน' reads as navigation Back in Thai",
+      "disposition": "selected",
+      "group": 5,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-17",
+      "screen": "scan-ticket-incomplete",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "Live camera, camera-denied and wrong/unknown-code states of the intake are not captured",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-18",
+      "screen": "scan-ticket-complete",
+      "type": "ui",
+      "severity": "P2",
+      "title": "The source chip uses the same hollow-circle glyph as an unfinished status, next to the done chip",
+      "disposition": "selected",
+      "group": 5,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-19",
+      "screen": "scan-ticket-complete",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Thai latest-scan sentence runs Latin into Thai and names the ticket differently from the incomplete state",
+      "disposition": "selected",
+      "group": 5,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-20",
+      "screen": "scan-ticket-complete",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "Pending save and saved confirmation are not captured",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-21",
+      "screen": "scan-save-blocked",
+      "type": "ui",
+      "severity": "P2",
+      "title": "English blocker and field error end with a double period",
+      "disposition": "selected",
+      "group": 5,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-22",
+      "screen": "scan-records",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Desktop rows leave a wide empty gap between the Job No. and its status and action",
+      "disposition": "selected",
+      "group": 7,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-23",
+      "screen": "scan-records",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Phone rows in the Needs-location view repeat the active filter and fit only two records per screen",
+      "disposition": "selected",
+      "group": 7,
+      "note": "Compact layout and no-photo treatment accepted; retain meaningful status rather than hiding data solely to increase density."
+    },
+    {
+      "id": "S2-L3-opus-24",
+      "screen": "scan-records",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Thai copy names the job number two ways",
+      "disposition": "selected",
+      "group": 5,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-25",
+      "screen": "scan-records",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "Empty, filtered-to-nothing, loading, denied and selection states of the records list are not captured",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": "No-match and loading are present in other capture groups; overall-empty/denied/multi-selection visual states remain distinct coverage limits. No score rewriting."
+    },
+    {
+      "id": "S2-L3-opus-26",
+      "screen": "scan-records-all",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Every row reserves a broken-image placeholder, including manual entries that never have a photo",
+      "disposition": "selected",
+      "group": 7,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-27",
+      "screen": "scan-records-no-match",
+      "type": "ui",
+      "severity": "P3",
+      "title": "Thai page summary leaves the single word แล้ว alone on the second line",
+      "disposition": "deferred presentation nit",
+      "group": null,
+      "note": "Shared PageHeader text wrapping request is outside ownership and P3; no shared primitive edit planned."
+    },
+    {
+      "id": "S2-L3-opus-28",
+      "screen": "scan-saved",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Success panel does not show which job tickets were saved, and the location (the primary fact) is muted body text",
+      "disposition": "selected",
+      "group": 7,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-29",
+      "screen": "scan-saved",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Saved state drops the page heading and header Back that every sibling scan screen has",
+      "disposition": "selected",
+      "group": 7,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-30",
+      "screen": "scan-records-delete-confirm",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Job number in the delete list cannot be told apart from zeros (letter O vs digit 0)",
+      "disposition": "selected",
+      "group": 7,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-31",
+      "screen": "scan-records-delete-confirm",
+      "type": "ui",
+      "severity": "P3",
+      "title": "English description is plural for a single record",
+      "disposition": "selected",
+      "group": 7,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-32",
+      "screen": "package-scan",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Primary scan action is a narrow button wrapped below the manual field instead of the dominant control",
+      "disposition": "selected",
+      "group": 2,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-33",
+      "screen": "package-scan",
+      "type": "ui",
+      "severity": "P2",
+      "title": "No single instruction line telling the worker what to scan next",
+      "disposition": "selected",
+      "group": 2,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-34",
+      "screen": "package-scan",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Page summary uses system jargon and the Thai and English titles describe different tasks",
+      "disposition": "selected",
+      "group": 2,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-35",
+      "screen": "package-scan",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Disabled Review button does not say what is still missing",
+      "disposition": "selected",
+      "group": 2,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-36",
+      "screen": "package-scan",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "Camera open, unknown/wrong package code and mismatched location states are not in this group",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-37",
+      "screen": "package-scan-progress",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Each package row is about 200 CSS px tall and its code is not emphasised",
+      "disposition": "selected",
+      "group": 3,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-38",
+      "screen": "package-scan-progress",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Remove looks identical to the stepper buttons and sits directly under '−'",
+      "disposition": "selected",
+      "group": 3,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-39",
+      "screen": "package-scan-progress",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "Review step, assignment saving and saved result for packages are not in this group",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-40",
+      "screen": "package-scan-camera",
+      "type": "ui",
+      "severity": "P1",
+      "title": "The package scanner dialog shows no scanned count and no accepted or rejected scan feedback, and errors land behind the modal",
+      "disposition": "selected",
+      "group": 1,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-41",
+      "screen": "package-scan-camera",
+      "type": "ui",
+      "severity": "P2",
+      "title": "No manual code entry inside the scanner dialog",
+      "disposition": "selected",
+      "group": 1,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-42",
+      "screen": "package-scan-camera",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "Camera denied/unavailable, accepted scan, rejected label and duplicate package states are not captured",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-43",
+      "screen": "scan-ticket-manual",
+      "type": "ui",
+      "severity": "P2",
+      "title": "The screen uses three names for the same task: page title 'สแกนพาเลท', nav 'สแกนใบ Job', and count line 'ใบงาน'",
+      "disposition": "selected",
+      "group": 4,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-44",
+      "screen": "scan-ticket-manual",
+      "type": "ui",
+      "severity": "P2",
+      "title": "No acquisition mode is visually dominant once a ticket exists; scan is one of three equal outline tiles",
+      "disposition": "selected",
+      "group": 4,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-45",
+      "screen": "scan-ticket-manual",
+      "type": "ui",
+      "severity": "P2",
+      "title": "The ticket source tag 'กรอกเอง / Manual' looks like an incomplete status chip",
+      "disposition": "selected",
+      "group": 5,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-46",
+      "screen": "scan-ticket-photo",
+      "type": "ui",
+      "severity": "P2",
+      "title": "The pressed 'ถ่ายรูป AI' tile is the only way to close the camera, but it keeps the camera icon and label, unlike the location picker",
+      "disposition": "selected",
+      "group": 4,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-47",
+      "screen": "scan-ticket-photo",
+      "type": "ui",
+      "severity": "P2",
+      "title": "The ticket camera preview has no framing guide or live instruction",
+      "disposition": "selected",
+      "group": 4,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-48",
+      "screen": "scan-ticket-photo",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "AI reading, AI failure and camera-denied states for Photo AI are not captured",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-49",
+      "screen": "scan-image-crop",
+      "type": "ui",
+      "severity": "P2",
+      "title": "The crop canvas is small and the 44 px handles cover a large part of the label",
+      "disposition": "selected",
+      "group": 6,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-50",
+      "screen": "scan-image-crop",
+      "type": "ui",
+      "severity": "P2",
+      "title": "The primary 'อ่านรูปภาพ / Read image' button is smaller than the secondary buttons around it, in a stack of seven controls",
+      "disposition": "selected",
+      "group": 6,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-51",
+      "screen": "scan-image-crop",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "Read result after crop (decoded location, no code found) is not captured",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-52",
+      "screen": "scan-record-editor",
+      "type": "ui",
+      "severity": "P2",
+      "title": "The correction dialog does not say which saved record is being corrected",
+      "disposition": "selected",
+      "group": 8,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-53",
+      "screen": "scan-record-editor",
+      "type": "ui",
+      "severity": "P2",
+      "title": "The dialog opens with the required Job No. focused and its whole value selected",
+      "disposition": "selected",
+      "group": 8,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-54",
+      "screen": "scan-record-editor",
+      "type": "ui",
+      "severity": "P2",
+      "title": "At 390 px the quantity fields sit below the fold, under four optional text fields",
+      "disposition": "selected",
+      "group": 8,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-55",
+      "screen": "scan-record-editor",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "The editor's non-pristine states are not captured",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-56",
+      "screen": "scan-records-loading",
+      "type": "ui",
+      "severity": "P3",
+      "title": "On the Thai phone view, the page subtitle wraps a lone 'แล้ว' onto its second line",
+      "disposition": "deferred presentation nit",
+      "group": null,
+      "note": "Shared PageHeader text wrapping request is outside ownership and P3; no shared primitive edit planned."
+    },
+    {
+      "id": "S2-L3-opus-57",
+      "screen": "scan-records-loading",
+      "type": "coverage",
+      "severity": "P3",
+      "title": "Recovery after the connection returns and a permission-denied records state are not captured",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-58",
+      "screen": "package-scan-review",
+      "type": "ui",
+      "severity": "P2",
+      "title": "The review list drops the product name and the location-verified state shown on the screen behind it",
+      "disposition": "selected",
+      "group": 3,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-59",
+      "screen": "package-scan-review",
+      "type": "ui",
+      "severity": "P3",
+      "title": "'ความเต็ม 100%' reads as a literal translation",
+      "disposition": "selected",
+      "group": 3,
+      "note": ""
+    },
+    {
+      "id": "S2-L3-opus-60",
+      "screen": "package-scan-review",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "The checked, saving, uncertain-retry and error states of the confirmation are not captured",
+      "disposition": "coverage retained",
+      "group": null,
+      "note": ""
+    }
+  ],
+  "contrastEvidence": "selected-mode-contrast.json",
+  "byteIdentityEvidence": "capture-comparison-to-loop2.json",
+  "gateLimitations": "gate-status.json",
+  "sharedRequests": [
+    "Renderer-only deduplication supplied as baf79cbb; apply at evidence boundary."
+  ],
+  "pendingDecisions": [
+    "No early location metadata lookup is introduced; continue independent presentation work."
+  ],
+  "packageRuntime": "Real assignment remains CLOSED and unexecuted; no fixture creation."
+}

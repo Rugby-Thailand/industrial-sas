@@ -1,0 +1,26 @@
+{
+  "status": "offline prepared; not executed",
+  "files": {
+    "scripts/ui-loop/stage2/package-runtime.mjs": "2bf53dc74a57d37506f0adaffb2954209df9915bf47082d8f981059cc337a285",
+    "scripts/ui-loop/stage2/package-runtime-guards.mjs": "cabeff372a80864fb965e3b156716e3b3610e8910a95b406ac716f34a2876b10",
+    "scripts/ui-loop/stage2/package-runtime-guards.test.mjs": "6d38d7d698f7e886cf958ebe8570051818e8df3b073d55e0f2d9008b167ae4fa",
+    "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/package-completion-proposal.md": "603aa30e36cf9ffeda3ab4360c5c08cfc7637103e6d1b35f79c32380fcc5234a"
+  },
+  "checks": {
+    "nodeSyntax": "passed for runner and guards/tests",
+    "prettier": "passed",
+    "pureTests": "7/7 passed under fair shared lock",
+    "liveAuth": "not run",
+    "businessMutations": 0,
+    "scopedLint": "passed",
+    "closedWindow": "exit1 as expected before authentication"
+  },
+  "requires": [
+    "explicit rehearsal release",
+    "root-reviewed bounded handshake/owned-session adapter",
+    "root-pinned package OPEN receipt and target",
+    "guard tests and negative closed-window check before live phase"
+  ],
+  "preparedPureCases": 7,
+  "guardCheckReport": "package-guard-checks.json"
+}

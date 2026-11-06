@@ -1,0 +1,13 @@
+{
+  "group": "opus-g2",
+  "sourceCommit": "7a23cef0d5a1de112045b303fc7892f08344600c",
+  "deviation": "Auditor reports creating /tmp/crop_jobno.png with sips to inspect a job number, then deleting it, despite only-raw-output write restriction.",
+  "temporaryFileExistsAfterRun": false,
+  "productionDiff": [],
+  "originalDisclosure": "raw-opus-g2.json notes",
+  "recordedAt": "2026-11-06T13:58:39.734921+00:00",
+  "treatment": "Retain actual visual findings and procedural deviation; no clean-protocol or final-gate claim.",
+  "coordinatorDisposition": "Retain raw notes/scores and lower findings for current-loop triage; NOT eligible for final dual-model gate due to unapproved temporary image write. No immediate duplicate. Later candidate-gate frozen source requires compliant fresh group, existing captures only, no derivative-file creation/no shell image writes.",
+  "finalGateEligible": false,
+  "scopeObservationNotCompliance": true
+}

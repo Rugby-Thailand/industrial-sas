@@ -1,0 +1,76 @@
+{
+  "screens": [
+    {
+      "id": "scan-record-editor",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The continuation cue overlaps form content",
+          "evidence": "scan-record-editor__th-mobile-light.png: manufacturing-date helper text is bisected above the footer; scan-record-editor__en-mobile-dark.png: the cue covers the manufacturing-date input's bottom edge. src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx:330 positions the opaque cue absolutely over the scrolling body.",
+          "fix": "Place the existing continuation cue in a shrink-0 row between the scrolling body and DialogFooter, reserving its height. Retain the existing border, popover background, muted text tokens, and conditional visibility.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Software-keyboard interaction remains unverified",
+          "evidence": "runtime-qa-compact.json limits explicitly identify software-keyboard occlusion as unverified. Browser checks establish scrolling and footer reachability without a physical software keyboard.",
+          "fix": "Verify the editor on a phone with the keyboard open: focus lower fields, read their hints, scroll between fields, dismiss the keyboard, and reach Save and Cancel while retaining the draft.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Reserve space for the continuation cue so the mobile form boundary does not obscure inputs or helper text."
+    },
+    {
+      "id": "scan-records-loading",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "",
+      "reachesNineIf": "The captured unavailable-data state already meets 9 with a clear explanation, automatic-retry status, and reachable recovery action."
+    },
+    {
+      "id": "package-scan-review",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Real package-assignment completion lacks runtime evidence",
+          "evidence": "runtime-qa-compact.json limits state that real package-assignment completion has not executed against the backend and package caller tests use mocked writes. Browser check 'Package review Back to edit consumes review, retains group, then Back returns to exact origin' verifies cancellation, not confirmation.",
+          "fix": "Record a worker-authorized browser trace confirming an assignment against the real backend, including pending-write protection, authoritative saved location/order, completion feedback, and subsequent Back/refresh without replay.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "NetSuite WMS mobile",
+      "reachesNineIf": "The captured review already meets 9; the separate real-write coverage gap still needs verification before release."
+    }
+  ],
+  "notes": "All ten captures show readable locale/theme treatments, zero reported page overflow, and clean axe results. Shared dialog actions are consistently placed; the package checkbox has a full 48px label target despite its smaller glyph. The runtime companion reports 367 passing tests and 20 passing browser checks; its original-report SHA-256 matches. Coverage findings do not reduce captured-state dimensions."
+}

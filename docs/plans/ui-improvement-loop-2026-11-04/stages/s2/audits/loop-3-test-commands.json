@@ -1,0 +1,45 @@
+[
+  {
+    "command": [
+      "python3",
+      "/tmp/industrial-ui-heavy.py",
+      "env",
+      "VITEST_MAX_WORKERS=1",
+      "pnpm",
+      "exec",
+      "vitest",
+      "run",
+      "src/features/finishedGoods/jobScan",
+      "src/features/finishedGoods/BarcodeCameraBox.test.tsx",
+      "src/features/finishedGoods/BarcodeImagePicker.test.tsx",
+      "src/features/finishedGoods/BarcodeCropControls.test.tsx",
+      "src/features/finishedGoods/PackageScanScreen.test.tsx",
+      "src/features/finishedGoods/DestinationScanner.test.tsx",
+      "--reporter=json",
+      "--outputFile=output/ui-loop/s2/loop-3/tests.json"
+    ],
+    "exitCode": 1,
+    "report": "tests.json"
+  },
+  {
+    "command": [
+      "python3",
+      "/tmp/industrial-ui-heavy.py",
+      "env",
+      "VITEST_MAX_WORKERS=1",
+      "pnpm",
+      "exec",
+      "vitest",
+      "run",
+      "src/features/finishedGoods/BarcodeImagePicker.test.tsx",
+      "src/features/finishedGoods/jobScan/JobScanRecordEditor.test.tsx",
+      "src/features/finishedGoods/jobScan/JobScanRecords.test.tsx",
+      "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
+      "src/features/finishedGoods/jobScan/LocationPicker.test.tsx",
+      "--reporter=json",
+      "--outputFile=output/ui-loop/s2/loop-3/tests-rerun.json"
+    ],
+    "exitCode": 0,
+    "report": "tests-rerun.json"
+  }
+]
