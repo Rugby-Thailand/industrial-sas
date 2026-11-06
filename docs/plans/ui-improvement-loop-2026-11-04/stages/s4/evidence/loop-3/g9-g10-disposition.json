@@ -1,0 +1,67 @@
+{
+  "status": "Loop 3 implementation in progress; no fresh build, pixels, runtime, or audit gate claim.",
+  "frozenSource": "d2d70fc38e5f8cb5f059045512f4b0548422c7ed",
+  "groups": {
+    "9": {
+      "sol": {
+        "floor-offset": 7,
+        "floor-empty-search": 7,
+        "building-loading": 9
+      },
+      "opus": {
+        "floor-offset": 6,
+        "floor-empty-search": 6,
+        "building-loading": 7
+      }
+    },
+    "10": {
+      "sol": {
+        "building-new-pending": 7,
+        "floor-selection": 7,
+        "floor-spot-edit": 8
+      },
+      "opus": {
+        "building-new-pending": 8,
+        "floor-selection": 7,
+        "floor-spot-edit": 8
+      }
+    }
+  },
+  "ownedG9": [
+    "Approved 48px phone X/Y ±1m buttons use the same movement calculation as Arrow keys and the unchanged clamp. Explicit caller pending disables buttons and SVG keyboard/pointer movement. No numeric input or new rounding; drag still snaps at 1000mm.",
+    "Offset dimension text uses existing sceneColors.dimension and viewport-scaled label sizes. Base footprint facts and existing offset title/hint remain factual. Phone preview height reduced; no geometry or save payload changes.",
+    "No-match map state announces existing noMatchingSpots/help and exposes existing Clear filters action; camera, geometry, selection, and matching predicates unchanged.",
+    "Building loading retains existing loading announcement and safe Back, adds hidden workspace-shaped Skeleton regions. No new queries or business behavior."
+  ],
+  "pairedG10Next": [
+    "Creation fields remain editable during submitted request: independently corroborated. Plan disable owned field controls while busy, add form aria-busy and existing localized creating status. Preserve payload, live completion, dirty scope, failure retention, and navigation.",
+    "Phone stored/reserved conflation already corrected in FloorWorkspaceLocationList; inspect remaining selected-location summary before further correction. No unsupported authoritative occupancy summary inference.",
+    "Inline selected detail clipping and hierarchy: inspect current phone/desktop layout before compacting existing inventory/geometry. Do not invent capacity or mixing-rule facts.",
+    "Spot preview text sizing already improved; inspect fresh pixels. Existing Find free space ghost action can gain outlined affordance with same handler. Immutable identity/context and jargon copy require source-backed scoped proposals; do not change new facts or domain terms silently."
+  ],
+  "coverageLimits": [
+    "All successful browser business writes remain unexercised. Registered mutation window CLOSED.",
+    "Frozen 130 asset health checks do not establish simultaneous PNG/ARIA state. Preserve mismatched Thai registered supplement.",
+    "Current focused test phase pending. Current-source phone/desktop focus/axe and all required Back/dirty/pending runtime are still required."
+  ],
+  "g9Check": {
+    "callerTests": "184/184 passed",
+    "captureGuards": "11/11 passed",
+    "sourceHash": "4956993ab4f84a11dba85d2a4b78795dc85c2cd4d10eca94cc9482b2e33595d0",
+    "static": "Initial navigation gate failed on two new inline filters/search presentation entries; exact owned declarations added with literal passing caller evidence. Normal lint/type/format not reached in initial phase. Retry pending.",
+    "failedEvidence": "output/ui-loop/s4/loop-3/static-post-g9/navigation.log"
+  },
+  "ownedG10": [
+    "Root approved same-zone counts presentation; one counts value per zone, lower bounds retained, no false empty fallback for incomplete inventory. Existing measured footprint calculation and partial semantics unchanged.",
+    "Compact code/status/metrics/inventory CSS consumers inspected: the affected code/metrics/inventory classes are used by owned StorageZonesPanel; no shared primitives or storageKit changes.",
+    "Persisted code and existing localized floor label added to editor; approved exact EN/TH modeFloorPositionsRule text only. Unknown custom condition unchanged.",
+    "Creation form aria-busy, existing inputs disabled in place, spinner hidden from accessibility, creating live status kept outside busy form to avoid deferred announcement. No focus effect, unmount, payload or completion rewrite.",
+    "Localized regressions added for mixed/summary-only/known-total/inconsistent partial counts, identity/custom condition, busy values/payload/failure. Current-source tests and pixels pending."
+  ],
+  "sharedFollowup": {
+    "original": "c9f71cff",
+    "integrated": "9d5c5e82",
+    "backendDeployed": false,
+    "frozenBundleEntriesVerifiedBeforeAfter": 24
+  }
+}

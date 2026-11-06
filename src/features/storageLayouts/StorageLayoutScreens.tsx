@@ -85,6 +85,9 @@ import {
 } from "react";
 
 import { FloorMap } from "@/components/storageLayouts/FloorMap";
+import { sceneColors } from "@/components/storageScene/sceneColors";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
 import { StoragePlacementLayer } from "@/components/storageLayouts/StorageZoneVisualizer";
 import { QueryGate } from "@/components/system/QueryGate";
 import { DataTable } from "@/components/table/DataTable";
@@ -192,6 +195,23 @@ function BuildingLoading({
         }
       />
       <LoadingCard />
+      <div
+        aria-hidden="true"
+        className="space-y-4 rounded-lg border border-border p-4 sm:p-6"
+      >
+        <div className="flex flex-wrap justify-between gap-4">
+          <Skeleton className="h-12 w-40" />
+          <Skeleton className="h-12 w-52" />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-[7rem_minmax(0,1fr)]">
+          <div className="flex gap-2 sm:flex-col">
+            <Skeleton className="h-12 w-20 sm:w-full" />
+            <Skeleton className="h-12 w-20 sm:w-full" />
+          </div>
+          <Skeleton className="h-64 w-full sm:h-96" />
+        </div>
+        <Skeleton className="h-8 w-2/3" />
+      </div>
     </div>
   );
 }
@@ -609,96 +629,111 @@ function NewBuildingContent({ warehouseId }: { readonly warehouseId: string }) {
     );
   const count = Number(floorCount);
   return (
-    <form
-      ref={formRef}
-      onSubmit={submit}
-      onInput={() => setDirty(true)}
-      className="grid max-w-3xl gap-4 rounded-lg border border-border bg-surface p-4 sm:p-6"
-    >
-      {warehouse ? (
-        <p className="text-sm text-muted">
-          {t("layoutActions.newBuildingDestination", {
-            warehouse: `${warehouse.code} · ${warehouse.name}`,
-          })}
-        </p>
-      ) : null}
-      <div className="grid gap-5 sm:grid-cols-2">
-        <Field
-          label={t("code")}
-          name="code"
-          placeholder={t("layoutActions.newBuildingCodePlaceholder")}
-          autoComplete="off"
-          required
-        />
-        <Field
-          label={t("name")}
-          name="name"
-          placeholder={t("layoutActions.newBuildingNamePlaceholder")}
-          autoComplete="off"
-          required
-        />
-        <fieldset className="min-w-0 space-y-3 sm:col-span-2">
-          <legend className="text-sm font-medium text-text">
-            {t("dimensions")}
-          </legend>
-          <p
-            id="new-building-measure-hint"
-            className="text-xs leading-relaxed text-muted"
-          >
-            {t("layoutActions.measureHint")}
+    <>
+      <form
+        aria-busy={operation.busy}
+        ref={formRef}
+        onSubmit={submit}
+        onInput={() => setDirty(true)}
+        className="grid max-w-3xl gap-4 rounded-lg border border-border bg-surface p-4 sm:p-6"
+      >
+        {warehouse ? (
+          <p className="text-sm text-muted">
+            {t("layoutActions.newBuildingDestination", {
+              warehouse: `${warehouse.code} · ${warehouse.name}`,
+            })}
           </p>
-          <div className="grid gap-5 sm:grid-cols-3">
-            {(["width", "depth", "height"] as const).map((name) => (
-              <MeasureField
-                key={name}
-                label={t(name)}
-                name={name}
-                min={0.001}
-                placeholder={t("layoutActions.newBuildingMeasurePlaceholder")}
-                sharedHintId="new-building-measure-hint"
-                required
-              />
-            ))}
-          </div>
-        </fieldset>
-        <Field
-          label={t("floors")}
-          name="floors"
-          type="number"
-          min="1"
-          max="50"
-          step="1"
-          value={floorCount}
-          onChange={(event) => setFloorCount(event.target.value)}
-          {...(Number.isSafeInteger(count) && count >= 1
-            ? { hint: t("layoutActions.newBuildingFloorsHint", { count }) }
-            : {})}
-          required
-        />
-        <div className="sm:col-span-2">
-          <OperationFailure
-            failure={layoutFailure(refusal, operation)}
-            onRetry={() => void submit()}
-            retrying={operation.busy}
-          />
-        </div>
-        <div className="flex gap-3 sm:col-span-2">
-          <Button disabled={operation.busy}>
-            {operation.busy ? t("creating") : t("create")}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
+        ) : null}
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field
+            label={t("code")}
+            name="code"
             disabled={operation.busy}
-            onClick={() =>
-              returnFromTask(ROUTES.storageLayouts, router.replace)
-            }
-          >
-            {t("back")}
-          </Button>
+            placeholder={t("layoutActions.newBuildingCodePlaceholder")}
+            autoComplete="off"
+            required
+          />
+          <Field
+            label={t("name")}
+            name="name"
+            disabled={operation.busy}
+            placeholder={t("layoutActions.newBuildingNamePlaceholder")}
+            autoComplete="off"
+            required
+          />
+          <fieldset className="min-w-0 space-y-3 sm:col-span-2">
+            <legend className="text-sm font-medium text-text">
+              {t("dimensions")}
+            </legend>
+            <p
+              id="new-building-measure-hint"
+              className="text-xs leading-relaxed text-muted"
+            >
+              {t("layoutActions.measureHint")}
+            </p>
+            <div className="grid gap-5 sm:grid-cols-3">
+              {(["width", "depth", "height"] as const).map((name) => (
+                <MeasureField
+                  key={name}
+                  disabled={operation.busy}
+                  label={t(name)}
+                  name={name}
+                  min={0.001}
+                  placeholder={t("layoutActions.newBuildingMeasurePlaceholder")}
+                  sharedHintId="new-building-measure-hint"
+                  required
+                />
+              ))}
+            </div>
+          </fieldset>
+          <Field
+            label={t("floors")}
+            name="floors"
+            disabled={operation.busy}
+            type="number"
+            min="1"
+            max="50"
+            step="1"
+            value={floorCount}
+            onChange={(event) => setFloorCount(event.target.value)}
+            {...(Number.isSafeInteger(count) && count >= 1
+              ? { hint: t("layoutActions.newBuildingFloorsHint", { count }) }
+              : {})}
+            required
+          />
+          <div className="sm:col-span-2">
+            <OperationFailure
+              failure={layoutFailure(refusal, operation)}
+              onRetry={() => void submit()}
+              retrying={operation.busy}
+            />
+          </div>
+          <div className="flex gap-3 sm:col-span-2">
+            <Button disabled={operation.busy}>
+              {operation.busy && <Spinner aria-hidden="true" />}
+              {operation.busy ? t("creating") : t("create")}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={operation.busy}
+              onClick={() =>
+                returnFromTask(ROUTES.storageLayouts, router.replace)
+              }
+            >
+              {t("back")}
+            </Button>
+          </div>
         </div>
-      </div>
-    </form>
+      </form>
+      <p
+        role="status"
+        aria-live="polite"
+        className="max-w-3xl px-4 text-sm text-muted empty:hidden sm:px-6"
+      >
+        {operation.busy ? t("creating") : ""}
+      </p>
+    </>
   );
 }
 
@@ -2442,6 +2477,7 @@ function FloorForm({
             offsetYMm={actualPlacement.yMm}
             {...(editable && showEditing
               ? {
+                  placementDisabled: pending,
                   onPlacementChange: (next: { xMm: number; yMm: number }) => {
                     if (!pending) setPlacement(next);
                   },
@@ -2485,6 +2521,7 @@ function FloorForm({
              */}
             <CollapsibleSection
               label={t("floorDimensions")}
+              testId="floor-dimensions-toggle"
               icon={Ruler}
               open={dimensionsOpen}
               onToggle={setDimensionsOpen}
@@ -2694,6 +2731,61 @@ export function FloorPlan(
   );
 }
 
+type FloorPlacementBounds = {
+  readonly widthMm: number;
+  readonly depthMm: number;
+  readonly baseWidthMm: number;
+  readonly baseDepthMm: number;
+};
+
+function clampFloorPlacement(
+  xMm: number,
+  yMm: number,
+  bounds: FloorPlacementBounds,
+) {
+  return {
+    xMm: Math.max(
+      0,
+      Math.min(xMm, Math.max(0, bounds.baseWidthMm - bounds.widthMm)),
+    ),
+    yMm: Math.max(
+      0,
+      Math.min(yMm, Math.max(0, bounds.baseDepthMm - bounds.depthMm)),
+    ),
+  };
+}
+
+const floorMovements = [
+  {
+    key: "ArrowLeft",
+    x: -1_000,
+    y: 0,
+    label: "offsetXDecrease",
+    visible: "X −1 m",
+  },
+  {
+    key: "ArrowRight",
+    x: 1_000,
+    y: 0,
+    label: "offsetXIncrease",
+    visible: "X +1 m",
+  },
+  {
+    key: "ArrowUp",
+    x: 0,
+    y: -1_000,
+    label: "offsetYDecrease",
+    visible: "Y −1 m",
+  },
+  {
+    key: "ArrowDown",
+    x: 0,
+    y: 1_000,
+    label: "offsetYIncrease",
+    visible: "Y +1 m",
+  },
+] as const;
+
 function FloorOffsetPlan({
   widthMm,
   depthMm,
@@ -2705,6 +2797,7 @@ function FloorOffsetPlan({
   offsetXMm,
   offsetYMm,
   onPlacementChange,
+  placementDisabled = false,
   blocks,
   zones = [],
 }: {
@@ -2720,18 +2813,27 @@ function FloorOffsetPlan({
   readonly onPlacementChange?:
     | ((placement: { readonly xMm: number; readonly yMm: number }) => void)
     | undefined;
+  readonly placementDisabled?: boolean;
   readonly blocks: readonly EditableBlock[];
   readonly zones?: readonly StorageZoneRow[];
 }) {
   const t = useTranslations("StorageLayouts");
   const [view, setView] = useState<"3d" | "plan">("3d");
+  const bounds = { widthMm, depthMm, baseWidthMm, baseDepthMm };
+  const movement = (x: number, y: number) =>
+    clampFloorPlacement(offsetXMm + x, offsetYMm + y, bounds);
   return (
     <figure className="rounded-lg border border-border bg-surface p-4">
       <figcaption className="mb-4 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-sm font-semibold text-text">{t("floorSpace")}</p>
+          <p className="text-sm font-semibold text-text">
+            {t(onPlacementChange ? "mapEditFloorOffset" : "floorSpace")}
+          </p>
           <p className="mt-1 text-xs text-muted">
             {metres(widthMm)} × {metres(depthMm)} × {metres(heightMm)} m
+          </p>
+          <p className="mt-1 text-xs text-muted">
+            {baseLabel} · {metres(baseWidthMm)} × {metres(baseDepthMm)} m
           </p>
         </div>
         <StorageViewModeToggle
@@ -2742,6 +2844,9 @@ function FloorOffsetPlan({
           threeDLabel={t("threeDView")}
         />
       </figcaption>
+      {onPlacementChange && (
+        <p className="mb-3 text-sm text-muted">{t("dragHint")}</p>
+      )}
       <div className="relative">
         {view === "3d" ? (
           <FloorVolume
@@ -2754,6 +2859,9 @@ function FloorOffsetPlan({
             offsetXMm={offsetXMm}
             offsetYMm={offsetYMm}
             onPlacementChange={onPlacementChange}
+            placementDisabled={placementDisabled}
+            clampPlacement={(x, y) => clampFloorPlacement(x, y, bounds)}
+            movement={movement}
             blocks={blocks}
             zones={zones}
           />
@@ -2776,9 +2884,28 @@ function FloorOffsetPlan({
           X {metres(offsetXMm)} m · Y {metres(offsetYMm)} m
         </span>
       </div>
-      {onPlacementChange && (
-        <p className="mt-2 text-xs text-muted">{t("dragHint")}</p>
-      )}
+      <div className="mt-3 grid grid-cols-2 gap-2 sm:hidden">
+        {floorMovements.map(({ key, x, y, label, visible }) => {
+          const next = movement(x, y);
+          return (
+            <Button
+              key={key}
+              type="button"
+              variant="outline"
+              className="min-h-12 tabular-nums"
+              aria-label={t(label)}
+              disabled={
+                !onPlacementChange ||
+                placementDisabled ||
+                (next.xMm === offsetXMm && next.yMm === offsetYMm)
+              }
+              onClick={() => onPlacementChange?.(next)}
+            >
+              {visible}
+            </Button>
+          );
+        })}
+      </div>
       <div className="mt-4 flex flex-wrap gap-4 text-xs text-muted">
         <span>
           <i className="mr-2 inline-block size-3 rounded-sm bg-success" />
@@ -2820,6 +2947,9 @@ function FloorVolume({
   offsetXMm,
   offsetYMm,
   onPlacementChange,
+  placementDisabled,
+  clampPlacement,
+  movement,
   blocks,
   zones,
 }: {
@@ -2834,12 +2964,18 @@ function FloorVolume({
   readonly onPlacementChange?:
     | ((placement: { readonly xMm: number; readonly yMm: number }) => void)
     | undefined;
+  readonly placementDisabled: boolean;
+  readonly clampPlacement: (
+    x: number,
+    y: number,
+  ) => { xMm: number; yMm: number };
+  readonly movement: (x: number, y: number) => { xMm: number; yMm: number };
   readonly blocks: readonly EditableBlock[];
   readonly zones: readonly StorageZoneRow[];
 }) {
   const t = useTranslations("StorageLayouts");
   const patternId = useId();
-  const svgRef = useRef<SVGSVGElement>(null);
+  const { svg: svgRef, size } = useFloorMapViewport();
   const dragState = useRef<
     | {
         readonly pointerId: number;
@@ -2951,10 +3087,12 @@ function FloorVolume({
     width: Math.max(...visualXs) - Math.min(...visualXs) + visualPadding * 2,
     height: Math.max(...visualYs) - Math.min(...visualYs) + visualPadding * 2,
   };
-  const clampPlacement = (xMm: number, yMm: number) => ({
-    xMm: Math.max(0, Math.min(xMm, Math.max(0, baseWidthMm - widthMm))),
-    yMm: Math.max(0, Math.min(yMm, Math.max(0, baseDepthMm - depthMm))),
-  });
+  const labelSize =
+    12 *
+    Math.max(
+      visualViewBox.width / (size?.width ?? 320),
+      visualViewBox.height / (size?.height ?? 288),
+    );
   const clientPoint = (clientX: number, clientY: number) => {
     const svg = svgRef.current;
     const matrix = svg?.getScreenCTM();
@@ -2976,9 +3114,9 @@ function FloorVolume({
       role={onPlacementChange ? "group" : "img"}
       aria-label={t("volumeLabel")}
       viewBox={`${visualViewBox.x} ${visualViewBox.y} ${visualViewBox.width} ${visualViewBox.height}`}
-      className="h-[28rem] w-full rounded-xl border border-accent/60 bg-background"
+      className="h-72 w-full rounded-xl border border-accent/60 bg-background sm:h-[28rem]"
       onPointerMove={(event) => {
-        if (!onPlacementChange) return;
+        if (!onPlacementChange || placementDisabled) return;
         const drag = dragState.current;
         if (drag === undefined || drag.pointerId !== event.pointerId) return;
         const current = clientPoint(event.clientX, event.clientY);
@@ -3038,7 +3176,8 @@ function FloorVolume({
       ))}
       <g
         role={onPlacementChange ? "button" : undefined}
-        tabIndex={onPlacementChange ? 0 : undefined}
+        tabIndex={onPlacementChange && !placementDisabled ? 0 : undefined}
+        aria-disabled={onPlacementChange ? placementDisabled : undefined}
         aria-label={t("dragFloor", { floor: floorNumber })}
         className={
           onPlacementChange
@@ -3047,7 +3186,7 @@ function FloorVolume({
         }
         style={{ touchAction: onPlacementChange ? "none" : "auto" }}
         onPointerDown={(event) => {
-          if (!onPlacementChange) return;
+          if (!onPlacementChange || placementDisabled) return;
           const start = clientPoint(event.clientX, event.clientY);
           if (start === undefined) return;
           svgRef.current?.setPointerCapture(event.pointerId);
@@ -3060,18 +3199,11 @@ function FloorVolume({
           };
         }}
         onKeyDown={(event) => {
-          if (!onPlacementChange) return;
-          const movement: readonly [number, number] | undefined = {
-            ArrowLeft: [-1_000, 0],
-            ArrowRight: [1_000, 0],
-            ArrowUp: [0, -1_000],
-            ArrowDown: [0, 1_000],
-          }[event.key] as readonly [number, number] | undefined;
-          if (movement === undefined) return;
+          if (!onPlacementChange || placementDisabled) return;
+          const delta = floorMovements.find(({ key }) => key === event.key);
+          if (delta === undefined) return;
           event.preventDefault();
-          onPlacementChange(
-            clampPlacement(offsetXMm + movement[0], offsetYMm + movement[1]),
-          );
+          onPlacementChange(movement(delta.x, delta.y));
         }}
       >
         <polygon
@@ -3155,19 +3287,21 @@ function FloorVolume({
         end={slab.top[1]!}
         label={`${t("widthShort")} ${metres(widthMm)} m`}
         offsetY={-10}
+        fontSize={labelSize}
       />
       <DimensionGuide
         start={slab.top[0]!}
         end={slab.top[3]!}
         label={`${t("depthShort")} ${metres(depthMm)} m`}
         offsetY={-10}
+        fontSize={labelSize}
       />
       <line
         x1={heightGuideX}
         y1={heightTopY}
         x2={heightGuideX}
         y2={heightBottomY}
-        className="stroke-accent"
+        stroke={sceneColors.dimension}
         strokeWidth="1.5"
       />
       <line
@@ -3175,20 +3309,22 @@ function FloorVolume({
         y1={heightTopY}
         x2={heightGuideX + 4}
         y2={heightTopY}
-        className="stroke-accent"
+        stroke={sceneColors.dimension}
       />
       <line
         x1={heightGuideX - 4}
         y1={heightBottomY}
         x2={heightGuideX + 4}
         y2={heightBottomY}
-        className="stroke-accent"
+        stroke={sceneColors.dimension}
       />
       <text
         x={heightGuideX + 7}
         y={(heightTopY + heightBottomY) / 2}
         dominantBaseline="central"
-        className="fill-accent text-[11px] font-semibold"
+        fill={sceneColors.dimension}
+        fontSize={labelSize}
+        className="font-semibold"
       >
         {t("heightShort")} {metres(heightMm)} m
       </text>
@@ -3201,11 +3337,13 @@ function DimensionGuide({
   end,
   label,
   offsetY,
+  fontSize,
 }: {
   readonly start: { readonly x: number; readonly y: number };
   readonly end: { readonly x: number; readonly y: number };
   readonly label: string;
   readonly offsetY: number;
+  readonly fontSize: number;
 }) {
   return (
     <g>
@@ -3214,14 +3352,16 @@ function DimensionGuide({
         y1={start.y + offsetY}
         x2={end.x}
         y2={end.y + offsetY}
-        className="stroke-accent"
+        stroke={sceneColors.dimension}
         strokeDasharray="4 4"
       />
       <text
         x={(start.x + end.x) / 2}
         y={(start.y + end.y) / 2 + offsetY - 5}
         textAnchor="middle"
-        className="fill-accent text-[11px] font-semibold"
+        fill={sceneColors.dimension}
+        fontSize={fontSize}
+        className="font-semibold"
       >
         {label}
       </text>

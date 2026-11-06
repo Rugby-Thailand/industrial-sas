@@ -1,0 +1,36 @@
+{
+  "sourceCommit": "9d5c5e82584b49e1b7ce521fd799b2b4c57b542a",
+  "sourceHash": "4c2331728549bf71cb5a728d9e0320d9c1122109bb8914f9ddac986b0bc263f2",
+  "sourceUnchanged": true,
+  "checks": [
+    {
+      "name": "pair-guards",
+      "command": [
+        "node",
+        "--test",
+        "scripts/ui-loop/s4/capture-consistent-pair.test.mjs",
+        "scripts/ui-loop/s4/capture-pair.test.mjs"
+      ],
+      "exitCode": 0
+    },
+    {
+      "name": "post-g10-callers",
+      "command": [
+        "pnpm",
+        "exec",
+        "vitest",
+        "run",
+        "--project",
+        "unit",
+        "src/features/storageLayouts/StorageLayoutScreens.test.tsx",
+        "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+        "src/features/storageLayouts/StorageLayoutActions.test.tsx",
+        "src/components/storageLayouts/FloorMap.workspace.test.tsx",
+        "--reporter=default",
+        "--reporter=json",
+        "--outputFile.json=output/ui-loop/s4/loop-3/post-g10-focused.json"
+      ],
+      "exitCode": 1
+    }
+  ]
+}

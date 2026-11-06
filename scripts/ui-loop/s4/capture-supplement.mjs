@@ -8,8 +8,10 @@ import { createRequire } from "node:module";
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { buildEvidence } from "./build-evidence.mjs";
-import { withLocalSession, base, fixture } from "./local-session.mjs";
+import { capturePair, captureContract } from "./capture-pair.mjs";
 const loop = process.argv[2] ?? "0";
+if (!/^\d+$/.test(loop) || Number(loop) < 3)
+  throw Error("Loops 0–2 are frozen; pass a new loop number from 3 onwards");
 const selected = process.argv[3];
 const states = [
   "building-loading",
@@ -18,6 +20,51 @@ const states = [
 ];
 if (selected && !states.includes(selected))
   throw Error("Unknown supplemental state");
+const manifestPath =
+  "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/screens.json";
+const manifestBytes = readFileSync(manifestPath);
+const manifest = JSON.parse(manifestBytes);
+const pairScreens = Object.fromEntries(
+  states
+    .filter((state) => !selected || state === selected)
+    .map((state) => {
+      const footer = state === "building-new-footer";
+      const spec = manifest.screens.find(
+        (screen) => screen.id === (footer ? "building-new" : state),
+      );
+      if (!spec) throw Error(`Missing supplemental manifest state: ${state}`);
+      for (const locale of ["th", "en"]) captureContract(spec, locale);
+      return [
+        state,
+        footer
+          ? {
+              ...spec,
+              captureState: {
+                ...spec.captureState,
+                checks: [
+                  ...spec.captureState.checks,
+                  {
+                    name: "form action in viewport",
+                    selector: 'form button:not([type="button"])',
+                    inViewport: true,
+                  },
+                ],
+              },
+            }
+          : spec,
+      ];
+    }),
+);
+const pairHelperPaths = [
+  new URL("./capture-pair.mjs", import.meta.url),
+  new URL("./capture-consistent-pair.mjs", import.meta.url),
+];
+const pairHelpers = Object.fromEntries(
+  pairHelperPaths.map((path) => [
+    path.pathname,
+    createHash("sha256").update(readFileSync(path)).digest("hex"),
+  ]),
+);
 const dir = resolve(`output/ui-loop/s4/loop-${loop}`);
 mkdirSync(dir, { recursive: true });
 const build = loop === "0" ? null : buildEvidence(dir);
@@ -29,6 +76,8 @@ const axeSource = readFileSync(
 const changes = readdirSync(dir)
   .filter((name) => /^changes(-.*)?\.json$/.test(name))
   .flatMap((name) => JSON.parse(readFileSync(`${dir}/${name}`, "utf8")));
+// Only load TEST credentials after all capture-only preflight checks.
+const { withLocalSession, base, fixture } = await import("./local-session.mjs");
 const results = [];
 const checks = [];
 await withLocalSession(
@@ -193,15 +242,29 @@ await withLocalSession(
                     .catch(() => null),
                 })),
             );
-            await page.screenshot({
-              path: `${dir}/${name}.png`,
-              fullPage: true,
-              animations: "disabled",
+            record.prePairMeasurements = {
+              url: record.url,
+              overflowPx: record.overflowPx,
+              boxes: record.boxes,
+            };
+            record.capturePair = await capturePair({
+              page,
+              screen: pairScreens[screen],
+              locale,
+              name,
+              out: dir,
+              screenshotOptions: {
+                path: `${dir}/${name}.png`,
+                fullPage: true,
+                animations: "disabled",
+              },
             });
-            writeFileSync(
-              `${dir}/${name}.aria.yml`,
-              await page.locator("body").ariaSnapshot(),
-            );
+            if (
+              !record.capturePair.accepted ||
+              !record.capturePair.measurements
+            )
+              throw Error("Supplemental pair was not accepted");
+            Object.assign(record, record.capturePair.measurements);
             await page.addScriptTag({ content: axeSource });
             const axe = await page.evaluate(() =>
               window.axe.run(document, {
@@ -257,6 +320,14 @@ if (build && JSON.stringify(buildEvidence(dir)) !== JSON.stringify(build))
   throw Error("Build/server identity changed during held-state capture");
 if (!helperBytes.equals(readFileSync(new URL(import.meta.url))))
   throw Error("Supplemental capture helper changed during execution");
+if (!manifestBytes.equals(readFileSync(manifestPath)))
+  throw Error("Supplemental manifest changed during execution");
+for (const path of pairHelperPaths)
+  if (
+    createHash("sha256").update(readFileSync(path)).digest("hex") !==
+    pairHelpers[path.pathname]
+  )
+    throw Error("Supplemental pair helper changed during execution");
 const path = `${dir}/captures.json`;
 const captures = JSON.parse(readFileSync(path, "utf8"));
 const ids = new Set(results.map((r) => r.name));
@@ -282,6 +353,8 @@ writeFileSync(
     {
       build,
       helperHash: createHash("sha256").update(helperBytes).digest("hex"),
+      pairHelpers,
+      manifestHash: createHash("sha256").update(manifestBytes).digest("hex"),
       checks: [...previousChecks, ...checks],
       filteredTestMarkerCatalogueUnchanged: true,
       limits: [

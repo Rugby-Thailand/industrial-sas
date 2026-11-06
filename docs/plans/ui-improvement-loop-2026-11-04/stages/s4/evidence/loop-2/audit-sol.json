@@ -962,15 +962,276 @@
       "average": 8.6,
       "cap": 9,
       "score": 9
+    },
+    {
+      "id": "building-new-pending",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 9,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 8,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P1",
+          "type": "ui",
+          "title": "Submitted fields remain editable while creation is pending",
+          "evidence": "building-new-pending__th-mobile-light.png and building-new-pending__en-desktop-dark.png, form fields above the disabled creation actions. Accessibility snapshots expose enabled textboxes and spinbuttons. src/features/storageLayouts/StorageLayoutScreens.tsx:559 snapshots the payload; fields at :620 remain enabled, while successful completion at :583 clears dirty state and navigates away.",
+          "fix": "Make the existing Field and MeasureField controls read-only or disabled while operation.busy, preserving their values and layout so the visible form continues to represent the submitted request.",
+          "benchmark": "",
+          "id": "S4-L2-sol-59"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Pending progress lacks status semantics",
+          "evidence": "All four building-new-pending captures communicate progress only through the disabled “Creating…” button. Their accessibility snapshots contain an empty status node. src/features/storageLayouts/StorageLayoutScreens.tsx:607 has no busy semantics, and :674 renders the pending text only inside the button.",
+          "fix": "Add aria-busy to the form and expose the localized creation message through a persistent role=status region beside the action group, using existing muted-text tokens.",
+          "benchmark": "",
+          "id": "S4-L2-sol-60"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Browser evidence does not verify creation settlement",
+          "evidence": "runtime-qa.json reports 32/32 navigation checks but workflowWriteActionsExercised: 0 and explicitly excludes pending and successful writes. A mocked completion case exists at src/features/storageLayouts/StorageLayoutActions.test.tsx:353.",
+          "fix": "Provide browser write evidence for pending protection, successful creation and subsequent Back, plus failed creation retaining the entered values, in Thai/mobile/light and English/desktop/dark.",
+          "benchmark": "",
+          "id": "S4-L2-sol-61"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Keep the pending form aligned with its submitted values and expose creation progress with accessible status semantics.",
+      "average": 8.6,
+      "cap": 7,
+      "score": 7
+    },
+    {
+      "id": "floor-selection",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 7,
+        "feedback": 7,
+        "ergonomics": 7,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P1",
+          "type": "ui",
+          "title": "Mobile inventory summary hides the reserved portion",
+          "evidence": "floor-selection__th-mobile-light.png and floor-selection__en-mobile-dark.png, selected row: “Stored” is paired with 4 total units. The corresponding desktop captures explicitly show 2 stored and 2 reserved. src/components/storageLayouts/FloorWorkspaceLocationList.tsx:189 chooses one status before displaying counts.units; src/features/storageLayouts/StorageZonesPanel.tsx:1039 repeats that single-status summary.",
+          "fix": "Use the existing stored and reserved counts to show “2 stored · 2 reserved · 4 total” in the mobile row and selected-location summary, retaining explicit unmeasured indicators where applicable.",
+          "benchmark": "",
+          "id": "S4-L2-sol-62"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Expanded detail overwhelms the location browser",
+          "evidence": "floor-selection__th-desktop-light.png and floor-selection__en-desktop-dark.png, workspace below the first row: the expanded summary occupies nearly all remaining height, with product content beginning behind the sticky edit area. On both phone captures, only the beginning of the detail metrics fits. src/components/storageLayouts/FloorWorkspaceLocationList.tsx:205 and :267 insert the entire detail between rows; src/components/storageLayouts/FloorMap.module.css:193 and :200 add substantial summary spacing.",
+          "fix": "Keep the inline inspector, but compact its repeated identity, status and geometry into a concise summary using the existing type and spacing tokens. Bring inventory counts and products ahead of secondary geometry, and preserve access to neighbouring rows without scrolling through the full detail.",
+          "benchmark": "Odoo Inventory locations: current-stock and product counts are prominent entry points.",
+          "id": "S4-L2-sol-63"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Find mode gives instructions for a different task",
+          "evidence": "floor-selection__th-mobile-light.png and floor-selection__en-mobile-dark.png, beneath the selected Find and view task: the prominent instruction tells users to choose a unit in Finished goods and use Store. src/features/storageLayouts/LayoutTaskBar.tsx:159 selects storeHint whenever the building is active, including inspection mode.",
+          "fix": "Use the existing localized viewHint for Find and view, explaining search and location selection; associate storage instructions with the Store goods action or Layout help.",
+          "benchmark": "",
+          "id": "S4-L2-sol-64"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Preserve stored/reserved distinctions on mobile, compact the inline detail around inventory, and make the instruction match the selected task.",
+      "average": 7.9,
+      "cap": 7,
+      "score": 7
+    },
+    {
+      "id": "floor-spot-edit",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Editor omits the immutable location identity",
+          "evidence": "All four floor-spot-edit captures show a generic editor title and an editable name, without the current building path or spot code. The description promises that the code remains unchanged but never displays it. src/features/storageLayouts/StorageZonesPanel.tsx:717 renders the header, followed directly by the editable name at :736.",
+          "fix": "Add a read-only building › floor › spot-code line beneath the existing DialogTitle, using text-xs text-muted and the actual parent context. Keep it distinct from the editable name.",
+          "benchmark": "Odoo Inventory locations and Sortly: show the full hierarchical location path.",
+          "id": "S4-L2-sol-65"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Phone geometry editing separates coordinates from the preview",
+          "evidence": "floor-spot-edit__th-mobile-light.png and floor-spot-edit__en-mobile-dark.png show coordinates and dimensions near the top, while the live preview is below the visible content. Desktop places it beside those fields. src/features/storageLayouts/StorageZonesPanel.tsx:734 stacks the entire field column before StorageZoneDraftPreview at :908, including storage-mode help and optional conditions.",
+          "fix": "On phones, place the existing StorageZoneDraftPreview directly after the geometry controls, with a compact expandable presentation; retain the desktop side-by-side layout and sticky Save/Cancel actions.",
+          "benchmark": "",
+          "id": "S4-L2-sol-66"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "English storage-mode help uses implementation terminology",
+          "evidence": "floor-spot-edit__en-mobile-dark.png and floor-spot-edit__en-desktop-dark.png, below Storage mode: “Multiple X/Y leaves · area scan requires an exact child”. messages/en.json:450 contains this wording; src/features/storageLayouts/StorageZonesPanel.tsx:827 displays it.",
+          "fix": "Replace “leaves” and “exact child” with operator language, such as “Multiple positions on the floor. After scanning this area, choose a specific storage position.” Preserve the separate readiness instruction and existing storage rules.",
+          "benchmark": "",
+          "id": "S4-L2-sol-67"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Browser evidence does not exercise spot saving",
+          "evidence": "runtime-qa.json explicitly excludes save actions and pending/successful write verification. Mocked pending-save completion and failed-save retention cases exist at src/features/storageLayouts/StorageLayoutNavigation.test.tsx:532 and :577.",
+          "fix": "Provide browser evidence for saving this editor, pending Close/Back protection, successful completion followed by Back, and failed-save draft retention; include phone keyboard and preview interaction checks.",
+          "benchmark": "",
+          "id": "S4-L2-sol-68"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Show the spot’s immutable path, keep the phone preview close to geometry editing, and replace technical storage-mode wording.",
+      "average": 8.3,
+      "cap": 8,
+      "score": 8
+    },
+    {
+      "id": "floor-positions",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Mobile completion action disappears below the scrolling form",
+          "evidence": "floor-positions__th-mobile-light.png and floor-positions__en-mobile-dark.png: the viewport ends partway through Depth, with Add absent from view. src/features/storageLayouts/StoragePositionsDialog.tsx:194 places the form inside a scrolling body; :577 places submission inside that form, unlike the visible confirmation footer.",
+          "fix": "Place the existing submit Button in DialogFooter outside the scrolling body, connected to the form by its form attribute. Keep 48px mobile controls and consider paired X/Y and width/depth fields to shorten the form.",
+          "benchmark": "",
+          "id": "S4-L2-sol-69"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Required fields and code requirements are unexplained",
+          "evidence": "floor-positions__th-desktop-light.png and floor-positions__en-desktop-dark.png: all six fields look equally required, while Add is disabled without an explanation. The mobile accessibility snapshot likewise exposes no required state. src/features/storageLayouts/StoragePositionsDialog.tsx:496 validates geometry and a restricted code; :379 permits an empty label; :539–566 presents both text fields without these distinctions.",
+          "fix": "Use FormField to mark code and geometry as required, label the position name optional, and associate a short code-suffix example and accepted format with the code input. Retain the existing validation rules.",
+          "benchmark": "",
+          "id": "S4-L2-sol-70"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Position writes lack real-browser settlement evidence",
+          "evidence": "The four floor-positions captures show only the empty editor. runtime-qa.json reports workflowWriteActionsExercised: 0 and explicitly excludes pending and successful writes. src/features/storageLayouts/StorageLayoutActions.test.tsx:642 provides component-level creation coverage, but not browser write evidence.",
+          "fix": "Provide browser evidence for pending creation, failed-save draft retention and retry, successful creation, and subsequent guarded closure with correct Back behavior.",
+          "benchmark": "",
+          "id": "S4-L2-sol-71"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Keep mobile submission visible and explain field requirements and code entry using the shared form components.",
+      "average": 8.1,
+      "cap": 9,
+      "score": 8
+    },
+    {
+      "id": "building-status-confirm",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Status-write settlement lacks real-browser evidence",
+          "evidence": "building-status-confirm__th-mobile-light.png, building-status-confirm__th-desktop-light.png, building-status-confirm__en-mobile-dark.png and building-status-confirm__en-desktop-dark.png show the pre-submit confirmation. runtime-qa.json records zero exercised write actions. src/features/storageLayouts/BuildingStatusToggle.test.tsx:156, :187 and :241 cover confirmation, transport failure and repeated submission with mocks.",
+          "fix": "Provide browser evidence for pending confirmation, dismissal protection, transport failure feedback, and successful return to Draft followed by the next Back and authoritative status verification.",
+          "benchmark": "",
+          "id": "S4-L2-sol-72"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The captured confirmation already meets 9; complete the evidence with a browser-verified status write and recovery.",
+      "average": 9,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "review-draft",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 7,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The model pushes readiness and activation beneath the first viewport",
+          "evidence": "review-draft__th-mobile-light.png and review-draft__en-mobile-dark.png: the model occupies roughly 385 CSS px; readiness text and Activate are below the capture. Both desktop captures also leave activation below the viewport. src/features/storageLayouts/StorageLayoutScreens.tsx:1525 fixes the model height; :3865 renders it before the table; :3918 and :3968 place readiness and activation afterward.",
+          "fix": "Bring the existing readiness Notice and activation Button into a compact task section after PageHeader. Give the review model a shorter mobile height or collapsible presentation while retaining the floor details and server readiness gate.",
+          "benchmark": "",
+          "id": "S4-L2-sol-73"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Mobile floor editing requires discovering an offscreen action",
+          "evidence": "review-draft__th-mobile-light.png and review-draft__en-mobile-dark.png: Floor 1 is visible but plain text; Quick Change is beyond the right edge. The desktop captures reveal that action in the final column. src/features/storageLayouts/StorageLayoutScreens.tsx:3877 renders the floor identity as text and :3900–3911 places its only edit link last.",
+          "fix": "Make the visible floor identity an existing Button-as-Link using the same storageFloorPath destination, with a localized accessible name and 48px mobile target. Retain TableScroller for the remaining comparison columns.",
+          "benchmark": "",
+          "id": "S4-L2-sol-74"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Activation lacks real-browser write and recovery evidence",
+          "evidence": "The four review-draft images capture the ready state only. runtime-qa.json explicitly excludes successful and pending writes. src/features/storageLayouts/StorageLayoutActions.test.tsx:756 and :773 cover current-version gating and activation completion at component level.",
+          "fix": "Provide browser evidence for pending activation, failed or stale-version activation with recovery, and successful completion to the building with correct subsequent Back behavior.",
+          "benchmark": "",
+          "id": "S4-L2-sol-75"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Prioritize readiness and activation over the oversized model, and expose floor editing beside the visible floor identity on mobile.",
+      "average": 8.1,
+      "cap": 9,
+      "score": 8
     }
   ],
   "missing": [
-    "building-new-pending",
-    "floor-selection",
-    "floor-spot-edit",
-    "floor-positions",
-    "building-status-confirm",
-    "review-draft",
     "building-vacant"
   ],
   "stageScore": 7,
@@ -984,6 +1245,8 @@
     "Inspected all 12 images as pixels in the listed order, accounting for 2× phone density. Source citations use original repository-relative paths and refer only to the frozen source snapshot. Shared map accessibility, disclosure and card-layout defects affect both editor views. The usage chart also assigns green to Free while the floor map assigns green/teal to Stored, weakening shared occupancy semantics. Reported axe and overflow checks are clean; they do not resolve these visual and control defects. Runtime navigation evidence passes 32/32 checks; missing write evidence is coverage and did not reduce dimension scores. Seeded names and accepted decisions were excluded from findings.",
     "Inspected all 12 images as pixels in the listed order; no pixel-inspection limitations. Application citations refer to original repository-relative paths within the supplied frozen source. Both editors share missing destination context; their mobile footer behavior is inconsistent, filed most prominently on floor-area-new. Supplied captures report no page overflow, console errors or axe violations. Review-table horizontal scrolling is contained and has an accessible region and scroll hint; it was not treated as page overflow. Runtime write coverage does not reduce captured-state dimensions. No agents, earlier scores, auditor outputs, live application source, git diffs, secrets or environment files were inspected.",
     "Inspected all 12 images as pixels, in order, with no inspection failures. Phone measurements account for 2× density. Source citations refer to original repository paths within the frozen source snapshot; runtime metadata matches the supplied commit and application hash. The shared catalogue filter footprint affects both populated and no-match states. Thai and English copy is readable without visible Thai clipping, both themes retain textual status cues, and supplied axe checks report no violations. Runtime navigation evidence and frozen component tests were considered; unshown interactions did not lower captured-state dimensions. Other screen groups and write flows were not treated as absent.",
-    "Inspected all 12 images as pixels in the supplied order. Application citations refer exclusively to the frozen source snapshot for commit d2d70fc38e5f8cb5f059045512f4b0548422c7ed and application hash adf3a6134702d0a51cd57aa5ce73e924b390e7ffd4eace2c8dfdf4ac9fb2db33. The supplied evidence reports no overflow, console errors or axe violations; the SVG contrast finding comes from pixel inspection. Runtime QA passes 32 navigation checks across the four configurations. Missing write evidence is recorded only as coverage and does not lower dimensions. The offset images are scrolled, so partially obscured page headings are not treated as missing content. The offset renderer's contrast and sizing differ noticeably from the shared floor workspace; those findings are filed on floor-offset. Seeded names and accepted product decisions were not penalized."
+    "Inspected all 12 images as pixels in the supplied order. Application citations refer exclusively to the frozen source snapshot for commit d2d70fc38e5f8cb5f059045512f4b0548422c7ed and application hash adf3a6134702d0a51cd57aa5ce73e924b390e7ffd4eace2c8dfdf4ac9fb2db33. The supplied evidence reports no overflow, console errors or axe violations; the SVG contrast finding comes from pixel inspection. Runtime QA passes 32 navigation checks across the four configurations. Missing write evidence is recorded only as coverage and does not lower dimensions. The offset images are scrolled, so partially obscured page headings are not treated as missing content. The offset renderer's contrast and sizing differ noticeably from the shared floor workspace; those findings are filed on floor-offset. Seeded names and accepted product decisions were not penalized.",
+    "Inspected all 12 images as pixels in the supplied order; none was unreadable. Phone measurements were interpreted at 2× density. Application-source citations use original repository-relative paths and refer exclusively to the frozen source snapshot for commit d2d70fc38e5f8cb5f059045512f4b0548422c7ed; runtime-qa.json records the matching application hash. The supplied runtime evidence passes 32 navigation checks and excludes writes; coverage findings do not reduce dimension scores. No deductions were made for seeded names, accepted decisions, offscreen page headings, or states belonging to other image groups. Shared shell controls remain readable across these captures. The main cross-screen inconsistency is the loss of stored/reserved detail on phones, filed on floor-selection.",
+    "Inspected all twelve images as pixels in the requested order. Application citations refer to original repository-relative paths within the frozen source snapshot. The confirmation's visible actions provide a clearer task hierarchy than the position editor and review page; those differences are filed above. No page overflow, console errors or axe violations were reported. Coverage findings do not reduce captured-state dimension scores. Runtime evidence covers 32 navigation checks, but no writes or physical phone keyboard testing."
   ]
 }

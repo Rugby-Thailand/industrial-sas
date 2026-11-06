@@ -1,0 +1,45 @@
+{
+  "sourceCommit": "b587930884d1e01658bbc3b41e5eaa234ff17629",
+  "sourceHash": "4956993ab4f84a11dba85d2a4b78795dc85c2cd4d10eca94cc9482b2e33595d0",
+  "sourceUnchanged": true,
+  "checks": [
+    {
+      "name": "pair-guards",
+      "command": [
+        "node",
+        "--test",
+        "scripts/ui-loop/s4/capture-consistent-pair.test.mjs",
+        "scripts/ui-loop/s4/capture-pair.test.mjs"
+      ],
+      "exitCode": 0
+    },
+    {
+      "name": "post-g9-callers",
+      "command": [
+        "pnpm",
+        "exec",
+        "vitest",
+        "run",
+        "--project",
+        "unit",
+        "src/features/storageLayouts/StorageLayoutScreens.test.tsx",
+        "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+        "src/features/storageLayouts/StorageLocationCatalogue.test.tsx",
+        "src/components/storageLayouts/FloorMap.workspace.test.tsx",
+        "--reporter=default",
+        "--reporter=json",
+        "--outputFile.json=output/ui-loop/s4/loop-3/post-g9-focused.json"
+      ],
+      "exitCode": 0
+    },
+    {
+      "name": "static",
+      "command": [
+        "node",
+        "scripts/ui-loop/s4/verify-static.mjs",
+        "output/ui-loop/s4/loop-3/static-post-g9"
+      ],
+      "exitCode": 1
+    }
+  ]
+}

@@ -874,6 +874,31 @@ export function FloorMap(props: FloorMapProps) {
             aria-label={t("workspace.map")}
             hidden={workspaceView === "list"}
           >
+            {workspaceView !== "list" &&
+              matches.length === 0 &&
+              (search.trim() || filters.length > 0) && (
+                <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-surface p-4">
+                  <div role="status" className="min-w-0">
+                    <p className="text-sm font-semibold text-text">
+                      {t("noMatchingSpots")}
+                    </p>
+                    <p className="mt-1 text-sm text-muted">
+                      {t("noMatchingSpotsHelp")}
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="min-h-12"
+                    onClick={() => {
+                      setSearch("");
+                      setFilters([]);
+                    }}
+                  >
+                    {t("clearFilters")}
+                  </Button>
+                </div>
+              )}
             <div className={styles.canvas}>
               {workspaceView !== "list" && (
                 <FloorMapDrawing

@@ -484,7 +484,7 @@ function LocationCatalogueContent({
                             </td>
                             <td
                               role="cell"
-                              className="min-w-0 tabular-nums sm:p-3 sm:whitespace-nowrap"
+                              className="col-span-2 min-w-0 tabular-nums sm:p-3 sm:whitespace-nowrap"
                             >
                               <span className="mb-1 block text-xs text-muted sm:hidden">
                                 {tr("Dimensions", "ขนาด")}
@@ -492,7 +492,10 @@ function LocationCatalogueContent({
                               {row.widthMm / 1000} × {row.depthMm / 1000} ×{" "}
                               {row.heightMm / 1000} m
                             </td>
-                            <td role="cell" className="min-w-0 sm:p-3">
+                            <td
+                              role="cell"
+                              className="col-span-2 min-w-0 sm:p-3"
+                            >
                               {/* Status belongs to the whole building; it is
                                   changed from the building, never per row (F14). */}
                               <StatusBadge

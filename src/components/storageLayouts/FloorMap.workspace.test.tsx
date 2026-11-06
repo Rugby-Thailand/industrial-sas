@@ -119,6 +119,23 @@ describe("canvas first workspace", () => {
       "opacity",
       "0.3",
     );
+    const noMatches = screen.getByText("No matching locations");
+    expect(noMatches.closest('[role="status"]')).not.toBeNull();
+    const drawingBefore = [
+      ...view.container.querySelectorAll("[data-map-zone-id] polygon"),
+    ].map((node) => node.getAttribute("points"));
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(screen.getByRole("searchbox")).toHaveValue("");
+    expect(screen.queryByText("No matching locations")).not.toBeInTheDocument();
+    expect(
+      view.container.querySelector("[data-map-zone-id]"),
+    ).not.toHaveAttribute("opacity", "0.3");
+    expect(
+      [...view.container.querySelectorAll("[data-map-zone-id] polygon")].map(
+        (node) => node.getAttribute("points"),
+      ),
+    ).toEqual(drawingBefore);
+    expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
   });
   it("gives built-in desktop details one close and keeps the selection when hidden", () => {
     const demo = floorMapDemo(false, false);

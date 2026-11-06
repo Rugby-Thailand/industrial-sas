@@ -1941,6 +1941,56 @@
       ]
     },
     {
+      "id": "src/components/storageLayouts/FloorMap.tsx#FloorMap:filters",
+      "policy": "presentation",
+      "uses": ["branch"],
+      "expectation": "Existing location search/status filters show an inline no-match status and Clear filters button above the same map. Clearing restores only existing criteria; camera, geometry, selection, and workflow stay owned by the current workspace, with no foreground or history entry.",
+      "tests": ["src/components/storageLayouts/FloorMap.workspace.test.tsx"],
+      "cases": [
+        {
+          "file": "src/components/storageLayouts/FloorMap.workspace.test.tsx",
+          "name": "shares status filters and search across map and table without opening an inspector"
+        }
+      ],
+      "render": [
+        {
+          "shape": "and",
+          "truthy": [
+            "div",
+            "div[role=status]",
+            "p",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        }
+      ]
+    },
+    {
+      "id": "src/components/storageLayouts/FloorMap.tsx#FloorMap:search",
+      "policy": "presentation",
+      "uses": ["branch"],
+      "expectation": "Existing location search/status filters show an inline no-match status and Clear filters button above the same map. Clearing restores only existing criteria; camera, geometry, selection, and workflow stay owned by the current workspace, with no foreground or history entry.",
+      "tests": ["src/components/storageLayouts/FloorMap.workspace.test.tsx"],
+      "cases": [
+        {
+          "file": "src/components/storageLayouts/FloorMap.workspace.test.tsx",
+          "name": "shares status filters and search across map and table without opening an inspector"
+        }
+      ],
+      "render": [
+        {
+          "shape": "and",
+          "truthy": [
+            "div",
+            "div[role=status]",
+            "p",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        }
+      ]
+    },
+    {
       "id": "src/components/storageLayouts/FloorMap.tsx#FloorMap:floorsOpen",
       "policy": "presentation",
       "uses": ["open"],
@@ -5887,9 +5937,17 @@
     {
       "id": "src/features/storageLayouts/StorageZonesPanel.tsx#StorageZonesPanel:editingZone",
       "policy": "presentation",
-      "expectation": "Selected existing spot identity only pre-fills retained zone form inputs. Its actual createDialogOpen shared Dialog and impactStep own foreground Back and dirty/pending closure.",
+      "expectation": "Selected existing spot identity pre-fills retained zone form inputs and displays its persisted code with the existing floor label in a read-only p. Its actual createDialogOpen shared Dialog and impactStep own foreground Back and dirty/pending closure.",
       "uses": ["branch"],
+      "tests": ["src/features/storageLayouts/StorageLayoutScreens.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/storageLayouts/StorageLayoutScreens.test.tsx",
+          "name": "shows persisted spot identity and plain floor-position rule while retaining a custom condition (%s)"
+        }
+      ],
       "render": [
+        { "shape": "and", "truthy": ["p"], "falsy": [] },
         {
           "shape": "conditional",
           "truthy": ["lucide-react#Plus"],
@@ -8574,6 +8632,14 @@
         {
           "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
           "name": "header Back closes the floor offset editor, then the floor editor, then leaves the building"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "retains nudged floor offsets after offset Close and guards the dirty floor on the next Back"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "disables caller floor nudges during the pending save and protects offset Back"
         }
       ]
     },

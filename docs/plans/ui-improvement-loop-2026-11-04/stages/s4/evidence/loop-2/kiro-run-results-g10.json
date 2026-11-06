@@ -1,0 +1,57 @@
+[
+  {
+    "status": "fulfilled",
+    "value": {
+      "group": 10,
+      "exitCode": 0,
+      "screens": [
+        "building-new-pending",
+        "floor-selection",
+        "floor-spot-edit"
+      ],
+      "provenance": {
+        "sourceCommit": "d2d70fc38e5f8cb5f059045512f4b0548422c7ed",
+        "appHash": "adf3a6134702d0a51cd57aa5ce73e924b390e7ffd4eace2c8dfdf4ac9fb2db33",
+        "relocatedPromptHash": "4e6d3a5dac3c7a73a992fc9c9e12aebc4d53ebabddf9a99a3d67d66bbfb57338",
+        "files": {
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-2/prompt-opus-g10.md": "2b12974784e17ca2bc3e0a7dc99447164000f3bc3f53c0ec517516d75ff98bc9",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-2/source-identity.json": "da36139f304fd3f86b697e74d4cb85c1942ed4eb839cadf0790be8a0c38449b2",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-2/building-new-pending__th-mobile-light.png": "8e5cfc69d48b16e124962ddaf94933e22b9c057c9a0790c4d4691d27394ba9a5",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-2/building-new-pending__th-desktop-light.png": "ca11c4347a369dacc0aa5d412b68ecfd2bada7f4cabd48a7deee5fcfd3973b40",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-2/building-new-pending__en-mobile-dark.png": "aa2a3c6a49e3b30cacff753abc0c3e4448795254500c3c9bcd3a7e90cc934d73",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-2/building-new-pending__en-desktop-dark.png": "5b0f73638ea61e9b4dc2e05fafea2061429d5ad297a12381f3ee30fc90a4efc6",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-2/floor-selection__th-mobile-light.png": "c726c527283437d5d283c2ae4bd8a5c3205cf5f9f13b34001196976c276df8ab",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-2/floor-selection__th-desktop-light.png": "2c5c30ceda78ffc6b546322f1a5a3c42d7fb9979653352c4fdd8003bce71653b",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-2/floor-selection__en-mobile-dark.png": "1b03dca33d214371a55971aff645e131c8fd627bd880217b2582510232b4ca93",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-2/floor-selection__en-desktop-dark.png": "8af97b09c449ab465c9e40b58d192773c971653761b36d864d8fa1a2b5dca7da",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-2/floor-spot-edit__th-mobile-light.png": "ad597609fe9da242cc14734410bb90d9737a1cc82e6442f821b76ddeb69839ba",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-2/floor-spot-edit__th-desktop-light.png": "d03129b9dcc6cf24aac6be60d872c7fcdc62db40832b7407c7cd928c950e59ad",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-2/floor-spot-edit__en-mobile-dark.png": "f1a93453bd926c178dbe45999775323d92e7601ebb5c51752578d47dbdd3b682",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-2/floor-spot-edit__en-desktop-dark.png": "517f04c261a1f7ff923b89aed609a861ced716ead3d0acfe83be49eab370b1c6",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-2/building-new-pending__th-mobile-light.aria.yml": "894b2e42b6dfeb398454f10015883622399885a8ed8cddc20240c2a008c08021",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-2/building-new-pending__th-desktop-light.aria.yml": "e759f0b22cdbebb806eacea536f62e619f5301400e61dead1b204625729c229d",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-2/building-new-pending__en-mobile-dark.aria.yml": "5bd7a5636cf3e0b326abfdbe28deeceaf7d3a411213608e019e2084132621fe5",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-2/building-new-pending__en-desktop-dark.aria.yml": "5e9855ddf8dd9f129df61d5d901d8badcd93c0765873d8de8bf03b250292080e",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-2/floor-selection__th-mobile-light.aria.yml": "ea2bdc2fa8747e3fbc1f1bef77d1a1e59ad393114546dd70b2799fdfe7d3805b",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-2/floor-selection__th-desktop-light.aria.yml": "686d38da781dff3c76fb8d170f99436dc67e2245fcb223058d363ef613e898fc",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-2/floor-selection__en-mobile-dark.aria.yml": "80946cd4c400c98a08ccf922f2dfaee9866aa979435dfafbb6f345c2a3e6e576",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-2/floor-selection__en-desktop-dark.aria.yml": "afef364703b47e859386feea73e25d680cd0dd78f010716947e4fa32f0088690",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-2/floor-spot-edit__th-mobile-light.aria.yml": "8f0313112d19b0031fb24040ba7840e2be1e2e826e6c9cdaaa08f90f59402c77",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-2/floor-spot-edit__th-desktop-light.aria.yml": "8f0313112d19b0031fb24040ba7840e2be1e2e826e6c9cdaaa08f90f59402c77",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-2/floor-spot-edit__en-mobile-dark.aria.yml": "f37a78a28a870f384c9e13a802b9f5b32bbb50b10777d46557834d3697950327",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-2/floor-spot-edit__en-desktop-dark.aria.yml": "f37a78a28a870f384c9e13a802b9f5b32bbb50b10777d46557834d3697950327",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-2/runtime-qa.json": "4e9c886aa315f2c4b28d482c7b80b1690a6f608274b14d30b2902da5a75f65b1",
+          "scripts/ui-loop/s4/audit-evidence.mjs": "0c8998bb4b0a8a6e2f95245f10c7c582f7f5a36eb5f2e336bff36c4598505284",
+          "scripts/ui-loop/s4/kiro-audit.mjs": "cfd0d5beb956aafd3a938ab0f788f3c483576731125b8d636931d38e21080e00",
+          "PRODUCT.md": "0ff6b6a3c538d84466b0cac9798942177011f430f363b5945726d168281b39e7",
+          "docs/plans/design-system.md": "8550294b2dcef0cf3c70001f291f6b420da091ca10118777333fcedc64756534",
+          "scripts/ui-loop/audit.schema.json": "e5fc7e40e9087c61a3b72f81173ef1c5f7d56a1fa9c74c2052c2ab9eb79910df",
+          "docs/plans/ui-improvement-loop-2026-11-04/rubric.md": "859e245408bec4ade764cbec3c0bdf5746a98fd11d486477b2bf7caea653d680",
+          "docs/plans/ui-improvement-loop-2026-11-04/decisions.md": "571839de5b06c39816eadb8639f00afb2b4b53c674e126ab34eea9b8961a6d41",
+          "docs/research/ui-competitive-benchmark-2026-11-04.md": "46db72ad307796fa817577bbbbf62e90498db6a7fa7ec00ee9146f53c3fbee89"
+        },
+        "effectivePromptHash": "fc56ccfa629c167cc4324729743f15b33514a43d6f576fff0c4b97a5ae0d9ab6"
+      }
+    }
+  }
+]

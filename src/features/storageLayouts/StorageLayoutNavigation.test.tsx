@@ -251,6 +251,112 @@ describe("floor editor workflow step", () => {
     await waitFor(() => expect(href()).toBe(ORIGIN));
   });
 
+  it("retains nudged floor offsets after offset Close and guards the dirty floor on the next Back", async () => {
+    guarded(
+      workspace([
+        floor({
+          widthMm: 17_500,
+          depthMm: 9_460,
+          offsetXMm: 1_000,
+          offsetYMm: 1_000,
+        }),
+      ]),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Edit floor 1" }));
+    await waitFor(() => expect(params().get("editing")).toBe("1"));
+    fireEvent.click(screen.getByRole("button", { name: "Edit floor offset" }));
+    await waitFor(() => expect(params().get("floorOffset")).toBe("1"));
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Move floor along X in the positive direction by 1 m",
+      }),
+    );
+    expect(screen.getByText("X 2 m · Y 1 m")).toBeVisible();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Back to location map" }),
+    );
+    await waitFor(() => expect(params().get("floorOffset")).toBeNull());
+    expect(params().get("editing")).toBe("1");
+    await nativeBack();
+    fireEvent.click(
+      within(await prompt()).getByRole("button", { name: "Keep editing" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Edit floor offset" }));
+    expect(screen.getByText("X 2 m · Y 1 m")).toBeVisible();
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Move floor along X in the positive direction by 1 m",
+      }),
+    );
+    expect(screen.getByText("X 2.5 m · Y 1 m")).toBeVisible();
+    expect(
+      screen.getByRole("button", {
+        name: "Move floor along X in the positive direction by 1 m",
+      }),
+    ).toBeDisabled();
+  });
+
+  it("disables caller floor nudges during the pending save and protects offset Back", async () => {
+    let finish!: (result: unknown) => void;
+    const save = mutationFor("storageLayouts/writes:saveStorageFloor");
+    save.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    guarded(
+      workspace([
+        floor({
+          widthMm: 17_500,
+          depthMm: 9_460,
+          offsetXMm: 1_000,
+          offsetYMm: 1_000,
+        }),
+      ]),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Edit floor 1" }));
+    await waitFor(() => expect(params().get("editing")).toBe("1"));
+    fireEvent.click(screen.getByRole("button", { name: "Edit floor offset" }));
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Move floor along X in the positive direction by 1 m",
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Save floor" }));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        floor: expect.objectContaining({ offsetXMm: 2_000, offsetYMm: 1_000 }),
+      }),
+    );
+    for (const button of screen.getAllByRole("button", {
+      name: /Move floor along/,
+    }))
+      expect(button).toBeDisabled();
+    fireEvent.keyDown(screen.getByRole("button", { name: "Drag floor 1" }), {
+      key: "ArrowLeft",
+    });
+    expect(screen.getByText("X 2 m · Y 1 m")).toBeVisible();
+    await nativeBack();
+    expect(params().get("floorOffset")).toBe("1");
+    expect(params().get("editing")).toBe("1");
+    await act(async () =>
+      finish({
+        ok: true,
+        value: { written: false, error: { code: "VERSION_CONFLICT" } },
+      }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", {
+          name: "Move floor along X in the negative direction by 1 m",
+        }),
+      ).toBeEnabled(),
+    );
+    expect(screen.getByText("X 2 m · Y 1 m")).toBeVisible();
+  });
+
   it("clean native Forward reopens the floor editor without a duplicate entry", async () => {
     guarded(workspace());
     fireEvent.click(screen.getByRole("button", { name: "Edit floor 1" }));
@@ -1025,6 +1131,17 @@ describe("building settings and creation", () => {
     fill(/Depth/, "11.96");
     fill(/Floor height/, "4");
     fireEvent.click(screen.getByRole("button", { name: "Create building" }));
+    for (const field of [
+      ...screen.getAllByRole("textbox"),
+      ...screen.getAllByRole("spinbutton"),
+    ])
+      expect(field).toBeDisabled();
+    expect(screen.getByRole("textbox", { name: "Building code" })).toHaveValue(
+      "PD",
+    );
+    expect(screen.getByRole("spinbutton", { name: "Depth (m)" })).toHaveValue(
+      11.96,
+    );
     await nativeBack();
     expect(window.location.pathname).toBe(
       "/en/master-data/storage-layouts/new",

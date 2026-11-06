@@ -136,7 +136,7 @@
       "scores": {
         "sol": {
           "complete": false,
-          "auditedScreens": 23,
+          "auditedScreens": 29,
           "expectedScreens": 30,
           "min": null,
           "observedMinimum": 7,
@@ -163,12 +163,18 @@
             "locations-empty": 8,
             "floor-offset": 7,
             "floor-empty-search": 7,
-            "building-loading": 9
+            "building-loading": 9,
+            "building-new-pending": 7,
+            "floor-selection": 7,
+            "floor-spot-edit": 8,
+            "floor-positions": 8,
+            "building-status-confirm": 9,
+            "review-draft": 8
           }
         },
         "opus": {
           "complete": false,
-          "auditedScreens": 20,
+          "auditedScreens": 29,
           "expectedScreens": 30,
           "min": null,
           "observedMinimum": 6,
@@ -192,7 +198,16 @@
             "review-active": 6,
             "building-unavailable": 7,
             "locations": 7,
-            "locations-empty": 7
+            "locations-empty": 7,
+            "floor-offset": 6,
+            "floor-empty-search": 6,
+            "building-loading": 7,
+            "building-new-pending": 8,
+            "floor-selection": 7,
+            "floor-spot-edit": 8,
+            "floor-positions": 7,
+            "building-status-confirm": 9,
+            "review-draft": 7
           }
         }
       },

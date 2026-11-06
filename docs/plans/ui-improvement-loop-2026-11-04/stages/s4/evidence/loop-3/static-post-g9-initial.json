@@ -1,0 +1,15 @@
+{
+  "sourceCommit": "b587930884d1e01658bbc3b41e5eaa234ff17629",
+  "sourceHash": "970c2902812a24f90537de4af807db584e54213fd0f19b11ea7e78ec6fb2cee2",
+  "sourceUnchanged": true,
+  "checks": [
+    {
+      "name": "navigation",
+      "command": [
+        "pnpm",
+        "check:navigation"
+      ],
+      "exitCode": 1
+    }
+  ]
+}

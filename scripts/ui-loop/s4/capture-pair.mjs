@@ -23,6 +23,12 @@ export function captureContract(screen, locale) {
       ...check,
       text: localize(check.text),
       value: localize(check.value),
+      attributes: Object.fromEntries(
+        Object.entries(check.attributes ?? {}).map(([key, value]) => [
+          key,
+          localize(value),
+        ]),
+      ),
     };
   });
   if (new Set(checks.map((check) => check.name)).size !== checks.length)

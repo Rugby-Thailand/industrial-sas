@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
 import {
   mkdtempSync,
@@ -10,7 +11,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { JSDOM } from "jsdom";
 import {
   captureContract,
@@ -47,6 +48,27 @@ test("requires the exact named screen state and localized indicators", () => {
   );
   assert.throws(() => captureContract(screen, "fr"), /Missing fr/);
   assert.equal(captureContract(screen, "th").checks[0].text, "ไม่มีผลลัพธ์");
+  const attributed = {
+    ...screen,
+    captureState: {
+      ...screen.captureState,
+      checks: [
+        {
+          name: "named toggle",
+          selector: "button",
+          attributes: {
+            "aria-label": { en: "Open", th: "เปิด" },
+            "aria-expanded": "true",
+          },
+        },
+      ],
+    },
+  };
+  assert.deepEqual(captureContract(attributed, "th").checks[0].attributes, {
+    "aria-label": "เปิด",
+    "aria-expanded": "true",
+  });
+  assert.throws(() => captureContract(attributed, "fr"), /Missing fr/);
 });
 
 test("checks live named empty/data/loading indicators and retained input independently of ARIA", (t) => {
@@ -253,4 +275,21 @@ test("refuses frozen output and mismatched destination before using the page", a
     /Unexpected canonical/,
   );
   assert.deepEqual(f.counts(), { shots: 0, stopped: 0 });
+});
+
+test("capture batches refuse frozen or invalid loops before build, browser, or authentication", (t) => {
+  const cwd = mkdtempSync(join(tmpdir(), "s4-pair-preflight-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  for (const loop of ["0", "1", "2", "not-a-loop"]) {
+    for (const script of ["capture-batch.mjs", "capture-supplement.mjs"]) {
+      const result = spawnSync(
+        process.execPath,
+        [resolve(`scripts/ui-loop/s4/${script}`), loop],
+        { encoding: "utf8", cwd, env: {} },
+      );
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /Loops 0–2 are frozen/);
+      assert.equal(result.stdout, "");
+    }
+  }
 });

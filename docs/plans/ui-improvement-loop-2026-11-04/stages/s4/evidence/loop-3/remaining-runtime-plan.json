@@ -1,0 +1,67 @@
+{
+  "status": "Plan only, no browser execution or evidence claim",
+  "build": "Current Loop3 build not yet made; old port3174 is historical Loop2",
+  "backend": "3fc6f658 integrated but not deployed; notify root with bounded invalid-link phase before execution. No child deployment.",
+  "phases": [
+    {
+      "name": "standard-captures",
+      "bound": "At most8 manifest screen definitions per slot",
+      "requirements": [
+        "Update named current-state capture contracts/selectors after frozen groups11–12 finish.",
+        "Use required consistent-pair adapter; retain all failed/transitioned attempts; publish only accepted PNG/ARIA pairs.",
+        "Remeasure annotation metadata, URL and overflow inside accepted pair; inspect console/axe/pixels, not exit alone."
+      ]
+    },
+    {
+      "name": "supplemental-loading-pending",
+      "bound": "One selected screen, 4variants per slot",
+      "requirements": [
+        "Integrate same pair adapter into owned supplemental helper at source boundary.",
+        "Hold named layout query or outbound create command; never forward write.",
+        "Gate disabled submitted inputs + nonempty creating status + form busy immediately before PNG and after ARIA.",
+        "Preserve baseline count, no write execution; authenticated browser/session bounded cleanup."
+      ]
+    },
+    {
+      "name": "offset-runtime",
+      "bound": "One TH/light or EN/dark phone/desktop variant per slot",
+      "requirements": [
+        "Confirm existing full-footprint disables all fourphone nudges.",
+        "For movement, use a local UNSAVED floor-dimension draft on existing empty LOCAL-DRAFT building only after fresh exact floor/occupied-area validation. No Save click/transport writes.",
+        "Exercise Arrow and phone nudge at middle/partial clamp/boundary, explicit offsetClose→dirtyBack→Keep, re-open values and controlled disclosure, localizedfocus/keyboard.",
+        "Discard only owned local draft at end; confirm persisted read baseline unchanged."
+      ]
+    },
+    {
+      "name": "dirty-dialog-runtime",
+      "bound": "One locale/viewport variant per slot",
+      "requirements": [
+        "Current root guard Keep editing outline/Discard danger focus/tab and actual action behavior.",
+        "No old shared pixels as substitute; inspect TH/light and EN/dark phone/desktop.",
+        "Pending behavior only with outbound command held andzero forwarded completions."
+      ]
+    },
+    {
+      "name": "malformed-link-runtime",
+      "bound": "At most4 read-only endpoint/route states and4variants",
+      "requirements": [
+        "Requires root-coordinated backend deployment and receipt before starting.",
+        "Direct invalid building/detail/floor/review links must show current not-found frame and safeBack, not framework query exception."
+      ]
+    },
+    {
+      "name": "successful-completion-runtime",
+      "status": "BLOCKED by CLOSED business-mutation windows",
+      "requirements": [
+        "Existing runtime-write helper is not authorized to execute under current closed-window state.",
+        "Separate exact payload/ID/cleanup proposal and root snapshot/restore controller needed; no reseed/sharedDEMO modification.",
+        "Do not claim pending-only interception or mocked caller tests prove successful browser writes."
+      ]
+    }
+  ],
+  "limits": [
+    "Admin persona only; no worker permission claim.",
+    "Emulation is not physical camera/keyboard/glove behavior.",
+    "All planned phases require shared heavy slot; no chaining full capture/runtime/audit in one phase."
+  ]
+}

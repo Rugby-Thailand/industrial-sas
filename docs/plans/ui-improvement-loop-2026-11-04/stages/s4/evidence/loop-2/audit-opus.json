@@ -1283,18 +1283,513 @@
       "average": 7.1,
       "cap": 8,
       "score": 7
+    },
+    {
+      "id": "floor-offset",
+      "dimensions": {
+        "taskFocus": 6,
+        "hierarchy": 7,
+        "feedback": 6,
+        "ergonomics": 5,
+        "language": 7,
+        "accessibility": 7,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P1",
+          "type": "ui",
+          "title": "Floor position can only be set by dragging the 3D floor or with arrow keys; a phone has no numeric or nudge control",
+          "evidence": "floor-offset__th-mobile-light.png and floor-offset__en-mobile-dark.png, canvas y≈130–985 (2×): the only offset readout is the passive 'X 0 m · Y 0 m' chip, and the hint says 'ลากชั้นบนตาราง… ใช้ปุ่มลูกศร'. The aria snapshot shows one 'ลากชั้น 1' button and no X/Y spinbutton. StorageLayoutScreens.tsx:2689-2695 renders the chip as a non-interactive span (pointer-events-none), and the dragHint paragraph is at :2696-2698",
+          "fix": "Under the canvas, add two OverrideField-style inputs, 'ระยะ X (ม.) / Offset X (m)' and 'ระยะ Y (ม.) / Offset Y (m)', bound to onPlacementChange. Put ±1 m IconButton nudges (min 48×48) beside each, so a gloved user on a phone can place the floor exactly without dragging the isometric drawing",
+          "benchmark": "SAP EWM bin fields: aisle/stack/level are stored and edited as separate fields",
+          "id": "S4-L2-opus-101"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Offset editor does not say it is the floor-position step",
+          "evidence": "floor-offset__th-desktop-light.png, card title 'พื้นที่ชั้น / 30 × 20 × 4 m' is the same caption as the normal floor view. StorageLayoutScreens.tsx:2650 uses t('floorSpace'), while the entry button is labelled 'แก้ไขระยะเยื้องของชั้น' (messages th.json:634). FloorMap.tsx:755-766 renders only the 'กลับไปแผนผังจุดจัดเก็บ' button above it",
+          "fix": "Title the figure with the mapEditFloorOffset wording ('ระยะเยื้องของชั้น 1 / Floor 1 position'), show the base footprint size next to the floor size (for example 'ชั้น 30 × 20 m บนฐาน 30 × 20 m'), and keep the instruction directly under the title",
+          "benchmark": "",
+          "id": "S4-L2-opus-102"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "No explanation when the floor fills the footprint and cannot move",
+          "evidence": "All four floor-offset images show a 30 × 20 floor on a 30 × 20 m building footprint with X 0 m · Y 0 m. Dragging can have no effect, and nothing tells the user this",
+          "fix": "When width and depth equal the base footprint, show a muted Notice under the canvas: 'ชั้นนี้มีขนาดเท่าฐานอาคาร จึงเลื่อนตำแหน่งไม่ได้ ลดขนาดชั้นก่อนหากต้องการเยื้อง / This floor matches the footprint, so it can't move. Reduce its size to offset it.'",
+          "benchmark": "NetSuite bin errors state the numbers and the reason",
+          "id": "S4-L2-opus-103"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "3D canvas labels are too small and overlap the rack wireframes",
+          "evidence": "floor-offset__th-mobile-light.png, centre of the drawing: labels like 'Z12 · 0' and 'DEMO · ทางเดินขวาง · ชั้น 1' are about 5 CSS px high and are cut by the rack outlines ('…ขวาง · ชั้' is clipped near x≈460,y≈495 at 2×). The same overlap shows in floor-offset__en-desktop-dark.png near x≈700,y≈477",
+          "fix": "In the offset step, hide position/rack wireframes and per-zone labels (they don't affect placement) or put them behind the existing Display options toggle. Label only the floor and the footprint, at least 12 px with a background halo",
+          "benchmark": "SAP EWM GWL: plan stays readable and drills down for detail",
+          "id": "S4-L2-opus-104"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "English 'Remove' action overflows its unavailable-area card",
+          "evidence": "floor-offset__en-desktop-dark.png, right column cards at y≈629: 'Remove' ends at x≈1414, past the card border at x≈1398, for both cards",
+          "fix": "Let the Edit/Remove row wrap (flex-wrap gap-2), or show the two cards in a single column below about 360 px of card width",
+          "benchmark": "",
+          "id": "S4-L2-opus-105"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Thai area names break inside a word in the narrow area cards",
+          "evidence": "floor-offset__th-desktop-light.png, right column cards at y≈498-520: 'DEMO · ทาง / เดินหลัก · ชั้น 1' and 'DEMO · ทาง / เดินขวาง · ชั้น 1' split the compound word ทางเดิน across lines",
+          "fix": "Use one column for the area cards at this width, or keep each '·'-separated segment together (wrap only at the separators with inline-block segments) so ทางเดินหลัก stays on one line",
+          "benchmark": "",
+          "id": "S4-L2-opus-106"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Dark-mode dimension labels and legend swatches are hard to tell apart",
+          "evidence": "floor-offset__en-mobile-dark.png: 'D 20 m', 'W 30 m' and 'H 4 m' are small dark-blue text on black. In the legend, 'Available storage' (solid mint), 'Storage spots' (mint outline) and 'Stored' (mint fill) differ only by slight colour and fill",
+          "fix": "Use the plan text token (not the accent blue) for dimension labels in dark mode, at 12 px or larger. Give each legend state its own pattern or shape (hatched, outline, solid with a tick), as the 2D plan legend does",
+          "benchmark": "",
+          "id": "S4-L2-opus-107"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Moved offset, dirty save and offset validation states not captured",
+          "evidence": "All four captures show X 0 m · Y 0 m with no unsaved change. runtime-qa.json reports 0 workflow write actions",
+          "fix": "Capture a smaller floor dragged to a non-zero offset, the dirty/save bar, a pending save and an out-of-footprint placement",
+          "benchmark": "",
+          "id": "S4-L2-opus-108"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The step needs a named title, numeric X/Y entry with large nudge buttons, an explanation when the floor can't move, and a clean canvas without overlapping labels.",
+      "average": 6.4,
+      "cap": 7,
+      "score": 6
+    },
+    {
+      "id": "floor-empty-search",
+      "dimensions": {
+        "taskFocus": 6,
+        "hierarchy": 7,
+        "feedback": 4,
+        "ergonomics": 7,
+        "language": 8,
+        "accessibility": 6,
+        "consistency": 6
+      },
+      "findings": [
+        {
+          "severity": "P1",
+          "type": "ui",
+          "title": "A search with no matches shows no message on the map; the plan is only faded",
+          "evidence": "All four floor-empty-search images: with 'S4-no-matching-spot' in the search box, the map looks normal apart from faded zone labels. There is no 'no matching locations' text and no Clear action besides the small ×. The aria snapshots list the full spot buttons, and both status regions are empty. FloorMapDrawing.tsx:706/941/1092 only lower opacity. The toolbar count (FloorWorkspaceToolbar.tsx:60-62) is display:none at both captured widths (FloorWorkspaceToolbar.module.css:124-126 and :178-180), so it is neither seen nor announced",
+          "fix": "When matches.length === 0 and a search or filter is active, put a centred overlay card on the canvas. Reuse the existing strings noMatchingSpots, noMatchingSpotsHelp and clearSpotSearch with a Search icon and a ghost Clear button, as StorageZonesPanel.tsx:1703-1735 does. Keep a visible, announced 'แสดง 0 จาก 8 จุดจัดเก็บ' (spotSearchCount) next to the floor selector at every width",
+          "benchmark": "Odoo location list: an empty filter result is stated, not inferred",
+          "id": "S4-L2-opus-109"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "On a phone the map starts below the middle of the screen",
+          "evidence": "floor-empty-search__th-mobile-light.png: the header, building title, status row, task tabs, help text, floor selector, search and a separate 2D/3D/zoom row take up to y≈1030 (2×), about 515 CSS px. The plan occupies only y≈1130-1535. The top-right map/list icons and the right-aligned camera row leave empty space on the left",
+          "fix": "On compact widths, put the floor selector, map/list toggle and 2D/3D on one row with the search below. Move the zoom/fit buttons onto the canvas corner (FloorMapCameraControls), and collapse the task description into the วิธีใช้ผัง help so the plan starts higher",
+          "benchmark": "SAP EWM GWL: zoom/pan controls sit on the plan itself",
+          "id": "S4-L2-opus-110"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Small spots have no code on the phone plan",
+          "evidence": "floor-empty-search__th-mobile-light.png: of the spot cells, only ANNEX-F01-Z11 and ANNEX-F01-Z12 are labelled. The cells at x≈90-210,y≈1335-1530 and x≈90-330,y≈1135-1295 have no text, while desktop shows ANNEX-F01-Z03 and Z13",
+          "fix": "When the full code doesn't fit, show the short trailing part ('Z03', 'Z13') inside the cell, and keep the full code for the cell's title and accessible name",
+          "benchmark": "SAP EWM: bin IDs are readable coordinate codes",
+          "id": "S4-L2-opus-111"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The map needs a visible, announced 'no matching locations' message with a Clear action and match count, and should start higher on the phone.",
+      "average": 6.3,
+      "cap": 7,
+      "score": 6
+    },
+    {
+      "id": "building-loading",
+      "dimensions": {
+        "taskFocus": 7,
+        "hierarchy": 6,
+        "feedback": 6,
+        "ergonomics": 7,
+        "language": 8,
+        "accessibility": 8,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Loading text is generic and doesn't name what is loading",
+          "evidence": "building-loading__th-mobile-light.png, card top: only 'กำลังโหลด'. The aria status is 'กำลังโหลด กำลังเตรียมหน้านี้'. StorageLayoutScreens.tsx:190 renders LoadingCard with no label, although LoadingCard accepts one (:152-159) and the catalogue passes loadingBuildings (:334)",
+          "fix": "Pass a specific label, for example 'กำลังโหลดผังอาคาร / Loading building layout', to LoadingCard in BuildingLoading and FloorQuery (:1861)",
+          "benchmark": "",
+          "id": "S4-L2-opus-112"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Skeleton does not match the building workspace it replaces",
+          "evidence": "building-loading__th-desktop-light.png: one full-width card with four bars and about 550 px of blank canvas. The loaded page (floor-empty-search__th-desktop-light.png) has a status/view row, a task bar, a floor toolbar and a large map canvas, so the layout jumps on load. In light mode the bars are close to the white card colour",
+          "fix": "Render a workspace-shaped skeleton: a placeholder status/view row, a task-tab bar, a toolbar strip and a canvas-sized block using the floor aspect ratio, all with the existing skeleton token at visible contrast",
+          "benchmark": "",
+          "id": "S4-L2-opus-113"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Stalled-load and query-failure states not captured for the building page",
+          "evidence": "Only the initial pending state appears in the four building-loading images. QueryFailure (StorageLayoutScreens.tsx:195) is not shown",
+          "fix": "Capture a sustained-loading state and a failed query with its recovery action in th/en and light/dark",
+          "benchmark": "",
+          "id": "S4-L2-opus-114"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The loading state should name the building layout and use a skeleton with the workspace's shape, so nothing jumps when data arrives.",
+      "average": 7,
+      "cap": 9,
+      "score": 7
+    },
+    {
+      "id": "building-new-pending",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 7,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "While creating, the primary button looks the same as the disabled Back button and shows no progress",
+          "evidence": "building-new-pending__th-mobile-light.png bottom (\"กำลังสร้าง…\" and \"กลับไปอาคารทั้งหมด\" are identical grey pills); building-new-pending__en-desktop-dark.png y≈603 (\"Creating…\" and \"Back to buildings\" share one grey style); aria: both buttons [disabled], empty status region; StorageLayoutScreens.tsx:674-687",
+          "fix": "Keep the primary Button variant while busy (filled accent at reduced emphasis) with the shared inline spinner and aria-busy on the form, so the in-flight action stays distinct from the disabled outline Back button; announce \"กำลังสร้าง…\" through the existing status region",
+          "benchmark": "",
+          "id": "S4-L2-opus-115"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Form fields stay editable while the create request is in flight",
+          "evidence": "building-new-pending__*.png: all inputs render enabled while the button reads Creating…; aria: textbox/spinbutton nodes have no [disabled]; StorageLayoutScreens.tsx:603-664 (only the two buttons take disabled={operation.busy}), payload is read once at StorageLayoutScreens.tsx:555-566",
+          "fix": "Wrap the inputs in a <fieldset disabled={operation.busy}> (or pass disabled/readOnly to Field and MeasureField) so values typed after submit cannot appear to be part of the building being created",
+          "benchmark": "",
+          "id": "S4-L2-opus-116"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Thai helper copy reads as engineering notes: \"(1–1)\" and a keyboard-only hint on a phone",
+          "evidence": "building-new-pending__th-mobile-light.png: \"จะสร้าง 1 ชั้น (1–1) …\" under จำนวนชั้น and \"…ปุ่มลูกศรเปลี่ยนครั้งละ 0.1 ม.\" between name and width; messages/th.json:722 has no singular branch while messages/en.json:722 says \"(floor 1)\"; messages/th.json:718. On desktop the shared hint sits under the code/name row, away from the measurement fields it describes (building-new-pending__th-desktop-light.png y≈334)",
+          "fix": "Add a Thai =1 branch (\"จะสร้าง 1 ชั้น (ชั้น 1)\"), show the arrow-key sentence only for fine pointers, and move the millimetre hint directly above the width/depth/height group with a small group heading such as \"ขนาดอาคาร\"",
+          "benchmark": "",
+          "id": "S4-L2-opus-117"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Settled outcomes of the pending create are not captured",
+          "evidence": "runtime-qa.json limits: \"These cases do not verify pending or successful writes\"; only the held pending frame is captured",
+          "fix": "Capture the refused (duplicate code) and network-failure states with the OperationFailure notice and retained values, and the success landing on the new building",
+          "benchmark": "",
+          "id": "S4-L2-opus-118"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The pending state keeps the primary button visually primary with a spinner, locks the inputs, and the Thai helper text reads naturally next to the fields it explains.",
+      "average": 7.9,
+      "cap": 8,
+      "score": 8
+    },
+    {
+      "id": "floor-selection",
+      "dimensions": {
+        "taskFocus": 7,
+        "hierarchy": 7,
+        "feedback": 8,
+        "ergonomics": 7,
+        "language": 8,
+        "accessibility": 8,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "On desktop the selected spot's inventory is cut off inside a nested scroll box",
+          "evidence": "floor-selection__th-desktop-light.png and floor-selection__en-desktop-dark.png y≈790-870: \"สินค้าที่จัดเก็บ / Stored products\" heading is followed by only the tone marks of the next line, and the \"Edit location\" outline button loses its bottom border at the box edge; the other five rows (aria lists Z03-Z13) are pushed out of view below the inline detail; FloorWorkspaceLocationList.module.css:6-11 (max-height: min(68dvh, 780px); overflow: auto) with the detail injected as a table row at FloorWorkspaceLocationList.tsx:267-269",
+          "fix": "At ≥1280 px open the selected spot in the existing split-view side panel (the Split view button is already in the toolbar) or let the list grow with the page; if a scroll box stays, end it on a whole row with a fade, never mid-line or mid-button",
+          "benchmark": "SAP EWM GWL: clicking an object opens a details pop-up without displacing the plan or list",
+          "id": "S4-L2-opus-119"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Phone row says \"Stored · 4 units\" when 2 of the 4 are only reserved",
+          "evidence": "floor-selection__th-mobile-light.png row DEMO-ANNEX-F01-Z01: \"จัดเก็บแล้ว / 4 หน่วยทั้งหมด\"; desktop table for the same spot shows Stored 2, Reserved 2 (floor-selection__en-desktop-dark.png y≈357); FloorWorkspaceLocationList.tsx:191-201 shows one status word plus the total and drops the reserved count",
+          "fix": "On the phone row show the split, e.g. \"จัดเก็บ 2 · จอง 2\" (reuse the Stored/Reserved labels already used by the table), and keep the total as secondary text",
+          "benchmark": "",
+          "id": "S4-L2-opus-120"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Spot detail has no capacity or mixing rule",
+          "evidence": "floor-selection__en-desktop-dark.png detail: Width × depth, Maximum height, Area, Storage units only; aria article lists no capacity/available term",
+          "fix": "Add a capacity term to the detail's definition list (used vs available units or pallets) and the mixing rule when one exists, using the same dt/dd pattern",
+          "benchmark": "Odoo storage categories and SAP EWM bin fields: max capacity, total vs available capacity and mixing policy on the location",
+          "id": "S4-L2-opus-121"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Two separate map toggles on the phone, both icon-only, with only colour marking the active one",
+          "evidence": "floor-selection__th-mobile-light.png: building-view segmented control (map/model icons, y≈362) and the floor panel's map/list icons (y≈744); the selected list icon differs only by blue colour with no background, unlike the building-view segment; aria groups \"มุมมองอาคาร\" and \"แผนผังจัดเก็บ\" both contain a map button",
+          "fix": "Give the floor-panel map/list toggle the same filled selected segment as the building-view control, and on phones label one of them in text (e.g. \"แผนผัง / ตาราง\") so the two map icons are not confused",
+          "benchmark": "",
+          "id": "S4-L2-opus-122"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "The spot's stored products, pallets, QR labels and actions are below the captured fold",
+          "evidence": "floor-selection__th-mobile-light.png ends at \"กว้าง × ลึก\"; aria shows groups \"ป้าย QR (1)\", \"พาเลทในจุดจัดเก็บนี้ (4)\" and \"การจัดการจุดจัดเก็บ\" that no image shows",
+          "fix": "Add a scrolled capture of the detail (phone and desktop) showing the pallet list, QR group and whether a history link is one click away",
+          "benchmark": "Odoo: History button on the location row",
+          "id": "S4-L2-opus-123"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The selected spot opens beside the list on desktop without clipping, the phone row splits stored and reserved, and the detail states capacity.",
+      "average": 7.4,
+      "cap": 8,
+      "score": 7
+    },
+    {
+      "id": "floor-spot-edit",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 7,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "\"Find free space\" is a borderless ghost button that reads as a section heading",
+          "evidence": "floor-spot-edit__th-mobile-light.png y≈830 \"หาพื้นที่ว่าง\" (bold text, no border or fill, indented); floor-spot-edit__en-desktop-dark.png y≈399; StorageZonesPanel.tsx:783-796 (variant=\"ghost\" size=\"sm\")",
+          "fix": "Use the outline Button with a locate icon and full-width on phones (≥48 px), and keep the \"Fits within floor\" status beside it with the same check icon used in the preview header",
+          "benchmark": "",
+          "id": "S4-L2-opus-124"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Storage-mode help uses data-model jargon, and an unknown condition shows as a raw code",
+          "evidence": "floor-spot-edit__en-mobile-dark.png: \"Multiple X/Y leaves · area scan requires an exact child · fixed at floor Z = 0\"; Thai \"…ต้องเลือกตำแหน่งย่อย · อยู่บนพื้น Z = 0\" (messages/en.json:450); condition select shows \"AMBIENT\" in both locales because unknown values are labelled with the code (StorageZonesPanel.tsx:880-887)",
+          "fix": "Rewrite the rule as a worker sentence, e.g. \"วางได้หลายตำแหน่งบนพื้น เมื่อสแกนจุดนี้ต้องเลือกตำแหน่งที่วางจริง\" / \"Several floor positions; after scanning the spot, choose the exact position\", and label unrecognised condition codes with a localized \"เงื่อนไขอื่น: AMBIENT / Other condition: AMBIENT\"",
+          "benchmark": "",
+          "id": "S4-L2-opus-125"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "3D preview labels are unreadably small and the legend does not key the spot being edited",
+          "evidence": "floor-spot-edit__th-desktop-light.png preview: in-scene labels \"DEMO · ทางเดินหลัก…\" and \"H 4 m\" render at roughly 5-6 px; legend lists only the two aisles, not the blue box (this spot), the green boxes (other spots) or the orange drag marker",
+          "fix": "Drop in-scene text below a readable size (or render it at ≥12 px in a fixed overlay), and add legend entries for \"จุดที่กำลังแก้ไข\", \"จุดอื่น\" and the drag handle using the scene's own colours plus a shape cue",
+          "benchmark": "SAP EWM GWL: plan view with a readable object pop-up",
+          "id": "S4-L2-opus-126"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Out-of-floor, overlap, dirty-close and save-failure states of the spot editor are not captured",
+          "evidence": "Only the clean opened editor is captured; runtime-qa.json exercises no write actions",
+          "fix": "Capture an out-of-bounds position (warning under the X/Y fields and red preview), a dirty close confirmation, and a failed save with values retained",
+          "benchmark": "NetSuite: mismatch errors state the numbers",
+          "id": "S4-L2-opus-127"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Find free space looks like a button, the mode help is plain worker language, and the preview's labels and legend are readable.",
+      "average": 7.9,
+      "cap": 8,
+      "score": 8
+    },
+    {
+      "id": "floor-positions",
+      "dimensions": {
+        "taskFocus": 7,
+        "hierarchy": 8,
+        "feedback": 7,
+        "ergonomics": 7,
+        "language": 8,
+        "accessibility": 8,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "On the phone the only action (Add exact position) is below the dialog's scroll fold",
+          "evidence": "floor-positions__th-mobile-light.png and floor-positions__en-mobile-dark.png: the dialog fills the screen, the Depth input is cut at the bottom edge and no submit button is visible; StoragePositionsDialog.tsx:194 (max-h scroll region holding the form), :583-595 (submit button at the end of the form)",
+          "fix": "Use the shared Back-aware Sheet/Dialog footer for the submit button so it stays pinned at the bottom of the phone dialog, or put X/Y and Width/Depth side by side (grid-cols-2 from 390 px) so the form fits above the fold",
+          "benchmark": "",
+          "id": "S4-L2-opus-128"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Add exact position is disabled with no indication of which fields are required",
+          "evidence": "floor-positions__th-desktop-light.png and floor-positions__en-desktop-dark.png, bottom-left of form: grey, disabled-looking 'เพิ่มตำแหน่งย่อย / Add exact position'. No labels carry a required marker and no hint explains why it is disabled; StoragePositionsDialog.tsx:584 (disabled={!valid || busy})",
+          "fix": "Mark the code, width and depth labels as required (the design-system required marker) and add one muted line next to the disabled button, such as 'ใส่รหัส ความกว้าง และความลึกเพื่อเพิ่ม / Enter code, width and depth to add'",
+          "benchmark": "",
+          "id": "S4-L2-opus-129"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Empty position list uses a warning-tone notice that outweighs the form",
+          "evidence": "floor-positions__th-mobile-light.png, orange-bordered bold box above the form; floor-positions__en-mobile-dark.png, amber box; StoragePositionsDialog.tsx:207 (Notice tone=\"warning\" for positions.none)",
+          "fix": "Use Notice tone=\"muted\" (as for the occupied notice at :204) and keep the scan consequence as body text, so the empty state reads as information and the code input stays the visual focus",
+          "benchmark": "",
+          "id": "S4-L2-opus-130"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "No capture of the filled form, out-of-spot coordinate error, pending add, or a spot with existing positions",
+          "evidence": "Only the empty-editor state is captured; StoragePositionsDialog.tsx:578-582 (POSITION_OUT_OF_AREA status), :584 (adding label)",
+          "fix": "Capture the out-of-area error, the pending 'Adding…' state and a list with two or more exact positions in th/en",
+          "benchmark": "",
+          "id": "S4-L2-opus-131"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The add action is always visible on the phone, required fields are marked with a reason for the disabled button, and the empty notice is muted rather than a warning.",
+      "average": 7.4,
+      "cap": 8,
+      "score": 7
+    },
+    {
+      "id": "building-status-confirm",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Thai impact line breaks inside the word ลงทะเบียน on the phone",
+          "evidence": "building-status-confirm__th-mobile-light.png, count line: 'ตำแหน่งที่ลง' ends line 1 and 'ทะเบียน 0 รายการ' starts line 2",
+          "fix": "Render each count (spots, exact positions, registered locations) as its own whitespace-nowrap item in a flex-wrap row, or as a short definition list, so wrapping happens only between items",
+          "benchmark": "",
+          "id": "S4-L2-opus-132"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Already at 9; the Thai count line needs to wrap only between whole counts.",
+      "average": 8.9,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "review-draft",
+      "dimensions": {
+        "taskFocus": 6,
+        "hierarchy": 6,
+        "feedback": 8,
+        "ergonomics": 6,
+        "language": 8,
+        "accessibility": 8,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P1",
+          "type": "ui",
+          "title": "The Activate action is below the fold at both 390 px and 1440 px",
+          "evidence": "review-draft__th-desktop-light.png and review-draft__en-desktop-dark.png: at 900 px only the top of the 'ผ่านการตรวจจากเซิร์ฟเวอร์ / Server check passed' notice shows and no activate button is visible; review-draft__th-mobile-light.png: the isometric model and table fill the whole first screen; StorageLayoutScreens.tsx:3864-3866 (model and table first), :3958-3970 (activate button last in the aside, single column)",
+          "fix": "At lg, lay the page out as two columns with the readiness aside (Notice and success Button) sticky on the right. On the phone, place the readiness notice and Activate button directly under PageHeader, or cap the IsometricBuilding height (it is about 450 px for a single 4 m floor)",
+          "benchmark": "",
+          "id": "S4-L2-opus-133"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Table caption repeats the page title and sits as stray text under the row",
+          "evidence": "review-draft__th-desktop-light.png, inside table card below 'ชั้น 1': 'ตรวจสอบอาคารจัดเก็บ'; review-draft__en-mobile-dark.png: 'Review storage building' under the row; StorageLayoutScreens.tsx:3867 (caption={t(\"reviewTitle\")})",
+          "fix": "Give the DataTable a distinct caption such as 'ชั้นและความจุ / Floors and capacity', or make it sr-only when the visible heading already describes the table",
+          "benchmark": "",
+          "id": "S4-L2-opus-134"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Floor row is tall and its row-header cell is smaller and misaligned with the other cells",
+          "evidence": "review-draft__th-desktop-light.png row: 'ชั้น 1' renders smaller and higher than '10 × 10 m' / '100 m²', the 'แก้ไขด่วน' button sits lower again, and the row has about 60 px of empty space below it; the same in review-draft__en-desktop-dark.png ('Floor 1' vs '10 × 10 m'); StorageLayoutScreens.tsx:3875-3876",
+          "fix": "Use the same text-sm size and baseline alignment for the rowHeader cell as for the data cells (align-middle), and remove the extra row padding so the row matches sibling DataTable rows",
+          "benchmark": "",
+          "id": "S4-L2-opus-135"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "On the phone the storage-spot count and the Quick change action are off-screen in a sideways-scrolling table",
+          "evidence": "review-draft__th-mobile-light.png and review-draft__en-mobile-dark.png: columns cut at 'พื้นที่ทางเดิน / ห' and 'Block…'; the hint 'Scroll the table sideways…' is the only cue",
+          "fix": "At narrow widths, render each floor as a stacked card (floor, dimensions, usable and blocked area, spot count) with the Quick change link in the card, as the other DataTable phone layouts do, instead of horizontal scroll",
+          "benchmark": "",
+          "id": "S4-L2-opus-136"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Blocked readiness, activation pending and activation failure states are not captured",
+          "evidence": "Only the ready state is captured; StorageLayoutScreens.tsx:3929-3938 (readiness-blocking), :3947-3955 (OperationFailure retry), :3965 (activating label)",
+          "fix": "Capture a draft with blocking issues, the activating state and a refused activation in th/en at both viewports",
+          "benchmark": "",
+          "id": "S4-L2-opus-137"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The readiness result and Activate button are visible without scrolling at both widths, and the floor table has a distinct caption, aligned cells and a phone card layout.",
+      "average": 7,
+      "cap": 7,
+      "score": 7
     }
   ],
   "missing": [
-    "floor-offset",
-    "floor-empty-search",
-    "building-loading",
-    "building-new-pending",
-    "floor-selection",
-    "floor-spot-edit",
-    "floor-positions",
-    "building-status-confirm",
-    "review-draft",
     "building-vacant"
   ],
   "stageScore": 6,
@@ -1307,6 +1802,9 @@
     "All twelve images were read as pixels. No overflow, clipping of Thai tone marks or axe issues seen; status icons pair with text. Cross-screen: (1) the same measurement is written \"m\" on the Thai page and model but \"ม.\" in the settings dialog (filed on building-model); (2) entry points and dialog titles disagree in both dialogs (pencil \"แก้ไขการตั้งค่าอาคาร\" opens \"ขนาดอาคาร\"; \"วิธีใช้ผัง\" opens \"ตั้งค่าผังจัดเก็บ\"); (3) the disabled Active switch in dark mode has a near-black thumb on a navy track that is hard to read, though the lock button explains why it is locked (disabled controls are WCAG-exempt, so not filed). Runtime QA covers Back/editor closure only; no write states were exercised, which is filed as coverage on building-settings.",
     "All 12 images were read as pixels. The floor-editor and floor-dimensions desktop captures are pixel-identical (same URL and scroll), so desktop findings for floor-dimensions repeat the floor-editor rail issue. Cross-screen issues: (1) sceneColors gives Stored (var(--muted-foreground)) and Unavailable (#46566a) near-identical slate fills in light mode, which shows most in the building-usage pie and also in the floor ring; filed as P1 on building-usage. (2) Thai pages mix 'ม.', 'ตร.ม.' and Latin 'm' for lengths across the dialog, the header summary, rulers and field labels; filed on building-usage and floor-editor. (3) Unavailable areas are hatched grey on the plan, a dark slate dot on the rail cards, and slate in the pie, with no legend entry on the plan. Thai text showed no clipped tone marks or vowels in buttons, badges, inputs or headings. The building status switch is disabled with a lock reason button (aria 'สาเหตุที่เปลี่ยนสถานะไม่ได้'), so its pale track was not scored as a contrast failure. sceneColors.ts was read from the frozen source snapshot via shell because the workspace search excludes output/.",
     "I read all 12 images as pixels. Cross-screen issues: (1) The two sibling create dialogs use different footers. The storage-spot dialog has a sticky stacked phone footer (StorageZonesPanel.tsx:966); the unavailable-area dialog does not (StorageLayoutScreens.tsx:3633), so its primary action is off-screen on phone. (2) The same object is called 'unavailable', 'reserved' and 'blocked' area: the dialog, the preview header and the review table use different words, and the Thai review column also says 'walkway /'. (3) Live 3D previews render labels at about 5-6 px in both dialogs. (4) axe is clean, there is no page overflow, Thai tone marks are not clipped in the inputs, swatches or buttons, and the dark-mode contrast of form text is adequate. Interactive Back behaviour is covered by runtime-qa.json (32/32 passed). Writes are not exercised there, so success, pending and error states are coverage only.",
-    "Images read as pixels: all 12 captures. The invalid-building screen uses the generic route error boundary instead of the module's own BuildingUnavailable not-found notice, so it disagrees with sibling recovery patterns (filed on building-unavailable). The 'Load more building choices' stray button and the phone filter stack (three full-width selects plus that button, ~560 CSS px before results) appear on both locations and locations-empty; filed once on locations. The All locations table has no responsive card layout, unlike the Buildings view on the same page. The catalogue strings in StorageLocationCatalogue.tsx are inline tr(en, th) pairs rather than messages/*.json keys, which makes Thai/English parity harder to audit; not scored. No Thai clipping of tone marks or above/below vowels was visible in buttons, badges or table cells in either theme. Status badges carry text plus a dot, not colour alone."
+    "Images read as pixels: all 12 captures. The invalid-building screen uses the generic route error boundary instead of the module's own BuildingUnavailable not-found notice, so it disagrees with sibling recovery patterns (filed on building-unavailable). The 'Load more building choices' stray button and the phone filter stack (three full-width selects plus that button, ~560 CSS px before results) appear on both locations and locations-empty; filed once on locations. The All locations table has no responsive card layout, unlike the Buildings view on the same page. The catalogue strings in StorageLocationCatalogue.tsx are inline tr(en, th) pairs rather than messages/*.json keys, which makes Thai/English parity harder to audit; not scored. No Thai clipping of tone marks or above/below vowels was visible in buttons, badges or table cells in either theme. Status badges carry text plus a dot, not colour alone.",
+    "All 12 images were read as pixels. Across the group, the storage workspace relies on canvas styling (opacity, colour fills) for state where sibling panels use explicit Notices. The map's no-match state is faded with no text, while StorageZonesPanel and StorageLocationCatalogue show 'ไม่พบจุดจัดเก็บที่ตรงกัน'. The offset editor (FloorOffsetPlan) uses a different card and legend style from the floor workspace (FloorMap theme), with no zoom/fit controls, so the two map surfaces feel like separate tools. Narrow two-column card grids in the right editor column cause both the Thai mid-word wrap and the English Remove overflow. Positives: spot codes follow one ANNEX-F01-Zxx pattern, the canvas stamp shows the building/floor path, 2D plan zoom controls are visible, and axe and page overflow are clean in every capture. Back/Forward and refresh behaviour comes from runtime-qa.json (32/32 passed), not from the screenshots.",
+    "All twelve images were read as pixels; pixel sampling confirmed the desktop detail clipping and the dark switch colours. Dark-mode building status switch (floor-selection__en-mobile-dark.png y≈362, desktop y≈113) is a #0f2168 track with a black knob on black, about 1.4:1. It is disabled (locked by stock) and labelled \"Active\", so it is not filed as a defect, but the on/off position is hard to see in dark mode across building screens. Sibling consistency: the new-building form puts Create/Back as small side-by-side buttons at the end of the card, while the spot editor uses full-width stacked footer buttons on phones; both are acceptable but the pending primary loses its primary styling only on the building form. Thai line height and wrapping showed no clipping in any captured control; no page overflow at 390 px.",
+    "I read all 12 images as pixels. The shared shell (header, sidebar, breadcrumbs, theme and locale controls) is consistent with sibling screens in both modes, and none of the three screens shows clipped Thai tone marks. The confirmation dialog follows the shared Dialog pattern: primary action stacked on top on the phone, Cancel on the left on desktop, and the impact stated as counts. The review page breaks from sibling detail screens because it is a single column with its decisive action at the end; that is filed on review-draft. Two of the three screens put their primary action out of view on the phone (positions dialog and review page). Runtime QA (32/32 passed) covers Back/editor behaviour only. No write, pending or error states are exercised; these are filed as coverage."
   ]
 }

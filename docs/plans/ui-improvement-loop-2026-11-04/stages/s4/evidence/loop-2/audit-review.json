@@ -8,7 +8,9 @@
       "model": "sol",
       "group": 1,
       "exitCode": 0,
-      "screens": ["buildings"],
+      "screens": [
+        "buildings"
+      ],
       "effectivePromptHash": "d4941defedb881ab3b3357cfd20ad76b871ba2018d71269a9448647c17a26159",
       "rawHash": "98661e0194f1f731a288209c85ed8c75cb7ad6f8084eacd5a6adc9a79db3bb38",
       "raw": "output/ui-loop/s4/loop-2/raw-sol-g1.json"
@@ -17,7 +19,9 @@
       "model": "opus",
       "group": 1,
       "exitCode": 0,
-      "screens": ["buildings"],
+      "screens": [
+        "buildings"
+      ],
       "effectivePromptHash": "a2b080a635f183c5d527be067390e4e77a55c9d81a0752bc77abe00850cba84e",
       "rawHash": "63f4380d3816398a9007b24ab7f59f6fe319c60ec096326238369d9f3db6e690",
       "raw": "output/ui-loop/s4/loop-2/raw-opus-g1.json"
@@ -26,7 +30,10 @@
       "model": "sol",
       "group": 2,
       "exitCode": 0,
-      "screens": ["buildings-empty", "buildings-loading"],
+      "screens": [
+        "buildings-empty",
+        "buildings-loading"
+      ],
       "effectivePromptHash": "a0bfb1d459635d68f7b2ea2fd8affb3b0cd7c0e1bc66c6966cd8f649975f42b5",
       "rawHash": "a6f4319a65d1f7fc94361ebfc82badb529616e1474b662e35853d71d446a25ee",
       "raw": "output/ui-loop/s4/loop-2/raw-sol-g2.json"
@@ -35,7 +42,10 @@
       "model": "opus",
       "group": 2,
       "exitCode": 0,
-      "screens": ["buildings-empty", "buildings-loading"],
+      "screens": [
+        "buildings-empty",
+        "buildings-loading"
+      ],
       "effectivePromptHash": "3836d42b5711af785f47b40c1fd1db2ea0b197635b485e16632408732921b695",
       "rawHash": "7887a33db784a5a6be5d9ef98e7f1e25d2bedda677e40168d5f2e0915167d2a9",
       "raw": "output/ui-loop/s4/loop-2/raw-opus-g2.json"
@@ -44,7 +54,10 @@
       "model": "sol",
       "group": 3,
       "exitCode": 0,
-      "screens": ["buildings-error", "building-new"],
+      "screens": [
+        "buildings-error",
+        "building-new"
+      ],
       "effectivePromptHash": "ec400ec4932caba06402b53f1d9bd2fd7c40fa1781d173d570e52b2c77c5a823",
       "rawHash": "3b7d3dc7398328f88f835cc1f6ab3800bc4415ad34be399baf2312d650673aa9",
       "raw": "output/ui-loop/s4/loop-2/raw-sol-g3.json"
@@ -53,7 +66,10 @@
       "model": "opus",
       "group": 3,
       "exitCode": 0,
-      "screens": ["buildings-error", "building-new"],
+      "screens": [
+        "buildings-error",
+        "building-new"
+      ],
       "effectivePromptHash": "d6485734256fe07707c4a6ad067c6f8c55ee6aafa33fd26e3f73f8f8458125f9",
       "rawHash": "5282e929f54517396f4a6c3ab4e4994f98fa333407a8bd80a8bb6f672b52bd09",
       "raw": "output/ui-loop/s4/loop-2/raw-opus-g3.json"
@@ -62,7 +78,11 @@
       "model": "sol",
       "group": 4,
       "exitCode": 0,
-      "screens": ["building-new-dirty", "building-map", "building-table"],
+      "screens": [
+        "building-new-dirty",
+        "building-map",
+        "building-table"
+      ],
       "effectivePromptHash": "64fb8e884a446dfe4e787ebade6c490d8c03a7c9dfb5f80976c1c10d46c4e90a",
       "rawHash": "c269479386daac8a8235e6114ce444aa718acaa0da1d7b06e36e42e41747294a",
       "raw": "output/ui-loop/s4/loop-2/raw-sol-g4.json"
@@ -71,7 +91,11 @@
       "model": "opus",
       "group": 4,
       "exitCode": 0,
-      "screens": ["building-new-dirty", "building-map", "building-table"],
+      "screens": [
+        "building-new-dirty",
+        "building-map",
+        "building-table"
+      ],
       "effectivePromptHash": "55dfacad0d4b5ca9e704de167a2f4edb36a19ffbfe920d63da0ded0aafcf0fbc",
       "rawHash": "55bad6e1ed4ad4cb7a6a244902af3ed713ea52867fa19b1aa2e2a2a5b07a3323",
       "raw": "output/ui-loop/s4/loop-2/raw-opus-g4.json"
@@ -80,7 +104,11 @@
       "model": "sol",
       "group": 5,
       "exitCode": 0,
-      "screens": ["building-model", "building-settings", "building-help"],
+      "screens": [
+        "building-model",
+        "building-settings",
+        "building-help"
+      ],
       "effectivePromptHash": "eceaa3e326138850e64d300a015e4d3670fb7fffaec0980cdfb5313bb61b344b",
       "rawHash": "900f92fa636018fab9f791717e9a700f0f5c012329e6da7429df5817fbcbdc63",
       "raw": "output/ui-loop/s4/loop-2/raw-sol-g5.json"
@@ -89,7 +117,11 @@
       "model": "opus",
       "group": 5,
       "exitCode": 0,
-      "screens": ["building-model", "building-settings", "building-help"],
+      "screens": [
+        "building-model",
+        "building-settings",
+        "building-help"
+      ],
       "effectivePromptHash": "9d787f3d4ecb0a26d92417a2d745eb45663e206ec6d8cf864f1c825badb0e3d6",
       "rawHash": "0da35d950857528525823b6506526aebdb4575c48b88655488bd823bed6f53f9",
       "raw": "output/ui-loop/s4/loop-2/raw-opus-g5.json"
@@ -98,7 +130,11 @@
       "model": "sol",
       "group": 6,
       "exitCode": 0,
-      "screens": ["building-usage", "floor-editor", "floor-dimensions"],
+      "screens": [
+        "building-usage",
+        "floor-editor",
+        "floor-dimensions"
+      ],
       "effectivePromptHash": "6d0eac4f71c62f9ecc636183212caccc7a44768f71a6952483cc1bbf78e2bf7d",
       "rawHash": "30911be21a3e61dfd4ffef8957f29adc6e07e352e16979c3a104bb34d308a5a8",
       "raw": "output/ui-loop/s4/loop-2/raw-sol-g6.json"
@@ -107,7 +143,11 @@
       "model": "opus",
       "group": 6,
       "exitCode": 0,
-      "screens": ["building-usage", "floor-editor", "floor-dimensions"],
+      "screens": [
+        "building-usage",
+        "floor-editor",
+        "floor-dimensions"
+      ],
       "effectivePromptHash": "574a82de4486a381e5e3def8f3fb4a333d9c505c367aa8313a1339c16775d221",
       "rawHash": "14a59460460bc257fb496e4dc2fa8f888dc85de73a258af2651a459a9e70903d",
       "raw": "output/ui-loop/s4/loop-2/raw-opus-g6.json"
@@ -116,7 +156,11 @@
       "model": "sol",
       "group": 7,
       "exitCode": 0,
-      "screens": ["floor-area-new", "floor-location-new", "review-active"],
+      "screens": [
+        "floor-area-new",
+        "floor-location-new",
+        "review-active"
+      ],
       "effectivePromptHash": "88f472572aa8583756509becf0e651690fb9ddcc4b6b06d55ccac1272418eb8f",
       "rawHash": "9f7bbcddd27e348412a33fed213cc4a1559049a21d31cad61bf7fdf4bd1e6942",
       "raw": "output/ui-loop/s4/loop-2/raw-sol-g7.json"
@@ -125,7 +169,11 @@
       "model": "opus",
       "group": 7,
       "exitCode": 0,
-      "screens": ["floor-area-new", "floor-location-new", "review-active"],
+      "screens": [
+        "floor-area-new",
+        "floor-location-new",
+        "review-active"
+      ],
       "effectivePromptHash": "01fef7c1696240b25689131f6dc3636a3edeafc5d89c52ac688c0e6cd05beda5",
       "rawHash": "c1c5898c5e0adc24de4fb73160e9113bf6f1e1add9c569a986bdd4a504eb1c6a",
       "raw": "output/ui-loop/s4/loop-2/raw-opus-g7.json"
@@ -134,7 +182,11 @@
       "model": "sol",
       "group": 8,
       "exitCode": 0,
-      "screens": ["building-unavailable", "locations", "locations-empty"],
+      "screens": [
+        "building-unavailable",
+        "locations",
+        "locations-empty"
+      ],
       "effectivePromptHash": "bfe64b85543273f48ba6d7487e78af0b4563c812a5535c690d91f23e17c4c681",
       "rawHash": "17b4acc0d5e565e99312c76f9027d5c50426eb1ddeef9369eb962ece83487855",
       "raw": "output/ui-loop/s4/loop-2/raw-sol-g8.json"
@@ -143,7 +195,11 @@
       "model": "opus",
       "group": 8,
       "exitCode": 0,
-      "screens": ["building-unavailable", "locations", "locations-empty"],
+      "screens": [
+        "building-unavailable",
+        "locations",
+        "locations-empty"
+      ],
       "effectivePromptHash": "05d7d6b6fcf278b15fd81ef5b6c589af9203a31bb3db3189ff15844eb553f221",
       "rawHash": "1d298196cd0f357c847babbc5451662839d927546a19f6ab7e786583ba05b5e5",
       "raw": "output/ui-loop/s4/loop-2/raw-opus-g8.json"
@@ -152,10 +208,79 @@
       "model": "sol",
       "group": 9,
       "exitCode": 0,
-      "screens": ["floor-offset", "floor-empty-search", "building-loading"],
+      "screens": [
+        "floor-offset",
+        "floor-empty-search",
+        "building-loading"
+      ],
       "effectivePromptHash": "1615e0fe575f44fa3760d2561d5dc31109f9e34eaa7ce54b0218c64a29267cb0",
       "rawHash": "3b1b2c45007bc3442967eae804b953dd5e6944c76b1629f88b2f66f756eae092",
       "raw": "output/ui-loop/s4/loop-2/raw-sol-g9.json"
+    },
+    {
+      "model": "opus",
+      "group": 9,
+      "exitCode": 0,
+      "screens": [
+        "floor-offset",
+        "floor-empty-search",
+        "building-loading"
+      ],
+      "effectivePromptHash": "e12bea5b8e37916df6b871ae496078c1e482286559739aceb24946946c2ffb01",
+      "rawHash": "310b96a573f625f51be4cca6550b06603536e99aa5f08eacb00e0d9699655a5b",
+      "raw": "output/ui-loop/s4/loop-2/raw-opus-g9.json"
+    },
+    {
+      "model": "sol",
+      "group": 10,
+      "exitCode": 0,
+      "screens": [
+        "building-new-pending",
+        "floor-selection",
+        "floor-spot-edit"
+      ],
+      "effectivePromptHash": "cfb5ba0cbe1913f041513f958c374363de6a7d358f909e8958d7de296e11af8f",
+      "rawHash": "ea37828d366b6102b3cacba977076bb665b98c49b19258d5271b49ede9cfb7d2",
+      "raw": "output/ui-loop/s4/loop-2/raw-sol-g10.json"
+    },
+    {
+      "model": "opus",
+      "group": 10,
+      "exitCode": 0,
+      "screens": [
+        "building-new-pending",
+        "floor-selection",
+        "floor-spot-edit"
+      ],
+      "effectivePromptHash": "fc56ccfa629c167cc4324729743f15b33514a43d6f576fff0c4b97a5ae0d9ab6",
+      "rawHash": "086a9cc24471363145883b2a31ca5d0437c36f3b3da53df05c82756439386d54",
+      "raw": "output/ui-loop/s4/loop-2/raw-opus-g10.json"
+    },
+    {
+      "model": "sol",
+      "group": 11,
+      "exitCode": 0,
+      "screens": [
+        "building-status-confirm",
+        "floor-positions",
+        "review-draft"
+      ],
+      "effectivePromptHash": "16ba2f6505ce232b983028031995893f78ce261fec2cea3d55926432702b804f",
+      "rawHash": "41032a62d334dc4d521288be473f759832d38f54a93c1b4c65c4007c59f04839",
+      "raw": "output/ui-loop/s4/loop-2/raw-sol-g11.json"
+    },
+    {
+      "model": "opus",
+      "group": 11,
+      "exitCode": 0,
+      "screens": [
+        "building-status-confirm",
+        "floor-positions",
+        "review-draft"
+      ],
+      "effectivePromptHash": "330671439efe6a1a72af2bf11b90df2396b997b4ebc43279955ce3aaeda32afa",
+      "rawHash": "d5c806397845cb162d465693dffee9a921624bb25cf069e277a97e7f03faf4bd",
+      "raw": "output/ui-loop/s4/loop-2/raw-opus-g11.json"
     }
   ],
   "limits": [
@@ -168,37 +293,53 @@
   ],
   "nextLoopTriage": [
     {
-      "findings": ["S4-L2-sol-01", "S4-L2-opus-04"],
+      "findings": [
+        "S4-L2-sol-01",
+        "S4-L2-opus-04"
+      ],
       "owner": "root/shared primitive",
       "action": "Proposed non-layout border-strong inset boundary and conditional primary-foreground/foreground thumb for AnimatedToggle. Sent precise proposal to coordinator; no shared edits. Both auditors independently reported low dark contrast."
     },
     {
-      "findings": ["S4-L2-sol-02"],
+      "findings": [
+        "S4-L2-sol-02"
+      ],
       "owner": "stage4",
       "action": "Add visible localized details disclosure to existing occupancy dialog trigger; preserve handler, role, measurements and domain logic."
     },
     {
-      "findings": ["S4-L2-opus-01", "S4-L2-opus-03"],
+      "findings": [
+        "S4-L2-opus-01",
+        "S4-L2-opus-03"
+      ],
       "owner": "stage4",
       "action": "Review phone card compaction together with clearer status label; preserve every fact and readable labels, do not prescribe a target height without capture evidence."
     },
     {
-      "findings": ["S4-L2-opus-02"],
+      "findings": [
+        "S4-L2-opus-02"
+      ],
       "owner": "stage4",
       "action": "Keep search and status controls adjacent on desktop, action at end, preserve current phone layout and component props."
     },
     {
-      "findings": ["S4-L2-opus-05"],
+      "findings": [
+        "S4-L2-opus-05"
+      ],
       "owner": "stage4",
       "action": "Separate existing Thai vocabulary clauses visually while preserving factual copy; auditor wording is a proposal, not approved product copy."
     },
     {
-      "findings": ["S4-L2-sol-04"],
+      "findings": [
+        "S4-L2-sol-04"
+      ],
       "owner": "stage4",
       "action": "Keep building and registered-location search results adjacent; place optional reference guidance after both. Consider existing CollapsibleSection with proper semantic inventory review; do not add untracked foreground state."
     },
     {
-      "findings": ["S4-L2-sol-05"],
+      "findings": [
+        "S4-L2-sol-05"
+      ],
       "owner": "stage4 coverage",
       "action": "Add read-only outage/reconnection and Reload runtime paths without business writes. Preserve origin locale/query/hash. Current frozen runtime remains unchanged."
     },
@@ -208,47 +349,67 @@
       "action": "At next capture boundary require both catalogues settled and matching before/after ARIA around screenshot. Current helper waits are insufficient to exclude a second list refresh. Do not replace frozen images or silently relabel this attempt."
     },
     {
-      "findings": ["S4-L2-opus-07", "S4-L2-opus-10"],
+      "findings": [
+        "S4-L2-opus-07",
+        "S4-L2-opus-10"
+      ],
       "owner": "stage4",
       "action": "Show non-empty settled search in the no-match title without changing search behavior. Make existing Clear filters action visibly outlined with existing reset icon and touch size; retain handler."
     },
     {
-      "findings": ["S4-L2-opus-08"],
+      "findings": [
+        "S4-L2-opus-08"
+      ],
       "owner": "stage4",
       "action": "Both models request adjacent result sections and optional guidance below. Preserve registered workflow and shared clear-filter behavior; assess compact consistent empty presentation."
     },
     {
-      "findings": ["S4-L2-opus-09"],
+      "findings": [
+        "S4-L2-opus-09"
+      ],
       "owner": "cross-stage terminology",
       "action": "Report English spots/locations inconsistency to coordinator. Do not independently edit JobScan/shared namespaces or redefine the domain; continue owned visual fixes."
     },
     {
-      "findings": ["S4-L2-opus-13"],
+      "findings": [
+        "S4-L2-opus-13"
+      ],
       "owner": "stage4/shared QueryGate boundary",
       "action": "Outage scored Sol9/Kiro8. Review whether a static disabled caller frame can preserve filter/view orientation without mounting gated queries or changing readiness/permission behavior. Do not edit shared QueryGate independently."
     },
     {
-      "groups": [4, 5],
+      "groups": [
+        4,
+        5
+      ],
       "owner": "stage4",
       "action": "Both auditors corroborate map/model labels, selected phone view, mobile stored/reserved summary, task guidance and settings/help hierarchy. Preserve geometry, counts, measurements, existing navigation handlers and factual copy. New drill-down actions and factual checklist revisions require separate contract review; no behavior inferred from auditor proposal."
     },
     {
-      "groups": [4],
+      "groups": [
+        4
+      ],
       "owner": "root/shared provider",
       "action": "Root bd97ab7f implements Keep editing outline / Discard ghost danger. Pending integration at next commit boundary; actual caller pixels, keyboard/focus, Keep/Discard and pending verification still required."
     },
     {
-      "groups": [6],
+      "groups": [
+        6
+      ],
       "owner": "stage4",
       "action": "Root confirms inert dimensions disclosure independently; owned controlled state and two actual caller cases implemented, exact semantic inventory entry added. Keep frozen inputs unchanged. Both models flag unavailable-area action clipping and usage chart distinction/phone hierarchy."
     },
     {
-      "groups": [6],
+      "groups": [
+        6
+      ],
       "owner": "stage4/domain constraints",
       "action": "Do not impose minimum pie-slice angle as suggested by Opus: it would distort measured proportions. Prefer distinct non-color patterns and accurate labeled values. Map/Model and floor2D/3D remain distinct controls; no blind merging of different task targets."
     },
     {
-      "groups": [7],
+      "groups": [
+        7
+      ],
       "owner": "stage4",
       "action": "Both auditors corroborate inaccessible initial phone unavailable-area footer and review result buried after model/table. Root authorizes existing readiness/actions before details and reachable sticky footer with field/scroll/focus access preserved. Keep predicates/geometry/async owners; no speculative future-code preview or unapproved factual wording."
     }
@@ -291,12 +452,21 @@
     "evidence": [
       {
         "file": "convex/finishedGoods/jobScanLocations.ts",
-        "lines": [103, 182, 187],
+        "lines": [
+          103,
+          182,
+          187
+        ],
         "fact": "The scanner locations reader dispatches NAMED_STORAGE separately from physicalTarget; physical targets include zones and positions."
       },
       {
         "file": "convex/storageLayouts/zones.ts",
-        "lines": [391, 409, 927, 970],
+        "lines": [
+          391,
+          409,
+          927,
+          970
+        ],
         "fact": "Zone/position writes keep a separate location identity and typed FLOOR_BLOCK or RACK_BIN location. Location is used as a broader record identity than the UI spot label."
       },
       {

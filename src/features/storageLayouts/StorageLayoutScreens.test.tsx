@@ -681,10 +681,10 @@ describe("BuildingModelWorkspace", () => {
   );
 
   it.each([
-    ["en", "Selected location", "Storage units", "Stored products", "1 unit"],
-    ["th", "จุดจัดเก็บที่เลือก", "หน่วยจัดเก็บ", "สินค้าที่จัดเก็บ", "1 หน่วย"],
+    ["en", "Selected location", "Storage units", "Stored products", "1"],
+    ["th", "จุดจัดเก็บที่เลือก", "หน่วยจัดเก็บ", "สินค้าที่จัดเก็บ", "1"],
   ] as const)(
-    "states the stored unit count once beside the products in the %s inspector",
+    "states total units once beside the products in the %s inspector",
     (locale, region, metric, products, count) => {
       const zone = occupiedTestZone();
       renderWithIntl(
@@ -1027,6 +1027,107 @@ describe("FloorPlan", () => {
     ).not.toBeInTheDocument();
   });
 });
+
+it.each(["en", "th"] as const)(
+  "matches floor nudges to Arrow movement and disables clamped directions (%s)",
+  (locale) => {
+    const text = messagesFor(locale).StorageLayouts;
+    const onPlacementChange = vi.fn();
+    const props = {
+      widthMm: 20_000,
+      depthMm: 18_000,
+      heightMm: 5_000,
+      baseWidthMm: 22_500,
+      baseDepthMm: 20_500,
+      baseLabel: "Floor 1 footprint",
+      floorNumber: 2,
+      offsetXMm: 1_000,
+      offsetYMm: 1_000,
+      blocks: [],
+      onPlacementChange,
+    };
+    const view = renderWithIntl(<OffsetFloorPlan {...props} />, {
+      locale,
+      workspace: false,
+      preserveProviders: true,
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: text.mapEditFloorOffset }),
+    );
+    const drag = () =>
+      screen.getByRole("button", {
+        name: text.dragFloor.replace("{floor}", "2"),
+      });
+    const cases = [
+      [text.offsetXDecrease, "ArrowLeft", { xMm: 0, yMm: 1_000 }],
+      [text.offsetXIncrease, "ArrowRight", { xMm: 2_000, yMm: 1_000 }],
+      [text.offsetYDecrease, "ArrowUp", { xMm: 1_000, yMm: 0 }],
+      [text.offsetYIncrease, "ArrowDown", { xMm: 1_000, yMm: 2_000 }],
+    ] as const;
+    for (const [name, key, expected] of cases) {
+      const button = screen.getByRole("button", { name });
+      expect(button).toHaveClass("min-h-12");
+      fireEvent.click(button);
+      expect(onPlacementChange).toHaveBeenLastCalledWith(expected);
+      fireEvent.keyDown(drag(), { key });
+      expect(onPlacementChange).toHaveBeenLastCalledWith(expected);
+    }
+    view.rerender(
+      <OffsetFloorPlan {...props} offsetXMm={2_000} offsetYMm={500} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: text.offsetXIncrease }));
+    expect(onPlacementChange).toHaveBeenLastCalledWith({
+      xMm: 2_500,
+      yMm: 500,
+    });
+    fireEvent.keyDown(drag(), { key: "ArrowRight" });
+    expect(onPlacementChange).toHaveBeenLastCalledWith({
+      xMm: 2_500,
+      yMm: 500,
+    });
+    fireEvent.click(screen.getByRole("button", { name: text.offsetYDecrease }));
+    expect(onPlacementChange).toHaveBeenLastCalledWith({ xMm: 2_000, yMm: 0 });
+    fireEvent.keyDown(drag(), { key: "ArrowUp" });
+    expect(onPlacementChange).toHaveBeenLastCalledWith({ xMm: 2_000, yMm: 0 });
+    view.rerender(
+      <OffsetFloorPlan {...props} offsetXMm={2_500} offsetYMm={0} />,
+    );
+    expect(
+      screen.getByRole("button", { name: text.offsetXIncrease }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: text.offsetYDecrease }),
+    ).toBeDisabled();
+    view.rerender(
+      <OffsetFloorPlan
+        {...props}
+        widthMm={22_500}
+        depthMm={20_500}
+        offsetXMm={0}
+        offsetYMm={0}
+      />,
+    );
+    for (const [name] of cases)
+      expect(screen.getByRole("button", { name })).toBeDisabled();
+    view.rerender(<OffsetFloorPlan {...props} placementDisabled />);
+    onPlacementChange.mockClear();
+    for (const [name, key] of cases) {
+      const button = screen.getByRole("button", { name });
+      expect(button).toBeDisabled();
+      fireEvent.click(button);
+      fireEvent.keyDown(drag(), { key });
+    }
+    expect(drag()).toHaveAttribute("aria-disabled", "true");
+    expect(drag()).not.toHaveAttribute("tabindex");
+    expect(onPlacementChange).not.toHaveBeenCalled();
+    view.rerender(<OffsetFloorPlan {...props} onPlacementChange={undefined} />);
+    for (const [name] of cases)
+      expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: text.mapEditFloorOffset }),
+    ).not.toBeInTheDocument();
+  },
+);
 
 describe("StorageZoneDraftPreview", () => {
   it("shows the edited zone contents at saved coordinates in both views and draws neighboring heights", () => {
@@ -2143,6 +2244,144 @@ describe("searchable storage spots", () => {
       { locale, workspace: false },
     );
   }
+  it.each(["en", "th"] as const)(
+    "keeps mixed and incomplete compact inventory explicit before geometry (%s)",
+    (locale) => {
+      const text = messagesFor(locale).StorageLayouts;
+      const base = occupiedTestZone();
+      const placement = base.placements[0]!;
+      const scenarios: {
+        zone: StorageZoneRow;
+        stored: string;
+        reserved: string;
+        total: string;
+        incomplete: boolean;
+      }[] = [
+        {
+          zone: {
+            ...base,
+            placements: [
+              {
+                ...placement,
+                placementId: "stored",
+                lpn: "STORED-1",
+                handlingUnitId: "stored",
+                status: "STORED",
+              },
+              {
+                ...placement,
+                placementId: "held",
+                handlingUnitId: "reserved",
+                status: "RESERVED",
+              },
+            ],
+          },
+          stored: "1",
+          reserved: "1",
+          total: "2",
+          incomplete: false,
+        },
+        {
+          zone: {
+            ...base,
+            placements: [],
+            unmeasuredPalletCount: 3,
+            measuredAreaPartial: true,
+          },
+          stored: "≥ 0",
+          reserved: "≥ 0",
+          total: "≥ 3",
+          incomplete: true,
+        },
+        {
+          zone: {
+            ...base,
+            placements: [],
+            palletCount: 7,
+            unmeasuredPalletCount: 3,
+            measuredAreaPartial: true,
+          },
+          stored: "≥ 0",
+          reserved: "≥ 0",
+          total: "7",
+          incomplete: true,
+        },
+        {
+          zone: {
+            ...base,
+            placements: [],
+            palletCount: 0,
+            unmeasuredPalletCount: 1,
+            measuredAreaPartial: true,
+          },
+          stored: "≥ 0",
+          reserved: "≥ 0",
+          total: "0",
+          incomplete: true,
+        },
+      ];
+      for (const scenario of scenarios) {
+        const view = show([scenario.zone], locale, true);
+        const summary = screen.getByTestId("zone-inventory-counts");
+        const value = (label: string) =>
+          within(summary).getByText(label).nextElementSibling?.textContent;
+        expect(value(text.locationTable.stored)).toBe(scenario.stored);
+        expect(value(text.locationTable.reserved)).toBe(scenario.reserved);
+        expect(value(text.canvasStorageUnits)).toBe(scenario.total);
+        expect(
+          summary.compareDocumentPosition(
+            screen.getByText(text.canvasDimensions),
+          ) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(
+          screen.queryByText(text.noPalletsAtSpot),
+        ).not.toBeInTheDocument();
+        if (scenario.incomplete)
+          expect(
+            screen.getAllByText(text.mapUnmeasuredInventory).length,
+          ).toBeGreaterThan(0);
+        view.unmount();
+      }
+    },
+  );
+
+  it.each(["en", "th"] as const)(
+    "shows persisted spot identity and plain floor-position rule while retaining a custom condition (%s)",
+    (locale) => {
+      const text = messagesFor(locale).StorageLayouts;
+      const zone = {
+        ...occupiedTestZone(),
+        placements: [],
+        mode: "FLOOR_POSITIONS" as const,
+        storageCondition: "CUSTOM-COLD",
+      };
+      show([zone], locale);
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: text.editStorageZone.replace("{label}", zone.label),
+        }),
+      );
+      expect(screen.getByTestId("zone-editor-identity")).toHaveTextContent(
+        `${zone.code} · ${text.floor.replace("{floor}", "1")}`,
+      );
+      const dialog = screen.getByRole("dialog");
+      expect(
+        within(dialog).getByText(text.modeFloorPositionsRule),
+      ).toBeVisible();
+      expect(within(dialog).getByText("CUSTOM-COLD")).toBeVisible();
+      fireEvent.change(
+        within(dialog).getByRole("textbox", { name: text.zoneLabel }),
+        { target: { value: "Renamed" } },
+      );
+      expect(screen.getByTestId("zone-editor-identity")).toHaveTextContent(
+        zone.code,
+      );
+      expect(screen.getByTestId("zone-editor-identity")).not.toHaveTextContent(
+        "Renamed",
+      );
+    },
+  );
+
   const spare = () => ({
     ...occupiedTestZone(),
     zoneId: "spare",
@@ -2629,6 +2868,78 @@ it("renders dense demo scenarios without inventory links or writes", async () =>
 });
 
 describe("building creation execution", () => {
+  it.each(["en", "th"] as const)(
+    "freezes submitted creation fields while busy and restores the same values on failure (%s)",
+    async (locale) => {
+      const text = messagesFor(locale).StorageLayouts;
+      let finish!: (value: unknown) => void;
+      mutation.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finish = resolve;
+          }),
+      );
+      const view = renderWithIntl(<NewStorageBuildingForm />, {
+        locale,
+        workspace: false,
+      });
+      const form = view.container.querySelector("form")!;
+      const values = {
+        code: "S4-PENDING",
+        name: "Pending building",
+        width: "20",
+        depth: "11.96",
+        height: "4",
+        floors: "2",
+      };
+      const fields = Object.entries(values).map(([name, value]) => {
+        const input = form.querySelector<HTMLInputElement>(
+          `input[name="${name}"]`,
+        )!;
+        fireEvent.change(input, { target: { value } });
+        return { name, value, input };
+      });
+      fireEvent.submit(form);
+      await waitFor(() => expect(mutation).toHaveBeenCalledTimes(1));
+      expect(form).toHaveAttribute("aria-busy", "true");
+      for (const { input, value } of fields) {
+        expect(input).toBeDisabled();
+        expect(input.value).toBe(value);
+      }
+      const progress = screen
+        .getAllByRole("status")
+        .find((node) => node.textContent === text.creating)!;
+      expect(progress).toBeVisible();
+      expect(form).not.toContainElement(progress);
+      expect(mutation).toHaveBeenCalledWith(
+        expect.objectContaining({
+          code: values.code,
+          name: values.name,
+          widthMm: 20_000,
+          depthMm: 11_960,
+          defaultFloorHeightMm: 4_000,
+          floorCount: 2,
+        }),
+      );
+      fireEvent.submit(form);
+      expect(mutation).toHaveBeenCalledTimes(1);
+      await act(async () =>
+        finish({
+          ok: true,
+          value: { written: false, error: { code: "BUILDING_CODE_EXISTS" } },
+        }),
+      );
+      await waitFor(() => expect(form).toHaveAttribute("aria-busy", "false"));
+      for (const { name, input, value } of fields) {
+        expect(input).toBeEnabled();
+        expect(input.value).toBe(value);
+        expect(form.querySelector(`input[name="${name}"]`)).toBe(input);
+      }
+      expect(progress).toBeEmptyDOMElement();
+      expect(router.replace).not.toHaveBeenCalled();
+    },
+  );
+
   it("associates each required measurement with the single shared precision and keyboard hint", () => {
     const view = renderWithIntl(<NewStorageBuildingForm />, {
       locale: "en",

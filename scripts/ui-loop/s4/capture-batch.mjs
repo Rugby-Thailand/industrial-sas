@@ -6,6 +6,8 @@ import { spawnSync, execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { buildEvidence } from "./build-evidence.mjs";
 const loop = process.argv[2] ?? "0";
+if (!/^\d+$/.test(loop) || Number(loop) < 3)
+  throw Error("Loops 0–2 are frozen; pass a new loop number from 3 onwards");
 const start = Number(process.argv[3] ?? 0);
 const count = Number(process.argv[4] ?? 8);
 if (
@@ -19,6 +21,20 @@ if (
 const manifestPath =
   "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/screens.json";
 const manifestBytes = readFileSync(manifestPath);
+const helperPaths = [
+  "scripts/ui-loop/capture.mjs",
+  "scripts/ui-loop/s4/capture-batch.mjs",
+  "scripts/ui-loop/s4/capture-pair.mjs",
+  "scripts/ui-loop/s4/capture-consistent-pair.mjs",
+];
+const helperHashes = () =>
+  Object.fromEntries(
+    helperPaths.map((path) => [
+      path,
+      createHash("sha256").update(readFileSync(path)).digest("hex"),
+    ]),
+  );
+const helpers = helperHashes();
 const spec = JSON.parse(manifestBytes.toString("utf8"));
 const screens = spec.screens
   .filter((s) => !s.runner)
@@ -85,6 +101,8 @@ if (Number(loop) >= 3) {
   writeFileSync(capturesPath, JSON.stringify(captures, null, 2) + "\n");
 }
 const after = appHash();
+const helpersUnchanged =
+  JSON.stringify(helperHashes()) === JSON.stringify(helpers);
 if (build && JSON.stringify(buildEvidence(dir)) !== JSON.stringify(build))
   throw Error("Build/server identity changed during capture");
 writeFileSync(
@@ -97,6 +115,8 @@ writeFileSync(
       sourceUnchanged: source === head() && before === after,
       manifestHash: createHash("sha256").update(manifestBytes).digest("hex"),
       manifestUnchanged: manifestBytes.equals(readFileSync(manifestPath)),
+      helpers,
+      helpersUnchanged,
       screens,
       exitCode: result.status,
     },
@@ -106,4 +126,5 @@ writeFileSync(
 );
 if (source !== head() || before !== after)
   throw Error("Source changed during capture batch");
+if (!helpersUnchanged) throw Error("Capture helpers changed during batch");
 process.exitCode = result.status ?? 1;

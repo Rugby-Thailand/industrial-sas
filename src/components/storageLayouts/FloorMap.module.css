@@ -194,9 +194,9 @@
 }
 .code {
   font-family: var(--font-geist-mono), monospace;
-  font-size: 24px;
+  font-size: 18px;
   font-weight: 700;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
 .status {
@@ -213,24 +213,23 @@
 .metrics {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px 10px;
-  margin: 24px 0;
+  gap: 10px 16px;
+  margin: 12px 0;
 }
 .metrics dt {
   color: var(--plan-muted);
   font-size: 12px;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 .metrics dd {
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 600;
 }
 .inventory {
   border-radius: 8px;
-  padding: 14px;
-  background: var(--plan-panel-raised);
-  font-size: 12px;
-  margin-bottom: 20px;
+  padding: 10px 0;
+  font-size: 13px;
+  margin-top: 10px;
 }
 .inventory p {
   color: var(--plan-muted);
@@ -248,7 +247,7 @@
 }
 @media (max-width: 580px) {
   .metrics {
-    gap: 18px;
+    gap: 10px 16px;
   }
   .footer {
     margin: 20px 0 0;
