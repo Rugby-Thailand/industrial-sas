@@ -948,7 +948,23 @@
         "reconciliation": "output/ui-loop/s3/loop-1/auth-reconciliation-1.json",
         "ticketIdentity": "unknown: old helper did not persist IDs",
         "furtherAuthentication": "held pending reconciliation"
-      }
+      },
+      "authorizedAuthProbes": [
+        {
+          "commit": "f574eff8",
+          "receipt": "output/ui-loop/s3/loop-1/auth-compatibility-1793971785528.json",
+          "result": "failed after one handshake GET307; next redirect refused; exact ticket revoked; session ownership unconfirmed; safe=false"
+        },
+        {
+          "commit": "9a41f9d3",
+          "receipt": "output/ui-loop/s3/loop-1/auth-compatibility-1793972101187.json",
+          "trace": "output/ui-loop/s3/loop-1/auth-compatibility-diagnostic-probe.log",
+          "result": "failed hop2 original-query-mismatch on same app sign-in path; exact ticket revoked; session ownership unconfirmed; safe=false",
+          "diagnosticLimit": "sameOriginalQueryValues is ordered-pair comparison and does not distinguish changed ordering from changed values",
+          "applicationMutationDeliveries": 0
+        }
+      ],
+      "authHold": "No additional probe or retry authorized after diagnostic result"
     }
   ],
   "nextSourceBoundary": {
