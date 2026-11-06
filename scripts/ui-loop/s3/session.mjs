@@ -1,3 +1,7 @@
+import {
+  loadCalibrationPlan,
+  createCalibrationAllocation,
+} from "./calibration-plan.mjs";
 // Stage 3 local-only test session. Never logs credentials or ticket URLs.
 import { chromium } from "@playwright/test";
 import { createClerkClient } from "@clerk/backend";
@@ -12,6 +16,7 @@ import { loadReviewedCacheAction } from "./clerk-cache-action.mjs";
 import {
   createCompatibilityDocuments,
   createFocusDocuments,
+  createCalibrationDocuments,
 } from "./document-budget.mjs";
 import {
   loadFocusPlan,
@@ -43,11 +48,14 @@ export async function withSession(
   } = {},
 ) {
   if (
-    !["compatibility", "focus"].includes(operation) ||
-    (operation === "focus" && onMutation)
+    !["compatibility", "focus", "calibration"].includes(operation) ||
+    (operation !== "compatibility" && onMutation)
   )
     throw Error("Unsupported session operation");
   const focusPlan = operation === "focus" ? loadFocusPlan() : undefined;
+  const calibrationPlan =
+    operation === "calibration" ? loadCalibrationPlan() : undefined;
+  const visualPlan = focusPlan ?? calibrationPlan;
   process.loadEnvFile(".env.local");
   const base = stage3AppBase();
   if (
@@ -91,8 +99,8 @@ export async function withSession(
     }
   };
   const progress = createSessionProgress(emitSessionDiagnostic);
-  const authDrain = focusPlan
-    ? createScopedAuthDrains(accounting, emitSessionDiagnostic)
+  const authDrain = visualPlan
+    ? createScopedAuthDrains(accounting, emitSessionDiagnostic, calibrationPlan)
     : createAuthDrain(accounting, emitSessionDiagnostic);
   const auth = {
     origin:
@@ -123,34 +131,49 @@ export async function withSession(
     sessionId: undefined,
   };
   const documents = createCompatibilityDocuments(base, accounting, auth);
-  const focusAllocation = focusPlan
+  const visualAllocation = focusPlan
     ? createFocusAllocation(focusPlan, accounting)
-    : undefined;
+    : calibrationPlan
+      ? createCalibrationAllocation(calibrationPlan, accounting)
+      : undefined;
   const contextRecords = new Map();
   let focusReady = false;
   const createContext = async (
     options,
-    { readOnly = true, readFault, focusLocale } = {},
+    { readOnly = true, readFault, focusLocale, calibrationRole } = {},
   ) => {
     if (readFault !== undefined && !readOnly)
       throw Error("Read fault requires a read-only context");
-    if (focusPlan && (!readOnly || readFault !== undefined))
+    if (visualPlan && (!readOnly || readFault !== undefined))
       throw Error("Focus requires read-only unfaulted context");
-    const role = focusLocale ?? "bootstrap";
     if (
-      focusPlan &&
+      (calibrationRole !== undefined && !calibrationPlan) ||
+      (focusLocale !== undefined && !focusPlan)
+    )
+      throw Error("Mismatched visual context role");
+    const role = calibrationRole ?? focusLocale ?? "bootstrap";
+    if (
+      visualPlan &&
       role !== "bootstrap" &&
       (!focusReady ||
         !auth.durableSessionId ||
         auth.durableSessionId !== auth.sessionId)
     )
       throw Error("Focus bootstrap ownership incomplete");
-    focusAllocation?.allocate(role);
-    const scope = focusPlan ? authDrain.createScope() : undefined;
+    visualAllocation?.allocate(role, options);
+    const scope = visualPlan ? authDrain.createScope() : undefined;
     const contextDocuments =
       focusPlan && role !== "bootstrap"
         ? createFocusDocuments(base, accounting, auth, focusPlan, role)
-        : documents;
+        : calibrationPlan && role !== "bootstrap"
+          ? createCalibrationDocuments(
+              base,
+              accounting,
+              auth,
+              calibrationPlan,
+              role,
+            )
+          : documents;
     const ownedContext = await createFencedContext(browser, options, contexts, {
       base,
       auth,
@@ -174,7 +197,7 @@ export async function withSession(
     const record = contextRecords.get(ctx);
     if (!record || ownedPage.context() !== ctx)
       throw Error("Unowned focus page");
-    focusAllocation?.own(record.role, ownedPage);
+    visualAllocation?.own(record.role, ownedPage);
     record.documents.own(ownedPage);
   };
   try {
@@ -193,7 +216,7 @@ export async function withSession(
       { readOnly: !onMutation },
     );
     page = await context.newPage();
-    if (focusPlan) ownPage(context, page);
+    if (visualPlan) ownPage(context, page);
     else documents.own(page);
     readinessObservation = observePageReadiness(page);
     const metadata = await page.evaluate(() => ({
@@ -257,7 +280,7 @@ export async function withSession(
         tokenPresent: typeof value === "string" && value.length > 0,
       }),
     );
-    if (focusPlan)
+    if (visualPlan)
       assertFocusBootstrap({ base, url: page.url(), token, auth, documents });
     progress.begin("callback-setup");
     const convex = new ConvexHttpClient(process.env.NEXT_PUBLIC_CONVEX_URL);
@@ -270,7 +293,7 @@ export async function withSession(
     const closeContext = (ctx) => {
       if (!contexts.includes(ctx))
         throw Error("Cannot close an unowned context");
-      return focusPlan
+      return visualPlan
         ? authDrain.close(ctx)
         : closeOwnedContext(ctx, accounting);
     };
@@ -286,6 +309,7 @@ export async function withSession(
       closeContext,
       ownPage,
       focusPlan,
+      calibrationPlan,
     });
     progress.callbackCompleted();
     progress.begin("post-callback");
@@ -331,13 +355,13 @@ export async function withSession(
     } catch {
       accounting.uncertain("Document diagnostic callback failed");
     }
-    if (focusPlan)
+    if (visualPlan)
       emitSessionDiagnostic({
-        kind: "focus-document-budget",
-        operation: "focus",
-        ...focusAllocation.summary(),
-        documentBudget: 4,
-        routePhaseBudget: 4,
+        kind: `${visualPlan.operation}-document-budget`,
+        operation: visualPlan.operation,
+        ...visualAllocation.summary(),
+        documentBudget: visualPlan.documents,
+        routePhaseBudget: visualPlan.phases,
         documents: [...contextRecords.values()].map((record) => ({
           role: record.role,
           ...record.documents.summary(),

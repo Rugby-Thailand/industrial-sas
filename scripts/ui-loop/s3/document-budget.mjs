@@ -1,3 +1,4 @@
+import { calibrationShot } from "./calibration-plan.mjs";
 import { assertFocusPlan } from "./focus-plan.mjs";
 import {
   installSdkBindingObserver,
@@ -31,6 +32,18 @@ export function createFocusDocuments(
   assertFocusPlan(focusPlan);
   if (!["th", "en"].includes(locale)) throw Error("Unplanned focus locale");
   return createDocuments(base, accounting, auth, focusPlan.paths[locale]);
+}
+export function createCalibrationDocuments(base, accounting, auth, plan, role) {
+  const shot = calibrationShot(plan, role);
+  const documents = createDocuments(base, accounting, auth, shot.path);
+  return {
+    ...documents,
+    summary: () => ({
+      ...documents.summary(),
+      operation: "calibration-page",
+      plannedPaths: [shot.path],
+    }),
+  };
 }
 function createDocuments(base, accounting, auth, focusPath) {
   const origin = new URL(base).origin;

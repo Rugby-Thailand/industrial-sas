@@ -1,7 +1,14 @@
-// Focus-only scoped lifetimes; shared accounting/caps are never copied/reset.
+import { assertCalibrationPlan } from "./calibration-plan.mjs";
+// Finite visual-operation scoped lifetimes; shared accounting/caps are never copied/reset.
 import { createAuthDrain } from "./auth-drain.mjs";
 import { closeOwnedContext } from "./session-teardown.mjs";
-export function createScopedAuthDrains(accounting, diagnostic = () => {}) {
+export function createScopedAuthDrains(
+  accounting,
+  diagnostic = () => {},
+  calibrationPlan,
+) {
+  if (calibrationPlan) assertCalibrationPlan(calibrationPlan);
+  const maximumScopes = calibrationPlan ? calibrationPlan.contexts : 3;
   const scopes = [];
   let frozen = false;
   const freeze = () => {
@@ -11,7 +18,7 @@ export function createScopedAuthDrains(accounting, diagnostic = () => {}) {
   };
   return {
     createScope() {
-      if (frozen || scopes.length >= 3)
+      if (frozen || scopes.length >= maximumScopes)
         throw Error("Focus drain scope exhausted");
       let localFrozen = false;
       const number = scopes.length + 1;

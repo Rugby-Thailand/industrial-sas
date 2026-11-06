@@ -451,6 +451,16 @@ test("reviewed helper hashes retain only explicit refresh, drain, scoped focus a
     ),
   ).authorizedHelperChanges;
   assert.deepEqual(Object.keys(focus), ["document-budget.mjs"]);
+  const calibration = JSON.parse(
+    readFileSync(
+      new URL(
+        "../../../docs/plans/ui-improvement-loop-2026-11-04/stages/s3/calibration-implementation-boundary.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  ).authorizedHelperChanges;
+  assert.deepEqual(Object.keys(calibration), ["document-budget.mjs"]);
   const build = JSON.parse(
     readFileSync(
       new URL(
@@ -481,6 +491,7 @@ test("reviewed helper hashes retain only explicit refresh, drain, scoped focus a
     assert.equal(
       actual,
       build.authorizedBuildMetadataChanges[name] ??
+        calibration[name] ??
         focus[name] ??
         drain[name] ??
         changes[name] ??

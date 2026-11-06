@@ -1,3 +1,4 @@
+import { calibrationShot } from "./calibration-plan.mjs";
 // Stage3-only adaptation of capture.mjs selectors/pixels/ARIA/axe contracts.
 // Receives only the reviewed session's fenced context and bounded close APIs.
 import { writeFileSync } from "node:fs";
@@ -109,9 +110,21 @@ export async function captureOwnedState(
   session,
   screen,
   variant,
-  { out, privateOut, axeSource, changes = [] },
+  { out, privateOut, axeSource, changes = [], calibrationRole },
 ) {
   const { locale, theme, viewport } = variant;
+  const planned =
+    calibrationRole === undefined
+      ? undefined
+      : calibrationShot(session.calibrationPlan, calibrationRole);
+  if (
+    planned &&
+    (screen !== planned.screen ||
+      locale !== planned.locale ||
+      theme !== planned.theme ||
+      viewport !== planned.viewport)
+  )
+    throw Error("Calibration capture differs from exact plan");
   const { base, fixture, createContext, closeContext, storageState } = session;
   const name = `${screen.id}__${locale}-${viewport}-${theme}`;
   const result = { name, screen: screen.id, locale, theme, viewport };
@@ -125,7 +138,11 @@ export async function captureOwnedState(
       timezoneId: "Asia/Bangkok",
       reducedMotion: "reduce",
     },
-    { readOnly: true, readFault: readFaultFor(screen) },
+    {
+      readOnly: true,
+      readFault: readFaultFor(screen),
+      ...(planned ? { calibrationRole } : {}),
+    },
   );
   let page;
   try {
@@ -137,6 +154,7 @@ export async function captureOwnedState(
         });
       });
     page = await context.newPage();
+    if (planned) session.ownPage(context, page);
     page.on("console", (m) => {
       if (m.type() === "error") raw.consoleErrors.push(m.text());
     });
@@ -168,6 +186,8 @@ export async function captureOwnedState(
       !actual.pathname.startsWith(`/${locale}/finished-goods`)
     )
       throw Error("Capture left the authorized application surface");
+    if (planned && actual.href !== base + planned.path)
+      throw Error("Calibration left its exact planned initial URL");
     result.url = actual.pathname;
     result.queryKeys = [...actual.searchParams.keys()].sort();
     result.overflowPx = await page.evaluate(
@@ -186,15 +206,31 @@ export async function captureOwnedState(
         })),
       );
     await page.mouse.move(0, 0);
+    const beforeAria = planned
+      ? await page.locator("body").ariaSnapshot()
+      : undefined;
+    if (planned)
+      result.presentation = await page.evaluate(() => ({
+        width: innerWidth,
+        height: innerHeight,
+        deviceScaleFactor: devicePixelRatio,
+        dark: document.documentElement.classList.contains("dark"),
+        lang: document.documentElement.lang,
+      }));
     await page.screenshot({
       path: `${out}/${name}.png`,
       fullPage: screen.fullPage ?? false,
       animations: "disabled",
     });
-    writeFileSync(
-      `${out}/${name}.aria.yml`,
-      await page.locator("body").ariaSnapshot(),
-    );
+    const afterAria = await page.locator("body").ariaSnapshot();
+    writeFileSync(`${out}/${name}.aria.yml`, afterAria);
+    if (planned)
+      result.semanticStability = {
+        beforeSha256: hash(beforeAria),
+        afterSha256: hash(afterAria),
+        matches: beforeAria === afterAria,
+        exactUrl: page.url() === base + planned.path,
+      };
     await page.addScriptTag({ content: axeSource });
     const axe = await page.evaluate(() =>
       window.axe.run(document, {
