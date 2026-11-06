@@ -1126,8 +1126,9 @@
         "matrixCommit": "423e796d",
         "matrix": "socket-transport-matrix.json",
         "correction": "local-network-boundary.json",
-        "status": "LNA cause reproduced; origin-scoped correction offline proven. No live readiness retry authorized/executed yet.",
-        "consumersClosed": true
+        "status": "Authorized live attempt failed at pre-browser environment guard: CONVEX_DEPLOYMENT absent. No ticket/browser/auth delivery; no LNA live verification. Retry stopped.",
+        "consumersClosed": true,
+        "liveReadiness": "local-network-readiness-result.json"
       }
     }
   ],
