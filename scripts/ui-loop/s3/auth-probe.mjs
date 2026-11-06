@@ -54,13 +54,13 @@ const reviewedHashes = {
   "auth-http.mjs":
     "a862cb160b1e3104d9418c9c2b662c05587b20e494ab070572b358cebe4c2b76",
   "document-budget.mjs":
-    "5740d8dff5a5851f3ac71f46691a972d2ab79346347e5737f676444e08093c1b",
+    "af9749942b12381709f2e8071d4c88ff8ba20f98049813811e56e96e8c2791ef",
   "http-diagnostics.mjs":
     "97610316229551edc363382d46758fcf8ef48fcaf2446036b5403e1ecf188125",
   "capture-read-faults.mjs":
     "e456782368ae6038c914bf6ca014a95b5e9680edcb5f33400ccd7a9afa645e6a",
   "document-diagnostics.mjs":
-    "0ccbe1f3ed18594e6e77e9f358ac22b0c14d798fd2892071c2183fa47c432f83",
+    "273064046c98752ac3d724104f7581b62cc2b0b8ca6ef353dc64acb22a6df56d",
   "auth-capabilities.mjs":
     "0e46df90a7d11e8b5e4731190ff84b6f6eb7896da185810251dea2bf595cc3f2",
 };
@@ -76,6 +76,8 @@ const report = {
   appBase: base,
   sourceCommit: recorded.build.sourceCommit,
   capabilityBoundary: "5e4b6320",
+  diagnosticsBoundary: "3c5f1558",
+  attemptKind: "diagnostics-only; document and HTTP permissions unchanged",
   buildId: recorded.build.buildId,
   buildFingerprint: recorded.fingerprint,
   helperHashes: reviewedHashes,
