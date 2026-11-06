@@ -9,6 +9,7 @@
     "src/features/finishedGoods/PackageScanScreen.tsx",
     "src/features/finishedGoods/BarcodeCameraBox.tsx",
     "src/features/finishedGoods/BarcodeImagePicker.tsx",
+    "src/features/finishedGoods/BarcodeCropControls.tsx",
     "src/features/finishedGoods/CameraFrame.tsx",
     "src/features/finishedGoods/useBarcodeCamera.ts",
     "src/features/finishedGoods/shared.tsx",
@@ -477,7 +478,7 @@
       "ready": "main h1",
       "steps": [
         {
-          "waitFor": "main ol li, main ul li"
+          "waitFor": "main ul[aria-busy] > li"
         }
       ],
       "notes": "Seeded job-scan records (convex/staging/jobScanDemo.ts)."
@@ -491,7 +492,7 @@
       "ready": "main h1",
       "steps": [
         {
-          "waitFor": "main ol li, main ul li"
+          "waitFor": "main ul[aria-busy] > li"
         }
       ]
     },
@@ -805,6 +806,333 @@
         },
         {
           "wait": 1000
+        }
+      ]
+    },
+    {
+      "id": "scan-ticket-manual",
+      "title": "Manual ticket entry with required fields",
+      "state": "editor",
+      "path": "/finished-goods/scan",
+      "viewports": ["mobile", "desktop"],
+      "ready": "main h1",
+      "steps": [
+        {
+          "fill": [
+            {
+              "role": "textbox",
+              "name": {
+                "th": "ค้นหาตำแหน่ง",
+                "en": "Search location"
+              }
+            },
+            "DEMO-ANNEX-F01-Z01"
+          ]
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": {
+              "th": "DEMO-ANNEX-F01-Z01",
+              "en": "DEMO-ANNEX-F01-Z01"
+            }
+          }
+        },
+        {
+          "waitFor": {
+            "role": "button",
+            "name": {
+              "th": "กรอกเอง",
+              "en": "Manual"
+            }
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": {
+              "th": "กรอกเอง",
+              "en": "Manual"
+            }
+          }
+        },
+        {
+          "waitFor": "[data-ticket-key]"
+        }
+      ]
+    },
+    {
+      "id": "scan-ticket-photo",
+      "title": "Ticket Photo AI camera with a collected photo before submission",
+      "state": "photo-review",
+      "path": "/finished-goods/scan",
+      "viewports": ["mobile"],
+      "ready": "main h1",
+      "steps": [
+        {
+          "fill": [
+            {
+              "role": "textbox",
+              "name": {
+                "th": "ค้นหาตำแหน่ง",
+                "en": "Search location"
+              }
+            },
+            "DEMO-ANNEX-F01-Z01"
+          ]
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": {
+              "th": "DEMO-ANNEX-F01-Z01",
+              "en": "DEMO-ANNEX-F01-Z01"
+            }
+          }
+        },
+        {
+          "waitFor": {
+            "role": "button",
+            "name": {
+              "th": "กรอกเอง",
+              "en": "Manual"
+            }
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": {
+              "th": "ถ่ายรูป AI",
+              "en": "Photo AI"
+            }
+          }
+        },
+        {
+          "waitFor": {
+            "role": "button",
+            "name": {
+              "th": "ถ่ายรูป",
+              "en": "Take photo"
+            }
+          }
+        },
+        {
+          "files": [
+            "input[type=file][multiple]",
+            "output/ui-loop/assets/ticket-pair.jpg"
+          ]
+        },
+        {
+          "waitFor": {
+            "role": "button",
+            "name": {
+              "th": "อ่าน",
+              "en": "Read 1 photo"
+            }
+          }
+        }
+      ],
+      "camera": "output/ui-loop/assets/camera-scene.y4m"
+    },
+    {
+      "id": "scan-image-crop",
+      "retries": 1,
+      "title": "Crop a selected location label image",
+      "state": "crop",
+      "path": "/finished-goods/scan",
+      "viewports": ["mobile"],
+      "camera": "deny",
+      "ready": "main h1",
+      "steps": [
+        {
+          "click": {
+            "role": "button",
+            "name": {
+              "th": "สแกนรหัส",
+              "en": "Scan code"
+            }
+          }
+        },
+        {
+          "waitFor": "main [role=alert]"
+        },
+        {
+          "files": [
+            "input[type=file][accept^=\"image/jpeg\"]",
+            "output/ui-loop/assets/location-label.jpg"
+          ]
+        },
+        {
+          "waitFor": {
+            "role": "button",
+            "name": {
+              "th": "ใช้รหัสที่อ่านได้",
+              "en": "Use scanned code(s)"
+            }
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": {
+              "th": "ครอบบาร์โค้ด",
+              "en": "Crop barcode"
+            }
+          }
+        },
+        {
+          "waitFor": "input[type=range]"
+        }
+      ]
+    },
+    {
+      "id": "scan-record-editor",
+      "title": "Correct a saved ticket without submitting",
+      "state": "editor",
+      "path": "/finished-goods/scan/records",
+      "ready": "main h1",
+      "steps": [
+        {
+          "waitFor": "main ul[aria-busy] > li"
+        },
+        {
+          "click": "main ul[aria-busy] > li button[aria-haspopup=menu]"
+        },
+        {
+          "click": {
+            "role": "menuitem",
+            "name": {
+              "th": "แก้ข้อมูลใบงาน",
+              "en": "Correct ticket details"
+            }
+          }
+        },
+        {
+          "waitFor": "[role=dialog] input"
+        }
+      ],
+      "viewports": ["mobile", "desktop"]
+    },
+    {
+      "id": "scan-records-loading",
+      "title": "Scanned records with backend connection unavailable",
+      "state": "loading-unavailable",
+      "path": "/finished-goods/scan/records",
+      "ready": "main h1",
+      "steps": [
+        {
+          "wait": 10000
+        }
+      ],
+      "block": "convex"
+    },
+    {
+      "id": "package-scan-review",
+      "title": "Review package storage assignment before confirmation",
+      "state": "review",
+      "path": "/finished-goods/packages/scan",
+      "viewports": ["mobile"],
+      "ready": "main h1",
+      "steps": [
+        {
+          "fill": [
+            {
+              "role": "textbox",
+              "name": {
+                "th": "รหัสบรรจุภัณฑ์",
+                "en": "Package code"
+              }
+            },
+            "P-000006"
+          ]
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": {
+              "th": "เพิ่มบรรจุภัณฑ์",
+              "en": "Add package"
+            }
+          }
+        },
+        {
+          "waitFor": {
+            "text": "1. P-000006"
+          }
+        },
+        {
+          "fill": [
+            {
+              "role": "textbox",
+              "name": {
+                "th": "รหัสบรรจุภัณฑ์",
+                "en": "Package code"
+              }
+            },
+            "P-000007"
+          ]
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": {
+              "th": "เพิ่มบรรจุภัณฑ์",
+              "en": "Add package"
+            }
+          }
+        },
+        {
+          "waitFor": {
+            "text": "2. P-000007"
+          }
+        },
+        {
+          "fill": [
+            {
+              "role": "textbox",
+              "name": {
+                "th": "รหัสตำแหน่งจัดเก็บ",
+                "en": "Storage location code"
+              }
+            },
+            "DEMO-ANNEX-F01-Z03"
+          ]
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": {
+              "th": "ตรวจตำแหน่ง",
+              "en": "Verify location"
+            }
+          }
+        },
+        {
+          "waitFor": {
+            "text": "DEMO-ANNEX-F01-Z03 ·"
+          }
+        },
+        {
+          "click": {
+            "role": "checkbox",
+            "name": {
+              "th": "บรรจุภัณฑ์มีขนาดใกล้เคียงกัน",
+              "en": "Packages are a similar size"
+            }
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": {
+              "th": "ตรวจรายการจัดเก็บ",
+              "en": "Review storage assignment"
+            }
+          }
+        },
+        {
+          "waitFor": "[role=dialog]"
         }
       ]
     }

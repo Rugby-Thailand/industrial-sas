@@ -1,0 +1,88 @@
+{
+  "sourceCommit": "435651050dedb02cde4a00505da8bc1dfe248d25",
+  "checks": [
+    {
+      "case": "Location Header Back closes foreground; native Back and Forward retain ticket draft",
+      "width": 390,
+      "pass": false,
+      "error": "Error: expect(locator).toHaveValue(expected) failed\n\nLocator: getByRole('textbox', { name: 'Job No.', exact: true })\nExpected: \"FO99990001\"\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n  - Expect \"to.have.value\" with timeout 5000ms\n  - waiting for getByRole('textbox', { name: 'Job No.', exact: true })\n",
+      "consoleErrors": []
+    },
+    {
+      "case": "Explicit Change consumes location workflow before next Back to exact origin",
+      "width": 390,
+      "pass": true,
+      "screenshot": "runtime-2.png"
+    },
+    {
+      "case": "Package scanner explicit Close then native Back preserves origin locale/query/hash",
+      "width": 390,
+      "pass": false,
+      "error": "Error: expect(locator).toBeVisible() failed\n\nLocator: getByText('1. P-000006', { exact: true })\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n  - Expect \"to.be.visible\" with timeout 5000ms\n  - waiting for getByText('1. P-000006', { exact: true })\n",
+      "consoleErrors": []
+    },
+    {
+      "case": "Location Header Back closes foreground; native Back and Forward retain ticket draft",
+      "width": 1440,
+      "pass": false,
+      "error": "Error: expect(locator).toHaveValue(expected) failed\n\nLocator: getByRole('textbox', { name: 'Job No.', exact: true })\nExpected: \"FO99990001\"\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n  - Expect \"to.have.value\" with timeout 5000ms\n  - waiting for getByRole('textbox', { name: 'Job No.', exact: true })\n",
+      "consoleErrors": []
+    },
+    {
+      "case": "Explicit Change consumes location workflow before next Back to exact origin",
+      "width": 1440,
+      "pass": true,
+      "screenshot": "runtime-5.png"
+    },
+    {
+      "case": "Package scanner explicit Close then native Back preserves origin locale/query/hash",
+      "width": 1440,
+      "pass": false,
+      "error": "Error: expect(locator).toBeVisible() failed\n\nLocator: getByText('1. P-000006', { exact: true })\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n  - Expect \"to.be.visible\" with timeout 5000ms\n  - waiting for getByText('1. P-000006', { exact: true })\n",
+      "consoleErrors": []
+    },
+    {
+      "case": "Nested label preview Back restores camera review, then camera Back restores location search",
+      "width": 390,
+      "pass": true,
+      "screenshot": "runtime-7.png"
+    },
+    {
+      "case": "Direct scan header uses safe parent; orphan workflow on refresh restores location question",
+      "width": 390,
+      "pass": true,
+      "screenshot": "runtime-8.png"
+    },
+    {
+      "case": "Package native Back/Forward restores scanner; refresh retains entered package",
+      "width": 390,
+      "pass": false,
+      "error": "Error: expect(locator).toBeVisible() failed\n\nLocator: getByText('1. P-000006', { exact: true })\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n  - Expect \"to.be.visible\" with timeout 5000ms\n  - waiting for getByText('1. P-000006', { exact: true })\n",
+      "consoleErrors": []
+    },
+    {
+      "case": "Dirty saved-ticket Cancel keeps draft; confirmed discard consumes editor before next Back",
+      "width": 390,
+      "pass": true,
+      "screenshot": "runtime-10.png"
+    },
+    {
+      "case": "Held save protects pending draft; released real write completes and saved tickets cannot replay on Back",
+      "width": 390,
+      "pass": false,
+      "error": "Error: expect(locator).toBeVisible() failed\n\nLocator: getByTestId('navigation-guard-pending')\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n  - Expect \"to.be.visible\" with timeout 5000ms\n  - waiting for getByTestId('navigation-guard-pending')\n",
+      "consoleErrors": []
+    },
+    {
+      "case": "Cleanup verifies no Stage 2 FO99990001 record remains",
+      "width": 390,
+      "pass": true,
+      "screenshot": "runtime-12.png"
+    }
+  ],
+  "limits": [
+    "Admin persona only",
+    "Chromium fake camera; no physical keyboard/camera or worker field verification",
+    "Pending save request held before reaching real local backend, then released; no fake success responses"
+  ]
+}

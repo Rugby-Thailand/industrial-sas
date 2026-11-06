@@ -1,0 +1,410 @@
+#!/usr/bin/env node
+// Real browser checks against the shared local backend. Serialize under heavy lock.
+import { chromium, expect } from "@playwright/test";
+import { createClerkClient } from "@clerk/backend";
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { resolve } from "node:path";
+process.loadEnvFile(".env.local");
+const base = "http://localhost:3172";
+if (
+  !/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(
+    process.env.NEXT_PUBLIC_CONVEX_URL ?? "",
+  ) ||
+  !process.env.CLERK_SECRET_KEY?.startsWith("sk_test_") ||
+  process.env.ALLOW_LOCAL_TEST_SEED !== "true"
+)
+  throw Error("Local TEST environment required");
+const loop = process.argv[2] ?? "0";
+const out = `output/ui-loop/s2/loop-${loop}`;
+mkdirSync(out, { recursive: true });
+const client = createClerkClient({ secretKey: process.env.CLERK_SECRET_KEY });
+const browser = await chromium.launch({
+  args: [
+    "--use-fake-ui-for-media-stream",
+    "--use-fake-device-for-media-stream",
+    `--use-file-for-fake-video-capture=${resolve("output/ui-loop/assets/camera-scene.y4m")}`,
+  ],
+});
+const checks = [];
+let auth, session;
+const button = (p, name) => p.getByRole("button", { name, exact: true });
+async function location(p) {
+  await p
+    .getByRole("textbox", { name: "Search location", exact: true })
+    .fill("DEMO-ANNEX-F01-Z01");
+  await p
+    .getByRole("button", { name: /DEMO-ANNEX-F01-Z01/ })
+    .first()
+    .click();
+  await expect(button(p, "Manual")).toBeVisible();
+}
+async function ticket(p) {
+  await button(p, "Manual").click();
+  await p
+    .getByRole("textbox", { name: "Job No.", exact: true })
+    .fill("FO99990001");
+  await p
+    .getByRole("textbox", { name: "Product barcode", exact: true })
+    .fill("UILOOP-PRODUCT-01");
+}
+async function addPackage(p) {
+  await p
+    .getByRole("textbox", { name: "Package code", exact: true })
+    .fill("P-000006");
+  await button(p, "Add package").click();
+  await expect(p.getByText(/^1\. P-000006/)).toBeVisible();
+}
+async function run(name, fn, width = 390) {
+  const context = await browser.newContext({
+    storageState: auth,
+    viewport: { width, height: width === 390 ? 844 : 900 },
+    permissions: ["camera"],
+    reducedMotion: "reduce",
+  });
+  const p = await context.newPage();
+  p.setDefaultTimeout(15000);
+  let errors = [];
+  const urls = [];
+  p.on("framenavigated", (frame) => {
+    if (frame === p.mainFrame()) urls.push(frame.url().replace(base, ""));
+  });
+  p.on("pageerror", (e) => errors.push(e.message));
+  p.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  try {
+    await fn(p);
+    expect(errors).toEqual([]);
+    const screenshot = `runtime-${checks.length + 1}.png`;
+    await p.screenshot({
+      path: `${out}/${screenshot}`,
+      animations: "disabled",
+    });
+    checks.push({ case: name, width, pass: true, screenshot });
+  } catch (e) {
+    checks.push({
+      case: name,
+      width,
+      pass: false,
+      error: (e.stack ?? String(e)).replace(
+        /__clerk_ticket=[^&\s]+/g,
+        "__clerk_ticket=[redacted]",
+      ),
+      consoleErrors: errors,
+      urls,
+    });
+    await p
+      .screenshot({ path: `${out}/runtime-failure-${checks.length}.png` })
+      .catch(() => {});
+    process.exitCode = 1;
+  } finally {
+    await context.close();
+    writeFileSync(
+      `${out}/browser-runtime.json`,
+      JSON.stringify(
+        {
+          sourceCommit: execFileSync("git", ["rev-parse", "HEAD"], {
+            encoding: "utf8",
+          }).trim(),
+          checks,
+          limits: [
+            "Admin persona only",
+            "Chromium fake camera; no physical keyboard/camera or worker field verification",
+            "Pending save request held before reaching real local backend, then released; no fake success responses",
+          ],
+        },
+        null,
+        2,
+      ) + "\n",
+    );
+    console.log(`${checks.at(-1).pass ? "PASS" : "FAIL"} ${name}`);
+  }
+}
+try {
+  const c = await browser.newContext();
+  const p = await c.newPage();
+  const t = await client.signInTokens.createSignInToken({
+    userId:
+      process.env.LOCAL_TEST_CLERK_USER_ID ??
+      "user_3JXrAsAOLBWzV5TTHPQjOX5WaQd",
+    orgId:
+      process.env.LOCAL_TEST_CLERK_ORG_ID ?? "org_3JXrDUraQjTRO3hcIzMGC9CvIXV",
+    expiresInSeconds: 300,
+  });
+  const u = new URL("/en/sign-in", base);
+  u.searchParams.set("__clerk_ticket", t.token);
+  u.searchParams.set("__clerk_status", "sign_in");
+  u.searchParams.set("redirect_url", "/en/finished-goods");
+  await p.goto(u.href, { timeout: 120000 });
+  await p.waitForURL("**/en/finished-goods", { timeout: 120000 });
+  await p.waitForFunction(() => window.Clerk?.session);
+  session = await p.evaluate(() => window.Clerk.session.id);
+  auth = await c.storageState();
+  await c.close();
+  for (const width of [390, 1440]) {
+    await run(
+      "Ticket scanner Header Back closes foreground; native Back and Forward retain ticket draft",
+      async (p) => {
+        const target = base + "/en/finished-goods/scan?qa=draft#tickets";
+        await p.goto(target);
+        await location(p);
+        await ticket(p);
+        await button(p, "Scan code").click();
+        await expect(p.locator("video")).toBeVisible();
+        await expect(p).toHaveURL((url) =>
+          [...url.searchParams.keys()].some((key) => key.startsWith("overlay")),
+        );
+        await button(p, "Back").click();
+        await expect(p).toHaveURL(
+          (url) =>
+            url.searchParams.has("jobScanStep") &&
+            ![...url.searchParams.keys()].some((key) =>
+              key.startsWith("overlay"),
+            ),
+        );
+        await expect(p.locator("video")).toHaveCount(0);
+        await expect(
+          p.getByRole("textbox", { name: "Job No.", exact: true }),
+          "Ticket remains after closing the camera with Header Back",
+        ).toHaveValue("FO99990001");
+        await p.goBack();
+        await expect(
+          p.getByRole("textbox", { name: "Search location", exact: true }),
+        ).toBeVisible();
+        await expect(p).toHaveURL(
+          (url) => !url.searchParams.has("jobScanStep"),
+        );
+        await p.goForward();
+        await expect(
+          p.getByRole("textbox", { name: "Job No.", exact: true }),
+        ).toHaveValue("FO99990001");
+        expect(new URL(p.url()).searchParams.get("qa")).toBe("draft");
+        expect(new URL(p.url()).hash).toBe("#tickets");
+      },
+      width,
+    );
+    await run(
+      "Explicit Change consumes location workflow before next Back to exact origin",
+      async (p) => {
+        const origin = base + "/en/finished-goods?qa=origin#start";
+        await p.goto(origin);
+        await expect(p.locator("main h1")).toBeVisible();
+        await p.goto(base + "/en/finished-goods/scan?qa=change#question");
+        await location(p);
+        await button(p, "Change").click();
+        await expect(
+          p.getByRole("textbox", { name: "Search location", exact: true }),
+        ).toBeVisible();
+        await p.goBack();
+        await expect(p).toHaveURL(origin);
+      },
+      width,
+    );
+    await run(
+      "Package scanner explicit Close then native Back preserves origin locale/query/hash",
+      async (p) => {
+        const origin = base + "/th/finished-goods?qa=package-origin#stock";
+        await p.goto(origin);
+        await expect(p.locator("main h1")).toBeVisible();
+        await p.goto(base + "/en/finished-goods/packages/scan?qa=package#scan");
+        await addPackage(p);
+        await button(p, "Scan packages").click();
+        await expect(p.getByRole("dialog")).toBeVisible();
+        await button(p, "Close scanner").click();
+        await expect(p.getByRole("dialog")).toHaveCount(0);
+        await expect(p.getByText(/^1\. P-000006/)).toBeVisible();
+        await p.goBack();
+        await expect(p).toHaveURL(origin);
+      },
+      width,
+    );
+  }
+  await run(
+    "Nested label preview Back restores camera review, then camera Back restores location search",
+    async (p) => {
+      const target = base + "/en/finished-goods/scan?qa=nested#location";
+      await p.goto(target);
+      await button(p, "Scan code").click();
+      await p
+        .locator('input[type=file][accept^="image/jpeg"]')
+        .setInputFiles("output/ui-loop/assets/location-label.jpg");
+      await expect(button(p, "Use scanned code(s)")).toBeVisible();
+      await button(p, "View full label image").click();
+      await expect(p.getByRole("dialog")).toBeVisible();
+      await p.goBack();
+      await expect(p.getByRole("dialog")).toHaveCount(0);
+      await expect(button(p, "Use scanned code(s)")).toBeVisible();
+      await p.goBack();
+      await expect(button(p, "Use scanned code(s)")).toHaveCount(0);
+      await expect(
+        p.getByRole("textbox", { name: "Search location", exact: true }),
+      ).toBeVisible();
+      await expect(p).toHaveURL(target);
+    },
+  );
+  await run(
+    "Direct scan header uses safe parent; orphan workflow on refresh restores location question",
+    async (p) => {
+      await p.goto(
+        base + "/en/finished-goods/scan?jobScanStep=1&qa=direct#location",
+      );
+      await expect(
+        p.getByRole("textbox", { name: "Search location", exact: true }),
+      ).toBeVisible();
+      await location(p);
+      await p.reload();
+      await expect(
+        p.getByRole("textbox", { name: "Search location", exact: true }),
+      ).toBeVisible();
+      expect(new URL(p.url()).searchParams.get("qa")).toBe("direct");
+      expect(new URL(p.url()).hash).toBe("#location");
+      await button(p, "Back").click();
+      await expect(p).toHaveURL(base + "/en/finished-goods");
+    },
+  );
+  await run(
+    "Package native Back/Forward restores scanner; refresh retains entered package",
+    async (p) => {
+      await p.goto(base + "/en/finished-goods/packages/scan?qa=forward#group");
+      await addPackage(p);
+      await button(p, "Scan packages").click();
+      await expect(p.getByRole("dialog")).toBeVisible();
+      await p.goBack();
+      await expect(p.getByRole("dialog")).toHaveCount(0);
+      await p.goForward();
+      await expect(p.getByRole("dialog")).toBeVisible();
+      await button(p, "Close scanner").click();
+      await p.reload();
+      await expect(p.getByText(/^1\. P-000006/)).toBeVisible();
+      expect(new URL(p.url()).hash).toBe("#group");
+    },
+  );
+  await run(
+    "Dirty saved-ticket Cancel keeps draft; confirmed discard consumes editor before next Back",
+    async (p) => {
+      const origin = base + "/en/finished-goods/scan?qa=editor#origin";
+      await p.goto(origin);
+      await expect(p.locator("main h1")).toBeVisible();
+      const target = base + "/en/finished-goods/scan/records?qa=editor#rows";
+      await p.goto(target);
+      await p
+        .locator("main ul[aria-busy] > li button[aria-haspopup=menu]")
+        .first()
+        .click();
+      await p.getByRole("menuitem", { name: "Correct ticket details" }).click();
+      const field = p.getByRole("textbox", { name: "Job No.", exact: true });
+      await field.fill("FO99990001");
+      await button(p, "Cancel").last().click();
+      await button(p, "Keep editing").click();
+      await expect(field).toHaveValue("FO99990001");
+      await button(p, "Cancel").last().click();
+      await button(p, "Discard changes").click();
+      await expect(p.getByRole("dialog")).toHaveCount(0);
+      await p.goBack();
+      await expect(p).toHaveURL(origin);
+    },
+  );
+  await run(
+    "Held save protects pending draft; released real write completes and saved tickets cannot replay on Back",
+    async (p) => {
+      let release;
+      await p.routeWebSocket(/127\.0\.0\.1:\d+\/api\//, (ws) => {
+        const server = ws.connectToServer();
+        server.onMessage((m) => ws.send(m));
+        ws.onMessage((m) => {
+          let parsed;
+          try {
+            parsed = JSON.parse(m);
+          } catch {}
+          if (
+            parsed?.type === "Mutation" &&
+            parsed.udfPath.replace(".js:", ":") ===
+              "finishedGoods/jobScans:saveJobScans"
+          ) {
+            release = () => server.send(m);
+          } else server.send(m);
+        });
+      });
+      const origin = base + "/en/finished-goods?qa=save-origin#stock";
+      await p.goto(origin);
+      await expect(p.locator("main h1")).toBeVisible();
+      await p.goto(base + "/en/finished-goods/scan?qa=save#receipt");
+      await location(p);
+      await ticket(p);
+      await button(p, "Save 1 ticket").click();
+      await expect(button(p, "Saving…")).toBeDisabled();
+      await button(p, "Back").click();
+      await expect(button(p, "Saving…")).toBeDisabled();
+      await expect(
+        p.getByRole("textbox", { name: "Job No.", exact: true }),
+      ).toHaveValue("FO99990001");
+      await expect(
+        p.getByRole("textbox", { name: "Job No.", exact: true }),
+      ).toBeDisabled();
+      await p.screenshot({
+        path: `${out}/runtime-pending-save.png`,
+        animations: "disabled",
+      });
+      expect(typeof release).toBe("function");
+      release();
+      await expect(
+        p.getByRole("heading", { name: "Saved 1 ticket", exact: true }),
+      ).toBeVisible();
+      await p.goBack();
+      await expect(p.locator("[data-ticket-key]")).toHaveCount(0);
+      await expect(p).toHaveURL(origin);
+    },
+  );
+  // Always clean only this stage's owned ticket, even when the preceding check failed.
+  await run(
+    "Cleanup verifies no Stage 2 FO99990001 record remains",
+    async (p) => {
+      const query = encodeURIComponent(
+        JSON.stringify({ filter: "ALL", search: "FO99990001" }),
+      );
+      await p.goto(base + "/en/finished-goods/scan/records?scans=" + query);
+      await expect(p.locator("main h1")).toBeVisible();
+      await expect(
+        p.getByText(/No records match|FO99990001/).first(),
+      ).toBeVisible();
+      const select = p.getByRole("checkbox", {
+        name: "Select all on this page",
+        exact: true,
+      });
+      if (await select.isVisible()) {
+        for (const row of await p.locator("main ul[aria-busy] > li").all()) {
+          await expect(row).toContainText("FO99990001");
+          await expect(row).toContainText("UILOOP-PRODUCT-01");
+        }
+        await select.check();
+        await p.getByRole("button", { name: /^Delete \d+ selected/ }).click();
+        await p
+          .getByRole("dialog")
+          .getByRole("button", { name: "Delete", exact: true })
+          .click();
+      }
+      await expect(
+        p.getByText("No records match “FO99990001”.", { exact: true }),
+      ).toBeVisible();
+    },
+  );
+} finally {
+  if (session) await client.sessions.revokeSession(session).catch(() => {});
+  await browser.close();
+  const callerEvidence = JSON.parse(
+    readFileSync(`${out}/runtime-qa.json`, "utf8"),
+  );
+  callerEvidence.browser = JSON.parse(
+    readFileSync(`${out}/browser-runtime.json`, "utf8"),
+  );
+  callerEvidence.limits = callerEvidence.limits.filter(
+    (value) =>
+      value !==
+      "Browser Back/Close/Cancel/completion verification is not yet established.",
+  );
+  writeFileSync(
+    `${out}/runtime-qa.json`,
+    JSON.stringify(callerEvidence, null, 2) + "\n",
+  );
+}

@@ -1,0 +1,50 @@
+{
+  "phase": "unchanged-source baseline; Sol only, Opus waiting wrapper withdrawn for Stage 4 priority before starting",
+  "implementationGroups": [
+    {
+      "name": "crop-boundary",
+      "findings": ["S2-L0-sol-37"]
+    },
+    {
+      "name": "labeled-image-source",
+      "findings": ["S2-L0-sol-04", "S2-L0-sol-07", "S2-L0-sol-39"]
+    },
+    {
+      "name": "ticket-readiness",
+      "findings": ["S2-L0-sol-13", "S2-L0-sol-16", "S2-L0-sol-33"]
+    },
+    {
+      "name": "package-touch-targets",
+      "findings": ["S2-L0-sol-26", "S2-L0-sol-30", "S2-L0-sol-47"]
+    },
+    {
+      "name": "package-action-hierarchy",
+      "findings": ["S2-L0-sol-25", "S2-L0-sol-28"]
+    },
+    {
+      "name": "package-verification-summary",
+      "findings": ["S2-L0-sol-29", "S2-L0-sol-48"]
+    },
+    {
+      "name": "editor-footer",
+      "findings": ["S2-L0-sol-41"]
+    },
+    {
+      "name": "editor-unit-label",
+      "findings": ["S2-L0-sol-42"]
+    }
+  ],
+  "deferred": [
+    "Remaining UI findings are retained for the next bounded iteration.",
+    "English sheets-per-pallet factual unit wording needs product confirmation; no unapproved unit wording change.",
+    "Physical phone, keyboard, glare and warehouse-worker checks remain external coverage limitations."
+  ],
+  "checks": {
+    "build": "passed",
+    "focusedTests": "337/337 passed; VITEST_MAX_WORKERS=1",
+    "captures": "56/56; 0 overflow, 0 axe violations, 0 console errors",
+    "fixtures": "FO99990001 + UILOOP-PRODUCT-01 absent before/after both variants",
+    "browser": "Attempt 1 incomplete: six passing cases, six assertion failures; harness corrections prepared, rerun held for Stage 4 priority"
+  },
+  "note": "Baseline source 43565105. No dual gate claim. Current gallery checkpoint is not due: stage minimum is 7."
+}
