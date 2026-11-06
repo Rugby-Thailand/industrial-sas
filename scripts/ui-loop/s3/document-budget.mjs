@@ -382,6 +382,12 @@ export function createCompatibilityDocuments(base, accounting, auth = {}) {
                 typeof observed?.[key] === "boolean" ? observed[key] : null,
               ]),
             );
+            // diagnose intentionally supplies no per-request capability key.
+            // Never turn an unbound diagnostic false into a stale-proof claim.
+            snapshot.sdk.sdkBindingReason =
+              observed?.sdkBindingReason === "binding-key-absent"
+                ? "binding-key-absent"
+                : "unavailable";
           }
         } catch {
           snapshot.sdkUnavailable = true;

@@ -97,7 +97,18 @@ export function authHttpPermission(
       ? "environment-touch"
       : "deny";
   }
-  if (!keys(query, queryKeys)) return "deny"; // No other query override, session ID or metadata.
+  // Pinned SDK #V: sessionMinter + skipCache pairs these exact values only
+  // on the non-template endpoint. Require the existing owned-token proof below.
+  const refresh = Boolean(
+    auth.sessionId &&
+    auth.durableSessionId === auth.sessionId &&
+    target.pathname === `/v1/client/sessions/${auth.sessionId}/tokens` &&
+    form.get("force_origin") === "true" &&
+    query.get("debug") === "skip_cache" &&
+    form.has("token"),
+  );
+  if (!keys(query, refresh ? [...queryKeys, "debug"] : queryKeys))
+    return "deny";
   if (target.pathname === "/v1/client/sign_ins") {
     if (
       auth.signInUsed ||
@@ -145,7 +156,12 @@ export function authHttpPermission(
     const state = form.get("tab_state");
     return auth.documentView?.available() === true &&
       form.get("organization_id") === auth.orgId &&
-      keys(form, ["organization_id", "tab_state", "token"]) &&
+      keys(form, [
+        "organization_id",
+        "tab_state",
+        "token",
+        ...(refresh ? ["force_origin"] : []),
+      ]) &&
       (!form.has("token") ||
         (auth.durableSessionId === auth.sessionId &&
           auth.documentView.matchesOwnedToken?.(

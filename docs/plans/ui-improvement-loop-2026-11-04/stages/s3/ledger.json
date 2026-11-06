@@ -1130,7 +1130,8 @@
         "consumersClosed": true,
         "liveReadiness": "local-network-readiness-result.json",
         "latestLiveReadiness": "restored-env-readiness-result.json"
-      }
+      },
+      "offlineRefreshBoundary": "token-refresh-boundary.json"
     }
   ],
   "nextSourceBoundary": {

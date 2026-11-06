@@ -140,8 +140,24 @@ export function observeOwnedSdk({
     ) === true &&
     (!routeProof ||
       globalThis.__s3ObserveCompatibilityRoute?.(routeProof) === true);
+  // Missing diagnostic key is not evidence that capture failed to bind or that
+  // an SDK reference changed. This observer never creates a diagnostic binding.
+  const sdkBindingReason =
+    typeof bindingKey !== "string"
+      ? "binding-key-absent"
+      : !ownedClientSessionMatches
+        ? "owned-session-unavailable"
+        : (globalThis.__s3OwnedSdkBindingReason?.(
+            bindingKey,
+            clerk,
+            clerk.client,
+            owned,
+            owned.lastActiveToken,
+            bindingPurpose,
+          ) ?? "observer-unavailable");
   return {
     sdkBindingMatches,
+    sdkBindingReason,
     documentTokenMatches,
     activeSessionMatches,
     ownedClientSessionMatches,

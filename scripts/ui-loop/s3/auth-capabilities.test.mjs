@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
+import { authHttpPermission } from "./auth-http.mjs";
 import { matchesOwnedTicketRemoval } from "./auth-capabilities.mjs";
 import { createCompatibilityDocuments } from "./document-budget.mjs";
 import { createAccounting, installContextFence } from "./runtime-guards.mjs";
@@ -114,6 +115,8 @@ async function fixture({
     lastActiveToken: { getRawString: () => "FAKE_JWT" },
   };
   const sandbox = vm.createContext({
+    setTimeout,
+    clearTimeout,
     location: { href: initialUrl },
     document: { hasFocus: () => true, visibilityState: "visible" },
     Clerk: {
@@ -183,6 +186,24 @@ async function fixture({
     owned,
     events,
     docs,
+    captureToken: (value) =>
+      docs.capture(
+        { frame: () => frame },
+        {
+          purpose: "tokens",
+          sessionId: "sess_owned",
+          orgId: "FAKE_ORG",
+          suppliedToken: value,
+        },
+      ),
+    diagnoseToken: (value) =>
+      docs.diagnose(
+        { frame: () => frame, url: () => token().url },
+        {
+          sessionId: "sess_owned",
+          suppliedToken: value,
+        },
+      ),
     admitCatalogue: () => {
       sandbox.location.href = base + "/th/finished-goods";
       sandbox.__s3DocumentToken = "22222222-2222-2222-2222-222222222222";
@@ -540,4 +561,179 @@ test("session-touch write capability is POST-only on the exact TEST origin and r
       authHttpPermission({ ...touch("focus"), url }, { auth }),
       "deny",
     );
+});
+
+const refresh = () => {
+  const data = token();
+  data.url += "&debug=skip_cache";
+  data.body += "&force_origin=true";
+  return data;
+};
+test("installed owned SDK refresh accepts only paired exact force_origin/debug and retains normal behavior", async () => {
+  for (const request of [token(), refresh()]) {
+    const f = await fixture();
+    await f.run(request);
+    assert.equal(f.counts().sends, 1);
+    assert.equal(f.accounting.state.refusals.length, 0);
+    assert.equal(f.accounting.state.deliveries.length, 0);
+    assert.equal(f.accounting.state.authDeliveries.length, 1);
+  }
+});
+test("refresh rejects wrong values, unpaired/duplicate/unknown keys, foreign endpoint and absent token", async () => {
+  const changes = [
+    (d) => {
+      d.body = d.body.replace("force_origin=true", "force_origin=false");
+    },
+    (d) => {
+      d.body = d.body.replace("force_origin=true", "force_origin=True");
+    },
+    (d) => {
+      d.body = d.body.replace("force_origin=true", "force_origin=1");
+    },
+    (d) => {
+      d.body = d.body.replace("force_origin=true", "force_origin=");
+    },
+    (d) => {
+      d.url = d.url.replace("debug=skip_cache", "debug=true");
+    },
+    (d) => {
+      d.url = d.url.replace("debug=skip_cache", "debug=");
+    },
+    (d) => {
+      d.url = d.url.replace("&debug=skip_cache", "");
+    },
+    (d) => {
+      d.body = d.body.replace("&force_origin=true", "");
+    },
+    (d) => {
+      d.body += "&force_origin=true";
+    },
+    (d) => {
+      d.url += "&debug=skip_cache";
+    },
+    (d) => {
+      d.body += "&unknown=fake";
+    },
+    (d) => {
+      d.url += "&unknown=fake";
+    },
+    (d) => {
+      d.body += "&debug=skip_cache";
+    },
+    (d) => {
+      d.url += "&force_origin=true";
+    },
+    (d) => {
+      d.body += "&expired_token=FAKE_JWT";
+    },
+    (d) => {
+      d.body = d.body.replace("&token=FAKE_JWT", "");
+    },
+    (d) => {
+      d.body = d.body.replace("token=FAKE_JWT", "token=");
+    },
+    (d) => {
+      d.url = d.url.replace("/tokens?", "/tokens/convex?");
+      d.body = "";
+    },
+    (d) => {
+      d.url = d.url.replace("sess_owned", "sess_foreign");
+    },
+    (d) => {
+      d.url = d.url.replace("fake.clerk", "other.clerk");
+    },
+    (d) => {
+      d.body += "&_method=POST";
+    },
+    (d) => {
+      d.headers["x-http-method-override"] = "POST";
+    },
+  ];
+  for (const change of changes) {
+    const f = await fixture();
+    const d = refresh();
+    change(d);
+    await f.run(d);
+    assert.equal(f.counts().sends, 0);
+    assert.equal(f.accounting.state.authDeliveries.length, 0);
+    assert.equal(f.accounting.state.deliveries.length, 0);
+  }
+});
+test("refresh revalidates unique durable session/org/token/tab/document and rejects changes during await", async () => {
+  for (const reason of [
+    "session",
+    "duplicate",
+    "absent",
+    "token",
+    "token-reference",
+    "org",
+    "tab",
+    "document",
+    "config",
+    "durable",
+    "refusal",
+    "uncertainty",
+    "closing",
+  ]) {
+    const f = await fixture({
+      beforeFinal: ({ sandbox, auth, accounting, owned }) => {
+        if (reason === "session") owned.id = "sess_foreign";
+        if (reason === "duplicate") sandbox.Clerk.client.sessions.push(owned);
+        if (reason === "absent") sandbox.Clerk.client.sessions = [];
+        if (reason === "token")
+          owned.lastActiveToken.getRawString = () => "ROTATED_FAKE";
+        if (reason === "token-reference")
+          owned.lastActiveToken = { getRawString: () => "FAKE_JWT" };
+        if (reason === "org") owned.lastActiveOrganizationId = "OTHER";
+        if (reason === "tab") sandbox.document.hasFocus = () => false;
+        if (reason === "document") sandbox.__s3DocumentToken = "OTHER";
+        if (reason === "config")
+          sandbox.Clerk.__internal_environment.authConfig.sessionMinter = false;
+        if (reason === "durable") auth.durableSessionId = "sess_foreign";
+        if (reason === "refusal") accounting.refuse("prior");
+        if (reason === "uncertainty") accounting.uncertain("prior");
+        if (reason === "closing") auth.closing = true;
+      },
+    });
+    await f.run(refresh());
+    assert.equal(f.counts().sends, 0, reason);
+    assert.equal(f.accounting.state.authDeliveries.length, 0, reason);
+  }
+});
+
+test("installed capture creates a valid binding while separate refusal diagnostics intentionally have no key", async () => {
+  const f = await fixture();
+  vm.runInContext(
+    'Object.defineProperty(globalThis, "__s3DocumentToken", {value:__s3DocumentToken,writable:false,configurable:false})',
+    f.sandbox,
+  );
+  const cap = await f.captureToken("FAKE_JWT");
+  assert.equal(
+    cap.matchesOwnedToken("FAKE_JWT", "sess_owned", "FAKE_ORG"),
+    true,
+  );
+  const diagnostic = await f.diagnoseToken("FAKE_JWT");
+  assert.equal(diagnostic.sdk.sdkBindingMatches, false);
+  assert.equal(diagnostic.sdk.sdkBindingReason, "binding-key-absent");
+  assert.equal(await f.docs.verify(cap), true);
+  f.owned.lastActiveToken = { getRawString: () => "ROTATED_FAKE" };
+  assert.equal(await f.docs.verify(cap), false);
+  const fresh = await f.captureToken("ROTATED_FAKE");
+  assert.equal(await f.docs.verify(fresh), true);
+  assert.equal(f.counts().sends, 0);
+  assert.doesNotMatch(
+    JSON.stringify(diagnostic),
+    /FAKE_JWT|sess_owned|FAKE_ORG/,
+  );
+});
+
+test("refresh capability remains POST-only without changing existing HTTP read routing", () => {
+  const d = refresh();
+  d.method = "GET";
+  assert.equal(
+    authHttpPermission(d, {
+      auth: { origin, sessionId: "sess_owned", durableSessionId: "sess_owned" },
+    }),
+    "deny",
+  );
 });

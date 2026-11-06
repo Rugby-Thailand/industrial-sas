@@ -225,7 +225,7 @@ test("installed adapter snapshots both denied boundaries before its own refusal 
   assert.ok(!JSON.stringify(denied).includes("FAKE_SECRET"));
 });
 
-test("explicit owned-capability boundary pins HTTP permission function hashes", async () => {
+test("exact refresh boundary changes only the auth HTTP permission function hash", async () => {
   const { createHash } = await import("node:crypto");
   const { httpPermission } = await import("./runtime-guards.mjs");
   const { authHttpPermission } = await import("./auth-http.mjs");
@@ -237,7 +237,7 @@ test("explicit owned-capability boundary pins HTTP permission function hashes", 
     ],
     [
       authHttpPermission,
-      "c9e5989ea13b471d3cfb21fd133ac6b43ae2812d4ce158858efff3f3ed072869",
+      "4a345a4ee0b8e39e811c48122dd6d2ea40854790ffb5d6f25e8ddf2bda9d5bc4",
     ],
     [
       cacheActionPermission,

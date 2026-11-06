@@ -385,7 +385,7 @@ test("hung read-only DOM observation is bounded and cannot prevent caller teardo
   assert.equal(r.dom.errorType, "TimeoutError");
   assert.equal(cleaned, true);
 });
-test("all prior permission, route, lifecycle and transport helpers retain exact reviewed hashes", () => {
+test("reviewed helper hashes retain only the four explicit offline refresh/diagnostic changes", () => {
   const receipt = JSON.parse(
     readFileSync(
       new URL(
@@ -395,12 +395,30 @@ test("all prior permission, route, lifecycle and transport helpers retain exact 
       "utf8",
     ),
   );
+  const changes = JSON.parse(
+    readFileSync(
+      new URL(
+        "../../../docs/plans/ui-improvement-loop-2026-11-04/stages/s3/token-refresh-boundary.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  ).authorizedHelperChanges;
+  assert.deepEqual(
+    Object.keys(changes).sort(),
+    [
+      "auth-http.mjs",
+      "auth-capabilities.mjs",
+      "document-diagnostics.mjs",
+      "document-budget.mjs",
+    ].sort(),
+  );
   for (const [name, hash] of Object.entries(receipt.helpers)) {
     if (name === "session.mjs") continue;
     const actual = createHash("sha256")
       .update(readFileSync(new URL("./" + name, import.meta.url)))
       .digest("hex");
-    assert.equal(actual, hash, name);
+    assert.equal(actual, changes[name] ?? hash, name);
   }
 });
 test("frame parser limits unparseable or oversized data without retaining payloads", () => {

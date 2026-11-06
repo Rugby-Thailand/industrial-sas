@@ -1,0 +1,129 @@
+{
+  "kind": "Offline exact owned SDK token refresh + diagnostic binding reasons",
+  "status": "Offline implementation complete:169/169Node tests, scoped ESLint/diff pass. Await root inspection; no live release.",
+  "parent": "d7e6249e",
+  "applicationSource": "585262daa9bf314b2baf1e3a135c87afd05f2367",
+  "buildId": "Sj8B06ynG0pYehEEg2v5z",
+  "authorizedHelperChanges": {
+    "auth-http.mjs": "ad463a807780674e3e28fbdac4648b2fed07f8dee8de1ad0bb68f6127ee80133",
+    "auth-capabilities.mjs": "84ae887dce8a310db984760415d5272e07b890d8e1719a666f7453e9fb69ca7f",
+    "document-diagnostics.mjs": "9f70266abf44e2aadc2f4aec6be4a1c2ba43f13eef98859a0213b787a1a616d1",
+    "document-budget.mjs": "5595683a22ce4640253471be13a8cf322dc52fc7d6671fd91ee9ba21cf6e3cfb"
+  },
+  "sourceChain": {
+    "sources": {
+      "output/ui-loop/s3/loop-1/vendor/clerk-js-6.41.0.js": "7bd4ad8268ab4ccd9230bd2604d772b9a33c84bcdcec94093c31eda7690d44e3",
+      "output/ui-loop/s3/loop-1/vendor/clerk-js-6.41.0.pretty.js": "8bc76efc5ff6cb09b6a89ff88432199d067f975963870162a738c067581f7728",
+      "node_modules/convex/src/react-clerk/ConvexProviderWithClerk.tsx": "a303d7635e9dcce01cf860a4255a1e883fd5a470cdc2c30b2d11624631eebbff"
+    },
+    "clerk": "Pinned pretty7970\u20138023: getToken skipCache flows to #K/#V; non-template + sessionMinter + skipCache adds forceOrigin:true string; n9.create receives debug:skip_cache query. Existing transport snake_case serialization produces force_origin.",
+    "convex": "Installed1.46 react-clerk73\u201385: forceRefreshToken passed as skipCache, normal token for aud=convex else templateconvex. This proves source shapes, not historical field values.",
+    "tokenCreate": "Pinned pretty10732\u201310743 n9.create sends POST/path/body/search via iu._fetch; pretty13703\u201313728 form-serializes with keyEncoder eu; eu394\u2013396 maps uppercase characters to underscore lowercase, so forceOrigin becomes force_origin. SDK metadata remains pinned in transport13618 onward.",
+    "rotation": "Pinned pretty8030\u20138036 #q assigns this.lastActiveToken=e on qualifying returned token; #K8037\u20138060 sends #V then invokes #q. This supports legitimate rotation between requests, not a causal inference about prior diagnostics."
+  },
+  "schema": {
+    "endpoint": "Exact TEST /v1/client/sessions/<durable-owned-session>/tokens POST only",
+    "refresh": "Unique force_origin=true body paired with unique debug=skip_cache query, required nonempty supplied current-owned token proof; existing org/tab/document/sessionMinter/unique session and fresh final-send proof retained",
+    "query": "Existing pinned SDK metadata and exact bound development-cookie value only, plus paired debug; no extra keys/duplicates/overrides",
+    "template": "No new template debug allowance. Existing empty-body /tokens/convex remains unchanged; template debug denied pending separately justified capability.",
+    "unchanged": "Normal with-token and no-token paths, all existing budgets/caps/refusal/uncertainty/closure/POST redirect/response accounting/cleanup; no backend/business/route change"
+  },
+  "bindingDiagnosis": {
+    "rootCauseOfDiagnosticFalse": "diagnose calls observeOwnedSdk without per-request bindingKey; booleanfalse therefore cannot establish missing actual capture binding or changed reference",
+    "newReason": "binding-key-absent explicitly states diagnostic scope; no claim about historical permission capture identity",
+    "offlineProof": "Actual capture can have valid bound proof while separate diagnostic reports false/key-absent; zero sends. Old captured proof rejects token object/value change; new per-request proof binds exact current token.",
+    "referenceReasons": "Missing snapshot and clerk/client/session/collection/token/getter/environment/config references have static enums; no token/ID/value retained",
+    "unchangedPredicateSuffixSha256": "832609358fdd8ebaac02fba50cc51cca698360b3532107d7982310070aa7fc7b",
+    "captureVerifySuffixSha256": "18f62aa53efda3c4463f138d02e31d639682afc87695e62dc450c08e5b7fc681",
+    "sdkBooleanExpressionUnchanged": true
+  },
+  "limits": [
+    "No live auth/probe/capture/fixture/backend calls",
+    "Prior receipts and failed tests preserved; first focused run32/34, corrected35/35",
+    "Schema supports only exact newly authorized refresh pair; no inference about prior raw values",
+    "Diagnostic reason matched refers to reference snapshot only; separate URL/tab/org/token/document/route proof still decides permission"
+  ],
+  "helperHashes": {
+    "recorded-build.mjs": "34a11f64f72ffe72ab6c14216ae54d8b2c2993062f2c6f89c77fcc62e7af2138",
+    "auth-redirects.mjs": "792222f75af615202bc28a6c8ba683a647fe50ca3aa2418e613bbb5e4058c0f8",
+    "runtime-guards.mjs": "91b472fe78b9ddc4182696005eccdaa34b10d86a9ab5cebe6334774e26390500",
+    "clerk-asset.mjs": "4b80295491e65b2b02a1082ffe613745072d3a061aacd5370311c4ef53248f13",
+    "clerk-cache-action.mjs": "ccd9d62f37781960fd053dae08b21662294518b400ff0c24d5568fc32c7606a2",
+    "auth-lifecycle.mjs": "62b64129ff05a127c426160409cdf290491c0d643560f6791e30eb8b27cef8c6",
+    "session-teardown.mjs": "42670bb55fe1fb273b2f89daa6bb33d94a09314bfab6eebf845b86a4d22b9137",
+    "auth-http.mjs": "ad463a807780674e3e28fbdac4648b2fed07f8dee8de1ad0bb68f6127ee80133",
+    "document-budget.mjs": "5595683a22ce4640253471be13a8cf322dc52fc7d6671fd91ee9ba21cf6e3cfb",
+    "http-diagnostics.mjs": "97610316229551edc363382d46758fcf8ef48fcaf2446036b5403e1ecf188125",
+    "capture-read-faults.mjs": "e456782368ae6038c914bf6ca014a95b5e9680edcb5f33400ccd7a9afa645e6a",
+    "document-diagnostics.mjs": "9f70266abf44e2aadc2f4aec6be4a1c2ba43f13eef98859a0213b787a1a616d1",
+    "auth-capabilities.mjs": "84ae887dce8a310db984760415d5272e07b890d8e1719a666f7453e9fb69ca7f",
+    "route-transition.mjs": "6a08d55f42738e435ac08758cab4a5e02095c36bae283fd6f3b02e8f12dd8e15",
+    "session.mjs": "59905b1ef00577806f771cdbd51b3b3bb1d8ff866048273a5e4ea15a985bc320",
+    "session-diagnostics.mjs": "0e077b86c79d00dcf02d2662b0bd1846030b75245aa188d814e34037f3a269f4",
+    "local-network.mjs": "4a289bbd35a1d24928899733ca0bd3a652405aa3c600e9235a8ce62bcd374edd"
+  },
+  "unchangedHelpers": [
+    "recorded-build.mjs",
+    "auth-redirects.mjs",
+    "runtime-guards.mjs",
+    "clerk-asset.mjs",
+    "clerk-cache-action.mjs",
+    "auth-lifecycle.mjs",
+    "session-teardown.mjs",
+    "http-diagnostics.mjs",
+    "capture-read-faults.mjs",
+    "route-transition.mjs",
+    "session.mjs",
+    "session-diagnostics.mjs",
+    "local-network.mjs"
+  ],
+  "permissionFunctionPins": {
+    "authHttpPermissionBefore": "c9e5989ea13b471d3cfb21fd133ac6b43ae2812d4ce158858efff3f3ed072869",
+    "authHttpPermissionAfter": "4a345a4ee0b8e39e811c48122dd6d2ea40854790ffb5d6f25e8ddf2bda9d5bc4",
+    "httpPermissionUnchanged": "13f1eadd36d771cf1ebfdfc650f4e9dc30abd050f8c2d079729e3071470fc9ba",
+    "cacheActionPermissionUnchanged": "f0ffc0da7946c978c94e7b528401b69b92db77e4810f383bf982fe7192406886"
+  },
+  "tests": {
+    "nodePassed": 169,
+    "nodeTotal": 169,
+    "fullExitCode": 0,
+    "scopedEslintExitCode": 0,
+    "diffCheckExitCode": 0,
+    "realBrowserRun": false,
+    "authCalls": 0,
+    "backendCalls": 0,
+    "businessWrites": 0,
+    "focusedPassed": 35,
+    "focusedTotal": 35,
+    "negativeCoverage": [
+      "Wrong/unpaired/empty/duplicate force_origin/debug; unknown body/query; expired_token; missing/empty token; template debug; foreign endpoint/origin; override body/headers",
+      "POST-only capability; existing read routing preserved",
+      "Unique durable owned session/org/token/sessionMinter/tab/document checks and changed identities after await; refusal/uncertainty/closure deliver zero",
+      "Missing diagnostic key vs absent snapshot vs every changed SDK reference; fake value/object rotation; fresh request binding vs stale captured proof; redaction",
+      "Existing worker/HTTP/WS/read-fault/route/cap/lifecycle/cleanup suites retained"
+    ],
+    "logs": {
+      "token-refresh-focused.log": "e0041aa05345a4a0a931a012975bcd73789639bd341e2b4a7f096e2a3a501304",
+      "token-refresh-focused-corrected.log": "b08815619ef66b81c52c28ddf6f882fdc77f794a6536ba51ea0e06a48cb78d57",
+      "token-refresh-full-offline.log": "48bf4bb8503b0225ac27484e1abad6449e5eda02bdc62b3fcaccb2b3dd6eccaf",
+      "token-refresh-full-offline-final.log": "6f7e02dbacd371e7b17c1d8a5bae65fe410ceb6818aee21a67d96340a21feb23",
+      "token-refresh-eslint-final.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "testFiles": {
+      "auth-capabilities.test.mjs": "c7cc5493164683a2d37656281e90c5522b6dc354dc1f00933b7b2508e9714859",
+      "sdk-binding-reasons.test.mjs": "9ddf811bd78451c82008745c3ba5bc73420b676b40d3e15e9fd1eee91b32a4f6",
+      "document-diagnostics.test.mjs": "7ef6bacd12ceed74ac9ad23ff46e6ae60d87e4537463ed98ecbd0d548dcc1203",
+      "session-diagnostics.test.mjs": "4b1380eb7ce79f5d87a8c24a53ba5f1930670eebbfa08db2c649c4b8e68bca7d"
+    },
+    "preservedFailures": "First focused32/34: GET-negative incorrectly expected existing HTTP-read transport denial and diagnostic VM fixture lacked immutable token/timers; corrected fixtures/scoped auth-capability assertion, no production widening. First full168/169: old authHttpPermission function pin; updated exact authorized refresh hash only."
+  },
+  "productionProof": {
+    "sourceFilesVerified": 457,
+    "sourceCommit": "585262daa9bf314b2baf1e3a135c87afd05f2367",
+    "buildId": "Sj8B06ynG0pYehEEg2v5z",
+    "fingerprint": "9b35ffa3ccf89925789a37e3e81e3fd4d39e9e41d4b1525b33a4c92a7b324e4f",
+    "networkUsed": false
+  },
+  "consumersClosed": true,
+  "probePins": "Unchanged5fc4f992 wrapper; intentionally mismatches four updated helpers. No live execution authorized."
+}

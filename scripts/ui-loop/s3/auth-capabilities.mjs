@@ -78,6 +78,38 @@ export function ownedSdkTouchProof(observed) {
 // Per-document private reference snapshots. No JWT values are stored or returned.
 export function installSdkBindingObserver() {
   const snapshots = new Map();
+  const reason = (
+    key,
+    clerk,
+    client,
+    session,
+    lastActiveToken,
+    purpose = "token",
+  ) => {
+    if (typeof key !== "string") return "binding-key-absent";
+    const original = snapshots.get(key);
+    if (!original) return "binding-not-found";
+    if (original.clerk !== clerk) return "clerk-reference-changed";
+    if (original.client !== client) return "client-reference-changed";
+    if (original.session !== session) return "session-reference-changed";
+    if (original.purpose !== purpose) return "purpose-changed";
+    if (original.sessions !== client?.sessions)
+      return "collection-reference-changed";
+    if (purpose !== "touch") {
+      if (original.lastActiveToken !== lastActiveToken)
+        return "token-reference-changed";
+      if (original.getter !== lastActiveToken?.getRawString)
+        return "getter-reference-changed";
+      if (original.environment !== clerk?.__internal_environment)
+        return "environment-reference-changed";
+      if (original.config !== clerk?.__internal_environment?.authConfig)
+        return "config-reference-changed";
+    }
+    return "matched";
+  };
+  Object.defineProperty(globalThis, "__s3OwnedSdkBindingReason", {
+    value: reason,
+  });
   Object.defineProperty(globalThis, "__s3MatchOwnedSdkBinding", {
     value: (
       key,
