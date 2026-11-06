@@ -1,0 +1,104 @@
+{
+  "attempt": 1,
+  "before": {
+    "name": "empty-filter",
+    "ready": true,
+    "checks": [
+      {
+        "name": "no-building-matches",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "No buildings match “S4-no-matching-building”",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "search",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "",
+            "value": "S4-no-matching-building",
+            "attributes": {}
+          }
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main [data-testid=panel-LOADING]",
+        "count": 0
+      },
+      {
+        "selector": "main [aria-busy=true]",
+        "count": 0
+      },
+      {
+        "selector": "main [data-testid=workspace-query-error]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/en/master-data/storage-layouts?locations=%7B%22view%22%3A%22cards%22%2C%22status%22%3A%22ALL%22%2C%22search%22%3A%22S4-no-matching-building%22%2C%22building%22%3A%22ALL%22%2C%22floor%22%3A%22ALL%22%7D",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "after": {
+    "name": "empty-filter",
+    "ready": true,
+    "checks": [
+      {
+        "name": "no-building-matches",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "No buildings match “S4-no-matching-building”",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "search",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "",
+            "value": "S4-no-matching-building",
+            "attributes": {}
+          }
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main [data-testid=panel-LOADING]",
+        "count": 0
+      },
+      {
+        "selector": "main [aria-busy=true]",
+        "count": 0
+      },
+      {
+        "selector": "main [data-testid=workspace-query-error]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/en/master-data/storage-layouts?locations=%7B%22view%22%3A%22cards%22%2C%22status%22%3A%22ALL%22%2C%22search%22%3A%22S4-no-matching-building%22%2C%22building%22%3A%22ALL%22%2C%22floor%22%3A%22ALL%22%7D",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "observation": {
+    "pendingSeen": false,
+    "textChanged": false
+  },
+  "accepted": true
+}

@@ -1,0 +1,15 @@
+// One bounded guard phase: 8 cases/8 paired shots, no successful business writes.
+import { spawnSync } from 'node:child_process';
+import { openSync, closeSync, writeFileSync } from 'node:fs';
+const dir='output/ui-loop/s4/loop-4';
+const results=[];
+for(const name of ['dirty-no-save-runtime','pending-runtime']) {
+ const fd=openSync(`${dir}/${name}.log`,'wx');
+ let result;
+ try { result=spawnSync('node',[`${dir}/${name}.mjs`],{stdio:['ignore',fd,fd]}); }
+ finally { closeSync(fd); }
+ results.push({name,exitCode:result.status,signal:result.signal,error:result.error?.message});
+ console.log(`${name}: exit ${result.status}`);
+}
+writeFileSync(`${dir}/guards-phase.json`,JSON.stringify({casesExpected:8,pairedShotsExpected:8,results},null,2)+'\n',{flag:'wx'});
+if(results.some(r=>r.exitCode!==0)) process.exitCode=1;

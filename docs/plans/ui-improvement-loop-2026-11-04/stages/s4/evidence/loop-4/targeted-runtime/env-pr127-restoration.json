@@ -1,0 +1,12 @@
+{
+  "at": "2026-11-06T20:47:05.393181+00:00",
+  "cause": "Installed Convex configure.ts configures selfHosted deployment by eraseDeploymentEnvVar, despite --env-file selection. Exact .env.local single line was blanked by code push.",
+  "changedKey": "CONVEX_DEPLOYMENT",
+  "source": "Existing Stage2 local env copy; exact deployment name matched current local config privately",
+  "beforeSha256": "24eac64f2b85dbd84a90d505c4197018f8ee3abdb6651ff9fe7e03a99382c729",
+  "afterSha256": "05bf8f4dac991ee2ec287aad1cfe0625d55405453111dbbd1f3d9d4801c29d88",
+  "otherBytesUnchanged": true,
+  "exactPriorCopyRestored": true,
+  "backendRestart": false,
+  "authCalls": 0
+}

@@ -1,0 +1,14 @@
+{
+  "previousApplicationSource": "639032f66cdf9b22687b91f8bac413e165f619cc",
+  "previousOverallPassed": false,
+  "previousMalformedFailures": 8,
+  "evidenceCommit": "fad598e5",
+  "rendererCommit": "47133757",
+  "sharedCopyCommit": "04becff1",
+  "ownedChange": "One unconditional readiness hook uses skip until building outcome.ok && value.found; valid args unchanged.",
+  "sourceTests": "Four added actual caller cases; existing pending activation/recovery/navigation coverage included in focused batch.",
+  "backendChange": false,
+  "registeredFixtureWindow": "CLOSED",
+  "sourceVerification": "pending",
+  "currentProductionServer": "Still old639 build; no new-source browser claim."
+}

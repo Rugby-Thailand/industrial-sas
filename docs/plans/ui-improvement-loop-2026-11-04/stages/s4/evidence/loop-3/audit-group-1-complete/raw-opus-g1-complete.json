@@ -1,0 +1,61 @@
+{
+  "screens": [
+    {
+      "id": "buildings",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 7,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 7,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Thai desktop row: status label and building name break mid-word in the squeezed first column",
+          "evidence": "buildings__th-desktop-light.png, DEMO-ANNEX row (x≈312–660, y≈300–355): the status label wraps as 'ใช้งาน' / 'อยู่' on two lines, and the name breaks as 'อาคารสาธิต DEMO-' / 'ANNEX'. The English desktop capture (buildings__en-desktop-dark.png) keeps both on one line, so the problem only shows in the primary language. Source: StorageLayoutScreens.tsx:434 puts name and toggle together in a minmax(12rem,1fr) column, :443 h2 uses break-words; BuildingStatusToggle.tsx:237 label span has no whitespace-nowrap.",
+          "fix": "Add whitespace-nowrap to the status label span in BuildingStatusToggle (BuildingStatusToggle.tsx:237). At lg, give the identity column more of the width it needs (for example lg:grid-cols-[minmax(20rem,1.4fr)_minmax(10rem,0.8fr)_minmax(14rem,1fr)]), or stack the toggle under the name, so codes such as DEMO-ANNEX are not split at the hyphen.",
+          "benchmark": "W3C Thai line breaking: wrap a word at a time (cross-cutting anchor)"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Catalogue shows no building count or result count",
+          "evidence": "buildings__th-desktop-light--registered.png and buildings__en-desktop-dark--registered.png, pagination row (y≈560): the footer shows only 'หน้า 1' / 'Page 1' and the page size. The filter toolbar shows no count either. ARIA: navigation 'การแบ่งหน้า' > status 'หน้า 1'. Source: CursorPagination.tsx status renders only the page number; StorageLayoutScreens.tsx:340–346 toolbar has no count.",
+          "fix": "Show a count next to the search/status toolbar (for example 'อาคาร 20 รายการในหน้านี้' or the filtered total when the query can supply it), using the CollectionToolbar count slot required by the design-system data-table rule.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "English phone pagination wraps to two rows and moves Prev/Next to the left",
+          "evidence": "buildings__en-mobile-dark--registered.png, y≈800–1010: 'Records per page' and the select take the first row, and 'Page 1' with the Prev/Next buttons wraps to a second row aligned left. buildings__th-mobile-light--registered.png, y≈915–1010: the same footer fits one row with Next at the right edge. Placement changes by locale, and in English Next is away from the right thumb.",
+          "fix": "In PaginationFooter, put the page-size control on its own row and keep page status plus Prev/Next right-aligned on a second row at narrow widths (for example flex-wrap with ms-auto on the navigation group), so both locales place Next at the right edge.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Registered-locations captures show only the empty state",
+          "evidence": "All four '--registered' PNGs show the dashed EmptyState 'ไม่มีจุดจัดเก็บที่รอบันทึกขนาด' / 'No locations are waiting for measurements.' Their ARIA snapshots are byte-identical to the non-registered captures (sha1 equal per variant). runtime-qa.json coverageGaps says the Stage 4 registered fixture window is CLOSED.",
+          "fix": "Capture the catalogue with at least one registered (scan-created, unmeasured) location in th/en × light/dark × phone/desktop, including long Thai names and its action to add a floor-plan position.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Catalogue loading, failure, filtered-to-nothing, status pending and status-change error are not captured",
+          "evidence": "StorageLayoutScreens.tsx:363–392 renders QueryFailure, LoadingCard, a first-use EmptyState and a filtered EmptyState with Clear filters; BuildingStatusToggle.tsx:238–243 renders a pending spinner. None of these states appear in images #1–#8.",
+          "fix": "Add captures of the catalogue loading, query failure, a search with no matches, and a status toggle pending/failed, in both locales and themes.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The Thai desktop row keeps the status label and building code on whole words, the list shows a building count, the phone pagination keeps the same right-aligned Next placement in both languages, and a populated registered-locations state is captured."
+    }
+  ],
+  "notes": "Image inspection: I opened all 8 PNGs (#1–#8) with the image tool and inspected them as pixels. Full reads to EOF: rubric.md (91 lines), decisions.md (34 lines), PRODUCT.md (35 lines) and design-system.md (274 lines, read in two chunks). The benchmark section came from the prompt. runtime-qa.json: every section was read in full through a JSON parse: build, status, overallPassed=false, navigation (32/32 pass), malformed (detail and floor pass; the review route fails in all four variants with a layoutReadiness validator error, which belongs to the review screen, not this one), geometry, localDraft, heldPending, captureHealth 146/146, backend, the evidenceFiles path list (86 entries), coverageGaps, transportScope, geometryScope and supplementalPixelScope. ARIA: there are 8 snapshots and 4 distinct files. Each '--registered' snapshot is byte-identical (equal sha1) to its non-registered counterpart, so those 4 were deduplicated after the hash check. I read all 4 distinct snapshots in full: th-desktop-light, th-mobile-light, en-desktop-dark (three ranges) and en-mobile-dark. Frozen source was read by section under output/ui-loop/s4/loop-3/source: StorageLayoutScreens.tsx:290–505, BuildingStatusToggle.tsx:220–243, AreaOverview.tsx:40–130, CursorPagination.tsx (complete), BuildingAreaDetails.tsx (grep) and NamedLocationCatalogue.tsx (grep). I did not open live src/, messages/ or convex/. Cross-screen observations: there is a double horizontal rule between the last building row and the pagination footer (the list's border-y plus the separated PaginationFooter), visible at y≈500/525 in the desktop registered captures. The dark-mode disabled Active switch (DEMO-ANNEX) has a grey thumb on a dark navy track, so it relies on the 'Active' label and lock icon to read as on. At 1440 px the floors/dimensions column leaves wide empty gaps, so about 4.5 rows fit per screen. Positive observations: axe is clean and there is no page overflow. The lock reason button has an accessible name with the building code. The space ring has a full text description, and its legend pairs colour with text and a hatch pattern. Primary targets are 48 px, and there is a single primary '+ อาคาร' action. Using the seven rubric dimensions, the rounded average is 8. The cap is 8 because the screen has four P2 findings (three UI and one coverage) plus one P3 coverage finding. Supplemental runtime PNGs listed in evidenceFiles were not opened because they are outside this group's image list; they are not mandatory inputs for this screen. INPUT_ATTESTATION: complete"
+}

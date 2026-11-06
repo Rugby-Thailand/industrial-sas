@@ -1,0 +1,112 @@
+// Targeted readiness/guard verification checkpoint, not a complete visual gate.
+import {
+  readFileSync,
+  writeFileSync,
+  readdirSync,
+  chmodSync,
+  existsSync,
+} from "node:fs";
+import { createHash } from "node:crypto";
+import { buildEvidence } from "../../../../scripts/ui-loop/s4/build-evidence.mjs";
+const dir = "output/ui-loop/s4/loop-4";
+if (existsSync(`${dir}/targeted-checkpoint.json`))
+  throw Error("Checkpoint exists");
+const build = buildEvidence(dir);
+const read = (name) => JSON.parse(readFileSync(`${dir}/${name}`));
+const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
+const source = read("source-identity.json");
+if (
+  source.sourceCommit !== build.sourceCommit ||
+  source.appHash !== build.appHash ||
+  source.trackedChanges.length
+)
+  throw Error("Source snapshot differs");
+for (const file of source.files)
+  if (hash(readFileSync(`${dir}/source/${file.path}`)) !== file.sha256)
+    throw Error(`Frozen source changed: ${file.path}`);
+const navigation = read("runtime-qa.json");
+if (navigation.total !== 32 || navigation.checks.length !== 32)
+  throw Error("Navigation incomplete");
+const noSave = read("dirty-no-save-runtime.json"),
+  pending = read("pending-runtime.json");
+if (noSave.checks.length !== 4 || pending.checks.length !== 4)
+  throw Error("Guard variants incomplete");
+const variants = ["th-mobile", "th-desktop", "en-mobile", "en-desktop"];
+const malformed = variants.map((v) => read(`malformed-runtime-${v}.json`));
+if (malformed.some((r) => r.checks.length !== 6))
+  throw Error("Malformed variants incomplete");
+for (const r of [navigation, noSave, pending, ...malformed])
+  if (JSON.stringify(r.build) !== JSON.stringify(build))
+    throw Error("Runtime build differs");
+const captureHealth = read("capture-health.json");
+const captures = read("captures.json");
+const assetsHealthy = captureHealth.records.every(
+  (r) => r.acceptedPair && !r.problems.length,
+);
+if (!assetsHealthy) throw Error("Unhealthy targeted canonical capture");
+if (captures.results.length !== 32)
+  throw Error("Expected 24 standard + 4 floor guards + 4 pending guards");
+const inputs = readdirSync(dir)
+  .filter(
+    (name) =>
+      /\.(?:json|png|yml|mjs|py|log)$/.test(name) && name !== "server-build.json",
+  )
+  .sort()
+  .map((name) => ({
+    path: `${dir}/${name}`,
+    sha256: hash(readFileSync(`${dir}/${name}`)),
+  }));
+const record = {
+  kind: "targeted-readiness-and-guard-checkpoint",
+  build,
+  sourceFiles: source.files.length,
+  navigation: {
+    total: navigation.checks.length,
+    passed: navigation.checks.filter((c) => c.passed).length,
+  },
+  malformed: {
+    total: 24,
+    passed: malformed.flatMap((r) => r.checks).filter((c) => c.passed).length,
+  },
+  noSave: { total: 4, passed: noSave.checks.filter((c) => c.passed).length },
+  pending: { total: 4, passed: pending.checks.filter((c) => c.passed).length },
+  captureHealth,
+  assetsHealthy,
+  completeStageCaptureMatrix: false,
+  overallPassed:
+    [
+      ...navigation.checks,
+      ...malformed.flatMap((r) => r.checks),
+      ...noSave.checks,
+      ...pending.checks,
+    ].every((c) => c.passed) &&
+    !noSave.failure &&
+    !pending.failure,
+  inputs,
+  limits: [
+    "Targeted current-source recovery and guard checkpoint only; remaining full screen matrix and independent audits are not replaced.",
+    "Loop3 source639 remains overallPassed=false with all8 malformed review failures unchanged; scores stay bound to639.",
+    "Admin TEST persona and desktop/phone emulation only; no worker permissions or physical-device claim.",
+    "Transport hold/refusal evidence is scoped to instrumented traffic, not proof of global write quiescence.",
+    "Registered fixture/business mutation windows remain closed; no successful business completion in these browser runs.",
+    "The server lifecycle file is mutable and excluded; exact build identity is embedded in every runtime report.",
+  ],
+};
+writeFileSync(
+  `${dir}/targeted-checkpoint.json`,
+  JSON.stringify(record, null, 2) + "\n",
+  { flag: "wx", mode: 0o444 },
+);
+for (const input of inputs) chmodSync(input.path, 0o444);
+console.log(
+  JSON.stringify({
+    kind: record.kind,
+    source: build.sourceCommit,
+    navigation: record.navigation,
+    malformed: record.malformed,
+    noSave: record.noSave,
+    pending: record.pending,
+    overallPassed: record.overallPassed,
+    inputs: inputs.length,
+  }),
+);

@@ -1,0 +1,259 @@
+{
+  "build": {
+    "sourceCommit": "9efe6609d8ffeeef2112992bb38c3e72d723ed16",
+    "appHash": "6466dfd2a93f304044fa0d1d06b20c6a46f4d5917ec374ff6d0c52c9f79a81cb",
+    "buildId": "xRcAlJqHeU6RDZyaJi9Ul",
+    "serverPid": 80124,
+    "serverStartedAt": "2026-11-06T22:53:01.796Z"
+  },
+  "backendBinding": {
+    "build": {
+      "sourceCommit": "9efe6609d8ffeeef2112992bb38c3e72d723ed16",
+      "appHash": "6466dfd2a93f304044fa0d1d06b20c6a46f4d5917ec374ff6d0c52c9f79a81cb",
+      "buildId": "xRcAlJqHeU6RDZyaJi9Ul",
+      "serverPid": 80124,
+      "serverStartedAt": "2026-11-06T22:53:01.796Z"
+    },
+    "backendSource": "4f35f6f77d936177648210c8406f36bfd6938019",
+    "codeSource": "c9f71cff5a48577d04e832b869f9ff7c5a10a9e8",
+    "receiptPath": "output/ui-loop/s4/loop-4/backend-pr127-deployment-current.json",
+    "receiptSha256": "45db94ece72374f06bf835a14870b0020f28973f885f164f604ba8f2d5beb731",
+    "envReceiptPath": "output/ui-loop/s4/loop-4/env-pr127-restoration.json",
+    "envReceiptSha256": "ba48db7f9935b6b0afe54cfefc212ece1f759bf6342fe39aece8f13185c9f08c",
+    "currentEnvSha256": "05bf8f4dac991ee2ec287aad1cfe0625d55405453111dbbd1f3d9d4801c29d88",
+    "envHashMeasuredAt": "2026-11-06T22:53:12.290Z",
+    "fixtureWindow": "CLOSED",
+    "coordinatorReceiptPath": "/Users/macbook/Development/industrial-sas-ui-loop/output/ui-loop/coordination/backend-pr127-deployment.json",
+    "limits": "Filesystem receipt binding only; no claim of global data quiescence or business completion. Current env bytes verified; prior build/capture env claims remain unchanged."
+  },
+  "helperSha256": "6a53e7fbe62d109241a6d70c62c262aa78158373bce29391c82b574430f288d2",
+  "checks": [
+    {
+      "route": "detail",
+      "arrival": "direct-header",
+      "passed": true,
+      "trace": [
+        {
+          "path": "/en/master-data/storage-layouts/s4-nonexistent-building",
+          "query": "?s4-invalid=1",
+          "hash": "#retained"
+        },
+        {
+          "path": "/en/master-data/storage-layouts",
+          "query": "",
+          "hash": ""
+        }
+      ],
+      "pair": {
+        "name": "not-found",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "output/ui-loop/s4/loop-4/pair-attempts/malformed-detail-direct-header__en-desktop-dark-9b82fd8a-71bd-4b6f-aab9-506c9f2b6487",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts/s4-nonexistent-building?s4-invalid=1#retained",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "image": "output/ui-loop/s4/loop-4/malformed-detail-direct-header__en-desktop-dark.png"
+    },
+    {
+      "route": "detail",
+      "arrival": "native-origin",
+      "passed": true,
+      "trace": [
+        {
+          "path": "/en/master-data/storage-layouts/s4-nonexistent-building",
+          "query": "?s4-invalid=1",
+          "hash": "#retained"
+        },
+        {
+          "path": "/en/master-data/storage-layouts",
+          "query": "?s4-invalid-origin=1",
+          "hash": "#catalogue"
+        },
+        {
+          "path": "/en/master-data/storage-layouts/s4-nonexistent-building",
+          "query": "?s4-invalid=1",
+          "hash": "#retained"
+        },
+        {
+          "path": "/en/master-data/storage-layouts/s4-nonexistent-building",
+          "query": "?s4-invalid=1",
+          "hash": "#retained"
+        }
+      ],
+      "pair": {
+        "name": "not-found",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "output/ui-loop/s4/loop-4/pair-attempts/malformed-detail-native-origin__en-desktop-dark-704ff6ab-b08a-4250-9cff-f5dc44175dc9",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts/s4-nonexistent-building?s4-invalid=1#retained",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "image": "output/ui-loop/s4/loop-4/malformed-detail-native-origin__en-desktop-dark.png"
+    },
+    {
+      "route": "floor",
+      "arrival": "direct-header",
+      "passed": true,
+      "trace": [
+        {
+          "path": "/en/master-data/storage-layouts/s4-nonexistent-building",
+          "query": "?floor=1&editing=1",
+          "hash": ""
+        },
+        {
+          "path": "/en/master-data/storage-layouts",
+          "query": "",
+          "hash": ""
+        }
+      ],
+      "pair": {
+        "name": "not-found",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "output/ui-loop/s4/loop-4/pair-attempts/malformed-floor-direct-header__en-desktop-dark-344e402d-2b64-440e-91db-c463bf3201ff",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts/s4-nonexistent-building?floor=1&editing=1",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "image": "output/ui-loop/s4/loop-4/malformed-floor-direct-header__en-desktop-dark.png"
+    },
+    {
+      "route": "floor",
+      "arrival": "native-origin",
+      "passed": true,
+      "trace": [
+        {
+          "path": "/en/master-data/storage-layouts/s4-nonexistent-building",
+          "query": "?floor=1&editing=1",
+          "hash": ""
+        },
+        {
+          "path": "/en/master-data/storage-layouts",
+          "query": "?s4-invalid-origin=1",
+          "hash": "#catalogue"
+        },
+        {
+          "path": "/en/master-data/storage-layouts/s4-nonexistent-building",
+          "query": "?floor=1&editing=1",
+          "hash": ""
+        },
+        {
+          "path": "/en/master-data/storage-layouts/s4-nonexistent-building",
+          "query": "?floor=1&editing=1",
+          "hash": ""
+        }
+      ],
+      "pair": {
+        "name": "not-found",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "output/ui-loop/s4/loop-4/pair-attempts/malformed-floor-native-origin__en-desktop-dark-8736313b-faca-4f50-8d12-b0e68e39dff2",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts/s4-nonexistent-building?floor=1&editing=1",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "image": "output/ui-loop/s4/loop-4/malformed-floor-native-origin__en-desktop-dark.png"
+    },
+    {
+      "route": "review",
+      "arrival": "direct-header",
+      "passed": true,
+      "trace": [
+        {
+          "path": "/en/master-data/storage-layouts/s4-nonexistent-building/review",
+          "query": "?s4-invalid=1",
+          "hash": "#retained"
+        },
+        {
+          "path": "/en/master-data/storage-layouts/s4-nonexistent-building",
+          "query": "",
+          "hash": ""
+        },
+        {
+          "path": "/en/master-data/storage-layouts",
+          "query": "",
+          "hash": ""
+        }
+      ],
+      "pair": {
+        "name": "not-found",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "output/ui-loop/s4/loop-4/pair-attempts/malformed-review-direct-header__en-desktop-dark-93c12e10-5c49-481a-88ed-73e7ce6e1bb7",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts/s4-nonexistent-building/review?s4-invalid=1#retained",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "image": "output/ui-loop/s4/loop-4/malformed-review-direct-header__en-desktop-dark.png"
+    },
+    {
+      "route": "review",
+      "arrival": "native-origin",
+      "passed": true,
+      "trace": [
+        {
+          "path": "/en/master-data/storage-layouts/s4-nonexistent-building/review",
+          "query": "?s4-invalid=1",
+          "hash": "#retained"
+        },
+        {
+          "path": "/en/master-data/storage-layouts",
+          "query": "?s4-invalid-origin=1",
+          "hash": "#catalogue"
+        },
+        {
+          "path": "/en/master-data/storage-layouts/s4-nonexistent-building/review",
+          "query": "?s4-invalid=1",
+          "hash": "#retained"
+        },
+        {
+          "path": "/en/master-data/storage-layouts/s4-nonexistent-building/review",
+          "query": "?s4-invalid=1",
+          "hash": "#retained"
+        }
+      ],
+      "pair": {
+        "name": "not-found",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "output/ui-loop/s4/loop-4/pair-attempts/malformed-review-native-origin__en-desktop-dark-7a2292c8-b711-43c0-b084-d3585916097a",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts/s4-nonexistent-building/review?s4-invalid=1#retained",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "image": "output/ui-loop/s4/loop-4/malformed-review-native-origin__en-desktop-dark.png"
+    }
+  ],
+  "passed": true,
+  "limits": [
+    "Admin TEST persona only; no permission-role coverage inferred.",
+    "Read-only routes and navigation; no business mutation or registered fixture window.",
+    "The existing legacy floor route canonicalizes to ?floor=1&editing=1; it does not retain arbitrary inbound query/hash. The actual earlier catalogue origin query/hash is tested exactly."
+  ]
+}

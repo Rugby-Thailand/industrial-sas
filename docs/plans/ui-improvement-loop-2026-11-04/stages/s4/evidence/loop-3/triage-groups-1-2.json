@@ -1,0 +1,162 @@
+{
+  "sourceCommit": "639032f66cdf9b22687b91f8bac413e165f619cc",
+  "partialOnly": true,
+  "gatePassed": false,
+  "reports": {
+    "audit-sol-g1.json": "cd7a95f47fb69442f8dd64b62f431e1c22997bb4568d3a9da0951227b76831da",
+    "audit-opus-g1-complete.json": "a55149d87d2a2d6b92b5df07e9a35c15c61434f4110cc00eb178e73adb44a392",
+    "audit-sol-g2-complete.json": "0ee226abe4c4e5372e3b94eeb5a3b13f4abc8079929065c08ada6643458f2005",
+    "audit-opus-g2-complete.json": "1f6d3d113b95755a0d2b3c169b27b83c1796abc82e6b5f38d434190c6a253b00"
+  },
+  "findings": [
+    {
+      "id": "S4-L3-solg1-01",
+      "screen": "buildings",
+      "auditorReport": "audit-sol-g1.json",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Mobile rows squeeze summaries into narrow columns",
+      "disposition": "Approved next-boundary row allocation; current9efe unchanged."
+    },
+    {
+      "id": "S4-L3-solg1-02",
+      "screen": "buildings",
+      "auditorReport": "audit-sol-g1.json",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Opening a building has weaker visual affordance than inspecting space",
+      "disposition": "Approved next-boundary same48px identity Link and aria-hidden existing ChevronRight."
+    },
+    {
+      "id": "S4-L3-solg1-03",
+      "screen": "buildings",
+      "auditorReport": "audit-sol-g1.json",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "Catalogue status settlement lacks current browser verification",
+      "disposition": "Coverage retained; supplied group is not the entire state matrix. Existing-state recovery can be verified; registered and successful business completion windows remain closed."
+    },
+    {
+      "id": "S4-L3-opusg1-complete-01",
+      "screen": "buildings",
+      "auditorReport": "audit-opus-g1-complete.json",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Thai desktop row: status label and building name break mid-word in the squeezed first column",
+      "disposition": "Independently paired row-width finding; same approved next-boundary allocation."
+    },
+    {
+      "id": "S4-L3-opusg1-complete-02",
+      "screen": "buildings",
+      "auditorReport": "audit-opus-g1-complete.json",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Catalogue shows no building count or result count",
+      "disposition": "No new count/query inference authorized; retained observation outside current patch."
+    },
+    {
+      "id": "S4-L3-opusg1-complete-03",
+      "screen": "buildings",
+      "auditorReport": "audit-opus-g1-complete.json",
+      "type": "ui",
+      "severity": "P2",
+      "title": "English phone pagination wraps to two rows and moves Prev/Next to the left",
+      "disposition": "Shared pagination is coordinator-owned; no child shared patch."
+    },
+    {
+      "id": "S4-L3-opusg1-complete-04",
+      "screen": "buildings",
+      "auditorReport": "audit-opus-g1-complete.json",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "Registered-locations captures show only the empty state",
+      "disposition": "Coverage retained; supplied group is not the entire state matrix. Existing-state recovery can be verified; registered and successful business completion windows remain closed."
+    },
+    {
+      "id": "S4-L3-opusg1-complete-05",
+      "screen": "buildings",
+      "auditorReport": "audit-opus-g1-complete.json",
+      "type": "coverage",
+      "severity": "P3",
+      "title": "Catalogue loading, failure, filtered-to-nothing, status pending and status-change error are not captured",
+      "disposition": "Coverage retained; supplied group is not the entire state matrix. Existing-state recovery can be verified; registered and successful business completion windows remain closed."
+    },
+    {
+      "id": "S4-L3-solg2-complete-01",
+      "screen": "buildings-empty",
+      "auditorReport": "audit-sol-g2-complete.json",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Search naming understates its shared scope",
+      "disposition": "Approved exact owned search label in TH/EN; table and JobScan labels unchanged."
+    },
+    {
+      "id": "S4-L3-solg2-complete-02",
+      "screen": "buildings-empty",
+      "auditorReport": "audit-sol-g2-complete.json",
+      "type": "ui",
+      "severity": "P2",
+      "title": "Secondary no-results panel consumes excessive space",
+      "disposition": "Approved filtered-only p[role=status], same text and first-use EmptyState preserved."
+    },
+    {
+      "id": "S4-L3-solg2-complete-03",
+      "screen": "buildings-loading",
+      "auditorReport": "audit-sol-g2-complete.json",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "Outage recovery is not established by the supplied runtime evidence",
+      "disposition": "Coverage retained; supplied group is not the entire state matrix. Existing-state recovery can be verified; registered and successful business completion windows remain closed."
+    },
+    {
+      "id": "S4-L3-opusg2-complete-01",
+      "screen": "buildings-empty",
+      "auditorReport": "audit-opus-g2-complete.json",
+      "type": "ui",
+      "severity": "P2",
+      "title": "The building search also empties the Registered locations section, which then shows a second full-size empty card with no recovery",
+      "disposition": "Independently paired filtered-empty hierarchy and shared-search scope; same approved changes."
+    },
+    {
+      "id": "S4-L3-opusg2-complete-02",
+      "screen": "buildings-empty",
+      "auditorReport": "audit-opus-g2-complete.json",
+      "type": "ui",
+      "severity": "P2",
+      "title": "The no-match guidance tells the user to change the status filter when the status filter is already 'All statuses'",
+      "disposition": "Active-constraint copy change explicitly outside current approved patch; finding retained, no score alteration."
+    },
+    {
+      "id": "S4-L3-opusg2-complete-03",
+      "screen": "buildings-empty",
+      "auditorReport": "audit-opus-g2-complete.json",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "The first-use empty state, the populated registered list under a filter, and the result of Clear filters are not captured",
+      "disposition": "Coverage retained; supplied group is not the entire state matrix. Existing-state recovery can be verified; registered and successful business completion windows remain closed."
+    },
+    {
+      "id": "S4-L3-opusg2-complete-04",
+      "screen": "buildings-loading",
+      "auditorReport": "audit-opus-g2-complete.json",
+      "type": "ui",
+      "severity": "P3",
+      "title": "The outage placeholder drops the New building action slot, so the filter row reflows when data returns",
+      "disposition": "P3 loading action-slot observation; no permission/readiness or action expansion in current patch."
+    },
+    {
+      "id": "S4-L3-opusg2-complete-05",
+      "screen": "buildings-loading",
+      "auditorReport": "audit-opus-g2-complete.json",
+      "type": "coverage",
+      "severity": "P2",
+      "title": "Only the sustained-outage state is captured, not the first animated loading placeholder or the recovery after reconnect",
+      "disposition": "Coverage retained; supplied group is not the entire state matrix. Existing-state recovery can be verified; registered and successful business completion windows remain closed."
+    }
+  ],
+  "limitations": [
+    "Original limited Opusg1 remains archived separately; accepted complete-input rerun is independently scored8.",
+    "No prior findings were supplied to either auditor.",
+    "No score from this source is inherited by9efe or later application changes."
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "attempt": 1,
+  "before": {
+    "name": "dirty-dialog",
+    "ready": true,
+    "checks": [
+      {
+        "name": "discard-confirmation",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "ละทิ้งการเปลี่ยนแปลง?มีการเปลี่ยนแปลงที่ยังไม่ได้บันทึก เลือกละทิ้งเพื่อไปต่อ หรือกลับไปแก้ไขต่อแก้ไขต่อละทิ้งการเปลี่ยนแปลงปิดหน้าต่าง",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "retained-unsent-code",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "",
+            "value": "S4-UNSAVED",
+            "attributes": {}
+          }
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main [data-testid=panel-LOADING]",
+        "count": 0
+      },
+      {
+        "selector": "main [aria-busy=true]",
+        "count": 0
+      },
+      {
+        "selector": "main [data-testid=workspace-query-error]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/th/master-data/storage-layouts/new",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "after": {
+    "name": "dirty-dialog",
+    "ready": true,
+    "checks": [
+      {
+        "name": "discard-confirmation",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "ละทิ้งการเปลี่ยนแปลง?มีการเปลี่ยนแปลงที่ยังไม่ได้บันทึก เลือกละทิ้งเพื่อไปต่อ หรือกลับไปแก้ไขต่อแก้ไขต่อละทิ้งการเปลี่ยนแปลงปิดหน้าต่าง",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "retained-unsent-code",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "",
+            "value": "S4-UNSAVED",
+            "attributes": {}
+          }
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main [data-testid=panel-LOADING]",
+        "count": 0
+      },
+      {
+        "selector": "main [aria-busy=true]",
+        "count": 0
+      },
+      {
+        "selector": "main [data-testid=workspace-query-error]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/th/master-data/storage-layouts/new",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "observation": {
+    "pendingSeen": false,
+    "textChanged": false
+  },
+  "accepted": true
+}

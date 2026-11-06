@@ -1,0 +1,102 @@
+{
+  "attempt": 1,
+  "before": {
+    "name": "not-found",
+    "ready": true,
+    "checks": [
+      {
+        "name": "not-found-panel",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "Storage building not found.This link has no building in LOCAL-DEMO · คลังทดสอบ Local Demo. It may belong to another warehouse or have been removed. Open Buildings & spots to switch warehouse or find it.",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "one-page-heading",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "Building not found",
+            "attributes": {}
+          }
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main [aria-busy=true]",
+        "count": 0
+      },
+      {
+        "selector": "[data-testid=workspace-query-error]",
+        "count": 0
+      },
+      {
+        "selector": "[data-testid=panel-LOADING]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/en/master-data/storage-layouts/s4-nonexistent-building?floor=1&editing=1",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "after": {
+    "name": "not-found",
+    "ready": true,
+    "checks": [
+      {
+        "name": "not-found-panel",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "Storage building not found.This link has no building in LOCAL-DEMO · คลังทดสอบ Local Demo. It may belong to another warehouse or have been removed. Open Buildings & spots to switch warehouse or find it.",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "one-page-heading",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "Building not found",
+            "attributes": {}
+          }
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main [aria-busy=true]",
+        "count": 0
+      },
+      {
+        "selector": "[data-testid=workspace-query-error]",
+        "count": 0
+      },
+      {
+        "selector": "[data-testid=panel-LOADING]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/en/master-data/storage-layouts/s4-nonexistent-building?floor=1&editing=1",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "observation": {
+    "pendingSeen": false,
+    "textChanged": false
+  },
+  "accepted": true
+}

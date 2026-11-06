@@ -1,0 +1,61 @@
+{
+  "screens": [
+    {
+      "id": "buildings-empty",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Search naming understates its shared scope",
+          "evidence": "buildings-empty__th-mobile-light.png and buildings-empty__en-mobile-dark.png: the search filters both visible result groups, but its ARIA name is only “ค้นหาอาคาร / Search buildings”. src/features/storageLayouts/StorageLayoutScreens.tsx:511 supplies that label; src/features/storageLayouts/StorageLocationCatalogue.tsx:682 passes the same search to registered locations.",
+          "fix": "Update the existing Input label and placeholder to “ค้นหาอาคารหรือจุดจัดเก็บ / Search buildings or locations”; use the same wording in StorageCataloguePendingFrame.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Secondary no-results panel consumes excessive space",
+          "evidence": "buildings-empty__th-mobile-light--registered.png and buildings-empty__en-mobile-dark--registered.png: the secondary no-results sentence occupies a 160 CSS-pixel panel beneath the larger primary empty state. Desktop counterparts repeat the large empty surface. src/features/storageLayouts/NamedLocationCatalogue.tsx:177 uses EmptyState, whose minimum height is imposed at src/components/ui/EmptyState.tsx:29.",
+          "fix": "Keep the primary EmptyState and Clear filters action; render the secondary message with the existing compact Notice using tone=\"muted\", retaining its section heading and description.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Name the shared search scope accurately and compact the secondary no-results message."
+    },
+    {
+      "id": "buildings-loading",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Outage recovery is not established by the supplied runtime evidence",
+          "evidence": "buildings-loading__th-mobile-light.png through buildings-loading__en-desktop-dark.png show the outage and Reload action. runtime-qa.json contains no catalogue reconnection or Reload recovery check.",
+          "fix": "Verify automatic reconnection and explicit Reload in both captured locale/theme combinations, confirming restored controls, warehouse identity and retained catalogue query intent.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The captured outage presentation already reaches 9; recovery verification remains a coverage item without a dimension deduction."
+    }
+  ],
+  "notes": "INPUT_ATTESTATION: complete. Inspected all 12 listed PNGs as pixels, individually and in order, accounting for 2× phone density. Read to EOF: rubric.md (91 lines), decisions.md (34), PRODUCT.md (35), design-system.md (274), runtime-qa.json (1893), and audit.schema.json (82). Re-read bounded sections where aggregate tool output was truncated. Read the complete supplied warehouse benchmark section, warehouse audit anchors and cross-cutting anchors, also checked against benchmark-file lines 57–89, 204–213 and 245–257. Compared all 12 ARIA files by full-byte equality: each of the four buildings-empty base files equals its same-locale/viewport --registered counterpart; read all eight distinct snapshots fully (316 lines total). Relevant source and imports were inspected exclusively under the frozen source directory: catalogue rendering/filter sections, NamedLocationCatalogue, StorageCataloguePending, EmptyState, empty primitives, Notice, the catalogue route, and registered-location query sections. Source citations use original repository-relative paths. Runtime evidence identifies commit 639032f66cdf9b22687b91f8bac413e165f619cc and application SHA-256 a8899b86cad6f8151b0941905d6e5b6bd09350e4230042b8cf786b3e7500f5c6. No mandatory input was unavailable. Both screens retain readable Thai/English content, distinguish filtered emptiness from unavailable data, and have supplied clean axe/console and zero-overflow results. The shared shell's outage placeholders follow the accepted loading decision; the apparent Back difference does not establish a defect because hub Back depends on actual origin. Runtime limitations and unrelated screen-group failures were not used to lower these dimensions. No earlier scores, auditor reports, ledger, changes files, git diff, secrets, environment files, live application source, agents or other models were inspected or used."
+}

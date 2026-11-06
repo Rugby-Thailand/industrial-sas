@@ -1,0 +1,548 @@
+{
+  "loop": 4,
+  "manifestSha256": "71a19928c41be2779b457b2c1232aa95a421a13b19a64151671dddd1200f4016",
+  "capturesSha256": "55bbeb739c7f2885caf54f333419342a018ad644ab747df0d043c8a7966bcc11",
+  "expected": 146,
+  "actual": 32,
+  "missing": [
+    "buildings__th-mobile-light--registered",
+    "buildings__th-desktop-light--registered",
+    "buildings__en-mobile-dark--registered",
+    "buildings__en-desktop-dark--registered",
+    "buildings-empty__th-mobile-light--registered",
+    "buildings-empty__th-desktop-light--registered",
+    "buildings-empty__en-mobile-dark--registered",
+    "buildings-empty__en-desktop-dark--registered",
+    "building-new__th-mobile-light--footer",
+    "building-new__en-mobile-dark--footer",
+    "building-map__th-mobile-light",
+    "building-map__th-desktop-light",
+    "building-map__en-mobile-dark",
+    "building-map__en-desktop-dark",
+    "building-table__th-mobile-light",
+    "building-table__th-desktop-light",
+    "building-table__en-mobile-dark",
+    "building-table__en-desktop-dark",
+    "building-model__th-mobile-light",
+    "building-model__th-desktop-light",
+    "building-model__en-mobile-dark",
+    "building-model__en-desktop-dark",
+    "building-settings__th-mobile-light",
+    "building-settings__th-desktop-light",
+    "building-settings__en-mobile-dark",
+    "building-settings__en-desktop-dark",
+    "building-help__th-mobile-light",
+    "building-help__th-desktop-light",
+    "building-help__en-mobile-dark",
+    "building-help__en-desktop-dark",
+    "building-usage__th-mobile-light",
+    "building-usage__th-desktop-light",
+    "building-usage__en-mobile-dark",
+    "building-usage__en-desktop-dark",
+    "floor-editor__th-mobile-light",
+    "floor-editor__th-desktop-light",
+    "floor-editor__en-mobile-dark",
+    "floor-editor__en-desktop-dark",
+    "floor-dimensions__th-mobile-light",
+    "floor-dimensions__th-desktop-light",
+    "floor-dimensions__en-mobile-dark",
+    "floor-dimensions__en-desktop-dark",
+    "floor-area-new__th-mobile-light",
+    "floor-area-new__th-desktop-light",
+    "floor-area-new__en-mobile-dark",
+    "floor-area-new__en-desktop-dark",
+    "floor-location-new__th-mobile-light",
+    "floor-location-new__th-desktop-light",
+    "floor-location-new__en-mobile-dark",
+    "floor-location-new__en-desktop-dark",
+    "review-active__th-mobile-light",
+    "review-active__th-desktop-light",
+    "review-active__en-mobile-dark",
+    "review-active__en-desktop-dark",
+    "building-unavailable__th-mobile-light",
+    "building-unavailable__th-desktop-light",
+    "building-unavailable__en-mobile-dark",
+    "building-unavailable__en-desktop-dark",
+    "locations__th-mobile-light",
+    "locations__th-desktop-light",
+    "locations__en-mobile-dark",
+    "locations__en-desktop-dark",
+    "locations-empty__th-mobile-light",
+    "locations-empty__th-desktop-light",
+    "locations-empty__en-mobile-dark",
+    "locations-empty__en-desktop-dark",
+    "floor-offset__th-mobile-light",
+    "floor-offset__th-desktop-light",
+    "floor-offset__en-mobile-dark",
+    "floor-offset__en-desktop-dark",
+    "floor-empty-search__th-mobile-light",
+    "floor-empty-search__th-desktop-light",
+    "floor-empty-search__en-mobile-dark",
+    "floor-empty-search__en-desktop-dark",
+    "building-loading__th-mobile-light",
+    "building-loading__th-desktop-light",
+    "building-loading__en-mobile-dark",
+    "building-loading__en-desktop-dark",
+    "building-new-pending__th-mobile-light",
+    "building-new-pending__th-desktop-light",
+    "building-new-pending__en-mobile-dark",
+    "building-new-pending__en-desktop-dark",
+    "floor-selection__th-mobile-light",
+    "floor-selection__th-desktop-light",
+    "floor-selection__en-mobile-dark",
+    "floor-selection__en-desktop-dark",
+    "floor-spot-edit__th-mobile-light",
+    "floor-spot-edit__th-desktop-light",
+    "floor-spot-edit__en-mobile-dark",
+    "floor-spot-edit__en-desktop-dark",
+    "floor-positions__th-mobile-light",
+    "floor-positions__th-desktop-light",
+    "floor-positions__en-mobile-dark",
+    "floor-positions__en-desktop-dark",
+    "building-status-confirm__th-mobile-light",
+    "building-status-confirm__th-desktop-light",
+    "building-status-confirm__en-mobile-dark",
+    "building-status-confirm__en-desktop-dark",
+    "review-draft__th-mobile-light",
+    "review-draft__th-desktop-light",
+    "review-draft__en-mobile-dark",
+    "review-draft__en-desktop-dark",
+    "review-draft__th-mobile-light--table",
+    "review-draft__th-desktop-light--table",
+    "review-draft__en-mobile-dark--table",
+    "review-draft__en-desktop-dark--table",
+    "building-vacant__th-mobile-light",
+    "building-vacant__th-desktop-light",
+    "building-vacant__en-mobile-dark",
+    "building-vacant__en-desktop-dark",
+    "building-vacant__th-mobile-light--footer",
+    "building-vacant__th-desktop-light--footer",
+    "building-vacant__en-mobile-dark--footer",
+    "building-vacant__en-desktop-dark--footer"
+  ],
+  "extra": [],
+  "duplicates": [],
+  "records": [
+    {
+      "name": "buildings__th-mobile-light",
+      "acceptedPair": true,
+      "pixels": {
+        "width": 780,
+        "height": 1688
+      },
+      "pngHash": "f7d7671b3d560c028d0de3cd4cf1adca3316360b709a22f778ba24924b832d25",
+      "ariaHash": "1b331b04aa8addf7953adc9c52d744ed4133c84e0d5749d065e04ec04077a61c",
+      "intentionalDiagnostics": 0,
+      "unexpectedConsoleErrors": [],
+      "problems": []
+    },
+    {
+      "name": "buildings__th-desktop-light",
+      "acceptedPair": true,
+      "pixels": {
+        "width": 1440,
+        "height": 900
+      },
+      "pngHash": "3c3f6f502521a3a580640531250520a83b5df857a0e907f5406cb2a433d36051",
+      "ariaHash": "b8fcaa92746caabde6b13ad14c1ea92d01e5049745ea468299da3c055e1335f2",
+      "intentionalDiagnostics": 0,
+      "unexpectedConsoleErrors": [],
+      "problems": []
+    },
+    {
+      "name": "buildings__en-mobile-dark",
+      "acceptedPair": true,
+      "pixels": {
+        "width": 780,
+        "height": 1688
+      },
+      "pngHash": "3328db4cb3c946ea145a743799648984755a060c6b521c4984c9eb8976321593",
+      "ariaHash": "b7cb23528b4e4801f542a0b4aa63edbe213e50fca5fe03fc21771d89c4a1fc22",
+      "intentionalDiagnostics": 0,
+      "unexpectedConsoleErrors": [],
+      "problems": []
+    },
+    {
+      "name": "buildings__en-desktop-dark",
+      "acceptedPair": true,
+      "pixels": {
+        "width": 1440,
+        "height": 900
+      },
+      "pngHash": "ac0fd4ee530336d4e866720703698b40200ce8aa62e394a42b02d21d9bd22e53",
+      "ariaHash": "8a456337c018321b92d8fb3e841db6ef6b1fe3a9fd957be167cd21b073100e71",
+      "intentionalDiagnostics": 0,
+      "unexpectedConsoleErrors": [],
+      "problems": []
+    },
+    {
+      "name": "buildings-empty__th-mobile-light",
+      "acceptedPair": true,
+      "pixels": {
+        "width": 780,
+        "height": 1688
+      },
+      "pngHash": "18c180361f706cc90a1d5edc548e7433d92f6201b2fc51d33a9bcf73bcd1fdff",
+      "ariaHash": "f13dfa3dad5d60fe10639d8f56c0c190e42efa09b796272ad6a05a3325b07e81",
+      "intentionalDiagnostics": 0,
+      "unexpectedConsoleErrors": [],
+      "problems": []
+    },
+    {
+      "name": "buildings-empty__th-desktop-light",
+      "acceptedPair": true,
+      "pixels": {
+        "width": 1440,
+        "height": 900
+      },
+      "pngHash": "cadc08ff640bb5bdd9ab3730706124228a20dc474294f82dc0aa4b5928dd3740",
+      "ariaHash": "12f5216f6867c0f913f23cd43166d725684a7f20bc4b775582676eae3bd63783",
+      "intentionalDiagnostics": 0,
+      "unexpectedConsoleErrors": [],
+      "problems": []
+    },
+    {
+      "name": "buildings-empty__en-mobile-dark",
+      "acceptedPair": true,
+      "pixels": {
+        "width": 780,
+        "height": 1688
+      },
+      "pngHash": "72259cf4e21b50fc1305aada3e2827df715ca668f4ec21de40d595ff33c59983",
+      "ariaHash": "74aee675417b57ea6e7b1d394b94b3b031d8fe0baaa6c7e13e85fd4fc9daa5c5",
+      "intentionalDiagnostics": 0,
+      "unexpectedConsoleErrors": [],
+      "problems": []
+    },
+    {
+      "name": "buildings-empty__en-desktop-dark",
+      "acceptedPair": true,
+      "pixels": {
+        "width": 1440,
+        "height": 900
+      },
+      "pngHash": "82fa95d858b264d1826edb961298141c347cab46ebca044dc4320fa8e17e352b",
+      "ariaHash": "621186281923ee4436f4bb7e7b4d83df6e946329bca7d8503edb34b9942bc2a5",
+      "intentionalDiagnostics": 0,
+      "unexpectedConsoleErrors": [],
+      "problems": []
+    },
+    {
+      "name": "buildings-loading__th-mobile-light",
+      "acceptedPair": true,
+      "pixels": {
+        "width": 780,
+        "height": 1688
+      },
+      "pngHash": "1ce9fe94bcd0ec4a080dd24abb2fe0a8b6a3bf3a502de3575d12ff13ef0bd5b9",
+      "ariaHash": "d4de10afdc4d4cc28fb02c575d6722f42cbaca6c8cd8b676f3aa67f064fad2bf",
+      "intentionalDiagnostics": 0,
+      "unexpectedConsoleErrors": [],
+      "problems": []
+    },
+    {
+      "name": "buildings-loading__th-desktop-light",
+      "acceptedPair": true,
+      "pixels": {
+        "width": 1440,
+        "height": 900
+      },
+      "pngHash": "a86feee6a1c7835166acf32dc9907b330934dd86bba7549bbaf997ce9616af2a",
+      "ariaHash": "149468ae08a178b9aba9e2140938f1a886518e4389dc259c99933fbe9c508924",
+      "intentionalDiagnostics": 0,
+      "unexpectedConsoleErrors": [],
+      "problems": []
+    },
+    {
+      "name": "buildings-loading__en-mobile-dark",
+      "acceptedPair": true,
+      "pixels": {
+        "width": 780,
+        "height": 1688
+      },
+      "pngHash": "4a0e0e9243942fad8fe5c710521feba132e9c6b924b17af03a065ed1106b4f4e",
+      "ariaHash": "68df674e44b5bdf32f65c7f377f2127d19bbe8846ffe9c877a7d150a0cfa1db0",
+      "intentionalDiagnostics": 0,
+      "unexpectedConsoleErrors": [],
+      "problems": []
+    },
+    {
+      "name": "buildings-loading__en-desktop-dark",
+      "acceptedPair": true,
+      "pixels": {
+        "width": 1440,
+        "height": 900
+      },
+      "pngHash": "2877e2ec45f76695143390331c00165384b3339a4c9df185406f4ad3b30536f4",
+      "ariaHash": "ea0e62991575e72f27ee5bef38405ded8ea67ebe5c122b563548e078baba5957",
+      "intentionalDiagnostics": 0,
+      "unexpectedConsoleErrors": [],
+      "problems": []
+    },
+    {
+      "name": "buildings-error__th-mobile-light",
+      "acceptedPair": true,
+      "pixels": {
+        "width": 780,
+        "height": 1688
+      },
+      "pngHash": "2666d6aa95aca94b28fe3cf0e23abe77c8e44457440d50b03ef72c4b286bdeef",
+      "ariaHash": "15d88b1ac49d06ba1674821b1fcbf850fe048aff47c2360ef88a0454ff94b01c",
+      "intentionalDiagnostics": 1,
+      "unexpectedConsoleErrors": [],
+      "problems": []
+    },
+    {
+      "name": "buildings-error__th-desktop-light",
+      "acceptedPair": true,
+      "pixels": {
+        "width": 1440,
+        "height": 900
+      },
+      "pngHash": "7ebe2b1e3bdbfaad393b950090a3f072ffd092f175f9499c4401b8ea59c6b814",
+      "ariaHash": "c593daa39fc0439b06bdda1ec1daec2aed3ee898a14cc455532539d5151c3fb8",
+      "intentionalDiagnostics": 1,
+      "unexpectedConsoleErrors": [],
+      "problems": []
+    },
+    {
+      "name": "buildings-error__en-mobile-dark",
+      "acceptedPair": true,
+      "pixels": {
+        "width": 780,
+        "height": 1688
+      },
+      "pngHash": "defb21037b81c0cf75d01bb3c6d2538c7f3620804b7b45c10cf5ecccc109ff75",
+      "ariaHash": "ec22fc97f8dfe45c46c3b54aeb31290075c42351e3dd91981b8d973a34b2e8d4",
+      "intentionalDiagnostics": 1,
+      "unexpectedConsoleErrors": [],
+      "problems": []
+    },
+    {
+      "name": "buildings-error__en-desktop-dark",
+      "acceptedPair": true,
+      "pixels": {
+        "width": 1440,
+        "height": 900
+      },
+      "pngHash": "5cf05b400263465b47973fdb1d6528a2ba0e41dbd51596479570de0d4b4e0bb4",
+      "ariaHash": "900e84bed4706aa47c04fdcb0819d9ff98c2b7c5f511bc5e7e968c8ad33ed090",
+      "intentionalDiagnostics": 1,
+      "unexpectedConsoleErrors": [],
+      "problems": []
+    },
+    {
+      "name": "building-new__th-mobile-light",
+      "acceptedPair": true,
+      "pixels": {
+        "width": 780,
+        "height": 1688
+      },
+      "pngHash": "263a42714d3b29cf5fc372f0658e676a5f63acd6ab7508551c291a8b1027a497",
+      "ariaHash": "5159df9c8e3b16a3fe4b98654cfb5a28d7f27bce421767bab0508c3c70f25d67",
+      "intentionalDiagnostics": 0,
+      "unexpectedConsoleErrors": [],
+      "problems": []
+    },
+    {
+      "name": "building-new__th-desktop-light",
+      "acceptedPair": true,
+      "pixels": {
+        "width": 1440,
+        "height": 900
+      },
+      "pngHash": "f775867e337bf92356e9a4af79da72bd4b9ed9274a09dc4e48076be8cc498b3e",
+      "ariaHash": "338a02b18cc89f41a95f3ec71a65b615715fc1e35278579db2358e7cbe3b2543",
+      "intentionalDiagnostics": 0,
+      "unexpectedConsoleErrors": [],
+      "problems": []
+    },
+    {
+      "name": "building-new__en-mobile-dark",
+      "acceptedPair": true,
+      "pixels": {
+        "width": 780,
+        "height": 1688
+      },
+      "pngHash": "fbf4de9ecfd7f23b3f93a140634d3d36e2ef06b22253ab10550f521bac8dec83",
+      "ariaHash": "9c115960c53ef33827b4053e7c881eef11da259de2be2498e1244a6a6c2c31d2",
+      "intentionalDiagnostics": 0,
+      "unexpectedConsoleErrors": [],
+      "problems": []
+    },
+    {
+      "name": "building-new__en-desktop-dark",
+      "acceptedPair": true,
+      "pixels": {
+        "width": 1440,
+        "height": 900
+      },
+      "pngHash": "0925903f2771674bf5dfb7511b44ae6bfa9d406cca66a4e671307d0ff9e67a6d",
+      "ariaHash": "40e5da9ae8cfd8de602db44baaf736eacc9c22e0025303ac5b02bb1026e0e1fc",
+      "intentionalDiagnostics": 0,
+      "unexpectedConsoleErrors": [],
+      "problems": []
+    },
+    {
+      "name": "building-new-dirty__th-mobile-light",
+      "acceptedPair": true,
+      "pixels": {
+        "width": 780,
+        "height": 1688
+      },
+      "pngHash": "9f35e06b3b056f3389a8cacb63d632f49acddbf5a67dd24727ff21e0072de574",
+      "ariaHash": "3d4bd7ddbe58d403a6e817f47e53a63e36b8ac9984882366d27397da61861b25",
+      "intentionalDiagnostics": 0,
+      "unexpectedConsoleErrors": [],
+      "problems": []
+    },
+    {
+      "name": "building-new-dirty__th-desktop-light",
+      "acceptedPair": true,
+      "pixels": {
+        "width": 1440,
+        "height": 900
+      },
+      "pngHash": "c3088f30387c8a09146b673591959f7bd08bc16f110157a2c742124b60d60071",
+      "ariaHash": "3d4bd7ddbe58d403a6e817f47e53a63e36b8ac9984882366d27397da61861b25",
+      "intentionalDiagnostics": 0,
+      "unexpectedConsoleErrors": [],
+      "problems": []
+    },
+    {
+      "name": "building-new-dirty__en-mobile-dark",
+      "acceptedPair": true,
+      "pixels": {
+        "width": 780,
+        "height": 1688
+      },
+      "pngHash": "85c8b767699cb87fbde439caf0a6ee31f9024eb570b8db1f8fbbbd8eb0eb5539",
+      "ariaHash": "31c2e6a4e9ed747dc0e8f8ac362af841616ba4d6f6ac9e2611fe2b4cf7fd4939",
+      "intentionalDiagnostics": 0,
+      "unexpectedConsoleErrors": [],
+      "problems": []
+    },
+    {
+      "name": "building-new-dirty__en-desktop-dark",
+      "acceptedPair": true,
+      "pixels": {
+        "width": 1440,
+        "height": 900
+      },
+      "pngHash": "58df3e4a451f691457e1f36c0cc9478c84a0f2dfd792636cc4dbed099cb6239c",
+      "ariaHash": "31c2e6a4e9ed747dc0e8f8ac362af841616ba4d6f6ac9e2611fe2b4cf7fd4939",
+      "intentionalDiagnostics": 0,
+      "unexpectedConsoleErrors": [],
+      "problems": []
+    },
+    {
+      "name": "floor-editor__th-mobile-light--dirty",
+      "acceptedPair": true,
+      "pixels": {
+        "width": 780,
+        "height": 1688
+      },
+      "pngHash": "9b40cd67c8e686f32c4efb7934fef1b7df6f851f16dc3d16911563366f9c8b70",
+      "ariaHash": "f8d56e0fc2891877cabfc0acc10a68e551fedaf259a70b9ae9f8f97c72fcae48",
+      "intentionalDiagnostics": 0,
+      "unexpectedConsoleErrors": [],
+      "problems": []
+    },
+    {
+      "name": "floor-editor__en-mobile-dark--dirty",
+      "acceptedPair": true,
+      "pixels": {
+        "width": 780,
+        "height": 1688
+      },
+      "pngHash": "952661a03e3b4e27f83b277f9d228800591656fda2c8c17d4f23141378848cb8",
+      "ariaHash": "4b6337d8c5f0f41c9c8aebc5597a2383dcba22743d3dc06264f9efb7dd4d876c",
+      "intentionalDiagnostics": 0,
+      "unexpectedConsoleErrors": [],
+      "problems": []
+    },
+    {
+      "name": "floor-editor__th-desktop-light--dirty",
+      "acceptedPair": true,
+      "pixels": {
+        "width": 1440,
+        "height": 900
+      },
+      "pngHash": "cb6986f2205095ec7d7fd7635e0b8d9099e0530e7fc7b28bf806699c6c8a49b3",
+      "ariaHash": "f8d56e0fc2891877cabfc0acc10a68e551fedaf259a70b9ae9f8f97c72fcae48",
+      "intentionalDiagnostics": 0,
+      "unexpectedConsoleErrors": [],
+      "problems": []
+    },
+    {
+      "name": "floor-editor__en-desktop-dark--dirty",
+      "acceptedPair": true,
+      "pixels": {
+        "width": 1440,
+        "height": 900
+      },
+      "pngHash": "57daf574c0f0f6f0c049d7c28d08acda5ae409fbfa4430e334584342d1df3a56",
+      "ariaHash": "4b6337d8c5f0f41c9c8aebc5597a2383dcba22743d3dc06264f9efb7dd4d876c",
+      "intentionalDiagnostics": 0,
+      "unexpectedConsoleErrors": [],
+      "problems": []
+    },
+    {
+      "name": "building-new-pending__th-mobile-light--guard",
+      "acceptedPair": true,
+      "pixels": {
+        "width": 780,
+        "height": 1688
+      },
+      "pngHash": "2542e857ae617fe5b5a7f98fb611746e10b5ce3bb5e91c1bfde8d9378e3e4a4c",
+      "ariaHash": "cec81a9ef42bea4bcce5f1f84afa78647c2c0114134aea2f55a2a539a95de278",
+      "intentionalDiagnostics": 0,
+      "unexpectedConsoleErrors": [],
+      "problems": []
+    },
+    {
+      "name": "building-new-pending__th-desktop-light--guard",
+      "acceptedPair": true,
+      "pixels": {
+        "width": 1440,
+        "height": 900
+      },
+      "pngHash": "75ca31e6849396121e076f06c66b5b700207f908966880f408e4cbde0431e215",
+      "ariaHash": "cec81a9ef42bea4bcce5f1f84afa78647c2c0114134aea2f55a2a539a95de278",
+      "intentionalDiagnostics": 0,
+      "unexpectedConsoleErrors": [],
+      "problems": []
+    },
+    {
+      "name": "building-new-pending__en-mobile-dark--guard",
+      "acceptedPair": true,
+      "pixels": {
+        "width": 780,
+        "height": 1688
+      },
+      "pngHash": "7b5a73256e46f9ebec9aae8b7186485465ea1e8aedc98dea1c860b22f7a34c3c",
+      "ariaHash": "93c2e6878f71263d1fe57435463bb3a5ba0621a334ab119c8ba4863a6779e168",
+      "intentionalDiagnostics": 0,
+      "unexpectedConsoleErrors": [],
+      "problems": []
+    },
+    {
+      "name": "building-new-pending__en-desktop-dark--guard",
+      "acceptedPair": true,
+      "pixels": {
+        "width": 1440,
+        "height": 900
+      },
+      "pngHash": "7695583597d5671f2139e5c2f3d5b51e7a5416e931b66bd98ff2427043da79af",
+      "ariaHash": "93c2e6878f71263d1fe57435463bb3a5ba0621a334ab119c8ba4863a6779e168",
+      "intentionalDiagnostics": 0,
+      "unexpectedConsoleErrors": [],
+      "problems": []
+    }
+  ],
+  "passed": false,
+  "limits": [
+    "Objective asset health and named-state consistency only; no independent visual-quality or complete-runtime claim.",
+    "Runtime failures and missing authorized write/completion coverage are reported separately."
+  ]
+}

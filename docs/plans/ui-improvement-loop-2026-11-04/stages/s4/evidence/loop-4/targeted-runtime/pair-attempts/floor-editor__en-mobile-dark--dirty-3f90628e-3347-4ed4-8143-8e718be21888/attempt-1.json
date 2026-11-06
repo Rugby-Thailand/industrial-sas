@@ -1,0 +1,118 @@
+{
+  "attempt": 1,
+  "before": {
+    "name": "dirty-floor-dialog",
+    "ready": true,
+    "checks": [
+      {
+        "name": "dirty-guard",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "Save changes before leaving?You have unsaved changes. Save them, discard them, or keep editing.Keep editingDiscard changesSave and continueClose dialog",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "retained-draft",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "",
+            "value": "19.999",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "keep-action",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "Keep editing",
+            "attributes": {}
+          }
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main [aria-busy=true]",
+        "count": 0
+      },
+      {
+        "selector": "main [data-testid=panel-LOADING]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?editing=1",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "after": {
+    "name": "dirty-floor-dialog",
+    "ready": true,
+    "checks": [
+      {
+        "name": "dirty-guard",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "Save changes before leaving?You have unsaved changes. Save them, discard them, or keep editing.Keep editingDiscard changesSave and continueClose dialog",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "retained-draft",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "",
+            "value": "19.999",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "keep-action",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "Keep editing",
+            "attributes": {}
+          }
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main [aria-busy=true]",
+        "count": 0
+      },
+      {
+        "selector": "main [data-testid=panel-LOADING]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?editing=1",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "observation": {
+    "pendingSeen": false,
+    "textChanged": false
+  },
+  "accepted": true
+}

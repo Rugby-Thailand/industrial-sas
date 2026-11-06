@@ -1,0 +1,42 @@
+{
+  "sourceCommit": "639032f66cdf9b22687b91f8bac413e165f619cc",
+  "partialGroupOnly": true,
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-3/raw-opus-g2-complete.json",
+      "archive": "raw-opus-g2-complete.json",
+      "sourceSha256": "daefc9d621da7bc35ec8c9deaf73a07bcc2b14bb3e2169703cde9a8bd7e16a22",
+      "archiveSha256": "daefc9d621da7bc35ec8c9deaf73a07bcc2b14bb3e2169703cde9a8bd7e16a22"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/opus-run-results-g2-complete.json",
+      "archive": "opus-run-results-g2-complete.json",
+      "sourceSha256": "abef1f366eca740ed33e999e68fdbee1c6649b2518b1901c5d3f5b0d293b4877",
+      "archiveSha256": "abef1f366eca740ed33e999e68fdbee1c6649b2518b1901c5d3f5b0d293b4877"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/audit-opus-g2-complete.json",
+      "archive": "audit-opus-g2-complete.json",
+      "sourceSha256": "1f6d3d113b95755a0d2b3c169b27b83c1796abc82e6b5f38d434190c6a253b00",
+      "archiveSha256": "1f6d3d113b95755a0d2b3c169b27b83c1796abc82e6b5f38d434190c6a253b00"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/kiro-opus-g2-complete.log",
+      "archive": "kiro-opus-g2-complete.log.gz",
+      "sourceSha256": "84246b6a2ebd02ed4446f23e1faedf2d1cfa25d5ff96fe3a3e7f76efe9d5da11",
+      "archiveSha256": "fcd442d0374a9ed758cac80fb1c9d00afa45f106564f25d36a4648fc4b16cc11"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/effective-opus-g2-complete.md",
+      "archive": "effective-opus-g2-complete.md.gz",
+      "sourceSha256": "bdde792a1f90587e2e97735a564b63fbe263598ea9cc4d160ac979d7f6a79c27",
+      "archiveSha256": "2207c90507011c321bc454819e5cc670065bb0cee7572971db6c13b43441896e"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/opus-g2-complete-input-review.json",
+      "archive": "opus-g2-complete-input-review.json",
+      "sourceSha256": "5933df97b55070b5c4472ff7cff249d4bf2febf81ec34482a58d020a6ff2da2d",
+      "archiveSha256": "5933df97b55070b5c4472ff7cff249d4bf2febf81ec34482a58d020a6ff2da2d"
+    }
+  ]
+}

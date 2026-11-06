@@ -1,0 +1,16 @@
+{
+  "casesExpected": 8,
+  "pairedShotsExpected": 8,
+  "results": [
+    {
+      "name": "dirty-no-save-runtime",
+      "exitCode": 0,
+      "signal": null
+    },
+    {
+      "name": "pending-runtime",
+      "exitCode": 0,
+      "signal": null
+    }
+  ]
+}

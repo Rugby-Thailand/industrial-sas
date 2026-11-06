@@ -1,0 +1,102 @@
+{
+  "attempt": 1,
+  "before": {
+    "name": "not-found",
+    "ready": true,
+    "checks": [
+      {
+        "name": "not-found-panel",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "ไม่พบอาคารจัดเก็บลิงก์นี้ไม่มีอาคารในคลัง LOCAL-DEMO · คลังทดสอบ Local Demo อาคารอาจอยู่ในคลังสินค้าอื่นหรือถูกนำออกแล้ว เปิดอาคารและจุดจัดเก็บเพื่อเปลี่ยนคลังสินค้าหรือค้นหาอาคาร",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "one-page-heading",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "ไม่พบอาคาร",
+            "attributes": {}
+          }
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main [aria-busy=true]",
+        "count": 0
+      },
+      {
+        "selector": "[data-testid=workspace-query-error]",
+        "count": 0
+      },
+      {
+        "selector": "[data-testid=panel-LOADING]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/th/master-data/storage-layouts/s4-nonexistent-building?s4-invalid=1#retained",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "after": {
+    "name": "not-found",
+    "ready": true,
+    "checks": [
+      {
+        "name": "not-found-panel",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "ไม่พบอาคารจัดเก็บลิงก์นี้ไม่มีอาคารในคลัง LOCAL-DEMO · คลังทดสอบ Local Demo อาคารอาจอยู่ในคลังสินค้าอื่นหรือถูกนำออกแล้ว เปิดอาคารและจุดจัดเก็บเพื่อเปลี่ยนคลังสินค้าหรือค้นหาอาคาร",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "one-page-heading",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "ไม่พบอาคาร",
+            "attributes": {}
+          }
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main [aria-busy=true]",
+        "count": 0
+      },
+      {
+        "selector": "[data-testid=workspace-query-error]",
+        "count": 0
+      },
+      {
+        "selector": "[data-testid=panel-LOADING]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/th/master-data/storage-layouts/s4-nonexistent-building?s4-invalid=1#retained",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "observation": {
+    "pendingSeen": false,
+    "textChanged": false
+  },
+  "accepted": true
+}

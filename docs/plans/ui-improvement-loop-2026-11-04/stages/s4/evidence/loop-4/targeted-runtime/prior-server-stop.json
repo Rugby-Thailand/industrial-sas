@@ -1,0 +1,7 @@
+{
+  "ownedWrapperPid": 42840,
+  "ownedServerPid": 42869,
+  "priorReceiptSha256": "6b3486b013ed809dd2f6238cc43f8f2d5e06bc5e237101fe5ee7abef71e7bb0b",
+  "reason": "Loop3 consumers closed; rebuild owned frontend for Loop4. Frozen server receipt remains archived; original lifecycle receipt may record shutdown.",
+  "backendTouched": false
+}

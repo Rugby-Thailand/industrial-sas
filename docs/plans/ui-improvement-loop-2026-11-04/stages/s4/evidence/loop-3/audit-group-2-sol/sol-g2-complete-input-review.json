@@ -1,0 +1,14 @@
+{
+  "processExitCode": 0,
+  "mandatoryInputsAttested": true,
+  "accepted": true,
+  "basis": "Raw notes explicitly attest every12 PNG as pixels, full8 distinct ARIA after exact12-file equality, EOF mandatory docs/schema/runtime; log shows bounded re-reads after initial aggregate truncation. Frozen provenance supplies source639/app a889 and all86 runtime input hashes. No prior findings supplied.",
+  "files": {
+    "raw-sol-g2-complete.json": "58cb10124e303d53a00b486534fb4f5960267bc96d97ce0dbf2377b2296b516d",
+    "sol-run-results-g2-complete.json": "2eac1a18d4c2e9fa0b2f1dc808dbd9f10a2aae1ba7257e9b9533ea6454c67c8d",
+    "audit-sol-g2-complete.json": "0ee226abe4c4e5372e3b94eeb5a3b13f4abc8079929065c08ada6643458f2005",
+    "codex-sol-g2-complete.log": "8f7bc260d6b4ed73ab9c6e412e47016e0341b9a144e3ccc2a27dd0cfed6d1c59",
+    "effective-sol-g2-complete.md": "33481f850b7f0c88b65701fde858a37b89b219caa9242f99462fe1301ad09ee9"
+  },
+  "notes": "INPUT_ATTESTATION: complete. Inspected all 12 listed PNGs as pixels, individually and in order, accounting for 2× phone density. Read to EOF: rubric.md (91 lines), decisions.md (34), PRODUCT.md (35), design-system.md (274), runtime-qa.json (1893), and audit.schema.json (82). Re-read bounded sections where aggregate tool output was truncated. Read the complete supplied warehouse benchmark section, warehouse audit anchors and cross-cutting anchors, also checked against benchmark-file lines 57–89, 204–213 and 245–257. Compared all 12 ARIA files by full-byte equality: each of the four buildings-empty base files equals its same-locale/viewport --registered counterpart; read all eight distinct snapshots fully (316 lines total). Relevant source and imports were inspected exclusively under the frozen source directory: catalogue rendering/filter sections, NamedLocationCatalogue, StorageCataloguePending, EmptyState, empty primitives, Notice, the catalogue route, and registered-location query sections. Source citations use original repository-relative paths. Runtime evidence identifies commit 639032f66cdf9b22687b91f8bac413e165f619cc and application SHA-256 a8899b86cad6f8151b0941905d6e5b6bd09350e4230042b8cf786b3e7500f5c6. No mandatory input was unavailable. Both screens retain readable Thai/English content, distinguish filtered emptiness from unavailable data, and have supplied clean axe/console and zero-overflow results. The shared shell's outage placeholders follow the accepted loading decision; the apparent Back difference does not establish a defect because hub Back depends on actual origin. Runtime limitations and unrelated screen-group failures were not used to lower these dimensions. No earlier scores, auditor reports, ledger, changes files, git diff, secrets, environment files, live application source, agents or other models were inspected or used."
+}

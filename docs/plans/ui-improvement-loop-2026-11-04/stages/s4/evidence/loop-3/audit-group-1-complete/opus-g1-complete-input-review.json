@@ -1,0 +1,12 @@
+{
+  "group": 1,
+  "attempt": "complete-inputs",
+  "processExit": 0,
+  "mandatoryInputCompletenessAccepted": true,
+  "basis": "Explicit complete EOF reads of all required documents, all4 distinct ARIA snapshots after verified equality deduplication,8 PNGs as pixels, runtime sections and relevant frozen source.",
+  "sourceCommit": "639032f66cdf9b22687b91f8bac413e165f619cc",
+  "rawSha256": "274679accf193645ed5ca0519b72d6f798b636b4214ad2c74f936825443ec87b",
+  "originalLimitedAttempt": "raw-opus-g1.json",
+  "originalLimitedScore": 8,
+  "completeScore": 8
+}

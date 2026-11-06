@@ -1,0 +1,9 @@
+import { spawnSync } from 'node:child_process';
+import { readFileSync,writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+const files=['src/features/storageLayouts/StorageLayoutActions.test.tsx'];
+const source=['src/features/storageLayouts/StorageLayoutScreens.tsx',...files];
+const hashes=()=>Object.fromEntries(source.map(path=>[path,createHash('sha256').update(readFileSync(path)).digest('hex')]));
+const before=hashes();const result=spawnSync('pnpm',['exec','vitest','run',...files,'--maxWorkers=1'],{stdio:'inherit',env:{...process.env,VITEST_MAX_WORKERS:'1'}});
+const unchanged=JSON.stringify(before)===JSON.stringify(hashes());
+writeFileSync('output/ui-loop/s4/loop-4/pending-activation-checks.json',JSON.stringify({exitCode:result.status,error:result.error?.message,source:before,sourceUnchanged:unchanged,workers:1,timeout:'unchanged repository default'},null,2)+'\n');process.exitCode=unchanged?(result.status??1):1;

@@ -1,0 +1,139 @@
+{
+  "oldSource": "639032f66cdf9b22687b91f8bac413e165f619cc",
+  "newSource": "9efe6609d8ffeeef2112992bb38c3e72d723ed16",
+  "passed": 24,
+  "total": 24,
+  "freshPairs": 24,
+  "overflow": 0,
+  "seriousCriticalAxe": 0,
+  "previousFailuresNowPassing": [
+    {
+      "variant": "th-mobile",
+      "route": "review",
+      "arrival": "direct-header",
+      "oldReport": "output/ui-loop/s4/loop-3/malformed-runtime-th-mobile.json",
+      "newReport": "output/ui-loop/s4/loop-4/malformed-runtime-th-mobile.json",
+      "newImage": "output/ui-loop/s4/loop-4/malformed-review-direct-header__th-mobile-light.png"
+    },
+    {
+      "variant": "th-mobile",
+      "route": "review",
+      "arrival": "native-origin",
+      "oldReport": "output/ui-loop/s4/loop-3/malformed-runtime-th-mobile.json",
+      "newReport": "output/ui-loop/s4/loop-4/malformed-runtime-th-mobile.json",
+      "newImage": "output/ui-loop/s4/loop-4/malformed-review-native-origin__th-mobile-light.png"
+    },
+    {
+      "variant": "en-mobile",
+      "route": "review",
+      "arrival": "direct-header",
+      "oldReport": "output/ui-loop/s4/loop-3/malformed-runtime-en-mobile.json",
+      "newReport": "output/ui-loop/s4/loop-4/malformed-runtime-en-mobile.json",
+      "newImage": "output/ui-loop/s4/loop-4/malformed-review-direct-header__en-mobile-dark.png"
+    },
+    {
+      "variant": "en-mobile",
+      "route": "review",
+      "arrival": "native-origin",
+      "oldReport": "output/ui-loop/s4/loop-3/malformed-runtime-en-mobile.json",
+      "newReport": "output/ui-loop/s4/loop-4/malformed-runtime-en-mobile.json",
+      "newImage": "output/ui-loop/s4/loop-4/malformed-review-native-origin__en-mobile-dark.png"
+    },
+    {
+      "variant": "th-desktop",
+      "route": "review",
+      "arrival": "direct-header",
+      "oldReport": "output/ui-loop/s4/loop-3/malformed-runtime-th-desktop.json",
+      "newReport": "output/ui-loop/s4/loop-4/malformed-runtime-th-desktop.json",
+      "newImage": "output/ui-loop/s4/loop-4/malformed-review-direct-header__th-desktop-light.png"
+    },
+    {
+      "variant": "th-desktop",
+      "route": "review",
+      "arrival": "native-origin",
+      "oldReport": "output/ui-loop/s4/loop-3/malformed-runtime-th-desktop.json",
+      "newReport": "output/ui-loop/s4/loop-4/malformed-runtime-th-desktop.json",
+      "newImage": "output/ui-loop/s4/loop-4/malformed-review-native-origin__th-desktop-light.png"
+    },
+    {
+      "variant": "en-desktop",
+      "route": "review",
+      "arrival": "direct-header",
+      "oldReport": "output/ui-loop/s4/loop-3/malformed-runtime-en-desktop.json",
+      "newReport": "output/ui-loop/s4/loop-4/malformed-runtime-en-desktop.json",
+      "newImage": "output/ui-loop/s4/loop-4/malformed-review-direct-header__en-desktop-dark.png"
+    },
+    {
+      "variant": "en-desktop",
+      "route": "review",
+      "arrival": "native-origin",
+      "oldReport": "output/ui-loop/s4/loop-3/malformed-runtime-en-desktop.json",
+      "newReport": "output/ui-loop/s4/loop-4/malformed-runtime-en-desktop.json",
+      "newImage": "output/ui-loop/s4/loop-4/malformed-review-native-origin__en-desktop-dark.png"
+    }
+  ],
+  "reports": [
+    {
+      "variant": "th-mobile",
+      "oldSha256": "155a3609a03c8d174a4539087229786aa4e1c5460f0af88b9b8198d6d425d01c",
+      "newSha256": "c740709d15c807676b1ea792be32f917016696684527ca6d65e55b23033f555a",
+      "newBuild": {
+        "sourceCommit": "9efe6609d8ffeeef2112992bb38c3e72d723ed16",
+        "appHash": "6466dfd2a93f304044fa0d1d06b20c6a46f4d5917ec374ff6d0c52c9f79a81cb",
+        "buildId": "xRcAlJqHeU6RDZyaJi9Ul",
+        "serverPid": 80124,
+        "serverStartedAt": "2026-11-06T22:53:01.796Z"
+      },
+      "helperSha256": "6a53e7fbe62d109241a6d70c62c262aa78158373bce29391c82b574430f288d2",
+      "passed": 6
+    },
+    {
+      "variant": "en-mobile",
+      "oldSha256": "c863eda5471e91ef7eaa0b1e41033656398caf3f9ca4bf821b1b5136f0f99eef",
+      "newSha256": "add6829fee87e0c372fa1d9c2fa0f508c8a3c9c6c6a42a445ac20d975219ea81",
+      "newBuild": {
+        "sourceCommit": "9efe6609d8ffeeef2112992bb38c3e72d723ed16",
+        "appHash": "6466dfd2a93f304044fa0d1d06b20c6a46f4d5917ec374ff6d0c52c9f79a81cb",
+        "buildId": "xRcAlJqHeU6RDZyaJi9Ul",
+        "serverPid": 80124,
+        "serverStartedAt": "2026-11-06T22:53:01.796Z"
+      },
+      "helperSha256": "6a53e7fbe62d109241a6d70c62c262aa78158373bce29391c82b574430f288d2",
+      "passed": 6
+    },
+    {
+      "variant": "th-desktop",
+      "oldSha256": "04903ef10903e9ada4bf286b1f5166a51e3722491a716795740126cfed55c83c",
+      "newSha256": "e66e436b394e2b6129a78c110a64652c5b3cd9e2bbf2c2c358a35ebd3a5d4db0",
+      "newBuild": {
+        "sourceCommit": "9efe6609d8ffeeef2112992bb38c3e72d723ed16",
+        "appHash": "6466dfd2a93f304044fa0d1d06b20c6a46f4d5917ec374ff6d0c52c9f79a81cb",
+        "buildId": "xRcAlJqHeU6RDZyaJi9Ul",
+        "serverPid": 80124,
+        "serverStartedAt": "2026-11-06T22:53:01.796Z"
+      },
+      "helperSha256": "6a53e7fbe62d109241a6d70c62c262aa78158373bce29391c82b574430f288d2",
+      "passed": 6
+    },
+    {
+      "variant": "en-desktop",
+      "oldSha256": "2b72325f7449c6dcfd7ca90910d9450d26fc4fef34ebdf913044884016f1e9e9",
+      "newSha256": "15cf4cce7f76be948f0e58f0c657dff019ef8f9e53f355f1bcc9bb47677271c9",
+      "newBuild": {
+        "sourceCommit": "9efe6609d8ffeeef2112992bb38c3e72d723ed16",
+        "appHash": "6466dfd2a93f304044fa0d1d06b20c6a46f4d5917ec374ff6d0c52c9f79a81cb",
+        "buildId": "xRcAlJqHeU6RDZyaJi9Ul",
+        "serverPid": 80124,
+        "serverStartedAt": "2026-11-06T22:53:01.796Z"
+      },
+      "helperSha256": "6a53e7fbe62d109241a6d70c62c262aa78158373bce29391c82b574430f288d2",
+      "passed": 6
+    }
+  ],
+  "limits": [
+    "OriginalLoop3 failures and overallPassed=false remain unchanged.",
+    "Existing-state routes, adminTEST persona and browser emulation only.",
+    "No business write, registered fixture operation, physical-device or full-stage visual gate claim.",
+    "Header/nativeBack/Forward/reload assertions include exact expected origins; legacy floor canonicalization retains its documented limitation."
+  ]
+}

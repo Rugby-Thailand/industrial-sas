@@ -319,13 +319,78 @@
       "auditBinding": "evidence/loop-3/audit-freeze/audit-bundle-binding.json",
       "auditProgress": {
         "completeGroups": {
-          "sol": [1],
-          "opus": []
+          "sol": [1, 2],
+          "opus": [1, 2]
         },
         "catalogueSol": 8,
-        "catalogueOpusLimited": 8,
-        "opusLimitation": "g1 disclosed partial mandatory input reads; original report retained, blind corrected recheck pending. No complete Opus score or stage gate."
+        "catalogueOpusComplete": 8,
+        "catalogueOpusLimitedOriginal": 8,
+        "group2Sol": {
+          "buildings-empty": 8,
+          "buildings-loading": 9
+        },
+        "opusLimitation": "Original g1 partial mandatory reads retained. Fresh blind g1-complete read all mandatory inputs and independently also scored8. Group2 complete-input audit also accepted, independently empty8/loading9; no Sol findings supplied.",
+        "gatePassed": false,
+        "evidence": [
+          "evidence/loop-3/audit-group-1",
+          "evidence/loop-3/audit-group-1-complete",
+          "evidence/loop-3/audit-group-2-sol",
+          "evidence/loop-3/audit-group-2-opus"
+        ],
+        "group2Opus": {
+          "buildings-empty": 8,
+          "buildings-loading": 9
+        }
       }
+    },
+    {
+      "loop": 4,
+      "commit": "9efe6609d8ffeeef2112992bb38c3e72d723ed16",
+      "appHash": "6466dfd2a93f304044fa0d1d06b20c6a46f4d5917ec374ff6d0c52c9f79a81cb",
+      "buildId": "xRcAlJqHeU6RDZyaJi9Ul",
+      "status": "frozen-targeted-recovery",
+      "gatePassed": false,
+      "scores": {},
+      "note": "Targeted readiness/shared guard copy recovery checkpoint; no full matrix or inherited audit score. All8 original639 malformed review failures now have matching passed current cases; originals remain failed.",
+      "checks": {
+        "navigation": {
+          "passed": 32,
+          "total": 32
+        },
+        "malformed": {
+          "passed": 24,
+          "total": 24
+        },
+        "noSaveGuard": {
+          "passed": 4,
+          "total": 4
+        },
+        "heldPendingGuard": {
+          "passed": 4,
+          "total": 4,
+          "commandsHeld": 4,
+          "matchingCompletionResponses": 0,
+          "filteredMarkerQueryUnchanged": true
+        },
+        "canonicalCaptures": {
+          "healthy": 32,
+          "expectedFullMatrix": 146,
+          "missing": 114,
+          "fullMatrixPassed": false
+        },
+        "additionalPairs": {
+          "malformed": 24,
+          "noSaveGuard": 4
+        }
+      },
+      "evidence": "evidence/loop-4/targeted-runtime/artifact-index.json",
+      "checkpoint": "evidence/loop-4/targeted-runtime/targeted-checkpoint.json",
+      "limits": [
+        "Targeted only; next full-source visual gate still required.",
+        "Admin TEST/emulation only.",
+        "No registered fixture or successful business writes; scoped held/refused transport counts are not global quiescence.",
+        "Legacy floor canonical redirect does not establish preservation of arbitrary old incoming query/hash."
+      ]
     }
   ]
 }

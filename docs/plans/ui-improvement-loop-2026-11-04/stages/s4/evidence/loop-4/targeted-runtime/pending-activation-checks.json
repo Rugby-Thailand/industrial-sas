@@ -1,0 +1,10 @@
+{
+  "exitCode": 0,
+  "source": {
+    "src/features/storageLayouts/StorageLayoutScreens.tsx": "2e0ef7b2cc9c760b253616b5b8ab8134afb7ba7cdc89601890091f728f4fffa0",
+    "src/features/storageLayouts/StorageLayoutActions.test.tsx": "09fa945adb602ee9660a7ece8d505a0740368fceec0a0a92376c29c36ac42bc7"
+  },
+  "sourceUnchanged": true,
+  "workers": 1,
+  "timeout": "unchanged repository default"
+}

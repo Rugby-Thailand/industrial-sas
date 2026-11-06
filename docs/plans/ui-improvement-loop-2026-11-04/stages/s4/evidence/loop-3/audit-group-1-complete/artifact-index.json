@@ -1,0 +1,42 @@
+{
+  "sourceCommit": "639032f66cdf9b22687b91f8bac413e165f619cc",
+  "partialGroupOnly": true,
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-3/raw-opus-g1-complete.json",
+      "archive": "raw-opus-g1-complete.json",
+      "sourceSha256": "274679accf193645ed5ca0519b72d6f798b636b4214ad2c74f936825443ec87b",
+      "archiveSha256": "274679accf193645ed5ca0519b72d6f798b636b4214ad2c74f936825443ec87b"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/opus-run-results-g1-complete.json",
+      "archive": "opus-run-results-g1-complete.json",
+      "sourceSha256": "beea6f9e18c98e120ffb481d1e2d50052bc5b6c8b1f19455167aada77737ffc2",
+      "archiveSha256": "beea6f9e18c98e120ffb481d1e2d50052bc5b6c8b1f19455167aada77737ffc2"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/audit-opus-g1-complete.json",
+      "archive": "audit-opus-g1-complete.json",
+      "sourceSha256": "a55149d87d2a2d6b92b5df07e9a35c15c61434f4110cc00eb178e73adb44a392",
+      "archiveSha256": "a55149d87d2a2d6b92b5df07e9a35c15c61434f4110cc00eb178e73adb44a392"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/opus-g1-complete-input-review.json",
+      "archive": "opus-g1-complete-input-review.json",
+      "sourceSha256": "b83260704fba40e16c9d38fae2b3690188e71a39b8099aa99c47f11e67c29f2c",
+      "archiveSha256": "b83260704fba40e16c9d38fae2b3690188e71a39b8099aa99c47f11e67c29f2c"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/kiro-opus-g1-complete.log",
+      "archive": "kiro-opus-g1-complete.log.gz",
+      "sourceSha256": "747e4d28fcf57f215f4c3ef40e4d817bbb16b28a8119f770cf5d9befdffee885",
+      "archiveSha256": "8db36b9f16f7033abece6824077d3027c9a819035b49b0d3f4a4f79123b9299c"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/effective-opus-g1-complete.md",
+      "archive": "effective-opus-g1-complete.md.gz",
+      "sourceSha256": "468515dd7ad801a1fa02f72e65aaa1dd14bbf71c63607edf76f61b23094aab78",
+      "archiveSha256": "3bc75d28650ebb67c670f9b981e9ad5c89abce20f27a68a7ebd92b720e2414e9"
+    }
+  ]
+}

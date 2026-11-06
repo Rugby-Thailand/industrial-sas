@@ -1,0 +1,94 @@
+{
+  "attempt": 1,
+  "before": {
+    "name": "error",
+    "ready": true,
+    "checks": [
+      {
+        "name": "query-failure",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "อ่านข้อมูลไม่สำเร็จลองใหม่",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "retained-catalogue-controls",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "อาคารจุดจัดเก็บทั้งหมดค้นหาอาคารทุกสถานะ",
+            "attributes": {}
+          }
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main article",
+        "count": 0
+      },
+      {
+        "selector": "main [aria-busy=true]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/th/master-data/storage-layouts",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "after": {
+    "name": "error",
+    "ready": true,
+    "checks": [
+      {
+        "name": "query-failure",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "อ่านข้อมูลไม่สำเร็จลองใหม่",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "retained-catalogue-controls",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "อาคารจุดจัดเก็บทั้งหมดค้นหาอาคารทุกสถานะ",
+            "attributes": {}
+          }
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main article",
+        "count": 0
+      },
+      {
+        "selector": "main [aria-busy=true]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/th/master-data/storage-layouts",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "observation": {
+    "pendingSeen": false,
+    "textChanged": false
+  },
+  "accepted": true
+}

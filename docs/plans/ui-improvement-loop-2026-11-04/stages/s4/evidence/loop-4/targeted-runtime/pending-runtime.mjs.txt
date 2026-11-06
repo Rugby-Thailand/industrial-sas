@@ -1,0 +1,314 @@
+// Four existing-form variants. Hold all observed writes, never synthesize success.
+import { readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { expect } from "@playwright/test";
+const load = (p) => import(pathToFileURL(resolve(p)).href);
+const { buildEvidence } = await load("scripts/ui-loop/s4/build-evidence.mjs");
+const { capturePair } = await load("scripts/ui-loop/s4/capture-pair.mjs");
+const dir = "output/ui-loop/s4/loop-4",
+  build = buildEvidence(dir),
+  helper = readFileSync(new URL(import.meta.url));
+const axeSource = readFileSync(
+  createRequire(import.meta.url).resolve("axe-core/axe.min.js"),
+  "utf8",
+);
+const checks = [],
+  captures = [];
+let failure,
+  baselineUnchanged = false;
+const { withLocalSession, fixture, base } = await load(
+  "scripts/ui-loop/s4/local-session.mjs",
+);
+await withLocalSession(
+  async ({ browser, storageState, convex, refreshAuth }) => {
+    const query = () =>
+      convex.query("storageLayouts/catalogue:listStorageBuildingsPage", {
+        warehouseId: fixture.warehouseId,
+        search: "S4-NEVER-SENT",
+        pageSize: 25,
+      });
+    const before = await query();
+    expect(before.ok).toBe(true);
+    for (const locale of ["th", "en"])
+      for (const viewport of ["mobile", "desktop"]) {
+        const theme = locale === "th" ? "light" : "dark",
+          messages = JSON.parse(readFileSync(`messages/${locale}.json`)),
+          t = messages.StorageLayouts;
+        const context = await browser.newContext({
+            storageState,
+            viewport:
+              viewport === "mobile"
+                ? { width: 390, height: 844 }
+                : { width: 1440, height: 900 },
+            deviceScaleFactor: viewport === "mobile" ? 2 : 1,
+            colorScheme: theme,
+            locale: locale === "th" ? "th-TH" : "en-US",
+            reducedMotion: "reduce",
+          }),
+          observed = [],
+          heldIds = new Set();
+        let matchedResponses = 0,
+          httpWrites = 0;
+        await context.route(/\/api\/(mutation|action)$/, (r) => {
+          httpWrites++;
+          return r.abort();
+        });
+        await context.routeWebSocket(
+          /127\.0\.0\.1:3370|localhost:3370/,
+          (ws) => {
+            const server = ws.connectToServer();
+            ws.onMessage((message) => {
+              let m;
+              try {
+                m = JSON.parse(message);
+              } catch {
+                server.send(message);
+                return;
+              }
+              if (["Mutation", "Action"].includes(m.type)) {
+                observed.push({
+                  type: m.type,
+                  path: m.udfPath?.replace(".js:", ":"),
+                  requestId: m.requestId,
+                  disposition: "held",
+                });
+                heldIds.add(m.requestId);
+                return;
+              }
+              server.send(message);
+            });
+            server.onMessage((message) => {
+              let m;
+              try {
+                m = JSON.parse(message);
+              } catch {
+                ws.send(message);
+                return;
+              }
+              if (
+                ["MutationResponse", "ActionResponse"].includes(m.type) &&
+                heldIds.has(m.requestId)
+              ) {
+                matchedResponses++;
+                return;
+              }
+              ws.send(message);
+            });
+          },
+        );
+        const page = await context.newPage(),
+          errors = [];
+        page.on("pageerror", (e) => errors.push(e.message));
+        page.on("console", (m) => {
+          if (m.type() === "error") errors.push(m.text().slice(0, 1000));
+        });
+        const record = { locale, viewport, theme, passed: false, observed };
+        try {
+          const origin = `${base}/${locale}/master-data/storage-layouts?s4-pending-origin=1#retained`;
+          await page.goto(origin, { timeout: 120000 });
+          await page.getByTestId("new-building-action").click();
+          const form = page.locator("main form");
+          const values = {
+            code: "S4-NEVER-SENT",
+            name: "S4 held pending evidence",
+            width: "10",
+            depth: "10",
+            height: "4",
+            floors: "1",
+          };
+          for (const [key, value] of Object.entries(values))
+            await form.locator(`input[name="${key}"]`).fill(value);
+          await form.locator('button:not([type="button"])').click();
+          await expect.poll(() => observed.length).toBe(1);
+          await expect(form).toHaveAttribute("aria-busy", "true");
+          for (const [key, value] of Object.entries(values)) {
+            await expect(form.locator(`input[name="${key}"]`)).toHaveValue(
+              value,
+            );
+            await expect(form.locator(`input[name="${key}"]`)).toBeDisabled();
+          }
+          await expect(
+            form.getByRole("button", { name: t.back, exact: true }),
+          ).toBeDisabled();
+          const pendingUrl = page.url();
+          await page.goBack().catch(() => {});
+          const guard = page.getByRole("dialog");
+          await expect(
+            page.getByTestId("navigation-guard-pending"),
+          ).toBeVisible();
+          await expect(page).toHaveURL(pendingUrl);
+          const keep = guard.getByRole("button", {
+              name: locale === "th" ? "แก้ไขต่อ" : "Keep editing",
+              exact: true,
+            }),
+            discard = guard.getByRole("button", {
+              name:
+                locale === "th" ? "ละทิ้งการเปลี่ยนแปลง" : "Discard changes",
+              exact: true,
+            });
+          await expect(keep).toBeEnabled();
+          await expect(discard).toBeDisabled();
+          await keep.focus();
+          await page.keyboard.press("Tab");
+          await page.keyboard.press("Shift+Tab");
+          await expect(keep).toBeFocused();
+          const name = `building-new-pending__${locale}-${viewport}-${theme}--guard`;
+          const pair = await capturePair({
+            page,
+            locale,
+            name,
+            out: dir,
+            screen: {
+              id: "building-new-pending",
+              state: "pending-guard",
+              captureState: {
+                name: "pending-guard",
+                checks: [
+                  {
+                    name: "pending-guard",
+                    selector: "[data-testid=navigation-guard-pending]",
+                    max: 1,
+                  },
+                  {
+                    name: "busy-underlying-form",
+                    selector: "main form[aria-busy=true]",
+                    max: 1,
+                  },
+                  {
+                    name: "retained-marker",
+                    selector: "input[name=code]",
+                    value: "S4-NEVER-SENT",
+                    attributes: { disabled: "" },
+                    max: 1,
+                  },
+                ],
+                forbidden: ["main [data-testid=workspace-query-error]"],
+              },
+            },
+            screenshotOptions: {
+              path: `${dir}/${name}.png`,
+              fullPage: false,
+              animations: "disabled",
+            },
+          });
+          await page.addScriptTag({ content: axeSource });
+          const axe = await page.evaluate(() =>
+            window.axe.run(document, {
+              runOnly: [
+                "wcag2a",
+                "wcag2aa",
+                "wcag21aa",
+                "wcag22aa",
+                "best-practice",
+              ],
+            }),
+          );
+          const violations = axe.violations.map((v) => ({
+            id: v.id,
+            impact: v.impact,
+            help: v.help,
+            count: v.nodes.length,
+            nodes: v.nodes.map((n) => n.target.join(" ")),
+          }));
+          captures.push({
+            name,
+            screen: "building-new-pending",
+            locale,
+            viewport,
+            theme,
+            view: "guard",
+            ...pair.measurements,
+            capturePair: pair,
+            consoleErrors: errors,
+            axe: violations,
+          });
+          expect(
+            violations.filter((v) =>
+              ["serious", "critical"].includes(v.impact),
+            ),
+          ).toEqual([]);
+          expect(pair.measurements.overflowPx).toBe(0);
+          await page.keyboard.press("Enter");
+          await expect(guard).toHaveCount(0);
+          await expect(form).toHaveAttribute("aria-busy", "true");
+          for (const [key, value] of Object.entries(values))
+            await expect(form.locator(`input[name="${key}"]`)).toHaveValue(
+              value,
+            );
+          await page
+            .locator("main")
+            .getByRole("button", { name: messages.App.back, exact: true })
+            .first()
+            .click();
+          await expect(
+            page.getByTestId("navigation-guard-pending"),
+          ).toBeVisible();
+          await expect(page).toHaveURL(pendingUrl);
+          await expect(discard).toBeDisabled();
+          await keep.click();
+          expect(observed).toHaveLength(1);
+          expect(observed[0].path).toBe(
+            "storageLayouts/writes:createStorageBuilding",
+          );
+          expect(httpWrites).toBe(0);
+          expect(matchedResponses).toBe(0);
+          expect(errors).toEqual([]);
+          record.passed = true;
+          record.pendingUrl = new URL(pendingUrl).pathname;
+        } catch (e) {
+          record.error = String(e.message).slice(0, 1800);
+          await page
+            .screenshot({
+              path: `${dir}/pending-failed-${locale}-${viewport}.png`,
+            })
+            .catch(() => {});
+          process.exitCode = 1;
+        } finally {
+          record.httpWritesRefused = httpWrites;
+          record.matchedResponsesRefused = matchedResponses;
+          await context.close();
+        }
+        checks.push(record);
+        console.log(
+          `${record.passed ? "PASS" : "FAIL"} pending ${locale}-${viewport}${record.error ? " " + record.error : ""}`,
+        );
+      }
+    await refreshAuth();
+    expect(await query()).toEqual(before);
+    baselineUnchanged = true;
+  },
+).catch((e) => {
+  failure = String(e.message).slice(0, 1800);
+  process.exitCode = 1;
+});
+expect(buildEvidence(dir)).toEqual(build);
+expect(readFileSync(new URL(import.meta.url))).toEqual(helper);
+const path = `${dir}/captures.json`,
+  c = JSON.parse(readFileSync(path)),
+  names = new Set(captures.map((r) => r.name));
+c.results = [...c.results.filter((r) => !names.has(r.name)), ...captures];
+writeFileSync(path, JSON.stringify(c, null, 2) + "\n");
+writeFileSync(
+  `${dir}/pending-runtime.json`,
+  JSON.stringify(
+    {
+      build,
+      helperSha256: createHash("sha256").update(helper).digest("hex"),
+      checks,
+      failure,
+      baselineUnchanged,
+      passed: !failure && checks.length === 4 && checks.every((c) => c.passed),
+      limits: [
+        "Observed HTTP/WebSocket mutation/action traffic is refused; no synthetic success or completion is sent.",
+        "Filtered S4-NEVER-SENT catalogue equality is not full database equality or global write quiescence.",
+        "No successful write/completion or registered fixture window exercised.",
+        "Admin TEST emulation only.",
+      ],
+    },
+    null,
+    2,
+  ) + "\n",
+);

@@ -1,0 +1,232 @@
+{
+  "attempt": 1,
+  "before": {
+    "name": "populated",
+    "ready": true,
+    "checks": [
+      {
+        "name": "building-rows",
+        "ready": true,
+        "count": 20,
+        "observations": [
+          {
+            "text": "DEMO-ANNEXอาคารสาธิต DEMO-ANNEXActiveFloors2Building dimensions30 × 20 m84.42%Remaining floor space: 84.42%Free 1,013 m²Stored41 m²Reserved2 m²Unavailable144 m²Space details",
+            "attributes": {}
+          },
+          {
+            "text": "LOCAL-DRAFTอาคารร่างสำหรับทดสอบDraftFloors1Building dimensions10 × 10 m100%Remaining floor space: 100%Free 100 m²Stored0 m²Reserved0 m²Unavailable0 m²Space details",
+            "attributes": {}
+          },
+          {
+            "text": "PAGINATION-0000Pagination building 0DraftFloors1Building dimensions10 × 10 m100%Remaining floor space: 100%Free 100 m²Stored0 m²Reserved0 m²Unavailable0 m²Space details",
+            "attributes": {}
+          },
+          {
+            "text": "PAGINATION-0001Pagination building 1ActiveFloors1Building dimensions10 × 10 m100%Remaining floor space: 100%Free 100 m²Stored0 m²Reserved0 m²Unavailable0 m²Space details",
+            "attributes": {}
+          },
+          {
+            "text": "PAGINATION-0002Pagination building 2ActiveFloors1Building dimensions10 × 10 m100%Remaining floor space: 100%Free 100 m²Stored0 m²Reserved0 m²Unavailable0 m²Space details",
+            "attributes": {}
+          },
+          {
+            "text": "PAGINATION-0003Pagination building 3DraftFloors1Building dimensions10 × 10 m100%Remaining floor space: 100%Free 100 m²Stored0 m²Reserved0 m²Unavailable0 m²Space details",
+            "attributes": {}
+          },
+          {
+            "text": "PAGINATION-0004Pagination building 4ActiveFloors1Building dimensions10 × 10 m100%Remaining floor space: 100%Free 100 m²Stored0 m²Reserved0 m²Unavailable0 m²Space details",
+            "attributes": {}
+          },
+          {
+            "text": "PAGINATION-0005Pagination building 5ActiveFloors1Building dimensions10 × 10 m100%Remaining floor space: 100%Free 100 m²Stored0 m²Reserved0 m²Unavailable0 m²Space details",
+            "attributes": {}
+          },
+          {
+            "text": "PAGINATION-0006Pagination building 6DraftFloors1Building dimensions10 × 10 m100%Remaining floor space: 100%Free 100 m²Stored0 m²Reserved0 m²Unavailable0 m²Space details",
+            "attributes": {}
+          },
+          {
+            "text": "PAGINATION-0007Pagination building 7ActiveFloors1Building dimensions10 × 10 m100%Remaining floor space: 100%Free 100 m²Stored0 m²Reserved0 m²Unavailable0 m²Space details",
+            "attributes": {}
+          },
+          {
+            "text": "PAGINATION-0008Pagination building 8ActiveFloors1Building dimensions10 × 10 m100%Remaining floor space: 100%Free 100 m²Stored0 m²Reserved0 m²Unavailable0 m²Space details",
+            "attributes": {}
+          },
+          {
+            "text": "PAGINATION-0009Pagination building 9DraftFloors1Building dimensions10 × 10 m100%Remaining floor space: 100%Free 100 m²Stored0 m²Reserved0 m²Unavailable0 m²Space details",
+            "attributes": {}
+          },
+          {
+            "text": "PAGINATION-0010Pagination building 10ActiveFloors1Building dimensions10 × 10 m100%Remaining floor space: 100%Free 100 m²Stored0 m²Reserved0 m²Unavailable0 m²Space details",
+            "attributes": {}
+          },
+          {
+            "text": "PAGINATION-0011Pagination building 11ActiveFloors1Building dimensions10 × 10 m100%Remaining floor space: 100%Free 100 m²Stored0 m²Reserved0 m²Unavailable0 m²Space details",
+            "attributes": {}
+          },
+          {
+            "text": "PAGINATION-0012Pagination building 12DraftFloors1Building dimensions10 × 10 m100%Remaining floor space: 100%Free 100 m²Stored0 m²Reserved0 m²Unavailable0 m²Space details",
+            "attributes": {}
+          },
+          {
+            "text": "PAGINATION-0013Pagination building 13ActiveFloors1Building dimensions10 × 10 m100%Remaining floor space: 100%Free 100 m²Stored0 m²Reserved0 m²Unavailable0 m²Space details",
+            "attributes": {}
+          },
+          {
+            "text": "PAGINATION-0014Pagination building 14ActiveFloors1Building dimensions10 × 10 m100%Remaining floor space: 100%Free 100 m²Stored0 m²Reserved0 m²Unavailable0 m²Space details",
+            "attributes": {}
+          },
+          {
+            "text": "PAGINATION-0015Pagination building 15DraftFloors1Building dimensions10 × 10 m100%Remaining floor space: 100%Free 100 m²Stored0 m²Reserved0 m²Unavailable0 m²Space details",
+            "attributes": {}
+          },
+          {
+            "text": "PAGINATION-0016Pagination building 16ActiveFloors1Building dimensions10 × 10 m100%Remaining floor space: 100%Free 100 m²Stored0 m²Reserved0 m²Unavailable0 m²Space details",
+            "attributes": {}
+          },
+          {
+            "text": "PAGINATION-0017Pagination building 17ActiveFloors1Building dimensions10 × 10 m100%Remaining floor space: 100%Free 100 m²Stored0 m²Reserved0 m²Unavailable0 m²Space details",
+            "attributes": {}
+          }
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main [data-testid=panel-LOADING]",
+        "count": 0
+      },
+      {
+        "selector": "main [aria-busy=true]",
+        "count": 0
+      },
+      {
+        "selector": "main [data-testid=workspace-query-error]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/en/master-data/storage-layouts",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "after": {
+    "name": "populated",
+    "ready": true,
+    "checks": [
+      {
+        "name": "building-rows",
+        "ready": true,
+        "count": 20,
+        "observations": [
+          {
+            "text": "DEMO-ANNEXอาคารสาธิต DEMO-ANNEXActiveFloors2Building dimensions30 × 20 m84.42%Remaining floor space: 84.42%Free 1,013 m²Stored41 m²Reserved2 m²Unavailable144 m²Space details",
+            "attributes": {}
+          },
+          {
+            "text": "LOCAL-DRAFTอาคารร่างสำหรับทดสอบDraftFloors1Building dimensions10 × 10 m100%Remaining floor space: 100%Free 100 m²Stored0 m²Reserved0 m²Unavailable0 m²Space details",
+            "attributes": {}
+          },
+          {
+            "text": "PAGINATION-0000Pagination building 0DraftFloors1Building dimensions10 × 10 m100%Remaining floor space: 100%Free 100 m²Stored0 m²Reserved0 m²Unavailable0 m²Space details",
+            "attributes": {}
+          },
+          {
+            "text": "PAGINATION-0001Pagination building 1ActiveFloors1Building dimensions10 × 10 m100%Remaining floor space: 100%Free 100 m²Stored0 m²Reserved0 m²Unavailable0 m²Space details",
+            "attributes": {}
+          },
+          {
+            "text": "PAGINATION-0002Pagination building 2ActiveFloors1Building dimensions10 × 10 m100%Remaining floor space: 100%Free 100 m²Stored0 m²Reserved0 m²Unavailable0 m²Space details",
+            "attributes": {}
+          },
+          {
+            "text": "PAGINATION-0003Pagination building 3DraftFloors1Building dimensions10 × 10 m100%Remaining floor space: 100%Free 100 m²Stored0 m²Reserved0 m²Unavailable0 m²Space details",
+            "attributes": {}
+          },
+          {
+            "text": "PAGINATION-0004Pagination building 4ActiveFloors1Building dimensions10 × 10 m100%Remaining floor space: 100%Free 100 m²Stored0 m²Reserved0 m²Unavailable0 m²Space details",
+            "attributes": {}
+          },
+          {
+            "text": "PAGINATION-0005Pagination building 5ActiveFloors1Building dimensions10 × 10 m100%Remaining floor space: 100%Free 100 m²Stored0 m²Reserved0 m²Unavailable0 m²Space details",
+            "attributes": {}
+          },
+          {
+            "text": "PAGINATION-0006Pagination building 6DraftFloors1Building dimensions10 × 10 m100%Remaining floor space: 100%Free 100 m²Stored0 m²Reserved0 m²Unavailable0 m²Space details",
+            "attributes": {}
+          },
+          {
+            "text": "PAGINATION-0007Pagination building 7ActiveFloors1Building dimensions10 × 10 m100%Remaining floor space: 100%Free 100 m²Stored0 m²Reserved0 m²Unavailable0 m²Space details",
+            "attributes": {}
+          },
+          {
+            "text": "PAGINATION-0008Pagination building 8ActiveFloors1Building dimensions10 × 10 m100%Remaining floor space: 100%Free 100 m²Stored0 m²Reserved0 m²Unavailable0 m²Space details",
+            "attributes": {}
+          },
+          {
+            "text": "PAGINATION-0009Pagination building 9DraftFloors1Building dimensions10 × 10 m100%Remaining floor space: 100%Free 100 m²Stored0 m²Reserved0 m²Unavailable0 m²Space details",
+            "attributes": {}
+          },
+          {
+            "text": "PAGINATION-0010Pagination building 10ActiveFloors1Building dimensions10 × 10 m100%Remaining floor space: 100%Free 100 m²Stored0 m²Reserved0 m²Unavailable0 m²Space details",
+            "attributes": {}
+          },
+          {
+            "text": "PAGINATION-0011Pagination building 11ActiveFloors1Building dimensions10 × 10 m100%Remaining floor space: 100%Free 100 m²Stored0 m²Reserved0 m²Unavailable0 m²Space details",
+            "attributes": {}
+          },
+          {
+            "text": "PAGINATION-0012Pagination building 12DraftFloors1Building dimensions10 × 10 m100%Remaining floor space: 100%Free 100 m²Stored0 m²Reserved0 m²Unavailable0 m²Space details",
+            "attributes": {}
+          },
+          {
+            "text": "PAGINATION-0013Pagination building 13ActiveFloors1Building dimensions10 × 10 m100%Remaining floor space: 100%Free 100 m²Stored0 m²Reserved0 m²Unavailable0 m²Space details",
+            "attributes": {}
+          },
+          {
+            "text": "PAGINATION-0014Pagination building 14ActiveFloors1Building dimensions10 × 10 m100%Remaining floor space: 100%Free 100 m²Stored0 m²Reserved0 m²Unavailable0 m²Space details",
+            "attributes": {}
+          },
+          {
+            "text": "PAGINATION-0015Pagination building 15DraftFloors1Building dimensions10 × 10 m100%Remaining floor space: 100%Free 100 m²Stored0 m²Reserved0 m²Unavailable0 m²Space details",
+            "attributes": {}
+          },
+          {
+            "text": "PAGINATION-0016Pagination building 16ActiveFloors1Building dimensions10 × 10 m100%Remaining floor space: 100%Free 100 m²Stored0 m²Reserved0 m²Unavailable0 m²Space details",
+            "attributes": {}
+          },
+          {
+            "text": "PAGINATION-0017Pagination building 17ActiveFloors1Building dimensions10 × 10 m100%Remaining floor space: 100%Free 100 m²Stored0 m²Reserved0 m²Unavailable0 m²Space details",
+            "attributes": {}
+          }
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main [data-testid=panel-LOADING]",
+        "count": 0
+      },
+      {
+        "selector": "main [aria-busy=true]",
+        "count": 0
+      },
+      {
+        "selector": "main [data-testid=workspace-query-error]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/en/master-data/storage-layouts",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "observation": {
+    "pendingSeen": false,
+    "textChanged": false
+  },
+  "accepted": true
+}

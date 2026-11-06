@@ -1,0 +1,126 @@
+{
+  "auditor": "opus-5.5",
+  "stage": 4,
+  "loop": "3",
+  "capturedAt": "2026-11-06T20:51:14.089Z",
+  "screens": [
+    {
+      "id": "buildings-empty",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The building search also empties the Registered locations section, which then shows a second full-size empty card with no recovery",
+          "evidence": "buildings-empty__th-mobile-light--registered.png and buildings-empty__en-mobile-dark--registered.png, lower half: a second dashed card about 160 CSS px tall with only the bold line 'ไม่มีจุดจัดเก็บที่ลงทะเบียนตรงกับตัวกรอง' / 'No registered locations match these filters.' The same card appears at y≈505–663 in buildings-empty__th-desktop-light.png. ARIA: textbox 'ค้นหาอาคาร' / 'Search buildings' is the only search control, yet region 'จุดจัดเก็บที่ลงทะเบียน' > status reports a filter mismatch. Source: StorageLocationCatalogue.tsx:682-688 passes the building search (settled) into NamedLocationCatalogue; NamedLocationCatalogue.tsx:177-186 renders the shared EmptyState, which is min-h-40 with a dashed border (EmptyState.tsx:29), with a title only and no action. On a phone the user sees two equal-weight 'no match' cards in a row, and the building search label never says that it also filters registered locations.",
+          "fix": "When the registered list is empty only because of the building filters, replace the EmptyState in NamedLocationCatalogue.tsx:177-186 with one muted 14px line inside the section (text-sm text-muted, no dashed card, no min-h-40). Alternatively, hide the section in the cards view while a building search is active and add one line to the building empty-state body saying that no registered locations match either. Keep the single 'ล้างตัวกรอง / Clear filters' action in the building EmptyState as the recovery for both.",
+          "benchmark": "",
+          "id": "S4-L3-opusg2-complete-01"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The no-match guidance tells the user to change the status filter when the status filter is already 'All statuses'",
+          "evidence": "All 8 buildings-empty images: the status select shows 'ทุกสถานะ' / 'All statuses', but the empty-state body says 'เปลี่ยนข้อความค้นหาหรือตัวกรองสถานะเพื่อดูอาคารเพิ่มเติม' / 'Change the search text or status filter to see more buildings.' Source: StorageLayoutScreens.tsx:377-381 always renders noMatchesBody, even when status === 'ALL'. Only the search text is constraining the results here, so the guidance points at a control that cannot help.",
+          "fix": "In StorageLayoutScreens.tsx:371-388, choose the body by active constraint. When only the search is set, use a search-only message ('ลองค้นหาด้วยรหัสหรือชื่ออาคารอื่น' / 'Try a different building code or name'). When only the status is set, name the status. Keep the current combined message only when both are set. Keep the Clear filters button.",
+          "benchmark": "",
+          "id": "S4-L3-opusg2-complete-02"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "The first-use empty state, the populated registered list under a filter, and the result of Clear filters are not captured",
+          "evidence": "Only the filtered no-match state is captured. StorageLayoutScreens.tsx:367-369 has a separate first-use EmptyState (emptyTitle/emptyBody) that is not captured. The state after Clear filters and the registered-locations list with rows are also not in this group. runtime-qa.json coverageGaps: the registered fixture window is CLOSED.",
+          "fix": "Capture the warehouse-with-no-buildings first-use state in th/en and light/dark at 390/1440, the state after pressing Clear filters (focus placement, restored list), and a registered location row present while a building search is active.",
+          "benchmark": "",
+          "id": "S4-L3-opusg2-complete-03"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The secondary Registered locations no-match collapses to a quiet one-line note under the single building empty state, and the guidance names only the filters that are actually active.",
+      "average": 8.3,
+      "cap": 9,
+      "score": 8
+    },
+    {
+      "id": "buildings-loading",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "The outage placeholder drops the New building action slot, so the filter row reflows when data returns",
+          "evidence": "buildings-loading__th-mobile-light.png and buildings-loading__en-mobile-dark.png: the disabled search field is full width (y≈770–865 at 2×). In the loaded capture buildings-empty__th-mobile-light.png, the search shares its row with the blue '+ อาคาร' button (y≈430–525). On desktop (buildings-loading__th-desktop-light.png) the search/status row ends at x≈1416 without the '+ อาคาร' slot. Source: StorageCataloguePending.tsx:69-75 uses a two-column grid with no action column, while the ready filters pass action={<NewBuildingAction />} (StorageLayoutScreens.tsx:355-361). The benchmark cross-cutting anchor asks loading states to keep the layout stable.",
+          "fix": "In StorageCataloguePendingFrame, reserve the action column with a disabled outline or ghost Button of the same size labelled '+ อาคาร' / '+ Building', or an invisible spacer, so the search width and row break match the ready layout.",
+          "benchmark": "",
+          "id": "S4-L3-opusg2-complete-04"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Only the sustained-outage state is captured, not the first animated loading placeholder or the recovery after reconnect",
+          "evidence": "All 4 buildings-loading images show the 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ / Can't reach the server' banner and the static 'ยังโหลดข้อมูลไม่ได้ / Data not loaded' card. The short initial LoadingCard (StorageLayoutScreens.tsx:364-365, loadingBuildings) and the transition back to the populated or empty list after the connection returns are not shown.",
+          "fix": "Capture the initial short-wait loading state and the first frame after reconnection in th/en and light/dark at 390/1440.",
+          "benchmark": "",
+          "id": "S4-L3-opusg2-complete-05"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "It is already at 9 on the captured evidence. Keeping the filter row geometry identical to the loaded layout (reserving the New building slot) would remove the only remaining polish issue.",
+      "average": 8.9,
+      "cap": 9,
+      "score": 9
+    }
+  ],
+  "missing": [
+    "buildings",
+    "buildings-error",
+    "building-new",
+    "building-new-dirty",
+    "building-map",
+    "building-table",
+    "building-model",
+    "building-settings",
+    "building-help",
+    "building-usage",
+    "floor-editor",
+    "floor-dimensions",
+    "floor-area-new",
+    "floor-location-new",
+    "review-active",
+    "building-unavailable",
+    "locations",
+    "locations-empty",
+    "floor-offset",
+    "floor-empty-search",
+    "building-loading",
+    "building-new-pending",
+    "floor-selection",
+    "floor-spot-edit",
+    "floor-positions",
+    "building-status-confirm",
+    "review-draft",
+    "building-vacant"
+  ],
+  "stageScore": 8,
+  "stageMedian": 9,
+  "notes": [
+    "Auditor: claude-opus-5.5 via Kiro CLI, blind read-only audit of image group 2 (buildings-empty, buildings-loading), source frozen at 639032f66cdf9b22687b91f8bac413e165f619cc. Inputs inspected: rubric.md (full), decisions.md (full), PRODUCT.md (full), docs/plans/design-system.md (full, read in two chunks to EOF at line 274), runtime-qa.json (full, read in three bounded chunks to EOF at line 1893), the benchmark section supplied in the prompt, and all 12 listed PNGs inspected as pixels with the image tool (8 buildings-empty, 4 buildings-loading). ARIA coverage: I read 8 distinct snapshots in full: buildings-empty th-mobile-light, th-desktop-light, en-mobile-dark and en-desktop-dark, plus buildings-loading th-mobile-light, th-desktop-light, en-mobile-dark and en-desktop-dark. Each '--registered' ARIA file is byte-identical to its non-registered counterpart (MD5 verified: 272f87de…, 9e2e1c70…, c22453c6…, f3505424…), so they were deduplicated only after that check. The registered PNGs differ only in scroll position on mobile and are pixel-equivalent on desktop. Frozen source read by section under output/ui-loop/s4/loop-3/source: StorageLayoutScreens.tsx:230-470, StorageCataloguePending.tsx (full), NamedLocationCatalogue.tsx:1-210, StorageLocationCatalogue.tsx:290-345 and 660-700, components/ui/EmptyState.tsx (full), plus message keys in messages/en.json. The other listed module source files (StorageZonesPanel, LayoutTaskBar, BuildingAreaDetails, FloorMap, FloorWorkspaceToolbar, StoragePositionsDialog, BuildingStatusToggle, StorageZoneDraftPreview, FloorWorkspaceLocationList) do not render these two captured states and were not needed for any finding. No earlier scores, other auditor outputs, implementer notes, ledger, git diff or env files were read, and no other agents or models were run. No inputs were unavailable. INPUT_ATTESTATION: complete. Cross-screen observations: (1) The page-header Back arrow appears in the empty captures but not in the loading captures. The page uses backFallbackHref={null} (app/[locale]/(desktop)/master-data/storage-layouts/page.tsx:16), so this likely reflects how the page was reached, not the state. Under D9 I did not score it. (2) Thai rendering is clean across all captures: no tone-mark or vowel clipping in the segmented control, buttons, select or headings. The only line-break oddities are cosmetic: the mobile hint leaves 'ได้' alone on the last line, the echoed query wraps at the hyphen ('S4-' / 'no-matching-building'), and the English empty body breaks into two short lines at 1440 px because of the description max width. (3) The loading placeholders in the shell ('องค์กร —', the quiet phone org slot, 'ยังโหลดเมนูไม่ได้') follow the loop-12/13 loading-presentation resolution in decisions.md and were not scored down. (4) Benchmark anchors for the warehouse desktop (full location paths, empty-spot filters, capacity) concern populated lists and details, not these two states. They were not applied as deductions here."
+  ]
+}
