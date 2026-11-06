@@ -32,7 +32,7 @@
     "No actual physical placement or worker permission evidence",
     "This first pass does not claim live move/stack writes",
     "Snapshot restore has not been run or verified by this child",
-    "Initial read-only destination probe found no wholly empty zone in its first 20 candidates; this is not evidence that no empty position exists. Position-level conservative footprint verification is prepared for the next bounded probe.",
+    "Initial read-only probes selected a bounded recommendation sample before filtering for named positions. The 80-candidate sample had no supportPositionId and examined no positions; no emptiness conclusion follows. Corrected position-first probe is pending.",
     "No existing reserved fixture resolves its destination; its blocked screenshot is retained separately from the three pending valid reserved scanner definitions."
   ],
   "skuCanonicalization": "Existing saveProduct uppercases SKU. Name and lot keep the exact designated mixed-case run key; absence/readback checks also cover the uppercase persisted SKU. Root cleanup must check both forms.",

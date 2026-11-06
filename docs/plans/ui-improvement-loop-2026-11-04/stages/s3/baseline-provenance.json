@@ -195,7 +195,8 @@
       "log": "output/ui-loop/s3/destination-probe.log",
       "exitCode": 1,
       "writes": 0,
-      "result": "No wholly empty zone among first 20 recommendation candidates; exact-position follow-up prepared."
+      "result": "Initial first-20 sample and first-80 follow-up selected before supportPositionId filtering. The follow-up examined zero named positions (inspected=[]), so neither proves absence of an empty destination. Corrected helper filters named position candidates before the 80-position bound.",
+      "followupLog": "output/ui-loop/s3/destination-probe-position.log"
     }
   }
 }
