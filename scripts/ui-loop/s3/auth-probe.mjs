@@ -40,7 +40,7 @@ const reviewedHashes = {
   "auth-redirects.mjs":
     "792222f75af615202bc28a6c8ba683a647fe50ca3aa2418e613bbb5e4058c0f8",
   "runtime-guards.mjs":
-    "99b5223a120ac2a17129995c587b5cedf2a751180ba4d9f0061b5d119c2d3e92",
+    "a80002c0ac5b3342e47a85f9a87a71599e6967ed0945eaa69a45cec44f67df39",
   "clerk-asset.mjs":
     "4b80295491e65b2b02a1082ffe613745072d3a061aacd5370311c4ef53248f13",
   "clerk-cache-action.mjs":
@@ -54,11 +54,13 @@ const reviewedHashes = {
   "auth-http.mjs":
     "93682461fbe8f1b593d05bf920adf7d3cbf0ea9b481da4e12f680db24dfeed3c",
   "document-budget.mjs":
-    "137b887f1cfbc7af9bb486c49cd25cc36477be27cdda5ef436162dc74ec48f02",
+    "70cafe6c220f9753cebf28c8272ae16d80ef080453d83ecb165a3342b4cffe48",
   "http-diagnostics.mjs":
-    "0286203d0fa6cc1d1ce1c3f6fa064222abd53e152217a71bb6999af07c95383f",
+    "db0a1460d7001ca9477f702f796272c1f7f7c722d5cb0e2c29828084032a025d",
   "capture-read-faults.mjs":
     "e456782368ae6038c914bf6ca014a95b5e9680edcb5f33400ccd7a9afa645e6a",
+  "document-diagnostics.mjs":
+    "bdb0f80e07d4e52b00852142af9aec53d92919adb2664a3816c125d283d76f04",
 };
 const verifyHelpers = () => {
   for (const [file, expected] of Object.entries(reviewedHashes))
@@ -88,6 +90,7 @@ const report = {
   redirectDiagnostics: [],
   publicScriptDiagnostics: [],
   authPurposeDiagnostics: [],
+  refusedRequestDiagnostics: [],
   documentBudget: {
     operation: "compatibility",
     documentBudget: 2,
@@ -112,6 +115,8 @@ try {
     {
       accounting,
       onDiagnostic: (event) => {
+        if (event.phase === "permission-denied")
+          report.refusedRequestDiagnostics.push(event);
         if (event.kind === "auth-document-budget")
           report.documentBudget = {
             operation: "compatibility",
