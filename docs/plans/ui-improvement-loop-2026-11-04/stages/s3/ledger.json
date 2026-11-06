@@ -801,7 +801,7 @@
     },
     {
       "loop": 1,
-      "status": "owned implementation and caller validation; production build/capture pending",
+      "status": "production build passed; bounded read-only focus proof queued; current-source stage captures/audits pending",
       "baselineBoundary": "5bc4cb6f",
       "scores": {
         "sol": {
@@ -885,10 +885,23 @@
         {
           "attempt": 2,
           "typeCorrection": "b661a692",
-          "result": "queued",
-          "log": "output/ui-loop/s3/loop-1/build-attempt-2.log"
+          "result": "failed TypeScript TS2769 on unsupported test role option; tsconfig restored",
+          "log": "output/ui-loop/s3/loop-1/build-attempt-2.log",
+          "sourceCommit": "b7bc045653317ed629cb3e48d682e407ce69ce9f"
+        },
+        {
+          "attempt": 3,
+          "sourceCommit": "585262daa9bf314b2baf1e3a135c87afd05f2367",
+          "result": "production build and pinned Bun typecheck passed; tsconfig restored",
+          "log": "output/ui-loop/s3/loop-1/build-attempt-3.log",
+          "receipt": "output/ui-loop/s3/loop-1/build-receipt.json"
         }
-      ]
+      ],
+      "commit": "585262daa9bf314b2baf1e3a135c87afd05f2367",
+      "buildId": "Sj8B06ynG0pYehEEg2v5z",
+      "buildFingerprint": "9b35ffa3ccf89925789a37e3e81e3fd4d39e9e41d4b1525b33a4c92a7b324e4f",
+      "servedProof": "output/ui-loop/s3/loop-1/served-proof.json",
+      "ownedAppProcess": "output/ui-loop/s3/loop-1/app-process.json"
     }
   ]
 }
