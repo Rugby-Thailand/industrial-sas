@@ -85,15 +85,24 @@ const backendBinding = {
   deploymentPath:
     "/Users/macbook/Development/industrial-sas-ui-loop/output/ui-loop/coordination/backend-pr127-deployment.json",
   deploymentSha256:
-    "70aa59a678efaa569e13dac8ad93ff1c0b06d49b97f8caf736250ed99cb43a2e",
+    "45db94ece72374f06bf835a14870b0020f28973f885f164f604ba8f2d5beb731",
+  restorationPath:
+    "/Users/macbook/Development/industrial-sas-ui-loop/output/ui-loop/coordination/env-pr127-restoration.json",
+  restorationSha256:
+    "ba48db7f9935b6b0afe54cfefc212ece1f759bf6342fe39aece8f13185c9f08c",
+  restoredEnvSha256:
+    "05bf8f4dac991ee2ec287aad1cfe0625d55405453111dbbd1f3d9d4801c29d88",
   ownerPid: 31361,
 };
 const verifyBackend = () => {
   const readyBytes = readFileSync(backendBinding.readyPath);
   const deploymentBytes = readFileSync(backendBinding.deploymentPath);
+  const restorationBytes = readFileSync(backendBinding.restorationPath);
   if (
     sha256(readyBytes) !== backendBinding.readySha256 ||
-    sha256(deploymentBytes) !== backendBinding.deploymentSha256
+    sha256(deploymentBytes) !== backendBinding.deploymentSha256 ||
+    sha256(restorationBytes) !== backendBinding.restorationSha256 ||
+    sha256(readFileSync(".env.local")) !== backendBinding.restoredEnvSha256
   )
     throw Error("Reviewed backend deployment evidence changed");
   const ready = JSON.parse(readyBytes);
