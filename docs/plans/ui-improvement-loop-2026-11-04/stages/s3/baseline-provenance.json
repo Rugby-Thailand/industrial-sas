@@ -18,7 +18,7 @@
     "sol": "not run",
     "opus": "not run"
   },
-  "capture": "batch0: 30/30 captured; batch1 queued; remaining screens not captured or audited",
+  "capture": "batches0/1 complete: 62 shots; read-only runtime queued; remaining screens not captured or audited",
   "checks": [
     {
       "command": "VITEST_MAX_WORKERS=1 pnpm exec vitest run --project unit src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx src/features/finishedGoods/ProductBatches.navigation.test.tsx src/features/finishedGoods/MoveScreen.test.tsx",
@@ -127,6 +127,21 @@
         "fg-empty__en-mobile-dark",
         "fg-loading__th-mobile-light"
       ]
+    },
+    {
+      "batch": 1,
+      "shots": 32,
+      "exitCode": 0,
+      "errors": 0,
+      "overflow": 0,
+      "seriousCriticalAxe": 0,
+      "unexpectedConsole": 0,
+      "inspectedPixels": [
+        "fg-product-batches__th-mobile-light",
+        "fg-packing-measured__th-mobile-light",
+        "fg-packing-filled__en-desktop-dark"
+      ],
+      "coverageFollowup": "Append batch-card and dimension-input views: automatic scroll left those important controls outside the existing captured viewport."
     }
   ]
 }

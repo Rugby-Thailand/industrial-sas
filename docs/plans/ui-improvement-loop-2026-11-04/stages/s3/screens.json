@@ -573,6 +573,106 @@
           "scroll": "main input"
         }
       ]
+    },
+    {
+      "id": "fg-product-batch-card",
+      "title": "Product preparation batch and its management actions",
+      "state": "populated",
+      "path": "/finished-goods/products/{s3.createdProduct}",
+      "ready": "main article:has-text(\"DEMO-R26-CREATED\")",
+      "steps": [
+        {
+          "scroll": "main article:has-text(\"DEMO-R26-CREATED\")"
+        }
+      ],
+      "captureReady": "main article:has-text(\"DEMO-R26-CREATED\")"
+    },
+    {
+      "id": "fg-packing-dimensions",
+      "title": "Packing dimension inputs and measurement confirmation",
+      "state": "editor",
+      "path": "/finished-goods/products/{s3.product}/packing",
+      "ready": "main:not(:has([data-testid=panel-LOADING])) h1",
+      "steps": [
+        {
+          "click": {
+            "role": "button",
+            "name": {
+              "en": "Exact measurements (optional)",
+              "th": "วัดขนาดละเอียด (ไม่บังคับ)"
+            }
+          }
+        },
+        {
+          "fill": [
+            {
+              "role": "spinbutton",
+              "name": {
+                "en": "Batch total quantity",
+                "th": "จำนวนสินค้ารวมของชุดนี้"
+              }
+            },
+            "50"
+          ]
+        },
+        {
+          "fill": [
+            {
+              "role": "spinbutton",
+              "name": {
+                "en": "Quantity per pallet",
+                "th": "จำนวนต่อพาเลท"
+              }
+            },
+            "50"
+          ]
+        },
+        {
+          "fill": [
+            {
+              "role": "spinbutton",
+              "name": {
+                "en": "Length (m)",
+                "th": "ยาว (ม.)"
+              }
+            },
+            "1"
+          ]
+        },
+        {
+          "fill": [
+            {
+              "role": "spinbutton",
+              "name": {
+                "en": "Width (m)",
+                "th": "กว้าง (ม.)"
+              }
+            },
+            "1"
+          ]
+        },
+        {
+          "fill": [
+            {
+              "role": "spinbutton",
+              "name": {
+                "en": "Height (m)",
+                "th": "สูง (ม.)"
+              }
+            },
+            "1"
+          ]
+        },
+        {
+          "scroll": {
+            "role": "spinbutton",
+            "name": {
+              "en": "Length (m)",
+              "th": "ยาว (ม.)"
+            }
+          }
+        }
+      ]
     }
   ],
   "sources": [
