@@ -251,6 +251,7 @@ export function assertPlacement(detail, unitId) {
 
 export function createAccounting(changed = () => {}) {
   const state = {
+    authFrozen: false,
     authDeliveries: [],
     deliveries: [],
     refusals: [],
@@ -261,7 +262,12 @@ export function createAccounting(changed = () => {}) {
   const changedState = () => changed(state);
   return {
     state,
+    freezeAuth() {
+      state.authFrozen = true;
+      changedState();
+    },
     authStart(path) {
+      requireThat(!state.authFrozen, "New auth delivery frozen");
       const entry = { path, status: "forwarded" };
       state.authDeliveries.push(entry);
       changedState();
@@ -301,6 +307,7 @@ export function createAccounting(changed = () => {}) {
       requireThat(entry.status === "held", "Write may only be delivered once");
       requireThat(
         !state.refusals.length &&
+          !state.authFrozen &&
           !state.uncertainties.length &&
           !state.sessionsClosed &&
           !state.transportsClosed &&
@@ -486,6 +493,7 @@ export async function installContextFence(
     diagnostic = () => {},
     readFault,
     documents,
+    authDrain,
   },
 ) {
   if (readFault !== undefined && onMutation)
@@ -503,7 +511,7 @@ export async function installContextFence(
       });
   });
   await documents?.install(context);
-  await context.route("**/*", async (route) => {
+  const handleHttp = async (route) => {
     const request = route.request();
     const target = new URL(request.url());
     // Never emit queries, bodies, identifiers, headers, or raw error messages.
@@ -679,6 +687,7 @@ export async function installContextFence(
       "session-touch",
     ].includes(permission);
     let delivery;
+    let lifecycle;
     let signInHandle;
     let responseStatus;
     let phase = "fetch";
@@ -699,8 +708,7 @@ export async function installContextFence(
             "Touch document changed before delivery",
           );
         requireThat(
-          !auth.closing &&
-            !accounting.state.refusals.length &&
+          !accounting.state.refusals.length &&
             !accounting.state.uncertainties.length &&
             !accounting.state.transportsClosed,
           "Auth delivery no longer safe",
@@ -717,6 +725,24 @@ export async function installContextFence(
           ) === permission,
           "Auth request changed before delivery",
         );
+        if (auth.closing || authDrain?.frozen) {
+          requireThat(
+            authDrain?.frozen === true,
+            "Auth delivery no longer safe",
+          );
+          requireThat(
+            cacheRequest ||
+              tokenRequest ||
+              sessionTouchRequest ||
+              permission === "environment-touch" ||
+              permission === "sign-in",
+            "Shutdown request lacks explicit owned auth capability",
+          );
+          // Reached only after the exact existing schema, owned document and
+          // fresh final proof all pass. Unknown requests never reach this path.
+          await authDrain.cancel(permission, () => route.abort("aborted"));
+          return;
+        }
         if (permission === "sign-in") {
           auth.signInUsed = true;
           requireThat(
@@ -736,8 +762,13 @@ export async function installContextFence(
         if (permission === "environment-touch")
           documents.consume(documentTouch);
         delivery = accounting.authStart(target.pathname);
+        lifecycle = authDrain?.delivered(
+          permission,
+          accounting.state.authDeliveries.length,
+        );
         diagnostic({
           kind: "auth-http-delivery",
+          deliverySequence: accounting.state.authDeliveries.length,
           purpose: permission,
           method: "POST",
           override: permission === "environment-touch" ? "PATCH" : null,
@@ -810,9 +841,11 @@ export async function installContextFence(
           "Cache action response refused",
         );
       if (status >= 300 && status < 400) throw Error("HTTP redirect refused");
+      lifecycle?.phase("body");
       await response.body();
       if (permission === "sign-in") {
         phase = "session-identity";
+        lifecycle?.phase("session-identity");
         const json = await response.json();
         // Retain this exact returned identity for cleanup even if durable
         // receipt persistence fails; fulfillment still waits for persistence.
@@ -835,10 +868,32 @@ export async function installContextFence(
         auth.durableSessionId = result.sessionId;
       }
       if (delivery) accounting.authRespond(delivery, status);
+      if (delivery) lifecycle?.phase("accounted");
       phase = "fulfill";
+      lifecycle?.phase("fulfill");
       await route.fulfill({ response });
-    } catch {
-      diagnostic({ ...endpoint, phase, status: responseStatus });
+      lifecycle?.complete();
+    } catch (error) {
+      lifecycle?.fail(error);
+      diagnostic({
+        kind: "owned-http-handler-error",
+        ...endpoint,
+        phase,
+        status: responseStatus,
+        errorType: [
+          "TimeoutError",
+          "AbortError",
+          "TypeError",
+          "Error",
+        ].includes(error?.name)
+          ? error.name
+          : "OtherError",
+        deliverySequence: delivery
+          ? accounting.state.authDeliveries.indexOf(delivery) + 1
+          : null,
+        responseComplete: delivery?.status === "responded",
+        fulfilled: false,
+      });
       if (write)
         accounting.uncertain(
           "Auth delivery/response or redirect could not be fully accounted",
@@ -848,7 +903,10 @@ export async function installContextFence(
         .abort()
         .catch(() => accounting.uncertain("HTTP abort failed"));
     }
-  });
+  };
+  await context.route("**/*", (route) =>
+    authDrain ? authDrain.track(() => handleHttp(route)) : handleHttp(route),
+  );
   await context.routeWebSocket(/.*/, (ws) => {
     const target = new URL(ws.url());
     if (

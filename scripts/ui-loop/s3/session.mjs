@@ -12,6 +12,7 @@ import { loadReviewedCacheAction } from "./clerk-cache-action.mjs";
 import { createCompatibilityDocuments } from "./document-budget.mjs";
 import { stage3AppBase } from "./recorded-build.mjs";
 import { grantAppLocalNetwork } from "./local-network.mjs";
+import { createAuthDrain } from "./auth-drain.mjs";
 import {
   createSessionProgress,
   observePageReadiness,
@@ -74,6 +75,7 @@ export async function withSession(
     }
   };
   const progress = createSessionProgress(emitSessionDiagnostic);
+  const authDrain = createAuthDrain(accounting, emitSessionDiagnostic);
   const auth = {
     origin:
       "https://" +
@@ -116,6 +118,7 @@ export async function withSession(
       onMutation: readOnly ? undefined : onMutation,
       readFault,
       documents,
+      authDrain,
       nextSocketId: () => ++socketId,
       diagnostic: (event) => {
         diagnostics.push(event);
@@ -272,13 +275,20 @@ export async function withSession(
       accounting.uncertain("Document diagnostic callback failed");
     }
     sessionId ??= auth.sessionId;
-    closing = true;
     const cleanup = await closeOwnedRuntime({
       contexts,
       browser,
       ownedAuth,
       sessionId,
       accounting,
+      authDrain,
+      beforeBrowserClose: () => {
+        closing = true;
+      },
+    });
+    emitSessionDiagnostic({
+      kind: "auth-drain-summary",
+      ...authDrain.summary(),
     });
     if (cleanup.length) {
       console.error(JSON.stringify({ cleanupFailures: cleanup }));
@@ -291,6 +301,15 @@ export async function withSession(
       onClosed?.();
     }
   }
+  if (
+    !taskError &&
+    (accounting.state.refusals.length ||
+      accounting.state.uncertainties.length ||
+      accounting.state.authDeliveries.some(
+        (entry) => entry.status !== "responded",
+      ))
+  )
+    taskError = Error("Auth shutdown accounting incomplete");
   if (taskError) {
     console.error(
       JSON.stringify({

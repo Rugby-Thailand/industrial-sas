@@ -155,6 +155,9 @@ const report = {
   callbackCompleted: false,
   sessionCheckpoints: [],
   sessionFailure: null,
+  authHandlerLifecycle: [],
+  httpHandlerErrors: [],
+  authDrainSummary: null,
   failureReadiness: null,
   completed: false,
   redirectDiagnostics: [],
@@ -184,6 +187,11 @@ try {
     accounting,
     failureScreenshotPath: `output/ui-loop/s3/loop-1/readiness-failure-${Date.now()}.png`,
     onDiagnostic: (event) => {
+      if (event.kind === "owned-http-handler-error")
+        report.httpHandlerErrors.push(event);
+      if (event.kind === "auth-handler-lifecycle")
+        report.authHandlerLifecycle.push(event);
+      if (event.kind === "auth-drain-summary") report.authDrainSummary = event;
       if (event.kind === "session-checkpoint") {
         report.sessionCheckpoints.push(event);
         if (event.phase === "goto") report.gotoCompleted = true;
@@ -236,6 +244,7 @@ try {
         ].includes(event.purpose)
       )
         report.authPurposeDiagnostics.push({
+          deliverySequence: event.deliverySequence,
           purpose: event.purpose,
           method: "POST",
           override: event.purpose === "environment-touch" ? "PATCH" : null,
@@ -334,6 +343,14 @@ try {
     report.convexTokenAcquired &&
     report.callbackEntered &&
     report.callbackCompleted &&
+    report.authDrainSummary?.frozen === true &&
+    report.authDrainSummary.pendingHandlers === 0 &&
+    report.authDrainSummary.deliveries.every(
+      (entry) => entry.responseComplete && entry.fulfilled && !entry.errorType,
+    ) &&
+    report.authDrainSummary.cancellations.every(
+      (entry) => entry.abortConfirmed && !entry.errorType,
+    ) &&
     report.postflight.verified &&
     report.reachedCatalogue &&
     report.exactOwnedSessionBound &&

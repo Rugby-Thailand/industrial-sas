@@ -5,6 +5,7 @@ import vm from "node:vm";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { createAccounting } from "./runtime-guards.mjs";
+import { createAuthDrain } from "./auth-drain.mjs";
 import {
   createSessionProgress,
   observePageReadiness,
@@ -32,12 +33,15 @@ async function runSession(
     stopFails = false,
     absentSession = false,
     grantFails = false,
+    cleanupRefusal = false,
+    disconnectDuringCleanup = false,
   } = {},
 ) {
   const events = [],
     calls = [],
     logs = [];
   const accounting = createAccounting();
+  let disconnected;
   let current = "about:blank";
   const page = new EventEmitter();
   if (stopFails)
@@ -149,7 +153,13 @@ async function runSession(
       recordSignInResponse: () => {},
     }),
     loadReviewedCacheAction: () => ({}),
-    chromium: { launch: async () => ({ on: () => {} }) },
+    chromium: {
+      launch: async () => ({
+        on: (_, listener) => {
+          disconnected = listener;
+        },
+      }),
+    },
     createCompatibilityDocuments: (_, __, auth) => {
       auth.sessionId = absentSession ? undefined : "sess_fake_owned";
       auth.durableSessionId = absentSession
@@ -168,9 +178,14 @@ async function runSession(
       return context;
     },
     createAccounting,
+    createAuthDrain,
     closeOwnedContext: () => {},
-    closeOwnedRuntime: async () => {
+    closeOwnedRuntime: async ({ beforeBrowserClose }) => {
       calls.push("cleanup");
+      if (disconnectDuringCleanup) disconnected();
+      beforeBrowserClose?.();
+      disconnected();
+      if (cleanupRefusal) accounting.refuse("late shutdown refusal");
       return [];
     },
     ConvexHttpClient: class {
@@ -385,7 +400,7 @@ test("hung read-only DOM observation is bounded and cannot prevent caller teardo
   assert.equal(r.dom.errorType, "TimeoutError");
   assert.equal(cleaned, true);
 });
-test("reviewed helper hashes retain only the four explicit offline refresh/diagnostic changes", () => {
+test("reviewed helper hashes retain only explicit offline refresh and drain changes", () => {
   const receipt = JSON.parse(
     readFileSync(
       new URL(
@@ -413,12 +428,25 @@ test("reviewed helper hashes retain only the four explicit offline refresh/diagn
       "document-budget.mjs",
     ].sort(),
   );
+  const drain = JSON.parse(
+    readFileSync(
+      new URL(
+        "../../../docs/plans/ui-improvement-loop-2026-11-04/stages/s3/auth-drain-boundary.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  ).authorizedHelperChanges;
+  assert.deepEqual(Object.keys(drain).sort(), [
+    "runtime-guards.mjs",
+    "session-teardown.mjs",
+  ]);
   for (const [name, hash] of Object.entries(receipt.helpers)) {
     if (name === "session.mjs") continue;
     const actual = createHash("sha256")
       .update(readFileSync(new URL("./" + name, import.meta.url)))
       .digest("hex");
-    assert.equal(actual, changes[name] ?? hash, name);
+    assert.equal(actual, drain[name] ?? changes[name] ?? hash, name);
   }
 });
 test("frame parser limits unparseable or oversized data without retaining payloads", () => {
@@ -482,4 +510,32 @@ test("checkpoint precedes the next wait and observer-detach failure still reache
     JSON.stringify(failure.events),
     /SECRET_TOKEN|private\.invalid/,
   );
+});
+
+test("late shutdown accounting failure is thrown with retained diagnostics after successful callback checkpoints", async () => {
+  const f = await runSession(undefined, { cleanupRefusal: true });
+  assert.ok(f.thrown);
+  assert.equal(
+    f.events.some(
+      (e) =>
+        e.kind === "session-checkpoint" && e.phase === "callback-completed",
+    ),
+    true,
+  );
+  assert.equal(f.calls.at(-1), "cleanup");
+  assert.equal(f.accounting.state.refusals.length, 1);
+  assert.equal(f.accounting.safe(), false);
+  assert.ok(f.logs.some((line) => line.includes("sessionFailure")));
+});
+
+test("browser disconnect during drain remains uncertain while explicit browser close does not", async () => {
+  const unexpected = await runSession(undefined, {
+    disconnectDuringCleanup: true,
+  });
+  assert.ok(unexpected.thrown);
+  assert.ok(unexpected.accounting.state.uncertainties.length);
+  assert.equal(unexpected.accounting.safe(), false);
+  const normal = await runSession();
+  assert.equal(normal.thrown, undefined);
+  assert.equal(normal.accounting.state.uncertainties.length, 0);
 });

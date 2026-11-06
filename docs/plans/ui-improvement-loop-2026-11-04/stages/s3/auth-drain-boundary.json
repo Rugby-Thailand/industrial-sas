@@ -1,0 +1,114 @@
+{
+  "kind": "Bounded owned HTTP/auth handler drain; offline implementation",
+  "status": "Offline implementation verified:181/181 Node tests;1/1 actual Chromium local HTTP regression; scoped ESLint and diff check pass. No live release.",
+  "parent": "7ef72ef5",
+  "applicationSource": "585262daa9bf314b2baf1e3a135c87afd05f2367",
+  "buildId": "Sj8B06ynG0pYehEEg2v5z",
+  "authorizedHelperChanges": {
+    "runtime-guards.mjs": "638a263ae1f535366b22df161bf16ce21f981743307962eacd83944a033560f5",
+    "session-teardown.mjs": "d15a6b3d26a546202273a05b7a0af7c6e89c41b9eaeeec48e1d995456e62c2fa"
+  },
+  "helperHashes": {
+    "recorded-build.mjs": "34a11f64f72ffe72ab6c14216ae54d8b2c2993062f2c6f89c77fcc62e7af2138",
+    "auth-redirects.mjs": "792222f75af615202bc28a6c8ba683a647fe50ca3aa2418e613bbb5e4058c0f8",
+    "runtime-guards.mjs": "638a263ae1f535366b22df161bf16ce21f981743307962eacd83944a033560f5",
+    "clerk-asset.mjs": "4b80295491e65b2b02a1082ffe613745072d3a061aacd5370311c4ef53248f13",
+    "clerk-cache-action.mjs": "ccd9d62f37781960fd053dae08b21662294518b400ff0c24d5568fc32c7606a2",
+    "auth-lifecycle.mjs": "62b64129ff05a127c426160409cdf290491c0d643560f6791e30eb8b27cef8c6",
+    "session-teardown.mjs": "d15a6b3d26a546202273a05b7a0af7c6e89c41b9eaeeec48e1d995456e62c2fa",
+    "auth-http.mjs": "ad463a807780674e3e28fbdac4648b2fed07f8dee8de1ad0bb68f6127ee80133",
+    "document-budget.mjs": "5595683a22ce4640253471be13a8cf322dc52fc7d6671fd91ee9ba21cf6e3cfb",
+    "http-diagnostics.mjs": "97610316229551edc363382d46758fcf8ef48fcaf2446036b5403e1ecf188125",
+    "capture-read-faults.mjs": "e456782368ae6038c914bf6ca014a95b5e9680edcb5f33400ccd7a9afa645e6a",
+    "document-diagnostics.mjs": "9f70266abf44e2aadc2f4aec6be4a1c2ba43f13eef98859a0213b787a1a616d1",
+    "auth-capabilities.mjs": "84ae887dce8a310db984760415d5272e07b890d8e1719a666f7453e9fb69ca7f",
+    "route-transition.mjs": "6a08d55f42738e435ac08758cab4a5e02095c36bae283fd6f3b02e8f12dd8e15",
+    "session.mjs": "1d4965b88ffeb54fbb1ac8a63b504b0b94b22004bb4ee52bc5fd57a529dcb6d1",
+    "session-diagnostics.mjs": "0e077b86c79d00dcf02d2662b0bd1846030b75245aa188d814e34037f3a269f4",
+    "local-network.mjs": "4a289bbd35a1d24928899733ca0bd3a652405aa3c600e9235a8ce62bcd374edd",
+    "auth-drain.mjs": "940ad71f3c9f67a2a6b28327e56209b55f23fc13399eecb1f92f3286f98ae957"
+  },
+  "unchangedHelpers": [
+    "recorded-build.mjs",
+    "auth-redirects.mjs",
+    "clerk-asset.mjs",
+    "clerk-cache-action.mjs",
+    "auth-lifecycle.mjs",
+    "auth-http.mjs",
+    "document-budget.mjs",
+    "http-diagnostics.mjs",
+    "capture-read-faults.mjs",
+    "document-diagnostics.mjs",
+    "auth-capabilities.mjs",
+    "route-transition.mjs",
+    "session-diagnostics.mjs",
+    "local-network.mjs"
+  ],
+  "design": [
+    "Register each owned context HTTP handler before asynchronous classification; this covers already-delivered auth plus pre-delivery validation/cancellation races. No new network request is created.",
+    "Freeze accounting.authStart synchronously before draining; this also prevents any new accounted handshake hop. Held business releases fail final-send and are later abandoned-before-send; drain never releases them.",
+    "Only exact otherwise-admitted sign-in/environment/cache/token/session-touch writes may be not-sent shutdown cancellations, after existing schema/document/fresh proof and sticky-state checks. Unknown endpoints, unowned initialization, stale proof and prior refusal/uncertainty remain refusals. Abort must be confirmed.",
+    "Every sent auth write tracks delivery sequence through fetch/body/session persistence/accounting/fulfillment; drain waits entire handlers. Response complete with failed fulfillment remains distinct and unsafe.",
+    "First drain deadline5000ms before contexts/browser close. Second5000ms drain settles shutdown cancellation handlers after transport closure. Deadline/rejection remains sticky; bounded context/browser close and exact owned auth cleanup always follow. No quiet-period or sleep retry.",
+    "Browser disconnect before explicit browser.close still marks uncertainty, including while draining.",
+    "Session rechecks final accounting after cleanup and emits retained diagnostics on late failure. Probe records lifecycle phase/purpose/error enums/sequence, generic redacted handler errors and drain summary; existing helper pins remain stale, so no live execution."
+  ],
+  "limits": [
+    "No claim this identifies the exact unrecorded prior request failure",
+    "No live auth/capture/fixture/backend operation",
+    "Preexisting HTTP/WS/auth schemas, route/doc budgets, private identity persistence and exact cleanup rules unchanged",
+    "Probe pins are intentionally not refreshed; separate root inspection/release required",
+    "Only final session teardown is covered. Unreleased multi-context capture/focus requires context-scoped drain before individual closeContext; no claim those operations are ready."
+  ],
+  "tests": {
+    "nodePassed": 181,
+    "nodeTotal": 181,
+    "chromiumPassed": 1,
+    "chromiumTotal": 1,
+    "scopedEslintExitCode": 0,
+    "diffCheckExitCode": 0,
+    "authServiceCalls": 0,
+    "backendCalls": 0,
+    "businessWrites": 0,
+    "localFakeAuthPosts": 1,
+    "heavyPhases": "Full Node suite and Chromium each ran through shared fair wrapper; single worker/concurrency.",
+    "logs": {
+      "auth-drain-focused.log": "e6bd4e467b3dbdcc235d6bc3e387c899cada3f85b7d5217dfceeeb7c09efd01e",
+      "auth-drain-focused-final.log": "a9c88ef05264589ee3f766952bd0ac743b55366d280af81df26470a4a7b4f685",
+      "auth-drain-focused-corrected.log": "1ef2c713ec3139c7e785df567a8ec22a4cdc621eaf8ed7b4eea5dd7a62f538c0",
+      "auth-drain-full-offline.log": "8412d4041263b9bef72656bd744299c933d85f9eed39c3aebbbc64994bcd53ac",
+      "auth-drain-chromium.log": "981d23df59db561ec8630eae85a70ae77d2a7946db0222b86c0f51e655cb98f8",
+      "auth-drain-eslint.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "auth-drain-eslint-final.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "testFiles": {
+      "auth-drain.test.mjs": "0f398a0174c75c724b1fd74d43ec1d7282b18b76131fc3f03c8fbf11bd9a8a65",
+      "auth-drain.browser.test.mjs": "d644c824dd37828040bc794cbf986e7b5bfdd8ba23f862a69c4095c5c578e5e0",
+      "runtime-guards.test.mjs": "c4f8f4a18bc1518f0517e16b56024a2834f161bd38ec1f001fdac7602f7af591",
+      "session-diagnostics.test.mjs": "e63a11948addae8cbe3df586cf950965beef8f05c05f673e1d3cd56e162aaeb8"
+    },
+    "preservedFailure": "Focused44-case attempt:43 passed,1 old expected diagnostic shape failed. Corrected only assertion for new safe fields; subsequent56 focused and181 full passed. Original log retained.",
+    "chromiumProof": {
+      "scope": "Credential-free disposable local HTTP through actual installed Playwright Chromium/route.fetch/fence. Fake cache-action and identity proofs, not live Clerk ownership.",
+      "order": [
+        "handler-complete",
+        "context-close",
+        "browser-close",
+        "owned-auth-cleanup"
+      ],
+      "responseAccounted": true,
+      "fulfilled": true,
+      "pendingHandlers": 0,
+      "ownedResourcesClosed": true
+    }
+  },
+  "productionProof": {
+    "sourceFilesVerified": 457,
+    "sourceCommit": "585262daa9bf314b2baf1e3a135c87afd05f2367",
+    "buildId": "Sj8B06ynG0pYehEEg2v5z",
+    "fingerprint": "9b35ffa3ccf89925789a37e3e81e3fd4d39e9e41d4b1525b33a4c92a7b324e4f",
+    "networkUsed": false
+  },
+  "probeSha256": "a1a823aa2d1a4423608b012ae06c6cd64fed6909fb998c1d169b5f7f3365cb5c",
+  "consumersClosed": true
+}

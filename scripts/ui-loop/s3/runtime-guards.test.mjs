@@ -700,11 +700,16 @@ test("failed HTTP diagnostics omit tickets, session IDs, headers, bodies and err
     events.map(({ requestShape, ...event }) => event),
     [
       {
+        kind: "owned-http-handler-error",
         origin: "app",
         method: "GET",
         path: "/th/sign-in",
         phase: "auth-redirect",
         status: 307,
+        errorType: "TypeError",
+        deliverySequence: null,
+        responseComplete: false,
+        fulfilled: false,
       },
       {
         origin: "auth",
