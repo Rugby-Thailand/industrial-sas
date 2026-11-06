@@ -30,12 +30,12 @@
             "fg-pallet-unmeasured": 8,
             "fg-pallet-ready": 9,
             "fg-pallet-stored": 7,
-            "fg-pallet-reserved": 7
+            "fg-pallet-reserved": 7,
+            "fg-measurement": 7,
+            "fg-storage": 7,
+            "fg-move": 7
           },
           "missing": [
-            "fg-measurement",
-            "fg-storage",
-            "fg-move",
             "fg-stack",
             "fg-batch-storage",
             "fg-batch-editor",
@@ -559,6 +559,78 @@
           "type": "coverage",
           "status": "coverage follow-up",
           "plan": "Use owned disposable records to verify confirmation and reservation release through pending, failure and completion, including unavailable destinations, repeated submission and Back handling. Add worker-permission and camera-denied/unavailable checks. Record these separately from the captured-state dimension scores. Root snapshot window required for owned writes; no physical-device or worker permission claim."
+        },
+        {
+          "id": "S3-L0-sol-58",
+          "screen": "fg-measurement",
+          "title": "The phone measurement screen prioritizes the preview over entering measurements",
+          "severity": "P1",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Place fields before preview at phone widths and retain desktop two-column order; preserve handlers, conversion, drafts and quantity rules."
+        },
+        {
+          "id": "S3-L0-sol-59",
+          "screen": "fg-measurement",
+          "title": "Blank measurements appear as an error on an apparently concrete pallet model",
+          "severity": "P2",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Use an existing neutral EmptyState until all dimension fields have content, retaining invalid-input error handling and the existing validation rules. Do not render the synthetic fallback cube as recorded geometry."
+        },
+        {
+          "id": "S3-L0-sol-60",
+          "screen": "fg-measurement",
+          "title": "Measurement editing and write outcomes lack verified interaction evidence",
+          "severity": "P2",
+          "type": "coverage",
+          "status": "coverage follow-up",
+          "plan": "Provide verified checks for unit conversion, valid and invalid dimensions, preview updates, dirty-draft navigation, failed-save retention, pending submission and successful completion using disposable records. Writes require root-owned disposable records and cleanup; emulation does not establish physical touch/keyboard/field behavior."
+        },
+        {
+          "id": "S3-L0-sol-61",
+          "screen": "fg-storage",
+          "title": "Location options hide essential location context in a long horizontal strip",
+          "severity": "P1",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Use bounded vertical/grid alternatives with h-auto, min-h-touch, wrapping column buttons. Preserve source candidate keys, search, selected state, pagination and exact selection semantics."
+        },
+        {
+          "id": "S3-L0-sol-62",
+          "screen": "fg-storage",
+          "title": "The phone placement workspace starts below an entire viewport of setup content",
+          "severity": "P2",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Keep one availability count and a concise selected-location summary; put alternatives behind an existing inline CollapsibleSection so placement and fit are visible. Retain all available alternatives and selection handlers; update exact selector/runtime evidence at source boundary."
+        },
+        {
+          "id": "S3-L0-sol-63",
+          "screen": "fg-storage",
+          "title": "The compact scene toolbar spends a separate row on a lone overflow button",
+          "severity": "P2",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Wholly owned PalletScene alternative: move zoom group into the existing secondary slot, retaining view and pallet rotation as primary. No shared SceneToolbar edit or prop change; preserve distinction between pallet and camera rotation and test keyboard/popup access."
+        },
+        {
+          "id": "S3-L0-sol-64",
+          "screen": "fg-storage",
+          "title": "Placement manipulation and reservation outcomes are unverified",
+          "severity": "P2",
+          "type": "coverage",
+          "status": "coverage follow-up",
+          "plan": "Provide interaction evidence for destination changes, touch and keyboard positioning, rotation, boundary/overlap rejection, search and pagination, failed reservation, pending submission and successful reservation/completion on disposable records. Writes require root-owned disposable records and cleanup; emulation does not establish physical touch/keyboard/field behavior."
+        },
+        {
+          "id": "S3-L0-sol-65",
+          "screen": "fg-move",
+          "title": "The blocked move state gives prerequisites without identifying the actual problem or recovery",
+          "severity": "P1",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Keep the exact current eligibility condition; distinguish non-STORED from missing source with existing status facts and add localized View pallet details using palletPath. Preserve LOCATION_ONLY explanation and view-only gate; do not invent repair actions."
         }
       ],
       "checks": {
@@ -589,7 +661,7 @@
         }
       },
       "evidence": "output/ui-loop/s3/loop-0",
-      "note": "Sol groups1–7 completed exit0;21/40 definitions scored with frozen script. Group8 queued/running as sole heavy phase. Full-stage baseline and gate incomplete."
+      "note": "Sol groups1–8 completed exit0;24/40 definitions scored with frozen script. Group9 sole bounded heavy phase. Full baseline and stage gate incomplete; all457 app source hashes unchanged."
     }
   ]
 }
