@@ -15,8 +15,8 @@
     "docs/research/ui-competitive-benchmark-2026-11-04.md": "46db72ad307796fa817577bbbbf62e90498db6a7fa7ec00ee9146f53c3fbee89"
   },
   "audits": {
-    "sol": "not run",
-    "opus": "not run"
+    "sol": "Groups1–5 completed exit0, 15/40 definitions scored through frozen script. Remaining groups pending; partial minimum7, no full-stage pass.",
+    "opus": "Not run; Phase1 Sol gate first"
   },
   "capture": "146/158 shots complete across five bounded batches. Only the three valid reserved/scanner definitions (12 shots) require the root-owned fixture window. No objective health issues in existing captures after exact intentional-console review.",
   "checks": [
@@ -227,5 +227,13 @@
       "checkedAt": "2026-11-06T08:26:35.211Z",
       "limit": "Read-only proposal only; no root snapshot window open and no business writes."
     }
+  },
+  "fixtureGuardCorrection": {
+    "commit": "66c8a68a",
+    "window": "closed",
+    "evidence": "output/ui-loop/s3/fixture-guard-evidence.json",
+    "offlineTestsPassed": 14,
+    "liveAuthCompatibility": "unverified",
+    "productionFilesUnchanged": 457
   }
 }

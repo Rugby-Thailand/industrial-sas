@@ -15,18 +15,18 @@
             "fg-cards": 9,
             "fg-filters": 8,
             "fg-empty": 9,
-            "fg-loading": 9
+            "fg-loading": 9,
+            "fg-error": 9,
+            "fg-new": 8,
+            "fg-product": 8,
+            "fg-product-batches": 8,
+            "fg-product-cancel": 7,
+            "fg-packing": 8,
+            "fg-packing-filled": 8,
+            "fg-packing-measured": 7,
+            "fg-packing-review": 9
           },
           "missing": [
-            "fg-error",
-            "fg-new",
-            "fg-product",
-            "fg-product-batches",
-            "fg-product-cancel",
-            "fg-packing",
-            "fg-packing-filled",
-            "fg-packing-measured",
-            "fg-packing-review",
             "fg-batch-draft",
             "fg-batch-created",
             "fg-pallet-unmeasured",
@@ -163,6 +163,249 @@
           "severity": "P2",
           "status": "coverage follow-up",
           "plan": "Restore connectivity and verify automatic recovery, then separately exercise Reload page. Confirm that organization, warehouse navigation, and catalogue data return without briefly presenting unavailable data as zero or empty."
+        },
+        {
+          "id": "S3-L0-sol-14",
+          "screen": "fg-error",
+          "title": "Recovery outcomes remain unverified",
+          "severity": "P2",
+          "type": "coverage",
+          "status": "coverage follow-up",
+          "plan": "Verify successful and repeated-failure retry, locale-preserving catalogue recovery, and reference-copy confirmation with the existing recovery controls. Physical phone keyboard/camera/field behavior and worker permissions remain unverified. Owned write evidence requires the root snapshot window; do not mutate existing records."
+        },
+        {
+          "id": "S3-L0-sol-15",
+          "screen": "fg-new",
+          "title": "Discard after refresh returns to a blank page",
+          "severity": "P1",
+          "type": "behaviour",
+          "status": "accepted; minimized browser trace and red caller regression exist",
+          "plan": "Consume the owned confirmation with its existing Dialog completionRef before settling the product task. Unapplied patch prepared; preserve locale/query/hash and rerun next Back, refresh and direct-entry cases after baseline."
+        },
+        {
+          "id": "S3-L0-sol-16",
+          "screen": "fg-new",
+          "title": "Optional references look like an empty section",
+          "severity": "P2",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Use existing CollapsibleSection with visible chevron, aria-expanded and min-h-touch; preserve all fields, validation and retained values."
+        },
+        {
+          "id": "S3-L0-sol-17",
+          "screen": "fg-new",
+          "title": "Repeated scope explanations delay the form actions",
+          "severity": "P2",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Remove the duplicate aside; keep the existing concise helper next to a consistently aligned separate action row, with longer guidance in existing header help."
+        },
+        {
+          "id": "S3-L0-sol-18",
+          "screen": "fg-new",
+          "title": "Desktop action placement changes with translation length",
+          "severity": "P2",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Put helper and action group in separate rows; right-align actions on desktop, wrap safely on phones with existing touch targets."
+        },
+        {
+          "id": "S3-L0-sol-19",
+          "screen": "fg-new",
+          "title": "Submission and keyboard states lack runtime evidence",
+          "severity": "P2",
+          "type": "coverage",
+          "status": "coverage follow-up",
+          "plan": "Capture required-field validation, pending submission, failed-save draft retention and successful completion using disposable records; verify action access with the phone keyboard open. Physical phone keyboard/camera/field behavior and worker permissions remain unverified. Owned write evidence requires the root snapshot window; do not mutate existing records."
+        },
+        {
+          "id": "S3-L0-sol-20",
+          "screen": "fg-product",
+          "title": "Existing stock totals are buried below the editor",
+          "severity": "P2",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Expose the existing productSummary quantity/unit summary above metadata, with an in-page preparation-batches anchor; preserve source totals and permission/loading/error distinctions. No new aggregate or backend query."
+        },
+        {
+          "id": "S3-L0-sol-21",
+          "screen": "fg-product",
+          "title": "Reference fields have no visible expansion affordance",
+          "severity": "P2",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Same shared CollapsibleSection treatment as new-product references; no validation/data-rule changes."
+        },
+        {
+          "id": "S3-L0-sol-22",
+          "screen": "fg-product",
+          "title": "Repeated explanations and a wrapping footer obscure the actions",
+          "severity": "P2",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Same single helper and stable desktop action alignment as new-product form."
+        },
+        {
+          "id": "S3-L0-sol-23",
+          "screen": "fg-product",
+          "title": "Saved-edit and restricted-persona states remain unverified",
+          "severity": "P2",
+          "type": "coverage",
+          "status": "coverage follow-up",
+          "plan": "Verify dirty editing, pending save, failed-save retention, successful completion and the worker view-only presentation using the existing form, Notice and operation states. Physical phone keyboard/camera/field behavior and worker permissions remain unverified. Owned write evidence requires the root snapshot window; do not mutate existing records."
+        },
+        {
+          "id": "S3-L0-sol-24",
+          "screen": "fg-product-batches",
+          "title": "Pagination ownership is visually ambiguous",
+          "severity": "P2",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Visibly label each existing paginator by its collection and bound it with that collection; preserve cursor state, search query and manager behavior."
+        },
+        {
+          "id": "S3-L0-sol-25",
+          "screen": "fg-product-batches",
+          "title": "Legacy-unit links look like static record text",
+          "severity": "P2",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Use min-h-touch and a persistent chevron for the existing record link, preserving its href and independent status/actions."
+        },
+        {
+          "id": "S3-L0-sol-26",
+          "screen": "fg-product-cancel",
+          "title": "New-product discard promises an existing saved version",
+          "severity": "P1",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Condition the description on actual persisted product identity. New records: explain the unsaved device draft is removed; existing records retain the saved-version assurance. Add only owned FinishedGoods translation keys."
+        },
+        {
+          "id": "S3-L0-sol-27",
+          "screen": "fg-product-cancel",
+          "title": "Discard receives the normal primary-action emphasis",
+          "severity": "P2",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Use existing destructive treatment for discard and primary treatment for Continue editing, retaining Back-aware confirmation and focus behavior."
+        },
+        {
+          "id": "S3-L0-sol-28",
+          "screen": "fg-product-cancel",
+          "title": "Refresh followed by explicit discard lacks a passing runtime result",
+          "severity": "P2",
+          "type": "coverage",
+          "status": "coverage follow-up",
+          "plan": "Repeat the refresh-and-discard case with a disposable draft and capture draft restoration, destination URL, and the next Back action; establish whether about:blank comes from application navigation or the harness. Physical phone keyboard/camera/field behavior and worker permissions remain unverified. Owned write evidence requires the root snapshot window; do not mutate existing records."
+        },
+        {
+          "id": "S3-L0-sol-29",
+          "screen": "fg-packing",
+          "title": "The mobile sticky footer consumes too much of the form viewport",
+          "severity": "P2",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Compact allocation/remaining summary and actions in the existing bar; move detailed validation guidance next to its fields. Preserve disabled conditions and all issue types."
+        },
+        {
+          "id": "S3-L0-sol-30",
+          "screen": "fg-packing",
+          "title": "Desktop setup fields exceed the form-width standard",
+          "severity": "P2",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Cap setup fields near max-w-3xl and percentage input to a compact width; preserve wide scene/unit workspace."
+        },
+        {
+          "id": "S3-L0-sol-31",
+          "screen": "fg-packing",
+          "title": "Initial quantity guidance does not identify the next input or allowed precision",
+          "severity": "P2",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Use Field hints derived from existing quantityPrecision and product.unit, with a concise initial instruction. Do not change validation, rounding, allowed precision or quantity values."
+        },
+        {
+          "id": "S3-L0-sol-32",
+          "screen": "fg-packing",
+          "title": "Fullness presets expose no accessible selected state",
+          "severity": "P2",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Add aria-pressed using the identical existing variant predicate and label the group with the existing fullness question."
+        },
+        {
+          "id": "S3-L0-sol-33",
+          "screen": "fg-packing",
+          "title": "Mobile keyboard and write-settlement behaviour remain unverified",
+          "severity": "P2",
+          "type": "coverage",
+          "status": "coverage follow-up",
+          "plan": "Provide disposable-record runtime evidence for pending save, failure with retained inputs, and successful completion, plus a phone keyboard check confirming the focused quantity field and actions remain reachable. Physical phone keyboard/camera/field behavior and worker permissions remain unverified. Owned write evidence requires the root snapshot window; do not mutate existing records."
+        },
+        {
+          "id": "S3-L0-sol-34",
+          "screen": "fg-packing-filled",
+          "title": "Desktop percentage entry stretches across the workspace",
+          "severity": "P2",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Same compact fullness field and capped setup content as pristine packing screen."
+        },
+        {
+          "id": "S3-L0-sol-35",
+          "screen": "fg-packing-filled",
+          "title": "Fullness presets omit their selected accessibility state",
+          "severity": "P2",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Same selected-state predicate and group label as pristine packing; no calculation change."
+        },
+        {
+          "id": "S3-L0-sol-36",
+          "screen": "fg-packing-measured",
+          "title": "Sticky actions cover the focused dimension input",
+          "severity": "P1",
+          "type": "ui",
+          "status": "shared-boundary proposal sent to root; owned solution prepared",
+          "plan": "Root owns StickyActionBar. Proposed reporting occupied height for sticky placement (remove early return), with owned action scope and focus/scroll spacing; alternatively existing responsive placement with desktop static actions. No shared edit made; runtime field visibility must verify final choice."
+        },
+        {
+          "id": "S3-L0-sol-37",
+          "screen": "fg-packing-measured",
+          "title": "Phone preview precedes and overwhelms the required editing controls",
+          "severity": "P2",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Put selected-unit fields and confirmation before preview on phones, retaining desktop two-column layout and storage-unit selector access; preserve all handlers and selected row state."
+        },
+        {
+          "id": "S3-L0-sol-38",
+          "screen": "fg-packing-measured",
+          "title": "Unconfirmed measurements receive success styling",
+          "severity": "P2",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Use neutral dimension-only scene summaries when no storage area/status exists; keep placement fit/status colors unchanged. Show existing Needs checking adjacent to unchecked selected unit without changing PalletScene props."
+        },
+        {
+          "id": "S3-L0-sol-39",
+          "screen": "fg-packing-review",
+          "title": "Creation review omits product identity",
+          "severity": "P2",
+          "type": "ui",
+          "status": "accepted for first UI loop",
+          "plan": "Include existing product SKU/name above the quantity summary in the confirmation dialog; preserve confirmation payload and completion ownership."
+        },
+        {
+          "id": "S3-L0-sol-40",
+          "screen": "fg-packing-review",
+          "title": "Creation settlement and failure recovery lack runtime evidence",
+          "severity": "P2",
+          "type": "coverage",
+          "status": "coverage follow-up",
+          "plan": "Verify creation with disposable records: capture pending feedback, failed or ambiguous writes retaining the draft, safe retry without duplicate units, and successful completion consuming the review entry. Physical phone keyboard/camera/field behavior and worker permissions remain unverified. Owned write evidence requires the root snapshot window; do not mutate existing records."
         }
       ],
       "checks": {
@@ -171,10 +414,11 @@
         "objectiveProblems": "12 missing owned reserved/scanner captures; no other capture health problem after exact injected-console review",
         "unitTestsBeforeNewRegression": 362,
         "discardRegression": "red; proposed fix unapplied while baseline source frozen",
-        "destinationSafetyTests": 4
+        "destinationSafetyTests": 4,
+        "runtimeGuardNegativeTests": 14
       },
       "evidence": "output/ui-loop/s3/loop-0",
-      "note": "Sol groups1/2 each exit0; scored only through frozen audit.mjs. Group3 queued. Six of40 definitions audited; partial minimum8 does not establish the stage annotation threshold."
+      "note": "Sol groups1–5 each exit0; scored only through frozen audit.mjs. 15 of40 definitions audited. Partial minimum7; no stage annotation threshold or pass claimed. Group6 is the sole current heavy phase."
     }
   ]
 }
