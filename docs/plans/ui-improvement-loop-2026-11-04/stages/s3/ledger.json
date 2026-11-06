@@ -1100,18 +1100,22 @@
         "capabilityImplementation": "auth-capabilities-boundary.json",
         "capabilityCommit": "12d096e4",
         "probePinCommit": "3057bd66",
-        "probeStatus": "Completed failed: cache action200; subsequent owned-session touch refused.0 business writes/uncertainties; exact consumption+session revoke/readback and closure confirmed. No retries.",
+        "probeStatus": "One session-touch compatibility attempt submitted under fair slot; final receipt pending. Earlier capability result remains a failed attempt. No retries/focus/capture/fixture release.",
         "finiteFocusPlan": "focus-operation-plan.json",
         "historicalUnknowns": "Unchanged; do not infer cleanup for earlier unidentified tickets.",
         "result": "owned-capability-probe-result.json",
-        "receiptSha256": "01387ec074c6d1cb80d04813455bfc00fb698b44e231373c17c1bb716c699aca"
+        "receiptSha256": "01387ec074c6d1cb80d04813455bfc00fb698b44e231373c17c1bb716c699aca",
+        "priorCapabilityResult": "owned-capability-probe-result.json",
+        "touchImplementation": "session-touch-boundary.json",
+        "touchCommit": "5e4b6320",
+        "touchProbePinCommit": "5783561a"
       }
     }
   ],
   "nextSourceBoundary": {
     "integrate": "origin/main",
-    "reportedMergeCommit": "dbf419a84b0ab082397c742b6ce4cdd88b8c4de4",
-    "reason": "Stage1 PR126 merged; preserve current frozen loop, integrate before final gate/PR and refresh affected evidence",
+    "reportedMergeCommit": "4f35f6f77d936177648210c8406f36bfd6938019",
+    "reason": "PR127 merged; preserve frozen loop/probe585 and integrate main at next application boundary before final gate, refresh affected evidence, no local backend deployment implied",
     "sharedConflicts": "Coordinator owns shared conflicts; do not overwrite"
   }
 }
