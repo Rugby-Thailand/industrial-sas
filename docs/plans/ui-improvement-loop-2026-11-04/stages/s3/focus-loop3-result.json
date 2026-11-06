@@ -1,0 +1,192 @@
+{
+  "kind": "One authorized loop3 focus result",
+  "sourceCommit": "d169b178f3ef493da9242e74986fed18f205eb8b",
+  "buildId": "wltILnCJUNe6RyKun7mA_",
+  "buildFingerprint": "fe39ee966b870c0ff9177842f72d115d296b8f5811c872f5a27945398c5cdedb",
+  "wrapperCommit": "a3035e33",
+  "receipt": "output/ui-loop/s3/loop-3/focus-1794007766066/runtime-focus.json",
+  "receiptSha256": "72ce69ceb6d46426aeb3641891facabaa5b99b8c04f56ecc09eaac6d565d7abf",
+  "log": "output/ui-loop/s3/loop-3/focus-live-attempt-1.log",
+  "logSha256": "cf4ebe48f0d3f6759b66f81e52e621a090d05e38e25d4fd262f9280ce93cbcc7",
+  "probeSha256": "71e156f1506b74394b4bf0412656d922dc2798e2a37e73220845a9b2cb2d4b17",
+  "helperHashes": {
+    "auth-capabilities.mjs": "84ae887dce8a310db984760415d5272e07b890d8e1719a666f7453e9fb69ca7f",
+    "auth-drain.mjs": "940ad71f3c9f67a2a6b28327e56209b55f23fc13399eecb1f92f3286f98ae957",
+    "auth-http.mjs": "ad463a807780674e3e28fbdac4648b2fed07f8dee8de1ad0bb68f6127ee80133",
+    "auth-lifecycle.mjs": "62b64129ff05a127c426160409cdf290491c0d643560f6791e30eb8b27cef8c6",
+    "auth-redirects.mjs": "792222f75af615202bc28a6c8ba683a647fe50ca3aa2418e613bbb5e4058c0f8",
+    "capture-read-faults.mjs": "e456782368ae6038c914bf6ca014a95b5e9680edcb5f33400ccd7a9afa645e6a",
+    "clerk-asset.mjs": "4b80295491e65b2b02a1082ffe613745072d3a061aacd5370311c4ef53248f13",
+    "clerk-cache-action.mjs": "2f9335e2ae6eff40da6ac7ebd5d8ba98e091c50a093704576e570f156ad3ad52",
+    "context-drain.mjs": "b4400b6d9e8318d0e6c15b16c55ec807e930565f8e4ed8b700c6593a5f849333",
+    "document-budget.mjs": "16021cfb8dda7623f54838213b490ec09f8eb9682c9be54d796b26db769b2800",
+    "document-diagnostics.mjs": "9f70266abf44e2aadc2f4aec6be4a1c2ba43f13eef98859a0213b787a1a616d1",
+    "focus-core.mjs": "9b9ffb12f0d6c272bca1ccb0a3848887d111b4536d46ac37dd9518dc883d2b30",
+    "focus-plan.mjs": "e962f667091a95a280d728ed53817e77b59049d14df7be9d8e9c6afca648a8a7",
+    "focus-runtime.mjs": "71e156f1506b74394b4bf0412656d922dc2798e2a37e73220845a9b2cb2d4b17",
+    "focus-text-scale.mjs": "9e32e3d03588a39986d50689704749db373190f68990f1e1667523f3fa0ed753",
+    "http-diagnostics.mjs": "97610316229551edc363382d46758fcf8ef48fcaf2446036b5403e1ecf188125",
+    "local-network.mjs": "4a289bbd35a1d24928899733ca0bd3a652405aa3c600e9235a8ce62bcd374edd",
+    "recorded-build.mjs": "34a11f64f72ffe72ab6c14216ae54d8b2c2993062f2c6f89c77fcc62e7af2138",
+    "route-transition.mjs": "6a08d55f42738e435ac08758cab4a5e02095c36bae283fd6f3b02e8f12dd8e15",
+    "runtime-guards.mjs": "638a263ae1f535366b22df161bf16ce21f981743307962eacd83944a033560f5",
+    "session-diagnostics.mjs": "0e077b86c79d00dcf02d2662b0bd1846030b75245aa188d814e34037f3a269f4",
+    "session-teardown.mjs": "d15a6b3d26a546202273a05b7a0af7c6e89c41b9eaeeec48e1d995456e62c2fa",
+    "session.mjs": "93d0b069a96de022c2ed5113d210ce34963570c2f5fc563cea8c9aced260dc44"
+  },
+  "fullSuccess": true,
+  "scope": "Finite six-shot focus assertions and owned cleanup only; not full-screen visual pass or Stage3 gate",
+  "allEightCheckpoints": true,
+  "individualResults": [
+    {
+      "locale": "th",
+      "colorScheme": "light",
+      "width": 390,
+      "scenario": "normal",
+      "actionsWrapped": false,
+      "overflowPx": 0,
+      "consoleErrorCount": 0,
+      "axe": [],
+      "passed": true
+    },
+    {
+      "locale": "th",
+      "colorScheme": "light",
+      "width": 1440,
+      "scenario": "normal",
+      "actionsWrapped": false,
+      "overflowPx": 0,
+      "consoleErrorCount": 0,
+      "axe": [],
+      "passed": true
+    },
+    {
+      "locale": "th",
+      "colorScheme": "light",
+      "width": 320,
+      "scenario": "text200",
+      "actionsWrapped": true,
+      "overflowPx": 0,
+      "consoleErrorCount": 0,
+      "axe": [],
+      "passed": true
+    },
+    {
+      "locale": "en",
+      "colorScheme": "dark",
+      "width": 390,
+      "scenario": "normal",
+      "actionsWrapped": false,
+      "overflowPx": 0,
+      "consoleErrorCount": 0,
+      "axe": [],
+      "passed": true
+    },
+    {
+      "locale": "en",
+      "colorScheme": "dark",
+      "width": 1440,
+      "scenario": "normal",
+      "actionsWrapped": false,
+      "overflowPx": 0,
+      "consoleErrorCount": 0,
+      "axe": [],
+      "passed": true
+    },
+    {
+      "locale": "en",
+      "colorScheme": "dark",
+      "width": 320,
+      "scenario": "text200",
+      "actionsWrapped": true,
+      "overflowPx": 0,
+      "consoleErrorCount": 0,
+      "axe": [],
+      "passed": true
+    }
+  ],
+  "authDeliveriesResponded": 19,
+  "authHandlersCompleteAndFulfilled": 10,
+  "scopedDrains": [
+    {
+      "context": 1,
+      "frozen": true,
+      "pendingHandlers": 0,
+      "deliveries": 6,
+      "allRespondedFulfilled": true
+    },
+    {
+      "context": 2,
+      "frozen": true,
+      "pendingHandlers": 0,
+      "deliveries": 2,
+      "allRespondedFulfilled": true
+    },
+    {
+      "context": 3,
+      "frozen": true,
+      "pendingHandlers": 0,
+      "deliveries": 2,
+      "allRespondedFulfilled": true
+    }
+  ],
+  "globalDrainPending": 0,
+  "cancellations": 0,
+  "refusals": 0,
+  "uncertainties": 0,
+  "businessWrites": 0,
+  "contexts": 3,
+  "documents": 3,
+  "phases": 4,
+  "exactOwnedSessionBound": true,
+  "ticketCleanupBasis": "consumed-confirmed-and-session-revoked",
+  "sessionRevokedAndReadbackVerified": true,
+  "privateReceiptMode0600": true,
+  "sessionsClosed": true,
+  "transportsClosed": true,
+  "safeAccounting": true,
+  "consumersClosed": true,
+  "preflight": {
+    "sourceBuild": true,
+    "servedAsset": true,
+    "helperPins": true,
+    "cacheIdentity": true,
+    "backendDeployment": true
+  },
+  "postflight": {
+    "verified": true,
+    "sourceBuild": true,
+    "servedAsset": true,
+    "helperPins": true,
+    "cacheIdentity": true,
+    "backendDeployment": true
+  },
+  "pixelsPersonallyInspected": 6,
+  "gallery": "output/ui-loop/s3/loop-3/focus-gallery.html",
+  "gallerySha256": "2a32ee363b27a04078d0dec7dcdc99f505ad799462d40e9d6789af666a3744c3",
+  "imageHashes": {
+    "packing-focus-en-1440-normal-dark.png": "4ec1832835d2095765f986bbac3aa3a416b6cca24d08b049e30171946c2531e9",
+    "packing-focus-en-320-text200-dark.png": "2f79603bf92e64d29b93adeeaab7668a342cf3b9cfb185ab6118b63893b1208c",
+    "packing-focus-en-390-normal-dark.png": "2c76564382ec2c63cfcc6a17edd872f904c40dd46385aeb48bc9d9070c84a387",
+    "packing-focus-th-1440-normal-light.png": "f5913cb5f9f5929d9297df1a5f0e0511c8559a72cc812bbebcf7305d4cc07c2e",
+    "packing-focus-th-320-text200-light.png": "e00cbde2dc3b945c05bb9d8ea2b7521e1089b718501e2ecdc4253b821688c763",
+    "packing-focus-th-390-normal-light.png": "835a169147f52eddd4de53893ebb60a9132922ece62bf3247bdcb4e1c9a0829c"
+  },
+  "manualFindings": [
+    {
+      "id": "S3-F3-EN320-unit-toggle-clipped",
+      "status": "open",
+      "screen": "EN320/text200 packing focus",
+      "finding": "Centimetres toggle is clipped at right edge, despite document overflow0. Source dimension-units row is flex without wrap. No live DOM bounds for that control were recorded.",
+      "next": "Preserve this result; integrate main17de at safe boundary; owned flex-wrap correction with offline regression. No auth retry automatically."
+    }
+  ],
+  "limits": [
+    "No full-stage capture/audit or dual9 claim;12baseline fixture shots remain missing",
+    "Administrator persona only",
+    "No physical keyboard/camera/field proof",
+    "Local teardown bounded; SDK cleanup transport timeout remains the previously documented runtime limit",
+    "Historical unknown tickets remain unknown",
+    "Fixture window CLOSED; no global restore/quiescence claim"
+  ]
+}
