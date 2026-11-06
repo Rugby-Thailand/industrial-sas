@@ -11,5 +11,16 @@
     "Rebase patch against integrated main at next boundary",
     "Existing ProductBatches navigation/caller checks",
     "TH/light and EN/dark phone/desktop captures"
+  ],
+  "additionalPrepared": [
+    {
+      "source": "src/features/finishedGoods/ProductScreen.tsx",
+      "sourceSha256": "9e0d4690eedb80be9eac642bf4715174ff5ae1836e51e38272d28bee49e806f0",
+      "patch": "prepared-product-storage-label.patch",
+      "patchSha256": "2b574a1425a66ad8ba76e64c7bedf7dc4483e510e49e3a84381148b5f7599b54",
+      "evidence": "Opus g3 + personally inspected fg-new__en-desktop-dark baseline pixels; current SelectControl label is aria-label only",
+      "behavior": "Existing selection values, callbacks, validation, disabled fieldset and labels preserved; visible native label targets existing SelectTrigger via unique useId",
+      "status": "Not applied; integrate main, format, run caller/navigation checks and current screenshots at next boundary"
+    }
   ]
 }

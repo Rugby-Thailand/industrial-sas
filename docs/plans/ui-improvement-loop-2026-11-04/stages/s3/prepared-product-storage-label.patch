@@ -1,0 +1,54 @@
+--- a/src/features/finishedGoods/ProductScreen.tsx
++++ b/src/features/finishedGoods/ProductScreen.tsx
+@@ -5,7 +5,7 @@
+ import { drafts } from "@/lib/browser/storage";
+ 
+ import { useMutation, useQuery } from "convex/react";
+-import { useRef, useState, type FormEvent } from "react";
++import { useId, useRef, useState, type FormEvent } from "react";
+ import { PackagePlus } from "lucide-react";
+ import { QueryGate } from "@/components/system/QueryGate";
+ import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
+@@ -240,6 +240,7 @@
+   resumePalletId?: string;
+ }) {
+   const fgCrumb = useFGCrumb();
++  const storageConditionId = useId();
+   const { t, tr, locale } = useFGText();
+   const canManage = useCanManage();
+   const router = useRouter();
+@@ -578,17 +579,23 @@
+                 </h2>
+                 <productForm.Field name="storageCondition">
+                   {(field) => (
+-                    <SelectControl
+-                      label={t("copy.storage-condition")}
+-                      value={field.state.value}
+-                      onValueChange={(v) => {
+-                        op.setError("");
+-                        field.handleChange(v);
+-                      }}
+-                      options={storageConditions}
+-                      placeholder=""
+-                      emptyLabel=""
+-                    />
++                    <div className="space-y-1.5">
++                      <label htmlFor={storageConditionId} className="text-sm font-medium">
++                        {t("copy.storage-condition")}
++                      </label>
++                      <SelectControl
++                        id={storageConditionId}
++                        label={t("copy.storage-condition")}
++                        value={field.state.value}
++                        onValueChange={(v) => {
++                          op.setError("");
++                          field.handleChange(v);
++                        }}
++                        options={storageConditions}
++                        placeholder=""
++                        emptyLabel=""
++                      />
++                    </div>
+                   )}
+                 </productForm.Field>
+                 <div className="mt-4">
