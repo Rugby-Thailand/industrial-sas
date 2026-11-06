@@ -35,6 +35,8 @@ const before = new Set(
 );
 const accounting = createAccounting();
 const reviewedHashes = {
+  "session-diagnostics.mjs":
+    "0e077b86c79d00dcf02d2662b0bd1846030b75245aa188d814e34037f3a269f4",
   "route-transition.mjs":
     "6a08d55f42738e435ac08758cab4a5e02095c36bae283fd6f3b02e8f12dd8e15",
   "recorded-build.mjs":
@@ -52,7 +54,7 @@ const reviewedHashes = {
   "session-teardown.mjs":
     "42670bb55fe1fb273b2f89daa6bb33d94a09314bfab6eebf845b86a4d22b9137",
   "session.mjs":
-    "9a00387eff91541bda639b2db3ff833edcde5837bdd0053f446b504c55f7a97d",
+    "c3e756ec1cce776f25395fed7185106d8a01c6455e5b40646fc92fb281d00a0e",
   "auth-http.mjs":
     "a862cb160b1e3104d9418c9c2b662c05587b20e494ab070572b358cebe4c2b76",
   "document-budget.mjs":
@@ -78,9 +80,9 @@ const report = {
   appBase: base,
   sourceCommit: recorded.build.sourceCommit,
   capabilityBoundary: "53414163",
-  diagnosticsBoundary: "3c5f1558",
+  diagnosticsBoundary: "e7fb52f8",
   attemptKind:
-    "exact finite compatibility route phases; HTTP permissions unchanged",
+    "readiness diagnostics only; exact existing route/auth permissions unchanged",
   buildId: recorded.build.buildId,
   buildFingerprint: recorded.fingerprint,
   helperHashes: reviewedHashes,
@@ -94,6 +96,16 @@ const report = {
   postflight: { verified: false },
   probeSha256: sha256(readFileSync(import.meta.filename)),
   reachedCatalogue: false,
+  gotoCompleted: false,
+  exactCatalogueUrlReached: false,
+  clerkSessionPresent: false,
+  productLinkReady: false,
+  convexTokenAcquired: false,
+  callbackEntered: false,
+  callbackCompleted: false,
+  sessionCheckpoints: [],
+  sessionFailure: null,
+  failureReadiness: null,
   completed: false,
   redirectDiagnostics: [],
   publicScriptDiagnostics: [],
@@ -118,66 +130,87 @@ const report = {
     "Auth SDK cleanup transport has no added deadline; outer process termination is never cleanup success",
 };
 try {
-  await withSession(
-    async () => {
-      report.reachedCatalogue = true;
-      // withSession reaches this callback only after exact returned/observed session equality.
-      report.exactOwnedSessionBound = true;
+  await withSession(async () => {}, {
+    accounting,
+    failureScreenshotPath: `output/ui-loop/s3/loop-1/readiness-failure-${Date.now()}.png`,
+    onDiagnostic: (event) => {
+      if (event.kind === "session-checkpoint") {
+        report.sessionCheckpoints.push(event);
+        if (event.phase === "goto") report.gotoCompleted = true;
+        if (event.phase === "catalogue-url") {
+          report.exactCatalogueUrlReached =
+            event.exactCatalogueMatches === true;
+          report.reachedCatalogue = report.exactCatalogueUrlReached;
+        }
+        if (event.phase === "clerk-session") report.clerkSessionPresent = true;
+        if (event.phase === "session-binding")
+          report.exactOwnedSessionBound = event.durableOwnedMatches === true;
+        if (event.phase === "product-link") report.productLinkReady = true;
+        if (event.phase === "convex-token")
+          report.convexTokenAcquired = event.tokenPresent === true;
+        if (event.phase === "callback-entered") report.callbackEntered = true;
+        if (event.phase === "callback-completed")
+          report.callbackCompleted = true;
+        console.log(JSON.stringify(event));
+      }
+      if (event.kind === "session-failure") {
+        report.sessionFailure = event;
+        console.log(JSON.stringify(event));
+      }
+      if (event.kind === "session-failure-readiness") {
+        report.failureReadiness = event;
+        console.log(JSON.stringify(event));
+      }
+      if (event.phase === "permission-denied")
+        report.refusedRequestDiagnostics.push(event);
+      if (event.kind === "auth-document-budget")
+        report.documentBudget = {
+          operation: "compatibility",
+          documentBudget: event.documentBudget,
+          plannedPaths: event.plannedPaths,
+          admitted: event.admitted,
+          touches: event.touches,
+          sessionTouches: event.sessionTouches,
+          routePhaseBudget: event.routePhaseBudget,
+          routePhasesConsumed: event.routePhasesConsumed,
+          transitionKind: event.transitionKind,
+        };
+      if (
+        event.kind === "auth-http-delivery" &&
+        [
+          "environment-touch",
+          "sign-in",
+          "auth",
+          "auth-cache-write",
+          "session-touch",
+        ].includes(event.purpose)
+      )
+        report.authPurposeDiagnostics.push({
+          purpose: event.purpose,
+          method: "POST",
+          override: event.purpose === "environment-touch" ? "PATCH" : null,
+          intent: [
+            "select_org",
+            "select_session",
+            "focus",
+            "[absent]",
+          ].includes(event.intent)
+            ? event.intent
+            : null,
+          capability: [
+            "exact-current-document",
+            "owned-initial-ticket-removal",
+            "unique-durable-owned-sdk-token",
+          ].includes(event.capability)
+            ? event.capability
+            : null,
+        });
+      if (event.kind?.startsWith("auth-redirect-"))
+        report.redirectDiagnostics.push(event);
+      if (event.kind?.startsWith("clerk-asset-"))
+        report.publicScriptDiagnostics.push(event);
     },
-    {
-      accounting,
-      onDiagnostic: (event) => {
-        if (event.phase === "permission-denied")
-          report.refusedRequestDiagnostics.push(event);
-        if (event.kind === "auth-document-budget")
-          report.documentBudget = {
-            operation: "compatibility",
-            documentBudget: event.documentBudget,
-            plannedPaths: event.plannedPaths,
-            admitted: event.admitted,
-            touches: event.touches,
-            sessionTouches: event.sessionTouches,
-            routePhaseBudget: event.routePhaseBudget,
-            routePhasesConsumed: event.routePhasesConsumed,
-            transitionKind: event.transitionKind,
-          };
-        if (
-          event.kind === "auth-http-delivery" &&
-          [
-            "environment-touch",
-            "sign-in",
-            "auth",
-            "auth-cache-write",
-            "session-touch",
-          ].includes(event.purpose)
-        )
-          report.authPurposeDiagnostics.push({
-            purpose: event.purpose,
-            method: "POST",
-            override: event.purpose === "environment-touch" ? "PATCH" : null,
-            intent: [
-              "select_org",
-              "select_session",
-              "focus",
-              "[absent]",
-            ].includes(event.intent)
-              ? event.intent
-              : null,
-            capability: [
-              "exact-current-document",
-              "owned-initial-ticket-removal",
-              "unique-durable-owned-sdk-token",
-            ].includes(event.capability)
-              ? event.capability
-              : null,
-          });
-        if (event.kind?.startsWith("auth-redirect-"))
-          report.redirectDiagnostics.push(event);
-        if (event.kind?.startsWith("clerk-asset-"))
-          report.publicScriptDiagnostics.push(event);
-      },
-    },
-  );
+  });
   report.completed = true;
 } catch {
   // withSession emits only its redacted transport/cleanup diagnostics.
@@ -242,6 +275,13 @@ try {
   }
   report.fullSuccess =
     report.completed &&
+    report.gotoCompleted &&
+    report.exactCatalogueUrlReached &&
+    report.clerkSessionPresent &&
+    report.productLinkReady &&
+    report.convexTokenAcquired &&
+    report.callbackEntered &&
+    report.callbackCompleted &&
     report.postflight.verified &&
     report.reachedCatalogue &&
     report.exactOwnedSessionBound &&
