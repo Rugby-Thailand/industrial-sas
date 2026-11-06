@@ -88,7 +88,7 @@ function Field({
 }: {
   label: string;
   children: ReactNode;
-  describedBy?: string;
+  describedBy?: string | undefined;
 }) {
   const id = useId();
   return (
