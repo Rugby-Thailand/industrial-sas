@@ -1020,6 +1020,76 @@ describe("server-checked review", () => {
     ).toBeDisabled();
   });
 
+  it("protects pending activation through native Back and Keep, then releases completion before the next Back", async () => {
+    const origin = "/en/master-data/storage-layouts?from=review#catalogue";
+    const review = "/en/master-data/storage-layouts/pd/review?kept=yes#issues";
+    const originUrl = new URL(origin, window.location.origin).href;
+    const reviewUrl = new URL(review, window.location.origin).href;
+    window.history.replaceState(null, "", origin);
+    stopHistory = trackAppHistory();
+    window.history.pushState(null, "", review);
+    mocks.queries.set("storageLayouts/writes:layoutReadiness", {
+      ok: true,
+      value: { found: true, version: 5, ready: true, zoneCount: 1, issues: [] },
+    });
+    const activate = mutationFor(
+      "storageLayouts/writes:activateStorageBuilding",
+    );
+    let finish!: (value: unknown) => void;
+    activate.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    renderWithIntl(
+      <NavigationGuardProvider>
+        <StorageBuildingReview buildingId="pd" />
+      </NavigationGuardProvider>,
+      { locale: "en", workspace: false },
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Activate layout" }));
+    await waitFor(() => expect(activate).toHaveBeenCalledTimes(1));
+    const pending = () =>
+      screen.getByRole("button", {
+        name: messagesFor("en").StorageLayouts.activating,
+      });
+    expect(pending()).toBeDisabled();
+    act(() => window.history.back());
+    await waitFor(() =>
+      expect(screen.getByTestId("navigation-guard-pending")).toBeVisible(),
+    );
+    await waitFor(() => expect(window.location.href).toBe(reviewUrl));
+    const guard = screen.getByRole("dialog", { name: "Discard changes?" });
+    expect(
+      within(guard).getByRole("button", { name: "Discard changes" }),
+    ).toBeDisabled();
+    fireEvent.click(
+      within(guard).getByRole("button", { name: "Keep editing" }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(pending()).toBeDisabled();
+    expect(mocks.replace).not.toHaveBeenCalled();
+    await act(async () =>
+      finish({
+        ok: true,
+        value: { written: true, documentId: "pd", replayed: false },
+      }),
+    );
+    await waitFor(() =>
+      expect(mocks.replace).toHaveBeenCalledExactlyOnceWith(
+        "/master-data/storage-layouts/pd",
+      ),
+    );
+    expect(
+      screen.queryByTestId("navigation-guard-pending"),
+    ).not.toBeInTheDocument();
+    act(() => window.history.back());
+    await waitFor(() => expect(window.location.href).toBe(originUrl));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
   it("activates after a passing preflight and completes to the building", async () => {
     mocks.queries.set("storageLayouts/writes:layoutReadiness", {
       ok: true,
