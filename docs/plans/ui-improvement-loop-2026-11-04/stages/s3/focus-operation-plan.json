@@ -65,5 +65,6 @@
     "Public reports contain only enumerated errors and counts; secret-bearing raw browser exceptions cannot enter shared output. Retain private0600 evidence only under established redaction policy."
   ],
   "latestImplementedCompatibilityBoundary": "53414163",
-  "compatibilityLiveStatus": "Readiness diagnostic proves auth binding and safe cleanup but product-link times out during backend connectivity failure. New consumer hold for root deployment; no focus release and no full compatibility pass."
+  "compatibilityLiveStatus": "Latest restored-env probe reaches product-link after LNA correction, then convex-token fails with11refusals. Owned consumption/session cleanup verified; safe accounting false. No focus release.",
+  "finitePlanSupplement": "finite-visual-operation-plan.json"
 }

@@ -1,0 +1,2488 @@
+{
+  "pinCommit": "5fc4f992",
+  "acceptedHelperBoundary": "affec941",
+  "attemptCount": 1,
+  "exitCode": 1,
+  "receipt": "output/ui-loop/s3/loop-1/auth-compatibility-1793998395179.json",
+  "receiptSha256": "399b886184d4944c9bf25791fce1a42de854ea492a304686c0918ed096703a4f",
+  "log": "output/ui-loop/s3/loop-1/restored-env-readiness-probe.log",
+  "logSha256": "6ec73b9b61ee132df11926b78d9bd5876c85de296a55f772a1de87cc58dddc2c",
+  "result": {
+    "startedAt": "2026-11-06T20:52:56.268Z",
+    "appBase": "http://localhost:3173",
+    "sourceCommit": "585262daa9bf314b2baf1e3a135c87afd05f2367",
+    "capabilityBoundary": "53414163",
+    "diagnosticsBoundary": "e7fb52f8",
+    "localNetworkBoundary": "affec941",
+    "backendBinding": {
+      "sourceCommit": "4f35f6f77d936177648210c8406f36bfd6938019",
+      "codeSource": "c9f71cff5a48577d04e832b869f9ff7c5a10a9e8",
+      "readyPath": "/tmp/industrial-sas-ui-backend-ready.json",
+      "readySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "deploymentPath": "/Users/macbook/Development/industrial-sas-ui-loop/output/ui-loop/coordination/backend-pr127-deployment.json",
+      "deploymentSha256": "45db94ece72374f06bf835a14870b0020f28973f885f164f604ba8f2d5beb731",
+      "restorationPath": "/Users/macbook/Development/industrial-sas-ui-loop/output/ui-loop/coordination/env-pr127-restoration.json",
+      "restorationSha256": "ba48db7f9935b6b0afe54cfefc212ece1f759bf6342fe39aece8f13185c9f08c",
+      "restoredEnvSha256": "05bf8f4dac991ee2ec287aad1cfe0625d55405453111dbbd1f3d9d4801c29d88",
+      "ownerPid": 31361
+    },
+    "attemptKind": "single readiness verification with exact app-origin LNA grant; existing route/auth permissions unchanged",
+    "buildId": "Sj8B06ynG0pYehEEg2v5z",
+    "buildFingerprint": "9b35ffa3ccf89925789a37e3e81e3fd4d39e9e41d4b1525b33a4c92a7b324e4f",
+    "helperHashes": {
+      "local-network.mjs": "4a289bbd35a1d24928899733ca0bd3a652405aa3c600e9235a8ce62bcd374edd",
+      "session-diagnostics.mjs": "0e077b86c79d00dcf02d2662b0bd1846030b75245aa188d814e34037f3a269f4",
+      "route-transition.mjs": "6a08d55f42738e435ac08758cab4a5e02095c36bae283fd6f3b02e8f12dd8e15",
+      "recorded-build.mjs": "34a11f64f72ffe72ab6c14216ae54d8b2c2993062f2c6f89c77fcc62e7af2138",
+      "auth-redirects.mjs": "792222f75af615202bc28a6c8ba683a647fe50ca3aa2418e613bbb5e4058c0f8",
+      "runtime-guards.mjs": "91b472fe78b9ddc4182696005eccdaa34b10d86a9ab5cebe6334774e26390500",
+      "clerk-asset.mjs": "4b80295491e65b2b02a1082ffe613745072d3a061aacd5370311c4ef53248f13",
+      "clerk-cache-action.mjs": "ccd9d62f37781960fd053dae08b21662294518b400ff0c24d5568fc32c7606a2",
+      "auth-lifecycle.mjs": "62b64129ff05a127c426160409cdf290491c0d643560f6791e30eb8b27cef8c6",
+      "session-teardown.mjs": "42670bb55fe1fb273b2f89daa6bb33d94a09314bfab6eebf845b86a4d22b9137",
+      "session.mjs": "59905b1ef00577806f771cdbd51b3b3bb1d8ff866048273a5e4ea15a985bc320",
+      "auth-http.mjs": "a862cb160b1e3104d9418c9c2b662c05587b20e494ab070572b358cebe4c2b76",
+      "document-budget.mjs": "e9e1d8c4ecfebc87341ba261c40f6064b037656e202626709c533bf470c15157",
+      "http-diagnostics.mjs": "97610316229551edc363382d46758fcf8ef48fcaf2446036b5403e1ecf188125",
+      "capture-read-faults.mjs": "e456782368ae6038c914bf6ca014a95b5e9680edcb5f33400ccd7a9afa645e6a",
+      "document-diagnostics.mjs": "f86329c3b0d17dfaf9574295a0e793f79e8d8c4064ef419cb645b3b5e738c1c7",
+      "auth-capabilities.mjs": "0e46df90a7d11e8b5e4731190ff84b6f6eb7896da185810251dea2bf595cc3f2"
+    },
+    "cacheActionIdentity": {
+      "manifestHash": "f7b2147bf4e5bacdebebf87056d008757f0c70d249fc4213ed1facd18cf08710",
+      "chunkHash": "e357259209bcfc934a64e1fc7fd0df481970c0b114a64fb7e19b5cf43823e825",
+      "idHash": "5ee37b45d8a082e8625b6d4774615af94c238d11d25921841b7b50e4312801f5",
+      "bodyHash": "c8bc0d513c32a3186a8d6f46033d038b6099ad348da904dd84f074b6185e86a5",
+      "exportedName": "invalidateCacheAction"
+    },
+    "preflight": {
+      "sourceBuild": true,
+      "servedAsset": true,
+      "helperPins": true,
+      "cacheIdentity": true,
+      "backendDeployment": true
+    },
+    "postflight": {
+      "verified": true,
+      "sourceBuild": true,
+      "servedAsset": true,
+      "helperPins": true,
+      "cacheIdentity": true,
+      "backendDeployment": true
+    },
+    "probeSha256": "cb43276639756ea207889a8055e5a4ef36f6038d890b5d863451779d006b1856",
+    "reachedCatalogue": true,
+    "gotoCompleted": true,
+    "exactCatalogueUrlReached": true,
+    "clerkSessionPresent": true,
+    "productLinkReady": true,
+    "convexTokenAcquired": false,
+    "callbackEntered": false,
+    "callbackCompleted": false,
+    "sessionCheckpoints": [
+      {
+        "kind": "session-checkpoint",
+        "phase": "goto"
+      },
+      {
+        "kind": "session-checkpoint",
+        "phase": "catalogue-url",
+        "exactCatalogueMatches": true
+      },
+      {
+        "kind": "session-checkpoint",
+        "phase": "clerk-session"
+      },
+      {
+        "kind": "session-checkpoint",
+        "phase": "session-binding",
+        "durableOwnedMatches": true
+      },
+      {
+        "kind": "session-checkpoint",
+        "phase": "product-link"
+      }
+    ],
+    "sessionFailure": {
+      "kind": "session-failure",
+      "phase": "convex-token",
+      "errorType": "Error"
+    },
+    "failureReadiness": {
+      "kind": "session-failure-readiness",
+      "pageClosed": false,
+      "originMatches": true,
+      "pathClass": "/th/finished-goods",
+      "exactCatalogueMatches": true,
+      "dom": {
+        "available": true,
+        "readyState": "complete",
+        "mainPresent": true,
+        "headerPresent": true,
+        "headingPresent": true,
+        "productLinkCount": 0,
+        "visibleProductLinkCount": 0,
+        "firstProductLinkVisible": false,
+        "mainAlertCount": 0,
+        "knownTestIds": {
+          "panel-LOADING": false,
+          "route-loading": false,
+          "panel-DENIED": false,
+          "panel-ERROR": false,
+          "panel-LEDGER_ERROR": false,
+          "panel-BACKEND_MISSING": false,
+          "panel-SIGN_IN_REQUIRED": true,
+          "panel-WAREHOUSE_MISSING": false,
+          "panel-WAREHOUSE_UNAVAILABLE": false,
+          "warehouse-gate-select": false,
+          "not-found": false,
+          "workspace-query-error": false,
+          "route-error": false
+        }
+      },
+      "screenshot": {
+        "attempted": true,
+        "saved": true,
+        "path": "output/ui-loop/s3/loop-1/readiness-failure-1793998376268.png",
+        "sha256": "4714741538d56d44d55e50756ee524968ac7b9f77d275f0d8ed9cfd737ef16a9",
+        "viewportOnly": true
+      },
+      "observed": {
+        "console": {
+          "clerk-test-warning": 1,
+          "convex-query-error": 0,
+          "convex-auth-error": 0,
+          "websocket-error": 0,
+          "react-error": 0,
+          "other-error": 11,
+          "other-warning": 2
+        },
+        "pageErrors": {
+          "TimeoutError": 0,
+          "Error": 0,
+          "TypeError": 0,
+          "ReferenceError": 0,
+          "SyntaxError": 0,
+          "RangeError": 0,
+          "AbortError": 0,
+          "OtherError": 0
+        },
+        "backend": {
+          "nativeSocketEvents": 1,
+          "socketsWithFrames": 1,
+          "closedEvents": 0,
+          "socketErrors": 0,
+          "framesReceived": 8,
+          "queryErrors": 5,
+          "authErrors": 0,
+          "fatalErrors": 0,
+          "unparsedFrames": 0,
+          "oversizeFrames": 0,
+          "uninspectedTransitionChunks": 0,
+          "guardConnectionAttempts": 1,
+          "socketEventCoverageMatchesGuard": true
+        }
+      }
+    },
+    "completed": false,
+    "redirectDiagnostics": [
+      {
+        "kind": "auth-redirect-allowed",
+        "reason": "exact-test-handshake",
+        "hop": 1,
+        "status": 307,
+        "source": {
+          "origin": "app",
+          "pathname": "/th/sign-in",
+          "queryKeys": ["__clerk_status", "__clerk_ticket", "redirect_url"]
+        },
+        "target": {
+          "origin": "auth",
+          "pathname": "/v1/client/handshake",
+          "queryKeys": [
+            "__clerk_api_version",
+            "__clerk_hs_reason",
+            "format",
+            "redirect_url",
+            "suffixed_cookies"
+          ]
+        },
+        "sameOriginalPath": false,
+        "sameOriginalQueryBytes": false,
+        "sameOriginalQueryValues": false,
+        "queryOriginalDuplicate": false,
+        "queryReturnedDuplicate": false,
+        "queryTransientDuplicate": false,
+        "queryMissingKey": true,
+        "queryAddedKey": true,
+        "queryValueMismatch": true,
+        "targetReturnMatchesSource": true,
+        "sourceReturnMatchesOriginal": false
+      },
+      {
+        "kind": "auth-redirect-allowed",
+        "reason": "preserved-app-query",
+        "hop": 2,
+        "status": 307,
+        "source": {
+          "origin": "auth",
+          "pathname": "/v1/client/handshake",
+          "queryKeys": [
+            "__clerk_api_version",
+            "__clerk_hs_reason",
+            "format",
+            "redirect_url",
+            "suffixed_cookies"
+          ]
+        },
+        "target": {
+          "origin": "app",
+          "pathname": "/th/sign-in",
+          "queryKeys": [
+            "__clerk_handshake",
+            "__clerk_status",
+            "__clerk_ticket",
+            "redirect_url"
+          ]
+        },
+        "sameOriginalPath": true,
+        "sameOriginalQueryBytes": false,
+        "sameOriginalQueryValues": true,
+        "queryOriginalDuplicate": false,
+        "queryReturnedDuplicate": false,
+        "queryTransientDuplicate": false,
+        "queryMissingKey": false,
+        "queryAddedKey": false,
+        "queryValueMismatch": false,
+        "targetReturnMatchesSource": false,
+        "sourceReturnMatchesOriginal": true
+      },
+      {
+        "kind": "auth-redirect-allowed",
+        "reason": "transient-handshake-removed",
+        "hop": 3,
+        "status": 307,
+        "source": {
+          "origin": "app",
+          "pathname": "/th/sign-in",
+          "queryKeys": [
+            "__clerk_handshake",
+            "__clerk_status",
+            "__clerk_ticket",
+            "redirect_url"
+          ]
+        },
+        "target": {
+          "origin": "app",
+          "pathname": "/th/sign-in",
+          "queryKeys": ["__clerk_status", "__clerk_ticket", "redirect_url"]
+        },
+        "sameOriginalPath": true,
+        "sameOriginalQueryBytes": false,
+        "sameOriginalQueryValues": true,
+        "queryOriginalDuplicate": false,
+        "queryReturnedDuplicate": false,
+        "queryTransientDuplicate": false,
+        "queryMissingKey": false,
+        "queryAddedKey": false,
+        "queryValueMismatch": false,
+        "targetReturnMatchesSource": false,
+        "sourceReturnMatchesOriginal": false
+      }
+    ],
+    "publicScriptDiagnostics": [
+      {
+        "kind": "clerk-asset-allowed",
+        "reason": "pinned-public-script-resolution",
+        "hop": 1,
+        "status": 200,
+        "version": "6.41.0",
+        "sourcePath": "/npm/@clerk/clerk-js@6/dist/clerk.browser.js",
+        "targetPath": "/npm/@clerk/clerk-js@6.41.0/dist/clerk.browser.js"
+      },
+      {
+        "kind": "clerk-asset-allowed",
+        "reason": "pinned-public-script-resolution",
+        "hop": 1,
+        "status": 200,
+        "version": "1.42.0",
+        "sourcePath": "/npm/@clerk/ui@1/dist/ui.browser.js",
+        "targetPath": "/npm/@clerk/ui@1.42.0/dist/ui.browser.js"
+      }
+    ],
+    "authPurposeDiagnostics": [
+      {
+        "purpose": "environment-touch",
+        "method": "POST",
+        "override": "PATCH",
+        "intent": null,
+        "capability": null
+      },
+      {
+        "purpose": "sign-in",
+        "method": "POST",
+        "override": null,
+        "intent": null,
+        "capability": null
+      },
+      {
+        "purpose": "auth-cache-write",
+        "method": "POST",
+        "override": null,
+        "intent": null,
+        "capability": "owned-initial-ticket-removal"
+      },
+      {
+        "purpose": "session-touch",
+        "method": "POST",
+        "override": null,
+        "intent": "select_session",
+        "capability": null
+      }
+    ],
+    "refusedRequestDiagnostics": [
+      {
+        "documentDiagnostic": {
+          "immutableDocumentTokenMatch": true,
+          "documentReady": true,
+          "documentAdmitted": true,
+          "currentOriginMatches": true,
+          "currentPathClass": "/th/finished-goods",
+          "recordPathClass": "/th/finished-goods",
+          "expectedDestinationMatches": true,
+          "ownedPageMatches": true,
+          "mainFrameMatches": true,
+          "currentRecordMatches": true,
+          "ownedPageClosed": false,
+          "stickyRefusal": false,
+          "preexistingUncertainty": false,
+          "transportsClosed": false,
+          "againstAdmittedInitial": {
+            "available": true,
+            "sameOrigin": false,
+            "samePath": false,
+            "rawUrlEqual": false,
+            "rawQueryEqual": false,
+            "decodedQueryEqual": false,
+            "requestDuplicateKeys": false,
+            "referenceDuplicateKeys": false,
+            "addedKeys": ["[redacted]"],
+            "missingKeys": ["__clerk_status", "__clerk_ticket", "redirect_url"],
+            "changedKeys": []
+          },
+          "againstCurrent": {
+            "available": true,
+            "sameOrigin": false,
+            "samePath": false,
+            "rawUrlEqual": false,
+            "rawQueryEqual": false,
+            "decodedQueryEqual": false,
+            "requestDuplicateKeys": false,
+            "referenceDuplicateKeys": false,
+            "addedKeys": ["[redacted]"],
+            "missingKeys": [],
+            "changedKeys": []
+          },
+          "sdk": {
+            "documentTokenMatches": true,
+            "ownedSessionMatches": true,
+            "activeSessionMatches": true,
+            "ownedClientSessionMatches": true,
+            "duplicateOwnedClientSession": false,
+            "suppliedTokenPresent": true,
+            "suppliedTokenMatches": true,
+            "sessionMinter": true,
+            "sdkBindingMatches": false
+          },
+          "navigationHistory": {
+            "observed": 7,
+            "cap": 12,
+            "events": [
+              {
+                "sequence": 1,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "[absent]",
+                "expectedDestinationMatches": false,
+                "recordPresent": false,
+                "immutableDocumentTokenMatch": false,
+                "documentReady": true,
+                "sameDocument": false
+              },
+              {
+                "sequence": 2,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": false,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 3,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": false,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 4,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": false,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 5,
+                "originMatches": true,
+                "pathClass": "/th/finished-goods",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": true,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 6,
+                "originMatches": true,
+                "pathClass": "/th/finished-goods",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": true,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 7,
+                "originMatches": true,
+                "pathClass": "/th/finished-goods",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": true,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              }
+            ],
+            "dropped": 0,
+            "firstSameDocumentTransition": {
+              "sequence": 5,
+              "originMatches": true,
+              "pathClass": "/th/finished-goods",
+              "recordPathClass": "/th/sign-in",
+              "expectedDestinationMatches": true,
+              "recordPresent": true,
+              "immutableDocumentTokenMatch": true,
+              "documentReady": true,
+              "sameDocument": true
+            }
+          }
+        },
+        "origin": "auth",
+        "method": "POST",
+        "path": "/v1/client/sessions/[redacted]/tokens",
+        "phase": "permission-denied",
+        "tabState": "focused",
+        "requestShape": {
+          "contentType": "application/x-www-form-urlencoded",
+          "intent": null,
+          "bodyParsedAsForm": true,
+          "bodyFieldKeys": [
+            "force_origin",
+            "organization_id",
+            "tab_state",
+            "token"
+          ],
+          "queryFieldKeys": [
+            "__clerk_api_version",
+            "__clerk_db_jwt",
+            "_clerk_js_version",
+            "debug"
+          ],
+          "bodyDuplicateKeys": false,
+          "queryDuplicateKeys": false,
+          "methodOverrides": [],
+          "headerOverrideDuplicate": false,
+          "exactTicketMatches": false,
+          "expectedStrategy": false,
+          "knownOrgPresent": true,
+          "knownOrgMatches": true
+        }
+      },
+      {
+        "documentDiagnostic": {
+          "immutableDocumentTokenMatch": true,
+          "documentReady": true,
+          "documentAdmitted": true,
+          "currentOriginMatches": true,
+          "currentPathClass": "/th/finished-goods",
+          "recordPathClass": "/th/finished-goods",
+          "expectedDestinationMatches": true,
+          "ownedPageMatches": true,
+          "mainFrameMatches": true,
+          "currentRecordMatches": true,
+          "ownedPageClosed": false,
+          "stickyRefusal": true,
+          "preexistingUncertainty": false,
+          "transportsClosed": false,
+          "againstAdmittedInitial": {
+            "available": true,
+            "sameOrigin": false,
+            "samePath": false,
+            "rawUrlEqual": false,
+            "rawQueryEqual": false,
+            "decodedQueryEqual": false,
+            "requestDuplicateKeys": false,
+            "referenceDuplicateKeys": false,
+            "addedKeys": ["[redacted]"],
+            "missingKeys": ["__clerk_status", "__clerk_ticket", "redirect_url"],
+            "changedKeys": []
+          },
+          "againstCurrent": {
+            "available": true,
+            "sameOrigin": false,
+            "samePath": false,
+            "rawUrlEqual": false,
+            "rawQueryEqual": false,
+            "decodedQueryEqual": false,
+            "requestDuplicateKeys": false,
+            "referenceDuplicateKeys": false,
+            "addedKeys": ["[redacted]"],
+            "missingKeys": [],
+            "changedKeys": []
+          },
+          "sdk": {
+            "documentTokenMatches": true,
+            "ownedSessionMatches": true,
+            "activeSessionMatches": true,
+            "ownedClientSessionMatches": true,
+            "duplicateOwnedClientSession": false,
+            "suppliedTokenPresent": false,
+            "suppliedTokenMatches": false,
+            "sessionMinter": true,
+            "sdkBindingMatches": false
+          },
+          "navigationHistory": {
+            "observed": 7,
+            "cap": 12,
+            "events": [
+              {
+                "sequence": 1,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "[absent]",
+                "expectedDestinationMatches": false,
+                "recordPresent": false,
+                "immutableDocumentTokenMatch": false,
+                "documentReady": true,
+                "sameDocument": false
+              },
+              {
+                "sequence": 2,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": false,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 3,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": false,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 4,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": false,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 5,
+                "originMatches": true,
+                "pathClass": "/th/finished-goods",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": true,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 6,
+                "originMatches": true,
+                "pathClass": "/th/finished-goods",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": true,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 7,
+                "originMatches": true,
+                "pathClass": "/th/finished-goods",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": true,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              }
+            ],
+            "dropped": 0,
+            "firstSameDocumentTransition": {
+              "sequence": 5,
+              "originMatches": true,
+              "pathClass": "/th/finished-goods",
+              "recordPathClass": "/th/sign-in",
+              "expectedDestinationMatches": true,
+              "recordPresent": true,
+              "immutableDocumentTokenMatch": true,
+              "documentReady": true,
+              "sameDocument": true
+            }
+          }
+        },
+        "origin": "auth",
+        "method": "POST",
+        "path": "/v1/client/sessions/[redacted]/tokens/convex",
+        "phase": "permission-denied",
+        "tabState": "[absent-or-unapproved]",
+        "requestShape": {
+          "contentType": "application/x-www-form-urlencoded",
+          "intent": null,
+          "bodyParsedAsForm": true,
+          "bodyFieldKeys": [],
+          "queryFieldKeys": [
+            "__clerk_api_version",
+            "__clerk_db_jwt",
+            "_clerk_js_version"
+          ],
+          "bodyDuplicateKeys": false,
+          "queryDuplicateKeys": false,
+          "methodOverrides": [],
+          "headerOverrideDuplicate": false,
+          "exactTicketMatches": false,
+          "expectedStrategy": false,
+          "knownOrgPresent": false,
+          "knownOrgMatches": false
+        }
+      },
+      {
+        "documentDiagnostic": {
+          "immutableDocumentTokenMatch": true,
+          "documentReady": true,
+          "documentAdmitted": true,
+          "currentOriginMatches": true,
+          "currentPathClass": "/th/finished-goods",
+          "recordPathClass": "/th/finished-goods",
+          "expectedDestinationMatches": true,
+          "ownedPageMatches": true,
+          "mainFrameMatches": true,
+          "currentRecordMatches": true,
+          "ownedPageClosed": false,
+          "stickyRefusal": true,
+          "preexistingUncertainty": false,
+          "transportsClosed": false,
+          "againstAdmittedInitial": {
+            "available": true,
+            "sameOrigin": false,
+            "samePath": false,
+            "rawUrlEqual": false,
+            "rawQueryEqual": false,
+            "decodedQueryEqual": false,
+            "requestDuplicateKeys": false,
+            "referenceDuplicateKeys": false,
+            "addedKeys": ["[redacted]"],
+            "missingKeys": ["__clerk_status", "__clerk_ticket", "redirect_url"],
+            "changedKeys": []
+          },
+          "againstCurrent": {
+            "available": true,
+            "sameOrigin": false,
+            "samePath": false,
+            "rawUrlEqual": false,
+            "rawQueryEqual": false,
+            "decodedQueryEqual": false,
+            "requestDuplicateKeys": false,
+            "referenceDuplicateKeys": false,
+            "addedKeys": ["[redacted]"],
+            "missingKeys": [],
+            "changedKeys": []
+          },
+          "sdk": {
+            "documentTokenMatches": true,
+            "ownedSessionMatches": true,
+            "activeSessionMatches": true,
+            "ownedClientSessionMatches": true,
+            "duplicateOwnedClientSession": false,
+            "suppliedTokenPresent": true,
+            "suppliedTokenMatches": true,
+            "sessionMinter": true,
+            "sdkBindingMatches": false
+          },
+          "navigationHistory": {
+            "observed": 7,
+            "cap": 12,
+            "events": [
+              {
+                "sequence": 1,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "[absent]",
+                "expectedDestinationMatches": false,
+                "recordPresent": false,
+                "immutableDocumentTokenMatch": false,
+                "documentReady": true,
+                "sameDocument": false
+              },
+              {
+                "sequence": 2,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": false,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 3,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": false,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 4,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": false,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 5,
+                "originMatches": true,
+                "pathClass": "/th/finished-goods",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": true,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 6,
+                "originMatches": true,
+                "pathClass": "/th/finished-goods",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": true,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 7,
+                "originMatches": true,
+                "pathClass": "/th/finished-goods",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": true,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              }
+            ],
+            "dropped": 0,
+            "firstSameDocumentTransition": {
+              "sequence": 5,
+              "originMatches": true,
+              "pathClass": "/th/finished-goods",
+              "recordPathClass": "/th/sign-in",
+              "expectedDestinationMatches": true,
+              "recordPresent": true,
+              "immutableDocumentTokenMatch": true,
+              "documentReady": true,
+              "sameDocument": true
+            }
+          }
+        },
+        "origin": "auth",
+        "method": "POST",
+        "path": "/v1/client/sessions/[redacted]/tokens",
+        "phase": "permission-denied",
+        "tabState": "focused",
+        "requestShape": {
+          "contentType": "application/x-www-form-urlencoded",
+          "intent": null,
+          "bodyParsedAsForm": true,
+          "bodyFieldKeys": ["organization_id", "tab_state", "token"],
+          "queryFieldKeys": [
+            "__clerk_api_version",
+            "__clerk_db_jwt",
+            "_clerk_js_version"
+          ],
+          "bodyDuplicateKeys": false,
+          "queryDuplicateKeys": false,
+          "methodOverrides": [],
+          "headerOverrideDuplicate": false,
+          "exactTicketMatches": false,
+          "expectedStrategy": false,
+          "knownOrgPresent": true,
+          "knownOrgMatches": true
+        }
+      },
+      {
+        "documentDiagnostic": {
+          "immutableDocumentTokenMatch": true,
+          "documentReady": true,
+          "documentAdmitted": true,
+          "currentOriginMatches": true,
+          "currentPathClass": "/th/finished-goods",
+          "recordPathClass": "/th/finished-goods",
+          "expectedDestinationMatches": true,
+          "ownedPageMatches": true,
+          "mainFrameMatches": true,
+          "currentRecordMatches": true,
+          "ownedPageClosed": false,
+          "stickyRefusal": true,
+          "preexistingUncertainty": false,
+          "transportsClosed": false,
+          "againstAdmittedInitial": {
+            "available": true,
+            "sameOrigin": false,
+            "samePath": false,
+            "rawUrlEqual": false,
+            "rawQueryEqual": false,
+            "decodedQueryEqual": false,
+            "requestDuplicateKeys": false,
+            "referenceDuplicateKeys": false,
+            "addedKeys": ["[redacted]"],
+            "missingKeys": ["__clerk_status", "__clerk_ticket", "redirect_url"],
+            "changedKeys": []
+          },
+          "againstCurrent": {
+            "available": true,
+            "sameOrigin": false,
+            "samePath": false,
+            "rawUrlEqual": false,
+            "rawQueryEqual": false,
+            "decodedQueryEqual": false,
+            "requestDuplicateKeys": false,
+            "referenceDuplicateKeys": false,
+            "addedKeys": ["[redacted]"],
+            "missingKeys": [],
+            "changedKeys": []
+          },
+          "sdk": {
+            "documentTokenMatches": true,
+            "ownedSessionMatches": true,
+            "activeSessionMatches": true,
+            "ownedClientSessionMatches": true,
+            "duplicateOwnedClientSession": false,
+            "suppliedTokenPresent": true,
+            "suppliedTokenMatches": true,
+            "sessionMinter": true,
+            "sdkBindingMatches": false
+          },
+          "navigationHistory": {
+            "observed": 7,
+            "cap": 12,
+            "events": [
+              {
+                "sequence": 1,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "[absent]",
+                "expectedDestinationMatches": false,
+                "recordPresent": false,
+                "immutableDocumentTokenMatch": false,
+                "documentReady": true,
+                "sameDocument": false
+              },
+              {
+                "sequence": 2,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": false,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 3,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": false,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 4,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": false,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 5,
+                "originMatches": true,
+                "pathClass": "/th/finished-goods",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": true,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 6,
+                "originMatches": true,
+                "pathClass": "/th/finished-goods",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": true,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 7,
+                "originMatches": true,
+                "pathClass": "/th/finished-goods",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": true,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              }
+            ],
+            "dropped": 0,
+            "firstSameDocumentTransition": {
+              "sequence": 5,
+              "originMatches": true,
+              "pathClass": "/th/finished-goods",
+              "recordPathClass": "/th/sign-in",
+              "expectedDestinationMatches": true,
+              "recordPresent": true,
+              "immutableDocumentTokenMatch": true,
+              "documentReady": true,
+              "sameDocument": true
+            }
+          }
+        },
+        "origin": "auth",
+        "method": "POST",
+        "path": "/v1/client/sessions/[redacted]/tokens",
+        "phase": "permission-denied",
+        "tabState": "focused",
+        "requestShape": {
+          "contentType": "application/x-www-form-urlencoded",
+          "intent": null,
+          "bodyParsedAsForm": true,
+          "bodyFieldKeys": [
+            "force_origin",
+            "organization_id",
+            "tab_state",
+            "token"
+          ],
+          "queryFieldKeys": [
+            "__clerk_api_version",
+            "__clerk_db_jwt",
+            "_clerk_js_version",
+            "debug"
+          ],
+          "bodyDuplicateKeys": false,
+          "queryDuplicateKeys": false,
+          "methodOverrides": [],
+          "headerOverrideDuplicate": false,
+          "exactTicketMatches": false,
+          "expectedStrategy": false,
+          "knownOrgPresent": true,
+          "knownOrgMatches": true
+        }
+      },
+      {
+        "documentDiagnostic": {
+          "immutableDocumentTokenMatch": true,
+          "documentReady": true,
+          "documentAdmitted": true,
+          "currentOriginMatches": true,
+          "currentPathClass": "/th/finished-goods",
+          "recordPathClass": "/th/finished-goods",
+          "expectedDestinationMatches": true,
+          "ownedPageMatches": true,
+          "mainFrameMatches": true,
+          "currentRecordMatches": true,
+          "ownedPageClosed": false,
+          "stickyRefusal": true,
+          "preexistingUncertainty": false,
+          "transportsClosed": false,
+          "againstAdmittedInitial": {
+            "available": true,
+            "sameOrigin": false,
+            "samePath": false,
+            "rawUrlEqual": false,
+            "rawQueryEqual": false,
+            "decodedQueryEqual": false,
+            "requestDuplicateKeys": false,
+            "referenceDuplicateKeys": false,
+            "addedKeys": ["[redacted]"],
+            "missingKeys": ["__clerk_status", "__clerk_ticket", "redirect_url"],
+            "changedKeys": []
+          },
+          "againstCurrent": {
+            "available": true,
+            "sameOrigin": false,
+            "samePath": false,
+            "rawUrlEqual": false,
+            "rawQueryEqual": false,
+            "decodedQueryEqual": false,
+            "requestDuplicateKeys": false,
+            "referenceDuplicateKeys": false,
+            "addedKeys": ["[redacted]"],
+            "missingKeys": [],
+            "changedKeys": []
+          },
+          "sdk": {
+            "documentTokenMatches": true,
+            "ownedSessionMatches": true,
+            "activeSessionMatches": true,
+            "ownedClientSessionMatches": true,
+            "duplicateOwnedClientSession": false,
+            "suppliedTokenPresent": false,
+            "suppliedTokenMatches": false,
+            "sessionMinter": true,
+            "sdkBindingMatches": false
+          },
+          "navigationHistory": {
+            "observed": 7,
+            "cap": 12,
+            "events": [
+              {
+                "sequence": 1,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "[absent]",
+                "expectedDestinationMatches": false,
+                "recordPresent": false,
+                "immutableDocumentTokenMatch": false,
+                "documentReady": true,
+                "sameDocument": false
+              },
+              {
+                "sequence": 2,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": false,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 3,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": false,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 4,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": false,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 5,
+                "originMatches": true,
+                "pathClass": "/th/finished-goods",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": true,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 6,
+                "originMatches": true,
+                "pathClass": "/th/finished-goods",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": true,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 7,
+                "originMatches": true,
+                "pathClass": "/th/finished-goods",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": true,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              }
+            ],
+            "dropped": 0,
+            "firstSameDocumentTransition": {
+              "sequence": 5,
+              "originMatches": true,
+              "pathClass": "/th/finished-goods",
+              "recordPathClass": "/th/sign-in",
+              "expectedDestinationMatches": true,
+              "recordPresent": true,
+              "immutableDocumentTokenMatch": true,
+              "documentReady": true,
+              "sameDocument": true
+            }
+          }
+        },
+        "origin": "auth",
+        "method": "POST",
+        "path": "/v1/client/sessions/[redacted]/tokens/convex",
+        "phase": "permission-denied",
+        "tabState": "[absent-or-unapproved]",
+        "requestShape": {
+          "contentType": "application/x-www-form-urlencoded",
+          "intent": null,
+          "bodyParsedAsForm": true,
+          "bodyFieldKeys": [],
+          "queryFieldKeys": [
+            "__clerk_api_version",
+            "__clerk_db_jwt",
+            "_clerk_js_version"
+          ],
+          "bodyDuplicateKeys": false,
+          "queryDuplicateKeys": false,
+          "methodOverrides": [],
+          "headerOverrideDuplicate": false,
+          "exactTicketMatches": false,
+          "expectedStrategy": false,
+          "knownOrgPresent": false,
+          "knownOrgMatches": false
+        }
+      },
+      {
+        "documentDiagnostic": {
+          "immutableDocumentTokenMatch": true,
+          "documentReady": true,
+          "documentAdmitted": true,
+          "currentOriginMatches": true,
+          "currentPathClass": "/th/finished-goods",
+          "recordPathClass": "/th/finished-goods",
+          "expectedDestinationMatches": true,
+          "ownedPageMatches": true,
+          "mainFrameMatches": true,
+          "currentRecordMatches": true,
+          "ownedPageClosed": false,
+          "stickyRefusal": true,
+          "preexistingUncertainty": false,
+          "transportsClosed": false,
+          "againstAdmittedInitial": {
+            "available": true,
+            "sameOrigin": false,
+            "samePath": false,
+            "rawUrlEqual": false,
+            "rawQueryEqual": false,
+            "decodedQueryEqual": false,
+            "requestDuplicateKeys": false,
+            "referenceDuplicateKeys": false,
+            "addedKeys": ["[redacted]"],
+            "missingKeys": ["__clerk_status", "__clerk_ticket", "redirect_url"],
+            "changedKeys": []
+          },
+          "againstCurrent": {
+            "available": true,
+            "sameOrigin": false,
+            "samePath": false,
+            "rawUrlEqual": false,
+            "rawQueryEqual": false,
+            "decodedQueryEqual": false,
+            "requestDuplicateKeys": false,
+            "referenceDuplicateKeys": false,
+            "addedKeys": ["[redacted]"],
+            "missingKeys": [],
+            "changedKeys": []
+          },
+          "sdk": {
+            "documentTokenMatches": true,
+            "ownedSessionMatches": true,
+            "activeSessionMatches": true,
+            "ownedClientSessionMatches": true,
+            "duplicateOwnedClientSession": false,
+            "suppliedTokenPresent": true,
+            "suppliedTokenMatches": true,
+            "sessionMinter": true,
+            "sdkBindingMatches": false
+          },
+          "navigationHistory": {
+            "observed": 7,
+            "cap": 12,
+            "events": [
+              {
+                "sequence": 1,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "[absent]",
+                "expectedDestinationMatches": false,
+                "recordPresent": false,
+                "immutableDocumentTokenMatch": false,
+                "documentReady": true,
+                "sameDocument": false
+              },
+              {
+                "sequence": 2,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": false,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 3,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": false,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 4,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": false,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 5,
+                "originMatches": true,
+                "pathClass": "/th/finished-goods",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": true,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 6,
+                "originMatches": true,
+                "pathClass": "/th/finished-goods",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": true,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 7,
+                "originMatches": true,
+                "pathClass": "/th/finished-goods",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": true,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              }
+            ],
+            "dropped": 0,
+            "firstSameDocumentTransition": {
+              "sequence": 5,
+              "originMatches": true,
+              "pathClass": "/th/finished-goods",
+              "recordPathClass": "/th/sign-in",
+              "expectedDestinationMatches": true,
+              "recordPresent": true,
+              "immutableDocumentTokenMatch": true,
+              "documentReady": true,
+              "sameDocument": true
+            }
+          }
+        },
+        "origin": "auth",
+        "method": "POST",
+        "path": "/v1/client/sessions/[redacted]/tokens",
+        "phase": "permission-denied",
+        "tabState": "focused",
+        "requestShape": {
+          "contentType": "application/x-www-form-urlencoded",
+          "intent": null,
+          "bodyParsedAsForm": true,
+          "bodyFieldKeys": ["organization_id", "tab_state", "token"],
+          "queryFieldKeys": [
+            "__clerk_api_version",
+            "__clerk_db_jwt",
+            "_clerk_js_version"
+          ],
+          "bodyDuplicateKeys": false,
+          "queryDuplicateKeys": false,
+          "methodOverrides": [],
+          "headerOverrideDuplicate": false,
+          "exactTicketMatches": false,
+          "expectedStrategy": false,
+          "knownOrgPresent": true,
+          "knownOrgMatches": true
+        }
+      },
+      {
+        "documentDiagnostic": {
+          "immutableDocumentTokenMatch": true,
+          "documentReady": true,
+          "documentAdmitted": true,
+          "currentOriginMatches": true,
+          "currentPathClass": "/th/finished-goods",
+          "recordPathClass": "/th/finished-goods",
+          "expectedDestinationMatches": true,
+          "ownedPageMatches": true,
+          "mainFrameMatches": true,
+          "currentRecordMatches": true,
+          "ownedPageClosed": false,
+          "stickyRefusal": true,
+          "preexistingUncertainty": false,
+          "transportsClosed": false,
+          "againstAdmittedInitial": {
+            "available": true,
+            "sameOrigin": false,
+            "samePath": false,
+            "rawUrlEqual": false,
+            "rawQueryEqual": false,
+            "decodedQueryEqual": false,
+            "requestDuplicateKeys": false,
+            "referenceDuplicateKeys": false,
+            "addedKeys": ["[redacted]"],
+            "missingKeys": ["__clerk_status", "__clerk_ticket", "redirect_url"],
+            "changedKeys": []
+          },
+          "againstCurrent": {
+            "available": true,
+            "sameOrigin": false,
+            "samePath": false,
+            "rawUrlEqual": false,
+            "rawQueryEqual": false,
+            "decodedQueryEqual": false,
+            "requestDuplicateKeys": false,
+            "referenceDuplicateKeys": false,
+            "addedKeys": ["[redacted]"],
+            "missingKeys": [],
+            "changedKeys": []
+          },
+          "sdk": {
+            "documentTokenMatches": true,
+            "ownedSessionMatches": true,
+            "activeSessionMatches": true,
+            "ownedClientSessionMatches": true,
+            "duplicateOwnedClientSession": false,
+            "suppliedTokenPresent": true,
+            "suppliedTokenMatches": true,
+            "sessionMinter": true,
+            "sdkBindingMatches": false
+          },
+          "navigationHistory": {
+            "observed": 7,
+            "cap": 12,
+            "events": [
+              {
+                "sequence": 1,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "[absent]",
+                "expectedDestinationMatches": false,
+                "recordPresent": false,
+                "immutableDocumentTokenMatch": false,
+                "documentReady": true,
+                "sameDocument": false
+              },
+              {
+                "sequence": 2,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": false,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 3,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": false,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 4,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": false,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 5,
+                "originMatches": true,
+                "pathClass": "/th/finished-goods",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": true,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 6,
+                "originMatches": true,
+                "pathClass": "/th/finished-goods",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": true,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 7,
+                "originMatches": true,
+                "pathClass": "/th/finished-goods",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": true,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              }
+            ],
+            "dropped": 0,
+            "firstSameDocumentTransition": {
+              "sequence": 5,
+              "originMatches": true,
+              "pathClass": "/th/finished-goods",
+              "recordPathClass": "/th/sign-in",
+              "expectedDestinationMatches": true,
+              "recordPresent": true,
+              "immutableDocumentTokenMatch": true,
+              "documentReady": true,
+              "sameDocument": true
+            }
+          }
+        },
+        "origin": "auth",
+        "method": "POST",
+        "path": "/v1/client/sessions/[redacted]/tokens",
+        "phase": "permission-denied",
+        "tabState": "focused",
+        "requestShape": {
+          "contentType": "application/x-www-form-urlencoded",
+          "intent": null,
+          "bodyParsedAsForm": true,
+          "bodyFieldKeys": [
+            "force_origin",
+            "organization_id",
+            "tab_state",
+            "token"
+          ],
+          "queryFieldKeys": [
+            "__clerk_api_version",
+            "__clerk_db_jwt",
+            "_clerk_js_version",
+            "debug"
+          ],
+          "bodyDuplicateKeys": false,
+          "queryDuplicateKeys": false,
+          "methodOverrides": [],
+          "headerOverrideDuplicate": false,
+          "exactTicketMatches": false,
+          "expectedStrategy": false,
+          "knownOrgPresent": true,
+          "knownOrgMatches": true
+        }
+      },
+      {
+        "documentDiagnostic": {
+          "immutableDocumentTokenMatch": true,
+          "documentReady": true,
+          "documentAdmitted": true,
+          "currentOriginMatches": true,
+          "currentPathClass": "/th/finished-goods",
+          "recordPathClass": "/th/finished-goods",
+          "expectedDestinationMatches": true,
+          "ownedPageMatches": true,
+          "mainFrameMatches": true,
+          "currentRecordMatches": true,
+          "ownedPageClosed": false,
+          "stickyRefusal": true,
+          "preexistingUncertainty": false,
+          "transportsClosed": false,
+          "againstAdmittedInitial": {
+            "available": true,
+            "sameOrigin": false,
+            "samePath": false,
+            "rawUrlEqual": false,
+            "rawQueryEqual": false,
+            "decodedQueryEqual": false,
+            "requestDuplicateKeys": false,
+            "referenceDuplicateKeys": false,
+            "addedKeys": ["[redacted]"],
+            "missingKeys": ["__clerk_status", "__clerk_ticket", "redirect_url"],
+            "changedKeys": []
+          },
+          "againstCurrent": {
+            "available": true,
+            "sameOrigin": false,
+            "samePath": false,
+            "rawUrlEqual": false,
+            "rawQueryEqual": false,
+            "decodedQueryEqual": false,
+            "requestDuplicateKeys": false,
+            "referenceDuplicateKeys": false,
+            "addedKeys": ["[redacted]"],
+            "missingKeys": [],
+            "changedKeys": []
+          },
+          "sdk": {
+            "documentTokenMatches": true,
+            "ownedSessionMatches": true,
+            "activeSessionMatches": true,
+            "ownedClientSessionMatches": true,
+            "duplicateOwnedClientSession": false,
+            "suppliedTokenPresent": false,
+            "suppliedTokenMatches": false,
+            "sessionMinter": true,
+            "sdkBindingMatches": false
+          },
+          "navigationHistory": {
+            "observed": 7,
+            "cap": 12,
+            "events": [
+              {
+                "sequence": 1,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "[absent]",
+                "expectedDestinationMatches": false,
+                "recordPresent": false,
+                "immutableDocumentTokenMatch": false,
+                "documentReady": true,
+                "sameDocument": false
+              },
+              {
+                "sequence": 2,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": false,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 3,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": false,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 4,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": false,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 5,
+                "originMatches": true,
+                "pathClass": "/th/finished-goods",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": true,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 6,
+                "originMatches": true,
+                "pathClass": "/th/finished-goods",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": true,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 7,
+                "originMatches": true,
+                "pathClass": "/th/finished-goods",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": true,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              }
+            ],
+            "dropped": 0,
+            "firstSameDocumentTransition": {
+              "sequence": 5,
+              "originMatches": true,
+              "pathClass": "/th/finished-goods",
+              "recordPathClass": "/th/sign-in",
+              "expectedDestinationMatches": true,
+              "recordPresent": true,
+              "immutableDocumentTokenMatch": true,
+              "documentReady": true,
+              "sameDocument": true
+            }
+          }
+        },
+        "origin": "auth",
+        "method": "POST",
+        "path": "/v1/client/sessions/[redacted]/tokens/convex",
+        "phase": "permission-denied",
+        "tabState": "[absent-or-unapproved]",
+        "requestShape": {
+          "contentType": "application/x-www-form-urlencoded",
+          "intent": null,
+          "bodyParsedAsForm": true,
+          "bodyFieldKeys": [],
+          "queryFieldKeys": [
+            "__clerk_api_version",
+            "__clerk_db_jwt",
+            "_clerk_js_version"
+          ],
+          "bodyDuplicateKeys": false,
+          "queryDuplicateKeys": false,
+          "methodOverrides": [],
+          "headerOverrideDuplicate": false,
+          "exactTicketMatches": false,
+          "expectedStrategy": false,
+          "knownOrgPresent": false,
+          "knownOrgMatches": false
+        }
+      },
+      {
+        "documentDiagnostic": {
+          "immutableDocumentTokenMatch": true,
+          "documentReady": true,
+          "documentAdmitted": true,
+          "currentOriginMatches": true,
+          "currentPathClass": "/th/finished-goods",
+          "recordPathClass": "/th/finished-goods",
+          "expectedDestinationMatches": true,
+          "ownedPageMatches": true,
+          "mainFrameMatches": true,
+          "currentRecordMatches": true,
+          "ownedPageClosed": false,
+          "stickyRefusal": true,
+          "preexistingUncertainty": false,
+          "transportsClosed": false,
+          "againstAdmittedInitial": {
+            "available": true,
+            "sameOrigin": false,
+            "samePath": false,
+            "rawUrlEqual": false,
+            "rawQueryEqual": false,
+            "decodedQueryEqual": false,
+            "requestDuplicateKeys": false,
+            "referenceDuplicateKeys": false,
+            "addedKeys": ["[redacted]"],
+            "missingKeys": ["__clerk_status", "__clerk_ticket", "redirect_url"],
+            "changedKeys": []
+          },
+          "againstCurrent": {
+            "available": true,
+            "sameOrigin": false,
+            "samePath": false,
+            "rawUrlEqual": false,
+            "rawQueryEqual": false,
+            "decodedQueryEqual": false,
+            "requestDuplicateKeys": false,
+            "referenceDuplicateKeys": false,
+            "addedKeys": ["[redacted]"],
+            "missingKeys": [],
+            "changedKeys": []
+          },
+          "sdk": {
+            "documentTokenMatches": true,
+            "ownedSessionMatches": true,
+            "activeSessionMatches": true,
+            "ownedClientSessionMatches": true,
+            "duplicateOwnedClientSession": false,
+            "suppliedTokenPresent": true,
+            "suppliedTokenMatches": true,
+            "sessionMinter": true,
+            "sdkBindingMatches": false
+          },
+          "navigationHistory": {
+            "observed": 7,
+            "cap": 12,
+            "events": [
+              {
+                "sequence": 1,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "[absent]",
+                "expectedDestinationMatches": false,
+                "recordPresent": false,
+                "immutableDocumentTokenMatch": false,
+                "documentReady": true,
+                "sameDocument": false
+              },
+              {
+                "sequence": 2,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": false,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 3,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": false,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 4,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": false,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 5,
+                "originMatches": true,
+                "pathClass": "/th/finished-goods",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": true,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 6,
+                "originMatches": true,
+                "pathClass": "/th/finished-goods",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": true,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 7,
+                "originMatches": true,
+                "pathClass": "/th/finished-goods",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": true,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              }
+            ],
+            "dropped": 0,
+            "firstSameDocumentTransition": {
+              "sequence": 5,
+              "originMatches": true,
+              "pathClass": "/th/finished-goods",
+              "recordPathClass": "/th/sign-in",
+              "expectedDestinationMatches": true,
+              "recordPresent": true,
+              "immutableDocumentTokenMatch": true,
+              "documentReady": true,
+              "sameDocument": true
+            }
+          }
+        },
+        "origin": "auth",
+        "method": "POST",
+        "path": "/v1/client/sessions/[redacted]/tokens",
+        "phase": "permission-denied",
+        "tabState": "focused",
+        "requestShape": {
+          "contentType": "application/x-www-form-urlencoded",
+          "intent": null,
+          "bodyParsedAsForm": true,
+          "bodyFieldKeys": ["organization_id", "tab_state", "token"],
+          "queryFieldKeys": [
+            "__clerk_api_version",
+            "__clerk_db_jwt",
+            "_clerk_js_version"
+          ],
+          "bodyDuplicateKeys": false,
+          "queryDuplicateKeys": false,
+          "methodOverrides": [],
+          "headerOverrideDuplicate": false,
+          "exactTicketMatches": false,
+          "expectedStrategy": false,
+          "knownOrgPresent": true,
+          "knownOrgMatches": true
+        }
+      },
+      {
+        "documentDiagnostic": {
+          "immutableDocumentTokenMatch": true,
+          "documentReady": true,
+          "documentAdmitted": true,
+          "currentOriginMatches": true,
+          "currentPathClass": "/th/finished-goods",
+          "recordPathClass": "/th/finished-goods",
+          "expectedDestinationMatches": true,
+          "ownedPageMatches": true,
+          "mainFrameMatches": true,
+          "currentRecordMatches": true,
+          "ownedPageClosed": false,
+          "stickyRefusal": true,
+          "preexistingUncertainty": false,
+          "transportsClosed": false,
+          "againstAdmittedInitial": {
+            "available": true,
+            "sameOrigin": false,
+            "samePath": false,
+            "rawUrlEqual": false,
+            "rawQueryEqual": false,
+            "decodedQueryEqual": false,
+            "requestDuplicateKeys": false,
+            "referenceDuplicateKeys": false,
+            "addedKeys": ["[redacted]"],
+            "missingKeys": ["__clerk_status", "__clerk_ticket", "redirect_url"],
+            "changedKeys": []
+          },
+          "againstCurrent": {
+            "available": true,
+            "sameOrigin": false,
+            "samePath": false,
+            "rawUrlEqual": false,
+            "rawQueryEqual": false,
+            "decodedQueryEqual": false,
+            "requestDuplicateKeys": false,
+            "referenceDuplicateKeys": false,
+            "addedKeys": ["[redacted]"],
+            "missingKeys": [],
+            "changedKeys": []
+          },
+          "sdk": {
+            "documentTokenMatches": true,
+            "ownedSessionMatches": true,
+            "activeSessionMatches": true,
+            "ownedClientSessionMatches": true,
+            "duplicateOwnedClientSession": false,
+            "suppliedTokenPresent": true,
+            "suppliedTokenMatches": true,
+            "sessionMinter": true,
+            "sdkBindingMatches": false
+          },
+          "navigationHistory": {
+            "observed": 7,
+            "cap": 12,
+            "events": [
+              {
+                "sequence": 1,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "[absent]",
+                "expectedDestinationMatches": false,
+                "recordPresent": false,
+                "immutableDocumentTokenMatch": false,
+                "documentReady": true,
+                "sameDocument": false
+              },
+              {
+                "sequence": 2,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": false,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 3,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": false,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 4,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": false,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 5,
+                "originMatches": true,
+                "pathClass": "/th/finished-goods",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": true,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 6,
+                "originMatches": true,
+                "pathClass": "/th/finished-goods",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": true,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 7,
+                "originMatches": true,
+                "pathClass": "/th/finished-goods",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": true,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              }
+            ],
+            "dropped": 0,
+            "firstSameDocumentTransition": {
+              "sequence": 5,
+              "originMatches": true,
+              "pathClass": "/th/finished-goods",
+              "recordPathClass": "/th/sign-in",
+              "expectedDestinationMatches": true,
+              "recordPresent": true,
+              "immutableDocumentTokenMatch": true,
+              "documentReady": true,
+              "sameDocument": true
+            }
+          }
+        },
+        "origin": "auth",
+        "method": "POST",
+        "path": "/v1/client/sessions/[redacted]/tokens",
+        "phase": "permission-denied",
+        "tabState": "focused",
+        "requestShape": {
+          "contentType": "application/x-www-form-urlencoded",
+          "intent": null,
+          "bodyParsedAsForm": true,
+          "bodyFieldKeys": [
+            "force_origin",
+            "organization_id",
+            "tab_state",
+            "token"
+          ],
+          "queryFieldKeys": [
+            "__clerk_api_version",
+            "__clerk_db_jwt",
+            "_clerk_js_version",
+            "debug"
+          ],
+          "bodyDuplicateKeys": false,
+          "queryDuplicateKeys": false,
+          "methodOverrides": [],
+          "headerOverrideDuplicate": false,
+          "exactTicketMatches": false,
+          "expectedStrategy": false,
+          "knownOrgPresent": true,
+          "knownOrgMatches": true
+        }
+      },
+      {
+        "documentDiagnostic": {
+          "immutableDocumentTokenMatch": true,
+          "documentReady": true,
+          "documentAdmitted": true,
+          "currentOriginMatches": true,
+          "currentPathClass": "/th/finished-goods",
+          "recordPathClass": "/th/finished-goods",
+          "expectedDestinationMatches": true,
+          "ownedPageMatches": true,
+          "mainFrameMatches": true,
+          "currentRecordMatches": true,
+          "ownedPageClosed": false,
+          "stickyRefusal": true,
+          "preexistingUncertainty": false,
+          "transportsClosed": false,
+          "againstAdmittedInitial": {
+            "available": true,
+            "sameOrigin": false,
+            "samePath": false,
+            "rawUrlEqual": false,
+            "rawQueryEqual": false,
+            "decodedQueryEqual": false,
+            "requestDuplicateKeys": false,
+            "referenceDuplicateKeys": false,
+            "addedKeys": ["[redacted]"],
+            "missingKeys": ["__clerk_status", "__clerk_ticket", "redirect_url"],
+            "changedKeys": []
+          },
+          "againstCurrent": {
+            "available": true,
+            "sameOrigin": false,
+            "samePath": false,
+            "rawUrlEqual": false,
+            "rawQueryEqual": false,
+            "decodedQueryEqual": false,
+            "requestDuplicateKeys": false,
+            "referenceDuplicateKeys": false,
+            "addedKeys": ["[redacted]"],
+            "missingKeys": [],
+            "changedKeys": []
+          },
+          "sdk": {
+            "documentTokenMatches": true,
+            "ownedSessionMatches": true,
+            "activeSessionMatches": true,
+            "ownedClientSessionMatches": true,
+            "duplicateOwnedClientSession": false,
+            "suppliedTokenPresent": false,
+            "suppliedTokenMatches": false,
+            "sessionMinter": true,
+            "sdkBindingMatches": false
+          },
+          "navigationHistory": {
+            "observed": 7,
+            "cap": 12,
+            "events": [
+              {
+                "sequence": 1,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "[absent]",
+                "expectedDestinationMatches": false,
+                "recordPresent": false,
+                "immutableDocumentTokenMatch": false,
+                "documentReady": true,
+                "sameDocument": false
+              },
+              {
+                "sequence": 2,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": false,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 3,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": false,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 4,
+                "originMatches": true,
+                "pathClass": "/th/sign-in",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": false,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 5,
+                "originMatches": true,
+                "pathClass": "/th/finished-goods",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": true,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 6,
+                "originMatches": true,
+                "pathClass": "/th/finished-goods",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": true,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              },
+              {
+                "sequence": 7,
+                "originMatches": true,
+                "pathClass": "/th/finished-goods",
+                "recordPathClass": "/th/sign-in",
+                "expectedDestinationMatches": true,
+                "recordPresent": true,
+                "immutableDocumentTokenMatch": true,
+                "documentReady": true,
+                "sameDocument": true
+              }
+            ],
+            "dropped": 0,
+            "firstSameDocumentTransition": {
+              "sequence": 5,
+              "originMatches": true,
+              "pathClass": "/th/finished-goods",
+              "recordPathClass": "/th/sign-in",
+              "expectedDestinationMatches": true,
+              "recordPresent": true,
+              "immutableDocumentTokenMatch": true,
+              "documentReady": true,
+              "sameDocument": true
+            }
+          }
+        },
+        "origin": "auth",
+        "method": "POST",
+        "path": "/v1/client/sessions/[redacted]/tokens/convex",
+        "phase": "permission-denied",
+        "tabState": "[absent-or-unapproved]",
+        "requestShape": {
+          "contentType": "application/x-www-form-urlencoded",
+          "intent": null,
+          "bodyParsedAsForm": true,
+          "bodyFieldKeys": [],
+          "queryFieldKeys": [
+            "__clerk_api_version",
+            "__clerk_db_jwt",
+            "_clerk_js_version"
+          ],
+          "bodyDuplicateKeys": false,
+          "queryDuplicateKeys": false,
+          "methodOverrides": [],
+          "headerOverrideDuplicate": false,
+          "exactTicketMatches": false,
+          "expectedStrategy": false,
+          "knownOrgPresent": false,
+          "knownOrgMatches": false
+        }
+      }
+    ],
+    "documentBudget": {
+      "operation": "compatibility",
+      "documentBudget": 2,
+      "plannedPaths": ["/th/sign-in", "/th/finished-goods"],
+      "admitted": 1,
+      "touches": 1,
+      "sessionTouches": [
+        {
+          "document": 1,
+          "intents": ["select_session"]
+        }
+      ],
+      "routePhaseBudget": 2,
+      "routePhasesConsumed": 2,
+      "transitionKind": "same-document"
+    },
+    "exactOwnedSessionBound": true,
+    "fullSuccess": false,
+    "historicalUnknownTickets": "Unresolved; this probe cannot reclassify prior attempts",
+    "runtimeLimit": "Auth SDK cleanup transport has no added deadline; outer process termination is never cleanup success",
+    "finishedAt": "2026-11-06T20:53:15.126Z",
+    "privateAuthReceipts": [
+      "output/ui-loop/s3/private-auth/3b88a87f-d4c3-48a1-8910-05ba9d3e37ba.json"
+    ],
+    "accounting": {
+      "authDeliveries": [
+        {
+          "status": "responded",
+          "httpStatus": 307
+        },
+        {
+          "status": "responded",
+          "httpStatus": 307
+        },
+        {
+          "status": "responded",
+          "httpStatus": 200
+        },
+        {
+          "status": "responded",
+          "httpStatus": 200
+        },
+        {
+          "status": "responded",
+          "httpStatus": 200
+        },
+        {
+          "status": "responded",
+          "httpStatus": 200
+        },
+        {
+          "status": "responded",
+          "httpStatus": 200
+        },
+        {
+          "status": "responded",
+          "httpStatus": 200
+        },
+        {
+          "status": "responded",
+          "httpStatus": 200
+        }
+      ],
+      "applicationMutationDeliveries": 0,
+      "refusals": 11,
+      "uncertainties": 0,
+      "sessionsClosed": true,
+      "transportsClosed": true,
+      "safe": false
+    },
+    "cleanupOutcomes": [
+      {
+        "receipt": "output/ui-loop/s3/private-auth/3b88a87f-d4c3-48a1-8910-05ba9d3e37ba.json",
+        "privateMode0600": true,
+        "ticketDelivery": "responded",
+        "ticketStatus": "pending",
+        "ticketStatusSource": "initial-create-response",
+        "ticketConsumptionConfirmed": true,
+        "ticketCleanupBasis": "consumed-confirmed-and-session-revoked",
+        "consumedCleanupVerified": true,
+        "sessionRevoke": "responded",
+        "sessionReadbackVerified": true,
+        "failures": []
+      }
+    ]
+  },
+  "firstRefusal": {
+    "origin": "auth",
+    "method": "POST",
+    "path": "/v1/client/sessions/[redacted]/tokens",
+    "phase": "permission-denied",
+    "tabState": "focused",
+    "requestShape": {
+      "contentType": "application/x-www-form-urlencoded",
+      "intent": null,
+      "bodyParsedAsForm": true,
+      "bodyFieldKeys": [
+        "force_origin",
+        "organization_id",
+        "tab_state",
+        "token"
+      ],
+      "queryFieldKeys": [
+        "__clerk_api_version",
+        "__clerk_db_jwt",
+        "_clerk_js_version",
+        "debug"
+      ],
+      "bodyDuplicateKeys": false,
+      "queryDuplicateKeys": false,
+      "methodOverrides": [],
+      "headerOverrideDuplicate": false,
+      "exactTicketMatches": false,
+      "expectedStrategy": false,
+      "knownOrgPresent": true,
+      "knownOrgMatches": true
+    }
+  },
+  "firstRefusalDocument": {
+    "immutableDocumentTokenMatch": true,
+    "documentReady": true,
+    "documentAdmitted": true,
+    "currentOriginMatches": true,
+    "currentPathClass": "/th/finished-goods",
+    "recordPathClass": "/th/finished-goods",
+    "expectedDestinationMatches": true,
+    "ownedPageMatches": true,
+    "mainFrameMatches": true,
+    "currentRecordMatches": true,
+    "ownedPageClosed": false,
+    "stickyRefusal": false,
+    "preexistingUncertainty": false,
+    "transportsClosed": false,
+    "sdk": {
+      "documentTokenMatches": true,
+      "ownedSessionMatches": true,
+      "activeSessionMatches": true,
+      "ownedClientSessionMatches": true,
+      "duplicateOwnedClientSession": false,
+      "suppliedTokenPresent": true,
+      "suppliedTokenMatches": true,
+      "sessionMinter": true,
+      "sdkBindingMatches": false
+    }
+  },
+  "refusalGroups": [
+    {
+      "path": "/v1/client/sessions/[redacted]/tokens",
+      "bodyKeys": ["force_origin", "organization_id", "tab_state", "token"],
+      "queryKeys": [
+        "__clerk_api_version",
+        "__clerk_db_jwt",
+        "_clerk_js_version",
+        "debug"
+      ],
+      "priorRefusal": false,
+      "count": 1
+    },
+    {
+      "path": "/v1/client/sessions/[redacted]/tokens/convex",
+      "bodyKeys": [],
+      "queryKeys": [
+        "__clerk_api_version",
+        "__clerk_db_jwt",
+        "_clerk_js_version"
+      ],
+      "priorRefusal": true,
+      "count": 4
+    },
+    {
+      "path": "/v1/client/sessions/[redacted]/tokens",
+      "bodyKeys": ["organization_id", "tab_state", "token"],
+      "queryKeys": [
+        "__clerk_api_version",
+        "__clerk_db_jwt",
+        "_clerk_js_version"
+      ],
+      "priorRefusal": true,
+      "count": 3
+    },
+    {
+      "path": "/v1/client/sessions/[redacted]/tokens",
+      "bodyKeys": ["force_origin", "organization_id", "tab_state", "token"],
+      "queryKeys": [
+        "__clerk_api_version",
+        "__clerk_db_jwt",
+        "_clerk_js_version",
+        "debug"
+      ],
+      "priorRefusal": true,
+      "count": 3
+    }
+  ],
+  "finding": "Live LNA correction allows native backend frames and product-link readiness. First current refusal is owned /tokens request containing still-denied force_origin body key and debug query key; SDK binding diagnostic also false, specific reference cause not established. Sticky refusal then blocks subsequent token calls; failed phase convex-token.",
+  "visualInspection": "Actual failure PNG shows Thai sign-in-required data panel and no disconnected-server banner. Diagnostic failure viewport only; no capture/audit/stage pass.",
+  "consumersClosed": true,
+  "cleanup": "Exact current-ticket durable consumption and corresponding owned session revoke/readback verified; private0600; no cleanup failures. Sessions/transports closed. Accounting safe=false because11refusals; not a safe fixture/restoration claim.",
+  "limits": [
+    "No field values/tokens/URLs inferred from static key diagnostics",
+    "No automatic retry or policy change",
+    "No callback/token-acquisition/full compatibility success",
+    "5backend query-error frames observed; their payloads were not retained; no claim of successful authenticated backend query",
+    "Historical failed/unknown receipts remain unchanged",
+    "Focus/capture/fixture still not released"
+  ]
+}

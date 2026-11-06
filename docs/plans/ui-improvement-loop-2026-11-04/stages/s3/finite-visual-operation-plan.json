@@ -1,0 +1,120 @@
+{
+  "kind": "Finite current-loop visual operation proposal; NOT release",
+  "status": "Prepared only; compatibility probe failed at convex-token. Not authorized for implementation/execution by this plan.",
+  "applicationSource": "585262daa9bf314b2baf1e3a135c87afd05f2367",
+  "buildId": "Sj8B06ynG0pYehEEg2v5z",
+  "backendSource": "4f35f6f77d936177648210c8406f36bfd6938019",
+  "helperBoundary": "affec941",
+  "readinessProbePins": "5fc4f992",
+  "focus": {
+    "basis": "focus-operation-plan.json; existing6shot requirements preserved",
+    "oneOwnedTicketAndSession": true,
+    "contexts": 3,
+    "actualDocumentBudget": 4,
+    "routePhaseBudget": 4,
+    "bootstrap": ["/th/sign-in", "/th/finished-goods"],
+    "bootstrapMaxDocuments": 2,
+    "packing": {
+      "th": {
+        "exactRouteSha256": "764e3048f6065b0176d2ed8bcff5c2a1a495a11406eaf193a7f60f5b43e6674d",
+        "routeSource": "ignored fixture /s3/product, resolved and hash-verified before ticket creation",
+        "contextCount": 1,
+        "pageCount": 1,
+        "actualDocuments": 1,
+        "widths": [390, 1440, 320],
+        "theme": "light",
+        "reuse": "Resize same page; no reload/navigation/cookie serialization"
+      },
+      "en": {
+        "exactRouteSha256": "4881b1757bcb47ed6b9cebd28e40d9be60d9e88c818d79a3911bdabfd491cc97",
+        "routeSource": "ignored fixture /s3/product, resolved and hash-verified before ticket creation",
+        "contextCount": 1,
+        "pageCount": 1,
+        "actualDocuments": 1,
+        "widths": [390, 1440, 320],
+        "theme": "dark",
+        "reuse": "Resize same page; no reload/navigation/cookie serialization"
+      }
+    },
+    "fixtureFileSha256": "436feb6a47ef1dd0ccc73a38f79c4dce11cd9954d3278a9d43074437626ac3eb",
+    "proof": [
+      "Height=1 and focused/visible at all6 widths/locales",
+      "Wrapped action stress at320; actual TH/light EN/dark verified",
+      "Zero horizontal overflow; serious/critical axe0; unexpected console/pageerror0",
+      "Exact owned cleanup; stop batch on first auth/accounting failure"
+    ],
+    "businessWrites": 0
+  },
+  "firstCaptureCalibration": {
+    "definitions": ["fg-catalogue", "fg-new"],
+    "manifestSha256": "8e0cb79adf73dbdeaf7ef593eedf3dd78ac3be20cc53733b136de1a2c9e03853",
+    "maximumDefinitions": 2,
+    "shots": 8,
+    "shotPlan": [
+      {
+        "locale": "th",
+        "theme": "light",
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 2,
+        "paths": ["/th/finished-goods", "/th/finished-goods/new"]
+      },
+      {
+        "locale": "th",
+        "theme": "light",
+        "width": 1440,
+        "height": 900,
+        "deviceScaleFactor": 1,
+        "paths": ["/th/finished-goods", "/th/finished-goods/new"]
+      },
+      {
+        "locale": "en",
+        "theme": "dark",
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 2,
+        "paths": ["/en/finished-goods", "/en/finished-goods/new"]
+      },
+      {
+        "locale": "en",
+        "theme": "dark",
+        "width": 1440,
+        "height": 900,
+        "deviceScaleFactor": 1,
+        "paths": ["/en/finished-goods", "/en/finished-goods/new"]
+      }
+    ],
+    "contexts": 9,
+    "actualDocumentBudget": 10,
+    "routePhaseBudget": 10,
+    "basis": "Existing adapted capture core creates one fresh context/page for each of8 requested variants plus one compatibility bootstrap context. Bootstrap max2 docs/2 phases; each capture exact initial path once/max1 doc/phase. This avoids changing existing capture setup semantics.",
+    "oneOwnedTicketAndSession": true,
+    "forbidden": "No reload, second navigation, popup/subframe admission, save/submit/delete/draft persistence or fixture mutation; no additional ticket/retry",
+    "readFaults": "None in first calibration batch",
+    "requestedStates": "Original populated catalogue and empty new form, unchanged ready/captureReady selectors, locale/theme/viewport/DPR manifest dimensions",
+    "businessWrites": 0
+  },
+  "capRules": [
+    "Current exact owned session/client collection/token/org/tab/document/final-send proof applies to every admitted added page",
+    "Each actual document permits one environment touch and existing per-intent session-touch caps; global maximum is finite operation document budget, not generic allowance",
+    "Cache action and sign-in remain bootstrap-only/max1; no route transition or cap reset on resize",
+    "ServiceWorker blocked; Worker/SharedWorker immutable unavailable; exact app-origin LNA grant per owned context; all HTTP/WS/write fences retained",
+    "Copy bootstrap storage state in memory only; no cookies/JWTs persisted",
+    "Stop immediately on refusal, uncertainty, unexpected navigation or cleanup failure; existing bounded teardown and exact owned session/ticket cleanup still run"
+  ],
+  "implementationBeforeRelease": [
+    "Refactor existing focus runner into2locale contexts with exact committed packing-page admission; remove catch-and-continue and unsafe raw public error logging",
+    "Implement operation-specific finite page/document plans; no generic path bypass or policy widening",
+    "Pure+installed-adapter tests for exact paths/budget/reload/foreign frames/stale SDK/final-send races and cleanup; focused offline Chromium proof",
+    "Refresh capture wrapper full imported-helper hash list including local-network/auth-capabilities/document-diagnostics/route-transition/session-diagnostics; preserve previous65case boundary evidence",
+    "Root inspection and explicit operation-specific release after current compatibility success; one fair slot per bounded phase"
+  ],
+  "limits": [
+    "Neither operation is executed or released by this plan",
+    "Focus proof is diagnostic, not whole-stage visual gate",
+    "Two-definition capture calibration cannot pass full40screen stage",
+    "Missing12baselinefixture shots remain missing; fixture windows CLOSED",
+    "Next application-source boundary must integrate main4f35 plus approvedsharedcopybb530423; final gates refresh affected integrated-source evidence"
+  ],
+  "latestReadinessEvidence": "restored-env-readiness-result.json"
+}

@@ -1126,9 +1126,10 @@
         "matrixCommit": "423e796d",
         "matrix": "socket-transport-matrix.json",
         "correction": "local-network-boundary.json",
-        "status": "Authorized live attempt failed at pre-browser environment guard: CONVEX_DEPLOYMENT absent. No ticket/browser/auth delivery; no LNA live verification. Retry stopped.",
+        "status": "LNA live connectivity/product-link readiness established; later token capability refuses force_origin/debug shape; callback not reached.11refusals,0uncertainty,0businesswrites; exact owned cleanup verified, safe accounting false. No auth retry.",
         "consumersClosed": true,
-        "liveReadiness": "local-network-readiness-result.json"
+        "liveReadiness": "local-network-readiness-result.json",
+        "latestLiveReadiness": "restored-env-readiness-result.json"
       }
     }
   ],
