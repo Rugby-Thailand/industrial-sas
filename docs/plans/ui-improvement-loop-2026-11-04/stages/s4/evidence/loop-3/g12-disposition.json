@@ -47,7 +47,13 @@
     "navigation": "pass",
     "lint": "pass",
     "typecheck": "1199files pass pinnedBun1.4.3",
-    "format": "failed21generated evidenceJSONs only; frozen bytes preserved, root sharedignore proposal pending"
+    "format": "Normal format:check passed after exact root b4f1e052 cherry-pick5f19c44c; generatedJSON bytes retained"
   },
-  "allFrozenBundlesUnchanged": 24
+  "allFrozenBundlesUnchanged": 24,
+  "formatResolution": {
+    "rootCommit": "b4f1e052",
+    "localCommit": "5f19c44c",
+    "pattern": "/docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/**/*.json",
+    "frozenBindingsUnchanged": 24
+  }
 }
