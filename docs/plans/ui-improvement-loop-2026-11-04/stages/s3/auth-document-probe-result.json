@@ -1,0 +1,72 @@
+{
+  "receipt": "output/ui-loop/s3/loop-1/auth-compatibility-1793980782498.json",
+  "receiptSha256": "e8c967045767814e0ed61e3bdb950cf2c73305d20e500155b28f19ed7627da8e",
+  "wrapperCommit": "dc4fbf213255d22479ca6a6c3d197cdde887b000",
+  "probeSha256": "97e5a48a78460195e62ad3723b24b0fd72d333e61132de6012adc05d4fb93415",
+  "helperHashes": {
+    "recorded-build.mjs": "34a11f64f72ffe72ab6c14216ae54d8b2c2993062f2c6f89c77fcc62e7af2138",
+    "auth-redirects.mjs": "792222f75af615202bc28a6c8ba683a647fe50ca3aa2418e613bbb5e4058c0f8",
+    "runtime-guards.mjs": "a093f20bbac4952bcf0fa08d7147488ecfca8b997d1203c0f11f22b054a41667",
+    "clerk-asset.mjs": "4b80295491e65b2b02a1082ffe613745072d3a061aacd5370311c4ef53248f13",
+    "auth-lifecycle.mjs": "2867c5fc3422ae2910d1940b1a79461aff6a8c75722f939a2313024b78435567",
+    "session-teardown.mjs": "42670bb55fe1fb273b2f89daa6bb33d94a09314bfab6eebf845b86a4d22b9137",
+    "session.mjs": "f75d39a1837a3c8642f5e96d190205e09f91d019e0bb39e8953b67b6ec304ba1",
+    "auth-http.mjs": "32cbc02d7d34a23dd2323ac3a40bba2fecb9ac03b02186ae30a372a117d1ebf1",
+    "document-budget.mjs": "63b75f712d7f757e8b34b0774323b0e0e85c1945a9a49db5504eb64fa5b5c55e",
+    "http-diagnostics.mjs": "9d640e1f055a55d8e45b7b16ce8f0923943a76c9690cff00fe49073d5029b6bf",
+    "capture-read-faults.mjs": "e456782368ae6038c914bf6ca014a95b5e9680edcb5f33400ccd7a9afa645e6a"
+  },
+  "result": {
+    "fullSuccess": false,
+    "reachedCatalogue": false,
+    "ownedSessionFromSignInResponse": true,
+    "observedWindowSessionBound": false,
+    "admittedDocuments": 1,
+    "touches": 1,
+    "authWritePurposes": ["environment-touch", "sign-in"],
+    "refusals": 2,
+    "uncertainties": 1,
+    "applicationMutations": 0,
+    "safe": false,
+    "ownSessionRevokedAndReadbackVerified": true,
+    "ticketRevocation": "unconfirmed; recorded pending is the initial response, not a fresh status",
+    "browserContextClose": "No close failure was reported; aggregate closure flags remain false due to unconfirmed ticket cleanup",
+    "historicalUnknowns": "unchanged"
+  },
+  "refusedBoundaries": [
+    {
+      "originClass": "app",
+      "method": "POST",
+      "path": "/th/sign-in",
+      "contentType": "text/plain",
+      "queryKeyCount": 1,
+      "unknownQueryKey": true,
+      "methodOverride": false
+    },
+    {
+      "originClass": "auth",
+      "method": "POST",
+      "path": "/v1/client/sessions/[redacted]/tokens",
+      "contentType": "application/x-www-form-urlencoded",
+      "bodyKeys": ["[redacted]", "organization_id"],
+      "knownOrgMatches": true,
+      "duplicateKeys": false,
+      "methodOverride": false
+    }
+  ],
+  "sourceInspection": {
+    "status": "Offline hypotheses only; no policy change, no new auth or cleanup call",
+    "sourcesSha256": {
+      "node_modules/@clerk/nextjs/dist/esm/app-router/client/ClerkProvider.js": "a129f276e9ef2490ca228397f14a16e55bdb43d34939b7eb5d535946683b6f67",
+      "node_modules/@clerk/nextjs/dist/esm/app-router/server-actions.js": "0024a67c69cafa514a031efb6d02a84f943ad430820ccc67c2c7201c72d8665b",
+      "node_modules/next/dist/client/components/router-reducer/reducers/server-action-reducer.js": "45d9f7de636d847174881f3005082d5bce90399c745fba2dc3fd4ea402832950",
+      "output/ui-loop/s3/loop-1/vendor/clerk-js-6.41.0.js": "7bd4ad8268ab4ccd9230bd2604d772b9a33c84bcdcec94093c31eda7690d44e3",
+      "output/ui-loop/s3/loop-1/vendor/clerk-js-6.41.0.pretty.js": "8bc76efc5ff6cb09b6a89ff88432199d067f975963870162a738c067581f7728",
+      "node_modules/@clerk/backend/dist/api/endpoints/SignInTokenApi.d.ts": "a2c4185e3ada68a058121e6e8b7e6723a6d2eb337a299bef5186e2d6db16a98d"
+    },
+    "appPost": "Installed ClerkProvider.js invokes invalidateCacheAction before setActive on non-sign-out. server-actions.js only deletes a synthetic Clerk cache cookie. Next server-action-reducer POSTs encodeReply(args) to canonicalUrl with exact Next-Action and router-state headers. The receipt did not record those headers/body/unknown query key, so identity of the observed refused POST is not proven. A future rule would need exact recorded-build action binding, empty argument payload and exact owned document; generic app POST remains denied.",
+    "tokenBody": "Pinned clerk-js pretty7990\u20138020 builds ordinary session /tokens body organizationId plus tabState (focused/visible/hidden), optionally token/forceOrigin only for configured sessionMinter;10733\u201310743 Token.create POSTs this body. Existing receipt redacts the unknown key, so tab_state is a supported hypothesis rather than retrospective identification. No token/force-origin or arbitrary key allowance added.",
+    "cleanup": "Installed SignInTokenAPI exposes create/revoke only, no readback method. Original cleanup suppressed exception details and recorded unconfirmed revoke. Do not infer consumed/expired/revoked or replay a ticket. Exact session revoke/readback succeeded."
+  },
+  "nextAuthorization": "No live auth, six-shot, capture or fixture release inferred. Frozen audits independent."
+}
