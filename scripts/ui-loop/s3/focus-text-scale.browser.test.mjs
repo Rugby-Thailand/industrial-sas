@@ -15,7 +15,8 @@ test(
   { timeout: 120000 },
   async () => {
     const repo = process.cwd();
-    const out = `output/ui-loop/s3/loop-2/text-scale-offline-${Date.now()}`;
+    const extraControls = process.env.S3_FIXTURE_CONTROLS === "1";
+    const out = `output/ui-loop/s3/loop-3/text-scale-offline-${Date.now()}`;
     mkdirSync(out, { recursive: true });
     const staticRoot = resolve(
       "output/ui-loop/s3/frozen-loop-1-585262da/app-build/static",
@@ -80,6 +81,7 @@ test(
     const receipt = {
       kind: "credential-free real-control fixture; not app route evidence",
       fontsSha256: sha256(fonts),
+      extraControls,
       runnerSha256: sha256(readFileSync(import.meta.filename)),
       sourceHashes: Object.fromEntries(
         [
@@ -125,7 +127,9 @@ test(
         page.on("console", (m) => {
           if (m.type() === "error") errors.push("console-error");
         });
-        await page.goto(`${origin}/?locale=${locale}`);
+        await page.goto(
+          `${origin}/?locale=${locale}${extraControls ? "&controls=1" : ""}`,
+        );
         const height = page.getByRole("spinbutton");
         await expect(height).toBeVisible();
         await page.evaluate(() => document.fonts.ready);
@@ -219,6 +223,20 @@ test(
           locale,
           normalSaveRect,
           normalReviewRect,
+          controls: await page
+            .locator("fieldset button")
+            .evaluateAll((elements) =>
+              elements.map((el) => ({
+                width: el.getBoundingClientRect().width,
+                right: el.getBoundingClientRect().right,
+                fontSize: getComputedStyle(el).fontSize,
+                whiteSpace: getComputedStyle(el).whiteSpace,
+                maxWidth: getComputedStyle(el).maxWidth,
+              })),
+            ),
+          footerWhiteSpace: await save.evaluate(
+            (el) => getComputedStyle(el).whiteSpace,
+          ),
           normalActionsWrapped:
             Math.abs(normalSaveRect.y - normalReviewRect.y) > 4,
           scale,
@@ -252,6 +270,7 @@ test(
           lang: document.documentElement.lang,
         }));
         assert.deepEqual(result.theme, { dark: locale === "en", lang: locale });
+        assert.equal(result.footerWhiteSpace, "nowrap");
         assert.equal(result.actionsWrapped, true);
         assert.equal(result.overflow, 0);
         assert.deepEqual(

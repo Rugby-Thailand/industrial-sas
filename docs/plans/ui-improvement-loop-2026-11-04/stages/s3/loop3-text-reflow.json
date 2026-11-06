@@ -1,0 +1,34 @@
+{
+  "kind": "Packing form-control text200 reflow correction",
+  "status": "Actual Chromium red/green and56packing caller cases/68navigation fixtures/normal ESLint pass; distinct production build pending",
+  "previousBuildSource": "fd3d71c6b4d1d4a6cc853a175e91cdc151c3f0a8",
+  "previousBuildId": "QqYaULJ1aGx0991a_PNSs",
+  "preservation": "output/ui-loop/s3/loop-2/preserved-before-controls.json",
+  "authAttemptsOnPreviousBuild": 0,
+  "red": {
+    "receipt": "output/ui-loop/s3/loop-2/text-scale-offline-1794006581093/receipt.json",
+    "sha256": "ad474f73dbbd80f80ad682b597677e5937c56280e88882325585206820df59d0",
+    "result": "TH actual mode controls cause36px horizontal overflow at320/text200; footer actions already wrap. Original failed receipt retained."
+  },
+  "green": {
+    "receipt": "output/ui-loop/s3/loop-3/text-scale-offline-1794006809398/receipt.json",
+    "sha256": "8a0d3b503d25d84a81fbe5f776632bcd3f1d06182e7e3f9737caecc7d365b09b",
+    "result": "TH/light and EN/dark both0overflow/axe/console,actual actionsWrapped,true2xtext/root16 unchanged,value1/focus/hit-test pass. Mode controls whiteSpace normal,maxWidth100%,longer control width296/right308; footer retains nowrap."
+  },
+  "ownedSource": "src/features/finishedGoods/PackingScreen.tsx",
+  "change": "Only existing fieldset adds descendant button max-w-full/whitespace-normal. Footer is outside that fieldset; no footer width/flex/copy change. No labels/handlers/disabled/quantities/validation/navigation changed.",
+  "checks": {
+    "packingCallers": 56,
+    "navigationFixtures": 68,
+    "normalEslint": "passed",
+    "receipt": "output/ui-loop/s3/loop-3/checks-attempt-1.json",
+    "sha256": "95e0654fac6a3d3d8627aad219fd86e90a2460acd96f87caff015eedeb09527d"
+  },
+  "oneLiveFocusStillUnconsumed": true,
+  "limits": [
+    "Local component/fixture geometry, not full app runtime",
+    "Build2 served only credential-free asset/sign-in verification",
+    "No fixture/business writes",
+    "Next actual live focus remains exactly one authorized operation; no retry or policy expansion"
+  ]
+}

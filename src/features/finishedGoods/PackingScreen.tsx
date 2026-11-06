@@ -832,7 +832,10 @@ function PackingForm({
             </Button>
           </Notice>
         )}
-        <fieldset disabled={!editable} className="min-w-0 space-y-5">
+        <fieldset
+          disabled={!editable}
+          className="min-w-0 space-y-5 [&_button]:max-w-full [&_button]:whitespace-normal"
+        >
           <Panel className="grid max-w-3xl gap-4 sm:grid-cols-2">
             <Field
               label={t("copy.batch-total-quantity")}

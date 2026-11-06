@@ -11,6 +11,8 @@ import en from "../../../../messages/en.json";
 import "../../../../src/app/globals.css";
 const locale =
   new URLSearchParams(location.search).get("locale") === "th" ? "th" : "en";
+const extraControls =
+  new URLSearchParams(location.search).get("controls") === "1";
 const copy = (locale === "th" ? th : en).FinishedGoods.copy;
 const t = (key: keyof typeof copy) => copy[key];
 document.documentElement.lang = locale;
@@ -18,6 +20,22 @@ document.documentElement.classList.toggle("dark", locale === "en");
 createRoot(document.getElementById("root")!).render(
   <main className="p-3 md:p-4">
     <PackingActionScope>
+      {extraControls && (
+        <fieldset className="min-w-0 space-y-5 [&_button]:max-w-full [&_button]:whitespace-normal">
+          <div
+            className="flex flex-wrap gap-2"
+            role="group"
+            aria-label={t("preparation-mode")}
+          >
+            <Button type="button" variant="outline" aria-pressed={false}>
+              {t("simple-packing")}
+            </Button>
+            <Button type="button" variant="active" aria-pressed={true}>
+              {t("exact-measurements-optional")}
+            </Button>
+          </div>
+        </fieldset>
+      )}
       <h1 className="text-xl font-semibold">
         {t("exact-measurements-optional")}
       </h1>
