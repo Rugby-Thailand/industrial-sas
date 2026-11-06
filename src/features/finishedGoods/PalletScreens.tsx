@@ -1028,6 +1028,7 @@ function PalletDetailScreen({
       {(reserved || stored) && !destinationReady ? (
         <div className="mb-5">
           <Notice
+            tone="warning"
             title={tr("Destination unavailable", "ไม่พบข้อมูลปลายทาง")}
             body={tr(
               "The pallet record is saved, but its destination cannot be displayed. Check the storage layout before moving it.",

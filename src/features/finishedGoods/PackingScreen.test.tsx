@@ -294,11 +294,18 @@ describe("batch packing", () => {
   it("shows quantities and dimensions in a confirmation dialog before one atomic create", async () => {
     show();
     prepare();
+    fireEvent.change(
+      screen.getByRole("textbox", { name: "Batch lot (optional)" }),
+      {
+        target: { value: "  QA-LOT-01  " },
+      },
+    );
     review();
     const dialog = screen.getByRole("dialog");
     expect(
       within(dialog).getByText("Batch total: 100 pieces · 2 pallets"),
     ).toBeVisible();
+    expect(within(dialog).getByText("Lot: QA-LOT-01")).toBeVisible();
     expect(within(dialog).getAllByText("1.001 × 1 × 1.4 m")).toHaveLength(2);
     expect(mocks.commit).not.toHaveBeenCalled();
     confirm();
@@ -310,6 +317,7 @@ describe("batch packing", () => {
     expect(mocks.commit).toHaveBeenCalledOnce();
     expect(mocks.commit.mock.calls[0]?.[0]).toMatchObject({
       totalQuantity: 100,
+      lot: "QA-LOT-01",
       packages: [packageValue, packageValue],
     });
     expect(

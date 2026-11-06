@@ -1580,6 +1580,11 @@ function PackingForm({
             <span className="font-semibold">{product.sku}</span> ·{" "}
             {product.name}
           </p>
+          {draft.lot.trim() && (
+            <p className="text-sm break-words">
+              {t("copy.lot")}: {draft.lot.trim()}
+            </p>
+          )}
           <p className="font-semibold">
             {t("copy.batch-total-7885f8")}: {draft.total} {product.unit} ·{" "}
             {draft.rows.length} {plural}

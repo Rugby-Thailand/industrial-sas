@@ -1,0 +1,51 @@
+{
+  "kind": "Stage3 integrated application source boundary, loop2",
+  "status": "Owned implementation applied; validation and new runtime pending",
+  "previousSource": "585262daa9bf314b2baf1e3a135c87afd05f2367",
+  "preservedBuild": "Sj8B06ynG0pYehEEg2v5z",
+  "preservation": {
+    "path": "output/ui-loop/s3/frozen-loop-1-585262da",
+    "identitySha256": "3fbc4cd49ac3e75abbdfb49c4e4d6c009e60b3c58bbbf58a1dc81701d3139cc6",
+    "receipt": "output/ui-loop/s3/loop-1/frozen-boundary-585.json"
+  },
+  "mainIntegrated": "4f35f6f77d936177648210c8406f36bfd6938019",
+  "mergeCommit": "bf82899c",
+  "sharedCopySource": "bb530423",
+  "sharedCopyCherryPick": "5c902247",
+  "sharedConflicts": [],
+  "backendDeployedByThisStage": false,
+  "preparedPatchesApplied": [
+    "prepared-product-batch-actions.patch",
+    "prepared-product-storage-label.patch",
+    "prepared-packing-review-lot.patch",
+    "prepared-pallet-destination-warning.patch"
+  ],
+  "behavior": "Existing batch view/edit callbacks, product selection/data validation, packing payload and reservation/cancel behavior preserved. Visible labels/review lot/existing warning tone only.",
+  "navigationInventory": "Existing exact component/state/action targets remain; no new route/state/navigation action. Caller inventory and normal navigation checks pending.",
+  "scenario": {
+    "normalWidths": [390, 1440],
+    "enlargedWidth": 320,
+    "textFactor": 2,
+    "overrides": [
+      "font-size on text-bearing HTML elements, all baseline sizes captured before writes"
+    ],
+    "rootFontChanged": false,
+    "containerWidthOrFlexRuleChanged": false,
+    "labelsChanged": false,
+    "browserZoomOrPhysicalKeyboardClaim": false,
+    "contexts": 3,
+    "maximumDocuments": 4,
+    "routePhases": 4,
+    "shots": 6,
+    "businessWrites": 0
+  },
+  "previousFocus": "b447e0c7 six individual passes and safe cleanup retained; overall failed because no wrapped actions. Ordinary320 originals preserved separately.",
+  "evidenceLimits": [
+    "Offline component fixture is not full application runtime",
+    "Current integrated screenshots/audits not yet produced",
+    "Frozen146/158 baseline captures and baseline scores not inherited",
+    "12 fixture-dependent baseline captures remain missing",
+    "Shared guard caller pixels/keyboard/Keep/Discard/pending proof remains pending",
+    "No overall dual9 gate"
+  ]
+}

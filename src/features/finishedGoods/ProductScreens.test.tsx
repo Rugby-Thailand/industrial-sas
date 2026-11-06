@@ -238,6 +238,12 @@ describe("finished good creation", () => {
           name: locale === "en" ? "Storage condition" : "เงื่อนไขการจัดเก็บ",
         }),
       ).toHaveTextContent(label);
+      expect(
+        screen.getByText(
+          locale === "en" ? "Storage condition" : "เงื่อนไขการจัดเก็บ",
+          { selector: "label" },
+        ),
+      ).toBeVisible();
       fireEvent.click(
         screen.getByRole("button", {
           name: locale === "en" ? "Save product details" : "บันทึกข้อมูลสินค้า",
