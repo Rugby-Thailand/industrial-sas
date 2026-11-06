@@ -817,6 +817,16 @@
         "receipt": "output/ui-loop/s3/loop-0/codex-run-results-g12.json",
         "score": "output/ui-loop/s3/loop-0/score-through-g12.json",
         "note": "Packing dimensions7; stored resolved8; move editor7. Existing loop1 footer/picker corrections require fresh capture; location-first stored summary and placement control proximity remain next-boundary candidates. G13 held for root rehearsal; missing3fixture definitions still absent."
+      },
+      "solThroughGroup13": {
+        "screenCount": 37,
+        "totalScreens": 40,
+        "minimum": 6,
+        "median": 8,
+        "complete": false,
+        "receipt": "output/ui-loop/s3/loop-0/codex-run-results-g13.json",
+        "score": "output/ui-loop/s3/loop-0/score-through-g13.json",
+        "note": "All existing146 baseline captures audited by Sol; missing3fixture definitions/12shots remain absent. Storage coordinates8: persistent origin/axes and warning prominence remain next-boundary candidates. Opus not run; no gate pass."
       }
     },
     {
@@ -940,5 +950,11 @@
         "furtherAuthentication": "held pending reconciliation"
       }
     }
-  ]
+  ],
+  "nextSourceBoundary": {
+    "integrate": "origin/main",
+    "reportedMergeCommit": "dbf419a84b0ab082397c742b6ce4cdd88b8c4de4",
+    "reason": "Stage1 PR126 merged; preserve current frozen loop, integrate before final gate/PR and refresh affected evidence",
+    "sharedConflicts": "Coordinator owns shared conflicts; do not overwrite"
+  }
 }

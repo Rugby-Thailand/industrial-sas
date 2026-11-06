@@ -6,6 +6,7 @@ import { makeFunctionReference } from "convex/server";
 import { readFileSync } from "node:fs";
 import { createAccounting, createFencedContext } from "./runtime-guards.mjs";
 import { ownedAuthLifecycle } from "./auth-lifecycle.mjs";
+import { closeOwnedContext, closeOwnedRuntime } from "./session-teardown.mjs";
 
 export async function withSession(
   run,
@@ -118,7 +119,20 @@ export async function withSession(
         ...args,
         warehouseId: fixture.warehouseId,
       });
-    await run({ context, page, base, fixture, query, createContext });
+    const closeContext = (ctx) => {
+      if (!contexts.includes(ctx))
+        throw Error("Cannot close an unowned context");
+      return closeOwnedContext(ctx, accounting);
+    };
+    await run({
+      context,
+      page,
+      base,
+      fixture,
+      query,
+      createContext,
+      closeContext,
+    });
     if (
       accounting.state.refusals.length ||
       accounting.state.uncertainties.length
@@ -129,20 +143,13 @@ export async function withSession(
   } finally {
     sessionId ??= auth.sessionId;
     closing = true;
-    const cleanup = [];
-    for (const ctx of contexts) {
-      try {
-        await ctx.close();
-      } catch (error) {
-        cleanup.push({ resource: "context", name: error.name });
-      }
-    }
-    try {
-      await browser.close();
-    } catch (error) {
-      cleanup.push({ resource: "browser", name: error.name });
-    }
-    cleanup.push(...(await ownedAuth.close(sessionId)));
+    const cleanup = await closeOwnedRuntime({
+      contexts,
+      browser,
+      ownedAuth,
+      sessionId,
+      accounting,
+    });
     if (cleanup.length) {
       console.error(JSON.stringify({ cleanupFailures: cleanup }));
       accounting.uncertain(

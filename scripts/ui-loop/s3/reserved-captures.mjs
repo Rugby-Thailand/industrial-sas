@@ -6,6 +6,7 @@ import { createRequire } from "node:module";
 
 export async function captureReserved({
   createContext,
+  closeContext,
   context,
   base,
   unitId,
@@ -133,7 +134,7 @@ export async function captureReserved({
             "__clerk_ticket=[redacted]",
           );
         } finally {
-          await ctx.close();
+          await closeContext(ctx);
           results.push(result);
           writeFileSync(
             `${out}/captures.json`,

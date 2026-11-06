@@ -144,7 +144,15 @@ const onMutation = ({ socket, message, send, isLive }) => {
 };
 try {
   await withSession(
-    async ({ createContext, context, page, base, query, fixture }) => {
+    async ({
+      createContext,
+      closeContext,
+      context,
+      page,
+      base,
+      query,
+      fixture,
+    }) => {
       if (
         fixture.warehouseId !== REVIEWED.warehouseId ||
         proposal.warehouseId !== REVIEWED.warehouseId
@@ -425,6 +433,7 @@ try {
           save();
           report.supplementalCapture = await captureReserved({
             createContext,
+            closeContext,
             context,
             base,
             unitId,

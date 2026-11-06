@@ -15,7 +15,8 @@ const axeSource = readFileSync(
   createRequire(import.meta.url).resolve("axe-core/axe.min.js"),
   "utf8",
 );
-await withSession(async ({ createContext, context, fixture, base }) => {
+await withSession(async ({ closeContext, ...session }) => {
+  const { createContext, context, fixture, base } = session;
   const storageState = await context.storageState();
   for (const [locale, colorScheme] of [
     ["th", "light"],
@@ -155,7 +156,7 @@ await withSession(async ({ createContext, context, fixture, base }) => {
           "__clerk_ticket=[redacted]",
         );
       } finally {
-        await ctx.close();
+        await closeContext(ctx);
         results.push(result);
       }
     }

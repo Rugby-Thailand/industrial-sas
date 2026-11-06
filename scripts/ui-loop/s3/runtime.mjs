@@ -12,7 +12,8 @@ const recorded = recordedBuild(loop);
 await recorded.verifyServed(process.env.UI_LOOP_BASE_URL);
 const results = [];
 const only = process.env.UI_LOOP_RUNTIME_ONLY;
-await withSession(async ({ createContext, context, base, fixture }) => {
+await withSession(async ({ closeContext, ...session }) => {
+  const { createContext, context, base, fixture } = session;
   const auth = await context.storageState();
   const product = `/en/finished-goods/products/${fixture.s3.product}`;
   const origin =
@@ -78,7 +79,7 @@ await withSession(async ({ createContext, context, base, fixture }) => {
         .screenshot({ path: `${dir}/runtime-${results.length}-failed.png` })
         .catch(() => {});
     } finally {
-      await ctx.close();
+      await closeContext(ctx);
     }
   }
   const goto = async (page, path) => {
