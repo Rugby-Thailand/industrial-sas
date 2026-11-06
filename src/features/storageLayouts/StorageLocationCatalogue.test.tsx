@@ -317,11 +317,28 @@ it("restores view and filters after refresh and hides edit actions for readers",
     screen.queryByRole("link", { name: "Edit Raw materials" }),
   ).not.toBeInTheDocument();
 });
-it("shows an honest empty state and retains view controls", () => {
+it("shows an honest empty state and retains view controls", async () => {
   mock.rows = [];
   renderPage();
   fireEvent.click(screen.getByRole("button", { name: "All locations" }));
   expect(screen.getByText(/No locations yet/)).toBeVisible();
+  expect(
+    screen.getByText("No locations are waiting for measurements."),
+  ).toBeVisible();
+  expect(
+    screen.queryByRole("navigation", {
+      name: "Registered location pagination",
+    }),
+  ).toBeNull();
+  fireEvent.change(screen.getByRole("textbox", { name: "Search locations" }), {
+    target: { value: "NO-MATCH" },
+  });
+  await waitFor(() =>
+    expect(screen.getByText(/No registered locations match/)).toBeVisible(),
+  );
+  expect(
+    screen.queryByText("No locations are waiting for measurements."),
+  ).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Buildings" }));
   expect(screen.getByText("Building cards")).toBeVisible();
 });

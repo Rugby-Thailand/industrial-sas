@@ -24,13 +24,19 @@
       "screens": 3
     },
     {
+      "model": "gpt-6.1-sol",
+      "group": 3,
+      "exitCode": 0,
+      "screens": 3
+    },
+    {
       "model": "claude-opus-5.5 via Kiro CLI",
       "group": 1,
       "exitCode": 0,
       "screens": 3
     }
   ],
-  "status": "Complete unchanged-source baseline captured; Sol 6/30 and Kiro Opus 3/30 independently audited against frozen source. No stage gate.",
+  "status": "Complete unchanged-source baseline captured; Sol 9/30 and Kiro Opus 3/30 independently audited against frozen source. No stage gate.",
   "appHash": "cf211ef4c79237e2c8f8df06bdbb6b7af5a2c3f5b931e49873ce49cc5582a07a",
   "sourceEvidence": "source-identity.json",
   "captureAttempts": [

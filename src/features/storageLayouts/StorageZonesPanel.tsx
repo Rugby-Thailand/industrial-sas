@@ -963,7 +963,7 @@ export function StorageZonesPanel({
             onBack={() => setConfirmingImpact(false)}
           />
         ) : null}
-        <DialogFooter className="sticky bottom-0 -mx-4 -mb-4 border-t border-border bg-popover px-4 py-3 sm:-mx-6 sm:-mb-6 sm:px-6">
+        <DialogFooter className="sticky -bottom-4 -mx-4 -mb-4 border-t border-border bg-popover px-4 py-3 sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:px-6">
           <DialogClose asChild>
             <Button type="button" variant="outline">
               {t("cancel")}

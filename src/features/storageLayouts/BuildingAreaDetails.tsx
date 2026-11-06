@@ -46,7 +46,7 @@ export function BuildingAreaDetails({
           variant="ghost"
           size="touch"
           type="button"
-          className="relative z-10 w-full rounded-lg text-left outline-none hover:bg-surface focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="relative z-10 h-auto w-full justify-start rounded-lg px-0 py-1 text-left outline-none hover:bg-surface focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
           aria-label={`${th ? "ดูรายละเอียดพื้นที่" : "View space details"} · ${building.name}`}
         >
           <AreaOverview {...building} />

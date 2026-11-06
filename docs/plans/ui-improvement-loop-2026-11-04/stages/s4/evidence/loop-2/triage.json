@@ -1,0 +1,72 @@
+{
+  "status": "Implemented in owned source; focused runtime tests and fresh captures pending. Shared Forward/no-save fixes integrated separately.",
+  "accepted": [
+    {
+      "findingIds": ["S4-L0-sol-03", "S4-L0-opus-07"],
+      "files": [
+        "src/features/storageLayouts/StorageLayoutScreens.tsx",
+        "src/features/storageLayouts/NamedLocationCatalogue.tsx"
+      ],
+      "change": "Hide pagination only for a settled empty first/only page with neither previous nor next navigation; retain paging whenever either direction is available."
+    },
+    {
+      "findingIds": ["S4-L0-opus-03"],
+      "files": ["messages/en.json", "messages/th.json"],
+      "change": "Use the existing Buildings & spots wording for the StorageLayouts catalogue title; only owned namespace keys."
+    },
+    {
+      "findingIds": ["S4-L0-opus-04"],
+      "files": [
+        "src/features/storageLayouts/NamedLocationCatalogue.tsx",
+        "messages/en.json",
+        "messages/th.json"
+      ],
+      "change": "Distinguish unfiltered empty registered locations from an applied-filter mismatch. Preserve JobScan namespace; add only StorageLayouts copy if needed."
+    },
+    {
+      "findingIds": ["S4-L0-opus-05"],
+      "files": [
+        "src/features/storageLayouts/BuildingAreaDetails.tsx",
+        "src/features/storageLayouts/StorageLayoutScreens.tsx"
+      ],
+      "change": "Align the existing occupancy row with catalogue facts and reduce phone card height. Existing overview is 64 CSS px, not the 120px cited by the auditor; do not copy unsupported dimensions or change area calculations."
+    },
+    {
+      "findingIds": ["S4-L0-opus-08"],
+      "files": ["src/features/storageLayouts/StorageLayoutScreens.tsx"],
+      "change": "Inspect Thai empty-state wrapping on real current captures before choosing a minimal local layout adjustment."
+    },
+    {
+      "findingIds": ["S4-L0-opus-09"],
+      "files": ["src/features/storageLayouts/StorageLayoutScreens.tsx"],
+      "change": "Present static guidance as quiet readable text, without a live status role. Preserve current factual wording; do not hide a meaningful registered-location workflow."
+    },
+    {
+      "findingIds": ["S4-L0-sol-06"],
+      "files": ["src/features/storageLayouts/StorageLayoutScreens.tsx"],
+      "change": "Show the existing measurement hint once and associate all three measure inputs with it. Preserve millimetre conversion, keyboard nudge behavior, required constraints and validation."
+    },
+    {
+      "evidenceId": "S4-L1-E08",
+      "evidence": "floor-location-new__th-mobile-light.png on 0efdbc7c: underlying preview title remains visible in the gap below the sticky action footer.",
+      "files": ["src/features/storageLayouts/StorageZonesPanel.tsx"],
+      "change": "Align sticky footer inset with the dialog scroll container padding, then inspect phone light/dark pixels and scrolling. Preserve action handlers and all field geometry/validation."
+    }
+  ],
+  "sharedDependency": {
+    "findingId": "S4-L0-sol-08",
+    "owner": "root",
+    "status": "Accepted; await separate no-save title commit and shared Forward fix. Preserve the two semantic waits added by root to the floor-editor Forward caller test.",
+    "commits": ["0e403340", "9af8f445"]
+  },
+  "sharedCommits": [
+    {
+      "original": "0e403340",
+      "integrated": "7abf01b7"
+    },
+    {
+      "original": "9af8f445",
+      "integrated": "6b957857"
+    }
+  ]
+}

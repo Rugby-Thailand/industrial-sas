@@ -203,6 +203,11 @@ describe("StorageBuildingCatalogue empty states", () => {
       expect(screen.getByText(text.emptyBody)).toBeVisible();
       expect(screen.queryByText(text.noMatches)).toBeNull();
       expect(
+        screen.queryByRole("navigation", {
+          name: locale === "th" ? "การแบ่งหน้า" : "Pagination",
+        }),
+      ).toBeNull();
+      expect(
         screen.queryByRole("button", { name: text.clearFilters }),
       ).toBeNull();
     },
@@ -239,6 +244,42 @@ describe("StorageBuildingCatalogue empty states", () => {
     expect(window.history.length - before).toBeLessThanOrEqual(1);
     expect(window.location.pathname).toBe("/en/master-data/storage-layouts");
     expect(window.location.hash).toBe("#catalogue");
+  });
+
+  it("retains paging for empty scan pages and preserves automatic recovery from an empty final page", async () => {
+    localStorage.clear();
+    layoutAccess.query.mockReturnValue({
+      ...emptyPage,
+      value: {
+        ...emptyPage.value,
+        isDone: false,
+        continueCursor: "next-buildings",
+      },
+    });
+    const view = renderWithIntl(<StorageBuildingCatalogue />, {
+      locale: "en",
+      workspace: false,
+      preserveProviders: true,
+    });
+    const pagination = screen.getByRole("navigation", {
+      name: "Pagination",
+      exact: true,
+    });
+    fireEvent.click(
+      within(pagination).getByRole("button", { name: "Next page" }),
+    );
+    const previous = within(
+      screen.getByRole("navigation", { name: "Pagination", exact: true }),
+    ).getByRole("button", { name: "Previous page" });
+    expect(previous).toBeEnabled();
+    expect(within(pagination).getByText("Page 2")).toBeVisible();
+    layoutAccess.query.mockReturnValue(emptyPage);
+    view.rerender(<StorageBuildingCatalogue />);
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("navigation", { name: "Pagination", exact: true }),
+      ).toBeNull(),
+    );
   });
 });
 
@@ -2498,6 +2539,20 @@ it("renders dense demo scenarios without inventory links or writes", async () =>
 });
 
 describe("building creation execution", () => {
+  it("associates each required measurement with the single shared precision and keyboard hint", () => {
+    const view = renderWithIntl(<NewStorageBuildingForm />, {
+      locale: "en",
+      workspace: false,
+    });
+    const hint = messagesFor("en").StorageLayouts.layoutActions.measureHint;
+    expect(screen.getAllByText(hint)).toHaveLength(1);
+    for (const name of ["width", "depth", "height"]) {
+      const field = view.container.querySelector(`input[name="${name}"]`)!;
+      expect(field).toBeRequired();
+      expect(field).toHaveAccessibleDescription(hint);
+      expect(field).toHaveAttribute("min", "0.001");
+    }
+  });
   it("preserves inputs and retry identity after a thrown response, then changes identity with the payload", async () => {
     mutation.mockRejectedValue(new Error("NETWORK_FAILURE"));
     const view = renderWithIntl(<NewStorageBuildingForm />, {

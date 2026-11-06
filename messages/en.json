@@ -348,7 +348,7 @@
     "buildingModelView": "Building model",
     "mapSavedData": "Saved floor layouts and inventory in this building",
     "mapNoFloors": "No floors have been saved for this building.",
-    "title": "Storage building planner",
+    "title": "Buildings & spots",
     "description": "Plan buildings, floors, and QR-addressable storage spots.",
     "newBuilding": "New building",
     "newBuildingShort": "Building",
@@ -358,10 +358,10 @@
     "statusFilter": "Filter by status",
     "allStatuses": "All statuses",
     "noMatches": "No buildings match these filters",
-    "noMatchesBody": "Change the search text or status filter to see more buildings.",
+    "noMatchesBody": "Change the search text or <filter>status filter</filter> to see more buildings.",
     "clearFilters": "Clear filters",
     "planningNotice": "Buildings are planning master data",
-    "planningNoticeBody": "Drafts define building dimensions, floors, and storage spots. Activate a layout when the plan is ready.",
+    "planningNoticeBody": "Drafts define building dimensions, floors, and storage spots. <activate>Activate</activate> a layout when the plan is ready.",
     "code": "Building code",
     "name": "Building name",
     "width": "Width (m)",
@@ -865,7 +865,8 @@
         "openFloor": "Open floor {floor}",
         "buildingArchived": "The building is archived, so this location can't be placed.",
         "alreadyMapped": "This location is already on a floor plan.",
-        "floorLocked": "Registered on floor {floor}. Job records keep that floor, so the layout must be on it."
+        "floorLocked": "Registered on floor {floor}. Job records keep that floor, so the layout must be on it.",
+        "empty": "No locations are waiting for measurements."
       },
       "vocab": {
         "title": "How the layout is organised",

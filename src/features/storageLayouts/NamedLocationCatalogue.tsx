@@ -174,20 +174,29 @@ export function NamedLocationCatalogue({
                 </ul>
               ) : (
                 <p className="text-sm text-muted">
-                  {t("noRegisteredLocations")}
+                  {search.trim() ||
+                  status !== "ALL" ||
+                  building !== "ALL" ||
+                  floor !== "ALL"
+                    ? t("noRegisteredLocations")
+                    : tl("empty")}
                 </p>
               )}
-              <CursorPagination
-                locale={locale}
-                label={t("registeredLocationPagination")}
-                page={paging.page}
-                pageSize={paging.pageSize}
-                onPageSizeChange={paging.setPageSize}
-                onPrevious={paging.previous}
-                onNext={() => paging.next(result.continueCursor)}
-                canPrevious={paging.canPrevious}
-                canNext={!result.isDone}
-              />
+              {(result.page.length > 0 ||
+                paging.canPrevious ||
+                !result.isDone) && (
+                <CursorPagination
+                  locale={locale}
+                  label={t("registeredLocationPagination")}
+                  page={paging.page}
+                  pageSize={paging.pageSize}
+                  onPageSizeChange={paging.setPageSize}
+                  onPrevious={paging.previous}
+                  onNext={() => paging.next(result.continueCursor)}
+                  canPrevious={paging.canPrevious}
+                  canNext={!result.isDone}
+                />
+              )}
             </>
           ) : (
             <p role="status" className="text-sm text-muted">

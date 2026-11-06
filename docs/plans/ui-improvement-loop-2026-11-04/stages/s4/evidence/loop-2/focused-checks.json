@@ -1,0 +1,36 @@
+{
+  "initial": {
+    "exitCode": 1,
+    "passed": 99,
+    "failed": 2,
+    "unhandledErrors": 1,
+    "log": "output/ui-loop/s4/loop-2/focused-tests.log",
+    "limits": [
+      "Navigation worker failed to start; no caller coverage claimed for that file",
+      "Requested StorageLayoutRecovery.test.tsx did not exist; actual StorageBuildingRecovery.test.tsx still needs execution"
+    ],
+    "logSha256": "9f23b0cf76d0d920eae0a67f7b35c41fb2f41589a0683acecbe43db57c376fd4"
+  },
+  "targetedRetry": {
+    "exitCode": 0,
+    "passed": 2,
+    "skipped": 86,
+    "log": "output/ui-loop/s4/loop-2/focused-retry.log",
+    "cases": [
+      "retains paging for empty scan pages and preserves automatic recovery from an empty final page",
+      "shares table selection with the map and renders only selected management details"
+    ],
+    "resolution": [
+      "New test corrected to preserve the existing automatic cursor recovery; production recovery hook unchanged",
+      "Existing workspace case passed unchanged on targeted retry; no timeout increase"
+    ],
+    "logSha256": "18930900e3f887ccac1f38962c1737ecf8d38f3f02a995446a02a2f559a3711d"
+  },
+  "checks": {
+    "navigation": "passed: 68 fixtures and exact inventory gate",
+    "scopedLint": "passed",
+    "format": "passed on changed application files",
+    "normalLintTypecheckBuild": "pending"
+  },
+  "complete": false
+}

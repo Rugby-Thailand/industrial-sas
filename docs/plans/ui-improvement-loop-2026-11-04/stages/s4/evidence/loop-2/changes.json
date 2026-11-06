@@ -1,0 +1,52 @@
+[
+  {
+    "screen": "buildings",
+    "locator": "main h1",
+    "summary": "Use the existing Buildings & spots navigation wording for the catalogue heading.",
+    "findingIds": ["S4-L0-opus-03"]
+  },
+  {
+    "screen": "buildings",
+    "locator": "main article button:has(svg[role=\"img\"])",
+    "summary": "Align occupancy details with the row facts using content height and a left-aligned trigger.",
+    "findingIds": ["S4-L0-opus-05"]
+  },
+  {
+    "screen": "buildings-empty",
+    "locator": "main [role=status]",
+    "summary": "Keep Thai filter terms together; hide dead pagination only on settled empty first/only pages while preserving cursor recovery.",
+    "findingIds": ["S4-L0-sol-03", "S4-L0-opus-07", "S4-L0-opus-08"]
+  },
+  {
+    "screen": "buildings",
+    "locator": "main div.border-t.pt-4",
+    "summary": "Present static planning guidance as quiet prose and preserve Thai compound words.",
+    "findingIds": ["S4-L0-opus-09", "S4-L0-opus-08"]
+  },
+  {
+    "screen": "buildings-empty",
+    "locator": "main section",
+    "summary": "Use unfiltered registered-location empty copy only when no criteria are applied; retain mismatch guidance under filters.",
+    "findingIds": ["S4-L0-opus-04"]
+  },
+  {
+    "screen": "building-new",
+    "locator": "#new-building-measure-hint",
+    "summary": "Show one precision and keyboard hint associated with all three required measurements.",
+    "findingIds": ["S4-L0-sol-06"]
+  },
+  {
+    "screen": "floor-location-new",
+    "locator": "[role=dialog] [data-slot=dialog-footer]",
+    "summary": "Align the sticky footer with the dialog scroll padding to prevent the preview peeking underneath it.",
+    "findingIds": [],
+    "evidenceId": "S4-L1-E08"
+  },
+  {
+    "screen": "building-new-dirty",
+    "locator": "[role=dialog] h2",
+    "summary": "Integrate the coordinator’s no-save title so the heading names Discard changes.",
+    "findingIds": ["S4-L0-sol-08"],
+    "sharedCommit": "9af8f445"
+  }
+]

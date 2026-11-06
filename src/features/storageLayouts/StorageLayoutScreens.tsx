@@ -339,7 +339,11 @@ function CatalogueContent({
         ) : (
           <EmptyState
             title={t("noMatches")}
-            body={t("noMatchesBody")}
+            body={t.rich("noMatchesBody", {
+              filter: (text) => (
+                <span className="whitespace-nowrap">{text}</span>
+              ),
+            })}
             action={
               <Button type="button" variant="ghost" onClick={onClearFilters}>
                 {t("clearFilters")}
@@ -357,29 +361,40 @@ function CatalogueContent({
           ))}
         </div>
       )}
-      <CursorPagination
-        page={paging.page}
-        pageSize={paging.pageSize}
-        onPageSizeChange={paging.setPageSize}
-        onPrevious={paging.previous}
-        onNext={() => {
-          if (ready) paging.next(outcome.value.continueCursor);
-        }}
-        canPrevious={paging.canPrevious}
-        canNext={Boolean(ready && !outcome.value.isDone)}
-        loading={!ready}
-        locale={locale === "th" ? "th" : "en"}
-      />
-      <Notice
-        tone="muted"
-        title={t("planningNotice")}
-        body={t("planningNoticeBody")}
-      />
-      <Notice
-        tone="muted"
-        title={t("layoutActions.vocab.title")}
-        body={t("layoutActions.vocab.body")}
-      />
+      {(!ready ||
+        buildings.length > 0 ||
+        paging.canPrevious ||
+        !outcome.value.isDone) && (
+        <CursorPagination
+          page={paging.page}
+          pageSize={paging.pageSize}
+          onPageSizeChange={paging.setPageSize}
+          onPrevious={paging.previous}
+          onNext={() => {
+            if (ready) paging.next(outcome.value.continueCursor);
+          }}
+          canPrevious={paging.canPrevious}
+          canNext={Boolean(ready && !outcome.value.isDone)}
+          loading={!ready}
+          locale={locale === "th" ? "th" : "en"}
+        />
+      )}
+      <div className="space-y-4 border-t border-border pt-4 text-sm leading-relaxed text-muted">
+        <div className="space-y-1">
+          <p className="font-medium">{t("planningNotice")}</p>
+          <p>
+            {t.rich("planningNoticeBody", {
+              activate: (text) => (
+                <span className="whitespace-nowrap">{text}</span>
+              ),
+            })}
+          </p>
+        </div>
+        <div className="space-y-1">
+          <p className="font-medium">{t("layoutActions.vocab.title")}</p>
+          <p>{t("layoutActions.vocab.body")}</p>
+        </div>
+      </div>
     </div>
   );
 }
@@ -617,6 +632,12 @@ function NewBuildingContent({ warehouseId }: { readonly warehouseId: string }) {
           autoComplete="off"
           required
         />
+        <p
+          id="new-building-measure-hint"
+          className="text-xs leading-relaxed text-muted sm:col-span-2"
+        >
+          {t("layoutActions.measureHint")}
+        </p>
         {(["width", "depth", "height"] as const).map((name) => (
           <MeasureField
             key={name}
@@ -624,6 +645,7 @@ function NewBuildingContent({ warehouseId }: { readonly warehouseId: string }) {
             name={name}
             min={0.001}
             placeholder={t("layoutActions.newBuildingMeasurePlaceholder")}
+            sharedHintId="new-building-measure-hint"
             required
           />
         ))}
@@ -672,11 +694,13 @@ function MeasureField({
   label,
   name,
   hint,
+  sharedHintId,
   ...props
 }: {
   readonly label: string;
   readonly name: string;
   readonly hint?: string;
+  readonly sharedHintId?: string;
 } & React.ComponentProps<typeof MeasureInput>) {
   const t = useTranslations("StorageLayouts.layoutActions");
   return (
@@ -684,9 +708,16 @@ function MeasureField({
       id={name}
       label={label}
       required={props.required ?? false}
-      hint={hint ?? t("measureHint")}
+      hint={sharedHintId ? undefined : (hint ?? t("measureHint"))}
     >
-      {(field) => <MeasureInput {...field} name={name} {...props} />}
+      {(field) => (
+        <MeasureInput
+          {...field}
+          name={name}
+          {...props}
+          aria-describedby={sharedHintId ?? field["aria-describedby"]}
+        />
+      )}
     </FormField>
   );
 }

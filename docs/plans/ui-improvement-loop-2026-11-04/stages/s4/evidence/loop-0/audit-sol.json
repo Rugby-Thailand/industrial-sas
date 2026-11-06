@@ -188,12 +188,174 @@
       "average": 8.4,
       "cap": 9,
       "score": 8
+    },
+    {
+      "id": "building-map",
+      "dimensions": {
+        "taskFocus": 7,
+        "hierarchy": 7,
+        "feedback": 8,
+        "ergonomics": 7,
+        "language": 9,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Mobile controls consume most of the viewport before the map",
+          "evidence": "building-map__th-mobile-light.png: the canvas starts around CSS y=550; building-map__en-mobile-dark.png: around y=618, leaving the lower floor and legend outside the capture. src/features/storageLayouts/LayoutTaskBar.tsx:85 and :153; src/components/storageLayouts/FloorWorkspaceToolbar.module.css:112.",
+          "fix": "Compact the building identity and status rows, place Layout help beside the task controls, and move the persistent storage instruction into contextual help. Preserve touch targets while reducing the number of rows above FloorWorkspaceToolbar.",
+          "benchmark": "",
+          "id": "S4-L0-sol-09"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Phone view controls lose their labels and non-colour selected indicator",
+          "evidence": "building-map__th-mobile-light.png and building-map__en-mobile-dark.png: two separate groups repeat the map icon, while the building Map/Model switch identifies selection only through icon colour. src/features/storageLayouts/StorageLayoutScreens.tsx:1682 hides the active background; :1687 and :1702 hide labels on phones.",
+          "fix": "Keep short translated Map/Model labels visible and retain the existing Button active surface or selected border. Clearly distinguish this building-view group from the floor Map/Table controls.",
+          "benchmark": "",
+          "id": "S4-L0-sol-10"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Stored versus empty locations depend on colour",
+          "evidence": "building-map__th-desktop-light.png and building-map__en-desktop-dark.png: stored and empty zones both use solid outlines and code-only labels; their distinguishing cue is colour. Reserved zones additionally have dashed borders. src/components/storageLayouts/FloorMapDrawing.tsx:620, :633 and :750; location accessible names at :673 omit inventory state.",
+          "fix": "Add a compact non-colour stored/empty marker using the existing location-state translations, reflect it in the legend, and include inventory state in each selectable zone's accessible description.",
+          "benchmark": "SAP EWM storage bins: explicit empty indicator; Yongkit cross-cutting anchor: status must not rely on colour alone.",
+          "id": "S4-L0-sol-11"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Selected-location presentation is not captured in this group",
+          "evidence": "Images #1–4 show an unselected populated floor. Frozen tests exercise selection and panel retention in src/components/storageLayouts/FloorMap.workspace.test.tsx:42, but these captures do not show the resulting inspector, selected outline or focus presentation.",
+          "fix": "Include selected-location captures on phone and desktop, with stored and reserved inventory and the returned focus state after closing details. Reuse evidence from another group if it already covers these cases.",
+          "benchmark": "SAP EWM Graphical Warehouse Layout: selecting an object exposes details and actions within the plan.",
+          "id": "S4-L0-sol-12"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Bring the map substantially higher on phones, clarify the view switches, and make inventory states readable without colour.",
+      "average": 7.7,
+      "cap": 8,
+      "score": 8
+    },
+    {
+      "id": "building-table",
+      "dimensions": {
+        "taskFocus": 7,
+        "hierarchy": 7,
+        "feedback": 8,
+        "ergonomics": 7,
+        "language": 9,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Mobile location rows start too far down the page",
+          "evidence": "building-table__th-mobile-light.png: the first location starts around CSS y=527; building-table__en-mobile-dark.png: around y=596. Building metadata, task controls, instructions and help precede the location toolbar. src/features/storageLayouts/StorageLayoutScreens.tsx:1643 and :1709; src/features/storageLayouts/LayoutTaskBar.tsx:153.",
+          "fix": "Use the same compact building header and contextual instruction treatment as the map workspace, keeping floor selection and search close to the first location row.",
+          "benchmark": "",
+          "id": "S4-L0-sol-13"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Mobile rows hide mixed stored and reserved inventory",
+          "evidence": "building-table__th-desktop-light.png and building-table__en-desktop-dark.png: the first row has 4 total units, 2 stored and 2 reserved. The corresponding mobile captures show only Stored and 4 total units. src/components/storageLayouts/FloorWorkspaceLocationList.tsx:191 prioritises stored over reserved and :200 displays the total.",
+          "fix": "Render the existing stored and reserved counts separately in mobile rows, for example 2 stored · 2 reserved, while retaining explicit total and incomplete-count semantics.",
+          "benchmark": "",
+          "id": "S4-L0-sol-14"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Operational table text is smaller than the design-system body scale",
+          "evidence": "building-table__th-desktop-light.png and building-table__en-desktop-dark.png: location names and quantities are visibly small despite substantial unused space below the six rows. src/components/storageLayouts/FloorWorkspaceLocationList.module.css:83 sets desktop table text to 12px; :64 and :71 set mobile names and status to 11px.",
+          "fix": "Use the existing 14px/20px body scale for location names and quantities, with at least 12px metadata. Increase row padding as needed to preserve Thai line height.",
+          "benchmark": "",
+          "id": "S4-L0-sol-15"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Mobile row accessible names omit the displayed inventory facts",
+          "evidence": "building-table__en-mobile-dark.aria.yml: row buttons are named Select location followed by code and name. src/components/storageLayouts/FloorWorkspaceLocationList.tsx:180 supplies that overriding aria-label, without associating dimensions, status or counts rendered at :187–201.",
+          "fix": "Use aria-labelledby for the location identity and aria-describedby for dimensions and inventory counts, with stable IDs on the existing row content.",
+          "benchmark": "",
+          "id": "S4-L0-sol-16"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Expose the stored/reserved split on phones, restore readable data typography and accessible row descriptions, and reduce the preamble above the list.",
+      "average": 7.7,
+      "cap": 8,
+      "score": 8
+    },
+    {
+      "id": "building-model",
+      "dimensions": {
+        "taskFocus": 6,
+        "hierarchy": 6,
+        "feedback": 7,
+        "ergonomics": 7,
+        "language": 9,
+        "accessibility": 6,
+        "consistency": 6
+      },
+      "findings": [
+        {
+          "severity": "P1",
+          "type": "ui",
+          "title": "Dark model geometry has insufficient contrast",
+          "evidence": "building-model__en-mobile-dark.png and building-model__en-desktop-dark.png: the upper rim and slab faces nearly disappear into the background. Sampled blue edge pixels RGB(30,65,208) against RGB(10,10,10) have approximately 2.57:1 contrast. src/features/storageLayouts/StorageLayoutScreens.tsx:1489, :1493 and :1500 use translucent accent strokes and fills.",
+          "fix": "Use the existing scene boundary, floor-side and selected tokens instead of translucent primary accent values. Ensure essential boundaries reach 3:1 against adjacent faces in both themes.",
+          "benchmark": "",
+          "id": "S4-L0-sol-17"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Floor identity and selected-floor context are obscured",
+          "evidence": "Images #9–12 show only the upper floor number 2; the highlighted lower slab has no readable floor label or explanatory key. src/features/storageLayouts/StorageLayoutScreens.tsx:1482 paints each floor label inside its slab group before later slabs cover it. The image accessible name at :1455 is only Isometric building model.",
+          "fix": "Render floor labels after all slab polygons, position them outside the geometry with leader lines, and identify the selected floor in the figcaption. Add an SVG description containing the existing floor numbers, dimensions and selected-floor context.",
+          "benchmark": "",
+          "id": "S4-L0-sol-18"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The mobile height annotation is clipped",
+          "evidence": "building-model__th-mobile-light.png and building-model__en-mobile-dark.png: the right-hand dashed ruler remains visible but its 8 m label is absent; desktop captures show it. src/features/storageLayouts/StorageLayoutScreens.tsx:1526 places the label beyond the slab edge, while src/lib/storageLayouts/isometricGeometry.ts:160 reserves only 24 units of padding.",
+          "fix": "Include annotation text extents when calculating the SVG viewBox, or place the height value inside the available right margin. Keep the measurement visible at 390px.",
+          "benchmark": "",
+          "id": "S4-L0-sol-19"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The model inherits a large preamble with little floor summary",
+          "evidence": "building-model__th-mobile-light.png: the model card starts around CSS y=373; building-model__en-mobile-dark.png: around y=442, with geometry beginning still lower. The preceding instruction concerns choosing goods for storage rather than interpreting the model. src/features/storageLayouts/StorageLayoutScreens.tsx:1709 renders LayoutTaskBar before the model branch at :1719.",
+          "fix": "Compact the shared header and give LayoutTaskBar a model-specific presentation using its existing controls. Replace the persistent storage instruction with a concise saved-floor summary beside the model caption.",
+          "benchmark": "",
+          "id": "S4-L0-sol-20"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Make model boundaries contrast-safe, label every floor and the active selection, retain mobile measurements, and prioritise the model over its preamble.",
+      "average": 6.7,
+      "cap": 7,
+      "score": 7
     }
   ],
   "missing": [
-    "building-map",
-    "building-table",
-    "building-model",
     "building-settings",
     "building-help",
     "building-usage",
@@ -220,6 +382,7 @@
   "stageMedian": 8,
   "notes": [
     "Inspected all 12 images as pixels, in the listed order; no image was unreadable. Application citations refer to original repository-relative paths within the supplied frozen source for commit 435651050dedb02cde4a00505da8bc1dfe248d25. The scope-selector issue is shared by populated and filtered-empty catalogues. Both themes retain readable text, explicit status labels and unclipped Thai in these captures. The outage shell follows the accepted singular connection explanation with short local unavailable labels. Coverage findings did not reduce dimension scores.",
-    "Inspected all 12 image files as pixels, in order, accounting for the phones’ 2× density. Source citations use original repository-relative paths and refer exclusively to the supplied frozen source directory. Relevant frozen tests were read, not executed. The dialog wording issue belongs to the shared navigation guard; no additional material shell defect was observed. The missing phone footer capture did not lower dimension scores, and unshown interactions were not treated as UI failures."
+    "Inspected all 12 image files as pixels, in order, accounting for the phones’ 2× density. Source citations use original repository-relative paths and refer exclusively to the supplied frozen source directory. Relevant frozen tests were read, not executed. The dialog wording issue belongs to the shared navigation guard; no additional material shell defect was observed. The missing phone footer capture did not lower dimension scores, and unshown interactions were not treated as UI failures.",
+    "All 12 images were inspected as pixels in order. Source citations use original repository-relative paths from the supplied frozen source snapshot. The shared mobile preamble affects all three screens; icon-only building-view selection also recurs across them. Desktop map space, numeric table alignment, Thai glyph rendering and translated interface labels are generally sound. Seeded names were excluded from findings. Reported axe, console and overflow checks are clean, but do not resolve the SVG contrast and information-presentation issues above. Tests were inspected, not executed. Uncaptured interactions and states did not reduce dimension scores; the coverage finding is scoped to this image group and does not imply evidence is absent elsewhere in the stage."
   ]
 }

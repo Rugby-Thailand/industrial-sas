@@ -8,7 +8,7 @@
       "scores": {
         "sol": {
           "complete": false,
-          "auditedScreens": 6,
+          "auditedScreens": 9,
           "expectedScreens": 30,
           "min": null,
           "observedMinimum": 7,
@@ -18,7 +18,10 @@
             "buildings-loading": 9,
             "buildings-error": 9,
             "building-new": 8,
-            "building-new-dirty": 8
+            "building-new-dirty": 8,
+            "building-map": 8,
+            "building-table": 8,
+            "building-model": 7
           }
         },
         "opus": {
@@ -35,7 +38,7 @@
         }
       },
       "gatePassed": false,
-      "note": "Unchanged baseline: all 120 captures. Sol scores remain partial (2/10 groups); Opus 1/10. No stage minimum is claimed. Serious axe findings retained.",
+      "note": "Unchanged baseline: all 120 captures. Sol scores remain partial (3/10 groups); Opus 1/10. No stage minimum is claimed. Serious axe findings retained.",
       "checks": {
         "productionBuild": "passed; tsconfig restored",
         "baselineCallerTests": {
@@ -125,6 +128,17 @@
           "reason": "Wait for actual named query hold before capture; all four held=1."
         }
       ]
+    },
+    {
+      "loop": 2,
+      "baseCommit": "3a1cd95c",
+      "status": "implementation pending remaining verification and capture",
+      "scores": {},
+      "gatePassed": false,
+      "triage": "evidence/loop-2/triage.json",
+      "changes": "evidence/loop-2/changes.json",
+      "checks": "evidence/loop-2/focused-checks.json",
+      "note": "Eight owned presentation areas implemented plus coordinator Forward/no-save title integration. Initial focused test phase failed; both failed cases pass targeted retry. Navigation-worker and recovery-file coverage, full static checks, production build and current-source captures/audits remain pending."
     }
   ]
 }
