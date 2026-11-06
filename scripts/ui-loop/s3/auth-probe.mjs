@@ -1,8 +1,14 @@
 // One coordinator-authorized compatibility probe. No fixture/business writes.
 // Run only after explicit auth release, under the shared heavy wrapper.
-import { existsSync, readdirSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { createAccounting } from "./runtime-guards.mjs";
-import { recordedBuild } from "./recorded-build.mjs";
+import { recordedBuild, sha256 } from "./recorded-build.mjs";
 import { withSession } from "./session.mjs";
 
 const loop = process.argv[2];
@@ -15,14 +21,37 @@ const before = new Set(
   existsSync(privateDirectory) ? readdirSync(privateDirectory) : [],
 );
 const accounting = createAccounting();
+const reviewedHashes = {
+  "auth-redirects.mjs":
+    "1abc83812f2b852831c7657aeb8111644a56840a641c3b502679cdca522d102e",
+  "runtime-guards.mjs":
+    "fe1d1586b263c9224a140b5ae07a2559df1ed741fd47b93a3aa22329472ef52f",
+  "auth-lifecycle.mjs":
+    "2867c5fc3422ae2910d1940b1a79461aff6a8c75722f939a2313024b78435567",
+  "session-teardown.mjs":
+    "42670bb55fe1fb273b2f89daa6bb33d94a09314bfab6eebf845b86a4d22b9137",
+  "session.mjs":
+    "210fb426778c4cfdea6e2fbed6c9644b46c1c8767f5159f79649ed8bde0fc83a",
+};
+const verifyHelpers = () => {
+  for (const [file, expected] of Object.entries(reviewedHashes))
+    if (sha256(readFileSync(`scripts/ui-loop/s3/${file}`)) !== expected)
+      throw Error("Reviewed auth helper changed");
+};
+verifyHelpers();
 const report = {
   startedAt: new Date().toISOString(),
   sourceCommit: recorded.build.sourceCommit,
   buildId: recorded.build.buildId,
+  buildFingerprint: recorded.fingerprint,
+  helperHashes: reviewedHashes,
+  probeSha256: sha256(readFileSync(import.meta.filename)),
   reachedCatalogue: false,
   completed: false,
   historicalUnknownTickets:
     "Unresolved; this probe cannot reclassify prior attempts",
+  runtimeLimit:
+    "Auth SDK cleanup transport has no added deadline; outer process termination is never cleanup success",
 };
 try {
   await withSession(
@@ -53,6 +82,19 @@ try {
     transportsClosed: accounting.state.transportsClosed,
     safe: accounting.safe(),
   };
+  report.cleanupOutcomes = report.privateAuthReceipts.map((path) => {
+    const receipt = JSON.parse(readFileSync(path, "utf8"));
+    return {
+      receipt: path,
+      privateMode0600: (statSync(path).mode & 0o777) === 0o600,
+      ticketDelivery: receipt.ticket?.delivery,
+      ticketStatus: receipt.ticket?.status,
+      ticketRevoke: receipt.ticket?.revoke,
+      sessionRevoke: receipt.session?.revoke,
+      sessionReadbackVerified: receipt.session?.verified === true,
+      failures: receipt.failures,
+    };
+  });
   const receipt = `output/ui-loop/s3/loop-${loop}/auth-compatibility-${Date.now()}.json`;
   writeFileSync(receipt, JSON.stringify(report, null, 2) + "\n", {
     flag: "wx",
@@ -60,6 +102,7 @@ try {
   console.log(JSON.stringify({ receipt, ...report }));
 }
 recorded.verify();
+verifyHelpers();
 if (
   !report.completed ||
   !accounting.safe() ||
