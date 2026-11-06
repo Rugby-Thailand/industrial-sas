@@ -145,6 +145,54 @@ await withSession(async ({ browser, context, base, fixture }) => {
     );
   }
   await run(
+    "Valid move preview retains local reason after refresh and header Back restores the unit",
+    async (page) => {
+      const pallet = `/en/finished-goods/pallets/${fixture.s3.stored}`;
+      await goto(page, pallet);
+      await goto(page, pallet + "/move");
+      const reason = page.getByRole("textbox", {
+        name: "Reason (optional)",
+        exact: true,
+      });
+      await reason.fill("S3-LOCAL-MOVE-PREVIEW");
+      await page.reload();
+      await expect(reason).toHaveValue("S3-LOCAL-MOVE-PREVIEW");
+      await button(page, "Back").click();
+      await expect(page).toHaveURL(base + pallet);
+    },
+  );
+  await run(
+    "Stack limits guard native Back, retain canceled draft and clear after reverting",
+    async (page) => {
+      const pallet = `/en/finished-goods/pallets/${fixture.s3.stored}`;
+      await goto(page, pallet);
+      await goto(page, pallet + "/stack");
+      const checkbox = page
+        .getByRole("checkbox", {
+          name: "May support another pallet",
+          exact: true,
+        })
+        .first();
+      await expect(checkbox).toBeVisible();
+      const initial = await checkbox.isChecked();
+      await checkbox.setChecked(!initial);
+      await page.goBack();
+      const guard = page.getByRole("dialog", {
+        name: "Save changes before leaving?",
+        exact: true,
+      });
+      await expect(guard).toBeVisible();
+      await guard
+        .getByRole("button", { name: "Keep editing", exact: true })
+        .click();
+      await expect(guard).toHaveCount(0);
+      await expect(checkbox).toBeChecked({ checked: !initial });
+      await checkbox.setChecked(initial);
+      await page.goBack();
+      await expect(page).toHaveURL(base + pallet);
+    },
+  );
+  await run(
     "Dirty product Cancel opens confirmation; native Back retains form values",
     async (page) => {
       await newProduct(page);
