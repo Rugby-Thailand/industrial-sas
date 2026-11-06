@@ -1,6 +1,6 @@
 {
   "kind": "Finite current-loop visual operation proposal; NOT release",
-  "status": "Focus-only offline implementation verified (198/198 checks); awaiting root inspection/release. No live focus, calibration or fixture execution.",
+  "status": "One authorized live focus attempt completed:all6individual checks and exact auth cleanup passed; overall FAILED because actions never wrapped. No retry or broader release.",
   "applicationSource": "585262daa9bf314b2baf1e3a135c87afd05f2367",
   "buildId": "Sj8B06ynG0pYehEEg2v5z",
   "backendSource": "4f35f6f77d936177648210c8406f36bfd6938019",
@@ -12,7 +12,10 @@
     "contexts": 3,
     "actualDocumentBudget": 4,
     "routePhaseBudget": 4,
-    "bootstrap": ["/th/sign-in", "/th/finished-goods"],
+    "bootstrap": [
+      "/th/sign-in",
+      "/th/finished-goods"
+    ],
     "bootstrapMaxDocuments": 2,
     "packing": {
       "th": {
@@ -21,7 +24,11 @@
         "contextCount": 1,
         "pageCount": 1,
         "actualDocuments": 1,
-        "widths": [390, 1440, 320],
+        "widths": [
+          390,
+          1440,
+          320
+        ],
         "theme": "light",
         "reuse": "Resize same page; no reload/navigation/cookie serialization"
       },
@@ -31,7 +38,11 @@
         "contextCount": 1,
         "pageCount": 1,
         "actualDocuments": 1,
-        "widths": [390, 1440, 320],
+        "widths": [
+          390,
+          1440,
+          320
+        ],
         "theme": "dark",
         "reuse": "Resize same page; no reload/navigation/cookie serialization"
       }
@@ -47,7 +58,10 @@
     "offlineImplementation": "focus-runtime-boundary.json"
   },
   "firstCaptureCalibration": {
-    "definitions": ["fg-catalogue", "fg-new"],
+    "definitions": [
+      "fg-catalogue",
+      "fg-new"
+    ],
     "manifestSha256": "8e0cb79adf73dbdeaf7ef593eedf3dd78ac3be20cc53733b136de1a2c9e03853",
     "maximumDefinitions": 2,
     "shots": 8,
@@ -58,7 +72,10 @@
         "width": 390,
         "height": 844,
         "deviceScaleFactor": 2,
-        "paths": ["/th/finished-goods", "/th/finished-goods/new"]
+        "paths": [
+          "/th/finished-goods",
+          "/th/finished-goods/new"
+        ]
       },
       {
         "locale": "th",
@@ -66,7 +83,10 @@
         "width": 1440,
         "height": 900,
         "deviceScaleFactor": 1,
-        "paths": ["/th/finished-goods", "/th/finished-goods/new"]
+        "paths": [
+          "/th/finished-goods",
+          "/th/finished-goods/new"
+        ]
       },
       {
         "locale": "en",
@@ -74,7 +94,10 @@
         "width": 390,
         "height": 844,
         "deviceScaleFactor": 2,
-        "paths": ["/en/finished-goods", "/en/finished-goods/new"]
+        "paths": [
+          "/en/finished-goods",
+          "/en/finished-goods/new"
+        ]
       },
       {
         "locale": "en",
@@ -82,7 +105,10 @@
         "width": 1440,
         "height": 900,
         "deviceScaleFactor": 1,
-        "paths": ["/en/finished-goods", "/en/finished-goods/new"]
+        "paths": [
+          "/en/finished-goods",
+          "/en/finished-goods/new"
+        ]
       }
     ],
     "contexts": 9,
@@ -119,5 +145,6 @@
     "Next application-source boundary must integrate main4f35 plus approvedsharedcopybb530423; final gates refresh affected integrated-source evidence"
   ],
   "latestReadinessEvidence": "auth-drain-readiness-result.json",
-  "compatibilityLiveStatus": "All8checkpoints and final cleanup/accounting pass;11/11auth responses,6/6write handlers response-complete+fulfilled,pending0,0refusals/uncertainty/businesswrites,exact consumed-ticket/session revoke+readback verified,consumersClosed=true. No visual operation release."
+  "compatibilityLiveStatus": "All8checkpoints and final cleanup/accounting pass;11/11auth responses,6/6write handlers response-complete+fulfilled,pending0,0refusals/uncertainty/businesswrites,exact consumed-ticket/session revoke+readback verified,consumersClosed=true. No visual operation release.",
+  "latestFocusEvidence": "focus-live-result.json"
 }

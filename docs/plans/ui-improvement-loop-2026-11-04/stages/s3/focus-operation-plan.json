@@ -1,5 +1,5 @@
 {
-  "status": "Focus-only offline implementation verified (198/198 checks); awaiting root inspection/release. No live focus, calibration or fixture execution.",
+  "status": "One authorized live focus attempt completed:all6individual checks and exact auth cleanup passed; overall FAILED because actions never wrapped. No retry or broader release.",
   "operation": "Existing six-shot packing focus proof",
   "currentBuild": "Sj8B06ynG0pYehEEg2v5z",
   "existingRunnerSha256": "7f83369609489d5a09e54a78ad9df4f0b27b8f19e16d78d092c9d9bc4babda4c",
@@ -13,7 +13,11 @@
         "pages": 1,
         "committedDocuments": 1,
         "pathTemplate": "/th/finished-goods/products/<recorded fixture product>/packing",
-        "widths": [390, 1440, 320]
+        "widths": [
+          390,
+          1440,
+          320
+        ]
       },
       {
         "locale": "en",
@@ -21,13 +25,20 @@
         "pages": 1,
         "committedDocuments": 1,
         "pathTemplate": "/en/finished-goods/products/<recorded fixture product>/packing",
-        "widths": [390, 1440, 320]
+        "widths": [
+          390,
+          1440,
+          320
+        ]
       }
     ],
     "totalContexts": 3,
     "totalDocumentBudget": 4,
     "reason": "Reuse each locale packing page across viewport changes; no reload/new ticket per viewport. Route phases and actual documents remain separate. SPA does not reset environment/session touch caps. Exact page/context ownership and committed packing path must be registered.",
-    "bootstrapRoutePhases": ["/th/sign-in", "/th/finished-goods"],
+    "bootstrapRoutePhases": [
+      "/th/sign-in",
+      "/th/finished-goods"
+    ],
     "bootstrapMaximumDocuments": 2
   },
   "preservedProof": [
@@ -69,5 +80,6 @@
   "finitePlanSupplement": "finite-visual-operation-plan.json",
   "latestReadinessEvidence": "auth-drain-readiness-result.json",
   "previousRunner": "Six new contexts, one per locale/viewport; NOT admitted by compatibility-only policy",
-  "offlineImplementation": "focus-runtime-boundary.json"
+  "offlineImplementation": "focus-runtime-boundary.json",
+  "latestFocusEvidence": "focus-live-result.json"
 }

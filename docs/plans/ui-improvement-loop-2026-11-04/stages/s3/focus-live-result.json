@@ -1,0 +1,1599 @@
+{
+  "implementationCommit": "1d59667845302039f71b0b49c7c7e2f35a2eef16",
+  "attemptCount": 1,
+  "exitCode": 1,
+  "receipt": "output/ui-loop/s3/loop-1/focus-1794003635605/runtime-focus.json",
+  "receiptSha256": "7d864092862588d40c2140bb6f5c0ed0328ae178c74fe7877ee716437eb8cd10",
+  "log": "output/ui-loop/s3/loop-1/focus-live-attempt-1.log",
+  "logSha256": "1ac6adcd421531c97a27d2a94e09ec589f2829c42a5a32ed004396bbbddf24df",
+  "firstFailedGate": "wrapped-action-coverage",
+  "causeBasis": "Pinned focus-core.mjs final condition: six results and every individual passed, but results.some(actionsWrapped) is false. All six review/save rectangles share their respective row y. No auth refusal or HTTP handler error occurred.",
+  "result": {
+    "startedAt": "2026-11-06T22:20:35.604Z",
+    "appBase": "http://localhost:3173",
+    "sourceCommit": "585262daa9bf314b2baf1e3a135c87afd05f2367",
+    "capabilityBoundary": "53414163",
+    "diagnosticsBoundary": "e7fb52f8",
+    "localNetworkBoundary": "affec941",
+    "tokenRefreshBoundary": "f8d89942",
+    "authDrainBoundary": "2cbb2879",
+    "backendBinding": {
+      "sourceCommit": "4f35f6f77d936177648210c8406f36bfd6938019",
+      "codeSource": "c9f71cff5a48577d04e832b869f9ff7c5a10a9e8",
+      "readyPath": "/tmp/industrial-sas-ui-backend-ready.json",
+      "readySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "deploymentPath": "/Users/macbook/Development/industrial-sas-ui-loop/output/ui-loop/coordination/backend-pr127-deployment.json",
+      "deploymentSha256": "45db94ece72374f06bf835a14870b0020f28973f885f164f604ba8f2d5beb731",
+      "restorationPath": "/Users/macbook/Development/industrial-sas-ui-loop/output/ui-loop/coordination/env-pr127-restoration.json",
+      "restorationSha256": "ba48db7f9935b6b0afe54cfefc212ece1f759bf6342fe39aece8f13185c9f08c",
+      "restoredEnvSha256": "05bf8f4dac991ee2ec287aad1cfe0625d55405453111dbbd1f3d9d4801c29d88",
+      "ownerPid": 31361
+    },
+    "attemptKind": "finite six-shot focus operation; bootstrap plus two exact packing pages; no calibration or fixture release",
+    "buildId": "Sj8B06ynG0pYehEEg2v5z",
+    "buildFingerprint": "9b35ffa3ccf89925789a37e3e81e3fd4d39e9e41d4b1525b33a4c92a7b324e4f",
+    "helperHashes": {
+      "auth-capabilities.mjs": "84ae887dce8a310db984760415d5272e07b890d8e1719a666f7453e9fb69ca7f",
+      "auth-drain.mjs": "940ad71f3c9f67a2a6b28327e56209b55f23fc13399eecb1f92f3286f98ae957",
+      "auth-http.mjs": "ad463a807780674e3e28fbdac4648b2fed07f8dee8de1ad0bb68f6127ee80133",
+      "auth-lifecycle.mjs": "62b64129ff05a127c426160409cdf290491c0d643560f6791e30eb8b27cef8c6",
+      "auth-redirects.mjs": "792222f75af615202bc28a6c8ba683a647fe50ca3aa2418e613bbb5e4058c0f8",
+      "capture-read-faults.mjs": "e456782368ae6038c914bf6ca014a95b5e9680edcb5f33400ccd7a9afa645e6a",
+      "clerk-asset.mjs": "4b80295491e65b2b02a1082ffe613745072d3a061aacd5370311c4ef53248f13",
+      "clerk-cache-action.mjs": "ccd9d62f37781960fd053dae08b21662294518b400ff0c24d5568fc32c7606a2",
+      "context-drain.mjs": "b4400b6d9e8318d0e6c15b16c55ec807e930565f8e4ed8b700c6593a5f849333",
+      "document-budget.mjs": "16021cfb8dda7623f54838213b490ec09f8eb9682c9be54d796b26db769b2800",
+      "document-diagnostics.mjs": "9f70266abf44e2aadc2f4aec6be4a1c2ba43f13eef98859a0213b787a1a616d1",
+      "focus-core.mjs": "9a99a1cc4c7d4567a444964f69cb1431efdf6c5664b10f2bc52ad987395c8a32",
+      "focus-plan.mjs": "44efb34daf3b4e06641fffd8308b0291e24e03464f29a82f8971e56a0299693f",
+      "focus-runtime.mjs": "0e98240289aa366e4853649c98f03848734e3d99274ce78fb1de5fb7b7ddefe9",
+      "http-diagnostics.mjs": "97610316229551edc363382d46758fcf8ef48fcaf2446036b5403e1ecf188125",
+      "local-network.mjs": "4a289bbd35a1d24928899733ca0bd3a652405aa3c600e9235a8ce62bcd374edd",
+      "recorded-build.mjs": "34a11f64f72ffe72ab6c14216ae54d8b2c2993062f2c6f89c77fcc62e7af2138",
+      "route-transition.mjs": "6a08d55f42738e435ac08758cab4a5e02095c36bae283fd6f3b02e8f12dd8e15",
+      "runtime-guards.mjs": "638a263ae1f535366b22df161bf16ce21f981743307962eacd83944a033560f5",
+      "session-diagnostics.mjs": "0e077b86c79d00dcf02d2662b0bd1846030b75245aa188d814e34037f3a269f4",
+      "session-teardown.mjs": "d15a6b3d26a546202273a05b7a0af7c6e89c41b9eaeeec48e1d995456e62c2fa",
+      "session.mjs": "93d0b069a96de022c2ed5113d210ce34963570c2f5fc563cea8c9aced260dc44"
+    },
+    "cacheActionIdentity": {
+      "manifestHash": "f7b2147bf4e5bacdebebf87056d008757f0c70d249fc4213ed1facd18cf08710",
+      "chunkHash": "e357259209bcfc934a64e1fc7fd0df481970c0b114a64fb7e19b5cf43823e825",
+      "idHash": "5ee37b45d8a082e8625b6d4774615af94c238d11d25921841b7b50e4312801f5",
+      "bodyHash": "c8bc0d513c32a3186a8d6f46033d038b6099ad348da904dd84f074b6185e86a5",
+      "exportedName": "invalidateCacheAction"
+    },
+    "preflight": {
+      "sourceBuild": true,
+      "servedAsset": true,
+      "helperPins": true,
+      "cacheIdentity": true,
+      "backendDeployment": true
+    },
+    "postflight": {
+      "verified": true,
+      "sourceBuild": true,
+      "servedAsset": true,
+      "helperPins": true,
+      "cacheIdentity": true,
+      "backendDeployment": true
+    },
+    "probeSha256": "0e98240289aa366e4853649c98f03848734e3d99274ce78fb1de5fb7b7ddefe9",
+    "reachedCatalogue": true,
+    "gotoCompleted": true,
+    "exactCatalogueUrlReached": true,
+    "clerkSessionPresent": true,
+    "productLinkReady": true,
+    "convexTokenAcquired": true,
+    "callbackEntered": true,
+    "callbackCompleted": false,
+    "sessionCheckpoints": [
+      {
+        "kind": "session-checkpoint",
+        "phase": "goto"
+      },
+      {
+        "kind": "session-checkpoint",
+        "phase": "catalogue-url",
+        "exactCatalogueMatches": true
+      },
+      {
+        "kind": "session-checkpoint",
+        "phase": "clerk-session"
+      },
+      {
+        "kind": "session-checkpoint",
+        "phase": "session-binding",
+        "durableOwnedMatches": true
+      },
+      {
+        "kind": "session-checkpoint",
+        "phase": "product-link"
+      },
+      {
+        "kind": "session-checkpoint",
+        "phase": "convex-token",
+        "tokenPresent": true
+      },
+      {
+        "kind": "session-checkpoint",
+        "phase": "callback-entered"
+      }
+    ],
+    "sessionFailure": {
+      "kind": "session-failure",
+      "phase": "callback",
+      "errorType": "Error"
+    },
+    "authHandlerLifecycle": [
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "environment-touch",
+        "deliverySequence": 6,
+        "phase": "fetch",
+        "responseComplete": false,
+        "fulfilled": false,
+        "context": 1
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "environment-touch",
+        "deliverySequence": 6,
+        "phase": "body",
+        "responseComplete": false,
+        "fulfilled": false,
+        "context": 1
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "environment-touch",
+        "deliverySequence": 6,
+        "phase": "accounted",
+        "responseComplete": true,
+        "fulfilled": false,
+        "context": 1
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "environment-touch",
+        "deliverySequence": 6,
+        "phase": "fulfill",
+        "responseComplete": true,
+        "fulfilled": false,
+        "context": 1
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "environment-touch",
+        "deliverySequence": 6,
+        "phase": "complete",
+        "responseComplete": true,
+        "fulfilled": true,
+        "context": 1
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "sign-in",
+        "deliverySequence": 7,
+        "phase": "fetch",
+        "responseComplete": false,
+        "fulfilled": false,
+        "context": 1
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "sign-in",
+        "deliverySequence": 7,
+        "phase": "body",
+        "responseComplete": false,
+        "fulfilled": false,
+        "context": 1
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "sign-in",
+        "deliverySequence": 7,
+        "phase": "session-identity",
+        "responseComplete": false,
+        "fulfilled": false,
+        "context": 1
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "sign-in",
+        "deliverySequence": 7,
+        "phase": "accounted",
+        "responseComplete": true,
+        "fulfilled": false,
+        "context": 1
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "sign-in",
+        "deliverySequence": 7,
+        "phase": "fulfill",
+        "responseComplete": true,
+        "fulfilled": false,
+        "context": 1
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "sign-in",
+        "deliverySequence": 7,
+        "phase": "complete",
+        "responseComplete": true,
+        "fulfilled": true,
+        "context": 1
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "auth-cache-write",
+        "deliverySequence": 8,
+        "phase": "fetch",
+        "responseComplete": false,
+        "fulfilled": false,
+        "context": 1
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "auth-cache-write",
+        "deliverySequence": 8,
+        "phase": "body",
+        "responseComplete": false,
+        "fulfilled": false,
+        "context": 1
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "auth-cache-write",
+        "deliverySequence": 8,
+        "phase": "accounted",
+        "responseComplete": true,
+        "fulfilled": false,
+        "context": 1
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "auth-cache-write",
+        "deliverySequence": 8,
+        "phase": "fulfill",
+        "responseComplete": true,
+        "fulfilled": false,
+        "context": 1
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "auth-cache-write",
+        "deliverySequence": 8,
+        "phase": "complete",
+        "responseComplete": true,
+        "fulfilled": true,
+        "context": 1
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "session-touch",
+        "deliverySequence": 9,
+        "phase": "fetch",
+        "responseComplete": false,
+        "fulfilled": false,
+        "context": 1
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "session-touch",
+        "deliverySequence": 9,
+        "phase": "body",
+        "responseComplete": false,
+        "fulfilled": false,
+        "context": 1
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "session-touch",
+        "deliverySequence": 9,
+        "phase": "accounted",
+        "responseComplete": true,
+        "fulfilled": false,
+        "context": 1
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "session-touch",
+        "deliverySequence": 9,
+        "phase": "fulfill",
+        "responseComplete": true,
+        "fulfilled": false,
+        "context": 1
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "session-touch",
+        "deliverySequence": 9,
+        "phase": "complete",
+        "responseComplete": true,
+        "fulfilled": true,
+        "context": 1
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "auth",
+        "deliverySequence": 10,
+        "phase": "fetch",
+        "responseComplete": false,
+        "fulfilled": false,
+        "context": 1
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "auth",
+        "deliverySequence": 11,
+        "phase": "fetch",
+        "responseComplete": false,
+        "fulfilled": false,
+        "context": 1
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "auth",
+        "deliverySequence": 11,
+        "phase": "body",
+        "responseComplete": false,
+        "fulfilled": false,
+        "context": 1
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "auth",
+        "deliverySequence": 11,
+        "phase": "accounted",
+        "responseComplete": true,
+        "fulfilled": false,
+        "context": 1
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "auth",
+        "deliverySequence": 11,
+        "phase": "fulfill",
+        "responseComplete": true,
+        "fulfilled": false,
+        "context": 1
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "auth",
+        "deliverySequence": 11,
+        "phase": "complete",
+        "responseComplete": true,
+        "fulfilled": true,
+        "context": 1
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "auth",
+        "deliverySequence": 10,
+        "phase": "body",
+        "responseComplete": false,
+        "fulfilled": false,
+        "context": 1
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "auth",
+        "deliverySequence": 10,
+        "phase": "accounted",
+        "responseComplete": true,
+        "fulfilled": false,
+        "context": 1
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "auth",
+        "deliverySequence": 10,
+        "phase": "fulfill",
+        "responseComplete": true,
+        "fulfilled": false,
+        "context": 1
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "auth",
+        "deliverySequence": 10,
+        "phase": "complete",
+        "responseComplete": true,
+        "fulfilled": true,
+        "context": 1
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "environment-touch",
+        "deliverySequence": 14,
+        "phase": "fetch",
+        "responseComplete": false,
+        "fulfilled": false,
+        "context": 2
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "environment-touch",
+        "deliverySequence": 14,
+        "phase": "body",
+        "responseComplete": false,
+        "fulfilled": false,
+        "context": 2
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "environment-touch",
+        "deliverySequence": 14,
+        "phase": "accounted",
+        "responseComplete": true,
+        "fulfilled": false,
+        "context": 2
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "environment-touch",
+        "deliverySequence": 14,
+        "phase": "fulfill",
+        "responseComplete": true,
+        "fulfilled": false,
+        "context": 2
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "environment-touch",
+        "deliverySequence": 14,
+        "phase": "complete",
+        "responseComplete": true,
+        "fulfilled": true,
+        "context": 2
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "auth",
+        "deliverySequence": 15,
+        "phase": "fetch",
+        "responseComplete": false,
+        "fulfilled": false,
+        "context": 2
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "auth",
+        "deliverySequence": 15,
+        "phase": "body",
+        "responseComplete": false,
+        "fulfilled": false,
+        "context": 2
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "auth",
+        "deliverySequence": 15,
+        "phase": "accounted",
+        "responseComplete": true,
+        "fulfilled": false,
+        "context": 2
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "auth",
+        "deliverySequence": 15,
+        "phase": "fulfill",
+        "responseComplete": true,
+        "fulfilled": false,
+        "context": 2
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "auth",
+        "deliverySequence": 15,
+        "phase": "complete",
+        "responseComplete": true,
+        "fulfilled": true,
+        "context": 2
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "phase": "drain",
+        "failure": null,
+        "pendingHandlers": 0,
+        "context": 2
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "phase": "drain",
+        "failure": null,
+        "pendingHandlers": 0,
+        "context": 2
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "environment-touch",
+        "deliverySequence": 18,
+        "phase": "fetch",
+        "responseComplete": false,
+        "fulfilled": false,
+        "context": 3
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "environment-touch",
+        "deliverySequence": 18,
+        "phase": "body",
+        "responseComplete": false,
+        "fulfilled": false,
+        "context": 3
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "environment-touch",
+        "deliverySequence": 18,
+        "phase": "accounted",
+        "responseComplete": true,
+        "fulfilled": false,
+        "context": 3
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "environment-touch",
+        "deliverySequence": 18,
+        "phase": "fulfill",
+        "responseComplete": true,
+        "fulfilled": false,
+        "context": 3
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "environment-touch",
+        "deliverySequence": 18,
+        "phase": "complete",
+        "responseComplete": true,
+        "fulfilled": true,
+        "context": 3
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "auth",
+        "deliverySequence": 19,
+        "phase": "fetch",
+        "responseComplete": false,
+        "fulfilled": false,
+        "context": 3
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "auth",
+        "deliverySequence": 19,
+        "phase": "body",
+        "responseComplete": false,
+        "fulfilled": false,
+        "context": 3
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "auth",
+        "deliverySequence": 19,
+        "phase": "accounted",
+        "responseComplete": true,
+        "fulfilled": false,
+        "context": 3
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "auth",
+        "deliverySequence": 19,
+        "phase": "fulfill",
+        "responseComplete": true,
+        "fulfilled": false,
+        "context": 3
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "purpose": "auth",
+        "deliverySequence": 19,
+        "phase": "complete",
+        "responseComplete": true,
+        "fulfilled": true,
+        "context": 3
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "phase": "drain",
+        "failure": null,
+        "pendingHandlers": 0,
+        "context": 3
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "phase": "drain",
+        "failure": null,
+        "pendingHandlers": 0,
+        "context": 3
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "phase": "drain",
+        "failure": null,
+        "pendingHandlers": 0,
+        "context": 1
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "phase": "drain",
+        "failure": null,
+        "pendingHandlers": 0,
+        "context": 2
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "phase": "drain",
+        "failure": null,
+        "pendingHandlers": 0,
+        "context": 3
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "phase": "drain",
+        "failure": null,
+        "pendingHandlers": 0,
+        "context": 1
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "phase": "drain",
+        "failure": null,
+        "pendingHandlers": 0,
+        "context": 2
+      },
+      {
+        "kind": "auth-handler-lifecycle",
+        "phase": "drain",
+        "failure": null,
+        "pendingHandlers": 0,
+        "context": 3
+      }
+    ],
+    "httpHandlerErrors": [],
+    "authDrainSummary": {
+      "kind": "auth-drain-summary",
+      "frozen": true,
+      "pendingHandlers": 0,
+      "deliveries": [
+        {
+          "purpose": "environment-touch",
+          "deliverySequence": 6,
+          "phase": "complete",
+          "responseComplete": true,
+          "fulfilled": true,
+          "context": 1
+        },
+        {
+          "purpose": "sign-in",
+          "deliverySequence": 7,
+          "phase": "complete",
+          "responseComplete": true,
+          "fulfilled": true,
+          "context": 1
+        },
+        {
+          "purpose": "auth-cache-write",
+          "deliverySequence": 8,
+          "phase": "complete",
+          "responseComplete": true,
+          "fulfilled": true,
+          "context": 1
+        },
+        {
+          "purpose": "session-touch",
+          "deliverySequence": 9,
+          "phase": "complete",
+          "responseComplete": true,
+          "fulfilled": true,
+          "context": 1
+        },
+        {
+          "purpose": "auth",
+          "deliverySequence": 10,
+          "phase": "complete",
+          "responseComplete": true,
+          "fulfilled": true,
+          "context": 1
+        },
+        {
+          "purpose": "auth",
+          "deliverySequence": 11,
+          "phase": "complete",
+          "responseComplete": true,
+          "fulfilled": true,
+          "context": 1
+        },
+        {
+          "purpose": "environment-touch",
+          "deliverySequence": 14,
+          "phase": "complete",
+          "responseComplete": true,
+          "fulfilled": true,
+          "context": 2
+        },
+        {
+          "purpose": "auth",
+          "deliverySequence": 15,
+          "phase": "complete",
+          "responseComplete": true,
+          "fulfilled": true,
+          "context": 2
+        },
+        {
+          "purpose": "environment-touch",
+          "deliverySequence": 18,
+          "phase": "complete",
+          "responseComplete": true,
+          "fulfilled": true,
+          "context": 3
+        },
+        {
+          "purpose": "auth",
+          "deliverySequence": 19,
+          "phase": "complete",
+          "responseComplete": true,
+          "fulfilled": true,
+          "context": 3
+        }
+      ],
+      "cancellations": [],
+      "contexts": [
+        {
+          "frozen": true,
+          "pendingHandlers": 0,
+          "deliveries": [
+            {
+              "purpose": "environment-touch",
+              "deliverySequence": 6,
+              "phase": "complete",
+              "responseComplete": true,
+              "fulfilled": true
+            },
+            {
+              "purpose": "sign-in",
+              "deliverySequence": 7,
+              "phase": "complete",
+              "responseComplete": true,
+              "fulfilled": true
+            },
+            {
+              "purpose": "auth-cache-write",
+              "deliverySequence": 8,
+              "phase": "complete",
+              "responseComplete": true,
+              "fulfilled": true
+            },
+            {
+              "purpose": "session-touch",
+              "deliverySequence": 9,
+              "phase": "complete",
+              "responseComplete": true,
+              "fulfilled": true
+            },
+            {
+              "purpose": "auth",
+              "deliverySequence": 10,
+              "phase": "complete",
+              "responseComplete": true,
+              "fulfilled": true
+            },
+            {
+              "purpose": "auth",
+              "deliverySequence": 11,
+              "phase": "complete",
+              "responseComplete": true,
+              "fulfilled": true
+            }
+          ],
+          "cancellations": [],
+          "context": 1
+        },
+        {
+          "frozen": true,
+          "pendingHandlers": 0,
+          "deliveries": [
+            {
+              "purpose": "environment-touch",
+              "deliverySequence": 14,
+              "phase": "complete",
+              "responseComplete": true,
+              "fulfilled": true
+            },
+            {
+              "purpose": "auth",
+              "deliverySequence": 15,
+              "phase": "complete",
+              "responseComplete": true,
+              "fulfilled": true
+            }
+          ],
+          "cancellations": [],
+          "context": 2
+        },
+        {
+          "frozen": true,
+          "pendingHandlers": 0,
+          "deliveries": [
+            {
+              "purpose": "environment-touch",
+              "deliverySequence": 18,
+              "phase": "complete",
+              "responseComplete": true,
+              "fulfilled": true
+            },
+            {
+              "purpose": "auth",
+              "deliverySequence": 19,
+              "phase": "complete",
+              "responseComplete": true,
+              "fulfilled": true
+            }
+          ],
+          "cancellations": [],
+          "context": 3
+        }
+      ]
+    },
+    "failureReadiness": {
+      "kind": "session-failure-readiness",
+      "pageClosed": false,
+      "originMatches": true,
+      "pathClass": "/th/finished-goods",
+      "exactCatalogueMatches": true,
+      "dom": {
+        "available": true,
+        "readyState": "complete",
+        "mainPresent": true,
+        "headerPresent": true,
+        "headingPresent": true,
+        "productLinkCount": 40,
+        "visibleProductLinkCount": 40,
+        "firstProductLinkVisible": true,
+        "mainAlertCount": 0,
+        "knownTestIds": {
+          "panel-LOADING": false,
+          "route-loading": false,
+          "panel-DENIED": false,
+          "panel-ERROR": false,
+          "panel-LEDGER_ERROR": false,
+          "panel-BACKEND_MISSING": false,
+          "panel-SIGN_IN_REQUIRED": false,
+          "panel-WAREHOUSE_MISSING": false,
+          "panel-WAREHOUSE_UNAVAILABLE": false,
+          "warehouse-gate-select": false,
+          "not-found": false,
+          "workspace-query-error": false,
+          "route-error": false
+        }
+      },
+      "screenshot": {
+        "attempted": false,
+        "saved": false
+      },
+      "observed": {
+        "console": {
+          "clerk-test-warning": 1,
+          "convex-query-error": 0,
+          "convex-auth-error": 0,
+          "websocket-error": 0,
+          "react-error": 0,
+          "other-error": 0,
+          "other-warning": 1
+        },
+        "pageErrors": {
+          "TimeoutError": 0,
+          "Error": 0,
+          "TypeError": 0,
+          "ReferenceError": 0,
+          "SyntaxError": 0,
+          "RangeError": 0,
+          "AbortError": 0,
+          "OtherError": 0
+        },
+        "backend": {
+          "nativeSocketEvents": 1,
+          "socketsWithFrames": 1,
+          "closedEvents": 0,
+          "socketErrors": 0,
+          "framesReceived": 7,
+          "queryErrors": 0,
+          "authErrors": 0,
+          "fatalErrors": 0,
+          "unparsedFrames": 0,
+          "oversizeFrames": 0,
+          "uninspectedTransitionChunks": 0,
+          "guardConnectionAttempts": 3,
+          "socketEventCoverageMatchesGuard": false
+        }
+      }
+    },
+    "completed": false,
+    "redirectDiagnostics": [
+      {
+        "kind": "auth-redirect-allowed",
+        "reason": "exact-test-handshake",
+        "hop": 1,
+        "status": 307,
+        "source": {
+          "origin": "app",
+          "pathname": "/th/sign-in",
+          "queryKeys": [
+            "__clerk_status",
+            "__clerk_ticket",
+            "redirect_url"
+          ]
+        },
+        "target": {
+          "origin": "auth",
+          "pathname": "/v1/client/handshake",
+          "queryKeys": [
+            "__clerk_api_version",
+            "__clerk_hs_reason",
+            "format",
+            "redirect_url",
+            "suffixed_cookies"
+          ]
+        },
+        "sameOriginalPath": false,
+        "sameOriginalQueryBytes": false,
+        "sameOriginalQueryValues": false,
+        "queryOriginalDuplicate": false,
+        "queryReturnedDuplicate": false,
+        "queryTransientDuplicate": false,
+        "queryMissingKey": true,
+        "queryAddedKey": true,
+        "queryValueMismatch": true,
+        "targetReturnMatchesSource": true,
+        "sourceReturnMatchesOriginal": false
+      },
+      {
+        "kind": "auth-redirect-allowed",
+        "reason": "preserved-app-query",
+        "hop": 2,
+        "status": 307,
+        "source": {
+          "origin": "auth",
+          "pathname": "/v1/client/handshake",
+          "queryKeys": [
+            "__clerk_api_version",
+            "__clerk_hs_reason",
+            "format",
+            "redirect_url",
+            "suffixed_cookies"
+          ]
+        },
+        "target": {
+          "origin": "app",
+          "pathname": "/th/sign-in",
+          "queryKeys": [
+            "__clerk_handshake",
+            "__clerk_status",
+            "__clerk_ticket",
+            "redirect_url"
+          ]
+        },
+        "sameOriginalPath": true,
+        "sameOriginalQueryBytes": false,
+        "sameOriginalQueryValues": true,
+        "queryOriginalDuplicate": false,
+        "queryReturnedDuplicate": false,
+        "queryTransientDuplicate": false,
+        "queryMissingKey": false,
+        "queryAddedKey": false,
+        "queryValueMismatch": false,
+        "targetReturnMatchesSource": false,
+        "sourceReturnMatchesOriginal": true
+      },
+      {
+        "kind": "auth-redirect-allowed",
+        "reason": "transient-handshake-removed",
+        "hop": 3,
+        "status": 307,
+        "source": {
+          "origin": "app",
+          "pathname": "/th/sign-in",
+          "queryKeys": [
+            "__clerk_handshake",
+            "__clerk_status",
+            "__clerk_ticket",
+            "redirect_url"
+          ]
+        },
+        "target": {
+          "origin": "app",
+          "pathname": "/th/sign-in",
+          "queryKeys": [
+            "__clerk_status",
+            "__clerk_ticket",
+            "redirect_url"
+          ]
+        },
+        "sameOriginalPath": true,
+        "sameOriginalQueryBytes": false,
+        "sameOriginalQueryValues": true,
+        "queryOriginalDuplicate": false,
+        "queryReturnedDuplicate": false,
+        "queryTransientDuplicate": false,
+        "queryMissingKey": false,
+        "queryAddedKey": false,
+        "queryValueMismatch": false,
+        "targetReturnMatchesSource": false,
+        "sourceReturnMatchesOriginal": false
+      }
+    ],
+    "publicScriptDiagnostics": [
+      {
+        "kind": "clerk-asset-allowed",
+        "reason": "pinned-public-script-resolution",
+        "hop": 1,
+        "status": 200,
+        "version": "1.42.0",
+        "sourcePath": "/npm/@clerk/ui@1/dist/ui.browser.js",
+        "targetPath": "/npm/@clerk/ui@1.42.0/dist/ui.browser.js"
+      },
+      {
+        "kind": "clerk-asset-allowed",
+        "reason": "pinned-public-script-resolution",
+        "hop": 1,
+        "status": 200,
+        "version": "6.41.0",
+        "sourcePath": "/npm/@clerk/clerk-js@6/dist/clerk.browser.js",
+        "targetPath": "/npm/@clerk/clerk-js@6.41.0/dist/clerk.browser.js"
+      },
+      {
+        "kind": "clerk-asset-allowed",
+        "reason": "pinned-public-script-resolution",
+        "hop": 1,
+        "status": 200,
+        "version": "1.42.0",
+        "sourcePath": "/npm/@clerk/ui@1/dist/ui.browser.js",
+        "targetPath": "/npm/@clerk/ui@1.42.0/dist/ui.browser.js"
+      },
+      {
+        "kind": "clerk-asset-allowed",
+        "reason": "pinned-public-script-resolution",
+        "hop": 1,
+        "status": 200,
+        "version": "6.41.0",
+        "sourcePath": "/npm/@clerk/clerk-js@6/dist/clerk.browser.js",
+        "targetPath": "/npm/@clerk/clerk-js@6.41.0/dist/clerk.browser.js"
+      },
+      {
+        "kind": "clerk-asset-allowed",
+        "reason": "pinned-public-script-resolution",
+        "hop": 1,
+        "status": 200,
+        "version": "1.42.0",
+        "sourcePath": "/npm/@clerk/ui@1/dist/ui.browser.js",
+        "targetPath": "/npm/@clerk/ui@1.42.0/dist/ui.browser.js"
+      },
+      {
+        "kind": "clerk-asset-allowed",
+        "reason": "pinned-public-script-resolution",
+        "hop": 1,
+        "status": 200,
+        "version": "6.41.0",
+        "sourcePath": "/npm/@clerk/clerk-js@6/dist/clerk.browser.js",
+        "targetPath": "/npm/@clerk/clerk-js@6.41.0/dist/clerk.browser.js"
+      }
+    ],
+    "authPurposeDiagnostics": [
+      {
+        "deliverySequence": 6,
+        "purpose": "environment-touch",
+        "method": "POST",
+        "override": "PATCH",
+        "intent": null,
+        "capability": null
+      },
+      {
+        "deliverySequence": 7,
+        "purpose": "sign-in",
+        "method": "POST",
+        "override": null,
+        "intent": null,
+        "capability": null
+      },
+      {
+        "deliverySequence": 8,
+        "purpose": "auth-cache-write",
+        "method": "POST",
+        "override": null,
+        "intent": null,
+        "capability": "owned-initial-ticket-removal"
+      },
+      {
+        "deliverySequence": 9,
+        "purpose": "session-touch",
+        "method": "POST",
+        "override": null,
+        "intent": "select_session",
+        "capability": null
+      },
+      {
+        "deliverySequence": 10,
+        "purpose": "auth",
+        "method": "POST",
+        "override": null,
+        "intent": null,
+        "capability": "unique-durable-owned-sdk-token"
+      },
+      {
+        "deliverySequence": 11,
+        "purpose": "auth",
+        "method": "POST",
+        "override": null,
+        "intent": null,
+        "capability": null
+      },
+      {
+        "deliverySequence": 14,
+        "purpose": "environment-touch",
+        "method": "POST",
+        "override": "PATCH",
+        "intent": null,
+        "capability": null
+      },
+      {
+        "deliverySequence": 15,
+        "purpose": "auth",
+        "method": "POST",
+        "override": null,
+        "intent": null,
+        "capability": "unique-durable-owned-sdk-token"
+      },
+      {
+        "deliverySequence": 18,
+        "purpose": "environment-touch",
+        "method": "POST",
+        "override": "PATCH",
+        "intent": null,
+        "capability": null
+      },
+      {
+        "deliverySequence": 19,
+        "purpose": "auth",
+        "method": "POST",
+        "override": null,
+        "intent": null,
+        "capability": "unique-durable-owned-sdk-token"
+      }
+    ],
+    "refusedRequestDiagnostics": [],
+    "documentBudget": {
+      "operation": "compatibility",
+      "documentBudget": 2,
+      "plannedPaths": [
+        "/th/sign-in",
+        "/th/finished-goods"
+      ],
+      "admitted": 1,
+      "touches": 1,
+      "sessionTouches": [
+        {
+          "document": 1,
+          "intents": [
+            "select_session"
+          ]
+        }
+      ],
+      "routePhaseBudget": 2,
+      "routePhasesConsumed": 2,
+      "transitionKind": "same-document"
+    },
+    "exactOwnedSessionBound": true,
+    "fullSuccess": false,
+    "focusBudget": {
+      "kind": "focus-document-budget",
+      "operation": "focus",
+      "contexts": 3,
+      "pages": 3,
+      "documentBudget": 4,
+      "routePhaseBudget": 4,
+      "documents": [
+        {
+          "role": "bootstrap",
+          "operation": "compatibility",
+          "documentBudget": 2,
+          "plannedPaths": [
+            "/th/sign-in",
+            "/th/finished-goods"
+          ],
+          "admitted": 1,
+          "touches": 1,
+          "routePhaseBudget": 2,
+          "routePhasesConsumed": 2,
+          "transitionKind": "same-document",
+          "sessionTouches": [
+            {
+              "document": 1,
+              "intents": [
+                "select_session"
+              ]
+            }
+          ]
+        },
+        {
+          "role": "th",
+          "operation": "focus-page",
+          "documentBudget": 1,
+          "plannedPaths": [
+            "[exact-recorded-packing-path]"
+          ],
+          "admitted": 1,
+          "touches": 1,
+          "routePhaseBudget": 1,
+          "routePhasesConsumed": 1,
+          "transitionKind": null,
+          "sessionTouches": [
+            {
+              "document": 1,
+              "intents": []
+            }
+          ]
+        },
+        {
+          "role": "en",
+          "operation": "focus-page",
+          "documentBudget": 1,
+          "plannedPaths": [
+            "[exact-recorded-packing-path]"
+          ],
+          "admitted": 1,
+          "touches": 1,
+          "routePhaseBudget": 1,
+          "routePhasesConsumed": 1,
+          "transitionKind": null,
+          "sessionTouches": [
+            {
+              "document": 1,
+              "intents": []
+            }
+          ]
+        }
+      ]
+    },
+    "focusResults": [
+      {
+        "locale": "th",
+        "colorScheme": "light",
+        "width": 390,
+        "physicalKeyboard": false,
+        "actionsWrapped": false,
+        "heightRect": {
+          "x": 29,
+          "y": 667,
+          "width": 332,
+          "height": 48
+        },
+        "reviewRect": {
+          "x": 139.9375,
+          "y": 780,
+          "width": 140.890625,
+          "height": 48
+        },
+        "saveRect": {
+          "x": 16,
+          "y": 780,
+          "width": 115.9375,
+          "height": 48
+        },
+        "overflowPx": 0,
+        "appearance": {
+          "dark": false,
+          "lang": "th"
+        },
+        "consoleErrorCount": 0,
+        "axe": [],
+        "passed": true
+      },
+      {
+        "locale": "th",
+        "colorScheme": "light",
+        "width": 1440,
+        "physicalKeyboard": false,
+        "actionsWrapped": false,
+        "heightRect": {
+          "x": 1239.65625,
+          "y": 424,
+          "width": 159.328125,
+          "height": 36
+        },
+        "reviewRect": {
+          "x": 1283.109375,
+          "y": 848,
+          "width": 132.890625,
+          "height": 36
+        },
+        "saveRect": {
+          "x": 1167.171875,
+          "y": 848,
+          "width": 107.9375,
+          "height": 36
+        },
+        "overflowPx": 0,
+        "appearance": {
+          "dark": false,
+          "lang": "th"
+        },
+        "consoleErrorCount": 0,
+        "axe": [],
+        "passed": true
+      },
+      {
+        "locale": "th",
+        "colorScheme": "light",
+        "width": 320,
+        "physicalKeyboard": false,
+        "actionsWrapped": false,
+        "heightRect": {
+          "x": 29,
+          "y": 376,
+          "width": 262,
+          "height": 48
+        },
+        "reviewRect": {
+          "x": 139.9375,
+          "y": 780,
+          "width": 140.890625,
+          "height": 48
+        },
+        "saveRect": {
+          "x": 16,
+          "y": 780,
+          "width": 115.9375,
+          "height": 48
+        },
+        "overflowPx": 0,
+        "appearance": {
+          "dark": false,
+          "lang": "th"
+        },
+        "consoleErrorCount": 0,
+        "axe": [],
+        "passed": true
+      },
+      {
+        "locale": "en",
+        "colorScheme": "dark",
+        "width": 390,
+        "physicalKeyboard": false,
+        "actionsWrapped": false,
+        "heightRect": {
+          "x": 29,
+          "y": 667,
+          "width": 332,
+          "height": 48
+        },
+        "reviewRect": {
+          "x": 127.984375,
+          "y": 780,
+          "width": 157.140625,
+          "height": 48
+        },
+        "saveRect": {
+          "x": 16,
+          "y": 780,
+          "width": 103.984375,
+          "height": 48
+        },
+        "overflowPx": 0,
+        "appearance": {
+          "dark": true,
+          "lang": "en"
+        },
+        "consoleErrorCount": 0,
+        "axe": [],
+        "passed": true
+      },
+      {
+        "locale": "en",
+        "colorScheme": "dark",
+        "width": 1440,
+        "physicalKeyboard": false,
+        "actionsWrapped": false,
+        "heightRect": {
+          "x": 1239.65625,
+          "y": 412,
+          "width": 159.328125,
+          "height": 36
+        },
+        "reviewRect": {
+          "x": 1266.859375,
+          "y": 848,
+          "width": 149.140625,
+          "height": 36
+        },
+        "saveRect": {
+          "x": 1162.875,
+          "y": 848,
+          "width": 95.984375,
+          "height": 36
+        },
+        "overflowPx": 0,
+        "appearance": {
+          "dark": true,
+          "lang": "en"
+        },
+        "consoleErrorCount": 0,
+        "axe": [],
+        "passed": true
+      },
+      {
+        "locale": "en",
+        "colorScheme": "dark",
+        "width": 320,
+        "physicalKeyboard": false,
+        "actionsWrapped": false,
+        "heightRect": {
+          "x": 29,
+          "y": 356,
+          "width": 262,
+          "height": 48
+        },
+        "reviewRect": {
+          "x": 127.984375,
+          "y": 780,
+          "width": 157.140625,
+          "height": 48
+        },
+        "saveRect": {
+          "x": 16,
+          "y": 780,
+          "width": 103.984375,
+          "height": 48
+        },
+        "overflowPx": 0,
+        "appearance": {
+          "dark": true,
+          "lang": "en"
+        },
+        "consoleErrorCount": 0,
+        "axe": [],
+        "passed": true
+      }
+    ],
+    "focusRouteHashes": {
+      "th": "764e3048f6065b0176d2ed8bcff5c2a1a495a11406eaf193a7f60f5b43e6674d",
+      "en": "4881b1757bcb47ed6b9cebd28e40d9be60d9e88c818d79a3911bdabfd491cc97"
+    },
+    "historicalUnknownTickets": "Unresolved; this probe cannot reclassify prior attempts",
+    "runtimeLimit": "Auth SDK cleanup transport has no added deadline; outer process termination is never cleanup success",
+    "finishedAt": "2026-11-06T22:20:44.251Z",
+    "privateAuthReceipts": [
+      "output/ui-loop/s3/private-auth/14d41582-a8bd-499e-987d-16f5ce583d6c.json"
+    ],
+    "accounting": {
+      "authDeliveries": [
+        {
+          "status": "responded",
+          "httpStatus": 307
+        },
+        {
+          "status": "responded",
+          "httpStatus": 307
+        },
+        {
+          "status": "responded",
+          "httpStatus": 200
+        },
+        {
+          "status": "responded",
+          "httpStatus": 200
+        },
+        {
+          "status": "responded",
+          "httpStatus": 200
+        },
+        {
+          "status": "responded",
+          "httpStatus": 200
+        },
+        {
+          "status": "responded",
+          "httpStatus": 200
+        },
+        {
+          "status": "responded",
+          "httpStatus": 200
+        },
+        {
+          "status": "responded",
+          "httpStatus": 200
+        },
+        {
+          "status": "responded",
+          "httpStatus": 200
+        },
+        {
+          "status": "responded",
+          "httpStatus": 200
+        },
+        {
+          "status": "responded",
+          "httpStatus": 200
+        },
+        {
+          "status": "responded",
+          "httpStatus": 200
+        },
+        {
+          "status": "responded",
+          "httpStatus": 200
+        },
+        {
+          "status": "responded",
+          "httpStatus": 200
+        },
+        {
+          "status": "responded",
+          "httpStatus": 200
+        },
+        {
+          "status": "responded",
+          "httpStatus": 200
+        },
+        {
+          "status": "responded",
+          "httpStatus": 200
+        },
+        {
+          "status": "responded",
+          "httpStatus": 200
+        }
+      ],
+      "applicationMutationDeliveries": 0,
+      "refusals": 0,
+      "uncertainties": 0,
+      "sessionsClosed": true,
+      "transportsClosed": true,
+      "safe": true
+    },
+    "cleanupOutcomes": [
+      {
+        "receipt": "output/ui-loop/s3/private-auth/14d41582-a8bd-499e-987d-16f5ce583d6c.json",
+        "privateMode0600": true,
+        "ticketDelivery": "responded",
+        "ticketStatus": "pending",
+        "ticketStatusSource": "initial-create-response",
+        "ticketConsumptionConfirmed": true,
+        "ticketCleanupBasis": "consumed-confirmed-and-session-revoked",
+        "consumedCleanupVerified": true,
+        "sessionRevoke": "responded",
+        "sessionReadbackVerified": true,
+        "failures": []
+      }
+    ]
+  },
+  "screenshots": {
+    "packing-focus-en-1440-dark.png": "90b2aeeb35014aeb2942260e193776b2be1ec51c96301e342b9ada21bfd399bc",
+    "packing-focus-en-320-dark.png": "7a0c949a5cf2fe6001b7c1c60416ff692215d62ae1d2bb83538067c592857517",
+    "packing-focus-en-390-dark.png": "2c76564382ec2c63cfcc6a17edd872f904c40dd46385aeb48bc9d9070c84a387",
+    "packing-focus-th-1440-light.png": "66b05a057595518b399465cef21cd353647a72bd11a6233f8eb2fe974ac09ea7",
+    "packing-focus-th-320-light.png": "29eb8ad221f9469fb81a63b429bfe205e41ef79bdff7d4af4af61b0b2f0aa0f3",
+    "packing-focus-th-390-light.png": "835a169147f52eddd4de53893ebb60a9132922ece62bf3247bdcb4e1c9a0829c"
+  },
+  "pixelInspection": {
+    "inspectedAllSix": true,
+    "height": "Value1 with visible focus ring, wholly above phone footer and inside desktop viewport in both locales; DOM hit-test/value/focus checks passed.",
+    "appearance": "Actual TH/light and EN/dark; no horizontal overflow, axe violations or unexpected console/page errors in this attempt.",
+    "wrapping": "At320px the allocation/remaining summary occupies separate rows, but Save draft and Review and create stay side-by-side. This is not wrapped-action coverage; frozen criterion retained.",
+    "validation": "Review remains disabled while dimensionsChecked is unchecked, consistent with untouched validation; no submit or save invoked."
+  },
+  "cleanup": "All19auth deliveries responded; all10auth-write handlers response-complete+fulfilled; global and3context drains frozen/pending0; no cancellations/refusals/uncertainties/businesswrites; exact durable ticket consumption and corresponding session revoke/readback verified; sessions/transports closed.",
+  "consumersClosed": true,
+  "limits": [
+    "Overall focus operation FAILED at missing wrapped-action coverage; six individual checks do not substitute for complete proof.",
+    "No physical keyboard/software keyboard/camera claim; Playwright DOM focus and actual pixels only.",
+    "No automatic retry, allowance expansion, calibration, fixture execution or next application-source boundary performed.",
+    "All pre/post source585/buildSj8/helper/cache/backend/env pins passed; current server unchanged.",
+    "Historical failed attempts and unknown tickets unchanged."
+  ]
+}

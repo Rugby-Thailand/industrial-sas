@@ -895,15 +895,44 @@
         "promptProvenance": "output/ui-loop/s3/loop-0/opus-original-prompt-provenance.json"
       },
       "opusThroughGroup8": {
-        "exitCodes": [0, 0, 0, 0, 0, 0, 0, 0],
+        "exitCodes": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
         "frozenSource": "435651050dedb02cde4a00505da8bc1dfe248d25",
         "receiptPattern": "output/ui-loop/s3/loop-0/kiro-run-results-g{1..8}.json",
-        "remainingGroups": [9, 10, 11, 12, 13],
+        "remainingGroups": [
+          9,
+          10,
+          11,
+          12,
+          13
+        ],
         "missingFixtureShots": 12,
         "loop1ScoreInheritance": false
       },
       "opusThroughGroup13": {
-        "exitCodes": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        "exitCodes": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
         "frozenSource": "435651050dedb02cde4a00505da8bc1dfe248d25",
         "receiptPattern": "output/ui-loop/s3/loop-0/kiro-run-results-g{1..13}.json",
         "missingDefinitions": [
@@ -1135,7 +1164,8 @@
       "tokenRefreshReadiness": "token-refresh-readiness-result.json",
       "offlineAuthDrainBoundary": "auth-drain-boundary.json",
       "authDrainReadiness": "auth-drain-readiness-result.json",
-      "offlineFocusImplementation": "focus-runtime-boundary.json"
+      "offlineFocusImplementation": "focus-runtime-boundary.json",
+      "focusLiveResult": "focus-live-result.json"
     }
   ],
   "nextSourceBoundary": {
