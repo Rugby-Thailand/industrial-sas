@@ -61,6 +61,10 @@ await withSession(async ({ fixture, query, page, base }) => {
     limits:
       "Read-only proposal, not a reservation. Root must freshly verify exact IDs and empty/unreserved state inside its exclusive snapshot window.",
   };
+  writeFileSync(
+    "output/ui-loop/s3/destination-proposal.json",
+    JSON.stringify(report, null, 2) + "\n",
+  );
   if (candidates.length) {
     const candidate = candidates[0];
     const refusals = [];

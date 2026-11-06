@@ -34,6 +34,12 @@ const proposedDestination = proposal?.candidates.find(
 );
 if (reservePosition && !proposedDestination)
   throw Error("Requested position is not in the reviewed proposal");
+if (
+  reservePosition &&
+  (!proposal.selectorsVerified ||
+    proposal.selectorPositionId !== reservePosition)
+)
+  throw Error("Exact reservation selectors are not verified");
 const run = `UIL3-20261106-${loop}-${locale}-${viewport}`;
 // The existing saveProduct handler canonicalizes SKU to uppercase. Preserve
 // the designated run marker in the name/lot and record its persisted SKU form.
