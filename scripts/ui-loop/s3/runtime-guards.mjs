@@ -283,8 +283,17 @@ export function createAccounting(changed = () => {}) {
       changedState();
       return entry;
     },
-    forward(entry, send) {
+    forward(entry, send, canSend) {
       requireThat(entry.status === "held", "Write may only be delivered once");
+      requireThat(
+        !state.refusals.length &&
+          !state.uncertainties.length &&
+          !state.sessionsClosed &&
+          !state.transportsClosed &&
+          typeof canSend === "function" &&
+          canSend(),
+        "Final delivery refused: operation disarmed, transport closed or accounting unsafe",
+      );
       entry.status = "forwarded";
       changedState();
       try {
@@ -475,6 +484,28 @@ export async function installContextFence(
   context,
   { base, auth, accounting, onMutation, nextSocketId },
 ) {
+  await context.exposeBinding("__s3WorkerRefused", () =>
+    accounting.refuse("Worker creation refused"),
+  );
+  await context.addInitScript(() => {
+    // Playwright's WebSocket routing is injected into page/frame globals and
+    // does not fence Worker realms. Prevent those realms before app scripts.
+    for (const name of ["Worker", "SharedWorker"]) {
+      Object.defineProperty(globalThis, name, {
+        configurable: false,
+        writable: false,
+        value: class BlockedWorker {
+          constructor() {
+            void globalThis.__s3WorkerRefused().catch(() => {});
+            throw new DOMException(
+              "Workers are disabled in the Stage 3 fixture window",
+              "SecurityError",
+            );
+          }
+        },
+      });
+    }
+  });
   await context.route("**/*", async (route) => {
     const request = route.request();
     const permission = httpPermission(
@@ -558,7 +589,21 @@ export async function installContextFence(
         const kind = frameKind(message);
         if (kind === "read") return server.send(raw);
         if (kind === "mutation" && onMutation)
-          return onMutation({ socket, message, send: () => server.send(raw) });
+          return onMutation({
+            socket,
+            message,
+            isLive: () => !closed,
+            send: () => {
+              requireThat(
+                !closed &&
+                  !accounting.state.refusals.length &&
+                  !accounting.state.uncertainties.length &&
+                  !accounting.state.transportsClosed,
+                "Socket delivery no longer safe",
+              );
+              server.send(raw);
+            },
+          });
         throw Error("Unapproved socket action/mutation/frame");
       } catch (error) {
         accounting.refuse(

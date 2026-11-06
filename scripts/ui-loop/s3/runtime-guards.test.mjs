@@ -428,7 +428,11 @@ test("restore safety requires all responses plus confirmed browser/context/sessi
   const a = createAccounting();
   const entry = a.hold(1, message);
   let sends = 0;
-  a.forward(entry, () => sends++);
+  a.forward(
+    entry,
+    () => sends++,
+    () => true,
+  );
   assert.equal(sends, 1);
   assert.equal(a.safe(), false);
   a.respond(1, { requestId: 1, success: true });
@@ -438,7 +442,13 @@ test("restore safety requires all responses plus confirmed browser/context/sessi
   assert.equal(a.safe(), false);
   a.authRespond(authEntry, 200);
   assert.equal(a.safe(), true);
-  assert.throws(() => a.forward(entry, () => sends++));
+  assert.throws(() =>
+    a.forward(
+      entry,
+      () => sends++,
+      () => true,
+    ),
+  );
   assert.equal(sends, 1);
 });
 test("disconnect, timeout, missing/unknown/duplicate responses and send failure remain unsafe", () => {
@@ -451,7 +461,11 @@ test("disconnect, timeout, missing/unknown/duplicate responses and send failure 
   ]) {
     const a = createAccounting();
     const entry = a.hold(1, message);
-    a.forward(entry, () => {});
+    a.forward(
+      entry,
+      () => {},
+      () => true,
+    );
     fail(a);
     a.respond(1, { requestId: 1, success: true });
     a.closed();
@@ -460,16 +474,24 @@ test("disconnect, timeout, missing/unknown/duplicate responses and send failure 
   const a = createAccounting();
   const entry = a.hold(1, message);
   assert.throws(() =>
-    a.forward(entry, () => {
-      throw Error("send failure");
-    }),
+    a.forward(
+      entry,
+      () => {
+        throw Error("send failure");
+      },
+      () => true,
+    ),
   );
   a.respond(1, { requestId: 1, success: true });
   a.closed();
   assert.equal(a.safe(), false);
   const b = createAccounting();
   const other = b.hold(1, message);
-  b.forward(other, () => {});
+  b.forward(
+    other,
+    () => {},
+    () => true,
+  );
   b.closed();
   assert.equal(b.safe(), false);
   b.respond(1, { requestId: 1, success: true });
@@ -483,7 +505,13 @@ test("never-delivered held operations are abandoned; retries and duplicate reque
   a.disconnect(1);
   a.closed();
   assert.equal(a.safe(), true);
-  assert.throws(() => a.forward(held, () => assert.fail("must not send")));
+  assert.throws(() =>
+    a.forward(
+      held,
+      () => assert.fail("must not send"),
+      () => true,
+    ),
+  );
 });
 
 // Context-level doubles exercise the installed handlers for several independent
@@ -494,6 +522,8 @@ async function fixture(onMutation) {
   let id = 0;
   await installContextFence(
     {
+      exposeBinding: async () => {},
+      addInitScript: async () => {},
       route: async (_, handler) => {
         handlers.http = handler;
       },
@@ -578,7 +608,7 @@ test("read-only context rejects Mutation while owned context holds approved deli
   const owned = await fixture(({ socket: id, message: msg, send }) => {
     assertMutation(msg.udfPath, msg.args[0], owner);
     const entry = owned.accounting.hold(id, msg);
-    release = () => owned.accounting.forward(entry, send);
+    release = () => owned.accounting.forward(entry, send, () => true);
   });
   const rw = socket();
   owned.handlers.socket(rw);
@@ -633,6 +663,12 @@ test("every context blocks service workers and installs HTTP/socket fences befor
     async newContext(options) {
       assert.equal(options.serviceWorkers, "block");
       return {
+        async exposeBinding() {
+          order.push("worker-report");
+        },
+        async addInitScript() {
+          order.push("worker-block");
+        },
         async route() {
           order.push("HTTP");
         },
@@ -655,9 +691,13 @@ test("every context blocks service workers and installs HTTP/socket fences befor
     await context.newPage();
   }
   assert.deepEqual(order, [
+    "worker-report",
+    "worker-block",
     "HTTP",
     "WebSocket",
     "page",
+    "worker-report",
+    "worker-block",
     "HTTP",
     "WebSocket",
     "page",
@@ -689,4 +729,59 @@ test("auth timeout remains unsafe and a known own-session response is fully acco
     assert.equal(accounting.safe(), !timeout);
     assert.equal(accounting.state.authDeliveries.length, 1);
   }
+});
+
+test("hold then refusal, uncertainty, disarm or closure cannot deliver at final release", () => {
+  for (const reason of [
+    "refusal",
+    "uncertainty",
+    "disarmed",
+    "socket-closed",
+    "sessions-closed",
+  ]) {
+    const a = createAccounting();
+    const entry = a.hold(1, message);
+    let armed = true;
+    let live = true;
+    let sent = 0;
+    if (reason === "refusal") a.refuse("intervening Action");
+    if (reason === "uncertainty") a.uncertain("intervening timeout");
+    if (reason === "disarmed") armed = false;
+    if (reason === "socket-closed") live = false;
+    if (reason === "sessions-closed") a.closed();
+    assert.throws(
+      () =>
+        a.forward(
+          entry,
+          () => sent++,
+          () => armed && live,
+        ),
+      reason,
+    );
+    assert.equal(sent, 0, reason);
+  }
+});
+
+test("installed socket adapter cannot release a held mutation after another frame is refused", async () => {
+  let release;
+  const owned = await fixture(({ socket: id, message: msg, send, isLive }) => {
+    assertMutation(msg.udfPath, msg.args[0], owner);
+    const entry = owned.accounting.hold(id, msg);
+    release = () => owned.accounting.forward(entry, send, isLive);
+  });
+  const ws = socket();
+  owned.handlers.socket(ws);
+  ws.message(JSON.stringify(message));
+  assert.equal(ws.server.sent.length, 0);
+  ws.message(
+    JSON.stringify({
+      type: "Action",
+      requestId: 2,
+      udfPath: "guard:unapproved",
+      args: [],
+    }),
+  );
+  assert.throws(release);
+  assert.equal(ws.server.sent.length, 0);
+  assert.ok(owned.accounting.state.refusals.length > 0);
 });

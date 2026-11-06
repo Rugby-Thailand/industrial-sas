@@ -126,7 +126,7 @@ const accounting = createAccounting((state) => {
   report.safeToRestore = accounting.safe();
   save();
 });
-const onMutation = ({ socket, message, send }) => {
+const onMutation = ({ socket, message, send, isLive }) => {
   if (
     !writesArmed ||
     accounting.state.refusals.length ||
@@ -144,7 +144,8 @@ const onMutation = ({ socket, message, send }) => {
   });
   held = accounting.hold(socket, { ...message, udfPath: path });
   const entry = held;
-  release = () => accounting.forward(entry, send);
+  release = () =>
+    accounting.forward(entry, send, () => writesArmed && isLive());
 };
 try {
   await withSession(

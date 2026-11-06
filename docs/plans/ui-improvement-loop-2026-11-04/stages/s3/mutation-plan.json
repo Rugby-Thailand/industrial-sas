@@ -1,6 +1,6 @@
 {
   "stage": 3,
-  "status": "WINDOW CLOSED: guard corrections prepared after root review; offline negative tests only; no authentication or mutation execution authorized",
+  "status": "WINDOW CLOSED: second guard correction covers Worker realms and final-send refusal/uncertainty/armed/live checks; offline regressions only; root wrapper/quiescence/restore outstanding",
   "firstPass": {
     "command": "node scripts/ui-loop/s3/mutation-runtime.mjs 0 en phone",
     "runKey": "UIL3-20261106-0-en-phone",
@@ -93,5 +93,7 @@
     "coordinateConvention": "Reservation x/y are zone-local. Primary Z1 at floor x0/y0 uses x0/y0; the unused Z2 has floor x3000 but its candidate x0/y0 is still zone-local."
   },
   "limitsForThisPass": "Exactly one new product, one batch, one measured 1m cube unit, one Z1 floor reservation. No confirmation of physical placement, no move/stack writes. Runtime pending/completion plus 12 read-only capture shots. Root must fresh-check empty/unreserved state again before opening writes and restore/re-export verify afterwards.",
-  "guardEvidence": "docs/plans/ui-improvement-loop-2026-11-04/stages/s3/fixture-guard-review.md"
+  "guardEvidence": "docs/plans/ui-improvement-loop-2026-11-04/stages/s3/fixture-guard-review.md",
+  "workerBoundary": "Worker and SharedWorker creation blocked by immutable constructors in context init scripts before page/frame scripts. Actual offline Playwright adapter:16/16 attempts blocked in two contexts, zero workers/sockets/HTTP/auth/writes.",
+  "finalDeliveryGuard": "Held mutations recheck shared refusal/uncertainty, armed/live operation and session/transport closure at final send. Intervening refusal/uncertainty/disarm/closure sends zero."
 }

@@ -19,7 +19,7 @@ Seven changed helper modules pass `node --check`; scoped ESLint passes with zero
 
 The exact reviewed runtime and capture files remain in `output/ui-loop/s3/reviewed-450d994a/`, with SHA256 `eb6591920ffe5dd9b35fb67184d9671a5d411da035f181b17f5861728f0c1190` and `d84b365e63caeb94d333174d656aa970e8bbe275e6b444f31b941c2fa3af92b9` respectively. Prior captures, failed attempts and findings remain intact.
 
-## Current runner hashes
+## First correction hashes (reviewed at 66c8a68a)
 
 | File                      | SHA256                                                             |
 | ------------------------- | ------------------------------------------------------------------ |
@@ -34,3 +34,22 @@ The exact reviewed runtime and capture files remain in `output/ui-loop/s3/review
 Live compatibility of the new narrow Clerk/HTTP guards is **not yet verified**. A refused bootstrap or redirect must fail closed and be reported, never be widened silently. No new fixture mutation or auth session ran for this correction. The unchanged-source baseline still lacks the12 reserved/scanner shots; no full-stage or dual-auditor pass is claimed.
 
 The proposed pass remains `node scripts/ui-loop/s3/mutation-runtime.mjs 0 en phone` with root's snapshot identity and exact Z1 selection. It creates at most one product, one batch, one unit and one reservation; root alone decides whether to open that snapshot window and performs cleanup verification. This child never exports/restores the backend.
+
+## Second correction: workers and final delivery
+
+Root's independent review of `66c8a68a` found that Playwright page/frame socket routing does not cover dedicated or Shared Worker sockets, and that an already held mutation could still release after an intervening refusal. The fixture window remains **closed**.
+
+`installContextFence` now registers an init script before any page exists that replaces both Worker constructors with immutable throwing constructors in every page/frame realm. Attempts are reported to the shared refusal ledger. Service workers remain blocked by context options. No worker fallback or direct worker transport is permitted.
+
+`accounting.forward` now rechecks refusal/uncertainty, session/transport closure and a live armed callback immediately before delivery. The mutation runner supplies `writesArmed && isLive()`, and the socket send closure independently checks live transport and shared accounting again. Held operations cannot release after refusal, uncertainty, disarm or closure.
+
+Offline verification: **16 pure tests passed**, including hold → refusal/uncertainty/disarm/closure → release with zero sends, and an installed socket adapter test that refuses an Action before releasing the held mutation. **One actual Playwright Chromium test passed under the shared heavy lock**:16 Blob Worker/SharedWorker attempts across first page scripts, immediate about:blank iframes, srcdoc scripts and popups in two offline contexts;16 blocked,0 worker events,0 socket events,0 HTTP requests, no auth and no business writes. It closes only its own contexts/browser. These are actual adapter checks, not a claim about live Clerk compatibility.
+
+Evidence is preserved in `output/ui-loop/s3/runtime-guards-review2-negative-final.log`, `runtime-guards-review2-browser.log`, and `fixture-guard-review2-evidence.json`. Exact prior reviewed helpers and hashes remain in `output/ui-loop/s3/reviewed-66c8a68a/`; first-review artifacts remain untouched. Audit group7's own waiting wrapper was withdrawn before any child started to prioritize this offline test; no active holder or other stage process was stopped.
+
+| Current file                      | SHA256                                                             |
+| --------------------------------- | ------------------------------------------------------------------ |
+| `mutation-runtime.mjs`            | `c9eb2b71e376cb1756fdaa14cf8e05af983350a02402d2d4abab7f59ccb256ee` |
+| `runtime-guards.mjs`              | `00aa4c3fdea78d52ce5b5a42a7c5baaa363fe7653977288abf1602083d0c4ffd` |
+| `runtime-guards.test.mjs`         | `c59cd3e4da3ed02ef0278705a87929d89da1416cc120a90d0673e630c59bc221` |
+| `runtime-guards.browser.test.mjs` | `8af21dacb996ab092361b742cd2600fc95f311e15dadeb50e21b9c01caf660ab` |
