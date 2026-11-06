@@ -1,0 +1,132 @@
+{
+  "stage": 3,
+  "loops": [
+    {
+      "loop": 0,
+      "commit": "435651050dedb02cde4a00505da8bc1dfe248d25",
+      "status": "baseline capture and audit incomplete; no stage score asserted",
+      "buildId": "IJP3Vn0d77ghC3sHgQq8F",
+      "scores": {
+        "sol": {
+          "complete": false,
+          "auditedScreens": {
+            "fg-catalogue": 8,
+            "fg-units": 8,
+            "fg-cards": 9
+          },
+          "missing": [
+            "fg-filters",
+            "fg-empty",
+            "fg-loading",
+            "fg-error",
+            "fg-new",
+            "fg-product",
+            "fg-product-batches",
+            "fg-product-cancel",
+            "fg-packing",
+            "fg-packing-filled",
+            "fg-packing-measured",
+            "fg-packing-review",
+            "fg-batch-draft",
+            "fg-batch-created",
+            "fg-pallet-unmeasured",
+            "fg-pallet-ready",
+            "fg-pallet-stored",
+            "fg-pallet-reserved",
+            "fg-measurement",
+            "fg-storage",
+            "fg-move",
+            "fg-stack",
+            "fg-batch-storage",
+            "fg-batch-editor",
+            "fg-destination-empty",
+            "fg-destination-denied",
+            "fg-product-actions",
+            "fg-measurement-fields",
+            "fg-storage-editor",
+            "fg-destination-manual",
+            "fg-stack-controls",
+            "fg-product-batch-card",
+            "fg-packing-dimensions",
+            "fg-pallet-stored-resolved",
+            "fg-pallet-reserved-resolved",
+            "fg-move-editor",
+            "fg-storage-coordinates"
+          ]
+        },
+        "opus": {
+          "complete": false,
+          "status": "not run; Phase1 Sol gate first"
+        }
+      },
+      "triage": [
+        {
+          "id": "S3-L0-sol-01",
+          "screen": "fg-catalogue",
+          "title": "Mobile overview pushes record lookup halfway down the screen",
+          "severity": "P2",
+          "status": "accepted for first UI loop",
+          "plan": "Keep CollectionToolbar close to the heading/actions and put secondary warehouse totals in the existing CollapsibleSection on phones, preserving access to all counts and 48px action targets."
+        },
+        {
+          "id": "S3-L0-sol-02",
+          "screen": "fg-catalogue",
+          "title": "Primary mobile record links fall short of the shared touch size",
+          "severity": "P2",
+          "status": "accepted for first UI loop",
+          "plan": "Use min-h-touch for mobile record links and preserve the existing focus treatment and spacing."
+        },
+        {
+          "id": "S3-L0-sol-03",
+          "screen": "fg-catalogue",
+          "title": "Catalogue recovery and alternate-state evidence remains incomplete",
+          "severity": "P2",
+          "status": "coverage",
+          "plan": "Existing loading/error/no-match captures are separate definitions; full stage audit pending. Discard browser failure has a real caller regression and an unapplied scoped completionRef fix. No worker persona claim."
+        },
+        {
+          "id": "S3-L0-sol-04",
+          "screen": "fg-units",
+          "title": "Mobile unit lookup inherits an oversized overview",
+          "severity": "P2",
+          "status": "accepted for first UI loop",
+          "plan": "Use the same compact mobile catalogue header and collapsible warehouse totals proposed for fg-catalogue, retaining the shared CollectionToolbar and existing action destinations."
+        },
+        {
+          "id": "S3-L0-sol-05",
+          "screen": "fg-units",
+          "title": "Unit metadata precedes quantity and lot in tall mobile rows",
+          "severity": "P2",
+          "status": "accepted for first UI loop",
+          "plan": "Group quantity and a visibly labelled lot directly below identity/status, then group product metadata and dimensions more compactly. Use min-h-touch for the identity link and retain the full-width 48px action."
+        },
+        {
+          "id": "S3-L0-sol-06",
+          "screen": "fg-units",
+          "title": "Placement status and generic scan action leave the workflow connection unclear",
+          "severity": "P2",
+          "status": "cross-stage clarification pending",
+          "plan": "Preserve unitNextAction routes, barcode recognition and Stage2 package-scan translation keys. Review an adjacent Stage3-owned existing Choose storage cue for this existing package-scan action before implementation."
+        },
+        {
+          "id": "S3-L0-sol-07",
+          "screen": "fg-cards",
+          "title": "Operational quantities receive secondary visual emphasis",
+          "severity": "P2",
+          "status": "accepted for first UI loop",
+          "plan": "Keep the existing card surface and Status component, but make the numeric quantity foreground semibold with tabular numerals and group its unit count/progress beneath it on a consistent alignment; reserve muted text for explanatory labels."
+        }
+      ],
+      "checks": {
+        "captured": 146,
+        "expected": 158,
+        "objectiveProblems": "12 missing owned reserved/scanner captures; no other capture health problem after exact injected-console review",
+        "unitTestsBeforeNewRegression": 362,
+        "discardRegression": "red; proposed fix unapplied while baseline source frozen",
+        "destinationSafetyTests": 4
+      },
+      "evidence": "output/ui-loop/s3/loop-0",
+      "note": "Sol group1 exit0; raw output scored only through frozen scripts/ui-loop/audit.mjs. Group2 queued. Partial group minimum8 does not mean full stage has reached the annotation threshold."
+    }
+  ]
+}
