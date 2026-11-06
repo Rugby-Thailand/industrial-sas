@@ -22,5 +22,25 @@
       "behavior": "Existing selection values, callbacks, validation, disabled fieldset and labels preserved; visible native label targets existing SelectTrigger via unique useId",
       "status": "Not applied; integrate main, format, run caller/navigation checks and current screenshots at next boundary"
     }
+  ],
+  "sharedFollowups": [
+    {
+      "commit": "bd97ab7f",
+      "change": "Keep editing outline, Discard ghost/text-danger; Save unchanged",
+      "integration": "Next production source boundary after main integration, preserve frozen evidence",
+      "requiredCallerEvidence": [
+        "TH/light and EN/dark phone/desktop dirty dialog pixels",
+        "keyboard/focus",
+        "Keep/Discard/pending behavior"
+      ],
+      "rootEvidence": "docs/plans/ui-improvement-loop-2026-11-04/shared-guard-actions-2026-11-06.md",
+      "visualVerification": "pending; root provider/static tests do not establish caller pixels"
+    },
+    {
+      "commit": "66c52f70",
+      "after": "baf79cbb",
+      "change": "annotation renderer legend/marker visibility",
+      "integration": "optional future annotations only; no frozen evidence rewriting"
+    }
   ]
 }
