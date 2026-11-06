@@ -103,14 +103,14 @@
       "id": "fg-product",
       "title": "Product details form",
       "state": "editor",
-      "path": "/finished-goods/products/k97073bn82jqzcr49bmqafhhgd8eqqf9",
+      "path": "/finished-goods/products/{s3.product}",
       "ready": "main:not(:has([data-testid=panel-LOADING])) h1"
     },
     {
       "id": "fg-product-batches",
       "title": "Product preparation batches and legacy units",
       "state": "populated",
-      "path": "/finished-goods/products/k97073bn82jqzcr49bmqafhhgd8eqqf9",
+      "path": "/finished-goods/products/{s3.createdProduct}",
       "ready": "main:not(:has([data-testid=panel-LOADING])) h1",
       "steps": [
         {
@@ -155,14 +155,14 @@
       "id": "fg-packing",
       "title": "Prepare packages with simple packing",
       "state": "empty",
-      "path": "/finished-goods/products/k97073bn82jqzcr49bmqafhhgd8eqqf9/packing",
+      "path": "/finished-goods/products/{s3.product}/packing",
       "ready": "main:not(:has([data-testid=panel-LOADING])) h1"
     },
     {
       "id": "fg-packing-filled",
       "title": "Simple packing quantities entered",
       "state": "editor",
-      "path": "/finished-goods/products/k97073bn82jqzcr49bmqafhhgd8eqqf9/packing",
+      "path": "/finished-goods/products/{s3.product}/packing",
       "ready": "main:not(:has([data-testid=panel-LOADING])) h1",
       "steps": [
         {
@@ -195,7 +195,7 @@
       "id": "fg-packing-measured",
       "title": "Exact dimensions and physical-unit preview",
       "state": "editor",
-      "path": "/finished-goods/products/k97073bn82jqzcr49bmqafhhgd8eqqf9/packing",
+      "path": "/finished-goods/products/{s3.product}/packing",
       "ready": "main:not(:has([data-testid=panel-LOADING])) h1",
       "steps": [
         {
@@ -273,7 +273,7 @@
       "id": "fg-packing-review",
       "title": "Packing review before creating units",
       "state": "editor",
-      "path": "/finished-goods/products/k97073bn82jqzcr49bmqafhhgd8eqqf9/packing",
+      "path": "/finished-goods/products/{s3.product}/packing",
       "ready": "main:not(:has([data-testid=panel-LOADING])) h1",
       "steps": [
         {
@@ -442,7 +442,7 @@
       "id": "fg-batch-storage",
       "title": "Batch manager storage view",
       "state": "editor",
-      "path": "/finished-goods/products/k97073bn82jqzcr49bmqafhhgd8eqqf9",
+      "path": "/finished-goods/products/{s3.createdProduct}",
       "ready": "main:not(:has([data-testid=panel-LOADING])) h1",
       "steps": [
         {
@@ -457,7 +457,7 @@
       "id": "fg-batch-editor",
       "title": "Batch manager available-unit correction",
       "state": "editor",
-      "path": "/finished-goods/products/k97073bn82jqzcr49bmqafhhgd8eqqf9",
+      "path": "/finished-goods/products/{s3.createdProduct}",
       "ready": "main:not(:has([data-testid=panel-LOADING])) h1",
       "steps": [
         {
@@ -518,7 +518,7 @@
       "id": "fg-product-actions",
       "title": "Product save and prepare actions",
       "state": "editor",
-      "path": "/finished-goods/products/k97073bn82jqzcr49bmqafhhgd8eqqf9",
+      "path": "/finished-goods/products/{s3.product}",
       "ready": "main:not(:has([data-testid=panel-LOADING])) h1",
       "steps": [
         {

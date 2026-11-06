@@ -198,7 +198,8 @@ await withSession(async ({ browser, context, base, fixture }) => {
   await run(
     "Batch manager native Back restores product; Forward restores owned foreground",
     async (page) => {
-      await goto(page, product);
+      const batchProduct = `/en/finished-goods/products/${fixture.s3.createdProduct}`;
+      await goto(page, batchProduct);
       const batch = page
         .locator("main article")
         .filter({ hasText: "DEMO-R26-CREATED" });
@@ -208,7 +209,7 @@ await withSession(async ({ browser, context, base, fixture }) => {
       ).toBeVisible();
       await page.goBack();
       await expect(page.getByRole("dialog")).toHaveCount(0);
-      await expect(page).toHaveURL(base + product);
+      await expect(page).toHaveURL(base + batchProduct);
       await page.goForward();
       await expect(
         page.getByRole("dialog", { name: "Batch details" }),
