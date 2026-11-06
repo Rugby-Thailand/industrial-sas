@@ -235,7 +235,7 @@ test("explicit owned-capability boundary pins HTTP permission function hashes", 
     ],
     [
       authHttpPermission,
-      "d517342b31f57c9fa5411f5fe1ef799a24324772c320ea42ea2c851f97505a02",
+      "c9e5989ea13b471d3cfb21fd133ac6b43ae2812d4ce158858efff3f3ed072869",
     ],
     [
       cacheActionPermission,

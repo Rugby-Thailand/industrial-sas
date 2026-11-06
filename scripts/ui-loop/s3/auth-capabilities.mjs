@@ -1,3 +1,8 @@
+export const SESSION_TOUCH_INTENTS = Object.freeze([
+  "select_org",
+  "select_session",
+  "focus",
+]);
 // Two explicit owned-auth capabilities; no general prior-URL or token allowance.
 export function matchesOwnedTicketRemoval(
   requestUrl,
@@ -59,17 +64,37 @@ export function ownedSdkTokenProof(observed) {
   );
 }
 
+export function ownedSdkTouchProof(observed) {
+  return (
+    observed?.documentTokenMatches === true &&
+    observed.sdkBindingMatches === true &&
+    observed.ownedClientSessionMatches === true &&
+    observed.duplicateOwnedClientSession === false &&
+    observed.ownedOrganizationMatches === true &&
+    observed.urlMatches === true
+  );
+}
+
 // Per-document private reference snapshots. No JWT values are stored or returned.
 export function installSdkBindingObserver() {
   const snapshots = new Map();
   Object.defineProperty(globalThis, "__s3MatchOwnedSdkBinding", {
-    value: (key, bind, clerk, client, session, lastActiveToken) => {
+    value: (
+      key,
+      bind,
+      clerk,
+      client,
+      session,
+      lastActiveToken,
+      purpose = "token",
+    ) => {
       if (
         typeof key !== "string" ||
         !clerk ||
         !client ||
         !session ||
-        !lastActiveToken
+        (purpose !== "touch" && !lastActiveToken) ||
+        !["token", "touch"].includes(purpose)
       )
         return false;
       if (bind) {
@@ -79,8 +104,9 @@ export function installSdkBindingObserver() {
           client,
           session,
           lastActiveToken,
+          purpose,
           sessions: client.sessions,
-          getter: lastActiveToken.getRawString,
+          getter: lastActiveToken?.getRawString,
           environment: clerk.__internal_environment,
           config: clerk.__internal_environment?.authConfig,
         });
@@ -92,11 +118,13 @@ export function installSdkBindingObserver() {
         original.clerk === clerk &&
         original.client === client &&
         original.session === session &&
-        original.lastActiveToken === lastActiveToken &&
+        original.purpose === purpose &&
         original.sessions === client.sessions &&
-        original.getter === lastActiveToken.getRawString &&
-        original.environment === clerk.__internal_environment &&
-        original.config === clerk.__internal_environment?.authConfig,
+        (purpose === "touch" ||
+          (original.lastActiveToken === lastActiveToken &&
+            original.getter === lastActiveToken?.getRawString &&
+            original.environment === clerk.__internal_environment &&
+            original.config === clerk.__internal_environment?.authConfig)),
       );
     },
   });

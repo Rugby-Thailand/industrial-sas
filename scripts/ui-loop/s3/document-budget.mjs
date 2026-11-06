@@ -2,6 +2,8 @@ import {
   installSdkBindingObserver,
   matchesOwnedTicketRemoval,
   ownedSdkTokenProof,
+  ownedSdkTouchProof,
+  SESSION_TOUCH_INTENTS,
 } from "./auth-capabilities.mjs";
 import {
   compareDiagnosticUrls,
@@ -68,6 +70,7 @@ export function createCompatibilityDocuments(base, accounting) {
       token,
       path: plan[records.length],
       used: false,
+      sessionTouches: new Set(),
       initialUrl: frame.url(),
     };
     records.push(current);
@@ -190,7 +193,13 @@ export function createCompatibilityDocuments(base, accounting) {
     },
     async capture(
       request,
-      { purpose = "environment-touch", sessionId, orgId, suppliedToken } = {},
+      {
+        purpose = "environment-touch",
+        sessionId,
+        orgId,
+        suppliedToken,
+        intent,
+      } = {},
     ) {
       try {
         const frame = request.frame();
@@ -199,7 +208,20 @@ export function createCompatibilityDocuments(base, accounting) {
         const record = current;
         if (!live(record) || token !== record.token) return undefined;
         if (purpose === "environment-touch" && record.used) return undefined;
-        if (!["environment-touch", "cache", "tokens"].includes(purpose))
+        if (
+          !["environment-touch", "cache", "tokens", "session-touch"].includes(
+            purpose,
+          )
+        )
+          return undefined;
+        if (
+          purpose === "session-touch" &&
+          intent !== undefined &&
+          !SESSION_TOUCH_INTENTS.includes(intent)
+        )
+          return undefined;
+        const touchKey = intent ?? "[absent]";
+        if (purpose === "session-touch" && record.sessionTouches.has(touchKey))
           return undefined;
         const view =
           purpose === "environment-touch"
@@ -224,7 +246,8 @@ export function createCompatibilityDocuments(base, accounting) {
         )
           return undefined;
         const sdkArgs =
-          purpose === "tokens" && typeof suppliedToken === "string"
+          (purpose === "tokens" && typeof suppliedToken === "string") ||
+          purpose === "session-touch"
             ? {
                 sessionId,
                 orgId,
@@ -233,11 +256,14 @@ export function createCompatibilityDocuments(base, accounting) {
                 expectedUrl: view.url,
                 expectedTabState: view.tabState,
                 bindingKey: `${record.token}:${++captureSequence}`,
+                bindingPurpose: purpose === "session-touch" ? "touch" : "token",
               }
             : undefined;
         const sdkState = {
           verified: sdkArgs
-            ? ownedSdkTokenProof(
+            ? (purpose === "session-touch"
+                ? ownedSdkTouchProof
+                : ownedSdkTokenProof)(
                 await frame.evaluate(observeOwnedSdk, {
                   ...sdkArgs,
                   bindSdk: true,
@@ -249,7 +275,10 @@ export function createCompatibilityDocuments(base, accounting) {
           return undefined;
         const capability = Object.freeze({
           available: () =>
-            live(record) && (purpose !== "environment-touch" || !record.used),
+            live(record) &&
+            (purpose !== "environment-touch" || !record.used) &&
+            (purpose !== "session-touch" ||
+              !record.sessionTouches.has(touchKey)),
           matchesUrl: (url) =>
             Boolean(view && view.url === url && frame.url() === url),
           matchesInitialTicketRemoval: (url, ticket) =>
@@ -271,10 +300,27 @@ export function createCompatibilityDocuments(base, accounting) {
               expectedSession === sdkArgs.sessionId &&
               expectedOrg === sdkArgs.orgId,
             ),
+          matchesOwnedTouch: (expectedSession, expectedOrg, expectedIntent) =>
+            Boolean(
+              purpose === "session-touch" &&
+              sdkState.verified &&
+              sdkArgs &&
+              expectedSession === sdkArgs.sessionId &&
+              expectedOrg === sdkArgs.orgId &&
+              (expectedIntent ?? "[absent]") === touchKey &&
+              !record.sessionTouches.has(touchKey),
+            ),
           signIn: () => new URL(frame.url()).pathname === "/th/sign-in",
           tabState: view?.tabState,
         });
-        captures.set(capability, { record, purpose, view, sdkArgs, sdkState });
+        captures.set(capability, {
+          record,
+          purpose,
+          view,
+          sdkArgs,
+          sdkState,
+          touchKey,
+        });
         return capability;
       } catch {
         return undefined;
@@ -315,9 +361,11 @@ export function createCompatibilityDocuments(base, accounting) {
         }
         if (capture.sdkArgs) {
           capture.sdkState.verified = false;
-          capture.sdkState.verified = ownedSdkTokenProof(
-            await record.frame.evaluate(observeOwnedSdk, capture.sdkArgs),
-          );
+          capture.sdkState.verified = (
+            capture.purpose === "session-touch"
+              ? ownedSdkTouchProof
+              : ownedSdkTokenProof
+          )(await record.frame.evaluate(observeOwnedSdk, capture.sdkArgs));
           if (
             !capture.sdkState.verified ||
             record.frame.url() !== capture.view.url
@@ -340,6 +388,21 @@ export function createCompatibilityDocuments(base, accounting) {
         throw Error("Touch document no longer available");
       record.used = true;
     },
+    consumeSessionTouch(capability) {
+      const capture = capability && captures.get(capability);
+      if (
+        capture?.purpose !== "session-touch" ||
+        !capability.available() ||
+        !capture.sdkState.verified
+      )
+        throw Error("Session touch document no longer available");
+      capture.record.sessionTouches.add(capture.touchKey);
+    },
+    sessionTouchSummary: () =>
+      records.map((record, index) => ({
+        document: index + 1,
+        intents: [...record.sessionTouches],
+      })),
     summary: () => ({
       operation: "compatibility",
       documentBudget: plan.length,

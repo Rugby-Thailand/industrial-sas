@@ -1,0 +1,64 @@
+{
+  "kind": "Source-defined exact durable owned-session touch capability",
+  "historicalRedactedFields": "Unidentified; this amendment makes no retrospective field/value claim.",
+  "sourceCommit": "585262daa9bf314b2baf1e3a135c87afd05f2367",
+  "buildId": "Sj8B06ynG0pYehEEg2v5z",
+  "helpers": {
+    "auth-capabilities.mjs": "0e46df90a7d11e8b5e4731190ff84b6f6eb7896da185810251dea2bf595cc3f2",
+    "auth-http.mjs": "a862cb160b1e3104d9418c9c2b662c05587b20e494ab070572b358cebe4c2b76",
+    "document-budget.mjs": "5740d8dff5a5851f3ac71f46691a972d2ab79346347e5737f676444e08093c1b",
+    "document-diagnostics.mjs": "0ccbe1f3ed18594e6e77e9f358ac22b0c14d798fd2892071c2183fa47c432f83",
+    "http-diagnostics.mjs": "97610316229551edc363382d46758fcf8ef48fcaf2446036b5403e1ecf188125",
+    "runtime-guards.mjs": "91b472fe78b9ddc4182696005eccdaa34b10d86a9ab5cebe6334774e26390500",
+    "session.mjs": "06fc98cf7d4e15556ccfb71589f0c9d9e091003f238c7a7eb9b1005c7820f891",
+    "auth-lifecycle.mjs": "62b64129ff05a127c426160409cdf290491c0d643560f6791e30eb8b27cef8c6",
+    "clerk-cache-action.mjs": "ccd9d62f37781960fd053dae08b21662294518b400ff0c24d5568fc32c7606a2"
+  },
+  "sdkSource": {
+    "file": "output/ui-loop/s3/loop-1/vendor/clerk-js-6.41.0.pretty.js",
+    "sha256": "8bc76efc5ff6cb09b6a89ff88432199d067f975963870162a738c067581f7728",
+    "lines": ["7597\u20137620", "15113\u201315141", "16359\u201316364"]
+  },
+  "capability": {
+    "method": "POST",
+    "endpoint": "Exact TEST origin + exact durable created-session /touch",
+    "body": "Unique active_organization_id plus optional intent",
+    "intent": ["select_org", "select_session", "focus"],
+    "absentIntent": "Allowed only with same exact ownership/org/document proof; one independent absent-intent slot per admitted document",
+    "ownership": "Unique SDK client.sessions match, exact expected organization, owned main frame and same document token/current URL, fresh SDK object/org/document revalidation before send",
+    "cap": "One delivery per admitted document per intent; consume synchronously at final boundary",
+    "preserved": [
+      "Two-document compatibility plan",
+      "One sign-in/current ticket",
+      "One cache action",
+      "One environment touch per document",
+      "Exact reviewed token capability",
+      "Worker unavailable and all transport fences",
+      "Sticky refusal/uncertainty/closure",
+      "No automatic redirects/retries",
+      "Durable consumption and exact owned cleanup",
+      "Zero business writes"
+    ]
+  },
+  "tests": {
+    "allOfflineNodeTests": 130,
+    "nodePassed": 130,
+    "actualChromiumTests": 3,
+    "chromiumPassed": 3,
+    "lintExitCode": 0,
+    "noClerkBackendOrBusinessCalls": true,
+    "logs": {
+      "session-touch-first.log": "0a4deb45c740bd732288516967e3c3c6640584224403eb56de4c86d043820e69",
+      "session-touch-eslint-final.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "session-touch-all-first.log": "64fe426da0df94f2df42624be83da5799fa29d5a11cb49e454da060c0dc6485b",
+      "session-touch-full-offline.log": "83a8681ea0718349f5fa1f6341efe80ad4565279d49bc50ae61c3931ae88f14e",
+      "session-touch-chromium.log": "fc66ddb3838e4316bf53f64623ee15983b4d4e03c7de05d1ec49850b5627f960",
+      "session-touch-final-124.log": "ae82fcfed2e4e9b0478e3548a7320d870966d3f58fab66b14568535c6460e2bc",
+      "session-touch-all-final.log": "7a42c93baa80dc7a86162e3f20f27259a50fed2c2cbb5f8c3cddb2e6e710f915",
+      "session-touch-red.log": "af060d994a6619e03a6faf5ae3e7d048f77ad610ff7c2d8ee06b02398605dafe",
+      "session-touch-eslint.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "session-touch-all-second.log": "0604846c7d08e9f2a179506b77194a8da4f84a6752e7bd270436cdf5b3cd7e98"
+    }
+  },
+  "remaining": "One newly authorized compatibility probe after a separate hash-pin commit. No focus/capture/fixture release."
+}

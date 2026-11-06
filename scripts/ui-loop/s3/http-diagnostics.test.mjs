@@ -136,3 +136,31 @@ test("unbound metadata and incomplete override queries remain denied by the exac
     "sign-in",
   );
 });
+
+test("touch diagnostics expose only the static intent enum and redact unknown or duplicate values", () => {
+  for (const intent of [
+    "select_org",
+    "select_session",
+    "focus",
+    "SECRET_VALUE",
+    "",
+    "focus&intent=focus",
+  ]) {
+    const d = describeRefusedHttp(
+      {
+        url: auth.origin + "/v1/client/sessions/FAKE_SESSION/touch",
+        body: "active_organization_id=FAKE_ORG&intent=" + intent,
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+      },
+      options,
+    );
+    assert.equal(
+      d.intent,
+      ["select_org", "select_session", "focus"].includes(intent)
+        ? intent
+        : "[unapproved]",
+    );
+    assert.ok(!JSON.stringify(d).includes("SECRET_VALUE"));
+    assert.deepEqual(d.bodyFieldKeys, ["active_organization_id", "intent"]);
+  }
+});

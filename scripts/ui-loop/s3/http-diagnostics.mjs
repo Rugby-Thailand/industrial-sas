@@ -12,6 +12,7 @@ const knownKeys = [
   "force_origin",
   "debug",
   "expired_token",
+  "intent",
   "strategy",
   "ticket",
   "locale",
@@ -80,6 +81,12 @@ export function describeRefusedHttp({ url, body, headers = {} }, { auth }) {
   ];
   return {
     contentType,
+    intent: !form.has("intent")
+      ? null
+      : form.getAll("intent").length === 1 &&
+          ["select_org", "select_session", "focus"].includes(form.get("intent"))
+        ? form.get("intent")
+        : "[unapproved]",
     bodyParsedAsForm: contentType === "application/x-www-form-urlencoded",
     bodyFieldKeys: safeKeys(form),
     queryFieldKeys: safeKeys(query),

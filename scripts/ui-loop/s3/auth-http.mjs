@@ -1,3 +1,4 @@
+import { SESSION_TOUCH_INTENTS } from "./auth-capabilities.mjs";
 // Exact TEST SDK6.41.0 HTTP write schemas. Environment touch is an AUTH WRITE.
 const keys = (params, allowed) =>
   [...params.keys()].every((key) => allowed.includes(key));
@@ -161,9 +162,18 @@ export function authHttpPermission(
   if (
     auth.sessionId &&
     target.pathname === prefix + "/touch" &&
-    keys(form, ["organization_id", "active_organization_id"]) &&
-    [...form.values()].every((value) => value === auth.orgId)
+    auth.durableSessionId === auth.sessionId &&
+    keys(form, ["active_organization_id", "intent"]) &&
+    form.get("active_organization_id") === auth.orgId &&
+    (!form.has("intent") ||
+      SESSION_TOUCH_INTENTS.includes(form.get("intent"))) &&
+    auth.documentView?.available() === true &&
+    auth.documentView.matchesOwnedTouch?.(
+      auth.sessionId,
+      auth.orgId,
+      form.get("intent") ?? undefined,
+    ) === true
   )
-    return "auth";
+    return "session-touch";
   return "deny";
 }

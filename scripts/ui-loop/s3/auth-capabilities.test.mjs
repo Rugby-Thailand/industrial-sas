@@ -183,6 +183,14 @@ async function fixture({
     owned,
     events,
     docs,
+    admitCatalogue: () => {
+      sandbox.location.href = base + "/th/finished-goods";
+      sandbox.__s3DocumentToken = "22222222-2222-2222-2222-222222222222";
+      return admit({ page, frame }, sandbox.__s3DocumentToken, {
+        origin: base,
+        pathname: "/th/finished-goods",
+      });
+    },
     counts: () => ({ sends, fulfills, sdkReads }),
     run: async (data) =>
       handler({
@@ -376,4 +384,160 @@ test("no-token path retains existing behavior without sessionMinter or durable t
   f.sandbox.Clerk.__internal_environment.authConfig.sessionMinter = false;
   await f.run(token("organization_id=FAKE_ORG&tab_state=focused"));
   assert.equal(f.counts().sends, 1);
+});
+
+const touch = (intent, body) => ({
+  url: origin + "/v1/client/sessions/sess_owned/touch?" + sdkQuery,
+  method: "POST",
+  body:
+    body ??
+    "active_organization_id=FAKE_ORG" +
+      (intent === undefined ? "" : "&intent=" + intent),
+  headers: { "content-type": "application/x-www-form-urlencoded" },
+});
+test("installed bound session touch accepts source-defined intents and absent intent once per document each", async () => {
+  const f = await fixture();
+  for (const intent of ["select_org", "select_session", "focus", undefined])
+    await f.run(touch(intent));
+  assert.equal(f.counts().sends, 4);
+  assert.equal(f.accounting.state.deliveries.length, 0);
+  assert.equal(
+    f.events.filter(
+      (e) => e.kind === "auth-http-delivery" && e.purpose === "session-touch",
+    ).length,
+    4,
+  );
+  await f.run(touch("focus"));
+  assert.equal(f.counts().sends, 4);
+});
+test("installed touch rejects unknown empty duplicate intent and all unbound schemas", async () => {
+  for (const reason of [
+    "unknown",
+    "empty",
+    "duplicate",
+    "other-org",
+    "other-session",
+    "ambiguous",
+    "absent-session",
+    "durable",
+    "prior-refusal",
+    "prior-uncertainty",
+    "closing",
+    "foreign-field",
+    "legacy-unbound-org",
+    "override",
+    "wrong-endpoint",
+    "wrong-method",
+  ]) {
+    const f = await fixture();
+    let data = touch("focus");
+    if (reason === "unknown") data = touch("SECRET_UNKNOWN");
+    if (reason === "empty") data = touch("");
+    if (reason === "duplicate") data.body += "&intent=focus";
+    if (reason === "other-org")
+      data.body = data.body.replace("FAKE_ORG", "FOREIGN_ORG");
+    if (reason === "other-session")
+      data.url = data.url.replace("sess_owned", "sess_foreign");
+    if (reason === "ambiguous") f.sandbox.Clerk.client.sessions.push(f.owned);
+    if (reason === "absent-session") f.sandbox.Clerk.client.sessions = [];
+    if (reason === "durable") delete f.auth.durableSessionId;
+    if (reason === "prior-refusal") f.accounting.refuse("prior");
+    if (reason === "prior-uncertainty") f.accounting.uncertain("prior");
+    if (reason === "closing") f.auth.closing = true;
+    if (reason === "foreign-field") data.body += "&other=SECRET";
+    if (reason === "legacy-unbound-org")
+      data = touch(undefined, "organization_id=FAKE_ORG");
+    if (reason === "override") data.headers["x-http-method-override"] = "GET";
+    if (reason === "wrong-endpoint")
+      data.url = data.url.replace("/touch?", "/remove?");
+    if (reason === "wrong-method") data.method = "PATCH";
+    await f.run(data);
+    assert.equal(f.counts().sends, 0, reason);
+  }
+});
+test("touch final-send revalidation rejects changed SDK org/document/binding and sticky state after await", async () => {
+  for (const reason of [
+    "org",
+    "auth-org",
+    "url",
+    "document",
+    "collection",
+    "durable",
+    "refusal",
+    "uncertainty",
+    "closing",
+  ]) {
+    const f = await fixture({
+      beforeFinal: ({ sandbox, auth, accounting, owned }) => {
+        if (reason === "org") owned.lastActiveOrganizationId = "OTHER";
+        if (reason === "auth-org") auth.orgId = "OTHER";
+        if (reason === "url") sandbox.location.href = current + "&changed=1";
+        if (reason === "document") sandbox.__s3DocumentToken = "replacement";
+        if (reason === "collection")
+          sandbox.Clerk.client.sessions = [{ ...owned }];
+        if (reason === "durable") auth.durableSessionId = "sess_other";
+        if (reason === "refusal") accounting.refuse("prior");
+        if (reason === "uncertainty") accounting.uncertain("prior");
+        if (reason === "closing") auth.closing = true;
+      },
+    });
+    await f.run(touch("select_session"));
+    assert.equal(f.counts().sends, 0, reason);
+  }
+});
+test("concurrent identical session touches have one delivery winner per admitted document intent", async () => {
+  for (const intent of ["select_org", "select_session", "focus", undefined]) {
+    const f = await fixture();
+    await Promise.all([f.run(touch(intent)), f.run(touch(intent))]);
+    assert.equal(f.counts().sends, 1, String(intent));
+    assert.equal(f.accounting.state.authDeliveries.length, 1);
+  }
+});
+test("touch proof does not require an active pointer, token object, or sessionMinter", async () => {
+  const f = await fixture();
+  delete f.owned.lastActiveToken;
+  f.sandbox.Clerk.__internal_environment.authConfig.sessionMinter = false;
+  await f.run(touch());
+  assert.equal(f.counts().sends, 1);
+});
+
+test("session touch intent cap resets only on the second explicitly admitted catalogue document", async () => {
+  const f = await fixture();
+  await f.run(touch("focus"));
+  assert.equal(f.admitCatalogue(), true);
+  await f.run(touch("focus"));
+  assert.equal(f.counts().sends, 2);
+  await f.run(touch("focus"));
+  assert.equal(f.counts().sends, 2);
+  assert.equal(f.docs.summary().admitted, 2);
+});
+
+test("session-touch write capability is POST-only on the exact TEST origin and rejects URL override aliases", async () => {
+  const { authHttpPermission } = await import("./auth-http.mjs");
+  const auth = {
+    origin,
+    sessionId: "sess_owned",
+    durableSessionId: "sess_owned",
+    orgId: "FAKE_ORG",
+    documentView: { available: () => true, matchesOwnedTouch: () => true },
+  };
+  for (const method of ["GET", "HEAD", "PUT", "PATCH", "DELETE", "OPTIONS"])
+    assert.equal(
+      authHttpPermission({ ...touch("focus"), method }, { auth }),
+      "deny",
+    );
+  for (const url of [
+    touch("focus").url.replace(
+      "fake.clerk.accounts.dev",
+      "foreign.clerk.accounts.dev",
+    ),
+    touch("focus").url + "&_method=POST",
+    touch("focus").url + "&__method=POST",
+    touch("focus").url + "#fragment",
+    touch("focus").url.replace("https://", "https://fake@"),
+  ])
+    assert.equal(
+      authHttpPermission({ ...touch("focus"), url }, { auth }),
+      "deny",
+    );
 });

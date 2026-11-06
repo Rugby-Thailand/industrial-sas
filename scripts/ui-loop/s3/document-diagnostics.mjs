@@ -70,6 +70,7 @@ export function observeOwnedSdk({
   expectedTabState,
   bindingKey,
   bindSdk = false,
+  bindingPurpose = "token",
 }) {
   const clerk = globalThis.Clerk;
   const documentTokenMatches = globalThis.__s3DocumentToken === documentToken;
@@ -134,6 +135,7 @@ export function observeOwnedSdk({
       clerk.client,
       owned,
       owned.lastActiveToken,
+      bindingPurpose,
     ) === true;
   return {
     sdkBindingMatches,

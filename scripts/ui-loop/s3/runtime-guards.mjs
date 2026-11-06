@@ -556,9 +556,22 @@ export async function installContextFence(
         `/v1/client/sessions/${auth.sessionId}/tokens/convex`,
       ].includes(target.pathname) &&
       request.method() === "POST";
-    if (cacheRequest || tokenRequest)
+    const sessionTouchRequest =
+      target.origin === auth.origin &&
+      auth.sessionId &&
+      target.pathname === `/v1/client/sessions/${auth.sessionId}/touch` &&
+      request.method() === "POST";
+    if (cacheRequest || tokenRequest || sessionTouchRequest)
       documentView = await documents?.capture(request, {
-        purpose: cacheRequest ? "cache" : "tokens",
+        purpose: cacheRequest
+          ? "cache"
+          : sessionTouchRequest
+            ? "session-touch"
+            : "tokens",
+        intent: sessionTouchRequest
+          ? (new URLSearchParams(request.postData() ?? "").get("intent") ??
+            undefined)
+          : undefined,
         sessionId:
           auth.durableSessionId === auth.sessionId ? auth.sessionId : undefined,
         orgId: auth.orgId,
@@ -612,7 +625,7 @@ export async function installContextFence(
     if (permission === "deny") {
       const tokenFields = new URLSearchParams(request.postData() ?? "");
       const documentDiagnostic =
-        cacheRequest || tokenRequest
+        cacheRequest || tokenRequest || sessionTouchRequest
           ? await documents?.diagnose?.(request, {
               sessionId: auth.sessionId,
               suppliedToken:
@@ -663,6 +676,7 @@ export async function installContextFence(
       "auth",
       "environment-touch",
       "auth-cache-write",
+      "session-touch",
     ].includes(permission);
     let delivery;
     let signInHandle;
@@ -674,7 +688,7 @@ export async function installContextFence(
       // Revalidate immediately before the only delivery boundary, after any
       // asynchronous context-cookie read. Refusal/uncertainty/closure is sticky.
       if (write) {
-        if (cacheRequest || tokenRequest)
+        if (cacheRequest || tokenRequest || sessionTouchRequest)
           requireThat(
             await documents?.verify(documentView),
             "Auth document changed before delivery",
@@ -717,6 +731,8 @@ export async function installContextFence(
           });
         }
         if (permission === "auth-cache-write") auth.cacheUsed = true;
+        if (permission === "session-touch")
+          documents.consumeSessionTouch(documentView);
         if (permission === "environment-touch")
           documents.consume(documentTouch);
         delivery = accounting.authStart(target.pathname);
@@ -725,6 +741,13 @@ export async function installContextFence(
           purpose: permission,
           method: "POST",
           override: permission === "environment-touch" ? "PATCH" : null,
+          ...(permission === "session-touch"
+            ? {
+                intent:
+                  new URLSearchParams(request.postData() ?? "").get("intent") ??
+                  "[absent]",
+              }
+            : {}),
           ...(permission === "auth-cache-write"
             ? {
                 capability: documentView.matchesUrl(request.url())

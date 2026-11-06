@@ -5,6 +5,7 @@ import { chromium } from "@playwright/test";
 import {
   installSdkBindingObserver,
   ownedSdkTokenProof,
+  ownedSdkTouchProof,
 } from "./auth-capabilities.mjs";
 import { observeOwnedSdk } from "./document-diagnostics.mjs";
 import { createAccounting, createFencedContext } from "./runtime-guards.mjs";
@@ -80,6 +81,28 @@ test(
       assert.equal(changed.suppliedTokenMatches, true);
       assert.equal(changed.sdkBindingMatches, false);
       assert.equal(ownedSdkTokenProof(changed), false);
+      await page.evaluate(() => {
+        delete Clerk.client.sessions[0].lastActiveToken;
+        Clerk.__internal_environment.authConfig.sessionMinter = false;
+      });
+      const touchArgs = {
+        ...args,
+        suppliedToken: undefined,
+        bindingKey: "fake-touch-binding",
+        bindingPurpose: "touch",
+      };
+      const touchProof = await page.evaluate(observeOwnedSdk, {
+        ...touchArgs,
+        bindSdk: true,
+      });
+      assert.equal(ownedSdkTouchProof(touchProof), true);
+      await page.evaluate(() => {
+        Clerk.client.sessions[0].lastActiveOrganizationId = "FAKE_OTHER_ORG";
+      });
+      assert.equal(
+        ownedSdkTouchProof(await page.evaluate(observeOwnedSdk, touchArgs)),
+        false,
+      );
       assert.doesNotMatch(
         JSON.stringify([initial, changed]),
         /FAKE_JWT|sess_owned|FAKE_ORG/,

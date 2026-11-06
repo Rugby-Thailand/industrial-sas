@@ -531,7 +531,7 @@ test("never-delivered held operations are abandoned; retries and duplicate reque
 
 // Context-level doubles exercise the installed handlers for several independent
 // sockets/HTTP callers without creating any browser, session or connection.
-async function fixture(onMutation, diagnostic) {
+async function fixture(onMutation, diagnostic, extras = {}) {
   const handlers = {};
   const accounting = createAccounting();
   let id = 0;
@@ -548,7 +548,8 @@ async function fixture(onMutation, diagnostic) {
     },
     {
       base,
-      auth: { ...auth },
+      auth: { ...auth, ...extras.auth },
+      documents: extras.documents,
       accounting,
       onMutation,
       nextSocketId: () => ++id,
@@ -766,14 +767,23 @@ test("every context blocks service workers and installs HTTP/socket fences befor
 });
 test("auth timeout remains unsafe and a known own-session response is fully accounted", async () => {
   for (const timeout of [false, true]) {
-    const { handlers, accounting } = await fixture();
+    const capability = { available: () => true, matchesOwnedTouch: () => true };
+    const { handlers, accounting } = await fixture(undefined, undefined, {
+      auth: { durableSessionId: "sess_owned" },
+      documents: {
+        install: async () => {},
+        capture: async () => capability,
+        verify: async () => true,
+        consumeSessionTouch: () => {},
+      },
+    });
     let fulfilled = false;
     await handlers.http({
       request: () => ({
         url: () =>
           auth.origin + "/v1/client/sessions/sess_owned/touch?" + sdkQuery,
         method: () => "POST",
-        postData: () => "",
+        postData: () => "active_organization_id=org_owned",
         headers: () => ({
           "content-type": "application/x-www-form-urlencoded",
         }),

@@ -179,6 +179,7 @@ export async function withSession(
     const documentSummary = {
       kind: "auth-document-budget",
       ...documents.summary(),
+      sessionTouches: documents.sessionTouchSummary(),
     };
     diagnostics.push(documentSummary);
     try {
