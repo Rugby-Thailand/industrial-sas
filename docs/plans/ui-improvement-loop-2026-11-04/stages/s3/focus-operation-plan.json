@@ -65,5 +65,5 @@
     "Public reports contain only enumerated errors and counts; secret-bearing raw browser exceptions cannot enter shared output. Retain private0600 evidence only under established redaction policy."
   ],
   "latestImplementedCompatibilityBoundary": "53414163",
-  "compatibilityLiveStatus": "Single finite-route probe queued; no success assumed. This document remains a proposal and does not release six-shot execution."
+  "compatibilityLiveStatus": "Finite-route probe completed with two phases/one document and safe transport/cleanup, but full callback/readiness failed. No focus release. Exact failed wait is not retained; current result is not a compatibility pass."
 }

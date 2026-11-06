@@ -917,7 +917,7 @@
     },
     {
       "loop": 1,
-      "status": "Production585/build preserved. Diagnostic-only probe proves expected same-document catalogue path transition is rejected by unchanged record.path equality. Cleanup verified; compatibility failed. Focus/capture/fixture remain held; stage incomplete.",
+      "status": "Finite-route probe consumed two phases in one document; token200, zero refusals/uncertainties, exact cleanup verified. Full callback/readiness still failed; first failing assertion not captured. Source585/build preserved, focus/capture/fixture held, stage incomplete.",
       "baselineBoundary": "5bc4cb6f",
       "scores": {
         "sol": {
@@ -1057,7 +1057,7 @@
           "queryEvidence": "New app-return hops preserve exact unique decoded persistent key/value maps despite raw representation differences; no reclassification of historical traces"
         }
       ],
-      "authHold": "Latest single diagnostics-only authorization consumed; no retry or path-admission allowance. Await root response to concrete path/event evidence; no focus/capture/fixture release.",
+      "authHold": "Single finite-route compatibility authorization consumed. No automatic retry. No focus/capture/fixture release; remaining callback/readiness failure lacks phase diagnostics.",
       "cookieReproduction": {
         "matrix": "output/ui-loop/s3/loop-1/cookie-handshake-1793973481881.json",
         "cases": 8,
@@ -1100,11 +1100,11 @@
         "capabilityImplementation": "auth-capabilities-boundary.json",
         "capabilityCommit": "12d096e4",
         "probePinCommit": "3057bd66",
-        "probeStatus": "Failed compatibility, exact same-document /th/sign-in to /th/finished-goods transition proved before first refusal; current token/session match. Nine accounted auth responses, three refusals, zero uncertainties/business writes; current-ticket consumption and corresponding session revocation/readback confirmed.",
+        "probeStatus": "Failed full callback/readiness with no transport refusals. Same-document phase2 consumed, one admitted doc/touch, token200;10 responded auth deliveries, zero uncertainties/business writes, exact ticket-consumption/session-cleanup verified. Exact failing wait is not retained; no inferred catalogue pass.",
         "finiteFocusPlan": "focus-operation-plan.json",
         "historicalUnknowns": "Unchanged; do not infer cleanup for earlier unidentified tickets.",
-        "result": "path-diagnostics-probe-result.json",
-        "receiptSha256": "ea0bf2df19151f12d95761d638070859ccdfe20cb70c0d58c5c7a54602945bed",
+        "result": "route-transition-probe-result.json",
+        "receiptSha256": "17365979faf3a02e3048e9ba45185507bbf27134227ea76f776ca05e86acf1c6",
         "priorCapabilityResult": "owned-capability-probe-result.json",
         "touchImplementation": "session-touch-boundary.json",
         "touchCommit": "5e4b6320",
@@ -1112,7 +1112,11 @@
         "priorTouchResult": "session-touch-probe-result.json",
         "pathDiagnosticsImplementation": "path-diagnostics-boundary.json",
         "pathDiagnosticsCommit": "3c5f1558",
-        "pathDiagnosticsProbePinCommit": "e43cf1e4"
+        "pathDiagnosticsProbePinCommit": "e43cf1e4",
+        "priorPathDiagnosticsResult": "path-diagnostics-probe-result.json",
+        "routeTransitionImplementation": "route-transition-boundary.json",
+        "routeTransitionCommit": "53414163",
+        "routeTransitionProbePinCommit": "5ef6c8c1"
       }
     }
   ],

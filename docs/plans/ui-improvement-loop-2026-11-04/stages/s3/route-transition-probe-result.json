@@ -1,0 +1,318 @@
+{
+  "receipt": "output/ui-loop/s3/loop-1/auth-compatibility-1793992105447.json",
+  "receiptSha256": "17365979faf3a02e3048e9ba45185507bbf27134227ea76f776ca05e86acf1c6",
+  "log": "output/ui-loop/s3/loop-1/auth-compatibility-route-phase-probe.log",
+  "logSha256": "a76c782032377f432a55fe1c787c254ec6a11697fae0bae3c600f6ffaf7aa808",
+  "implementationCommit": "53414163",
+  "wrapperCommit": "5ef6c8c1",
+  "startedAt": "2026-11-06T19:07:20.421Z",
+  "appBase": "http://localhost:3173",
+  "sourceCommit": "585262daa9bf314b2baf1e3a135c87afd05f2367",
+  "capabilityBoundary": "53414163",
+  "diagnosticsBoundary": "3c5f1558",
+  "attemptKind": "exact finite compatibility route phases; HTTP permissions unchanged",
+  "buildId": "Sj8B06ynG0pYehEEg2v5z",
+  "buildFingerprint": "9b35ffa3ccf89925789a37e3e81e3fd4d39e9e41d4b1525b33a4c92a7b324e4f",
+  "helperHashes": {
+    "route-transition.mjs": "6a08d55f42738e435ac08758cab4a5e02095c36bae283fd6f3b02e8f12dd8e15",
+    "recorded-build.mjs": "34a11f64f72ffe72ab6c14216ae54d8b2c2993062f2c6f89c77fcc62e7af2138",
+    "auth-redirects.mjs": "792222f75af615202bc28a6c8ba683a647fe50ca3aa2418e613bbb5e4058c0f8",
+    "runtime-guards.mjs": "91b472fe78b9ddc4182696005eccdaa34b10d86a9ab5cebe6334774e26390500",
+    "clerk-asset.mjs": "4b80295491e65b2b02a1082ffe613745072d3a061aacd5370311c4ef53248f13",
+    "clerk-cache-action.mjs": "ccd9d62f37781960fd053dae08b21662294518b400ff0c24d5568fc32c7606a2",
+    "auth-lifecycle.mjs": "62b64129ff05a127c426160409cdf290491c0d643560f6791e30eb8b27cef8c6",
+    "session-teardown.mjs": "42670bb55fe1fb273b2f89daa6bb33d94a09314bfab6eebf845b86a4d22b9137",
+    "session.mjs": "9a00387eff91541bda639b2db3ff833edcde5837bdd0053f446b504c55f7a97d",
+    "auth-http.mjs": "a862cb160b1e3104d9418c9c2b662c05587b20e494ab070572b358cebe4c2b76",
+    "document-budget.mjs": "e9e1d8c4ecfebc87341ba261c40f6064b037656e202626709c533bf470c15157",
+    "http-diagnostics.mjs": "97610316229551edc363382d46758fcf8ef48fcaf2446036b5403e1ecf188125",
+    "capture-read-faults.mjs": "e456782368ae6038c914bf6ca014a95b5e9680edcb5f33400ccd7a9afa645e6a",
+    "document-diagnostics.mjs": "f86329c3b0d17dfaf9574295a0e793f79e8d8c4064ef419cb645b3b5e738c1c7",
+    "auth-capabilities.mjs": "0e46df90a7d11e8b5e4731190ff84b6f6eb7896da185810251dea2bf595cc3f2"
+  },
+  "cacheActionIdentity": {
+    "manifestHash": "f7b2147bf4e5bacdebebf87056d008757f0c70d249fc4213ed1facd18cf08710",
+    "chunkHash": "e357259209bcfc934a64e1fc7fd0df481970c0b114a64fb7e19b5cf43823e825",
+    "idHash": "5ee37b45d8a082e8625b6d4774615af94c238d11d25921841b7b50e4312801f5",
+    "bodyHash": "c8bc0d513c32a3186a8d6f46033d038b6099ad348da904dd84f074b6185e86a5",
+    "exportedName": "invalidateCacheAction"
+  },
+  "preflight": {
+    "sourceBuild": true,
+    "servedAsset": true,
+    "helperPins": true,
+    "cacheIdentity": true
+  },
+  "postflight": {
+    "verified": true,
+    "sourceBuild": true,
+    "servedAsset": true,
+    "helperPins": true,
+    "cacheIdentity": true
+  },
+  "probeSha256": "e4c4330ff850cfe60f84e3a5a7d0fd6dbbd9e525b26a5b0bf2a6c5ea6d073483",
+  "reachedCatalogue": false,
+  "completed": false,
+  "redirectDiagnostics": [
+    {
+      "kind": "auth-redirect-allowed",
+      "reason": "exact-test-handshake",
+      "hop": 1,
+      "status": 307,
+      "source": {
+        "origin": "app",
+        "pathname": "/th/sign-in",
+        "queryKeys": ["__clerk_status", "__clerk_ticket", "redirect_url"]
+      },
+      "target": {
+        "origin": "auth",
+        "pathname": "/v1/client/handshake",
+        "queryKeys": [
+          "__clerk_api_version",
+          "__clerk_hs_reason",
+          "format",
+          "redirect_url",
+          "suffixed_cookies"
+        ]
+      },
+      "sameOriginalPath": false,
+      "sameOriginalQueryBytes": false,
+      "sameOriginalQueryValues": false,
+      "queryOriginalDuplicate": false,
+      "queryReturnedDuplicate": false,
+      "queryTransientDuplicate": false,
+      "queryMissingKey": true,
+      "queryAddedKey": true,
+      "queryValueMismatch": true,
+      "targetReturnMatchesSource": true,
+      "sourceReturnMatchesOriginal": false
+    },
+    {
+      "kind": "auth-redirect-allowed",
+      "reason": "preserved-app-query",
+      "hop": 2,
+      "status": 307,
+      "source": {
+        "origin": "auth",
+        "pathname": "/v1/client/handshake",
+        "queryKeys": [
+          "__clerk_api_version",
+          "__clerk_hs_reason",
+          "format",
+          "redirect_url",
+          "suffixed_cookies"
+        ]
+      },
+      "target": {
+        "origin": "app",
+        "pathname": "/th/sign-in",
+        "queryKeys": [
+          "__clerk_handshake",
+          "__clerk_status",
+          "__clerk_ticket",
+          "redirect_url"
+        ]
+      },
+      "sameOriginalPath": true,
+      "sameOriginalQueryBytes": false,
+      "sameOriginalQueryValues": true,
+      "queryOriginalDuplicate": false,
+      "queryReturnedDuplicate": false,
+      "queryTransientDuplicate": false,
+      "queryMissingKey": false,
+      "queryAddedKey": false,
+      "queryValueMismatch": false,
+      "targetReturnMatchesSource": false,
+      "sourceReturnMatchesOriginal": true
+    },
+    {
+      "kind": "auth-redirect-allowed",
+      "reason": "transient-handshake-removed",
+      "hop": 3,
+      "status": 307,
+      "source": {
+        "origin": "app",
+        "pathname": "/th/sign-in",
+        "queryKeys": [
+          "__clerk_handshake",
+          "__clerk_status",
+          "__clerk_ticket",
+          "redirect_url"
+        ]
+      },
+      "target": {
+        "origin": "app",
+        "pathname": "/th/sign-in",
+        "queryKeys": ["__clerk_status", "__clerk_ticket", "redirect_url"]
+      },
+      "sameOriginalPath": true,
+      "sameOriginalQueryBytes": false,
+      "sameOriginalQueryValues": true,
+      "queryOriginalDuplicate": false,
+      "queryReturnedDuplicate": false,
+      "queryTransientDuplicate": false,
+      "queryMissingKey": false,
+      "queryAddedKey": false,
+      "queryValueMismatch": false,
+      "targetReturnMatchesSource": false,
+      "sourceReturnMatchesOriginal": false
+    }
+  ],
+  "publicScriptDiagnostics": [
+    {
+      "kind": "clerk-asset-allowed",
+      "reason": "pinned-public-script-resolution",
+      "hop": 1,
+      "status": 200,
+      "version": "1.42.0",
+      "sourcePath": "/npm/@clerk/ui@1/dist/ui.browser.js",
+      "targetPath": "/npm/@clerk/ui@1.42.0/dist/ui.browser.js"
+    },
+    {
+      "kind": "clerk-asset-allowed",
+      "reason": "pinned-public-script-resolution",
+      "hop": 1,
+      "status": 200,
+      "version": "6.41.0",
+      "sourcePath": "/npm/@clerk/clerk-js@6/dist/clerk.browser.js",
+      "targetPath": "/npm/@clerk/clerk-js@6.41.0/dist/clerk.browser.js"
+    }
+  ],
+  "authPurposeDiagnostics": [
+    {
+      "purpose": "environment-touch",
+      "method": "POST",
+      "override": "PATCH",
+      "intent": null,
+      "capability": null
+    },
+    {
+      "purpose": "sign-in",
+      "method": "POST",
+      "override": null,
+      "intent": null,
+      "capability": null
+    },
+    {
+      "purpose": "auth-cache-write",
+      "method": "POST",
+      "override": null,
+      "intent": null,
+      "capability": "owned-initial-ticket-removal"
+    },
+    {
+      "purpose": "session-touch",
+      "method": "POST",
+      "override": null,
+      "intent": "select_session",
+      "capability": null
+    },
+    {
+      "purpose": "auth",
+      "method": "POST",
+      "override": null,
+      "intent": null,
+      "capability": "unique-durable-owned-sdk-token"
+    }
+  ],
+  "refusedRequestDiagnostics": [],
+  "documentBudget": {
+    "operation": "compatibility",
+    "documentBudget": 2,
+    "plannedPaths": ["/th/sign-in", "/th/finished-goods"],
+    "admitted": 1,
+    "touches": 1,
+    "sessionTouches": [
+      {
+        "document": 1,
+        "intents": ["select_session"]
+      }
+    ],
+    "routePhaseBudget": 2,
+    "routePhasesConsumed": 2,
+    "transitionKind": "same-document"
+  },
+  "exactOwnedSessionBound": false,
+  "fullSuccess": false,
+  "historicalUnknownTickets": "Unresolved; this probe cannot reclassify prior attempts",
+  "runtimeLimit": "Auth SDK cleanup transport has no added deadline; outer process termination is never cleanup success",
+  "finishedAt": "2026-11-06T19:08:25.415Z",
+  "privateAuthReceipts": [
+    "output/ui-loop/s3/private-auth/57a7fe3b-eec8-4584-98ec-9ad153cf7fee.json"
+  ],
+  "accounting": {
+    "authDeliveries": [
+      {
+        "status": "responded",
+        "httpStatus": 307
+      },
+      {
+        "status": "responded",
+        "httpStatus": 307
+      },
+      {
+        "status": "responded",
+        "httpStatus": 200
+      },
+      {
+        "status": "responded",
+        "httpStatus": 200
+      },
+      {
+        "status": "responded",
+        "httpStatus": 200
+      },
+      {
+        "status": "responded",
+        "httpStatus": 200
+      },
+      {
+        "status": "responded",
+        "httpStatus": 200
+      },
+      {
+        "status": "responded",
+        "httpStatus": 200
+      },
+      {
+        "status": "responded",
+        "httpStatus": 200
+      },
+      {
+        "status": "responded",
+        "httpStatus": 200
+      }
+    ],
+    "applicationMutationDeliveries": 0,
+    "refusals": 0,
+    "uncertainties": 0,
+    "sessionsClosed": true,
+    "transportsClosed": true,
+    "safe": true
+  },
+  "cleanupOutcomes": [
+    {
+      "receipt": "output/ui-loop/s3/private-auth/57a7fe3b-eec8-4584-98ec-9ad153cf7fee.json",
+      "privateMode0600": true,
+      "ticketDelivery": "responded",
+      "ticketStatus": "pending",
+      "ticketStatusSource": "initial-create-response",
+      "ticketConsumptionConfirmed": true,
+      "ticketCleanupBasis": "consumed-confirmed-and-session-revoked",
+      "consumedCleanupVerified": true,
+      "sessionRevoke": "responded",
+      "sessionReadbackVerified": true,
+      "failures": []
+    }
+  ],
+  "interpretation": {
+    "finiteRoute": "Confirmed two planned route phases in the same one admitted document. One environment touch and existing select_session intent count preserved. Existing unique-durable-owned-sdk-token capability delivered and returned200.",
+    "policy": "No refusals, no uncertainties, zero application/business mutations. All10 auth deliveries responded (2x307,8x200).",
+    "callback": "Overall compatibility failed: withSession did not invoke the callback, so reachedCatalogue/exactOwnedSessionBound/fullSuccess remain false. Route and SDK capability evidence does not substitute for callback completion.",
+    "failureLimit": "No first policy refusal exists. Current sessionFailure diagnostics do not persist the taskError name or readiness phase, and probe catch suppresses it. Therefore exact failing readiness assertion cannot be proven from this receipt.",
+    "offlineInference": "About65 seconds elapsed; session.mjs has a60-second wait for main product link after navigation and private session comparison. This is a plausible remaining boundary, not an established live cause. Source productPath matches the selector; no selector rewrite is justified by source alone.",
+    "cleanup": "Current ticket consumption durably confirmed; corresponding exact owned session revoked/readback verified. Private receipt0600, no cleanup failures, sessions/transports closed. Accounting safe=true for this attempt; does not establish UI readiness or reclassify historical failures.",
+    "next": "No more auth probes are authorized. Report actual clean transport/cleanup result and remaining readiness diagnostic limitation; no focus/capture/fixture release.",
+    "historical": "All previous failures and unknown-ticket statuses remain unchanged."
+  }
+}
