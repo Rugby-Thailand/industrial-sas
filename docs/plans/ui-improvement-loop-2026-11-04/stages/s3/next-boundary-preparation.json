@@ -21,6 +21,16 @@
       "evidence": "Opus g3 + personally inspected fg-new__en-desktop-dark baseline pixels; current SelectControl label is aria-label only",
       "behavior": "Existing selection values, callbacks, validation, disabled fieldset and labels preserved; visible native label targets existing SelectTrigger via unique useId",
       "status": "Not applied; integrate main, format, run caller/navigation checks and current screenshots at next boundary"
+    },
+    {
+      "source": "src/features/finishedGoods/PackingScreen.tsx",
+      "sourceSha256": "dd28abbc006dd5bd9ec49a67db899510d5acb5ddfbb02b472522063998f7566d",
+      "patch": "prepared-packing-review-lot.patch",
+      "patchSha256": "739d04714dc8fc8fe7933a9551791cb93f4aba851377db8bc6e8dc8e481e3ae3",
+      "evidence": "Opus fg-packing-review finding2. Current loop1 already restates product SKU/name; supplied lot is still absent.",
+      "behavior": "Display existing trimmed lot only when supplied; existing payload already trims the same value. No field, payload, validation or lifecycle rule change.",
+      "regression": "Extend existing literal caller case: shows quantities and dimensions in a confirmation dialog before one atomic create",
+      "status": "Prepared only; not applied or tested. Rebase against integrated source, then test caller and capture review at both locale/viewport pairs."
     }
   ],
   "sharedFollowups": [
