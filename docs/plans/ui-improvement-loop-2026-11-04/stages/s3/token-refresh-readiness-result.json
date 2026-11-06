@@ -1,0 +1,404 @@
+{
+  "pinCommit": "fcf30d3e",
+  "acceptedHelperBoundary": "f8d89942",
+  "attemptCount": 1,
+  "exitCode": 1,
+  "receipt": "output/ui-loop/s3/loop-1/auth-compatibility-1793999179636.json",
+  "receiptSha256": "c4697e47ceddb133873d3c0a120db7a1e5c3f7ad55662ffecf8740c312385994",
+  "log": "output/ui-loop/s3/loop-1/token-refresh-readiness-probe.log",
+  "logSha256": "0c772e552c99da0f29cfad88256431b1509640249fef42a4c17d92b0862be50f",
+  "result": {
+    "startedAt": "2026-11-06T21:06:15.202Z",
+    "appBase": "http://localhost:3173",
+    "sourceCommit": "585262daa9bf314b2baf1e3a135c87afd05f2367",
+    "capabilityBoundary": "53414163",
+    "diagnosticsBoundary": "e7fb52f8",
+    "localNetworkBoundary": "affec941",
+    "tokenRefreshBoundary": "f8d89942",
+    "backendBinding": {
+      "sourceCommit": "4f35f6f77d936177648210c8406f36bfd6938019",
+      "codeSource": "c9f71cff5a48577d04e832b869f9ff7c5a10a9e8",
+      "readyPath": "/tmp/industrial-sas-ui-backend-ready.json",
+      "readySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "deploymentPath": "/Users/macbook/Development/industrial-sas-ui-loop/output/ui-loop/coordination/backend-pr127-deployment.json",
+      "deploymentSha256": "45db94ece72374f06bf835a14870b0020f28973f885f164f604ba8f2d5beb731",
+      "restorationPath": "/Users/macbook/Development/industrial-sas-ui-loop/output/ui-loop/coordination/env-pr127-restoration.json",
+      "restorationSha256": "ba48db7f9935b6b0afe54cfefc212ece1f759bf6342fe39aece8f13185c9f08c",
+      "restoredEnvSha256": "05bf8f4dac991ee2ec287aad1cfe0625d55405453111dbbd1f3d9d4801c29d88",
+      "ownerPid": 31361
+    },
+    "attemptKind": "single readiness verification with reviewed exact owned refresh pair and app-origin LNA grant; template debug remains denied",
+    "buildId": "Sj8B06ynG0pYehEEg2v5z",
+    "buildFingerprint": "9b35ffa3ccf89925789a37e3e81e3fd4d39e9e41d4b1525b33a4c92a7b324e4f",
+    "helperHashes": {
+      "recorded-build.mjs": "34a11f64f72ffe72ab6c14216ae54d8b2c2993062f2c6f89c77fcc62e7af2138",
+      "auth-redirects.mjs": "792222f75af615202bc28a6c8ba683a647fe50ca3aa2418e613bbb5e4058c0f8",
+      "runtime-guards.mjs": "91b472fe78b9ddc4182696005eccdaa34b10d86a9ab5cebe6334774e26390500",
+      "clerk-asset.mjs": "4b80295491e65b2b02a1082ffe613745072d3a061aacd5370311c4ef53248f13",
+      "clerk-cache-action.mjs": "ccd9d62f37781960fd053dae08b21662294518b400ff0c24d5568fc32c7606a2",
+      "auth-lifecycle.mjs": "62b64129ff05a127c426160409cdf290491c0d643560f6791e30eb8b27cef8c6",
+      "session-teardown.mjs": "42670bb55fe1fb273b2f89daa6bb33d94a09314bfab6eebf845b86a4d22b9137",
+      "auth-http.mjs": "ad463a807780674e3e28fbdac4648b2fed07f8dee8de1ad0bb68f6127ee80133",
+      "document-budget.mjs": "5595683a22ce4640253471be13a8cf322dc52fc7d6671fd91ee9ba21cf6e3cfb",
+      "http-diagnostics.mjs": "97610316229551edc363382d46758fcf8ef48fcaf2446036b5403e1ecf188125",
+      "capture-read-faults.mjs": "e456782368ae6038c914bf6ca014a95b5e9680edcb5f33400ccd7a9afa645e6a",
+      "document-diagnostics.mjs": "9f70266abf44e2aadc2f4aec6be4a1c2ba43f13eef98859a0213b787a1a616d1",
+      "auth-capabilities.mjs": "84ae887dce8a310db984760415d5272e07b890d8e1719a666f7453e9fb69ca7f",
+      "route-transition.mjs": "6a08d55f42738e435ac08758cab4a5e02095c36bae283fd6f3b02e8f12dd8e15",
+      "session.mjs": "59905b1ef00577806f771cdbd51b3b3bb1d8ff866048273a5e4ea15a985bc320",
+      "session-diagnostics.mjs": "0e077b86c79d00dcf02d2662b0bd1846030b75245aa188d814e34037f3a269f4",
+      "local-network.mjs": "4a289bbd35a1d24928899733ca0bd3a652405aa3c600e9235a8ce62bcd374edd"
+    },
+    "cacheActionIdentity": {
+      "manifestHash": "f7b2147bf4e5bacdebebf87056d008757f0c70d249fc4213ed1facd18cf08710",
+      "chunkHash": "e357259209bcfc934a64e1fc7fd0df481970c0b114a64fb7e19b5cf43823e825",
+      "idHash": "5ee37b45d8a082e8625b6d4774615af94c238d11d25921841b7b50e4312801f5",
+      "bodyHash": "c8bc0d513c32a3186a8d6f46033d038b6099ad348da904dd84f074b6185e86a5",
+      "exportedName": "invalidateCacheAction"
+    },
+    "preflight": {
+      "sourceBuild": true,
+      "servedAsset": true,
+      "helperPins": true,
+      "cacheIdentity": true,
+      "backendDeployment": true
+    },
+    "postflight": {
+      "verified": true,
+      "sourceBuild": true,
+      "servedAsset": true,
+      "helperPins": true,
+      "cacheIdentity": true,
+      "backendDeployment": true
+    },
+    "probeSha256": "917802df232f2f7a032f249ac516532d0680e5efedd5160f0e6e0e2137545855",
+    "reachedCatalogue": true,
+    "gotoCompleted": true,
+    "exactCatalogueUrlReached": true,
+    "clerkSessionPresent": true,
+    "productLinkReady": true,
+    "convexTokenAcquired": true,
+    "callbackEntered": true,
+    "callbackCompleted": true,
+    "sessionCheckpoints": [
+      {
+        "kind": "session-checkpoint",
+        "phase": "goto"
+      },
+      {
+        "kind": "session-checkpoint",
+        "phase": "catalogue-url",
+        "exactCatalogueMatches": true
+      },
+      {
+        "kind": "session-checkpoint",
+        "phase": "clerk-session"
+      },
+      {
+        "kind": "session-checkpoint",
+        "phase": "session-binding",
+        "durableOwnedMatches": true
+      },
+      {
+        "kind": "session-checkpoint",
+        "phase": "product-link"
+      },
+      {
+        "kind": "session-checkpoint",
+        "phase": "convex-token",
+        "tokenPresent": true
+      },
+      {
+        "kind": "session-checkpoint",
+        "phase": "callback-entered"
+      },
+      {
+        "kind": "session-checkpoint",
+        "phase": "callback-completed"
+      }
+    ],
+    "sessionFailure": null,
+    "failureReadiness": null,
+    "completed": true,
+    "redirectDiagnostics": [
+      {
+        "kind": "auth-redirect-allowed",
+        "reason": "exact-test-handshake",
+        "hop": 1,
+        "status": 307,
+        "source": {
+          "origin": "app",
+          "pathname": "/th/sign-in",
+          "queryKeys": ["__clerk_status", "__clerk_ticket", "redirect_url"]
+        },
+        "target": {
+          "origin": "auth",
+          "pathname": "/v1/client/handshake",
+          "queryKeys": [
+            "__clerk_api_version",
+            "__clerk_hs_reason",
+            "format",
+            "redirect_url",
+            "suffixed_cookies"
+          ]
+        },
+        "sameOriginalPath": false,
+        "sameOriginalQueryBytes": false,
+        "sameOriginalQueryValues": false,
+        "queryOriginalDuplicate": false,
+        "queryReturnedDuplicate": false,
+        "queryTransientDuplicate": false,
+        "queryMissingKey": true,
+        "queryAddedKey": true,
+        "queryValueMismatch": true,
+        "targetReturnMatchesSource": true,
+        "sourceReturnMatchesOriginal": false
+      },
+      {
+        "kind": "auth-redirect-allowed",
+        "reason": "preserved-app-query",
+        "hop": 2,
+        "status": 307,
+        "source": {
+          "origin": "auth",
+          "pathname": "/v1/client/handshake",
+          "queryKeys": [
+            "__clerk_api_version",
+            "__clerk_hs_reason",
+            "format",
+            "redirect_url",
+            "suffixed_cookies"
+          ]
+        },
+        "target": {
+          "origin": "app",
+          "pathname": "/th/sign-in",
+          "queryKeys": [
+            "__clerk_handshake",
+            "__clerk_status",
+            "__clerk_ticket",
+            "redirect_url"
+          ]
+        },
+        "sameOriginalPath": true,
+        "sameOriginalQueryBytes": false,
+        "sameOriginalQueryValues": true,
+        "queryOriginalDuplicate": false,
+        "queryReturnedDuplicate": false,
+        "queryTransientDuplicate": false,
+        "queryMissingKey": false,
+        "queryAddedKey": false,
+        "queryValueMismatch": false,
+        "targetReturnMatchesSource": false,
+        "sourceReturnMatchesOriginal": true
+      },
+      {
+        "kind": "auth-redirect-allowed",
+        "reason": "transient-handshake-removed",
+        "hop": 3,
+        "status": 307,
+        "source": {
+          "origin": "app",
+          "pathname": "/th/sign-in",
+          "queryKeys": [
+            "__clerk_handshake",
+            "__clerk_status",
+            "__clerk_ticket",
+            "redirect_url"
+          ]
+        },
+        "target": {
+          "origin": "app",
+          "pathname": "/th/sign-in",
+          "queryKeys": ["__clerk_status", "__clerk_ticket", "redirect_url"]
+        },
+        "sameOriginalPath": true,
+        "sameOriginalQueryBytes": false,
+        "sameOriginalQueryValues": true,
+        "queryOriginalDuplicate": false,
+        "queryReturnedDuplicate": false,
+        "queryTransientDuplicate": false,
+        "queryMissingKey": false,
+        "queryAddedKey": false,
+        "queryValueMismatch": false,
+        "targetReturnMatchesSource": false,
+        "sourceReturnMatchesOriginal": false
+      }
+    ],
+    "publicScriptDiagnostics": [
+      {
+        "kind": "clerk-asset-allowed",
+        "reason": "pinned-public-script-resolution",
+        "hop": 1,
+        "status": 200,
+        "version": "1.42.0",
+        "sourcePath": "/npm/@clerk/ui@1/dist/ui.browser.js",
+        "targetPath": "/npm/@clerk/ui@1.42.0/dist/ui.browser.js"
+      },
+      {
+        "kind": "clerk-asset-allowed",
+        "reason": "pinned-public-script-resolution",
+        "hop": 1,
+        "status": 200,
+        "version": "6.41.0",
+        "sourcePath": "/npm/@clerk/clerk-js@6/dist/clerk.browser.js",
+        "targetPath": "/npm/@clerk/clerk-js@6.41.0/dist/clerk.browser.js"
+      }
+    ],
+    "authPurposeDiagnostics": [
+      {
+        "purpose": "environment-touch",
+        "method": "POST",
+        "override": "PATCH",
+        "intent": null,
+        "capability": null
+      },
+      {
+        "purpose": "sign-in",
+        "method": "POST",
+        "override": null,
+        "intent": null,
+        "capability": null
+      },
+      {
+        "purpose": "auth-cache-write",
+        "method": "POST",
+        "override": null,
+        "intent": null,
+        "capability": "owned-initial-ticket-removal"
+      },
+      {
+        "purpose": "session-touch",
+        "method": "POST",
+        "override": null,
+        "intent": "select_session",
+        "capability": null
+      },
+      {
+        "purpose": "auth",
+        "method": "POST",
+        "override": null,
+        "intent": null,
+        "capability": "unique-durable-owned-sdk-token"
+      },
+      {
+        "purpose": "auth",
+        "method": "POST",
+        "override": null,
+        "intent": null,
+        "capability": null
+      }
+    ],
+    "refusedRequestDiagnostics": [],
+    "documentBudget": {
+      "operation": "compatibility",
+      "documentBudget": 2,
+      "plannedPaths": ["/th/sign-in", "/th/finished-goods"],
+      "admitted": 1,
+      "touches": 1,
+      "sessionTouches": [
+        {
+          "document": 1,
+          "intents": ["select_session"]
+        }
+      ],
+      "routePhaseBudget": 2,
+      "routePhasesConsumed": 2,
+      "transitionKind": "same-document"
+    },
+    "exactOwnedSessionBound": true,
+    "fullSuccess": false,
+    "historicalUnknownTickets": "Unresolved; this probe cannot reclassify prior attempts",
+    "runtimeLimit": "Auth SDK cleanup transport has no added deadline; outer process termination is never cleanup success",
+    "finishedAt": "2026-11-06T21:06:19.584Z",
+    "privateAuthReceipts": [
+      "output/ui-loop/s3/private-auth/183152f7-a31b-4934-bd38-c966cb75911b.json"
+    ],
+    "accounting": {
+      "authDeliveries": [
+        {
+          "status": "responded",
+          "httpStatus": 307
+        },
+        {
+          "status": "responded",
+          "httpStatus": 307
+        },
+        {
+          "status": "responded",
+          "httpStatus": 200
+        },
+        {
+          "status": "responded",
+          "httpStatus": 200
+        },
+        {
+          "status": "responded",
+          "httpStatus": 200
+        },
+        {
+          "status": "responded",
+          "httpStatus": 200
+        },
+        {
+          "status": "responded",
+          "httpStatus": 200
+        },
+        {
+          "status": "responded",
+          "httpStatus": 200
+        },
+        {
+          "status": "responded",
+          "httpStatus": 200
+        },
+        {
+          "status": "forwarded"
+        },
+        {
+          "status": "responded",
+          "httpStatus": 200
+        }
+      ],
+      "applicationMutationDeliveries": 0,
+      "refusals": 2,
+      "uncertainties": 1,
+      "sessionsClosed": true,
+      "transportsClosed": true,
+      "safe": false
+    },
+    "cleanupOutcomes": [
+      {
+        "receipt": "output/ui-loop/s3/private-auth/183152f7-a31b-4934-bd38-c966cb75911b.json",
+        "privateMode0600": true,
+        "ticketDelivery": "responded",
+        "ticketStatus": "pending",
+        "ticketStatusSource": "initial-create-response",
+        "ticketConsumptionConfirmed": true,
+        "ticketCleanupBasis": "consumed-confirmed-and-session-revoked",
+        "consumedCleanupVerified": true,
+        "sessionRevoke": "responded",
+        "sessionReadbackVerified": true,
+        "failures": []
+      }
+    ]
+  },
+  "finding": "All8readiness checkpoints pass including actual product-link/token/callback. Final gate fails: one auth delivery remains forwarded,2refusals/1uncertainty after the post-callback assertion. Not full compatibility success.",
+  "firstCauseLimit": "Probe retains only selected diagnostic kinds and emits full session diagnostics only for taskError. Here no taskError was set, so teardown-time generic HTTP phase/error diagnostics and refusal reason strings were not persisted. Exact transport error/path cannot be recovered from this receipt. No guess substituted for evidence.",
+  "sourceTiming": "withSession checks refusals/uncertainties after callback, then finally sets auth.closing and closes owned contexts/browser before session cleanup; completed=true proves no taskError returned. Counts arose after the post-callback check; context close overlapping in-flight auth is a source-supported possibility, not an established trace.",
+  "deliveryProof": {
+    "total": 11,
+    "responded": 10,
+    "unaccountedIndexesOneBased": [10],
+    "businessWrites": 0
+  },
+  "cleanup": "Durable exact-ticket consumption and corresponding owned session revoke/readback verified, private0600,failures0; sessions/transports closed. Accounting unsafe because unaccounted delivery/refusals/uncertainty.",
+  "consumersClosed": true,
+  "limits": [
+    "No automatic retry or policy/timeouts/selectors changes",
+    "No full pass; callback success alone does not release focus/capture/fixture",
+    "No failure PNG was captured because no taskError occurred before teardown",
+    "Prior failed receipts and historical uncertainty remain unchanged",
+    "Current585/build/17helpers/backend/restoration/env/cache pins all verified pre/post"
+  ]
+}

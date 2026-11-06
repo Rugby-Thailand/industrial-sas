@@ -65,6 +65,7 @@
     "Public reports contain only enumerated errors and counts; secret-bearing raw browser exceptions cannot enter shared output. Retain private0600 evidence only under established redaction policy."
   ],
   "latestImplementedCompatibilityBoundary": "53414163",
-  "compatibilityLiveStatus": "Latest restored-env probe reaches product-link after LNA correction, then convex-token fails with11refusals. Owned consumption/session cleanup verified; safe accounting false. No focus release.",
-  "finitePlanSupplement": "finite-visual-operation-plan.json"
+  "compatibilityLiveStatus": "All8checkpoints including token/callback pass; final accounting fails after callback with1unaccounted auth delivery,2refusals/1uncertainty. Exact owned cleanup verified; consumers closed. No full pass or visual operation release.",
+  "finitePlanSupplement": "finite-visual-operation-plan.json",
+  "latestReadinessEvidence": "token-refresh-readiness-result.json"
 }

@@ -1131,7 +1131,8 @@
         "liveReadiness": "local-network-readiness-result.json",
         "latestLiveReadiness": "restored-env-readiness-result.json"
       },
-      "offlineRefreshBoundary": "token-refresh-boundary.json"
+      "offlineRefreshBoundary": "token-refresh-boundary.json",
+      "tokenRefreshReadiness": "token-refresh-readiness-result.json"
     }
   ],
   "nextSourceBoundary": {

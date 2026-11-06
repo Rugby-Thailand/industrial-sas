@@ -116,5 +116,6 @@
     "Missing12baselinefixture shots remain missing; fixture windows CLOSED",
     "Next application-source boundary must integrate main4f35 plus approvedsharedcopybb530423; final gates refresh affected integrated-source evidence"
   ],
-  "latestReadinessEvidence": "restored-env-readiness-result.json"
+  "latestReadinessEvidence": "token-refresh-readiness-result.json",
+  "compatibilityLiveStatus": "All8checkpoints including token/callback pass; final accounting fails after callback with1unaccounted auth delivery,2refusals/1uncertainty. Exact owned cleanup verified; consumers closed. No full pass or visual operation release."
 }
