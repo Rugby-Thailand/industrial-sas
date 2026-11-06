@@ -1,4 +1,9 @@
 import { resolveAuthRedirects } from "./auth-redirects.mjs";
+import {
+  clerkAssetDiagnosticPath,
+  isClerkAssetRequest,
+  resolveClerkAsset,
+} from "./clerk-asset.mjs";
 
 export const REVIEWED = Object.freeze({
   warehouseId: "nh7dx3djz6zs7tspx126prhr4h8ep4w2",
@@ -520,31 +525,33 @@ export async function installContextFence(
             ? "auth"
             : "external",
       method: request.method(),
-      path: target.pathname
-        .split("/")
-        .map((part) =>
-          [
-            "",
-            "th",
-            "en",
-            "sign-in",
-            "finished-goods",
-            "v1",
-            "client",
-            "sign_ins",
-            "sessions",
-            "tokens",
-            "convex",
-            "touch",
-            "environment",
-            "_next",
-            "static",
-            "api",
-          ].includes(part)
-            ? part
-            : "[redacted]",
-        )
-        .join("/"),
+      path:
+        clerkAssetDiagnosticPath(request.url(), auth) ??
+        target.pathname
+          .split("/")
+          .map((part) =>
+            [
+              "",
+              "th",
+              "en",
+              "sign-in",
+              "finished-goods",
+              "v1",
+              "client",
+              "sign_ins",
+              "sessions",
+              "tokens",
+              "convex",
+              "touch",
+              "environment",
+              "_next",
+              "static",
+              "api",
+            ].includes(part)
+              ? part
+              : "[redacted]",
+          )
+          .join("/"),
     };
     const permission = httpPermission(
       {
@@ -577,6 +584,20 @@ export async function installContextFence(
       });
       responseStatus = response.status();
       if (responseStatus >= 300 && responseStatus < 400) {
+        if (isClerkAssetRequest({ url: request.url() }, auth)) {
+          phase = "public-script-redirect";
+          const asset = await resolveClerkAsset(
+            response,
+            {
+              url: request.url(),
+              method: request.method(),
+              resourceType: request.resourceType(),
+            },
+            { auth, accounting, diagnostic, fetch: globalThis.fetch },
+          );
+          await route.fulfill(asset);
+          return;
+        }
         phase = "auth-redirect";
         response = await resolveAuthRedirects(
           response,

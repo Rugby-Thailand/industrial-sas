@@ -56,7 +56,17 @@
         },
         "opus": {
           "complete": false,
-          "status": "not run; Phase1 Sol gate first"
+          "auditedScreens": {
+            "fg-catalogue": 8,
+            "fg-units": 8,
+            "fg-cards": 8,
+            "fg-filters": 8,
+            "fg-empty": 8,
+            "fg-loading": 9
+          },
+          "throughGroup": 2,
+          "evidence": "output/ui-loop/s3/loop-0/score-opus-through-g2.log",
+          "scopeCorrection": "output/ui-loop/s3/loop-0/kiro-g1-scope-correction.json"
         }
       },
       "triage": [
@@ -106,7 +116,7 @@
           "title": "Placement status and generic scan action leave the workflow connection unclear",
           "severity": "P2",
           "status": "accepted with root-aligned copy",
-          "plan": "Add plain action context Record storage location / บันทึกตำแหน่งจัดเก็บ only for AWAITING_PLACEMENT whose actual href equals packageScanPath(unitId). Preserve Scan Packages label/href, sameSize rule, all scan keys and API/lifecycle behavior. No second CTA."
+          "plan": "Add plain action context Record storage location / \u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e15\u0e33\u0e41\u0e2b\u0e19\u0e48\u0e07\u0e08\u0e31\u0e14\u0e40\u0e01\u0e47\u0e1a only for AWAITING_PLACEMENT whose actual href equals packageScanPath(unitId). Preserve Scan Packages label/href, sameSize rule, all scan keys and API/lifecycle behavior. No second CTA."
         },
         {
           "id": "S3-L0-sol-07",
@@ -130,7 +140,7 @@
           "title": "The introduction explains table mechanics instead of the filter task",
           "severity": "P2",
           "status": "accepted for first UI loop",
-          "plan": "Use a short task introduction such as 'เลือกเงื่อนไขเพื่อจำกัดรายการสินค้า / Choose filters to narrow the product list.' If matching logic needs explanation, refer to the visible groups and explain that any selected value within a group can match, using the existing DetailsPanel description."
+          "plan": "Use a short task introduction such as '\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e40\u0e07\u0e37\u0e48\u0e2d\u0e19\u0e44\u0e02\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e08\u0e33\u0e01\u0e31\u0e14\u0e23\u0e32\u0e22\u0e01\u0e32\u0e23\u0e2a\u0e34\u0e19\u0e04\u0e49\u0e32 / Choose filters to narrow the product list.' If matching logic needs explanation, refer to the visible groups and explain that any selected value within a group can match, using the existing DetailsPanel description."
         },
         {
           "id": "S3-L0-sol-10",
@@ -531,7 +541,7 @@
           "severity": "P1",
           "type": "behaviour",
           "status": "root approved owned UI alignment with existing backend refusal",
-          "plan": "For settled geometric RESERVED with missing resolved destination or placement, disable Confirm stored and suppress normal blank-target ready instructions. Preserve verified/reserved facts, cancel/pending and valid payloads. Do not require supportPositionId or truthy coordinates; LOCATION_ONLY unchanged. confirmStored→validReserved already refuses unavailable context/support. Caller tests bfcba9d3:3 expected red (two missing-data cases and absent warning link),3 pass including zero-coordinate floor confirmation and unresolved pending release. No successful invalid write demonstrated."
+          "plan": "For settled geometric RESERVED with missing resolved destination or placement, disable Confirm stored and suppress normal blank-target ready instructions. Preserve verified/reserved facts, cancel/pending and valid payloads. Do not require supportPositionId or truthy coordinates; LOCATION_ONLY unchanged. confirmStored\u2192validReserved already refuses unavailable context/support. Caller tests bfcba9d3:3 expected red (two missing-data cases and absent warning link),3 pass including zero-coordinate floor confirmation and unresolved pending release. No successful invalid write demonstrated."
         },
         {
           "id": "S3-L0-sol-55",
@@ -796,7 +806,7 @@
         }
       },
       "evidence": "output/ui-loop/s3/loop-0",
-      "note": "Sol groups1–8 completed exit0;24/40 definitions scored with frozen script. Group9 sole bounded heavy phase. Full baseline and stage gate incomplete; all457 app source hashes unchanged. Live-source audits ended after g9; g10 and remaining groups use the immutable baseline bundle. Runtime commit f931b527 is the evidence-runner head, not a different production build: all 457 production hashes remained 435. Original runtime evidence is retained without retroactive rewriting. Missing12 remain blocked on root fixture window.",
+      "note": "Sol groups1\u20138 completed exit0;24/40 definitions scored with frozen script. Group9 sole bounded heavy phase. Full baseline and stage gate incomplete; all457 app source hashes unchanged. Live-source audits ended after g9; g10 and remaining groups use the immutable baseline bundle. Runtime commit f931b527 is the evidence-runner head, not a different production build: all 457 production hashes remained 435. Original runtime evidence is retained without retroactive rewriting. Missing12 remain blocked on root fixture window.",
       "frozenBoundary": "docs/plans/ui-improvement-loop-2026-11-04/stages/s3/frozen-boundary.json",
       "solThroughGroup11": {
         "screenCount": 33,
@@ -980,7 +990,7 @@
           "queryEvidence": "New app-return hops preserve exact unique decoded persistent key/value maps despite raw representation differences; no reclassification of historical traces"
         }
       ],
-      "authHold": "No additional probe or retry authorized after diagnostic result",
+      "authHold": "No additional ticket/auth probe until coordinator follow-up",
       "cookieReproduction": {
         "matrix": "output/ui-loop/s3/loop-1/cookie-handshake-1793973481881.json",
         "cases": 8,
@@ -989,6 +999,18 @@
         "provenance": "output/ui-loop/s3/loop-1/cookie-base-selection.json",
         "noAuthOrBackend": true,
         "liveCause": "Inference pending one authorized compatibility probe"
+      },
+      "localhostProbe": {
+        "receipt": "output/ui-loop/s3/loop-1/auth-compatibility-1793974101564.json",
+        "completed": false,
+        "result": "307/307/200 permitted handshake;8 later non-handshake auth redirects refused; exact ticket revoked; session OwnershipUnconfirmed;safe=false",
+        "applicationMutationDeliveries": 0
+      },
+      "publicScriptResolution": {
+        "receipt": "output/ui-loop/s3/loop-1/anonymous-asset-1793974569262.json",
+        "status": "narrow adapter prepared; no authenticated retry",
+        "pinnedVersion": "6.41.0",
+        "offlineTests": 51
       }
     }
   ],
