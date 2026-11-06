@@ -39,20 +39,25 @@
             "fg-batch-editor": 7,
             "fg-destination-empty": 9,
             "fg-product-actions": 8,
-            "fg-measurement-fields": 9
+            "fg-measurement-fields": 9,
+            "fg-storage-editor": 8,
+            "fg-stack-controls": 6,
+            "fg-product-batch-card": 8,
+            "fg-packing-dimensions": 7,
+            "fg-pallet-stored-resolved": 8,
+            "fg-move-editor": 7,
+            "fg-storage-coordinates": 8
           },
           "missing": [
             "fg-destination-denied",
-            "fg-storage-editor",
             "fg-destination-manual",
-            "fg-stack-controls",
-            "fg-product-batch-card",
-            "fg-packing-dimensions",
-            "fg-pallet-stored-resolved",
-            "fg-pallet-reserved-resolved",
-            "fg-move-editor",
-            "fg-storage-coordinates"
-          ]
+            "fg-pallet-reserved-resolved"
+          ],
+          "throughGroup": 13,
+          "min": 6,
+          "median": 8,
+          "finalAggregate": "output/ui-loop/s3/loop-0/audit-sol.json",
+          "finalAggregateSha256": "0626155244b4f1aac0acb75953cbf3df617587de16873f0d7c4736a62a6ec856"
         },
         "opus": {
           "complete": false,
@@ -99,7 +104,16 @@
           "evidence": "output/ui-loop/s3/loop-0/score-opus-through-g13.log",
           "scopeCorrection": "output/ui-loop/s3/loop-0/kiro-g1-scope-correction.json",
           "stageMinimumSoFar": 6,
-          "stageMedianSoFar": 7
+          "stageMedianSoFar": 7,
+          "missing": [
+            "fg-destination-denied",
+            "fg-destination-manual",
+            "fg-pallet-reserved-resolved"
+          ],
+          "min": 6,
+          "median": 7,
+          "finalAggregate": "output/ui-loop/s3/loop-0/audit-opus.json",
+          "finalAggregateSha256": "17c39bf6e479bf595873c3d812f130e4fb939efea5c21927796aa55493006e7b"
         }
       },
       "triage": [
@@ -839,7 +853,7 @@
         }
       },
       "evidence": "output/ui-loop/s3/loop-0",
-      "note": "Sol groups1–8 completed exit0;24/40 definitions scored with frozen script. Group9 sole bounded heavy phase. Full baseline and stage gate incomplete; all457 app source hashes unchanged. Live-source audits ended after g9; g10 and remaining groups use the immutable baseline bundle. Runtime commit f931b527 is the evidence-runner head, not a different production build: all 457 production hashes remained 435. Original runtime evidence is retained without retroactive rewriting. Missing12 remain blocked on root fixture window.",
+      "note": "Both independent audits cover all37 captured baseline definitions, source43565105. Three definitions/twelve fixture shots remain missing; no whole-stage gate. No loop1 scores or pixels inferred.",
       "frozenBoundary": "docs/plans/ui-improvement-loop-2026-11-04/stages/s3/frozen-boundary.json",
       "solThroughGroup11": {
         "screenCount": 33,
@@ -1080,6 +1094,15 @@
         "pinnedVersion": "1.42.0",
         "offlineTests": 53,
         "scope": "exact second SDK entry point; no wildcard or dynamic chunks"
+      },
+      "latestAuthEvidence": {
+        "diagnosticFailure": "refusal-diagnostic-probe-result.json",
+        "capabilityImplementation": "auth-capabilities-boundary.json",
+        "capabilityCommit": "12d096e4",
+        "probePinCommit": "3057bd66",
+        "probeStatus": "One authorized attempt submitted; pending final receipt. No retries or capture/fixture release.",
+        "finiteFocusPlan": "focus-operation-plan.json",
+        "historicalUnknowns": "Unchanged; do not infer cleanup for earlier unidentified tickets."
       }
     }
   ],
