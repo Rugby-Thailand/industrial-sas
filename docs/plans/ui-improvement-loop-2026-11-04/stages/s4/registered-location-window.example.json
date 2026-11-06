@@ -15,5 +15,13 @@
     "floorId": "mx7bnx8pjmwjp77rqmrqv5vrxd8epstd"
   },
   "expectedBuildingCode": "PAGINATION-0001",
-  "expectedFloorNumber": 1
+  "expectedFloorNumber": 1,
+  "lockAdmission": {
+    "mode": "root-coordinator",
+    "ownerPid": null,
+    "ownerCwd": "/Users/macbook/Development/industrial-sas-ui-loop",
+    "ownerStartedAt": null,
+    "controllerPid": null,
+    "controllerStartedAt": null
+  }
 }

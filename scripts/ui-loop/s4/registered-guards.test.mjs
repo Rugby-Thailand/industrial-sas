@@ -18,6 +18,7 @@ import { claimRegistrationAttempt } from "./registered-fixture.mjs";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { validateLockAdmission, ROOT_CWDS } from "./registered-admission.mjs";
 const creation = {
   warehouseId: "wh",
   requestId: "ui-s4-registration-00000000-0000-0000-0000-000000000000",
@@ -142,6 +143,8 @@ test("context-wide HTTP and websocket fences must be installed before any page e
   const calls = [],
     g = acknowledged();
   const context = {
+    exposeBinding: async () => {},
+    addInitScript: async () => {},
     pages: () => [],
     route: async (pattern, handler) => calls.push(["http", pattern, handler]),
     routeWebSocket: async (pattern, handler) =>
@@ -290,7 +293,23 @@ test("Node transport rejects repeated, changed, action and closed-window deliver
   await assert.rejects(() =>
     transport.fetch(backendOrigin + "/api/action", init()),
   );
-  await transport.fetch(backendOrigin + "/api/mutation", init());
+  await assert.rejects(() =>
+    transport.fetch(backendOrigin + "/api/mutation", init()),
+  );
+  assert.equal(calls, 0);
+  const clean = fencedNodeTransport({
+    backendOrigin,
+    guard: registrationGuard(creation),
+    validateAdmission: () => {},
+    fetchImpl: async () => {
+      calls++;
+      return new Response("{}");
+    },
+  });
+  await clean.fetch(backendOrigin + "/api/mutation", init());
+  await assert.rejects(() =>
+    clean.fetch(backendOrigin + "/api/mutation", init()),
+  );
   await assert.rejects(() =>
     transport.fetch(backendOrigin + "/api/mutation", init()),
   );
@@ -351,6 +370,8 @@ test("every socket and context closure is attempted even if a socket close rejec
     closes = 0;
   const g = acknowledged();
   const context = {
+    exposeBinding: async () => {},
+    addInitScript: async () => {},
     pages: () => [],
     route: async () => {},
     routeWebSocket: async (_, fn) => {
@@ -376,9 +397,11 @@ test("every socket and context closure is attempted even if a socket close rejec
     url: () => "ws://127.0.0.1:3370/api/sync",
     connectToServer: () => endpoint,
   });
-  await fence.close();
+  await assert.rejects(() => fence.close());
   assert.equal(closes, 3);
-  assert.ok(g.state.violations.includes("Owned socket closure failed"));
+  assert.ok(
+    g.state.violations.includes("Owned context or socket closure failed"),
+  );
 });
 
 test("real adapter callbacks hold all four commands, block HTTP redirects, and never call server.send with a write", async () => {
@@ -394,6 +417,8 @@ test("real adapter callbacks hold all four commands, block HTTP redirects, and n
       close: async () => {},
     };
     const context = {
+      exposeBinding: async () => {},
+      addInitScript: async () => {},
       pages: () => [],
       route: async (_, fn) => {
         http = fn;
@@ -438,6 +463,8 @@ test("real adapter callbacks hold all four commands, block HTTP redirects, and n
     await http({
       request: () => ({
         method: () => "POST",
+        headers: () => ({}),
+        resourceType: () => "fetch",
         url: () => "https://test.clerk.accounts.dev/v1/client",
       }),
       fetch: async (options) => {
@@ -498,4 +525,159 @@ test("drain attempts every owner after a hung context, failed session revoke and
   assert.equal(result.inFlightHttp, 1);
   assert.equal(result.quarantine, true);
   assert.equal(result.transportDrained, false);
+});
+
+test("any prior guard refusal or uncertainty permanently disarms the exact authorized creation", () => {
+  for (const refuse of [
+    (g) => g.deny("prior browser refusal"),
+    (g) => g.websocket("null", "auth"),
+    (g) => {
+      assert.throws(() => g.forwardReadFrame("{", () => {}));
+    },
+    (g) => g.browserHttp("POST", "invalid-url", "http://127.0.0.1:3370"),
+    (g) => {
+      g.state.uncertain = true;
+    },
+    (g) => {
+      assert.throws(() =>
+        g.claimCreation(CREATE, { ...creation, floorId: "other" }),
+      );
+    },
+    (g) => g.creationFailed(),
+  ]) {
+    const g = registrationGuard(creation);
+    refuse(g);
+    assert.throws(() => g.claimCreation(CREATE, creation));
+    assert.equal(g.state.creationAttempts, 0);
+  }
+});
+
+test("a refusal between claim and the final fetch boundary prevents delivery", async () => {
+  const g = registrationGuard(creation);
+  const original = g.claimCreation;
+  g.claimCreation = (...args) => {
+    original(...args);
+    queueMicrotask(() => g.deny("intervening refusal"));
+  };
+  let deliveries = 0;
+  const transport = fencedNodeTransport({
+    backendOrigin: "http://127.0.0.1:3370",
+    guard: g,
+    validateAdmission: () => {},
+    fetchImpl: async () => {
+      deliveries++;
+      return new Response("{}");
+    },
+  });
+  await assert.rejects(() =>
+    transport.fetch("http://127.0.0.1:3370/api/mutation", {
+      method: "POST",
+      body: JSON.stringify({
+        path: CREATE,
+        format: "convex_encoded_json",
+        args: [creation],
+      }),
+    }),
+  );
+  assert.equal(deliveries, 0);
+  assert.equal(g.state.creationDisarmed, true);
+  await transport.drain();
+});
+
+test(
+  "normal per-view closure times out and reaches finally even when a socket never closes",
+  { timeout: 1000 },
+  async () => {
+    let handle,
+      contextAttempted = false,
+      finallyReached = false;
+    const g = acknowledged();
+    const context = {
+      pages: () => [],
+      exposeBinding: async () => {},
+      addInitScript: async () => {},
+      route: async () => {},
+      routeWebSocket: async (_, fn) => {
+        handle = fn;
+      },
+      close: async () => {
+        contextAttempted = true;
+      },
+    };
+    const fence = await installBrowserFence(context, g, {
+      backendOrigin: "http://127.0.0.1:3370",
+      closeTimeoutMs: 5,
+    });
+    const endpoint = {
+      onMessage: () => {},
+      onClose: () => {},
+      close: () => new Promise(() => {}),
+    };
+    handle({
+      ...endpoint,
+      url: () => "ws://127.0.0.1:3370/api/sync",
+      connectToServer: () => endpoint,
+    });
+    try {
+      await assert.rejects(() => fence.close());
+    } finally {
+      finallyReached = true;
+    }
+    assert.equal(contextAttempted, true);
+    assert.equal(finallyReached, true);
+    assert.ok(
+      g.state.violations.includes("Owned context or socket closure failed"),
+    );
+  },
+);
+
+test("root-held admission requires the exact owner, direct controller parent and live process start identities", () => {
+  const admission = {
+    mode: "root-coordinator",
+    ownerPid: 10,
+    ownerCwd: ROOT_CWDS[0],
+    ownerStartedAt: "owner-start",
+    controllerPid: 11,
+    controllerStartedAt: "controller-start",
+  };
+  const processes = {
+    10: { pid: 10, parentPid: 1, startedAt: "owner-start" },
+    11: { pid: 11, parentPid: 10, startedAt: "controller-start" },
+  };
+  const context = {
+    ownerText: `10 ${ROOT_CWDS[0]}\n`,
+    parentPid: 11,
+    readProcess: (pid) => processes[pid],
+  };
+  assert.equal(
+    validateLockAdmission(admission, context).mode,
+    "root-coordinator",
+  );
+  for (const patch of [
+    { mode: "stage4-direct" },
+    { ownerPid: 12 },
+    { ownerCwd: "/other" },
+    { controllerPid: 12 },
+    { ownerStartedAt: "reused-pid" },
+    { controllerStartedAt: "reused-pid" },
+  ])
+    assert.throws(() =>
+      validateLockAdmission({ ...admission, ...patch }, context),
+    );
+  assert.throws(() =>
+    validateLockAdmission(admission, { ...context, parentPid: 20 }),
+  );
+  assert.throws(() =>
+    validateLockAdmission(admission, {
+      ...context,
+      ownerText: `10 ${ROOT_CWDS[1]}`,
+    }),
+  );
+  assert.throws(() =>
+    validateLockAdmission(admission, {
+      ...context,
+      readProcess: (pid) =>
+        pid === 11 ? { ...processes[pid], parentPid: 99 } : processes[pid],
+    }),
+  );
 });

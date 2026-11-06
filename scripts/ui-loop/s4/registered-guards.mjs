@@ -75,6 +75,7 @@ export function registrationGuard(creation) {
   const approved = structuredClone(creation);
   const state = {
     creationAttempts: 0,
+    creationDisarmed: false,
     creationTransportSettled: false,
     creationAcknowledged: false,
     deliveredIds: [],
@@ -85,6 +86,7 @@ export function registrationGuard(creation) {
     forwardedReadFrames: 0,
   };
   const violate = (reason) => {
+    state.creationDisarmed = true;
     state.violations.push(reason);
     return { forward: false, reason };
   };
@@ -93,6 +95,9 @@ export function registrationGuard(creation) {
     deny: violate,
     claimCreation(path, args) {
       if (
+        state.creationDisarmed ||
+        state.uncertain ||
+        state.violations.length ||
         normalizePath(path) !== CREATE ||
         !isDeepStrictEqual(args, approved) ||
         state.creationAttempts !== 0
@@ -101,6 +106,17 @@ export function registrationGuard(creation) {
         throw Error("Creation transport rejected");
       }
       state.creationAttempts = 1;
+    },
+    assertCreationDelivery() {
+      if (
+        state.creationAttempts !== 1 ||
+        state.creationDisarmed ||
+        state.uncertain ||
+        state.violations.length
+      ) {
+        violate("Creation disarmed before the fetch delivery boundary");
+        throw Error("Creation delivery disarmed");
+      }
     },
     acknowledgeCreation(outcome) {
       if (state.creationAttempts !== 1 || state.creationAcknowledged) {
@@ -127,6 +143,7 @@ export function registrationGuard(creation) {
       return id;
     },
     creationFailed() {
+      state.creationDisarmed = true;
       state.creationTransportSettled = true;
       // A timeout/network failure is never proof that no row was delivered.
       state.uncertain ||= state.creationAttempts > 0;
@@ -153,7 +170,7 @@ export function registrationGuard(creation) {
         return violate("Malformed websocket frame blocked");
       }
       if (readFrame(message)) return { forward: true };
-      if (message.type !== "Mutation")
+      if (message?.type !== "Mutation")
         return violate("Non-query websocket command blocked");
       const args =
         Array.isArray(message.args) && message.args.length === 1
@@ -191,6 +208,7 @@ export function registrationGuard(creation) {
       try {
         message = JSON.parse(String(raw));
       } catch {
+        violate("Malformed forwarded frame blocked");
         throw Error("Malformed forwarded frame rejected");
       }
       if (!readFrame(message)) {
@@ -203,7 +221,13 @@ export function registrationGuard(creation) {
       state.forwardedReadFrames++;
     },
     browserHttp(method, url, backendOrigin, clerkOrigin) {
-      const target = new URL(url);
+      let target;
+      try {
+        target = new URL(url);
+      } catch {
+        violate("Malformed browser URL blocked");
+        return false;
+      }
       if (target.origin === backendOrigin) {
         if (method === "POST" && target.pathname === "/api/query") return true;
         violate("Non-query backend HTTP request blocked");

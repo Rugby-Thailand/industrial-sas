@@ -19,6 +19,7 @@ import { newFencedContext } from "./registered-browser-fence.mjs";
 import { fencedNodeTransport } from "./registered-node-fence.mjs";
 import { bounded, drainOwned } from "./registered-drain.mjs";
 import { buildEvidence } from "./build-evidence.mjs";
+import { validateLockAdmission } from "./registered-admission.mjs";
 
 const hash = (value) =>
   createHash("sha256").update(JSON.stringify(value)).digest("hex");
@@ -30,6 +31,7 @@ export function helperHash() {
       "registered-browser-fence.mjs",
       "registered-node-fence.mjs",
       "registered-drain.mjs",
+      "registered-admission.mjs",
       "build-evidence.mjs",
     ].map((file) => [
       file,
@@ -74,8 +76,7 @@ export async function runRegisteredFixture(loop, windowPath) {
     )
       throw Error("Root window or built source changed");
     const owner = readFileSync("/tmp/industrial-sas-ui-heavy.owner", "utf8");
-    if (owner.trim() !== `${process.ppid} ${process.cwd()}`)
-      throw Error("Stage 4 heavy lock ownership required");
+    validateLockAdmission(admission.lockAdmission, { ownerText: owner });
   };
   validateAdmission();
   const out = `${dir}/registered-${admission.creation.code}`;
@@ -169,6 +170,8 @@ export async function runRegisteredFixture(loop, windowPath) {
   process.on("SIGTERM", markInterrupted);
   const checkpoint = () => {
     if (interrupted) onSignal();
+    if (guard.state.violations.length || guard.state.uncertain)
+      throw Error("Fixture safety boundary refused further work");
     validateAdmission();
   };
   try {
@@ -221,7 +224,10 @@ export async function runRegisteredFixture(loop, windowPath) {
       );
       convex.setAuth(token);
       const result = await convex.query(makeFunctionReference(name), args);
-      if (!result.ok) throw Error("Required fixture read denied");
+      if (!result.ok) {
+        guard.deny("Required fixture read denied");
+        throw Error("Required fixture read denied");
+      }
       return result.value;
     };
     const p = admission.creation;
@@ -461,7 +467,7 @@ export async function runRegisteredFixture(loop, windowPath) {
         heldCommands: 1,
         pendingBackPreserved: true,
       });
-      await view.close();
+      await bounded(() => view.close());
     }
     stage = "post-capture-read-verification";
     const after = await readBuilding();
@@ -480,6 +486,7 @@ export async function runRegisteredFixture(loop, windowPath) {
     assert.equal(report.captures.length, 16);
     report.status = "capture-complete-awaiting-root-restore";
   } catch {
+    guard.deny("Fixture preflight or capture failed");
     if (guard.state.creationAttempts && !guard.state.creationAcknowledged)
       guard.state.uncertain = true;
     report.status = "failed-awaiting-root-quarantine";

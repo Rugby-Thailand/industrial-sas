@@ -1,0 +1,78 @@
+{
+  "sourceCommit": "22ae1401bcf96d87a20bec581ff1b3fdc6ccf7b2",
+  "helperHash": "07de19bae5ad5761a675938e5e97522a61c52aa68688433e4bad4b78758d2a5a",
+  "files": {
+    "scripts/ui-loop/s4/registered-admission.mjs": "fd9d786b9c94b7e86ad7230460e781a2412726c3535f3c2e8abcb68924c7b19c",
+    "scripts/ui-loop/s4/registered-browser-fence.mjs": "a5c5b30775acb60d8f14a94e0ccdf2cb6b31052806bb4e82d7f9cadfcfc6aaa5",
+    "scripts/ui-loop/s4/registered-drain.mjs": "1719e42154968ddf89643f36f906d7a8168f2822bef513663b52d82bb1cb91f4",
+    "scripts/ui-loop/s4/registered-fixture.mjs": "95a33bc99dce3e6a471d91c3419cfd1d605ab56496f69af1382e092e7a28be65",
+    "scripts/ui-loop/s4/registered-guards.mjs": "fe230a1c23585a36e61a5588a8212a1a599a8e35de792d40ca81f4607b3e72b8",
+    "scripts/ui-loop/s4/registered-guards.test.mjs": "541e50506f5d037a79bd42a9d58822e3b17f91c56ad084b922e33438fd832b95",
+    "scripts/ui-loop/s4/registered-node-fence.mjs": "93b8079ff65e60ece2dcaa15d4ff26fe2ac8b3e4336d14d3c10e7430d6e89129",
+    "scripts/ui-loop/s4/registered-verify.mjs": "e2375dc0204a2768bd751f4c6d024c977e4a8222984f8d36b0b15c242c25942e",
+    "scripts/ui-loop/s4/registered-workers.test.mjs": "15a9621c0991e304347a1569d84f6ae17ff7c43fc262a821b42be8b85e990979"
+  },
+  "sourceUnchanged": true,
+  "command": [
+    "/opt/homebrew/Cellar/node@24/24.19.0/bin/node",
+    "--test",
+    "--test-concurrency=1",
+    "--test-reporter=spec",
+    "scripts/ui-loop/s4/registered-guards.test.mjs",
+    "scripts/ui-loop/s4/registered-workers.test.mjs"
+  ],
+  "exitCode": 0,
+  "signal": null,
+  "counts": {
+    "tests": 21,
+    "pass": 21,
+    "fail": 0,
+    "cancelled": 0
+  },
+  "log": "output/ui-loop/s4/registered-review-final.log",
+  "logSha256": "00813718eff8d5cf575d3466aafc081046286a95b6b8bda175f4494bf4a5ad7f",
+  "fixtureExecution": false,
+  "backendAccess": "Only disposable in-memory loopback servers; no auth or real backend",
+  "window": "CLOSED",
+  "reviewStatus": "Implemented and offline-tested; awaiting root review. Fixture window CLOSED.",
+  "priorAttempts": [
+    {
+      "log": "output/ui-loop/s4/registered-review-guards.log",
+      "passed": 20,
+      "cancelled": 1,
+      "reason": "Worker probe timed out at 30s; not a pass.",
+      "logSha256": "6770edc24180d4523cc43977f6c994c6b1c2f4dc9261e1a6cc149cfbb2db8233"
+    },
+    {
+      "log": "output/ui-loop/s4/registered-worker-retry.log",
+      "passed": 1,
+      "failed": 0,
+      "reason": "Bounded per-step diagnostics and BrowserServer ownership; native CSP and constructor guards verified against disposable servers.",
+      "logSha256": "c3349d7f32a88679cc75181da94f3b14318b5e94bfe2e9c75588b85755ba6d21"
+    }
+  ],
+  "resolutions": [
+    {
+      "finding": "Worker/SharedWorker coverage",
+      "evidence": "Four constructor refusals across document/child frame; two native worker-src CSP violations; zero disposable-backend HTTP or WS; owned browser/server closure verified."
+    },
+    {
+      "finding": "Authorized create after prior refusal/uncertainty",
+      "evidence": "Negative tests reject exact creation after guard refusal, uncertainty, malformed input or an invalid prior claim, and after an intervening refusal before actual fetch."
+    },
+    {
+      "finding": "Unbounded normal view.close before finally",
+      "evidence": "Per-view wrapper and individual socket/context bounds; never-settling socket test reaches caller finally and records quarantine."
+    },
+    {
+      "finding": "Root-owned heavy lock admission",
+      "evidence": "Only root-coordinator mode; exact owner metadata, direct controller parent/owner ancestry and live start identities; wrong owner/parent/reused PID identities rejected by pure tests."
+    }
+  ],
+  "limits": [
+    "No real Clerk authentication/session revocation exercised",
+    "No real backend mutation, fixture runner, export or restore executed",
+    "Root controller/restore adapter integration remains pending",
+    "These are guard proofs, not missing CompleteNamedLayoutDialog pixels or successful completion coverage"
+  ]
+}
