@@ -1682,6 +1682,33 @@
           ]
         }
       ]
+    },
+    {
+      "loop": 2,
+      "uiCommit": "3a29ae1d",
+      "mainIntegrated": "4f35f6f77d936177648210c8406f36bfd6938019",
+      "sharedCopy": "bb530423",
+      "routesChanged": false,
+      "semanticTargetsChanged": false,
+      "reviewedChanges": [
+        {
+          "owner": "src/features/finishedGoods/ProductBatches.tsx#ProductBatches:manage",
+          "change": "Visible text on existing view/edit actions; existing openManager mode, permission, dialog and caller cases retained"
+        },
+        {
+          "owner": "src/features/finishedGoods/ProductScreen.tsx#ProductForm",
+          "change": "Visible label targets existing storage-condition control; fields, validation and disabled fieldset unchanged"
+        },
+        {
+          "owner": "src/features/finishedGoods/PackingScreen.tsx#PackingForm:review",
+          "change": "Review shows existing trimmed lot; exact existing commit payload and atomic-write regression retained"
+        },
+        {
+          "owner": "src/features/finishedGoods/PalletScreens.tsx#PalletDetailScreen:cancel",
+          "change": "Existing destination-unavailable Notice uses existing warning tone; permission link/cancel/pending and destinationReady behavior unchanged"
+        }
+      ],
+      "runtimeStatus": "Current-source focus and full caller capture pending; previous loop1 results are not inherited"
     }
   ]
 }

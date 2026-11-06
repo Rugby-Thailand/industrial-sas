@@ -2,6 +2,7 @@
 import { expect } from "@playwright/test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { assertFocusPlan } from "./focus-plan.mjs";
+import { enlargeFocusText } from "./focus-text-scale.mjs";
 import { safeErrorType } from "./session-diagnostics.mjs";
 export async function runFocusProof(
   session,
@@ -77,8 +78,22 @@ export async function runFocusProof(
           width,
           height: width === 1440 ? 900 : 844,
         });
-        const result = { locale, colorScheme, width, physicalKeyboard: false };
+        const result = {
+          locale,
+          colorScheme,
+          width,
+          physicalKeyboard: false,
+          scenario: width === 320 ? "text200" : "normal",
+          browserZoomClaim: false,
+        };
         results.push(result);
+        if (width === 320) {
+          result.textScale = await enlargeFocusText(page);
+          expect(result.textScale.allDoubled).toBe(true);
+          expect(result.textScale.rootFontAfter).toBe(
+            result.textScale.rootFontBefore,
+          );
+        }
         const height = page.getByRole("spinbutton", {
           name: `${fg("height")} (${fg("m")})`,
           exact: true,
@@ -136,7 +151,7 @@ export async function runFocusProof(
         expect(appearance.lang).toBe(locale);
         result.appearance = appearance;
         await page.screenshot({
-          path: `${out}/packing-focus-${locale}-${width}-${colorScheme}.png`,
+          path: `${out}/packing-focus-${locale}-${width}-${result.scenario}-${colorScheme}.png`,
           animations: "disabled",
         });
         result.consoleErrorCount = raw.length;
@@ -158,6 +173,7 @@ export async function runFocusProof(
         expect(
           result.axe.filter((v) => ["serious", "critical"].includes(v.impact)),
         ).toEqual([]);
+        if (width === 320) expect(result.actionsWrapped).toBe(true);
         result.passed = true;
       }
     } catch (error) {
@@ -184,7 +200,9 @@ export async function runFocusProof(
   if (
     results.length !== 6 ||
     !results.every((r) => r.passed) ||
-    !results.some((r) => r.actionsWrapped)
+    !results
+      .filter((r) => r.width === 320)
+      .every((r) => r.actionsWrapped && r.textScale?.allDoubled)
   )
     throw Error("Incomplete six-shot focus proof");
 }

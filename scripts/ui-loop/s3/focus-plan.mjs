@@ -30,6 +30,7 @@ export function loadFocusPlan() {
     phases: 4,
     paths: Object.freeze(paths),
     widths: Object.freeze([390, 1440, 320]),
+    scenarios: Object.freeze(["390 normal", "1440 normal", "320 text200"]),
     routeHashes: Object.freeze({ ...routeHashes }),
   });
   plans.add(plan);

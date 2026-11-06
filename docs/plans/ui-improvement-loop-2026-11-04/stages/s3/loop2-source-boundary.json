@@ -1,6 +1,6 @@
 {
   "kind": "Stage3 integrated application source boundary, loop2",
-  "status": "Owned implementation applied; validation and new runtime pending",
+  "status": "Owned implementation and checks pass; new build and live runtime pending",
   "previousSource": "585262daa9bf314b2baf1e3a135c87afd05f2367",
   "preservedBuild": "Sj8B06ynG0pYehEEg2v5z",
   "preservation": {
@@ -47,5 +47,21 @@
     "12 fixture-dependent baseline captures remain missing",
     "Shared guard caller pixels/keyboard/Keep/Discard/pending proof remains pending",
     "No overall dual9 gate"
-  ]
+  ],
+  "ownedImplementationCommit": "3a29ae1d",
+  "navigationInventoryCasesInspected": [
+    "ProductBatches Forward after conditional manager closure removes its invisible foreground entry",
+    "dirty product discard consumes its confirmation before returning to the catalogue origin",
+    "reservation explicit Close consumes its dialog before the next native Back",
+    "pending reservation release blocks native Back and success consumes its modal and task entry",
+    "verified reservation with missing %s cannot send confirmation",
+    "verified resolved floor at zero coordinates can confirm without support IDs",
+    "shows quantities and dimensions in a confirmation dialog before one atomic create"
+  ],
+  "focusResizeCorrection": {
+    "source": "src/features/finishedGoods/PackingActionScope.tsx",
+    "evidence": "text200-offline-evidence.json",
+    "change": "Existing focus scroll handling also responds to owned scope/viewport resize; no focus movement, value mutation, flex or button-label changes",
+    "callerAndBuildChecks": "Caller/Node/Chromium/navigation/normal ESLint passed; build pending"
+  }
 }

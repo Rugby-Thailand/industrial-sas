@@ -895,44 +895,15 @@
         "promptProvenance": "output/ui-loop/s3/loop-0/opus-original-prompt-provenance.json"
       },
       "opusThroughGroup8": {
-        "exitCodes": [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
+        "exitCodes": [0, 0, 0, 0, 0, 0, 0, 0],
         "frozenSource": "435651050dedb02cde4a00505da8bc1dfe248d25",
         "receiptPattern": "output/ui-loop/s3/loop-0/kiro-run-results-g{1..8}.json",
-        "remainingGroups": [
-          9,
-          10,
-          11,
-          12,
-          13
-        ],
+        "remainingGroups": [9, 10, 11, 12, 13],
         "missingFixtureShots": 12,
         "loop1ScoreInheritance": false
       },
       "opusThroughGroup13": {
-        "exitCodes": [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
+        "exitCodes": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
         "frozenSource": "435651050dedb02cde4a00505da8bc1dfe248d25",
         "receiptPattern": "output/ui-loop/s3/loop-0/kiro-run-results-g{1..13}.json",
         "missingDefinitions": [
@@ -1166,12 +1137,26 @@
       "authDrainReadiness": "auth-drain-readiness-result.json",
       "offlineFocusImplementation": "focus-runtime-boundary.json",
       "focusLiveResult": "focus-live-result.json"
+    },
+    {
+      "loop": 2,
+      "commit": "3a29ae1d",
+      "status": "Integrated main4f35 and shared bb530; four prepared owned fixes applied. New checks/build/runtime/audits pending.",
+      "scores": null,
+      "gatePass": false,
+      "sourceBoundary": "loop2-source-boundary.json",
+      "priorEvidencePreserved": "output/ui-loop/s3/frozen-loop-1-585262da",
+      "focusScenario": "390 normal,1440 normal,320 computed text200; each locale must wrap actions; no browser zoom/physical keyboard claim",
+      "missingBaselineFixtureShots": 12
     }
   ],
   "nextSourceBoundary": {
     "integrate": "origin/main",
     "reportedMergeCommit": "4f35f6f77d936177648210c8406f36bfd6938019",
     "reason": "PR127 merged; preserve frozen loop/probe585 and integrate main at next application boundary before final gate, refresh affected evidence, no local backend deployment implied",
-    "sharedConflicts": "Coordinator owns shared conflicts; do not overwrite"
+    "sharedConflicts": "Coordinator owns shared conflicts; do not overwrite",
+    "completedBy": "bf82899c",
+    "sharedCopyIntegratedBy": "5c902247",
+    "status": "Released boundary integrated cleanly; loop2 implementation/checks/build/runtime replace frozen585 only prospectively"
   }
 }

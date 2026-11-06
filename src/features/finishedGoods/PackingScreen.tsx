@@ -68,6 +68,7 @@ import {
   type PackingRow as Row,
   type PackageDraft,
 } from "./packingRows";
+import { PackingActionScope } from "./PackingActionScope";
 import { PackingDimensionFields } from "./PackingDimensionFields";
 import { PackingCompletion } from "./PackingCompletion";
 
@@ -771,19 +772,7 @@ function PackingForm({
         description={`${product.sku} · ${product.name} · ${product.unit}`}
         breadcrumbs={crumbs}
       />
-      <div
-        data-action-scope=""
-        className="space-y-5 pb-[var(--sticky-action-height,10rem)] md:pb-0 [&_input]:scroll-mb-[calc(var(--sticky-action-height,10rem)+1rem)] md:[&_input]:scroll-mb-4"
-        onFocusCapture={(event) => {
-          const input = event.target;
-          if (input instanceof HTMLInputElement) {
-            requestAnimationFrame(() => {
-              if (document.activeElement === input)
-                input.scrollIntoView({ block: "nearest" });
-            });
-          }
-        }}
-      >
+      <PackingActionScope>
         {!review && <ErrorNotice message={localError || op.error} />}
         {product.status !== "ACTIVE" && (
           <Notice
@@ -1550,7 +1539,7 @@ function PackingForm({
             </Button>
           </div>
         </StickyActionBar>
-      </div>
+      </PackingActionScope>
       <Dialog
         completionRef={reviewCompletion}
         backPending={op.busy}

@@ -4,7 +4,7 @@ import vm from "node:vm";
 import { readFileSync } from "node:fs";
 import { loadFocusPlan, assertFocusPlan } from "./focus-plan.mjs";
 const plan = loadFocusPlan();
-async function fixture({ failAt, closeFailure } = {}) {
+async function fixture({ failAt, closeFailure, noWrap } = {}) {
   const calls = [],
     results = [],
     assertions = [],
@@ -44,6 +44,14 @@ async function fixture({ failAt, closeFailure } = {}) {
     assertFocusPlan,
     expect,
     safeErrorType: () => "Error",
+    enlargeFocusText: async () => {
+      calls.push("text200:" + current + ":" + width);
+      return {
+        allDoubled: true,
+        rootFontBefore: "16px",
+        rootFontAfter: "16px",
+      };
+    },
   });
   const makePage = () => {
     const locale = current;
@@ -62,7 +70,10 @@ async function fixture({ failAt, closeFailure } = {}) {
         ...locator,
         boundingBox: async () => ({
           x: 0,
-          y: name.includes("Save") || name.includes("บันทึก") ? 60 : 5,
+          y:
+            !noWrap && (name.includes("Save") || name.includes("บันทึก"))
+              ? 60
+              : 5,
           width: 100,
           height: 50,
         }),
@@ -138,6 +149,11 @@ test("focus runner owns exactly two contexts/pages with one setup each and six o
   );
   assert.equal(f.assertions.length, 12);
   assert.equal(f.results.length, 6);
+  assert.deepEqual(
+    f.calls.filter((x) => x.startsWith("text200:")),
+    ["text200:th:320", "text200:en:320"],
+  );
+  assert.equal(f.results.filter((r) => r.scenario === "normal").length, 4);
 });
 test("focus runner failure aborts locale/operation after closing context, with no next auth context", async () => {
   for (const options of [{ failAt: 2 }, { closeFailure: true }]) {
@@ -147,4 +163,12 @@ test("focus runner failure aborts locale/operation after closing context, with n
     assert.ok(f.calls.includes("close:0"));
     assert.ok(!JSON.stringify(f.results).includes("fake-private-error"));
   }
+});
+
+test("text200 scenario refuses unwrapped actions and closes its context without opening the next locale", async () => {
+  const f = await fixture({ noWrap: true });
+  await assert.rejects(f.run());
+  assert.equal(f.calls.filter((x) => x.startsWith("context:")).length, 1);
+  assert.ok(f.calls.includes("close:0"));
+  assert.equal(f.results.filter((r) => r.passed).length, 2);
 });

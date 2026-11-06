@@ -85,7 +85,7 @@ it("names the discard dialog and its available actions", async () => {
     name: "Discard unsaved changes?",
   });
   expect(dialog).toHaveAccessibleDescription(
-    "Your last server-saved version will remain available.",
+    "This product has not been saved. Discarding removes its draft from this device.",
   );
   expect(await axe(dialog)).toHaveNoViolations();
 });

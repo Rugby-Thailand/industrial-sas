@@ -1,0 +1,99 @@
+{
+  "kind": "Real-control offline text200 focus evidence; not full application or gate captures",
+  "sourceBefore": "3a29ae1d89cdfa0637f21855bb53e0967abf48c2",
+  "status": "Final Chromium fixture passed TH/light EN/dark after same-page390/1440/320 sequence; source/caller/build validation continues",
+  "scenario": {
+    "width": 320,
+    "factor": 2,
+    "rootFontBefore": "16px",
+    "rootFontAfter": "16px",
+    "stylePropertiesWritten": ["font-size"],
+    "settlement": "two animation frames; production reduced-motion0.01ms transition preserved",
+    "labelsAndContainerFlexClassesChanged": false,
+    "samePageAndFocusedInputAcrossResizes": true,
+    "physicalKeyboardOrBrowserZoomClaim": false
+  },
+  "attempts": [
+    {
+      "log": "output/ui-loop/s3/loop-2/text-scale-offline-attempt-1.log",
+      "sha256": "11e6281f5e53cd4d664996c31165dc83ac30500a423f5228d5bf8682d94e6622"
+    },
+    {
+      "log": "output/ui-loop/s3/loop-2/text-scale-offline-attempt-2.log",
+      "sha256": "fff44f62aeded64fb09e62e43bf33c58497065a43f1cc251f604e656313c4b15"
+    },
+    {
+      "log": "output/ui-loop/s3/loop-2/text-scale-offline-attempt-3.log",
+      "sha256": "ff1e3d0c979a515d35b3783d46ec7bf000f4fe4910f5fe945382324e22b4ed63"
+    },
+    {
+      "log": "output/ui-loop/s3/loop-2/text-scale-offline-attempt-4.log",
+      "sha256": "364bd8b66d19a773ef2eb7e51780383625adcd557829973d6bc2f2feb4389851"
+    },
+    {
+      "log": "output/ui-loop/s3/loop-2/text-scale-offline-attempt-5.log",
+      "sha256": "d5248139be5c52a8cd1fc1cec0c23317448946901ccf3541e7514e1506e6f17b"
+    }
+  ],
+  "receipts": [
+    {
+      "path": "output/ui-loop/s3/loop-2/text-scale-offline-1794004822551/receipt.json",
+      "sha256": "be8e3e053a2a712ca89d8334d09badb48298705e518c59d582574a9230c9685d"
+    },
+    {
+      "path": "output/ui-loop/s3/loop-2/text-scale-offline-1794005106000/receipt.json",
+      "sha256": "9054de94a5e1b4de9edaf37dc9c719a942b99381148dc502fa0bcdd97a0a965c"
+    },
+    {
+      "path": "output/ui-loop/s3/loop-2/text-scale-offline-1794005165018/receipt.json",
+      "sha256": "fe8f7ce389d8ac88998dfb5b70ae4a538564702223dd86c81a692218de0160b7"
+    },
+    {
+      "path": "output/ui-loop/s3/loop-2/text-scale-offline-1794005326191/receipt.json",
+      "sha256": "673b4e48bd3112c0ec400b6f11918005f8acd2368b9a4e3ed6bc5ef64dfb38e9"
+    },
+    {
+      "path": "output/ui-loop/s3/loop-2/text-scale-offline-1794005401339/receipt.json",
+      "sha256": "236cca3c9280f0dba31750fc4d762ae70d95bbed59b6e07c0c01cccf6a0f1cc0"
+    }
+  ],
+  "findings": [
+    {
+      "attempts": [1, 2],
+      "result": "Immediate computed measurement caught text transitions; retained screenshot already showed larger text. Added rendering settlement, kept strict2x assertion."
+    },
+    {
+      "attempt": 3,
+      "result": "Fixture omitted existing source focus scroll handler; corrected fixture fidelity, no production defect claimed."
+    },
+    {
+      "attempt": 4,
+      "result": "Exact existing focus handler with retained focus across resizes leaves Height y684..750 behind293pxfooter starting551; scroll-margin309px was correct but focus did not refire."
+    },
+    {
+      "attempt": 5,
+      "result": "Owned PackingActionScope reuses scrollIntoView(nearest) for focus and scope/viewport resize. Height y469..535 visible abovefooter551 in both locales, value1/focus/hit-tests pass. Wrapped buttons at704 and770,bar width320/classes unchanged,0overflow/axe/console."
+    }
+  ],
+  "limits": [
+    "Component fixture uses actual controls/currentCSS/preserved production fonts, not authenticated fullPackingScreen",
+    "Fixture is intentionally sparse to isolate focused-field geometry",
+    "No new auth endpoint/cap/context/route or business write",
+    "Final live focus and full stage audit are not yet run"
+  ],
+  "checks": {
+    "nodeOffline": "198/198 pass",
+    "chromium": "1/1 actual fixture test, both locales pass",
+    "callers": "261 unique caller/a11y cases pass after correcting one stale expected description; original failed attempt retained",
+    "navigation": "Normal check:navigation fixtures and61route/error312state/overlay26intent inventory pass",
+    "eslint": "Normal pnpm lint,0warnings,exit0",
+    "receiptPaths": [
+      "output/ui-loop/s3/loop-2/checks-attempt-1.json",
+      "output/ui-loop/s3/loop-2/checks-attempt-2.json"
+    ]
+  },
+  "checkHashes": {
+    "output/ui-loop/s3/loop-2/checks-attempt-1.json": "9e3806a4ddf72dd8f9697ae05cd338f887d8f0133358ce9566361dabf3e64dbe",
+    "output/ui-loop/s3/loop-2/checks-attempt-2.json": "fd18ccac8b78b5b0d3d8320818f0f664c6f9e73355d38da7072f28ab64fb25d4"
+  }
+}
