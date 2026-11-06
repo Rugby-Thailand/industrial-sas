@@ -35,6 +35,8 @@ const before = new Set(
 );
 const accounting = createAccounting();
 const reviewedHashes = {
+  "local-network.mjs":
+    "4a289bbd35a1d24928899733ca0bd3a652405aa3c600e9235a8ce62bcd374edd",
   "session-diagnostics.mjs":
     "0e077b86c79d00dcf02d2662b0bd1846030b75245aa188d814e34037f3a269f4",
   "route-transition.mjs":
@@ -54,7 +56,7 @@ const reviewedHashes = {
   "session-teardown.mjs":
     "42670bb55fe1fb273b2f89daa6bb33d94a09314bfab6eebf845b86a4d22b9137",
   "session.mjs":
-    "c3e756ec1cce776f25395fed7185106d8a01c6455e5b40646fc92fb281d00a0e",
+    "59905b1ef00577806f771cdbd51b3b3bb1d8ff866048273a5e4ea15a985bc320",
   "auth-http.mjs":
     "a862cb160b1e3104d9418c9c2b662c05587b20e494ab070572b358cebe4c2b76",
   "document-budget.mjs":
@@ -74,6 +76,41 @@ const verifyHelpers = () => {
       throw Error("Reviewed auth helper changed");
 };
 verifyHelpers();
+const backendBinding = {
+  sourceCommit: "4f35f6f77d936177648210c8406f36bfd6938019",
+  codeSource: "c9f71cff5a48577d04e832b869f9ff7c5a10a9e8",
+  readyPath: "/tmp/industrial-sas-ui-backend-ready.json",
+  readySha256:
+    "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+  deploymentPath:
+    "/Users/macbook/Development/industrial-sas-ui-loop/output/ui-loop/coordination/backend-pr127-deployment.json",
+  deploymentSha256:
+    "70aa59a678efaa569e13dac8ad93ff1c0b06d49b97f8caf736250ed99cb43a2e",
+  ownerPid: 31361,
+};
+const verifyBackend = () => {
+  const readyBytes = readFileSync(backendBinding.readyPath);
+  const deploymentBytes = readFileSync(backendBinding.deploymentPath);
+  if (
+    sha256(readyBytes) !== backendBinding.readySha256 ||
+    sha256(deploymentBytes) !== backendBinding.deploymentSha256
+  )
+    throw Error("Reviewed backend deployment evidence changed");
+  const ready = JSON.parse(readyBytes);
+  const deployment = JSON.parse(deploymentBytes);
+  if (
+    ready.sourceCommit !== backendBinding.sourceCommit ||
+    ready.codeSource !== backendBinding.codeSource ||
+    ready.ownerPid !== backendBinding.ownerPid ||
+    ready.cloudPort !== 3370 ||
+    ready.sitePort !== 3371 ||
+    deployment.targetMerge !== backendBinding.sourceCommit ||
+    deployment.codeSource !== backendBinding.codeSource ||
+    deployment.status !== "deployed and verified"
+  )
+    throw Error("Reviewed backend deployment identity differs");
+};
+verifyBackend();
 const cacheActionIdentity = loadReviewedCacheAction().proof;
 const report = {
   startedAt: new Date().toISOString(),
@@ -81,8 +118,10 @@ const report = {
   sourceCommit: recorded.build.sourceCommit,
   capabilityBoundary: "53414163",
   diagnosticsBoundary: "e7fb52f8",
+  localNetworkBoundary: "affec941",
+  backendBinding,
   attemptKind:
-    "readiness diagnostics only; exact existing route/auth permissions unchanged",
+    "single readiness verification with exact app-origin LNA grant; existing route/auth permissions unchanged",
   buildId: recorded.build.buildId,
   buildFingerprint: recorded.fingerprint,
   helperHashes: reviewedHashes,
@@ -92,6 +131,7 @@ const report = {
     servedAsset: true,
     helperPins: true,
     cacheIdentity: true,
+    backendDeployment: true,
   },
   postflight: { verified: false },
   probeSha256: sha256(readFileSync(import.meta.filename)),
@@ -257,6 +297,7 @@ try {
   try {
     recorded.verify();
     verifyHelpers();
+    verifyBackend();
     await recorded.verifyServed(base);
     if (
       JSON.stringify(loadReviewedCacheAction().proof) !==
@@ -269,6 +310,7 @@ try {
       servedAsset: true,
       helperPins: true,
       cacheIdentity: true,
+      backendDeployment: true,
     };
   } catch {
     report.postflight = { verified: false };
