@@ -9,8 +9,13 @@ import {
   copyFileSync,
   existsSync,
 } from "node:fs";
-const [loop, batch] = process.argv.slice(2);
-if (!loop || !/^[\w-]+$/.test(loop) || !/^\d+$/.test(batch ?? ""))
+const [loop, batch, changesFrom = loop] = process.argv.slice(2);
+if (
+  !loop ||
+  !/^[\w-]+$/.test(loop) ||
+  !/^\d+$/.test(batch ?? "") ||
+  !changesFrom.split(",").every((id) => /^[\w-]+$/.test(id))
+)
   throw Error("Expected loop and zero-based batch index");
 const spec = JSON.parse(
   readFileSync(
@@ -59,6 +64,8 @@ const result = spawnSync(
     "th-light,en-dark",
     "--only",
     ids.join(","),
+    "--changes-from",
+    changesFrom,
     "--out",
     part,
   ],
