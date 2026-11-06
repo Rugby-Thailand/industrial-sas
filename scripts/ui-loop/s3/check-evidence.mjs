@@ -38,6 +38,10 @@ for (const name of expected)
   if (!results.some((r) => r.name === name))
     problems.push({ name, kind: "missing-capture" });
 for (const r of results) {
+  if (!expected.includes(r.name))
+    problems.push({ name: r.name, kind: "unexpected-capture" });
+  if (results.filter((candidate) => candidate.name === r.name).length !== 1)
+    problems.push({ name: r.name, kind: "duplicate-capture" });
   if (r.error)
     problems.push({ name: r.name, kind: "capture-error", detail: r.error });
   if (!r.error && !existsSync(`${dir}/${r.name}.png`))

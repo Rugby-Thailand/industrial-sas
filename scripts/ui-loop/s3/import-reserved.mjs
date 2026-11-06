@@ -70,7 +70,8 @@ for (const r of supplemental.results)
     r.overflowPx > 0 ||
     r.consoleErrors.length ||
     r.axe.some((v) => ["serious", "critical"].includes(v.impact)) ||
-    !existsSync(`${runDir}/reserved-captures/${r.name}.png`)
+    !existsSync(`${runDir}/reserved-captures/${r.name}.png`) ||
+    !existsSync(`${runDir}/reserved-captures/${r.name}.aria.yml`)
   )
     throw Error(`Supplemental capture health failed: ${r.name}`);
 const part = `${dir}/batch-5`;
@@ -78,13 +79,20 @@ if (existsSync(`${part}/captures.json`))
   throw Error(
     "Reserved evidence already imported; preserve the existing provenance",
   );
-mkdirSync(part, { recursive: true });
 supplemental.cleanupReceipt = resolve(receiptPath);
 supplemental.kind = "root-snapshot-supplement";
-writeFileSync(
-  `${part}/captures.json`,
-  JSON.stringify(supplemental, null, 2) + "\n",
-);
+const parts = readdirSync(dir)
+  .filter(
+    (p) => /^batch-\d+$/.test(p) && existsSync(`${dir}/${p}/captures.json`),
+  )
+  .map((p) => JSON.parse(readFileSync(`${dir}/${p}/captures.json`, "utf8")));
+parts.push(supplemental);
+const results = parts.flatMap((p) => p.results);
+if (new Set(results.map((r) => r.name)).size !== results.length)
+  throw Error("Duplicate capture identity across parts");
+if (parts.some((p) => p.buildFingerprint !== current.buildFingerprint))
+  throw Error("Mixed source provenance across parts");
+mkdirSync(part, { recursive: true });
 for (const r of supplemental.results)
   for (const extension of ["png", "aria.yml"])
     for (const target of [part, dir])
@@ -92,16 +100,10 @@ for (const r of supplemental.results)
         `${runDir}/reserved-captures/${r.name}.${extension}`,
         `${target}/${r.name}.${extension}`,
       );
-const parts = readdirSync(dir)
-  .filter(
-    (p) => /^batch-\d+$/.test(p) && existsSync(`${dir}/${p}/captures.json`),
-  )
-  .map((p) => JSON.parse(readFileSync(`${dir}/${p}/captures.json`, "utf8")));
-const results = parts.flatMap((p) => p.results);
-if (new Set(results.map((r) => r.name)).size !== results.length)
-  throw Error("Duplicate capture identity across parts");
-if (parts.some((p) => p.buildFingerprint !== current.buildFingerprint))
-  throw Error("Mixed source provenance across parts");
+writeFileSync(
+  `${part}/captures.json`,
+  JSON.stringify(supplemental, null, 2) + "\n",
+);
 writeFileSync(
   `${dir}/captures.json`,
   JSON.stringify(
