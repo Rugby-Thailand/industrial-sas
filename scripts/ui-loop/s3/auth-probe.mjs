@@ -35,6 +35,8 @@ const before = new Set(
 );
 const accounting = createAccounting();
 const reviewedHashes = {
+  "route-transition.mjs":
+    "6a08d55f42738e435ac08758cab4a5e02095c36bae283fd6f3b02e8f12dd8e15",
   "recorded-build.mjs":
     "34a11f64f72ffe72ab6c14216ae54d8b2c2993062f2c6f89c77fcc62e7af2138",
   "auth-redirects.mjs":
@@ -50,17 +52,17 @@ const reviewedHashes = {
   "session-teardown.mjs":
     "42670bb55fe1fb273b2f89daa6bb33d94a09314bfab6eebf845b86a4d22b9137",
   "session.mjs":
-    "06fc98cf7d4e15556ccfb71589f0c9d9e091003f238c7a7eb9b1005c7820f891",
+    "9a00387eff91541bda639b2db3ff833edcde5837bdd0053f446b504c55f7a97d",
   "auth-http.mjs":
     "a862cb160b1e3104d9418c9c2b662c05587b20e494ab070572b358cebe4c2b76",
   "document-budget.mjs":
-    "af9749942b12381709f2e8071d4c88ff8ba20f98049813811e56e96e8c2791ef",
+    "e9e1d8c4ecfebc87341ba261c40f6064b037656e202626709c533bf470c15157",
   "http-diagnostics.mjs":
     "97610316229551edc363382d46758fcf8ef48fcaf2446036b5403e1ecf188125",
   "capture-read-faults.mjs":
     "e456782368ae6038c914bf6ca014a95b5e9680edcb5f33400ccd7a9afa645e6a",
   "document-diagnostics.mjs":
-    "273064046c98752ac3d724104f7581b62cc2b0b8ca6ef353dc64acb22a6df56d",
+    "f86329c3b0d17dfaf9574295a0e793f79e8d8c4064ef419cb645b3b5e738c1c7",
   "auth-capabilities.mjs":
     "0e46df90a7d11e8b5e4731190ff84b6f6eb7896da185810251dea2bf595cc3f2",
 };
@@ -75,9 +77,10 @@ const report = {
   startedAt: new Date().toISOString(),
   appBase: base,
   sourceCommit: recorded.build.sourceCommit,
-  capabilityBoundary: "5e4b6320",
+  capabilityBoundary: "53414163",
   diagnosticsBoundary: "3c5f1558",
-  attemptKind: "diagnostics-only; document and HTTP permissions unchanged",
+  attemptKind:
+    "exact finite compatibility route phases; HTTP permissions unchanged",
   buildId: recorded.build.buildId,
   buildFingerprint: recorded.fingerprint,
   helperHashes: reviewedHashes,
@@ -103,6 +106,9 @@ const report = {
     admitted: null,
     touches: null,
     sessionTouches: [],
+    routePhaseBudget: 2,
+    routePhasesConsumed: null,
+    transitionKind: null,
   },
   exactOwnedSessionBound: false,
   fullSuccess: false,
@@ -131,6 +137,9 @@ try {
             admitted: event.admitted,
             touches: event.touches,
             sessionTouches: event.sessionTouches,
+            routePhaseBudget: event.routePhaseBudget,
+            routePhasesConsumed: event.routePhasesConsumed,
+            transitionKind: event.transitionKind,
           };
         if (
           event.kind === "auth-http-delivery" &&
@@ -236,6 +245,12 @@ try {
     report.postflight.verified &&
     report.reachedCatalogue &&
     report.exactOwnedSessionBound &&
+    report.documentBudget.routePhaseBudget === 2 &&
+    report.documentBudget.routePhasesConsumed === 2 &&
+    ((report.documentBudget.transitionKind === "same-document" &&
+      report.documentBudget.admitted === 1) ||
+      (report.documentBudget.transitionKind === "new-document" &&
+        report.documentBudget.admitted === 2)) &&
     report.documentBudget.admitted >= 1 &&
     report.documentBudget.admitted <= 2 &&
     report.documentBudget.touches >= 1 &&
