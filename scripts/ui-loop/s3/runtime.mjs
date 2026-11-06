@@ -8,6 +8,7 @@ if (!loop || !/^[\w-]+$/.test(loop)) throw Error("Expected loop identifier");
 const dir = `output/ui-loop/s3/loop-${loop}`;
 mkdirSync(dir, { recursive: true });
 const results = [];
+const only = process.env.UI_LOOP_RUNTIME_ONLY;
 await withSession(async ({ browser, context, base, fixture }) => {
   const auth = await context.storageState();
   const product = `/en/finished-goods/products/${fixture.s3.product}`;
@@ -16,6 +17,7 @@ await withSession(async ({ browser, context, base, fixture }) => {
     encodeURIComponent(JSON.stringify({ search: "DEMO" })) +
     "#s3-origin";
   async function run(name, fn) {
+    if (only && !name.includes(only)) return;
     const ctx = await browser.newContext({
       storageState: auth,
       viewport: { width: 390, height: 844 },
@@ -23,6 +25,38 @@ await withSession(async ({ browser, context, base, fixture }) => {
     });
     const page = await ctx.newPage();
     const errors = [];
+    const historyTrace = [];
+    if (process.env.UI_LOOP_TRACE_HISTORY === "true") {
+      await page.exposeBinding("__s3HistoryTrace", (_, entry) => {
+        historyTrace.push(entry);
+      });
+      await page.addInitScript(() => {
+        const record = (event, args = []) => {
+          void window.__s3HistoryTrace({
+            event,
+            args,
+            path: location.pathname + location.search + location.hash,
+            length: history.length,
+            stateKeys: Object.keys(history.state ?? {}),
+          });
+        };
+        for (const method of [
+          "pushState",
+          "replaceState",
+          "go",
+          "back",
+          "forward",
+        ]) {
+          const original = history[method].bind(history);
+          history[method] = (...args) => {
+            record(method, method === "go" ? args : []);
+            return original(...args);
+          };
+        }
+        addEventListener("popstate", () => record("popstate"));
+        addEventListener("DOMContentLoaded", () => record("DOMContentLoaded"));
+      });
+    }
     page.on("pageerror", (e) => errors.push(e.message));
     await page.routeWebSocket(
       /(?:127\.0\.0\.1|localhost):3370\/api\//,
@@ -42,13 +76,14 @@ await withSession(async ({ browser, context, base, fixture }) => {
     try {
       await fn(page);
       expect(errors).toEqual([]);
-      results.push({ name, passed: true, pageErrors: errors });
+      results.push({ name, passed: true, pageErrors: errors, historyTrace });
     } catch (error) {
       results.push({
         name,
         passed: false,
         error: String(error.message).slice(0, 900),
         pageErrors: errors,
+        historyTrace,
       });
       await page
         .screenshot({ path: `${dir}/runtime-${results.length}-failed.png` })
@@ -244,6 +279,7 @@ const evidence = {
   persona: "admin",
   locale: "en",
   viewport: "phone",
+  only: only ?? null,
   results,
   limits: [
     "No worker-permission browser persona",
