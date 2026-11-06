@@ -11,12 +11,24 @@ import { closeOwnedContext, closeOwnedRuntime } from "./session-teardown.mjs";
 import { loadReviewedCacheAction } from "./clerk-cache-action.mjs";
 import { createCompatibilityDocuments } from "./document-budget.mjs";
 import { stage3AppBase } from "./recorded-build.mjs";
+import {
+  createSessionProgress,
+  observePageReadiness,
+  collectFailureReadiness,
+  safeErrorType,
+} from "./session-diagnostics.mjs";
 
 export const CAPTURE_READ_FAULTS_FENCED = true;
 
 export async function withSession(
   run,
-  { onClosed, accounting = createAccounting(), onMutation, onDiagnostic } = {},
+  {
+    onClosed,
+    accounting = createAccounting(),
+    onMutation,
+    onDiagnostic,
+    failureScreenshotPath,
+  } = {},
 ) {
   process.loadEnvFile(".env.local");
   const base = stage3AppBase();
@@ -51,6 +63,16 @@ export async function withSession(
   let taskError;
   let socketId = 0;
   const diagnostics = [];
+  let readinessObservation;
+  const emitSessionDiagnostic = (event) => {
+    diagnostics.push(event);
+    try {
+      onDiagnostic?.(event);
+    } catch {
+      accounting.uncertain("Session diagnostic callback failed");
+    }
+  };
+  const progress = createSessionProgress(emitSessionDiagnostic);
   const auth = {
     origin:
       "https://" +
@@ -117,6 +139,7 @@ export async function withSession(
     );
     page = await context.newPage();
     documents.own(page);
+    readinessObservation = observePageReadiness(page);
     const metadata = await page.evaluate(() => ({
       locale: navigator.language,
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -127,25 +150,58 @@ export async function withSession(
     url.searchParams.set("__clerk_status", "sign_in");
     url.searchParams.set("redirect_url", "/th/finished-goods");
     try {
-      await page.goto(url.href, { timeout: 180000 });
-      await page.waitForURL("**/th/finished-goods", { timeout: 180000 });
+      await progress.step("goto", () =>
+        page.goto(url.href, { timeout: 180000 }),
+      );
+      await progress.step(
+        "catalogue-url",
+        () => page.waitForURL("**/th/finished-goods", { timeout: 180000 }),
+        () => ({
+          exactCatalogueMatches: page.url() === base + "/th/finished-goods",
+        }),
+      );
     } catch {
       throw Error("Local test sign-in navigation failed; URL suppressed");
     }
-    await page.waitForFunction(() => window.Clerk?.session);
-    const observedSession = await page.evaluate(() => window.Clerk.session.id);
-    if (auth.sessionId !== observedSession)
-      throw Error(
-        "Authenticated session differs from the owned ticket response",
-      );
-    sessionId = auth.sessionId;
-    await page
-      .locator("main a[href*='/finished-goods/products/']")
-      .first()
-      .waitFor({ timeout: 60000 });
-    const token = await page.evaluate(() =>
-      window.Clerk.session.getToken({ template: "convex" }),
+    await progress.step("clerk-session", () =>
+      page.waitForFunction(() => window.Clerk?.session),
     );
+    await progress.step(
+      "session-binding",
+      async () => {
+        const observedSession = await page.evaluate(
+          () => window.Clerk.session.id,
+        );
+        if (auth.sessionId !== observedSession)
+          throw Error(
+            "Authenticated session differs from the owned ticket response",
+          );
+        return (
+          typeof auth.durableSessionId === "string" &&
+          auth.durableSessionId.length > 0 &&
+          observedSession === auth.durableSessionId
+        );
+      },
+      (durableOwnedMatches) => ({ durableOwnedMatches }),
+    );
+    sessionId = auth.sessionId;
+    await progress.step("product-link", () =>
+      page
+        .locator("main a[href*='/finished-goods/products/']")
+        .first()
+        .waitFor({ timeout: 60000 }),
+    );
+    const token = await progress.step(
+      "convex-token",
+      () =>
+        page.evaluate(() =>
+          window.Clerk.session.getToken({ template: "convex" }),
+        ),
+      (value) => ({
+        tokenPresent: typeof value === "string" && value.length > 0,
+      }),
+    );
+    progress.begin("callback-setup");
     const convex = new ConvexHttpClient(process.env.NEXT_PUBLIC_CONVEX_URL);
     convex.setAuth(token);
     const query = (name, args) =>
@@ -158,6 +214,7 @@ export async function withSession(
         throw Error("Cannot close an unowned context");
       return closeOwnedContext(ctx, accounting);
     };
+    progress.callbackEntered();
     await run({
       context,
       page,
@@ -167,6 +224,8 @@ export async function withSession(
       createContext,
       closeContext,
     });
+    progress.callbackCompleted();
+    progress.begin("post-callback");
     if (
       accounting.state.refusals.length ||
       accounting.state.uncertainties.length
@@ -174,8 +233,30 @@ export async function withSession(
       throw Error("Transport guard recorded refusal or uncertainty");
   } catch (error) {
     taskError = error;
+    emitSessionDiagnostic({ kind: "session-failure", ...progress.fail(error) });
+    try {
+      emitSessionDiagnostic(
+        await collectFailureReadiness(page, {
+          base,
+          observation: readinessObservation,
+          guardConnectionAttempts: socketId,
+          screenshotPath: failureScreenshotPath,
+        }),
+      );
+    } catch (diagnosticError) {
+      emitSessionDiagnostic({
+        kind: "session-failure-readiness",
+        unavailable: true,
+        errorType: safeErrorType(diagnosticError),
+      });
+    }
   } finally {
     auth.closing = true;
+    try {
+      readinessObservation?.stop();
+    } catch {
+      emitSessionDiagnostic({ kind: "session-observer-stop-failed" });
+    }
     const documentSummary = {
       kind: "auth-document-budget",
       ...documents.summary(),
@@ -212,6 +293,7 @@ export async function withSession(
       JSON.stringify({
         sessionFailure: {
           privateAuthReceipt: ownedAuth.path,
+          progress: progress.summary(),
           diagnostics,
           sessionIdentityEstablished: Boolean(auth.sessionId),
           sessionsClosed: accounting.state.sessionsClosed,

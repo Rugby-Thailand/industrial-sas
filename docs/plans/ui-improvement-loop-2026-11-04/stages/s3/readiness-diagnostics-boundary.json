@@ -1,0 +1,72 @@
+{
+  "kind": "Diagnostics-only session phases and bounded same-page failure observation",
+  "sourceCommit": "585262daa9bf314b2baf1e3a135c87afd05f2367",
+  "buildId": "Sj8B06ynG0pYehEEg2v5z",
+  "permissionBoundary": "53414163",
+  "helpers": {
+    "recorded-build.mjs": "34a11f64f72ffe72ab6c14216ae54d8b2c2993062f2c6f89c77fcc62e7af2138",
+    "auth-redirects.mjs": "792222f75af615202bc28a6c8ba683a647fe50ca3aa2418e613bbb5e4058c0f8",
+    "runtime-guards.mjs": "91b472fe78b9ddc4182696005eccdaa34b10d86a9ab5cebe6334774e26390500",
+    "clerk-asset.mjs": "4b80295491e65b2b02a1082ffe613745072d3a061aacd5370311c4ef53248f13",
+    "clerk-cache-action.mjs": "ccd9d62f37781960fd053dae08b21662294518b400ff0c24d5568fc32c7606a2",
+    "auth-lifecycle.mjs": "62b64129ff05a127c426160409cdf290491c0d643560f6791e30eb8b27cef8c6",
+    "session-teardown.mjs": "42670bb55fe1fb273b2f89daa6bb33d94a09314bfab6eebf845b86a4d22b9137",
+    "auth-http.mjs": "a862cb160b1e3104d9418c9c2b662c05587b20e494ab070572b358cebe4c2b76",
+    "document-budget.mjs": "e9e1d8c4ecfebc87341ba261c40f6064b037656e202626709c533bf470c15157",
+    "http-diagnostics.mjs": "97610316229551edc363382d46758fcf8ef48fcaf2446036b5403e1ecf188125",
+    "capture-read-faults.mjs": "e456782368ae6038c914bf6ca014a95b5e9680edcb5f33400ccd7a9afa645e6a",
+    "document-diagnostics.mjs": "f86329c3b0d17dfaf9574295a0e793f79e8d8c4064ef419cb645b3b5e738c1c7",
+    "auth-capabilities.mjs": "0e46df90a7d11e8b5e4731190ff84b6f6eb7896da185810251dea2bf595cc3f2",
+    "route-transition.mjs": "6a08d55f42738e435ac08758cab4a5e02095c36bae283fd6f3b02e8f12dd8e15",
+    "session.mjs": "c3e756ec1cce776f25395fed7185106d8a01c6455e5b40646fc92fb281d00a0e",
+    "session-diagnostics.mjs": "0e077b86c79d00dcf02d2662b0bd1846030b75245aa188d814e34037f3a269f4"
+  },
+  "unchangedPermissionHelperCount": 14,
+  "checkpoints": [
+    "goto",
+    "catalogue-url",
+    "clerk-session",
+    "session-binding",
+    "product-link",
+    "convex-token",
+    "callback-entered",
+    "callback-completed"
+  ],
+  "invariance": "Original goto180000, URL180000, Clerk default wait, exact observed-response session assertion, product-link selector/60000 wait, convex getToken call and cleanup unchanged. Diagnostic durable-match additionally reports false for absent IDs. No permission, endpoint, route-admission or cleanup changes.",
+  "failure": {
+    "error": "Fixed phase + allowlisted error name only; never message, stack, URL, token or identifiers",
+    "dom": "Same page once;1500ms bound; readyState, main/header/heading, product-link/visible counts, fixed known testId booleans and alert count only",
+    "console": "Fixed class counters and allowlisted pageerror name counters; no text retained",
+    "websocket": "Passive native page websocket events for exact existing backend target; connection/frame/query-error/auth-error counters, guard attempt comparison and explicit unparsed/chunked coverage limits; no payloads/IDs retained",
+    "screenshot": "One viewport PNG only when exact base/th/finished-goods before and after capture;2000ms native timeout2500ms outer bound;0600 and exclusive file creation; never navigation or extra context. Failure evidence only, not stage capture/gate.",
+    "cleanup": "Diagnostics bounded/caught; observer detach failure cannot skip existing exact-owned cleanup."
+  },
+  "tests": {
+    "offlinePassed": 157,
+    "offlineTotal": 157,
+    "scopedLintExitCode": 0,
+    "chromiumPassed": 1,
+    "chromiumTotal": 1,
+    "chromiumScope": "Real DOM and real800x600viewport PNG on isolated local GET fixture, PNG deleted after assertions; zero auth/backend/business calls. Collector and browser-test hashes unchanged afterward. Final session-only diagnostic boolean strengthening is covered by pinned fake-wait tests.",
+    "logs": {
+      "readiness-diagnostics-first.log": "7804046083c39d6df923aac61a88630488df38b52072188ffb0427828260b932",
+      "readiness-diagnostics-second.log": "b615018fc2b6d2d979c1198edd9a85c7ed69e4e7a7d9ede6356e872653725a12",
+      "readiness-diagnostics-full-offline.log": "5f5b0f9eb0019ecacd2271b9a9fb2937d5b4fe18cc265b27e57c1c18e7df5fe3",
+      "readiness-diagnostics-full-offline-final.log": "84ca9603e2f6e95a25e0f3ec5a4e8be9b286a18408641f36dcd580c1461eda59",
+      "readiness-diagnostics-full-offline-pinned.log": "a46a7496c7a9ea110449df182852c2b117585ca0a5215506e6ce446db6d6f8cb",
+      "readiness-diagnostics-eslint-pinned.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "readiness-diagnostics-chromium.log": "5c4117699bafb53d0eb7948825aaaff2472eb01c622c2524aa24fcc00749c365",
+      "readiness-diagnostics-frozen-hashes.json": "2ebb4b23388c60e468e9cca08a2f0eb10d57dc1eea1ba080ba3a0d2e61005525"
+    }
+  },
+  "sourceEvidence": [
+    "src/components/system/LedgerPanelStatus.tsx",
+    "src/components/system/QueryGate.tsx",
+    "src/components/providers/WorkspaceAccessBoundary.tsx",
+    "src/components/shell/PageFailure.tsx",
+    "src/components/system/RouteLoading.tsx",
+    "src/app/[locale]/not-found.tsx",
+    "node_modules/convex/src/browser/sync/protocol.ts"
+  ],
+  "remaining": "Separate metadata-only checkpoint flag/helper pin commit, then exactly one authorized compatibility diagnostic probe on current backend. After completion hold all new auth/browser/backend consumers for root deployment. Fixture CLOSED."
+}
