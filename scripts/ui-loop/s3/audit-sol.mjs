@@ -44,7 +44,10 @@ const child = spawn(
 );
 child.stdout.pipe(log);
 child.stderr.pipe(log);
-child.stdin.end(prompt);
+child.stdin.end(
+  "This is a blind independent audit. Do not read earlier scores, another auditor's output, implementer notes, changes files, ledger, git diff, secrets or environment files. Do not run other agents or models. Inspect the attached pixels and the binding evidence below; do not infer a desired score.\n\n" +
+    prompt,
+);
 const timer = setTimeout(() => child.kill("SIGTERM"), 30 * 60_000);
 const code = await new Promise((done, fail) => {
   child.on("error", fail);
