@@ -8,14 +8,17 @@
       "scores": {
         "sol": {
           "complete": false,
-          "auditedScreens": 3,
+          "auditedScreens": 6,
           "expectedScreens": 30,
           "min": null,
           "observedMinimum": 7,
           "screens": {
             "buildings": 7,
             "buildings-empty": 8,
-            "buildings-loading": 9
+            "buildings-loading": 9,
+            "buildings-error": 9,
+            "building-new": 8,
+            "building-new-dirty": 8
           }
         },
         "opus": {
@@ -32,7 +35,7 @@
         }
       },
       "gatePassed": false,
-      "note": "Unchanged baseline: all 120 captures. Scores remain partial (one of ten model groups), so no stage minimum is claimed. Serious axe findings retained. Sol group 2 queued.",
+      "note": "Unchanged baseline: all 120 captures. Sol scores remain partial (2/10 groups); Opus 1/10. No stage minimum is claimed. Serious axe findings retained.",
       "checks": {
         "productionBuild": "passed; tsconfig restored",
         "baselineCallerTests": {
@@ -51,10 +54,10 @@
     },
     {
       "loop": 1,
-      "commit": null,
+      "commit": "0efdbc7c",
       "scores": {},
       "gatePassed": false,
-      "note": "Eight owned improvement areas implemented. Focused initial run 225/226; unchanged failed regression passed after implementation fix in 99/99 targeted retry. Production build and fresh browser/model evidence pending.",
+      "note": "Eight owned improvement areas implemented; production build and 122 current-source captures verified. Initial focused run 225/226, followed by 99/99 targeted retry after implementation fix. Runtime 8/32; current independent audits remain pending. No gate pass.",
       "checks": {
         "navigation": "passed",
         "lint": "passed",
@@ -68,12 +71,60 @@
           "passed": 99,
           "failed": 0
         },
-        "productionBuild": "pending",
-        "currentCaptures": "pending",
-        "runtime": "pending"
+        "productionBuild": "passed; unchanged application hash; tsconfig restored byte-for-byte",
+        "currentCaptures": {
+          "successful": 122,
+          "expected": 122,
+          "overflow": 0,
+          "seriousOrCriticalAxeShots": 0,
+          "unexpectedConsoleErrors": 0,
+          "intentionalDiagnostics": 8
+        },
+        "runtime": "8/32 read/navigation cases passed (EN mobile only); write/completion coverage not yet executed"
       },
       "triage": "evidence/loop-1/triage.json",
-      "changes": "evidence/loop-1/changes.json"
+      "changes": "evidence/loop-1/changes.json",
+      "appHash": "041bbeb02b5bafe99b169d9e6df119a92c491b21ff553ffef9d31111f1895328",
+      "captureAttempts": [
+        {
+          "batch": "0–7",
+          "exitCode": 1,
+          "images": 0,
+          "evidence": "evidence/loop-1/capture-auth-failure.json"
+        },
+        {
+          "batch": "0–7 retry",
+          "exitCode": 0,
+          "images": 32
+        },
+        {
+          "batch": "8–15",
+          "exitCode": 0,
+          "images": 32
+        },
+        {
+          "batch": "16–23",
+          "exitCode": 0,
+          "images": 32
+        },
+        {
+          "batch": "24–27",
+          "exitCode": 0,
+          "images": 16
+        },
+        {
+          "batch": "supplemental",
+          "exitCode": 1,
+          "images": 6,
+          "reason": "Four loading states rejected before pixels because named query hold had not yet occurred; retained failure receipts."
+        },
+        {
+          "batch": "loading retry",
+          "exitCode": 0,
+          "images": 4,
+          "reason": "Wait for actual named query hold before capture; all four held=1."
+        }
+      ]
     }
   ]
 }

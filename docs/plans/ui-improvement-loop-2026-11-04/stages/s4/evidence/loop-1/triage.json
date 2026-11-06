@@ -1,5 +1,5 @@
 {
-  "status": "First implementation pass verified by focused caller/a11y tests and static checks; production build, current captures and full independent scores pending",
+  "status": "First implementation production build passed; current capture batch queued. No current-source independent score or live completion claim.",
   "sourceBasis": "Baseline 43565105 pixels and axe diagnostics; independent baseline audit in progress on immutable source evidence",
   "acceptedEvidence": [
     {
@@ -53,7 +53,7 @@
       "failure": "Existing settings-pen DOM order test initially failed after header regrouping. Implementation now retains adjacency; unchanged regression test passed in the retry."
     },
     "navigation": "passed",
-    "build": "pending",
+    "build": "passed; build-result.json records exact source/build hash and tsconfig restoration",
     "focusedRetry": {
       "passed": 99,
       "failed": 0,
@@ -75,6 +75,12 @@
         "pnpm typecheck (Bun 1.4.3)",
         "pnpm format:check"
       ]
+    },
+    "currentCaptures": {
+      "successful": 96,
+      "expected": 122,
+      "unexpectedDiagnostics": 0,
+      "remaining": "Last four standard definitions and 10 supplemental images"
     }
   },
   "auditorFindingMapping": {
@@ -84,6 +90,10 @@
     {
       "findingId": "S4-L0-sol-03",
       "reason": "Empty-state pagination/guidance retained for the next accepted change batch; first pass has eight bounded improvement areas."
+    },
+    {
+      "findingId": "S4-L0-sol-07",
+      "reason": "Add footer-visible phone captures before the next audit; missing coverage did not reduce dimensions."
     }
   ],
   "independentBaselineFindings": {
@@ -96,7 +106,9 @@
     "S4-L0-opus-04: distinguish unfiltered empty registered locations",
     "S4-L0-opus-05: align compact building occupancy row",
     "S4-L0-opus-08: Thai empty-state wrapping",
-    "S4-L0-opus-09: static guidance should not be a live region"
+    "S4-L0-opus-09: static guidance should not be a live region",
+    "S4-L0-sol-06: consolidate repeated measurement instructions in new-building form",
+    "S4-L1-E08: correct the sticky spot-editor footer inset; current phone pixels show preview text peeking below it"
   ],
   "notAcceptedAsPresentationFix": [
     {
@@ -106,6 +118,15 @@
     {
       "findingId": "S4-L0-opus-10",
       "reason": "Outage toolbar absence is part of the QueryGate stalled view. The accepted Loading presentation resolution (loop 12), refined in loop 13, permits hiding stalled page placeholders until loading resumes. Reconnection layout shift is not shown in the captured outage state; verify runtime and preserve the accepted singular outage explanation. This is not a score exemption."
+    }
+  ],
+  "sharedOwnerRequests": [
+    {
+      "findingId": "S4-L0-sol-08",
+      "owner": "Stage 1 coordinator",
+      "file": "src/components/navigation/NavigationGuardProvider.tsx",
+      "proposal": "Choose labels.titleNoSave for a non-saveable summary; retain all existing draft/navigation behavior. Add TH/EN discard-oriented heading and saveable/non-saveable assertions.",
+      "status": "Root supplied 0e403340 (Forward), then 9af8f445 (no-save heading). Apply at next loop boundary, retaining exact-title assertions and two semantic waits; frozen bundles remain unchanged."
     }
   ]
 }

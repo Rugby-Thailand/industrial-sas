@@ -2,12 +2,21 @@
 // fabricated. A named query response or outbound mutation is held, never sent.
 // Run with the shared machine lock after the standard capture batch.
 import { makeFunctionReference } from "convex/server";
+import { expect } from "@playwright/test";
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { buildEvidence } from "./build-evidence.mjs";
 import { withLocalSession, base, fixture } from "./local-session.mjs";
 const loop = process.argv[2] ?? "0";
+const selected = process.argv[3];
+const states = [
+  "building-loading",
+  "building-new-pending",
+  ...(Number(loop) >= 1 ? ["building-new-footer"] : []),
+];
+if (selected && !states.includes(selected))
+  throw Error("Unknown supplemental state");
 const dir = resolve(`output/ui-loop/s4/loop-${loop}`);
 mkdirSync(dir, { recursive: true });
 const build = loop === "0" ? null : buildEvidence(dir);
@@ -31,13 +40,16 @@ await withLocalSession(
       search: "S4-NEVER-SENT",
       pageSize: 25,
     });
-    for (const screen of ["building-loading", "building-new-pending"]) {
+    for (const screen of states.filter((s) => !selected || s === selected)) {
       for (const [locale, theme] of [
         ["th", "light"],
         ["en", "dark"],
       ])
         for (const viewport of ["mobile", "desktop"]) {
-          const name = `${screen}__${locale}-${viewport}-${theme}`;
+          const footer = screen === "building-new-footer";
+          if (footer && viewport !== "mobile") continue;
+          const screenId = footer ? "building-new" : screen;
+          const name = `${screenId}__${locale}-${viewport}-${theme}${footer ? "--footer" : ""}`;
           const context = await browser.newContext({
             storageState,
             viewport:
@@ -112,7 +124,14 @@ await withLocalSession(
               ws.send(JSON.stringify(m));
             });
           });
-          const record = { name, screen, locale, theme, viewport };
+          const record = {
+            name,
+            screen: screenId,
+            locale,
+            theme,
+            viewport,
+            ...(footer ? { view: "footer" } : {}),
+          };
           try {
             const path =
               screen === "building-loading"
@@ -137,13 +156,22 @@ await withLocalSession(
                     b.disabled && /Creating|กำลังสร้าง/.test(b.textContent),
                 ),
               );
+            } else if (footer) {
+              await page.locator('input[name="floors"]').waitFor();
+              await page
+                .locator('form button:not([type="button"])')
+                .scrollIntoViewIfNeeded();
             } else
               await page
                 .locator('[data-testid="panel-LOADING"]')
                 .waitFor({ timeout: 60000 });
             await page.evaluate(() => document.fonts.ready);
+            if (!footer)
+              await expect
+                .poll(() => held, { timeout: 60000 })
+                .toBeGreaterThan(0);
             await page.waitForTimeout(800);
-            if (!held)
+            if (!footer && !held)
               throw Error(
                 "No matching request was held; screenshot would not prove its state",
               );
@@ -153,7 +181,7 @@ await withLocalSession(
             );
             record.boxes = await Promise.all(
               changes
-                .filter((c) => c.screen === screen)
+                .filter((c) => c.screen === screenId)
                 .map(async (c) => ({
                   locator: c.locator,
                   box: await page
@@ -194,8 +222,9 @@ await withLocalSession(
             }));
             checks.push({
               name,
-              interception:
-                screen === "building-loading"
+              interception: footer
+                ? "Scroll the real new-building form action row into view; no interception"
+                : screen === "building-loading"
                   ? "Hold named query delivery"
                   : "Hold outbound create mutation without sending",
               held,
@@ -232,12 +261,23 @@ captures.results = [
   ...results,
 ];
 writeFileSync(path, JSON.stringify(captures, null, 2) + "\n");
+let previousChecks = [];
+try {
+  const previous = JSON.parse(
+    readFileSync(`${dir}/held-state-evidence.json`, "utf8"),
+  );
+  if (build && previous.build?.appHash !== build.appHash)
+    throw Error("Cannot combine supplemental evidence from different sources");
+  previousChecks = previous.checks.filter((c) => !ids.has(c.name));
+} catch (error) {
+  if (error.code !== "ENOENT") throw error;
+}
 writeFileSync(
   `${dir}/held-state-evidence.json`,
   JSON.stringify(
     {
       build,
-      checks,
+      checks: [...previousChecks, ...checks],
       catalogueUnchanged: true,
       limits: [
         "Pending state is a real UI state with its outbound command held in the browser. This batch proves presentation only and does not establish completion coverage.",

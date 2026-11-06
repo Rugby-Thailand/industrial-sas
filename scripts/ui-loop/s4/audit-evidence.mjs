@@ -32,6 +32,7 @@ export function auditInputs(dir, model, group) {
   const screens = [...prompt.matchAll(/^### Screen `([^`]+)`/gm)].map(
     (m) => m[1],
   );
+  const runtimePath = prompt.match(/^- Verified runtime checks.*: (.+)$/m)?.[1];
   return {
     prompt,
     images,
@@ -45,6 +46,9 @@ export function auditInputs(dir, model, group) {
           path,
           identityPath,
           ...images,
+          ...(runtimePath ? [runtimePath] : []),
+          "PRODUCT.md",
+          "docs/plans/design-system.md",
           "scripts/ui-loop/audit.schema.json",
           "docs/plans/ui-improvement-loop-2026-11-04/rubric.md",
           "docs/plans/ui-improvement-loop-2026-11-04/decisions.md",

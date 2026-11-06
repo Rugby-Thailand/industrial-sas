@@ -10,8 +10,27 @@
     "docs/research/ui-competitive-benchmark-2026-11-04.md": "46db72ad307796fa817577bbbbf62e90498db6a7fa7ec00ee9146f53c3fbee89",
     "docs/contracts/back-navigation.json": "8ba9f54438849204ddc7cfaa5c06b29f3c794f8c5d88c497a4b6848069ddc06a"
   },
-  "audits": [],
-  "status": "complete unchanged-source baseline captured; first implementation changes are unbuilt while baseline model audits use immutable source evidence",
+  "audits": [
+    {
+      "model": "gpt-6.1-sol",
+      "group": 1,
+      "exitCode": 0,
+      "screens": 3
+    },
+    {
+      "model": "gpt-6.1-sol",
+      "group": 2,
+      "exitCode": 0,
+      "screens": 3
+    },
+    {
+      "model": "claude-opus-5.5 via Kiro CLI",
+      "group": 1,
+      "exitCode": 0,
+      "screens": 3
+    }
+  ],
+  "status": "Complete unchanged-source baseline captured; Sol 6/30 and Kiro Opus 3/30 independently audited against frozen source. No stage gate.",
   "appHash": "cf211ef4c79237e2c8f8df06bdbb6b7af5a2c3f5b931e49873ce49cc5582a07a",
   "sourceEvidence": "source-identity.json",
   "captureAttempts": [

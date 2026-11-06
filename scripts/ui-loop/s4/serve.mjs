@@ -8,14 +8,7 @@ if (!dir) throw Error("Pass the built loop directory");
 const identity = buildEvidence(dir, { requireServer: false });
 const child = spawn(
   process.execPath,
-  [
-    "node_modules/next/dist/bin/next",
-    "start",
-    "--hostname",
-    "127.0.0.1",
-    "--port",
-    "3174",
-  ],
+  ["node_modules/next/dist/bin/next", "start", "--port", "3174"],
   {
     env: {
       ...process.env,

@@ -1,0 +1,75 @@
+{
+  "build": {
+    "sourceCommit": "0efdbc7c02e1d1eefa984ba3fbd66c6284cf9acd",
+    "appHash": "041bbeb02b5bafe99b169d9e6df119a92c491b21ff553ffef9d31111f1895328",
+    "buildId": "OFSXBGpxQq7XWZfcEYyFg",
+    "serverPid": 4408,
+    "serverStartedAt": "2026-11-06T08:16:55.755Z"
+  },
+  "checks": [
+    {
+      "name": "building-new-pending__th-mobile-light",
+      "interception": "Hold outbound create mutation without sending",
+      "held": 1,
+      "backendWrites": 0
+    },
+    {
+      "name": "building-new-pending__th-desktop-light",
+      "interception": "Hold outbound create mutation without sending",
+      "held": 1,
+      "backendWrites": 0
+    },
+    {
+      "name": "building-new-pending__en-mobile-dark",
+      "interception": "Hold outbound create mutation without sending",
+      "held": 1,
+      "backendWrites": 0
+    },
+    {
+      "name": "building-new-pending__en-desktop-dark",
+      "interception": "Hold outbound create mutation without sending",
+      "held": 1,
+      "backendWrites": 0
+    },
+    {
+      "name": "building-new__th-mobile-light--footer",
+      "interception": "Scroll the real new-building form action row into view; no interception",
+      "held": 0,
+      "backendWrites": 0
+    },
+    {
+      "name": "building-new__en-mobile-dark--footer",
+      "interception": "Scroll the real new-building form action row into view; no interception",
+      "held": 0,
+      "backendWrites": 0
+    },
+    {
+      "name": "building-loading__th-mobile-light",
+      "interception": "Hold named query delivery",
+      "held": 1,
+      "backendWrites": 0
+    },
+    {
+      "name": "building-loading__th-desktop-light",
+      "interception": "Hold named query delivery",
+      "held": 1,
+      "backendWrites": 0
+    },
+    {
+      "name": "building-loading__en-mobile-dark",
+      "interception": "Hold named query delivery",
+      "held": 1,
+      "backendWrites": 0
+    },
+    {
+      "name": "building-loading__en-desktop-dark",
+      "interception": "Hold named query delivery",
+      "held": 1,
+      "backendWrites": 0
+    }
+  ],
+  "catalogueUnchanged": true,
+  "limits": [
+    "Pending state is a real UI state with its outbound command held in the browser. This batch proves presentation only and does not establish completion coverage."
+  ]
+}

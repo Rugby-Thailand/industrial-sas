@@ -105,12 +105,92 @@
       "average": 9,
       "cap": 9,
       "score": 9
+    },
+    {
+      "id": "buildings-error",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "",
+      "reachesNineIf": "The captured error state already reaches nine: recovery, reassurance and support details are clear in both layouts and languages.",
+      "average": 9,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "building-new",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Repeated keyboard instructions lengthen the phone form",
+          "evidence": "building-new__th-mobile-light.png and building-new__en-mobile-dark.png: identical precision and arrow-key instructions appear beneath width, depth and floor height. The repetition separates related measurements and adds scrolling. Confirmed in src/features/storageLayouts/StorageLayoutScreens.tsx:586 and :637; messages/th.json:718 and messages/en.json:718.",
+          "fix": "Present one shared measurement instruction with a metre example above the three MeasureField controls. Keep individual labels, required markers and accessible descriptions through FormField; reveal the keyboard nudge explanation on keyboard focus instead of repeating it throughout the phone form.",
+          "benchmark": "",
+          "id": "S4-L0-sol-06"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Phone captures do not show the form action row",
+          "evidence": "building-new__th-mobile-light.png and building-new__en-mobile-dark.png end at the Floors input. The floor-count explanation and Create/Back controls are outside the captured viewport. Their implementation is at src/features/storageLayouts/StorageLayoutScreens.tsx:596 and :617.",
+          "fix": "Add scrolled-bottom phone captures in both supplied locale/theme combinations showing the complete floor-count hint and Create/Back controls so their wrapping, spacing and touch targets can be inspected.",
+          "benchmark": "",
+          "id": "S4-L0-sol-07"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Consolidate measurement help into one concise, phone-relevant instruction while preserving the existing accessible field descriptions.",
+      "average": 8.4,
+      "cap": 9,
+      "score": 8
+    },
+    {
+      "id": "building-new-dirty",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 9,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 7,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Exit dialog asks about saving without offering Save",
+          "evidence": "All four building-new-dirty images: the heading says “บันทึกการเปลี่ยนแปลงก่อนออก?” / “Save changes before leaving?”, but the available actions are Discard changes and Keep editing. The accessibility snapshots confirm those choices. src/components/navigation/NavigationGuardProvider.tsx:170 always uses the save-oriented title, although :209 conditionally omits Save; the title strings are at :1079. This form registers no save callback at src/features/storageLayouts/StorageLayoutScreens.tsx:497.",
+          "fix": "Choose a separate title when summary.saveable is false, such as “ละทิ้งข้อมูลที่กรอกไว้?” / “Discard entered details?”. Retain the existing Dialog, explanatory text, Discard/Keep editing actions and Back-navigation ownership.",
+          "benchmark": "",
+          "id": "S4-L0-sol-08"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Make the dialog heading describe the actual discard-or-continue-editing choice in both languages.",
+      "average": 8.4,
+      "cap": 9,
+      "score": 8
     }
   ],
   "missing": [
-    "buildings-error",
-    "building-new",
-    "building-new-dirty",
     "building-map",
     "building-table",
     "building-model",
@@ -139,6 +219,7 @@
   "stageScore": 7,
   "stageMedian": 8,
   "notes": [
-    "Inspected all 12 images as pixels, in the listed order; no image was unreadable. Application citations refer to original repository-relative paths within the supplied frozen source for commit 435651050dedb02cde4a00505da8bc1dfe248d25. The scope-selector issue is shared by populated and filtered-empty catalogues. Both themes retain readable text, explicit status labels and unclipped Thai in these captures. The outage shell follows the accepted singular connection explanation with short local unavailable labels. Coverage findings did not reduce dimension scores."
+    "Inspected all 12 images as pixels, in the listed order; no image was unreadable. Application citations refer to original repository-relative paths within the supplied frozen source for commit 435651050dedb02cde4a00505da8bc1dfe248d25. The scope-selector issue is shared by populated and filtered-empty catalogues. Both themes retain readable text, explicit status labels and unclipped Thai in these captures. The outage shell follows the accepted singular connection explanation with short local unavailable labels. Coverage findings did not reduce dimension scores.",
+    "Inspected all 12 image files as pixels, in order, accounting for the phones’ 2× density. Source citations use original repository-relative paths and refer exclusively to the supplied frozen source directory. Relevant frozen tests were read, not executed. The dialog wording issue belongs to the shared navigation guard; no additional material shell defect was observed. The missing phone footer capture did not lower dimension scores, and unshown interactions were not treated as UI failures."
   ]
 }

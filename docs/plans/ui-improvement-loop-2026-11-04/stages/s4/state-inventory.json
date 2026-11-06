@@ -1865,6 +1865,6 @@
   "limits": [
     "Admin persona only; warehouse worker permission coverage not claimed.",
     "Emulation does not establish physical phone keyboard, camera or field usability.",
-    "Capture manifest is being expanded after live fixture discovery; pending/mutation screenshots must prevent writes or restore owned fixture edits under the shared lock."
+    "Baseline manifest contains 30 representative states / 120 captures. Registered-layout completion has caller-test coverage but no real fixture-backed pixels yet; no registered/unmeasured locations appeared in the discovered catalogue. Live pending/completion coverage remains pending and is not inferred from held-command captures."
   ]
 }

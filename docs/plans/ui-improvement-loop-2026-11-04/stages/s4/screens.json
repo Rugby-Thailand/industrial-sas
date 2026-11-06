@@ -78,7 +78,15 @@
       "state": "empty-editor",
       "path": "/master-data/storage-layouts/new",
       "ready": "input[name=code]",
-      "fullPage": true
+      "fullPage": true,
+      "supplementalViews": [
+        {
+          "id": "footer",
+          "fromLoop": 1,
+          "viewports": ["mobile"],
+          "runner": "s4/capture-supplement.mjs"
+        }
+      ]
     },
     {
       "id": "building-new-dirty",
@@ -347,7 +355,8 @@
           }
         }
       ],
-      "fullPage": true
+      "fullPage": true,
+      "captureReady": "svg[aria-label=\"3D floor volume\"], svg[aria-label=\"ปริมาตรชั้นแบบ 3 มิติ\"]"
     },
     {
       "id": "floor-empty-search",

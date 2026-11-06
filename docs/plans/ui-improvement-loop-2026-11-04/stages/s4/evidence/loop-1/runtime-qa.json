@@ -1,0 +1,77 @@
+{
+  "sourceCommit": "0efdbc7c02e1d1eefa984ba3fbd66c6284cf9acd",
+  "build": {
+    "sourceCommit": "0efdbc7c02e1d1eefa984ba3fbd66c6284cf9acd",
+    "appHash": "041bbeb02b5bafe99b169d9e6df119a92c491b21ff553ffef9d31111f1895328",
+    "buildId": "OFSXBGpxQq7XWZfcEYyFg",
+    "serverPid": 4408,
+    "serverStartedAt": "2026-11-06T08:16:55.755Z"
+  },
+  "checks": [
+    {
+      "name": "Loading building keeps its heading and header Back restores the actual origin",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "passed": true
+    },
+    {
+      "name": "New form Cancel consumes the task and restores locale/query/hash",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "passed": true
+    },
+    {
+      "name": "Native Back closes floor editing before restoring the actual catalogue origin",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "passed": true
+    },
+    {
+      "name": "Explicit Find and view consumes editing before the next native Back",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "passed": true
+    },
+    {
+      "name": "Header Back closes offset editor then floor editor then returns to the catalogue",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "passed": true
+    },
+    {
+      "name": "Direct editor closure preserves floor/query/hash on the same building",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "passed": true
+    },
+    {
+      "name": "Forward and refresh retain owned editor state; Back consumes it",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "passed": true
+    },
+    {
+      "name": "Dirty floor Back asks consent, Keep editing retains dimensions, Discard closes only editing",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "passed": true
+    }
+  ],
+  "passed": 8,
+  "total": 8,
+  "expectedTotal": 32,
+  "backendWrites": 0,
+  "limits": [
+    "Admin persona only",
+    "Chromium phone emulation is not physical keyboard/device testing",
+    "These cases do not verify pending or successful writes; separate runtime-write reports are required for completion coverage"
+  ]
+}

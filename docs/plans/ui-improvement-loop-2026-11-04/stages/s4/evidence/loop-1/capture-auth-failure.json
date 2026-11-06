@@ -1,0 +1,9 @@
+{
+  "exitCode": 1,
+  "capturedImages": 0,
+  "reason": "New helper bound Next only to IPv4 127.0.0.1; locale proxy used localhost:3174 and failed with ECONNRESET. Sign-in wait timed out after 180000ms.",
+  "resolution": "Restore the prior default Next binding; restart only the owned app server. No production application or backend change.",
+  "termination": "Capture had already exited naturally before attempted owned-PID termination; no capture process was killed. Owned app server PID 97060 then stopped normally.",
+  "priorServerPid": 97060,
+  "applicationHash": "041bbeb02b5bafe99b169d9e6df119a92c491b21ff553ffef9d31111f1895328"
+}

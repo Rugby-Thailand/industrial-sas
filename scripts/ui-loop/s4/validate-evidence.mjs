@@ -10,14 +10,26 @@ const spec = JSON.parse(
   ),
 );
 const captures = JSON.parse(readFileSync(`${dir}/captures.json`, "utf8"));
-const expected = spec.screens.flatMap((s) =>
-  [
-    "th-mobile-light",
-    "th-desktop-light",
-    "en-mobile-dark",
-    "en-desktop-dark",
-  ].map((v) => `${s.id}__${v}`),
-);
+const variants = [
+  ["th", "light"],
+  ["en", "dark"],
+];
+const expected = spec.screens.flatMap((s) => [
+  ...variants.flatMap(([locale, theme]) =>
+    (s.viewports ?? ["mobile", "desktop"]).map(
+      (viewport) => `${s.id}__${locale}-${viewport}-${theme}`,
+    ),
+  ),
+  ...(s.supplementalViews ?? [])
+    .filter((v) => Number(loop) >= v.fromLoop)
+    .flatMap((v) =>
+      variants.flatMap(([locale, theme]) =>
+        v.viewports.map(
+          (viewport) => `${s.id}__${locale}-${viewport}-${theme}--${v.id}`,
+        ),
+      ),
+    ),
+]);
 const problems = [],
   observations = [],
   assets = [];
