@@ -482,7 +482,7 @@ export function httpPermission(
 
 export async function installContextFence(
   context,
-  { base, auth, accounting, onMutation, nextSocketId },
+  { base, auth, accounting, onMutation, nextSocketId, diagnostic = () => {} },
 ) {
   await context.exposeBinding("__s3WorkerRefused", () =>
     accounting.refuse("Worker creation refused"),
@@ -508,6 +508,42 @@ export async function installContextFence(
   });
   await context.route("**/*", async (route) => {
     const request = route.request();
+    const target = new URL(request.url());
+    // Never emit queries, bodies, identifiers, headers, or raw error messages.
+    const endpoint = {
+      origin:
+        target.origin === new URL(base).origin
+          ? "app"
+          : target.origin === auth.origin
+            ? "auth"
+            : "external",
+      method: request.method(),
+      path: target.pathname
+        .split("/")
+        .map((part) =>
+          [
+            "",
+            "th",
+            "en",
+            "sign-in",
+            "finished-goods",
+            "v1",
+            "client",
+            "sign_ins",
+            "sessions",
+            "tokens",
+            "convex",
+            "touch",
+            "environment",
+            "_next",
+            "static",
+            "api",
+          ].includes(part)
+            ? part
+            : "[redacted]",
+        )
+        .join("/"),
+    };
     const permission = httpPermission(
       {
         url: request.url(),
@@ -518,6 +554,7 @@ export async function installContextFence(
       { base, auth },
     );
     if (permission === "deny") {
+      diagnostic({ ...endpoint, phase: "permission-denied" });
       accounting.refuse("Unapproved HTTP transport");
       return route.abort("blockedbyclient");
     }
@@ -526,6 +563,8 @@ export async function installContextFence(
     const delivery = write
       ? accounting.authStart(new URL(request.url()).pathname)
       : undefined;
+    let responseStatus;
+    let phase = "fetch";
     try {
       // A redirected request can bypass Playwright's route callback. Never
       // automatically follow redirects, including for otherwise read-only URLs.
@@ -535,9 +574,12 @@ export async function installContextFence(
         timeout: 30000,
       });
       const status = response.status();
+      responseStatus = status;
+      phase = "response";
       if (status >= 300 && status < 400) throw Error("HTTP redirect refused");
       await response.body();
       if (permission === "sign-in") {
+        phase = "session-identity";
         const json = await response.json();
         const sessionId = json.response?.created_session_id;
         requireThat(
@@ -547,8 +589,10 @@ export async function installContextFence(
         auth.sessionId = sessionId;
       }
       if (delivery) accounting.authRespond(delivery, status);
+      phase = "fulfill";
       await route.fulfill({ response });
     } catch {
+      diagnostic({ ...endpoint, phase, status: responseStatus });
       if (write)
         accounting.uncertain(
           "Auth delivery/response or redirect could not be fully accounted",

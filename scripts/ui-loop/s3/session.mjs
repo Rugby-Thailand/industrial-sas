@@ -40,6 +40,7 @@ export async function withSession(
   let sessionId;
   let taskError;
   let socketId = 0;
+  const diagnostics = [];
   const auth = {
     origin:
       "https://" +
@@ -65,6 +66,7 @@ export async function withSession(
       accounting,
       onMutation: readOnly ? undefined : onMutation,
       nextSocketId: () => ++socketId,
+      diagnostic: (event) => diagnostics.push(event),
     });
   };
   try {
@@ -161,5 +163,24 @@ export async function withSession(
       onClosed?.();
     }
   }
-  if (taskError) throw taskError;
+  if (taskError) {
+    console.error(
+      JSON.stringify({
+        sessionFailure: {
+          diagnostics,
+          sessionIdentityEstablished: Boolean(auth.sessionId),
+          sessionsClosed: accounting.state.sessionsClosed,
+          transportsClosed: accounting.state.transportsClosed,
+          authDeliveries: accounting.state.authDeliveries.map(
+            ({ status, httpStatus }) => ({ status, httpStatus }),
+          ),
+          mutationDeliveries: accounting.state.deliveries.length,
+          refusals: accounting.state.refusals.length,
+          uncertainties: accounting.state.uncertainties.length,
+          safeToRestore: accounting.safe(),
+        },
+      }),
+    );
+    throw taskError;
+  }
 }

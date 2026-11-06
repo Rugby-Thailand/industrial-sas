@@ -22,5 +22,16 @@ Original baseline prompts and audit receipts remain untouched. Group10's receipt
 Root requested Next default binding because IPv4-only binding can fail the localized rewrite. The helper now omits `--hostname`, passes the recorded dist directory relative to the project as required by Next, and the pre-auth verifier requires `/en/sign-in` HTTP 200 with HTML after matching the build asset. The first default-binding attempt failed because an absolute distDir was incorrectly supplied; its log is retained. The corrected baseline launch passed both checks at 2026-11-06T12:37:13.313Z, with no authentication or fixture writes (`loop-0/default-binding-proof.json`). Baseline owner/app PIDs were 50060/50196.
 
 Updated helper hashes:
+
 - `recorded-build.mjs`: 93c1a0dfe13974011787efb2e7344d74d58747edc7e3d0c1fa4ac428a623d5c0
 - `serve-recorded.mjs`: 5bcf889d3f45670263c993673959474642e5011b8986123661a8bad3aed489c7
+
+## Loop1 fenced sign-in failures
+
+The loop1 production build passed (source585262da, build `Sj8B06ynG0pYehEEg2v5z`), and only verified baseline helper50060/app50196 were stopped. Loop1 helper73941/app74019 now serves3173. Both the build asset and unauthenticated `/en/sign-in` check passed; those GETs do not exercise browser document handshake behavior.
+
+The six-shot focus attempt failed before reaching UI, with no focus captures. A subsequent bounded diagnostic probe also failed: browser document GET `/th/sign-in` returned307; the fence refused it before any browser auth delivery or application mutation. A ticket-free GET with document headers reproduced307 to the TEST Clerk `/v1/client/handshake` endpoint. Installed Clerk backend source implements that document handshake. The current HTTP guard rejects all redirects, including this required auth lifecycle; permission rules are not changed by the diagnostic patch.
+
+Both failed attempts reported `OwnershipUnconfirmed`; neither establishes session closure or safe restoration. The original helper did not retain ticket IDs. Read-only Clerk reconciliation inspected923 sessions across10pages without status filtering: no sessions were created during either exact failed execution interval. A ±60s padded first window includes one already-revoked session created after that attempt had ended; time proximity does not prove ownership and it was untouched. Exact ticket identities/status remain unknown. No session or ticket was revoked by reconciliation. Further authenticated attempts are on hold; fixture window remains CLOSED.
+
+Evidence: `loop-1/focus-runtime.log`, `auth-probe-attempt-1.log`, `auth-reconciliation-1.json`, `unauthenticated-redirect.json`. The new diagnostics expose only categorized origin, method, allowlisted path segments, phase and status; queries, request bodies, identifiers, headers and raw errors are omitted. All17 offline guard cases pass, including installed-adapter diagnostic redaction. No allow rule, final-send condition, Worker blocker or restoration criterion changed. These helper changes do not alter the recorded frontend source/build boundary.

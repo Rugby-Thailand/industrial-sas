@@ -516,7 +516,7 @@ test("never-delivered held operations are abandoned; retries and duplicate reque
 
 // Context-level doubles exercise the installed handlers for several independent
 // sockets/HTTP callers without creating any browser, session or connection.
-async function fixture(onMutation) {
+async function fixture(onMutation, diagnostic) {
   const handlers = {};
   const accounting = createAccounting();
   let id = 0;
@@ -537,6 +537,7 @@ async function fixture(onMutation) {
       accounting,
       onMutation,
       nextSocketId: () => ++id,
+      diagnostic,
     },
   );
   return { handlers, accounting };
@@ -654,6 +655,47 @@ test("HTTP fence aborts forbidden writes before fetch and refuses redirects with
   assert.equal(fetched, 1);
   assert.equal(aborted, 2);
   assert.equal(accounting.state.refusals.length, 2);
+});
+
+test("failed HTTP diagnostics omit tickets, session IDs, headers, bodies and error messages", async () => {
+  const events = [];
+  const { handlers } = await fixture(undefined, (event) => events.push(event));
+  await handlers.http({
+    request: () => ({
+      url: () => base + "/th/sign-in?__clerk_ticket=private-ticket",
+      method: () => "GET",
+      postData: () => "private-body",
+      headers: () => ({ authorization: "private-header" }),
+    }),
+    fetch: async () => ({ status: () => 307 }),
+    abort: async () => {},
+  });
+  await handlers.http({
+    request: () => ({
+      url: () => auth.origin + "/v1/client/sessions/sess_private/unapproved",
+      method: () => "POST",
+      postData: () => "private-body",
+      headers: () => ({ authorization: "private-header" }),
+    }),
+    fetch: async () => assert.fail("denied transport must not fetch"),
+    abort: async () => {},
+  });
+  assert.deepEqual(events, [
+    {
+      origin: "app",
+      method: "GET",
+      path: "/th/sign-in",
+      phase: "response",
+      status: 307,
+    },
+    {
+      origin: "auth",
+      method: "POST",
+      path: "/v1/client/sessions/[redacted]/[redacted]",
+      phase: "permission-denied",
+    },
+  ]);
+  assert.doesNotMatch(JSON.stringify(events), /private|clerk_ticket/);
 });
 
 test("every context blocks service workers and installs HTTP/socket fences before its first page", async () => {

@@ -901,7 +901,24 @@
       "buildId": "Sj8B06ynG0pYehEEg2v5z",
       "buildFingerprint": "9b35ffa3ccf89925789a37e3e81e3fd4d39e9e41d4b1525b33a4c92a7b324e4f",
       "servedProof": "output/ui-loop/s3/loop-1/served-proof.json",
-      "ownedAppProcess": "output/ui-loop/s3/loop-1/app-process.json"
+      "ownedAppProcess": "output/ui-loop/s3/loop-1/app-process.json",
+      "focusAttempt": {
+        "result": "failed before UI: fenced initial GET /th/sign-in received307",
+        "log": "output/ui-loop/s3/loop-1/focus-runtime.log",
+        "captures": 0,
+        "sessionClosure": "OwnershipUnconfirmed",
+        "safeToRestore": false
+      },
+      "authDiagnosticAttempt": {
+        "log": "output/ui-loop/s3/loop-1/auth-probe-attempt-1.log",
+        "result": "failed before browser auth delivery: initial app document307",
+        "authDeliveries": 0,
+        "mutationDeliveries": 0,
+        "safeToRestore": false,
+        "reconciliation": "output/ui-loop/s3/loop-1/auth-reconciliation-1.json",
+        "ticketIdentity": "unknown: old helper did not persist IDs",
+        "furtherAuthentication": "held pending reconciliation"
+      }
     }
   ]
 }
