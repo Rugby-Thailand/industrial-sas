@@ -30,7 +30,33 @@
     "navigation": "passed: 68 fixtures and exact inventory gate",
     "scopedLint": "passed",
     "format": "passed on changed application files",
-    "normalLintTypecheckBuild": "pending"
+    "normalLintTypecheckBuild": "pending",
+    "focusedCallerCoverage": "Completed across recorded runs; initial failures and retry scope retained. This is not a single full-suite pass."
   },
-  "complete": false
+  "complete": false,
+  "navigationAndRecovery": {
+    "exitCode": 1,
+    "passed": 63,
+    "failed": 1,
+    "total": 64,
+    "recoveryFilePassed": 11,
+    "log": "output/ui-loop/s4/loop-2/navigation-recovery-tests.log",
+    "logSha256": "977d833998c68380182f93a0093189a84ecb663705b7ac435c0a8adcd14dd2fe",
+    "failure": {
+      "case": "native Back closes the floor editor before leaving the building, keeping floor, query and hash",
+      "observed": "After nativeBack fixed 30ms helper wait, URL still included editing=1; exact BUILDING_URL assertion failed.",
+      "change": "Replace immediate URL assertions in this one case with waitFor of the same exact BUILDING_URL and ORIGIN values. No timeout increase or production change. Parent Forward semantic waits preserved.",
+      "retry": "Entire 53-case navigation file passed after the scoped semantic wait change; original failure preserved."
+    }
+  },
+  "navigationRetry": {
+    "exitCode": 0,
+    "passed": 53,
+    "failed": 0,
+    "log": "output/ui-loop/s4/loop-2/navigation-retry.log",
+    "logSha256": "7351c449c0e322be260ddbb6cbce1724cbf3dffb0770ef808000032f59c9bd37",
+    "sourceFile": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+    "sourceFileSha256": "b941c497710bda356827f9d94610285b19e504a8c3347412c058c98a837a0d0c",
+    "scope": "Entire navigation caller file; exact URL assertions now await their semantic state. No production change or timeout increase; parent Forward waits retained."
+  }
 }

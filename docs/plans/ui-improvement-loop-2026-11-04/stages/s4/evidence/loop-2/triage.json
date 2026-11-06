@@ -56,7 +56,7 @@
   "sharedDependency": {
     "findingId": "S4-L0-sol-08",
     "owner": "root",
-    "status": "Accepted; await separate no-save title commit and shared Forward fix. Preserve the two semantic waits added by root to the floor-editor Forward caller test.",
+    "status": "Integrated both shared fixes as 7abf01b7 and 6b957857. Preserved the two semantic waits in the floor-editor Forward caller test; current Loop 2 caller verification is pending.",
     "commits": ["0e403340", "9af8f445"]
   },
   "sharedCommits": [

@@ -138,7 +138,7 @@
       "triage": "evidence/loop-2/triage.json",
       "changes": "evidence/loop-2/changes.json",
       "checks": "evidence/loop-2/focused-checks.json",
-      "note": "Eight owned presentation areas implemented plus coordinator Forward/no-save title integration. Initial focused test phase failed; both failed cases pass targeted retry. Navigation-worker and recovery-file coverage, full static checks, production build and current-source captures/audits remain pending."
+      "note": "Eight owned presentation areas implemented plus coordinator Forward/no-save title integration. Initial focused failures and retries retained. Navigation file 53/53 and recovery file 11/11 passed; scoped exact URL wait fixed a first-Back timing assertion without changing production navigation or timeouts. Full static checks, production build and current-source captures/audits remain pending."
     }
   ]
 }
