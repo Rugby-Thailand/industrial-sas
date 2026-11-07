@@ -99,7 +99,7 @@
   },
   "priorUnitsCardsResultSha256": "dd85b7252dd8e1c831b443cbf0faffec19236c8ec75113bbfb124dee9a7feb23",
   "ledger": "Fixed sequential durable state plus exclusive attempt marker; receipt-bound completion only; any failed/incomplete attempt stops remaining series; runtime boundary hash is sticky across phases",
-  "liveRelease": "NOT RELEASED",
+  "liveRelease": "root-reviewed-finite-initial-series",
   "fixtureWindow": "CLOSED",
   "checks": "pending",
   "guardFooterPreparation": "guard-footer-runtime-preparation.json; not part of initial series",
