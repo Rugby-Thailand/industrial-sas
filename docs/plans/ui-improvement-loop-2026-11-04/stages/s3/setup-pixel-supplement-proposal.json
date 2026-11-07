@@ -1,0 +1,590 @@
+{
+  "kind": "OFFLINE supplement scope proposal only; no admission implementation or live release",
+  "liveRelease": false,
+  "admissionChangeImplemented": false,
+  "frozenManifestUnchanged": true,
+  "basisAccepted02ResultSha256": "bac5c2c3f2c8e7a68511c76ac48d0035ac2b7ada95511fb78fccea658d02ed34",
+  "fixtureSha256": "436feb6a47ef1dd0ccc73a38f79c4dce11cd9954d3278a9d43074437626ac3eb",
+  "manifestSha256": "8e0cb79adf73dbdeaf7ef593eedf3dd78ac3be20cc53733b136de1a2c9e03853",
+  "sourceSha256": {
+    "src/features/finishedGoods/ProductBatches.tsx": "6cb6eee9eccf29cbdd00a2af7005c9c51d2fd1928f5d4e0970f6640bd573c0be",
+    "src/features/finishedGoods/CatalogueFilterControls.tsx": "6860f1583639be4cc77597c8a5d9fa7d9df47dbf8c0aaf94f1cb6563e1867159"
+  },
+  "operations": [
+    {
+      "id": "supplement-batchcard-phone",
+      "images": 2,
+      "contextsMaximum": 3,
+      "documentsMaximum": 4,
+      "routePhasesMaximum": 4,
+      "foregroundEntriesPerCapture": 0,
+      "variants": [
+        {
+          "locale": "th",
+          "theme": "light",
+          "viewport": {
+            "width": 390,
+            "height": 844,
+            "deviceScaleFactor": 2
+          },
+          "initialRawPath": "/th/finished-goods/products/k973457xccm5hfam01vpvr07c18eq18z",
+          "target": {
+            "region": "ชุดจัดเตรียมสินค้า",
+            "articleHeading": "ชุดจัดเตรียม · gh8eq3f6",
+            "headingLevel": 3,
+            "cssScope": "main section[aria-label] > article",
+            "mustMatchCount": 1
+          },
+          "requiredVisibleActions": [
+            "ดูการจัดเก็บ gh8eq3f6",
+            "แก้หน่วยที่ยังไม่จัดเก็บ gh8eq3f6"
+          ],
+          "scroll": {
+            "container": "document.scrollingElement",
+            "targetTop": "banner.bottom + 16 CSS px",
+            "formula": "scrollBy(0, article.top - banner.bottom - 16); once only; bounded to scroll range"
+          },
+          "fullBounds": "Whole article + heading/quantity/history and both action rectangles inside viewport below banner; no overlap; readonly corner/center hit tests. Failure stops; no alternate scroll/resize."
+        },
+        {
+          "locale": "en",
+          "theme": "dark",
+          "viewport": {
+            "width": 390,
+            "height": 844,
+            "deviceScaleFactor": 2
+          },
+          "initialRawPath": "/en/finished-goods/products/k973457xccm5hfam01vpvr07c18eq18z",
+          "target": {
+            "region": "Preparation batches",
+            "articleHeading": "Batch · gh8eq3f6",
+            "headingLevel": 3,
+            "cssScope": "main section[aria-label] > article",
+            "mustMatchCount": 1
+          },
+          "requiredVisibleActions": [
+            "View storage gh8eq3f6",
+            "Edit available units gh8eq3f6"
+          ],
+          "scroll": {
+            "container": "document.scrollingElement",
+            "targetTop": "banner.bottom + 16 CSS px",
+            "formula": "scrollBy(0, article.top - banner.bottom - 16); once only; bounded to scroll range"
+          },
+          "fullBounds": "Whole article + heading/quantity/history and both action rectangles inside viewport below banner; no overlap; readonly corner/center hit tests. Failure stops; no alternate scroll/resize."
+        }
+      ]
+    },
+    {
+      "id": "supplement-lower-filters-th",
+      "images": 6,
+      "contextsMaximum": 7,
+      "documentsMaximum": 8,
+      "routePhasesMaximum": 8,
+      "foregroundEntriesPerCapture": 1,
+      "variants": [
+        {
+          "locale": "th",
+          "theme": "light",
+          "viewport": {
+            "name": "phone",
+            "width": 390,
+            "height": 844,
+            "deviceScaleFactor": 2
+          },
+          "initialRawPath": "/th/finished-goods",
+          "steps": [
+            {
+              "clickExactButton": "ตัวกรอง"
+            },
+            {
+              "waitExactDialog": "ตัวกรองและการเรียง"
+            },
+            {
+              "scrollExactGroup": "รูปแบบ"
+            }
+          ],
+          "target": {
+            "dialog": "ตัวกรองและการเรียง",
+            "group": "รูปแบบ",
+            "selector": "[data-slot=\"sheet-content\"] form > div.overflow-y-auto > fieldset; exact direct legend text",
+            "mustMatchCount": 1
+          },
+          "scroll": {
+            "container": "exact target fieldset.parentElement (form > div.overflow-y-auto)",
+            "formula": "scrollTop = clamp(oldScrollTop + target.top - scrollContainer.top - 8, 0, scrollHeight-clientHeight); once only",
+            "record": [
+              "old/new scrollTop",
+              "container client/scroll dimensions",
+              "fieldset and every descendant control rectangles",
+              "dialog/footer/viewport rectangles"
+            ]
+          },
+          "fullBounds": "Entire fieldset including legend and every visible control rect must fit within scroll-container clip and viewport, above fixed footer; readonly corner/center hit tests must hit target descendants. Otherwise stop, no resize/style/font/filter change."
+        },
+        {
+          "locale": "th",
+          "theme": "light",
+          "viewport": {
+            "name": "phone",
+            "width": 390,
+            "height": 844,
+            "deviceScaleFactor": 2
+          },
+          "initialRawPath": "/th/finished-goods",
+          "steps": [
+            {
+              "clickExactButton": "ตัวกรอง"
+            },
+            {
+              "waitExactDialog": "ตัวกรองและการเรียง"
+            },
+            {
+              "scrollExactGroup": "ความคืบหน้า"
+            }
+          ],
+          "target": {
+            "dialog": "ตัวกรองและการเรียง",
+            "group": "ความคืบหน้า",
+            "selector": "[data-slot=\"sheet-content\"] form > div.overflow-y-auto > fieldset; exact direct legend text",
+            "mustMatchCount": 1
+          },
+          "scroll": {
+            "container": "exact target fieldset.parentElement (form > div.overflow-y-auto)",
+            "formula": "scrollTop = clamp(oldScrollTop + target.top - scrollContainer.top - 8, 0, scrollHeight-clientHeight); once only",
+            "record": [
+              "old/new scrollTop",
+              "container client/scroll dimensions",
+              "fieldset and every descendant control rectangles",
+              "dialog/footer/viewport rectangles"
+            ]
+          },
+          "fullBounds": "Entire fieldset including legend and every visible control rect must fit within scroll-container clip and viewport, above fixed footer; readonly corner/center hit tests must hit target descendants. Otherwise stop, no resize/style/font/filter change."
+        },
+        {
+          "locale": "th",
+          "theme": "light",
+          "viewport": {
+            "name": "phone",
+            "width": 390,
+            "height": 844,
+            "deviceScaleFactor": 2
+          },
+          "initialRawPath": "/th/finished-goods",
+          "steps": [
+            {
+              "clickExactButton": "ตัวกรอง"
+            },
+            {
+              "waitExactDialog": "ตัวกรองและการเรียง"
+            },
+            {
+              "scrollExactGroup": "สถานะ"
+            }
+          ],
+          "target": {
+            "dialog": "ตัวกรองและการเรียง",
+            "group": "สถานะ",
+            "selector": "[data-slot=\"sheet-content\"] form > div.overflow-y-auto > fieldset; exact direct legend text",
+            "mustMatchCount": 1
+          },
+          "scroll": {
+            "container": "exact target fieldset.parentElement (form > div.overflow-y-auto)",
+            "formula": "scrollTop = clamp(oldScrollTop + target.top - scrollContainer.top - 8, 0, scrollHeight-clientHeight); once only",
+            "record": [
+              "old/new scrollTop",
+              "container client/scroll dimensions",
+              "fieldset and every descendant control rectangles",
+              "dialog/footer/viewport rectangles"
+            ]
+          },
+          "fullBounds": "Entire fieldset including legend and every visible control rect must fit within scroll-container clip and viewport, above fixed footer; readonly corner/center hit tests must hit target descendants. Otherwise stop, no resize/style/font/filter change."
+        },
+        {
+          "locale": "th",
+          "theme": "light",
+          "viewport": {
+            "name": "desktop",
+            "width": 1440,
+            "height": 900,
+            "deviceScaleFactor": 1
+          },
+          "initialRawPath": "/th/finished-goods",
+          "steps": [
+            {
+              "clickExactButton": "ตัวกรอง"
+            },
+            {
+              "waitExactDialog": "ตัวกรองและการเรียง"
+            },
+            {
+              "scrollExactGroup": "รูปแบบ"
+            }
+          ],
+          "target": {
+            "dialog": "ตัวกรองและการเรียง",
+            "group": "รูปแบบ",
+            "selector": "[data-slot=\"sheet-content\"] form > div.overflow-y-auto > fieldset; exact direct legend text",
+            "mustMatchCount": 1
+          },
+          "scroll": {
+            "container": "exact target fieldset.parentElement (form > div.overflow-y-auto)",
+            "formula": "scrollTop = clamp(oldScrollTop + target.top - scrollContainer.top - 8, 0, scrollHeight-clientHeight); once only",
+            "record": [
+              "old/new scrollTop",
+              "container client/scroll dimensions",
+              "fieldset and every descendant control rectangles",
+              "dialog/footer/viewport rectangles"
+            ]
+          },
+          "fullBounds": "Entire fieldset including legend and every visible control rect must fit within scroll-container clip and viewport, above fixed footer; readonly corner/center hit tests must hit target descendants. Otherwise stop, no resize/style/font/filter change."
+        },
+        {
+          "locale": "th",
+          "theme": "light",
+          "viewport": {
+            "name": "desktop",
+            "width": 1440,
+            "height": 900,
+            "deviceScaleFactor": 1
+          },
+          "initialRawPath": "/th/finished-goods",
+          "steps": [
+            {
+              "clickExactButton": "ตัวกรอง"
+            },
+            {
+              "waitExactDialog": "ตัวกรองและการเรียง"
+            },
+            {
+              "scrollExactGroup": "ความคืบหน้า"
+            }
+          ],
+          "target": {
+            "dialog": "ตัวกรองและการเรียง",
+            "group": "ความคืบหน้า",
+            "selector": "[data-slot=\"sheet-content\"] form > div.overflow-y-auto > fieldset; exact direct legend text",
+            "mustMatchCount": 1
+          },
+          "scroll": {
+            "container": "exact target fieldset.parentElement (form > div.overflow-y-auto)",
+            "formula": "scrollTop = clamp(oldScrollTop + target.top - scrollContainer.top - 8, 0, scrollHeight-clientHeight); once only",
+            "record": [
+              "old/new scrollTop",
+              "container client/scroll dimensions",
+              "fieldset and every descendant control rectangles",
+              "dialog/footer/viewport rectangles"
+            ]
+          },
+          "fullBounds": "Entire fieldset including legend and every visible control rect must fit within scroll-container clip and viewport, above fixed footer; readonly corner/center hit tests must hit target descendants. Otherwise stop, no resize/style/font/filter change."
+        },
+        {
+          "locale": "th",
+          "theme": "light",
+          "viewport": {
+            "name": "desktop",
+            "width": 1440,
+            "height": 900,
+            "deviceScaleFactor": 1
+          },
+          "initialRawPath": "/th/finished-goods",
+          "steps": [
+            {
+              "clickExactButton": "ตัวกรอง"
+            },
+            {
+              "waitExactDialog": "ตัวกรองและการเรียง"
+            },
+            {
+              "scrollExactGroup": "สถานะ"
+            }
+          ],
+          "target": {
+            "dialog": "ตัวกรองและการเรียง",
+            "group": "สถานะ",
+            "selector": "[data-slot=\"sheet-content\"] form > div.overflow-y-auto > fieldset; exact direct legend text",
+            "mustMatchCount": 1
+          },
+          "scroll": {
+            "container": "exact target fieldset.parentElement (form > div.overflow-y-auto)",
+            "formula": "scrollTop = clamp(oldScrollTop + target.top - scrollContainer.top - 8, 0, scrollHeight-clientHeight); once only",
+            "record": [
+              "old/new scrollTop",
+              "container client/scroll dimensions",
+              "fieldset and every descendant control rectangles",
+              "dialog/footer/viewport rectangles"
+            ]
+          },
+          "fullBounds": "Entire fieldset including legend and every visible control rect must fit within scroll-container clip and viewport, above fixed footer; readonly corner/center hit tests must hit target descendants. Otherwise stop, no resize/style/font/filter change."
+        }
+      ]
+    },
+    {
+      "id": "supplement-lower-filters-en",
+      "images": 6,
+      "contextsMaximum": 7,
+      "documentsMaximum": 8,
+      "routePhasesMaximum": 8,
+      "foregroundEntriesPerCapture": 1,
+      "variants": [
+        {
+          "locale": "en",
+          "theme": "dark",
+          "viewport": {
+            "name": "phone",
+            "width": 390,
+            "height": 844,
+            "deviceScaleFactor": 2
+          },
+          "initialRawPath": "/en/finished-goods",
+          "steps": [
+            {
+              "clickExactButton": "Filters"
+            },
+            {
+              "waitExactDialog": "Filters and sorting"
+            },
+            {
+              "scrollExactGroup": "Format"
+            }
+          ],
+          "target": {
+            "dialog": "Filters and sorting",
+            "group": "Format",
+            "selector": "[data-slot=\"sheet-content\"] form > div.overflow-y-auto > fieldset; exact direct legend text",
+            "mustMatchCount": 1
+          },
+          "scroll": {
+            "container": "exact target fieldset.parentElement (form > div.overflow-y-auto)",
+            "formula": "scrollTop = clamp(oldScrollTop + target.top - scrollContainer.top - 8, 0, scrollHeight-clientHeight); once only",
+            "record": [
+              "old/new scrollTop",
+              "container client/scroll dimensions",
+              "fieldset and every descendant control rectangles",
+              "dialog/footer/viewport rectangles"
+            ]
+          },
+          "fullBounds": "Entire fieldset including legend and every visible control rect must fit within scroll-container clip and viewport, above fixed footer; readonly corner/center hit tests must hit target descendants. Otherwise stop, no resize/style/font/filter change."
+        },
+        {
+          "locale": "en",
+          "theme": "dark",
+          "viewport": {
+            "name": "phone",
+            "width": 390,
+            "height": 844,
+            "deviceScaleFactor": 2
+          },
+          "initialRawPath": "/en/finished-goods",
+          "steps": [
+            {
+              "clickExactButton": "Filters"
+            },
+            {
+              "waitExactDialog": "Filters and sorting"
+            },
+            {
+              "scrollExactGroup": "Progress"
+            }
+          ],
+          "target": {
+            "dialog": "Filters and sorting",
+            "group": "Progress",
+            "selector": "[data-slot=\"sheet-content\"] form > div.overflow-y-auto > fieldset; exact direct legend text",
+            "mustMatchCount": 1
+          },
+          "scroll": {
+            "container": "exact target fieldset.parentElement (form > div.overflow-y-auto)",
+            "formula": "scrollTop = clamp(oldScrollTop + target.top - scrollContainer.top - 8, 0, scrollHeight-clientHeight); once only",
+            "record": [
+              "old/new scrollTop",
+              "container client/scroll dimensions",
+              "fieldset and every descendant control rectangles",
+              "dialog/footer/viewport rectangles"
+            ]
+          },
+          "fullBounds": "Entire fieldset including legend and every visible control rect must fit within scroll-container clip and viewport, above fixed footer; readonly corner/center hit tests must hit target descendants. Otherwise stop, no resize/style/font/filter change."
+        },
+        {
+          "locale": "en",
+          "theme": "dark",
+          "viewport": {
+            "name": "phone",
+            "width": 390,
+            "height": 844,
+            "deviceScaleFactor": 2
+          },
+          "initialRawPath": "/en/finished-goods",
+          "steps": [
+            {
+              "clickExactButton": "Filters"
+            },
+            {
+              "waitExactDialog": "Filters and sorting"
+            },
+            {
+              "scrollExactGroup": "Status"
+            }
+          ],
+          "target": {
+            "dialog": "Filters and sorting",
+            "group": "Status",
+            "selector": "[data-slot=\"sheet-content\"] form > div.overflow-y-auto > fieldset; exact direct legend text",
+            "mustMatchCount": 1
+          },
+          "scroll": {
+            "container": "exact target fieldset.parentElement (form > div.overflow-y-auto)",
+            "formula": "scrollTop = clamp(oldScrollTop + target.top - scrollContainer.top - 8, 0, scrollHeight-clientHeight); once only",
+            "record": [
+              "old/new scrollTop",
+              "container client/scroll dimensions",
+              "fieldset and every descendant control rectangles",
+              "dialog/footer/viewport rectangles"
+            ]
+          },
+          "fullBounds": "Entire fieldset including legend and every visible control rect must fit within scroll-container clip and viewport, above fixed footer; readonly corner/center hit tests must hit target descendants. Otherwise stop, no resize/style/font/filter change."
+        },
+        {
+          "locale": "en",
+          "theme": "dark",
+          "viewport": {
+            "name": "desktop",
+            "width": 1440,
+            "height": 900,
+            "deviceScaleFactor": 1
+          },
+          "initialRawPath": "/en/finished-goods",
+          "steps": [
+            {
+              "clickExactButton": "Filters"
+            },
+            {
+              "waitExactDialog": "Filters and sorting"
+            },
+            {
+              "scrollExactGroup": "Format"
+            }
+          ],
+          "target": {
+            "dialog": "Filters and sorting",
+            "group": "Format",
+            "selector": "[data-slot=\"sheet-content\"] form > div.overflow-y-auto > fieldset; exact direct legend text",
+            "mustMatchCount": 1
+          },
+          "scroll": {
+            "container": "exact target fieldset.parentElement (form > div.overflow-y-auto)",
+            "formula": "scrollTop = clamp(oldScrollTop + target.top - scrollContainer.top - 8, 0, scrollHeight-clientHeight); once only",
+            "record": [
+              "old/new scrollTop",
+              "container client/scroll dimensions",
+              "fieldset and every descendant control rectangles",
+              "dialog/footer/viewport rectangles"
+            ]
+          },
+          "fullBounds": "Entire fieldset including legend and every visible control rect must fit within scroll-container clip and viewport, above fixed footer; readonly corner/center hit tests must hit target descendants. Otherwise stop, no resize/style/font/filter change."
+        },
+        {
+          "locale": "en",
+          "theme": "dark",
+          "viewport": {
+            "name": "desktop",
+            "width": 1440,
+            "height": 900,
+            "deviceScaleFactor": 1
+          },
+          "initialRawPath": "/en/finished-goods",
+          "steps": [
+            {
+              "clickExactButton": "Filters"
+            },
+            {
+              "waitExactDialog": "Filters and sorting"
+            },
+            {
+              "scrollExactGroup": "Progress"
+            }
+          ],
+          "target": {
+            "dialog": "Filters and sorting",
+            "group": "Progress",
+            "selector": "[data-slot=\"sheet-content\"] form > div.overflow-y-auto > fieldset; exact direct legend text",
+            "mustMatchCount": 1
+          },
+          "scroll": {
+            "container": "exact target fieldset.parentElement (form > div.overflow-y-auto)",
+            "formula": "scrollTop = clamp(oldScrollTop + target.top - scrollContainer.top - 8, 0, scrollHeight-clientHeight); once only",
+            "record": [
+              "old/new scrollTop",
+              "container client/scroll dimensions",
+              "fieldset and every descendant control rectangles",
+              "dialog/footer/viewport rectangles"
+            ]
+          },
+          "fullBounds": "Entire fieldset including legend and every visible control rect must fit within scroll-container clip and viewport, above fixed footer; readonly corner/center hit tests must hit target descendants. Otherwise stop, no resize/style/font/filter change."
+        },
+        {
+          "locale": "en",
+          "theme": "dark",
+          "viewport": {
+            "name": "desktop",
+            "width": 1440,
+            "height": 900,
+            "deviceScaleFactor": 1
+          },
+          "initialRawPath": "/en/finished-goods",
+          "steps": [
+            {
+              "clickExactButton": "Filters"
+            },
+            {
+              "waitExactDialog": "Filters and sorting"
+            },
+            {
+              "scrollExactGroup": "Status"
+            }
+          ],
+          "target": {
+            "dialog": "Filters and sorting",
+            "group": "Status",
+            "selector": "[data-slot=\"sheet-content\"] form > div.overflow-y-auto > fieldset; exact direct legend text",
+            "mustMatchCount": 1
+          },
+          "scroll": {
+            "container": "exact target fieldset.parentElement (form > div.overflow-y-auto)",
+            "formula": "scrollTop = clamp(oldScrollTop + target.top - scrollContainer.top - 8, 0, scrollHeight-clientHeight); once only",
+            "record": [
+              "old/new scrollTop",
+              "container client/scroll dimensions",
+              "fieldset and every descendant control rectangles",
+              "dialog/footer/viewport rectangles"
+            ]
+          },
+          "fullBounds": "Entire fieldset including legend and every visible control rect must fit within scroll-container clip and viewport, above fixed footer; readonly corner/center hit tests must hit target descendants. Otherwise stop, no resize/style/font/filter change."
+        }
+      ]
+    }
+  ],
+  "totalImages": 14,
+  "totalsAcrossSeparateProposedOperations": {
+    "contextsMaximum": 17,
+    "documentsMaximum": 20,
+    "routePhasesMaximum": 20,
+    "futureOwnedTicketsMaximum": 3
+  },
+  "reasonFor14Images": "Two missing batch-card phone images. Each of four filter variants needs three independently bounded group positions (Format/Progress/Status); a single viewport is not assumed to fit all lower groups. Each screenshot gets one exact context like accepted capture core; no context-reuse extension.",
+  "invariants": [
+    "No Apply/Reset/filter value changes or submits",
+    "No new routes, reload, second navigation, popup or read fault",
+    "One original filter opener/foreground per lower-filter shot; no closure-flow claim",
+    "Native guard and all auth/SDK/context/drain/cleanup caps unchanged; future selection/scroll proof requires separate review",
+    "PNG plus before/after ARIA and exact URL stability, locale/theme/DPR, overflow/axe/console and full target bounds required",
+    "ARIA presence cannot establish missing pixel coverage",
+    "One explicit standalone fair submission per proposed operation, no automatic chain/retry",
+    "Stop if target is ambiguous, not fitting or clipped; do not enlarge viewport or alter production CSS to pass"
+  ],
+  "closed": [
+    "guard-footer bridge",
+    "12 reserved fixture shots",
+    "all live supplemental captures/auth until distinct release"
+  ]
+}
