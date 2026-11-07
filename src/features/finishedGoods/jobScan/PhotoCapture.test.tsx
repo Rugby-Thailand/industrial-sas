@@ -89,15 +89,18 @@ function shoot(shutter: HTMLElement) {
 it("collects repeated captures with one shutter click each and sends them together", async () => {
   const { onSubmit, shutter } = await setup();
   expect(
-    screen.getByRole("button", { name: "Read 0 photos with AI" }),
+    screen.getByRole("button", { name: "Read with AI (0)" }),
   ).toBeDisabled();
+  expect(
+    screen.getByRole("button", { name: "Read with AI (0)" }),
+  ).toHaveAccessibleDescription("Each photo creates one ticket to review.");
   shoot(shutter);
   shoot(shutter);
   expect(sound.play).toHaveBeenCalledTimes(2);
   expect(screen.getByText("2 / 20 photos")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Remove photo 1" }));
   expect(screen.getByText("1 / 20 photos")).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Read 1 photo with AI" }));
+  fireEvent.click(screen.getByRole("button", { name: "Read with AI (1)" }));
   expect(onSubmit).toHaveBeenCalledWith([
     expect.objectContaining({ type: "image/jpeg" }),
   ]);
@@ -161,9 +164,7 @@ it("skips reselected gallery duplicates while accepting the rest of a drop", asy
   });
   expect(screen.getByText("2 / 20 photos")).toBeVisible();
   expect(URL.createObjectURL).toHaveBeenCalledTimes(2);
-  fireEvent.click(
-    screen.getByRole("button", { name: "Read 2 photos with AI" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Read with AI (2)" }));
   expect(onSubmit).toHaveBeenCalledWith([first, second]);
   expect(URL.revokeObjectURL).toHaveBeenCalledTimes(2);
 });
@@ -214,7 +215,7 @@ it("offers gallery selection after camera permission is denied", async () => {
   });
   await screen.findByRole("button", { name: "Retry camera" });
   gallery(1);
-  fireEvent.click(screen.getByRole("button", { name: "Read 1 photo with AI" }));
+  fireEvent.click(screen.getByRole("button", { name: "Read with AI (1)" }));
   expect(onSubmit).toHaveBeenCalledOnce();
 });
 
@@ -227,9 +228,7 @@ it.each(["close", "submit", "unmount"])(
     if (action === "close")
       fireEvent.click(screen.getByRole("button", { name: "Close Photo AI" }));
     else if (action === "submit")
-      fireEvent.click(
-        screen.getByRole("button", { name: "Read 1 photo with AI" }),
-      );
+      fireEvent.click(screen.getByRole("button", { name: "Read with AI (1)" }));
     else unmount();
     act(() => blobs.shift()!(new Blob(["late"], { type: "image/jpeg" })));
     expect(URL.createObjectURL).toHaveBeenCalledOnce();
@@ -272,7 +271,7 @@ it("retains collected photos when acquisition closes and reopens", async () => {
   expect(URL.revokeObjectURL).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Resume photos" }));
   expect(screen.getByText("1 / 20 photos")).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Read 1 photo with AI" }));
+  fireEvent.click(screen.getByRole("button", { name: "Read with AI (1)" }));
   expect(submit).toHaveBeenCalledWith([file]);
 });
 
@@ -284,9 +283,7 @@ it("keeps collection previews when the parent refuses a photo group", async () =
   });
   await screen.findByRole("button", { name: "Take photo" });
   gallery(2);
-  fireEvent.click(
-    screen.getByRole("button", { name: "Read 2 photos with AI" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Read with AI (2)" }));
   expect(submit).toHaveBeenCalledOnce();
   expect(screen.getByText("2 / 20 photos")).toBeVisible();
   expect(URL.revokeObjectURL).not.toHaveBeenCalled();

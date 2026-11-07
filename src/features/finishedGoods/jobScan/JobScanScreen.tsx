@@ -132,7 +132,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
   const save = useMutation(fgRefs.saveJobScans);
   const { startUpload } = useUploadThing("jobTicketImage");
   const [location, setLocation] = useState<PickedLocation>();
-  const [locationDetailsOpen, setLocationDetailsOpen] = useState(true);
+  const [locationDetailsOpen, setLocationDetailsOpen] = useState(false);
   const [tickets, setTicketState] = useState<TicketDraft[]>([]);
   const ticketsRef = useRef<TicketDraft[]>([]);
   function setTickets(
@@ -516,9 +516,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
             <span className="sr-only">
               {t("saved", { count: saved.count })}.{" "}
             </span>
-            {t("savedAt", {
-              location: saved.location.code ?? saved.location.text,
-            })}
+            {t("location")}: {saved.location.code ?? saved.location.text}
           </p>
           {saved.location.buildingName && (
             <p className="text-sm text-muted">
@@ -644,7 +642,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
             : "",
         ]
           .filter(Boolean)
-          .join(" "),
+          .join(" · "),
       };
     }
     const invalid = named(
@@ -842,6 +840,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
         {panel === "BARCODE" && !saving && (
           <BarcodeCameraBox
             mode="PACKAGES"
+            compactHelp
             primaryAction={!ready}
             imageTarget="TICKET"
             onImageCodes={onImageCodes}
@@ -948,7 +947,10 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
               {saving ? t("saving") : t("save", { count: tickets.length })}
             </Button>
             <div className="mt-2 flex items-center gap-3 text-sm">
-              <p role="status" className="min-w-0 flex-1 leading-5 text-muted">
+              <p
+                role="status"
+                className="min-w-0 flex-1 leading-5 break-normal text-muted"
+              >
                 {blocker?.text ?? t("locationNotStock")}
               </p>
               {blocker?.jump && (

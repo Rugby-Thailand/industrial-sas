@@ -168,7 +168,7 @@ it("INV-09 rejects the 51st ticket before save and persists the accepted 50 thro
 
 it("caps manual additions and permits completing an existing 50th ticket with a single barcode", () => {
   start();
-  fireEvent.click(modeButton("Add manual ticket"));
+  fireEvent.click(modeButton("Type ticket"));
   fireEvent.click(modeButton("Scan code"));
   act(() => {
     for (let i = 0; i < 49; i++)
@@ -186,7 +186,7 @@ it("caps manual additions and permits completing an existing 50th ticket with a 
       .at(-1),
   ).toHaveValue("LAST-PRODUCT");
   expect(screen.getByText(/This group holds up to 50 tickets/)).toBeVisible();
-  expect(modeButton("Add manual ticket")).toBeDisabled();
+  expect(modeButton("Type ticket")).toBeDisabled();
   fireEvent.click(modeButton("Close code tools"));
   expect(
     screen.getAllByRole("textbox", { name: /Job No\./, hidden: true }),

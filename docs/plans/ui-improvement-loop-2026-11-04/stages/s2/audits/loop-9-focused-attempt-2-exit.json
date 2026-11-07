@@ -1,0 +1,14 @@
+{
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
+    "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx",
+    "src/features/finishedGoods/jobScan/LocationPicker.test.tsx",
+    "--reporter=json",
+    "--outputFile=output/ui-loop/s2/loop-9/focused-attempt-2.json"
+  ],
+  "exitCode": 1,
+  "seconds": 23.063521792006213
+}

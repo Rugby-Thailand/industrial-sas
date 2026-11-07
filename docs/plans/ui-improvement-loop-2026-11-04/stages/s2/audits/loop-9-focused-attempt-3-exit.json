@@ -1,0 +1,14 @@
+{
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx",
+    "-t",
+    "announces the 50-ticket refusal|names the incomplete tickets",
+    "--reporter=json",
+    "--outputFile=output/ui-loop/s2/loop-9/focused-attempt-3.json"
+  ],
+  "exitCode": 0,
+  "seconds": 15.677341040995088
+}

@@ -1,0 +1,9 @@
+{
+  "capacityCase": "announces the 50-ticket refusal and a successful read on the barcode image path",
+  "reportedVitestDurationMs": 910740.0160000001,
+  "wrapperMonotonicSeconds": 23.063521792006213,
+  "failure": "STACK_TRACE_ERROR",
+  "cause": "Unknown. Duration discrepancy does not establish active execution time, machine-sleep causation or a product timeout.",
+  "deadlineChanged": false,
+  "priorFirstPhaseSameCase": "passed"
+}

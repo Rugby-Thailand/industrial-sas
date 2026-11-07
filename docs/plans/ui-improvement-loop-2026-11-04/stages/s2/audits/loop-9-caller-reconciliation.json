@@ -1,0 +1,40 @@
+{
+  "kind": "Derived latest executed non-skipped assertion per exact file/fullName with one explicit current literal title mapping; not an additional execution",
+  "total": 417,
+  "passed": 417,
+  "failed": 0,
+  "titleMapping": {
+    "keeps the building filter trigger at least 44px on every pointer": "keeps the building filter trigger at least 48px on every pointer"
+  },
+  "mappingReason": "Existing filter control minimum strengthened from44px to48px; same caller test and assertions, current literal retained. Original failed44px assertion remains in attempt1.",
+  "rawAttempts": [
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/focused-attempt-1.json",
+      "sha256": "d0b05bc5fc20d37dd1df0216367fd0eac71044999b23a9c1ccc03fe56d05b035",
+      "passed": 415,
+      "failed": 2,
+      "pending": 0
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/focused-attempt-2.json",
+      "sha256": "8c81a01efbf9e1b534204e54acfd0c92ab4093d57dc4936eb27a6804707cea15",
+      "passed": 101,
+      "failed": 2,
+      "pending": 0
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/focused-attempt-3.json",
+      "sha256": "22d1c7a117af65ad17bceb9dce197bc224006d3c0e591025a1aff4035518d627",
+      "passed": 2,
+      "failed": 0,
+      "pending": 13
+    }
+  ],
+  "countsByAttempt": {
+    "focused-attempt-1.json": 314,
+    "focused-attempt-2.json": 101,
+    "focused-attempt-3.json": 2
+  },
+  "derivedReportSha256": "43aa60857152ebe1ff4dd023681420ad9a3035056d9e9f5e0469fbbacff7f3e3",
+  "limitations": "Original failed assertions and unknown STACK_TRACE_ERROR retained. Narrow skips never replace executed assertions. Source hashes/commands separately bound."
+}

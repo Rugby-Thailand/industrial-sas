@@ -51,6 +51,7 @@ function TicketInput({
     REQUIRED_FIELDS.some((name) => ticket.values[name]?.trim());
   const inputProps = {
     value,
+    "aria-invalid": missing ? (true as const) : undefined,
     "data-ticket-field": field,
     onChange: (event: React.ChangeEvent<HTMLInputElement>) =>
       onChange(field, event.target.value),
@@ -70,9 +71,15 @@ function TicketInput({
       id={id}
       label={t(field)}
       required={required}
-      hint={missing ? t("requiredTicketField", { field: t(field) }) : undefined}
+      hint={
+        missing ? (
+          <span className="text-warning">
+            {t("requiredTicketField", { field: t(field) })}
+          </span>
+        ) : undefined
+      }
       className="gap-1"
-      labelClassName={missing ? "text-sm font-medium" : "text-sm text-muted"}
+      labelClassName="text-sm font-medium"
     >
       {(control) =>
         codeField ? (
@@ -129,7 +136,13 @@ export function TicketCard({
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-base font-semibold">#{index + 1}</span>
         <StatusBadge
-          tone={codesPresent === REQUIRED_FIELDS.length ? "success" : "muted"}
+          tone={
+            codesPresent === REQUIRED_FIELDS.length
+              ? "success"
+              : codesPresent > 0
+                ? "warning"
+                : "muted"
+          }
           icon={
             codesPresent === REQUIRED_FIELDS.length ? (
               <Check className="size-3.5" aria-hidden="true" />
@@ -200,7 +213,11 @@ export function TicketCard({
           ))}
         </div>
       </div>
-      <FormField id={formatId} label={t("storageFormat")}>
+      <FormField
+        id={formatId}
+        label={t("storageFormat")}
+        labelClassName="text-sm font-medium"
+      >
         {(control) => (
           <SelectControl
             id={control.id}

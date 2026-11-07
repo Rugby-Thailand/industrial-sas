@@ -1,0 +1,12 @@
+{
+  "checkpointCommit": "ebc0b827",
+  "integratedMain": "e3ad33adbf8719d8b9bf8cc847d351ad44a7f195",
+  "mergeCommit": "5d5321e82ee81d9366c120115757c0d2727fc459",
+  "preflightTree": "6f460dc2a65a7836b10ab47d06bfa6e5097a1615",
+  "conflicts": [],
+  "mergeTree": "6f460dc2a65a7836b10ab47d06bfa6e5097a1615",
+  "sharedResolution": "Clean automatic merge; no manual shared-file edits",
+  "backendAction": "none; local deployment unchanged",
+  "frozenLoop8Source": "d3409b71bd66c32beda52c40f9ed8c18fe6c50ab",
+  "nextScope": "Owned paired density/action/label/description presentation; no decoder/routing/validation/assignment changes"
+}

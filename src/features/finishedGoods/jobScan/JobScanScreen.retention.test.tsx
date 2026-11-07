@@ -184,7 +184,7 @@ function collectPhotos(count: number) {
   expect(screen.getByText(`${count} / 20 photos`)).toBeVisible();
 }
 function typeTicket() {
-  fireEvent.click(screen.getByRole("button", { name: "Add manual ticket" }));
+  fireEvent.click(screen.getByRole("button", { name: "Type ticket" }));
   fireEvent.change(screen.getByRole("textbox", { name: /Job No\./ }), {
     target: { value: "FO69070073" },
   });
@@ -229,7 +229,7 @@ it("asks before leaving with collected photos that were not sent to AI, and Keep
   expect(leave).not.toHaveBeenCalled();
   expect(screen.getByText("2 / 20 photos")).toBeVisible();
   expect(
-    screen.getByRole("button", { name: "Read 2 photos with AI" }),
+    screen.getByRole("button", { name: "Read with AI (2)" }),
   ).toBeEnabled();
   expect(URL.revokeObjectURL).not.toHaveBeenCalled();
 });
@@ -335,11 +335,11 @@ it("protects a photo-only collection from a cross-tab warehouse switch", () => {
 it("shows above the camera which ticket each scan filled, even an older one, and keeps its result visible while the camera is paused", async () => {
   start();
   // Ticket #1 lacks its Job No.; ticket #2 is complete and newer.
-  fireEvent.click(screen.getByRole("button", { name: "Add manual ticket" }));
+  fireEvent.click(screen.getByRole("button", { name: "Type ticket" }));
   fireEvent.change(screen.getByRole("textbox", { name: /Product barcode/ }), {
     target: { value: "OLD-SKU" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Add manual ticket" }));
+  fireEvent.click(screen.getByRole("button", { name: "Type ticket" }));
   fireEvent.change(screen.getAllByRole("textbox", { name: /Job No\./ })[1]!, {
     target: { value: "FO11111111" },
   });
@@ -391,7 +391,7 @@ it("shows above the camera which ticket each scan filled, even an older one, and
   expect(screen.getAllByRole("textbox", { name: /Job No\./ })).toHaveLength(3);
 
   // The pair confirms an existing Job No. and fills only its product code.
-  fireEvent.click(screen.getByRole("button", { name: "Add manual ticket" }));
+  fireEvent.click(screen.getByRole("button", { name: "Type ticket" }));
   fireEvent.change(screen.getAllByRole("textbox", { name: /Job No\./ })[3]!, {
     target: { value: "FO33333333" },
   });
@@ -486,7 +486,7 @@ it("names the incomplete tickets in the save blocker and jumps to the first one"
   Element.prototype.scrollIntoView = scroll;
   start();
   for (const job of ["FO11111111", "FO22222222", "FO33333333"]) {
-    fireEvent.click(screen.getByRole("button", { name: "Add manual ticket" }));
+    fireEvent.click(screen.getByRole("button", { name: "Type ticket" }));
     fireEvent.change(
       screen.getAllByRole("textbox", { name: /Job No\./ }).at(-1)!,
       { target: { value: job } },
@@ -497,7 +497,7 @@ it("names the incomplete tickets in the save blocker and jumps to the first one"
     { target: { value: "SKU-1" } },
   );
   expect(
-    screen.getByText("Ticket #2 needs: Product barcode. Also incomplete: 3."),
+    screen.getByText("Ticket #2 needs: Product barcode · Also incomplete: 3."),
   ).toBeVisible();
   expect(screen.getByRole("button", { name: /^Save/ })).toBeDisabled();
 
@@ -513,7 +513,7 @@ it("names the incomplete tickets in the save blocker and jumps to the first one"
     screen.getAllByRole("textbox", { name: /Product barcode/ })[1]!,
     { target: { value: "SKU-2" } },
   );
-  expect(screen.getByText("Ticket #3 needs: Product barcode.")).toBeVisible();
+  expect(screen.getByText("Ticket #3 needs: Product barcode")).toBeVisible();
   expect(screen.getByRole("button", { name: "Go to ticket #3" })).toBeVisible();
   const matchMedia = window.matchMedia;
   const preference = vi
@@ -581,13 +581,13 @@ it("location details preserve the ticket and add no history entry before Back to
   const details = screen
     .getByLabelText("Location details for DOCK-01")
     .closest("details")!;
-  expect(screen.getByText("Dock staging area")).toBeVisible();
-  details.open = false;
-  fireEvent(details, new Event("toggle"));
   expect(screen.getByText("Dock staging area")).not.toBeVisible();
   details.open = true;
   fireEvent(details, new Event("toggle"));
   expect(screen.getByText("Dock staging area")).toBeVisible();
+  details.open = false;
+  fireEvent(details, new Event("toggle"));
+  expect(screen.getByText("Dock staging area")).not.toBeVisible();
   expect(window.location.href).toBe(href);
   expect(window.history.length).toBe(length);
   fireEvent.click(screen.getByRole("button", { name: "Back" }));
@@ -605,7 +605,7 @@ it("location details preserve the ticket and add no history entry before Back to
 it.each([
   {
     locale: "en" as const,
-    manual: "Add manual ticket",
+    manual: "Type ticket",
     photo: "Photo AI",
     choosePhotos: "Choose photos",
     remove: "Remove",
@@ -624,7 +624,7 @@ it.each([
   },
   {
     locale: "th" as const,
-    manual: "เพิ่มใบ Job เอง",
+    manual: "กรอกใบ Job",
     photo: "ถ่ายรูป AI",
     choosePhotos: "เลือกรูป",
     remove: "ลบ",

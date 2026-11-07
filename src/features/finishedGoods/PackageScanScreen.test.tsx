@@ -225,6 +225,11 @@ it("continues the real simple-packing Scan Packages action into inventory assign
     </NavigationGuardProvider>,
   );
   await review();
+  const confirm = screen.getByRole("button", { name: "Confirm stored" });
+  expect(confirm).toBeDisabled();
+  expect(confirm).toHaveAccessibleDescription(
+    "I placed these packages at this location in the listed order.",
+  );
   expect(mocks.assign).not.toHaveBeenCalled();
   fireEvent.click(
     screen.getByRole("checkbox", { name: /I placed these packages/ }),

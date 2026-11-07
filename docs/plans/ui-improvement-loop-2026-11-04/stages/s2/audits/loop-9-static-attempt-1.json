@@ -1,0 +1,45 @@
+{
+  "head": "5d5321e82ee81d9366c120115757c0d2727fc459",
+  "results": [
+    {
+      "check": "navigation",
+      "command": ["pnpm", "check:navigation"],
+      "exitCode": 0,
+      "durationSeconds": 4.78
+    },
+    {
+      "check": "lint",
+      "command": ["pnpm", "lint"],
+      "exitCode": 0,
+      "durationSeconds": 34.18
+    },
+    {
+      "check": "typegen",
+      "command": ["node", "node_modules/next/dist/bin/next", "typegen"],
+      "exitCode": 0,
+      "durationSeconds": 0.64
+    },
+    {
+      "check": "typecheck",
+      "command": [
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/.cache/bun-checker/bun-v1.4.3-bun-darwin-aarch64/bun",
+        "--check",
+        "--no-pretty"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 1.44
+    },
+    {
+      "check": "a11y",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--project",
+        "a11y"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 9.09
+    }
+  ]
+}

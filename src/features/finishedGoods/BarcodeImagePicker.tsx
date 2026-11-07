@@ -28,6 +28,7 @@ export function BarcodeImagePicker({
   compact = false,
   sourceControl,
   primaryAction = false,
+  compactHelp = false,
 }: {
   target: BarcodeImageTarget;
   disabled: boolean;
@@ -40,6 +41,8 @@ export function BarcodeImagePicker({
   sourceControl?: ReactNode | ((reviewingImage: boolean) => ReactNode);
   /** Promote the working image fallback without changing acquisition behavior. */
   primaryAction?: boolean;
+  /** Inline file-format disclosure; other acquisition callers retain full guidance. */
+  compactHelp?: boolean;
 }) {
   const t = useTranslations("JobScan");
   const cropControlsId = useId();
@@ -194,7 +197,17 @@ export function BarcodeImagePicker({
           </Button>
         )}
       </div>
-      <p className="text-sm text-muted">{t("barcodeImagePrivacy")}</p>
+      {compactHelp ? (
+        <details className="text-sm text-muted">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 rounded focus-ring [&::-webkit-details-marker]:hidden">
+            {t("barcodeImageLocalRead")}
+            <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
+          </summary>
+          <p className="pb-2">{t("barcodeImageFormats")}</p>
+        </details>
+      ) : (
+        <p className="text-sm text-muted">{t("barcodeImagePrivacy")}</p>
+      )}
     </div>
   );
   return (

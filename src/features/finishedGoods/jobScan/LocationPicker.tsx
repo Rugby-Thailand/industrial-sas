@@ -317,7 +317,7 @@ function LocationPickerSession({
                   setMismatch(undefined);
                 }}
                 placeholder={t("searchPlaceholder")}
-                className="min-h-12 pl-9 dense:h-11"
+                className="min-h-12 pl-9 dense:h-12"
                 autoComplete="off"
                 maxLength={200}
               />
@@ -920,7 +920,7 @@ function BuildingFilter({
           aria-label={t("filterByBuilding")}
           variant={value ? "active" : "outline"}
           aria-pressed={Boolean(value)}
-          className="relative min-h-12 shrink-0 px-3 dense:min-h-11"
+          className="relative min-h-12 shrink-0 px-3 dense:min-h-12"
         >
           <Building2 aria-hidden="true" className="size-5" />
           {t("buildingFilterLabel")}

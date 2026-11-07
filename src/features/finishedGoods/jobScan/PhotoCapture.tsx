@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type DragEvent } from "react";
+import { useId, useRef, type DragEvent } from "react";
 import { ImagePlus, Sparkles, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -28,6 +28,7 @@ export function PhotoCapture({
   selection?: ReturnType<typeof usePhotoSelection>;
 }) {
   const t = useTranslations("JobScan");
+  const photoContextId = useId();
   const input = useRef<HTMLInputElement>(null);
   const camera = useRef<StillPhotoCameraHandle>(null);
   const localSelection = usePhotoSelection();
@@ -124,6 +125,7 @@ export function PhotoCapture({
         <Button
           type="button"
           className="min-h-12 min-w-0 flex-1 whitespace-normal"
+          aria-describedby={photoContextId}
           disabled={!photos.length || photos.length > limit}
           onClick={() => {
             const files = getFiles();
@@ -137,8 +139,10 @@ export function PhotoCapture({
           {t("sendToAi", { count: photos.length })}
         </Button>
       </div>
+      <p className="text-sm text-muted">{t("photoFramingHint")}</p>
       <StillPhotoCamera
         documentFrame
+        capturePrimary={photos.length === 0}
         ref={camera}
         onPhoto={(file) => add([file], "camera")}
         {...(onClose ? { onClose: close } : {})}
@@ -148,8 +152,8 @@ export function PhotoCapture({
         canCapture={canCapture}
         captureDisabled={full}
       />
-      <p className="text-sm text-muted">
-        {t("photoFramingHint")} {t("photoHint")}
+      <p id={photoContextId} className="text-sm text-muted">
+        {t("photoHint")}
       </p>
     </div>
   );

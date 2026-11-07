@@ -49,10 +49,10 @@ async function location(p) {
     .getByRole("button", { name: /DEMO-ANNEX-F01-Z01/ })
     .first()
     .click();
-  await expect(button(p, "Add manual ticket")).toBeVisible();
+  await expect(button(p, "Type ticket")).toBeVisible();
 }
 async function ticket(p) {
-  await button(p, "Add manual ticket").click();
+  await button(p, "Type ticket").click();
   await p
     .getByRole("textbox", { name: "Job No.", exact: true })
     .fill("FO99990001");
@@ -326,9 +326,7 @@ try {
           await p.evaluate(() => window.scrollTo(0, 0));
           const read = button(
             p,
-            th
-              ? `ให้ AI อ่าน ${count} รูป`
-              : `Read ${count} ${count === 1 ? "photo" : "photos"} with AI`,
+            th ? `ให้ AI อ่าน (${count})` : `Read with AI (${count})`,
           );
           const controls = [];
           for (const control of [
@@ -617,7 +615,7 @@ try {
           animations: "disabled",
         });
         await button(p, "Use location code").click();
-        await expect(button(p, "Add manual ticket")).toBeVisible();
+        await expect(button(p, "Type ticket")).toBeVisible();
       },
       width,
     );
@@ -1201,10 +1199,10 @@ try {
             .getByRole("button", { name: /DEMO-ANNEX-F01-Z01/ })
             .first()
             .click();
-          await expect(button(p, "เพิ่มใบ Job เอง")).toBeVisible();
+          await expect(button(p, "กรอกใบ Job")).toBeVisible();
         }
         await chooseLocation();
-        await button(p, "เพิ่มใบ Job เอง").click();
+        await button(p, "กรอกใบ Job").click();
         await p
           .getByRole("textbox", { name: "เลขที่ Job", exact: true })
           .fill("FO99990001");

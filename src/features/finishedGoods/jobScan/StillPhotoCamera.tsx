@@ -25,6 +25,7 @@ export function StillPhotoCamera({
   stopAfterCapture = false,
   errorAction,
   documentFrame = false,
+  capturePrimary = false,
 }: {
   ref?: Ref<StillPhotoCameraHandle>;
   onPhoto: (file: File) => void;
@@ -39,6 +40,8 @@ export function StillPhotoCamera({
   errorAction?: ReactNode;
   /** Ticket-only framing guide and a shutter below the unobscured full feed. */
   documentFrame?: boolean;
+  /** Presentation only: promote the document shutter before photos are collected. */
+  capturePrimary?: boolean;
 }) {
   const t = useTranslations("JobScan");
   const { videoRef, state, capture, stop, retry } = useStillPhotoCamera({
@@ -88,7 +91,7 @@ export function StillPhotoCamera({
       {documentFrame && state !== "error" && (
         <Button
           type="button"
-          variant="outline"
+          variant={capturePrimary ? "default" : "outline"}
           className="min-h-12 w-full"
           disabled={state !== "on" || captureDisabled}
           onClick={capture}

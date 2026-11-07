@@ -81,6 +81,7 @@ export function JobScanRecordRow({
           {record.factoryOrder}
         </p>
         <p className="font-mono text-sm break-all text-muted slashed-zero">
+          <span className="sr-only">{t("productBarcodeText")}: </span>
           {record.productBarcodeText}
         </p>
         {record.partName && (
@@ -91,6 +92,13 @@ export function JobScanRecordRow({
           {record.quantity === undefined
             ? t("quantityNotEntered")
             : format.number(record.quantity)}
+        </p>
+        <p className="text-xs text-muted sm:text-sm">
+          {format.dateTime(record.createdAt, {
+            dateStyle: "medium",
+            timeStyle: "short",
+          })}
+          {` · ${t(`source.${record.source}`)}`}
         </p>
       </div>
       <div
@@ -125,18 +133,19 @@ export function JobScanRecordRow({
             label={record.mapped ? t("mapped") : t("unmapped")}
             icon={<span className="block size-1.5 rounded-full bg-current" />}
           />
+          {canManage && !record.mapped && (
+            <Button
+              variant="outline"
+              className="min-h-12"
+              disabled={disabled}
+              onClick={onChangeLocation}
+              aria-label={`${t("setRecordLocation")} · ${record.factoryOrder}`}
+            >
+              <MapPin className="size-4" aria-hidden="true" />
+              {t("setRecordLocation")}
+            </Button>
+          )}
         </div>
-        {canManage && !record.mapped && (
-          <Button
-            variant="outline"
-            disabled={disabled}
-            onClick={onChangeLocation}
-            aria-label={`${t("setRecordLocation")} · ${record.factoryOrder}`}
-          >
-            <MapPin className="size-4" aria-hidden="true" />
-            {t("setRecordLocation")}
-          </Button>
-        )}
         {(record.buildingName ||
           (locationName && locationName !== locationCode)) && (
           <p className="pl-7 text-sm leading-5 break-words text-muted">
@@ -148,7 +157,12 @@ export function JobScanRecordRow({
               locationName !== locationCode ? locationName : undefined,
             ]
               .filter(Boolean)
-              .join(" · ")}
+              .map((segment, index) => (
+                <span key={index} className="inline-block max-w-full align-top">
+                  {index > 0 && <span aria-hidden="true"> · </span>}
+                  {segment}
+                </span>
+              ))}
           </p>
         )}
         {record.storageFormat && (
@@ -156,13 +170,6 @@ export function JobScanRecordRow({
             {t(`format.${record.storageFormat}`)}
           </p>
         )}
-        <p className="text-xs text-muted sm:text-sm">
-          {format.dateTime(record.createdAt, {
-            dateStyle: "medium",
-            timeStyle: "short",
-          })}
-          {` · ${t(`source.${record.source}`)}`}
-        </p>
       </div>
       {canManage && (
         <div

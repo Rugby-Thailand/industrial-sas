@@ -159,8 +159,8 @@
           "waitFor": {
             "role": "button",
             "name": {
-              "th": "เพิ่มใบ Job เอง",
-              "en": "Add manual ticket"
+              "th": "กรอกใบ Job",
+              "en": "Type ticket"
             }
           }
         }
@@ -202,8 +202,8 @@
           "waitFor": {
             "role": "button",
             "name": {
-              "th": "เพิ่มใบ Job เอง",
-              "en": "Add manual ticket"
+              "th": "กรอกใบ Job",
+              "en": "Type ticket"
             }
           }
         },
@@ -290,8 +290,8 @@
           "waitFor": {
             "role": "button",
             "name": {
-              "th": "เพิ่มใบ Job เอง",
-              "en": "Add manual ticket"
+              "th": "กรอกใบ Job",
+              "en": "Type ticket"
             }
           }
         },
@@ -378,8 +378,8 @@
           "waitFor": {
             "role": "button",
             "name": {
-              "th": "เพิ่มใบ Job เอง",
-              "en": "Add manual ticket"
+              "th": "กรอกใบ Job",
+              "en": "Type ticket"
             }
           }
         },
@@ -549,8 +549,8 @@
           "waitFor": {
             "role": "button",
             "name": {
-              "th": "เพิ่มใบ Job เอง",
-              "en": "Add manual ticket"
+              "th": "กรอกใบ Job",
+              "en": "Type ticket"
             }
           }
         },
@@ -842,8 +842,8 @@
           "waitFor": {
             "role": "button",
             "name": {
-              "th": "เพิ่มใบ Job เอง",
-              "en": "Add manual ticket"
+              "th": "กรอกใบ Job",
+              "en": "Type ticket"
             }
           }
         },
@@ -851,8 +851,8 @@
           "click": {
             "role": "button",
             "name": {
-              "th": "เพิ่มใบ Job เอง",
-              "en": "Add manual ticket"
+              "th": "กรอกใบ Job",
+              "en": "Type ticket"
             }
           }
         },
@@ -894,8 +894,8 @@
           "waitFor": {
             "role": "button",
             "name": {
-              "th": "เพิ่มใบ Job เอง",
-              "en": "Add manual ticket"
+              "th": "กรอกใบ Job",
+              "en": "Type ticket"
             }
           }
         },
@@ -927,8 +927,8 @@
           "waitFor": {
             "role": "button",
             "name": {
-              "th": "อ่าน",
-              "en": "Read 1 photo"
+              "th": "ให้ AI อ่าน (1)",
+              "en": "Read with AI (1)"
             }
           }
         }
@@ -1184,8 +1184,8 @@
           "waitFor": {
             "role": "button",
             "name": {
-              "th": "เพิ่มใบ Job เอง",
-              "en": "Add manual ticket"
+              "th": "กรอกใบ Job",
+              "en": "Type ticket"
             }
           }
         },
@@ -1193,8 +1193,8 @@
           "click": {
             "role": "button",
             "name": {
-              "en": "Add manual ticket",
-              "th": "เพิ่มใบ Job เอง"
+              "en": "Type ticket",
+              "th": "กรอกใบ Job"
             }
           }
         },

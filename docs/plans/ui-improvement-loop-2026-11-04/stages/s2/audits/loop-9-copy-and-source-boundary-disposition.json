@@ -1,0 +1,35 @@
+{
+  "kind": "Stage2 Loop9 owned presentation/copy and main boundary disposition",
+  "integratedMain": "e3ad33adbf8719d8b9bf8cc847d351ad44a7f195",
+  "mergeCommit": "5d5321e82ee81d9366c120115757c0d2727fc459",
+  "mergeTree": "6f460dc2a65a7836b10ab47d06bfa6e5097a1615",
+  "approvedCopy": {
+    "en.JobScan.factoryQuantity": "Sheets/pallet (leaving factory)",
+    "en.JobScan.customerQuantity": "Sheets/pallet (at customer)",
+    "en.JobScan.manual": "Type ticket",
+    "th.JobScan.manual": "กรอกใบ Job",
+    "en.JobScan.sendToAi": "Read with AI ({count})",
+    "th.JobScan.sendToAi": "ให้ AI อ่าน ({count})"
+  },
+  "quantityEvidence": "convex/model/finishedGoods/jobScans.ts JOB_TICKET_PROMPT explicitly defines factory_quantity and customer_quantity as จ.น.แผ่น/พาเลท. Preserve separate quantity field, all numeric parser/optional/blank/zero/decimal behavior and payload; no conversion or rounding. Thai quantity labels unchanged.",
+  "constraints": [
+    "Short AI count remains photos.length, not max/remaining/tickets. Preserve visible collected-photo count/limit context and explicit accessible photo context using existing description if needed; accessible name includes visible label. Do not replace factual count with generic limit.",
+    "Owned existing location details may start collapsed; keep visible code/status and existing summary/onToggle, user changes, Back/draft retention. No auto-collapse on rerender.",
+    "Compact acquisition helper and optional primary shutter must default to existing behavior for other callers; same feed/capture/upload/clear/stop callbacks, no extra effect/device acquisition. PhotoCapture shutter primary only without retained photos; AI read primary after retention. Keep 48px targets and current normal-viewport before/after retention proof.",
+    "Consistent field labels/required marks/invalid descriptions use existing exact predicates; do not mark optional fields required or introduce native validation.",
+    "Approve Done scanning outline, smaller stable accepted-status slot preserving accepted code/count plus rejected identity/error, record metadata/path alignment and existing attestation aria-describedby. No disabled predicate, handler, state, routing, decoder, crop escape, fullness/sameSize or guard-copy changes.",
+    "No new shared component API beyond default-compatible presentation prop reviewed here. No image-review/candidate resolver seam. Record exact target inventory changes with real caller titles.",
+    "Main clean merge recorded; this is not backend deployment. Keep backend/env fixtures unchanged. Fresh relevant caller/static/build/runtime evidence must bind merged source; include existing environment/error/provider/observability affected checks as appropriate, do not mock away removed-provider incompatibilities. No score inheritance.",
+    "All package assignment/business windows remain CLOSED. No retry authorization for prior ineligible blind groups."
+  ],
+  "mainReview": "Read-only local origin/main diff confirmed 40 changed files including AppProviders, ObservabilityProvider, date-fns removal and storage refactors. Automatic merge receipt has no conflicts/manual shared resolution.",
+  "reviewedInputs": {
+    "messages/en.json": "bc72a099a94a1cc8851c860410e1ccb916885415ad7232826e5b9c3ae4cd55ea",
+    "messages/th.json": "4746ef8efd21be6cd61abd117580ba459e2e43f5782ca122e27a101be7a3fade",
+    "convex/model/finishedGoods/jobScans.ts": "45bf473425d29bf93f5ed67ee4a2c5f890da37e97700aaccd5eb597e1071ea71",
+    "src/features/finishedGoods/jobScan/ticketDraft.ts": "0f9e3b8cf616d6c9eccf22e4a8a53014f2fe1b027a1d0f32d8c3af7f48398c8a",
+    "src/features/finishedGoods/jobScan/PhotoCapture.tsx": "3884762ead55bf39fad7b80a7b997266363c5a54c480ba259e021a35be528425",
+    "output/ui-loop/s2/loop-8/triage.json": "bbf5ccb874a3a901a7fbc5745740735dd2449a866d8187016b1f5ed0af8c59fb",
+    "output/ui-loop/s2/loop-9/source-boundary.json": "e82d5459e62c6f42c8eabfc97aeea9f629fb10e44e2941a31ae5c2209069edeb"
+  }
+}

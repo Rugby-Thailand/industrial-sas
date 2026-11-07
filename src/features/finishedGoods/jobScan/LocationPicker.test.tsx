@@ -845,13 +845,13 @@ it("pauses a very long scan and continues only when asked", () => {
   expect(String(lastSearch().scanCursor).length).toBe(100);
 });
 
-it("keeps the building filter trigger at least 44px on every pointer", () => {
+it("keeps the building filter trigger at least 48px on every pointer", () => {
   render();
   const trigger = screen.getByRole("button", { name: "Filter by building" });
   const classes = trigger.className.split(/\s+/);
-  // The labeled control retains a 48px minimum, including a 44px dense minimum.
+  // The labeled control retains a 48px minimum, including a 48px dense minimum.
   expect(classes).toEqual(
-    expect.arrayContaining(["min-h-12", "dense:min-h-11"]),
+    expect.arrayContaining(["min-h-12", "dense:min-h-12"]),
   );
   expect(trigger).toHaveTextContent("Building");
 });

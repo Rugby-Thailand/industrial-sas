@@ -220,9 +220,7 @@ test("field image replacement requires confirmation and Escape preserves the pri
     .getByRole("textbox", { name: "Search location" })
     .fill("F2-L28-18");
   await page.getByRole("button", { name: /F2-L28-18/ }).click();
-  await page
-    .getByRole("button", { name: "Add manual ticket", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Type ticket", exact: true }).click();
   const product = page.getByRole("textbox", {
     name: /Product barcode/,
     includeHidden: true,

@@ -2,7 +2,7 @@
 
 import { drafts } from "@/lib/browser/storage";
 import { useDraftKey } from "@/hooks/useDraftKey";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useConvex, useMutation, useQuery } from "convex/react";
 import { QueryGate } from "@/components/system/QueryGate";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
@@ -76,6 +76,7 @@ export function PackageAssignment({
   batchId,
 }: Context & { warehouseId: string; scope: string }) {
   const { tr, t } = useFGText();
+  const physicalDescriptionId = useId();
   const canManage = useCanManage();
   const convex = useConvex();
   const key = `${scope}:${warehouseId}:${unitId ?? ""}:${batchId ?? ""}`;
@@ -722,7 +723,7 @@ export function PackageAssignment({
               <div
                 role="status"
                 aria-atomic="true"
-                className="min-h-20 space-y-1"
+                className="min-h-8 space-y-1"
               >
                 <StatusBadge
                   tone={units.length ? "success" : "muted"}
@@ -792,7 +793,11 @@ export function PackageAssignment({
             >
               {t("packageScan.typeInstead")}
             </Button>
-            <Button disabled={op.busy} onClick={() => scan(null)}>
+            <Button
+              variant="outline"
+              disabled={op.busy}
+              onClick={() => scan(null)}
+            >
               {t("packageScan.doneScanning")}
             </Button>
           </DialogFooter>
@@ -857,10 +862,14 @@ export function PackageAssignment({
             disabled={op.busy}
             checked={physical}
             onChange={(event) => setPhysical(event.target.checked)}
-            label={tr(
-              "I placed these packages at this location in the listed order.",
-              "ฉันจัดเก็บบรรจุภัณฑ์ในตำแหน่งและลำดับนี้แล้ว",
-            )}
+            label={
+              <span id={physicalDescriptionId}>
+                {tr(
+                  "I placed these packages at this location in the listed order.",
+                  "ฉันจัดเก็บบรรจุภัณฑ์ในตำแหน่งและลำดับนี้แล้ว",
+                )}
+              </span>
+            }
           />
           <ErrorNotice message={op.error} />
           {uncertain && (
@@ -881,6 +890,7 @@ export function PackageAssignment({
             </Button>
             <Button
               disabled={op.busy || !physical || !valid}
+              aria-describedby={!physical ? physicalDescriptionId : undefined}
               onClick={() => void confirm()}
             >
               {tr("Confirm stored", "ยืนยันจัดเก็บแล้ว")}

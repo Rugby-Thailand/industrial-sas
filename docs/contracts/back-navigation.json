@@ -9296,7 +9296,7 @@
           "falsy": []
         }
       ],
-      "expectation": "A native details disclosure shows read-only selected-location metadata beside the existing Change action. It neither edits location nor replaces the ticket view, and does not add a history entry. The connected jobScanStep remains responsible for returning to the location question while retaining tickets.",
+      "expectation": "A native details disclosure shows read-only selected-location metadata beside the existing Change action. It neither edits location nor replaces the ticket view, and does not add a history entry. The connected jobScanStep remains responsible for returning to the location question while retaining tickets. Loop9 starts this same disclosure collapsed so the ticket fields precede secondary path metadata; its existing toggle retains user choice across rerenders, with no auto-collapse effect or new history entry.",
       "tests": [
         "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx"
       ],

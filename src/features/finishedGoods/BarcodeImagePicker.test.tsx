@@ -357,3 +357,33 @@ it("reviews the full label as an image without navigating to file contents", asy
     screen.getByRole("button", { name: /^Use [12] codes?$/ }),
   ).toBeVisible();
 });
+
+it("compact file help preserves acquisition and explicit acceptance without adding history", async () => {
+  const onCode = vi.fn();
+  const onClose = vi.fn();
+  const href = window.location.href;
+  const length = window.history.length;
+  renderWithIntl(
+    <BarcodeCameraBox
+      mode="PACKAGES"
+      compactHelp
+      startOnMount={false}
+      onCode={onCode}
+      onClose={onClose}
+    />,
+    { locale: "en" },
+  );
+  const formats = screen.getByText("JPEG, PNG or WebP, up to 25 MB.");
+  expect(formats).not.toBeVisible();
+  fireEvent.click(screen.getByText("On-device read · no AI or upload"));
+  expect(formats).toBeVisible();
+  expect(window.location.href).toBe(href);
+  expect(window.history.length).toBe(length);
+  expect(mocks.stop).not.toHaveBeenCalled();
+  choose();
+  await screen.findByRole("button", { name: /^Use [12] codes?$/ });
+  expect(onCode).not.toHaveBeenCalled();
+  expect(onClose).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: /^Use [12] codes?$/ }));
+  expect(onCode).toHaveBeenCalledExactlyOnceWith("DEMO-PRODUCT");
+});
