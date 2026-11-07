@@ -1,0 +1,142 @@
+{
+  "kind": "model-origin and catalogue alert actual caller tests",
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-12/model-edit-green/StorageLayoutNavigation.test.tsx",
+      "archive": "model-edit-green__StorageLayoutNavigation.test.tsx.gz",
+      "sourceSha256": "12b47d6e700835ac79efb7bca5fabf39313743729886fe97b5c0c189b1ea64f6",
+      "archiveSha256": "c45cd6414abd9d2b806ae5f628d31a17a081c2982ae5193caebee0101b756ed1"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-12/model-edit-green/StorageLayoutScreens.tsx",
+      "archive": "model-edit-green__StorageLayoutScreens.tsx.gz",
+      "sourceSha256": "38f62afa38846658b71684350230f0877d2ad2576fa82a65e2354d700b6c1e36",
+      "archiveSha256": "e10646af0837c651570f12c1fb89c1bf0b410bc6e516993b7c97ba8b5f0c2b0d"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-12/model-edit-green/receipt.json",
+      "archive": "model-edit-green__receipt.json.gz",
+      "sourceSha256": "47deffe13a3b9674e6a489c173b331f9ce65065168afe6bdff25e935e2eeba39",
+      "archiveSha256": "ca2db76e9e442119dc000e031da2da7e59971ec977572f8dc52d1e4d534f0419"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-12/model-edit-green/source-files.json",
+      "archive": "model-edit-green__source-files.json.gz",
+      "sourceSha256": "56c3ae4f0d1d84fb91c093e6a3a8749ac23dccc461ce3763cb23c8a93845ddb2",
+      "archiveSha256": "7a249572b12f97dfa044d01a8812ebe4ab0cc9c05ac0f703ac92953d2c3f1aab"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-12/model-edit-green/source.patch",
+      "archive": "model-edit-green__source.patch.gz",
+      "sourceSha256": "7c97a315745948a8ae6c25be819e356052b2fcaaa60d5ba84795df7a193f8451",
+      "archiveSha256": "6572ab14480cfa9329eb6b39256bc1cb0bf70b087974277f59971aa94d0fd8e8"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-12/model-edit-green/vitest.log",
+      "archive": "model-edit-green__vitest.log.gz",
+      "sourceSha256": "2fd57e608284567faeb278ff11e055e706389cbcb0d1500cf1acab5bde3ac752",
+      "archiveSha256": "e4edb00d081f4aa3b002482fcad5bbf22dd04f81c34558330b9ffd86ecc98a13"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-12/model-alert-callers/StorageCatalogueFailure.test.tsx",
+      "archive": "model-alert-callers__StorageCatalogueFailure.test.tsx.gz",
+      "sourceSha256": "16faea9dd0e9a4c8d0a5d2deae8686d2d03523408dc0a857e526e6ec6c21d894",
+      "archiveSha256": "3cba1552083ce76ae33d6551ee5ca69d4360720df20aabedd20bacaeebdbf912"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-12/model-alert-callers/StorageLayoutNavigation.test.tsx",
+      "archive": "model-alert-callers__StorageLayoutNavigation.test.tsx.gz",
+      "sourceSha256": "12a618b2e99724c457ea97f32dd75df5777638294540b0d4c32257eac936e1b8",
+      "archiveSha256": "0745d2a70eb03df7c8d1ae9b0cc9881b9463e1d13331519527ad9f53f5c4b78d"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-12/model-alert-callers/StorageLayoutScreens.tsx",
+      "archive": "model-alert-callers__StorageLayoutScreens.tsx.gz",
+      "sourceSha256": "38f62afa38846658b71684350230f0877d2ad2576fa82a65e2354d700b6c1e36",
+      "archiveSha256": "e10646af0837c651570f12c1fb89c1bf0b410bc6e516993b7c97ba8b5f0c2b0d"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-12/model-alert-callers/StorageLocationCatalogue.tsx",
+      "archive": "model-alert-callers__StorageLocationCatalogue.tsx.gz",
+      "sourceSha256": "7bc75d3a88d7094c2e25d582573847d7a24fafb96c3eab85b9f2ab8a02ce9095",
+      "archiveSha256": "3f9932a6fdeb29f2c8f62756461e4a39c795e5faf57dc61c4d91c215728b92f0"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-12/model-alert-callers/receipt.json",
+      "archive": "model-alert-callers__receipt.json.gz",
+      "sourceSha256": "c037a364fe9afeb99790ffde05538f30cbcc1cc4561ea15d8bd12c9b5333acf6",
+      "archiveSha256": "0c5ba24e51ed388e6a8ecbc4cac9005209098706812dcbe9cd16ef6bbdea28c8"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-12/model-alert-callers/source-files.json",
+      "archive": "model-alert-callers__source-files.json.gz",
+      "sourceSha256": "f177fc65872071760c26a471fc7f6a42cafa277ee4d1d4e960610568ebd795ae",
+      "archiveSha256": "d6d7090a07f2e91be7b169da38241abfc82349fee93d885c8c2812788f05eebe"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-12/model-alert-callers/source.patch",
+      "archive": "model-alert-callers__source.patch.gz",
+      "sourceSha256": "19a6eaa1b0695957d959febe0c18d65a02ee822abc9d1512c0e92d0ab46ff70a",
+      "archiveSha256": "6a3e1591eae552dc8c2f7dfc9f001e0805f81bfa31b02a2ce839c5b6e535fa55"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-12/model-alert-callers/vitest.log",
+      "archive": "model-alert-callers__vitest.log.gz",
+      "sourceSha256": "4c7c518a20c464fef7378e7436da456eaccb30877989f1c70200da2497336bdd",
+      "archiveSha256": "ff9bff5ad0e509bf4a8270ea5afadb16f7ea17630ddd68e3182f621daafdd810"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-12/run-model-edit-green.mjs",
+      "archive": "run-model-edit-green.mjs.gz",
+      "sourceSha256": "c95399f327da0082343f43c2d89064b2d6ebb302d4285d588ed859c7b648f8f0",
+      "archiveSha256": "27315705385659d95d7471003d92d41b375a77f75ec07ff3dc56450eba60ab79"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-12/model-edit-green-wrapper.log",
+      "archive": "model-edit-green-wrapper.log.gz",
+      "sourceSha256": "dc2c37e5757b939fe41025b0b7b1572221fb19cd33619d4813d72429875b9b37",
+      "archiveSha256": "a4b0e77755fca698a83b9cab35f03d1bab98dd9ec2a788da1645010967842f9c"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-12/run-model-alert-callers.mjs",
+      "archive": "run-model-alert-callers.mjs.gz",
+      "sourceSha256": "2c9eaafa8461ac7f3c70a7c73ff6990ce633e59355d68f9c0eff7713094751a1",
+      "archiveSha256": "9969dec57a871ea2e487f1f167d482d6f778b34c95a0e461177bc39c5447246a"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-12/model-alert-callers-wrapper.log",
+      "archive": "model-alert-callers-wrapper.log.gz",
+      "sourceSha256": "3d8d8646fc52ef2d96ac9825ad7293a5beaca4d3e1a88b7b3fa046a283f7a19a",
+      "archiveSha256": "7bf9ade9fe4c0700dbb321b01fa91120adf8bb594dae3b57c5e0eefc925dc039"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-12/frozen-inputs-after-model-editor-fix.json",
+      "archive": "frozen-inputs-after-model-editor-fix.json.gz",
+      "sourceSha256": "f4eadf12e6c064fd1f9710c4d5abd1d4792df93e9e4b53ddddfe4776d12a36df",
+      "archiveSha256": "4bd4da5c309339eafd9019ce1c6d55d46bc1edd5a32e35d7ffbab7ecd3ac1600"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-12/frozen-inputs-after-alert-source-boundary.json",
+      "archive": "frozen-inputs-after-alert-source-boundary.json.gz",
+      "sourceSha256": "f4eadf12e6c064fd1f9710c4d5abd1d4792df93e9e4b53ddddfe4776d12a36df",
+      "archiveSha256": "4bd4da5c309339eafd9019ce1c6d55d46bc1edd5a32e35d7ffbab7ecd3ac1600"
+    }
+  ],
+  "attempts": [
+    {
+      "directory": "model-edit-green",
+      "exitCode": 1,
+      "passed": 82,
+      "failed": 4,
+      "cause": "New tests wrongly assumed pristine editor has Cancel; actual source only mounts Cancel for dirty or impact. Failure timings165/232/144/138ms; no timeout."
+    },
+    {
+      "directory": "model-alert-callers",
+      "exitCode": 0,
+      "passed": 97,
+      "failed": 0,
+      "correction": "Clean Find and view/Back, real dirty Cancel with Keep/Discard; no production Cancel behavior change or timeout/assertion weakening."
+    }
+  ],
+  "limits": "Mocked backend caller tests only. No new browser/auth/backend/business activity or visual pass."
+}

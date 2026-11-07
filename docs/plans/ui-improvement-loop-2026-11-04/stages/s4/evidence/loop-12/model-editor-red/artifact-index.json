@@ -1,0 +1,74 @@
+{
+  "phase": "actual caller RED before production fix",
+  "head": "fe82b2eb3fcd7d2350e1a1eb9b693cf06807c848",
+  "testsFailed": 4,
+  "skipped": 82,
+  "exitCode": 1,
+  "testTimeMs": 269,
+  "phaseDurationSeconds": 3.722,
+  "timeoutChanged": false,
+  "assertion": "editing=1 reached; floor-dimensions-toggle absent in all4 locale/keyboard cases",
+  "sourceUnchangedDuringPhase": true,
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-12/model-edit-red/StorageLayoutNavigation.test.tsx",
+      "archive": "StorageLayoutNavigation.test.tsx.gz",
+      "sourceSha256": "12b47d6e700835ac79efb7bca5fabf39313743729886fe97b5c0c189b1ea64f6",
+      "archiveSha256": "c45cd6414abd9d2b806ae5f628d31a17a081c2982ae5193caebee0101b756ed1"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-12/model-edit-red/StorageLayoutScreens.tsx",
+      "archive": "StorageLayoutScreens.tsx.gz",
+      "sourceSha256": "7db8660184d0558543f384f44810d342b13ebfe0d741f9fbec983fdc8a0e705d",
+      "archiveSha256": "da8c2855ebce4d0eddf445eec883de8b2071a1734e7741139f9abf297c960c8f"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-12/model-edit-red/receipt.json",
+      "archive": "receipt.json.gz",
+      "sourceSha256": "3b8919bb2372f9e3e175efedee1a6999cddca960128e4f117ab31b7c0972765a",
+      "archiveSha256": "b39adc8e29d6f9fb8c410584612438ca076a96cf7d310e5bf22aafef6b5d790c"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-12/model-edit-red/source-files.json",
+      "archive": "source-files.json.gz",
+      "sourceSha256": "fb7f5619986b060231cab79c7bdbef84b79be6639b3e3bd7160d0287fa9c87d3",
+      "archiveSha256": "343f40d1f5b57d075ae18fd08b385adeaf4f4d0a1fca64ff4d6be0e3bf9c2349"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-12/model-edit-red/source.patch",
+      "archive": "source.patch.gz",
+      "sourceSha256": "dfe9cb807d9fa9a7b0278e0edfc83f48dad088e7e749177bfd41537f366b7da9",
+      "archiveSha256": "f915f41c8541810fe55421580f93fe877d3103c7473ff722e1d35866f4e64b06"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-12/model-edit-red/vitest.log",
+      "archive": "vitest.log.gz",
+      "sourceSha256": "e4b6dfd92ba09ecfa4df7fb8d54ccf2c62a9b4b105f732acfa16c641517eb8e4",
+      "archiveSha256": "ec03254b194c214c991bdf82de270150cf54d855f1c71df0ef49ce92dc701af0"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-12/run-model-edit-red.mjs",
+      "archive": "run-model-edit-red.mjs.gz",
+      "sourceSha256": "70abaa55e48618d54b5c9426d2ace60924e8dd871aaf79cb16dab7f699b24412",
+      "archiveSha256": "a6529b3242dc5de0c129e0c5e6364e633a28c8e57812f2b3c755eef955f7240d"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-12/model-edit-red-wrapper.log",
+      "archive": "model-edit-red-wrapper.log.gz",
+      "sourceSha256": "dc2c37e5757b939fe41025b0b7b1572221fb19cd33619d4813d72429875b9b37",
+      "archiveSha256": "a4b0e77755fca698a83b9cab35f03d1bab98dd9ec2a788da1645010967842f9c"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-12/frozen-inputs-after-regression-additions.json",
+      "archive": "frozen-inputs-after-regression-additions.json.gz",
+      "sourceSha256": "f4eadf12e6c064fd1f9710c4d5abd1d4792df93e9e4b53ddddfe4776d12a36df",
+      "archiveSha256": "4bd4da5c309339eafd9019ce1c6d55d46bc1edd5a32e35d7ffbab7ecd3ac1600"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/s4-model-editor-rendering-next-boundary-disposition.json",
+      "archive": "s4-model-editor-rendering-next-boundary-disposition.json.gz",
+      "sourceSha256": "75dff1286b1aeba535bea842518c537f00d4ac996c0d24b56745dda769add277",
+      "archiveSha256": "f85d71437afb140a159a21fa51001aa3041d95c6333adf7856af63f3da6af06c"
+    }
+  ]
+}
