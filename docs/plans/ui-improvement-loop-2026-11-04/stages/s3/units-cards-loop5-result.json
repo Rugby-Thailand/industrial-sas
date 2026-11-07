@@ -1,0 +1,408 @@
+{
+  "kind": "Exactly-one units/cards capture success; NOT full-stage gate",
+  "sourceCommit": "bcdabcf366ba52216fcc6dadf9048a4b260fbbe8",
+  "integratedMain": "786ac6f30ca92f26b7a8f721a0bba20d4e11e6fe",
+  "buildId": "Y25a37TZriCUpCaMx-gY0",
+  "buildFingerprint": "f5ca4cc342787f0ab93a6be9818cbfa9ad27d52f24d2db95b39d5bec499c94b6",
+  "implementationCommit": "bcdabcf3",
+  "runnerCommit": "28751725",
+  "releaseCommit": "89fc4e20",
+  "runnerSha256": "bf1d2490c65dd3091079d0ce2f2b318c311518f2e72fc6da71a043eaeaf83692",
+  "releasedBoundarySha256": "2cd5d9f378daba04b06f46b3fe6330ccab56370ce6d9d62836d733e7619e84f8",
+  "receipt": {
+    "path": "output/ui-loop/s3/loop-5/units-cards-1794014468723/runtime-units-cards.json",
+    "sha256": "dd85b7252dd8e1c831b443cbf0faffec19236c8ec75113bbfb124dee9a7feb23"
+  },
+  "log": {
+    "path": "output/ui-loop/s3/loop-5/units-cards-live-attempt-1.log",
+    "sha256": "053185b416f76ca6ddcfe903ff9cc08e512d8914cbecbdcac234665d79a6e99e"
+  },
+  "summary": {
+    "path": "output/ui-loop/s3/loop-5/units-cards-result-summary.json",
+    "sha256": "903567a298c5a3de970c89c99677ae2b1f8d8a8b066153af7d2fcc521f73cd9e"
+  },
+  "gallery": {
+    "path": "output/ui-loop/s3/loop-5/units-cards-gallery.html",
+    "sha256": "78c8ebe913c3f899cdc4aaf46621f2139df37f63b2bfa2c2ee8f7567903d8b7c"
+  },
+  "exitCode": 0,
+  "fullSuccess": true,
+  "completed": true,
+  "callbackCompleted": true,
+  "checkpoints": [
+    {
+      "kind": "session-checkpoint",
+      "phase": "goto"
+    },
+    {
+      "kind": "session-checkpoint",
+      "phase": "catalogue-url",
+      "exactCatalogueMatches": true
+    },
+    {
+      "kind": "session-checkpoint",
+      "phase": "clerk-session"
+    },
+    {
+      "kind": "session-checkpoint",
+      "phase": "session-binding",
+      "durableOwnedMatches": true
+    },
+    {
+      "kind": "session-checkpoint",
+      "phase": "product-link"
+    },
+    {
+      "kind": "session-checkpoint",
+      "phase": "convex-token",
+      "tokenPresent": true
+    },
+    {
+      "kind": "session-checkpoint",
+      "phase": "callback-entered"
+    },
+    {
+      "kind": "session-checkpoint",
+      "phase": "callback-completed"
+    }
+  ],
+  "captureCount": 8,
+  "captures": [
+    {
+      "name": "fg-units__th-mobile-light",
+      "role": "fg-units:th:mobile",
+      "coverage": "original-manifest",
+      "label": "Storage unit catalogue",
+      "passed": true,
+      "png": "output/ui-loop/s3/loop-5/units-cards-1794014468723/fg-units__th-mobile-light.png",
+      "pngSha256": "5864502abd44efd9b389f14ff242a0dcb1a52f993e06de43b4a7a3c6e8f48710",
+      "pngHashMatches": true,
+      "ariaSha256": "0532601905a62247271504636c28b8ec8e73af93bd67c273da18f8fd1607ed6e",
+      "ariaHashMatches": true,
+      "semanticStability": {
+        "beforeSha256": "0532601905a62247271504636c28b8ec8e73af93bd67c273da18f8fd1607ed6e",
+        "afterSha256": "0532601905a62247271504636c28b8ec8e73af93bd67c273da18f8fd1607ed6e",
+        "matches": true,
+        "exactUrl": true
+      },
+      "presentation": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 2,
+        "dark": false,
+        "lang": "th"
+      },
+      "overflowPx": 0,
+      "axeCount": 0,
+      "consoleErrorCount": 0,
+      "error": null,
+      "manualPixelNote": "Storage units tab visibly selected. Unit identifiers, quantities, dimensions, status and unchanged Scan Packages action are readable; adjacent Record storage location context is visible. Shared workspace name is ellipsized in the header; this is recorded, not a full-shell quality claim. Lower list content continues below the captured viewport."
+    },
+    {
+      "name": "fg-units__th-desktop-light",
+      "role": "fg-units:th:desktop",
+      "coverage": "original-manifest",
+      "label": "Storage unit catalogue",
+      "passed": true,
+      "png": "output/ui-loop/s3/loop-5/units-cards-1794014468723/fg-units__th-desktop-light.png",
+      "pngSha256": "d6c4e825be39dfbe65c1f51c3abb7de47140c714b5656a3127a3dbb88f8c20e3",
+      "pngHashMatches": true,
+      "ariaSha256": "751ce18010cd0d80a052a56044c98696110671d44fbc8728ad22c428cb6a7c3e",
+      "ariaHashMatches": true,
+      "semanticStability": {
+        "beforeSha256": "751ce18010cd0d80a052a56044c98696110671d44fbc8728ad22c428cb6a7c3e",
+        "afterSha256": "751ce18010cd0d80a052a56044c98696110671d44fbc8728ad22c428cb6a7c3e",
+        "matches": true,
+        "exactUrl": true
+      },
+      "presentation": {
+        "width": 1440,
+        "height": 900,
+        "deviceScaleFactor": 1,
+        "dark": false,
+        "lang": "th"
+      },
+      "overflowPx": 0,
+      "axeCount": 0,
+      "consoleErrorCount": 0,
+      "error": null,
+      "manualPixelNote": "Storage units tab visibly selected. Unit identifiers, quantities, dimensions, status and unchanged Scan Packages action are readable; adjacent Record storage location context is visible."
+    },
+    {
+      "name": "fg-units__en-mobile-dark",
+      "role": "fg-units:en:mobile",
+      "coverage": "original-manifest",
+      "label": "Storage unit catalogue",
+      "passed": true,
+      "png": "output/ui-loop/s3/loop-5/units-cards-1794014468723/fg-units__en-mobile-dark.png",
+      "pngSha256": "c82ff165b3d50d08bca312d1ece86ba5d13a6511820d2d0203ee0c2f9af02f20",
+      "pngHashMatches": true,
+      "ariaSha256": "b81957df0352b477396bf6e4f184e9b583fef5e4976470922a8e1f7385c74656",
+      "ariaHashMatches": true,
+      "semanticStability": {
+        "beforeSha256": "b81957df0352b477396bf6e4f184e9b583fef5e4976470922a8e1f7385c74656",
+        "afterSha256": "b81957df0352b477396bf6e4f184e9b583fef5e4976470922a8e1f7385c74656",
+        "matches": true,
+        "exactUrl": true
+      },
+      "presentation": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 2,
+        "dark": true,
+        "lang": "en"
+      },
+      "overflowPx": 0,
+      "axeCount": 0,
+      "consoleErrorCount": 0,
+      "error": null,
+      "manualPixelNote": "Storage units tab visibly selected. Unit identifiers, quantities, dimensions, status and unchanged Scan Packages action are readable; adjacent Record storage location context is visible. Shared workspace name is ellipsized in the header; this is recorded, not a full-shell quality claim. Lower list content continues below the captured viewport."
+    },
+    {
+      "name": "fg-units__en-desktop-dark",
+      "role": "fg-units:en:desktop",
+      "coverage": "original-manifest",
+      "label": "Storage unit catalogue",
+      "passed": true,
+      "png": "output/ui-loop/s3/loop-5/units-cards-1794014468723/fg-units__en-desktop-dark.png",
+      "pngSha256": "d2d4dd398c5260e75249414dc0283bee8dcd8369a4168d73d54ba2dac6cd14ec",
+      "pngHashMatches": true,
+      "ariaSha256": "b38f8ad571b531c3361b431c00aa0d1e384b191b880191b5905d316e005cbd65",
+      "ariaHashMatches": true,
+      "semanticStability": {
+        "beforeSha256": "b38f8ad571b531c3361b431c00aa0d1e384b191b880191b5905d316e005cbd65",
+        "afterSha256": "b38f8ad571b531c3361b431c00aa0d1e384b191b880191b5905d316e005cbd65",
+        "matches": true,
+        "exactUrl": true
+      },
+      "presentation": {
+        "width": 1440,
+        "height": 900,
+        "deviceScaleFactor": 1,
+        "dark": true,
+        "lang": "en"
+      },
+      "overflowPx": 0,
+      "axeCount": 0,
+      "consoleErrorCount": 0,
+      "error": null,
+      "manualPixelNote": "Storage units tab visibly selected. Unit identifiers, quantities, dimensions, status and unchanged Scan Packages action are readable; adjacent Record storage location context is visible. Product/SKU context wraps onto two lines within its column without overlap."
+    },
+    {
+      "name": "fg-cards__th-mobile-light",
+      "role": "fg-cards:th:mobile",
+      "coverage": "supplemental-phone-list-fallback",
+      "label": "Supplemental phone mobile-list fallback (not mobile cards)",
+      "passed": true,
+      "png": "output/ui-loop/s3/loop-5/units-cards-1794014468723/fg-cards__th-mobile-light.png",
+      "pngSha256": "fffb19a84fd66f8e6a0be72efcaedfe3f345a9ced095a9e41cf7bafc1e0d71b1",
+      "pngHashMatches": true,
+      "ariaSha256": "2fc6db8a53f056921ba724899dcee9bf7f26868ea0a6716e19752c94a8a2b8c0",
+      "ariaHashMatches": true,
+      "semanticStability": {
+        "beforeSha256": "2fc6db8a53f056921ba724899dcee9bf7f26868ea0a6716e19752c94a8a2b8c0",
+        "afterSha256": "2fc6db8a53f056921ba724899dcee9bf7f26868ea0a6716e19752c94a8a2b8c0",
+        "matches": true,
+        "exactUrl": true
+      },
+      "presentation": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 2,
+        "dark": false,
+        "lang": "th"
+      },
+      "overflowPx": 0,
+      "axeCount": 0,
+      "consoleErrorCount": 0,
+      "error": null,
+      "manualPixelNote": "Products tab visibly selected. Existing mobile-list fallback is visible, not cards. Product name/SKU, quantity, status and storage summary remain distinct. Shared workspace name is ellipsized in the header; this is recorded, not a full-shell quality claim. Lower list content continues below the captured viewport."
+    },
+    {
+      "name": "fg-cards__th-desktop-light",
+      "role": "fg-cards:th:desktop",
+      "coverage": "original-manifest",
+      "label": "Product catalogue card view",
+      "passed": true,
+      "png": "output/ui-loop/s3/loop-5/units-cards-1794014468723/fg-cards__th-desktop-light.png",
+      "pngSha256": "685c4a45fd789085267c0cd3873dfaafec497ad2b2c5c5a9d6ece4ae7cfa3d6b",
+      "pngHashMatches": true,
+      "ariaSha256": "793fdb32ba21a97f01ee4b1f45495a51eccd041327da37850efedb8de1773193",
+      "ariaHashMatches": true,
+      "semanticStability": {
+        "beforeSha256": "793fdb32ba21a97f01ee4b1f45495a51eccd041327da37850efedb8de1773193",
+        "afterSha256": "793fdb32ba21a97f01ee4b1f45495a51eccd041327da37850efedb8de1773193",
+        "matches": true,
+        "exactUrl": true
+      },
+      "presentation": {
+        "width": 1440,
+        "height": 900,
+        "deviceScaleFactor": 1,
+        "dark": false,
+        "lang": "th"
+      },
+      "overflowPx": 0,
+      "axeCount": 0,
+      "consoleErrorCount": 0,
+      "error": null,
+      "manualPixelNote": "Products tab visibly selected. Three-column cards show product name/SKU, quantity and lifecycle summary with readable spacing; card view control is selected."
+    },
+    {
+      "name": "fg-cards__en-mobile-dark",
+      "role": "fg-cards:en:mobile",
+      "coverage": "supplemental-phone-list-fallback",
+      "label": "Supplemental phone mobile-list fallback (not mobile cards)",
+      "passed": true,
+      "png": "output/ui-loop/s3/loop-5/units-cards-1794014468723/fg-cards__en-mobile-dark.png",
+      "pngSha256": "c77876eb223e5feef38bba26a2873c4ba6d999ff27570152da14f01ff2d335cc",
+      "pngHashMatches": true,
+      "ariaSha256": "65b1bba257ec8c0589c59c0eda08f31ab4386c27b7671630e747548f63b3371b",
+      "ariaHashMatches": true,
+      "semanticStability": {
+        "beforeSha256": "65b1bba257ec8c0589c59c0eda08f31ab4386c27b7671630e747548f63b3371b",
+        "afterSha256": "65b1bba257ec8c0589c59c0eda08f31ab4386c27b7671630e747548f63b3371b",
+        "matches": true,
+        "exactUrl": true
+      },
+      "presentation": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 2,
+        "dark": true,
+        "lang": "en"
+      },
+      "overflowPx": 0,
+      "axeCount": 0,
+      "consoleErrorCount": 0,
+      "error": null,
+      "manualPixelNote": "Products tab visibly selected. Existing mobile-list fallback is visible, not cards. Product name/SKU, quantity, status and storage summary remain distinct. Shared workspace name is ellipsized in the header; this is recorded, not a full-shell quality claim. Lower list content continues below the captured viewport."
+    },
+    {
+      "name": "fg-cards__en-desktop-dark",
+      "role": "fg-cards:en:desktop",
+      "coverage": "original-manifest",
+      "label": "Product catalogue card view",
+      "passed": true,
+      "png": "output/ui-loop/s3/loop-5/units-cards-1794014468723/fg-cards__en-desktop-dark.png",
+      "pngSha256": "b696b4137ad607c0d5c2eabb8ac85c65e4958121c6ffa7ad959031ab09560532",
+      "pngHashMatches": true,
+      "ariaSha256": "fb7e83b7440387a2e7ac1f3af511c5386cd8ced69f5be3a0be81d152b1cb5db9",
+      "ariaHashMatches": true,
+      "semanticStability": {
+        "beforeSha256": "fb7e83b7440387a2e7ac1f3af511c5386cd8ced69f5be3a0be81d152b1cb5db9",
+        "afterSha256": "fb7e83b7440387a2e7ac1f3af511c5386cd8ced69f5be3a0be81d152b1cb5db9",
+        "matches": true,
+        "exactUrl": true
+      },
+      "presentation": {
+        "width": 1440,
+        "height": 900,
+        "deviceScaleFactor": 1,
+        "dark": true,
+        "lang": "en"
+      },
+      "overflowPx": 0,
+      "axeCount": 0,
+      "consoleErrorCount": 0,
+      "error": null,
+      "manualPixelNote": "Products tab visibly selected. Three-column cards show product name/SKU, quantity and lifecycle summary with readable spacing; card view control is selected."
+    }
+  ],
+  "counts": {
+    "contexts": 9,
+    "pages": 9,
+    "actualDocuments": 9,
+    "routePhases": 10,
+    "authDeliveries": 43,
+    "allAuthResponded": true,
+    "completedFulfilledHandlers": 22,
+    "cancellations": 0,
+    "scopedDrains": 9,
+    "pendingHandlers": 0,
+    "refusals": 0,
+    "uncertainties": 0,
+    "businessWrites": 0
+  },
+  "cleanup": [
+    {
+      "privateMode0600": true,
+      "ticketDelivery": "responded",
+      "ticketStatus": "pending",
+      "ticketStatusSource": "initial-create-response",
+      "ticketConsumptionConfirmed": true,
+      "ticketCleanupBasis": "consumed-confirmed-and-session-revoked",
+      "consumedCleanupVerified": true,
+      "sessionRevoke": "responded",
+      "sessionReadbackVerified": true,
+      "failures": []
+    }
+  ],
+  "sessionsClosed": true,
+  "transportsClosed": true,
+  "safe": true,
+  "consumersClosed": true,
+  "preflight": {
+    "sourceBuild": true,
+    "servedAsset": true,
+    "helperPins": true,
+    "cacheIdentity": true,
+    "backendDeployment": true
+  },
+  "postflight": {
+    "verified": true,
+    "sourceBuild": true,
+    "servedAsset": true,
+    "helperPins": true,
+    "cacheIdentity": true,
+    "backendDeployment": true
+  },
+  "sourceFilesVerified": 911,
+  "buildFilesVerified": 612,
+  "sourceAndBuildUnchangedAfter": true,
+  "frontendSwitch": {
+    "path": "output/ui-loop/s3/loop-5/frontend-switch.json",
+    "sha256": "682b4ff0c2d738df3f515949aaada4f7fdbc7062629470b310b8838564d1f0a5"
+  },
+  "currentFrontend": {
+    "ownerPid": 17021,
+    "appPid": 17025,
+    "port": 3173,
+    "buildId": "Y25a37TZriCUpCaMx-gY0"
+  },
+  "backend": "Root-owned4f35/c9/PID31361; no lifecycle/deploy/seed/fixture actions",
+  "checks": {
+    "offlineCases": 212,
+    "credentialFreeChromiumCases": 3,
+    "callerGuardCases": 369,
+    "foregroundOrderingCases": 10,
+    "navigationFixtures": 68,
+    "normalESLint": true,
+    "pinnedBun": "1.4.3;1193files pre/post no errors",
+    "build": true,
+    "tsconfigRestored": true,
+    "receipt": "output/ui-loop/s3/loop-5/pinned-checks-attempt-1.json",
+    "receiptSha256": "e49a44c223123cdd9a201dd94dab1ab2bcbd7fa410196e1496aed043784564fe"
+  },
+  "nextInventory": {
+    "path": "output/ui-loop/s3/loop-5/remaining-capture-inventory.json",
+    "sha256": "d44a944d3f6a0538b4a8e172e81fb86d92a0b3941885939ed9e0ab1a389bcfc5",
+    "futurePairs": "output/ui-loop/s3/loop-5/future-capture-batching.json",
+    "guardCallerPreparation": "output/ui-loop/s3/loop-5/guard-caller-preparation.json",
+    "status": "Preparation only; no broader execution release"
+  },
+  "scores": {
+    "gpt-6.1-sol": null,
+    "claude-opus-5.5-via-Kiro": null,
+    "reason": "No current-source independent scores assigned; prior scores not inherited"
+  },
+  "limits": [
+    "Only fg-units and fg-cards; two phone cards entries are supplemental mobile-list fallback, not mobile cards",
+    "No current-source guard/footer caller visual/Tab/pending/Close-next-Back proof",
+    "No broader captures, physical device/keyboard/camera, worker persona, fixture or business mutation",
+    "Reserved three definitions/twelve shots remain CLOSED/missing; no full-stage or dual-auditor score inheritance",
+    "Historical unknown tickets remain unknown; SDK cleanup deadline limit is unchanged"
+  ],
+  "fixtureWindow": "CLOSED",
+  "releaseConsumed": "Exactly one operation; no retry or additional ticket"
+}
