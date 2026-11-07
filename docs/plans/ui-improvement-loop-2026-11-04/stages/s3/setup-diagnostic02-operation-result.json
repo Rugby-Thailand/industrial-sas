@@ -1,0 +1,602 @@
+{
+  "kind": "Exactly-one diagnostic02 operation1 completed; scoped runtime gate only",
+  "recordedAt": "2026-11-07T08:05:44.279467+00:00",
+  "metadataCommit": "5d16a4d311b573b0d5741a3e658bfe736ef5810b",
+  "sourceCommit": "bcdabcf366ba52216fcc6dadf9048a4b260fbbe8",
+  "buildId": "Y25a37TZriCUpCaMx-gY0",
+  "buildFingerprint": "f5ca4cc342787f0ab93a6be9818cbfa9ad27d52f24d2db95b39d5bec499c94b6",
+  "wrapperInvocations": 1,
+  "wrapperExitCode": 0,
+  "runtimeFullSuccess": true,
+  "supervisionFullSuccess": true,
+  "stageOrDualAuditAcceptance": false,
+  "pixelCoverageComplete": false,
+  "ledger": {
+    "status": "complete",
+    "runtimeStatus": "passed",
+    "nextOperation": null,
+    "permanentLockPreserved": true,
+    "admissionGuardSnapshotUnchanged": true,
+    "finalGuardReceipt": "supervision.json"
+  },
+  "budgets": {
+    "contexts": 9,
+    "pages": 9,
+    "actualDocuments": 9,
+    "documentCeiling": 10,
+    "consumedRoutePhases": 10,
+    "routePhaseCeiling": 10,
+    "foregroundEntries": 4
+  },
+  "checkpoints": [
+    {
+      "kind": "session-checkpoint",
+      "phase": "goto"
+    },
+    {
+      "kind": "session-checkpoint",
+      "phase": "catalogue-url",
+      "exactCatalogueMatches": true
+    },
+    {
+      "kind": "session-checkpoint",
+      "phase": "clerk-session"
+    },
+    {
+      "kind": "session-checkpoint",
+      "phase": "session-binding",
+      "durableOwnedMatches": true
+    },
+    {
+      "kind": "session-checkpoint",
+      "phase": "product-link"
+    },
+    {
+      "kind": "session-checkpoint",
+      "phase": "convex-token",
+      "tokenPresent": true
+    },
+    {
+      "kind": "session-checkpoint",
+      "phase": "callback-entered"
+    },
+    {
+      "kind": "session-checkpoint",
+      "phase": "callback-completed"
+    }
+  ],
+  "accounting": {
+    "respondedAuthDeliveries": 43,
+    "unrespondedAuthDeliveries": 0,
+    "trackedBodyAccountFulfillHandlers": 22,
+    "allTrackedResponsesCompleteAndFulfilled": true,
+    "contextDrainsSafe": 9,
+    "finalFrozen": true,
+    "pendingHandlers": 0,
+    "cancellations": 0,
+    "businessDeliveries": 0,
+    "refusals": 0,
+    "uncertainties": 0,
+    "sessionsClosed": true,
+    "transportsClosed": true,
+    "safe": true
+  },
+  "cleanup": {
+    "oneOwnedTicketAndSession": true,
+    "ticketBasis": "consumed-confirmed-and-session-revoked",
+    "ticketStatusPendingIsInitialCreateSnapshotNotCurrentStatus": true,
+    "exactPrivateConsumptionBindingVerified": true,
+    "privateMode0600": true,
+    "sessionRevokeResponded": true,
+    "exactSessionReadbackVerified": true,
+    "persistenceFailure": false,
+    "failures": 0
+  },
+  "localState": {
+    "allEightScopesClosed": true,
+    "declaredSetupEntries": 0,
+    "failures": 0,
+    "note": "These two planned setups declare no persisted draft/preference entries; no claim of restoring a preexisting draft."
+  },
+  "timeline": {
+    "eventCount": 139,
+    "kinds": {
+      "http-lifecycle": 127,
+      "setup-start": 8,
+      "foreground-arm-start": 4
+    },
+    "strictSequence": true,
+    "monotonicNondecreasing": true,
+    "dropped": 0,
+    "setupAndForegroundEvents": [
+      {
+        "kind": "setup-start",
+        "sequence": 42,
+        "monotonicElapsedMs": 5328.538083,
+        "wallTimeMs": 1794038484441
+      },
+      {
+        "kind": "foreground-arm-start",
+        "sequence": 43,
+        "monotonicElapsedMs": 5330.169167,
+        "wallTimeMs": 1794038484443
+      },
+      {
+        "kind": "setup-start",
+        "sequence": 56,
+        "monotonicElapsedMs": 8716.144042,
+        "wallTimeMs": 1794038487829
+      },
+      {
+        "kind": "foreground-arm-start",
+        "sequence": 57,
+        "monotonicElapsedMs": 8720.533042,
+        "wallTimeMs": 1794038487833
+      },
+      {
+        "kind": "setup-start",
+        "sequence": 70,
+        "monotonicElapsedMs": 12914.662583,
+        "wallTimeMs": 1794038492027
+      },
+      {
+        "kind": "foreground-arm-start",
+        "sequence": 71,
+        "monotonicElapsedMs": 12919.826292,
+        "wallTimeMs": 1794038492033
+      },
+      {
+        "kind": "setup-start",
+        "sequence": 84,
+        "monotonicElapsedMs": 16938.689125,
+        "wallTimeMs": 1794038496052
+      },
+      {
+        "kind": "foreground-arm-start",
+        "sequence": 85,
+        "monotonicElapsedMs": 16939.676917,
+        "wallTimeMs": 1794038496052
+      },
+      {
+        "kind": "setup-start",
+        "sequence": 98,
+        "monotonicElapsedMs": 21344.16475,
+        "wallTimeMs": 1794038500457
+      },
+      {
+        "kind": "setup-start",
+        "sequence": 111,
+        "monotonicElapsedMs": 24684.296583,
+        "wallTimeMs": 1794038503797
+      },
+      {
+        "kind": "setup-start",
+        "sequence": 124,
+        "monotonicElapsedMs": 29018.696917,
+        "wallTimeMs": 1794038508132
+      },
+      {
+        "kind": "setup-start",
+        "sequence": 137,
+        "monotonicElapsedMs": 32378.907292,
+        "wallTimeMs": 1794038511492
+      }
+    ],
+    "primaryLocalStateCloseErrors": 0,
+    "httpHandlerErrors": 0,
+    "causalityClaim": false
+  },
+  "timing": {
+    "queue": {
+      "wallElapsedMs": 307624,
+      "monotonicElapsedMs": 307616.531625
+    },
+    "admittedPhase": {
+      "wallElapsedMs": 37463,
+      "monotonicElapsedMs": 37463.464542
+    }
+  },
+  "guard": {
+    "command": "/usr/bin/caffeinate",
+    "args": ["-i", "-s", "-w", "37960"],
+    "target": {
+      "pid": 37960,
+      "parentPid": 37943,
+      "startedAt": "Sat Nov  7 08:01:16 2026",
+      "cwd": "/Users/macbook/.t3/worktrees/industrial-sas/t3-3a50627e",
+      "executable": "/opt/homebrew/Cellar/node@24/24.19.0/bin/node"
+    },
+    "started": true,
+    "childReverified": true,
+    "guardIdentity": {
+      "pid": 37973,
+      "parentPid": 37943,
+      "startedAt": "Sat Nov  7 08:01:16 2026",
+      "cwd": "/Users/macbook/.t3/worktrees/industrial-sas/t3-3a50627e",
+      "executable": "/usr/bin/caffeinate"
+    },
+    "earlyExit": false,
+    "cleanup": "guard-exited",
+    "safe": true
+  },
+  "processExitChecks": [
+    {
+      "role": "submitIdentity",
+      "pid": 34790,
+      "recordedStart": "Sat Nov  7 07:56:07 2026",
+      "absentAtInspection": true
+    },
+    {
+      "role": "heavyIdentity",
+      "pid": 34795,
+      "recordedStart": "Sat Nov  7 07:56:08 2026",
+      "absentAtInspection": true
+    },
+    {
+      "role": "phaseIdentity",
+      "pid": 37943,
+      "recordedStart": "Sat Nov  7 08:01:15 2026",
+      "absentAtInspection": true
+    },
+    {
+      "role": "runnerIdentity",
+      "pid": 37960,
+      "recordedStart": "Sat Nov  7 08:01:16 2026",
+      "absentAtInspection": true
+    },
+    {
+      "role": "guardIdentity",
+      "pid": 37973,
+      "recordedStart": "Sat Nov  7 08:01:16 2026",
+      "absentAtInspection": true
+    }
+  ],
+  "privateCaptureErrorChecks": [
+    {
+      "capture": "fg-filters__en-desktop-dark",
+      "mode0600": true,
+      "primaryError": false,
+      "localStateError": false,
+      "closeError": false,
+      "consoleErrors": 0
+    },
+    {
+      "capture": "fg-filters__en-mobile-dark",
+      "mode0600": true,
+      "primaryError": false,
+      "localStateError": false,
+      "closeError": false,
+      "consoleErrors": 0
+    },
+    {
+      "capture": "fg-filters__th-desktop-light",
+      "mode0600": true,
+      "primaryError": false,
+      "localStateError": false,
+      "closeError": false,
+      "consoleErrors": 0
+    },
+    {
+      "capture": "fg-filters__th-mobile-light",
+      "mode0600": true,
+      "primaryError": false,
+      "localStateError": false,
+      "closeError": false,
+      "consoleErrors": 0
+    },
+    {
+      "capture": "fg-product-batches__en-desktop-dark",
+      "mode0600": true,
+      "primaryError": false,
+      "localStateError": false,
+      "closeError": false,
+      "consoleErrors": 0
+    },
+    {
+      "capture": "fg-product-batches__en-mobile-dark",
+      "mode0600": true,
+      "primaryError": false,
+      "localStateError": false,
+      "closeError": false,
+      "consoleErrors": 0
+    },
+    {
+      "capture": "fg-product-batches__th-desktop-light",
+      "mode0600": true,
+      "primaryError": false,
+      "localStateError": false,
+      "closeError": false,
+      "consoleErrors": 0
+    },
+    {
+      "capture": "fg-product-batches__th-mobile-light",
+      "mode0600": true,
+      "primaryError": false,
+      "localStateError": false,
+      "closeError": false,
+      "consoleErrors": 0
+    }
+  ],
+  "captures": {
+    "fg-filters__th-mobile-light": {
+      "png": "output/ui-loop/s3/loop-5/setup-diagnostic-02/capture/fg-filters__th-mobile-light.png",
+      "pngSha256": "500ca5a8d6ba39dde9d60944882ee267270f835b6c76a0ed5de22393c541a493",
+      "aria": "output/ui-loop/s3/loop-5/setup-diagnostic-02/capture/fg-filters__th-mobile-light.aria.yml",
+      "ariaSha256": "660695805f2e28ec1b822c1442ed10ca69e65ba90e4847676797db131bfbd2a9",
+      "dimensions": {
+        "width": 780,
+        "height": 1688
+      },
+      "inspectedOriginalPng": true,
+      "inspectedSavedAria": true,
+      "runtimePassed": true,
+      "stateEvidence": {
+        "expected": "editor",
+        "dialogRequired": true,
+        "foregroundPresent": true,
+        "passed": true
+      },
+      "semanticStable": true,
+      "overflowPx": 0,
+      "axeViolations": 0,
+      "consoleErrors": 0,
+      "localState": {
+        "closed": true,
+        "failures": [],
+        "entries": []
+      },
+      "finding": "Named filter sheet, focused search input, disabled range controls and visible Reset/Cancel/Apply footer match saved ARIA. Lower Format/Progress/Status controls extend below the captured scroll viewport; their full pixels and scrolling/keyboard/closure behavior are not established.",
+      "fullDefinitionPixelCoverage": "viewport-only"
+    },
+    "fg-filters__th-desktop-light": {
+      "png": "output/ui-loop/s3/loop-5/setup-diagnostic-02/capture/fg-filters__th-desktop-light.png",
+      "pngSha256": "d10e3f418c537c96fc8ce4809025cda6ab5ebea89ca5e74583a63f41e50c8328",
+      "aria": "output/ui-loop/s3/loop-5/setup-diagnostic-02/capture/fg-filters__th-desktop-light.aria.yml",
+      "ariaSha256": "660695805f2e28ec1b822c1442ed10ca69e65ba90e4847676797db131bfbd2a9",
+      "dimensions": {
+        "width": 1440,
+        "height": 900
+      },
+      "inspectedOriginalPng": true,
+      "inspectedSavedAria": true,
+      "runtimePassed": true,
+      "stateEvidence": {
+        "expected": "editor",
+        "dialogRequired": true,
+        "foregroundPresent": true,
+        "passed": true
+      },
+      "semanticStable": true,
+      "overflowPx": 0,
+      "axeViolations": 0,
+      "consoleErrors": 0,
+      "localState": {
+        "closed": true,
+        "failures": [],
+        "entries": []
+      },
+      "finding": "Named filter sheet, focused search input, disabled range controls and visible Reset/Cancel/Apply footer match saved ARIA. Lower Format/Progress/Status controls extend below the captured scroll viewport; their full pixels and scrolling/keyboard/closure behavior are not established.",
+      "fullDefinitionPixelCoverage": "viewport-only"
+    },
+    "fg-filters__en-mobile-dark": {
+      "png": "output/ui-loop/s3/loop-5/setup-diagnostic-02/capture/fg-filters__en-mobile-dark.png",
+      "pngSha256": "15e9a96ace5e8c9bd0864eafe0e4dc8bf269518c2a538ef5ac76b1748cc4983c",
+      "aria": "output/ui-loop/s3/loop-5/setup-diagnostic-02/capture/fg-filters__en-mobile-dark.aria.yml",
+      "ariaSha256": "5938935e08e9170dd582fa7d6ce33ea7605dbf5185e8b7d1a3c70b0336ed1ad9",
+      "dimensions": {
+        "width": 780,
+        "height": 1688
+      },
+      "inspectedOriginalPng": true,
+      "inspectedSavedAria": true,
+      "runtimePassed": true,
+      "stateEvidence": {
+        "expected": "editor",
+        "dialogRequired": true,
+        "foregroundPresent": true,
+        "passed": true
+      },
+      "semanticStable": true,
+      "overflowPx": 0,
+      "axeViolations": 0,
+      "consoleErrors": 0,
+      "localState": {
+        "closed": true,
+        "failures": [],
+        "entries": []
+      },
+      "finding": "Named filter sheet, focused search input, disabled range controls and visible Reset/Cancel/Apply footer match saved ARIA. Lower Format/Progress/Status controls extend below the captured scroll viewport; their full pixels and scrolling/keyboard/closure behavior are not established.",
+      "fullDefinitionPixelCoverage": "viewport-only"
+    },
+    "fg-filters__en-desktop-dark": {
+      "png": "output/ui-loop/s3/loop-5/setup-diagnostic-02/capture/fg-filters__en-desktop-dark.png",
+      "pngSha256": "6a3bb69018935779fd5307aab04c2ac068a9743816313dd3eebf3b284c16a1df",
+      "aria": "output/ui-loop/s3/loop-5/setup-diagnostic-02/capture/fg-filters__en-desktop-dark.aria.yml",
+      "ariaSha256": "5938935e08e9170dd582fa7d6ce33ea7605dbf5185e8b7d1a3c70b0336ed1ad9",
+      "dimensions": {
+        "width": 1440,
+        "height": 900
+      },
+      "inspectedOriginalPng": true,
+      "inspectedSavedAria": true,
+      "runtimePassed": true,
+      "stateEvidence": {
+        "expected": "editor",
+        "dialogRequired": true,
+        "foregroundPresent": true,
+        "passed": true
+      },
+      "semanticStable": true,
+      "overflowPx": 0,
+      "axeViolations": 0,
+      "consoleErrors": 0,
+      "localState": {
+        "closed": true,
+        "failures": [],
+        "entries": []
+      },
+      "finding": "Named filter sheet, focused search input, disabled range controls and visible Reset/Cancel/Apply footer match saved ARIA. Lower Format/Progress/Status controls extend below the captured scroll viewport; their full pixels and scrolling/keyboard/closure behavior are not established.",
+      "fullDefinitionPixelCoverage": "viewport-only"
+    },
+    "fg-product-batches__th-mobile-light": {
+      "png": "output/ui-loop/s3/loop-5/setup-diagnostic-02/capture/fg-product-batches__th-mobile-light.png",
+      "pngSha256": "f2493ead9228fa925b43a4d985190919813340962caea9098e31e5e65b3da048",
+      "aria": "output/ui-loop/s3/loop-5/setup-diagnostic-02/capture/fg-product-batches__th-mobile-light.aria.yml",
+      "ariaSha256": "e462570a250aa15cda72ec53d13dbb8a3c7e6168c67a2a7601808bf19f2b65d8",
+      "dimensions": {
+        "width": 780,
+        "height": 1688
+      },
+      "inspectedOriginalPng": true,
+      "inspectedSavedAria": true,
+      "runtimePassed": true,
+      "stateEvidence": {
+        "expected": "populated",
+        "dialogRequired": false,
+        "foregroundPresent": false,
+        "passed": true
+      },
+      "semanticStable": true,
+      "overflowPx": 0,
+      "axeViolations": 0,
+      "consoleErrors": 0,
+      "localState": {
+        "closed": true,
+        "failures": [],
+        "entries": []
+      },
+      "finding": "Legacy-unit explanation, quantity/dimensions and reserved/stored badges visible. Preparation-batch card and its View storage/Edit actions are above this viewport; ARIA records them but these pixels do not cover the batch card. Lower legacy rows continue below viewport.",
+      "fullDefinitionPixelCoverage": false
+    },
+    "fg-product-batches__th-desktop-light": {
+      "png": "output/ui-loop/s3/loop-5/setup-diagnostic-02/capture/fg-product-batches__th-desktop-light.png",
+      "pngSha256": "18eed267ace1a6e07858af9dbf3ee5f36e2647c3103c8fe8570b63c5b467eb1e",
+      "aria": "output/ui-loop/s3/loop-5/setup-diagnostic-02/capture/fg-product-batches__th-desktop-light.aria.yml",
+      "ariaSha256": "1e09a1e758746f3e1b1ef7b18ebefe809e7d811ea12cbcf84650e02d4c47a4d3",
+      "dimensions": {
+        "width": 1440,
+        "height": 900
+      },
+      "inspectedOriginalPng": true,
+      "inspectedSavedAria": true,
+      "runtimePassed": true,
+      "stateEvidence": {
+        "expected": "populated",
+        "dialogRequired": false,
+        "foregroundPresent": false,
+        "passed": true
+      },
+      "semanticStable": true,
+      "overflowPx": 0,
+      "axeViolations": 0,
+      "consoleErrors": 0,
+      "localState": {
+        "closed": true,
+        "failures": [],
+        "entries": []
+      },
+      "finding": "Preparation batch card with quantity/lot and View storage/Edit actions visible above legacy-unit list. Clear separation of reserved/stored badges; lower legacy rows continue below viewport.",
+      "fullDefinitionPixelCoverage": "viewport-only"
+    },
+    "fg-product-batches__en-mobile-dark": {
+      "png": "output/ui-loop/s3/loop-5/setup-diagnostic-02/capture/fg-product-batches__en-mobile-dark.png",
+      "pngSha256": "20c4f38febc4a6686ac75ae5d92cc949d125391575837afbe45745b002e2b721",
+      "aria": "output/ui-loop/s3/loop-5/setup-diagnostic-02/capture/fg-product-batches__en-mobile-dark.aria.yml",
+      "ariaSha256": "dfac0f44cd0594d794d51047b0e475eb015d51fcdefb5de4f85834aeefaba464",
+      "dimensions": {
+        "width": 780,
+        "height": 1688
+      },
+      "inspectedOriginalPng": true,
+      "inspectedSavedAria": true,
+      "runtimePassed": true,
+      "stateEvidence": {
+        "expected": "populated",
+        "dialogRequired": false,
+        "foregroundPresent": false,
+        "passed": true
+      },
+      "semanticStable": true,
+      "overflowPx": 0,
+      "axeViolations": 0,
+      "consoleErrors": 0,
+      "localState": {
+        "closed": true,
+        "failures": [],
+        "entries": []
+      },
+      "finding": "Legacy-unit explanation, quantity/dimensions and reserved/stored badges visible. Preparation-batch card and its View storage/Edit actions are above this viewport; ARIA records them but these pixels do not cover the batch card. Lower legacy rows continue below viewport.",
+      "fullDefinitionPixelCoverage": false
+    },
+    "fg-product-batches__en-desktop-dark": {
+      "png": "output/ui-loop/s3/loop-5/setup-diagnostic-02/capture/fg-product-batches__en-desktop-dark.png",
+      "pngSha256": "da67c9f3071ed34123141e973c36bc1d772bce4eea68da631bb95ae2f8f8bbf8",
+      "aria": "output/ui-loop/s3/loop-5/setup-diagnostic-02/capture/fg-product-batches__en-desktop-dark.aria.yml",
+      "ariaSha256": "8acaf0c82cddc226ca22d4101cd71eb53e9aa80f03130c2d57c0b58682451cfc",
+      "dimensions": {
+        "width": 1440,
+        "height": 900
+      },
+      "inspectedOriginalPng": true,
+      "inspectedSavedAria": true,
+      "runtimePassed": true,
+      "stateEvidence": {
+        "expected": "populated",
+        "dialogRequired": false,
+        "foregroundPresent": false,
+        "passed": true
+      },
+      "semanticStable": true,
+      "overflowPx": 0,
+      "axeViolations": 0,
+      "consoleErrors": 0,
+      "localState": {
+        "closed": true,
+        "failures": [],
+        "entries": []
+      },
+      "finding": "Preparation batch card with quantity/lot and View storage/Edit actions visible above legacy-unit list. Clear separation of reserved/stored badges; lower legacy rows continue below viewport.",
+      "fullDefinitionPixelCoverage": "viewport-only"
+    }
+  },
+  "preflight": {
+    "sourceBuild": true,
+    "servedAsset": true,
+    "helperPins": true,
+    "cacheIdentity": true,
+    "backendDeployment": true
+  },
+  "postflight": {
+    "verified": true,
+    "sourceBuild": true,
+    "servedAsset": true,
+    "helperPins": true,
+    "cacheIdentity": true,
+    "backendDeployment": true
+  },
+  "all92PinnedInputsMatch": true,
+  "all37HelpersUnchanged": true,
+  "all911ProductionInputsUnchanged": true,
+  "currentAttemptConsumersClosed": true,
+  "historicalConsumersClosed": "unconfirmed; unchanged",
+  "evidenceHashes": {
+    "output/ui-loop/s3/loop-5/setup-diagnostic-02/state/attempt.json": "0e915c8b6b386deac72c3b6c90594220ce633581406ce4808934809d6f4c480a",
+    "output/ui-loop/s3/loop-5/setup-diagnostic-02/state/attempt.lock": "2ead5e861447e82c7b02066560d742199a2160de9a9d9f7fb7501dd3edd5d5f4",
+    "output/ui-loop/s3/loop-5/setup-diagnostic-02/supervision.json": "0eb4b60853213a5ff5cfe4166ae5eb8bcf46557f97b25cc2cc3d571eabca8c78",
+    "output/ui-loop/s3/loop-5/setup-diagnostic-02/submit-startup.json": "787a2fce20ef57a63b7e2b912d6d791f36adda708c0f479dd7c3ab7b24c3e0d0",
+    "output/ui-loop/s3/loop-5/setup-diagnostic-02/capture/runtime-setup-diagnostic.json": "c80ee27c788c8e08b2f31457629694b818358a7f9950c3858bb0f145bac3e22b",
+    "output/ui-loop/s3/offline-diagnostic02/diagnostic02-live.log": "65c089a1b976d053f8f14200dbfa02f510ddf7bfbae00b6f40b5bd0064d9f4c9",
+    "output/ui-loop/s3/offline-diagnostic02/diagnostic02-prelaunch-binding.json": "ba923dc3eff1cd4e09d1add96b6d6d168cff75d5caca51accefa97f26fb3cda6",
+    "output/ui-loop/s3/offline-diagnostic02/root-single-diagnostic02-release.json": "9562f0395abfbe38de0020fcf98022087ac827d04ca1491c93457c66ee41ac91",
+    "docs/plans/ui-improvement-loop-2026-11-04/stages/s3/setup-diagnostic02-operation-boundary.json": "eb1c3abba9d591c6396e8198d75f6df4e6e10b326bb705398edd5ea0ece431d8"
+  },
+  "limits": [
+    "Viewport captures only; phone batch-card pixels absent despite ARIA presence",
+    "Lower filter controls/legacy rows outside viewport; no extra scroll/retry performed",
+    "No keyboard/Back/Close/Cancel/apply/save/pending/physical behavior claim",
+    "No stage score or dual9 gate, no revival of stopped series or diagnostic01",
+    "No inference about historical failure causes from this success/timing/guard",
+    "Native assertion lifecycle verified, not proof against every sleep condition; AC/lid limits remain",
+    "Stop after this operation; no further auth/capture/operation2–10/guard bridge/reserved/business release"
+  ]
+}
