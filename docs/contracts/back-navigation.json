@@ -8770,7 +8770,7 @@
     {
       "id": "src/features/storageLayouts/StorageLayoutScreens.tsx#BuildingModelWorkspace:editStep",
       "policy": "workflow",
-      "expectation": "Named floor editing owns its actual open event and active rendering. Back/Find and view consume its entry, direct editing links close to the same building view, and dirty/pending floor work remains guarded. Model summary native Buttons call the same select({floor,view:storage}) owner: guard.requestTransition when editStep is inactive; editStep.complete when active; no raw route or extra history owner. The model is reachable only after existing dirty/pending departure protection. ReviewContent supplies no callback and keeps static dt labels. Its workspace edit presentation includes the phone-only Floor controls Button only while the existing controls are mounted. This action changes only scroll and focus, never the editStep entry or any draft; the existing next Back/query/hash contract remains.",
+      "expectation": "Named floor editing owns its actual open event and active rendering. Back/Find and view consume its entry, direct editing links close to the same building view, and dirty/pending floor work remains guarded. Model summary native Buttons call the same select({floor,view:storage}) owner: guard.requestTransition when editStep is inactive; editStep.complete when active; no raw route or extra history owner. The model is reachable only after existing dirty/pending departure protection. ReviewContent supplies no callback and keeps static dt labels. The actual editable && editStep.active foreground takes render precedence over the URL requestedView: model-origin editing renders FloorForm with the visible storage view while retaining view=building in the URL, so owned closure restores the model. Floor-only select completes the same editor owner and falls back to requestedView; explicit view selections remain explicit. Pending, permission readiness, denied and ARCHIVED protections are unchanged. This is workflow rendering, not a presentation exemption. Its workspace edit presentation includes the phone-only Floor controls Button only while the existing controls are mounted. This action changes only scroll and focus, never the editStep entry or any draft; the existing next Back/query/hash contract remains.",
       "integration": "useWorkflowStep",
       "tests": ["src/features/storageLayouts/StorageLayoutNavigation.test.tsx"],
       "cases": [
@@ -8809,6 +8809,50 @@
         {
           "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
           "name": "scrolls and focuses existing floor controls without toggling or consuming dirty history (%s, reduced=%s, key=%s)"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "reveals the actual floor editor from the model with %s %s and restores its exact model origin"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "consumes the clean model-origin editor through %s before the next actual-origin Back"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "cancels a dirty model-origin editor through Keep editing then Discard before the exact next Back"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "keeps the dirty model-origin floor draft, then discards only its owned editor before the next Back"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "protects pending model-origin floor work and restores the model only after refusal settles and discard"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "restores the model-origin editor through owned remount and Forward without adding a dead Back entry"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "closes a direct model-preference editing link to the same model before the actual origin"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "preserves the requested model view on a floor-only selection through the active editor completion owner"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "keeps an explicit %s view selection explicit when completing the model-origin editor"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "waits for permission readiness before revealing a directly linked model-origin editor"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "never reveals the model-origin editor for %s access"
         }
       ]
     },

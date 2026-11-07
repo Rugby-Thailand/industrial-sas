@@ -180,13 +180,11 @@ function CatalogueQueryFailure({
     <div className="space-y-4">
       <StorageCataloguePendingFrame intent={prefs} />
       <div className="space-y-3">
-        <h2 className="text-base font-semibold">
-          {t("catalogueFailureTitle")}
-        </h2>
         <Notice
           tone="danger"
           role="alert"
-          title={t("catalogueFailureHint")}
+          title={t("catalogueFailureTitle")}
+          body={t("catalogueFailureHint")}
           testId="workspace-query-error"
         >
           <Button type="button" onClick={() => window.location.reload()}>

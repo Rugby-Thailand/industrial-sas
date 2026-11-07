@@ -1,0 +1,73 @@
+{
+  "normalLintFormatPassedWithoutTimeout": true,
+  "normalNavigationAndPinnedTypes": "verification-retry-1 both0, retained separately",
+  "wholeStagePass": false,
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-12/verification-lint-format/format-check.log",
+      "archive": "verification-lint-format__format-check.log.gz",
+      "sourceSha256": "9f221c644bf0140a8cebbc1f1877d2a6eb075268d8e37fc9faf686b310a113c3",
+      "archiveSha256": "aca22b68041af520983934ddd63e0c0c81963caac03f26bc870f71781bb1d104"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-12/verification-lint-format/lint.log",
+      "archive": "verification-lint-format__lint.log.gz",
+      "sourceSha256": "3ede213c0623b76bf4c1a8e277927d221db416fb636c6b207735a6e236918113",
+      "archiveSha256": "945b074cad27b53af72092ec5a21c43935299e20e744c3f36ae502fc5de73fcd"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-12/verification-lint-format/receipt.json",
+      "archive": "verification-lint-format__receipt.json.gz",
+      "sourceSha256": "ff695d0806c4dd79dc9ecac7998b2c5511192e1b621010c0bd1681beb1b95102",
+      "archiveSha256": "9970bd5df46ccd4488f877cd25c3db14cd1ed28cac9359e089c53fa611439758"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-12/verification-lint-format/source-files.json",
+      "archive": "verification-lint-format__source-files.json.gz",
+      "sourceSha256": "91bc8bd01b48aa47a4972d10b5bb90f490c51054e1d14dca3faeb43cf2aa982e",
+      "archiveSha256": "54d070fbe49940a3f93d937a8a3b5df2dd1cb9a17cd6f477a7c3baa5be463291"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-12/verification-lint-format/source.patch",
+      "archive": "verification-lint-format__source.patch.gz",
+      "sourceSha256": "42e6d15d5d698bb42bf126f603019fdbdddbcd13e713801e5df560f2f8f3a589",
+      "archiveSha256": "0bde3ebaa40a6f3e7684a1afaf25040470724b2ebd1cc5e2859384f0191aa9e3"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-12/verify-lint-format.mjs",
+      "archive": "verify-lint-format.mjs.gz",
+      "sourceSha256": "6f39da80f763b3b4b17ad743aa89239612406cb001b3bab91fb808355f0f5ac5",
+      "archiveSha256": "a61a5ef6b39e84f635b3de5c6f164cd4dd5bf5f4b2112bd7973748ccb56c0c29"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-12/verify-lint-format-wrapper.log",
+      "archive": "verify-lint-format-wrapper.log.gz",
+      "sourceSha256": "a3b0ca819a699c5c1bd3c48e10d9a13dce4644830bff4e3ae4f90e1c9d1ee1df",
+      "archiveSha256": "41ccd5a7bdec1ffb0ebc9a8a08136e0e38c44e9f5e0da43598f5e91f6a6a8c8d"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-12/root-approved-inputs-verification.json",
+      "archive": "root-approved-inputs-verification.json.gz",
+      "sourceSha256": "82e8b12051e23aebae756741c4be7b0eaaea2e7705f4d3c131a3ed4d8dcde881",
+      "archiveSha256": "f3245046379a003d8891c759a76baa7291f3bd720a942f763b52bb48681e9a02"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-12/s4-main34145-next-boundary-disposition.json",
+      "archive": "s4-main34145-next-boundary-disposition.json.gz",
+      "sourceSha256": "a84b5d72a6ea2ad0d1884f0088c91d07ce2c27913c65f30149549cf38ca93f32",
+      "archiveSha256": "c95da62319a3f0a63a4c0b1b74c0d38d22ddaae7d4b35dc78a0fa8dbdf2b4374"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-12/s4-main34145-observability-test-adapter-disposition.json",
+      "archive": "s4-main34145-observability-test-adapter-disposition.json.gz",
+      "sourceSha256": "79a823785e22360b55989f5f4e04be105b54ebb1759ddc52a1a5ad6cdd7830c3",
+      "archiveSha256": "8ca98d2b3e23772ffde5db8116279748126b782b639a1c9a6e1dbe99489a9dd9"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-12/main34145-reviewed-source-binding.json",
+      "archive": "main34145-reviewed-source-binding.json.gz",
+      "sourceSha256": "1e96058b5fdc2fe42d7b664c731e0aff00be56bd26c54ca81e36636634011b25",
+      "archiveSha256": "dd6045597f472ff4029949543a41ad86174894372c07b3e7c6bebc9a3526904d"
+    }
+  ]
+}

@@ -1790,7 +1790,8 @@ export function BuildingModelWorkspace({
     floors.find((floor) => floor.floorNumber === Number(params.get("floor"))) ??
     defaultFloor;
   const selectedFloorNumber = selectedFloor?.floorNumber ?? 1;
-  const view = params.get("view") === "building" ? "building" : "storage";
+  const requestedView =
+    params.get("view") === "building" ? "building" : "storage";
   const { permissionsReady } = useWorkspace();
   const editable = canManage && building.status !== "ARCHIVED";
   const [dirty, setDirty] = useState(false);
@@ -1819,6 +1820,7 @@ export function BuildingModelWorkspace({
     { priority: 10, blocked: pending },
   );
   const editing = editable && editStep.active;
+  const view = editing ? "storage" : requestedView;
   const guard = useNavigationDraft({
     // Earlier steps inside the floor editor (impact review, offset editor)
     // retain this draft; closing the editor itself asks first.
@@ -1839,7 +1841,7 @@ export function BuildingModelWorkspace({
       updateBrowserQuery(
         (query) => {
           query.set("floor", String(change.floor ?? selectedFloorNumber));
-          query.set("view", change.view ?? view);
+          query.set("view", change.view ?? requestedView);
           query.delete("editZone");
         },
         { event: workspaceStateEvent },

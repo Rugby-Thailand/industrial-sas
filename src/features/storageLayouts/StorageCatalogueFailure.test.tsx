@@ -378,11 +378,11 @@ it.each([
       workspace: false,
       preserveProviders: true,
     });
-    expect(
-      screen.getByRole("heading", { level: 2, name: title }),
-    ).toBeVisible();
+    expect(screen.getAllByTestId("workspace-query-error")).toHaveLength(1);
     const notice = screen.getByTestId("workspace-query-error");
     expect(notice).toHaveAttribute("role", "alert");
+    expect(within(notice).getByText(title, { exact: true })).toBeVisible();
+    expect(screen.getAllByText(title, { exact: true })).toHaveLength(1);
     expect(within(notice).getByText(hint, { exact: true })).toBeVisible();
     expect(within(notice).getByRole("button", { name: reload })).toBeEnabled();
     const controls = screen.getByTestId("storage-catalogue-pending");

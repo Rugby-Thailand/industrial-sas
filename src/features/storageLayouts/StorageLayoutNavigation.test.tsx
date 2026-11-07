@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
     "masterData.storageLayout.manage",
     "masterData.storageLayout.activate",
   ] as string[],
+  permissionsReady: true,
   replace: vi.fn(),
 }));
 const mutationFor = (name: string) => {
@@ -44,7 +45,7 @@ vi.mock("@clerk/nextjs", () => ({
 vi.mock("@/components/providers/WorkspaceProvider", async (importOriginal) => ({
   ...(await importOriginal<typeof WorkspaceModule>()),
   useWorkspace: () => ({
-    permissionsReady: true,
+    permissionsReady: mocks.permissionsReady,
     navigationPermissions: mocks.permissions,
     warehouses: [{ id: "warehouse-a", code: "TG", name: "TG-OPT" }],
   }),
@@ -96,6 +97,7 @@ beforeEach(() => {
     "masterData.storageLayout.manage",
     "masterData.storageLayout.activate",
   ];
+  mocks.permissionsReady = true;
   mocks.replace.mockReset();
   window.history.replaceState({ appNavigationIndex: 0 }, "", ORIGIN);
   stop = trackAppHistory();
@@ -206,6 +208,304 @@ async function openFloorDimensions() {
   );
   return screen.getByRole("spinbutton", { name: "Width (m)" });
 }
+
+describe("model-origin floor editor", () => {
+  const modelUrl = BUILDING_URL.replace("view=storage", "view=building");
+  const modelRows = () => [floor(), floor({ floorId: "f2", floorNumber: 2 })];
+  const mountModel = () => {
+    window.history.replaceState(window.history.state, "", modelUrl);
+    return guarded(workspace(modelRows()));
+  };
+  const expectExactUrl = (url: string) =>
+    waitFor(() =>
+      expect(window.location.href).toBe(
+        new URL(url, window.location.origin).href,
+      ),
+    );
+  it.each([
+    ["en", "{Enter}"],
+    ["en", " "],
+    ["th", "{Enter}"],
+    ["th", " "],
+  ] as const)(
+    "reveals the actual floor editor from the model with %s %s and restores its exact model origin",
+    async (locale, key) => {
+      const modelUrl = `/${locale}/master-data/storage-layouts/pd?floor=1&view=building&kept=yes#map`;
+      window.history.replaceState(window.history.state, "", modelUrl);
+      const rows = [floor(), floor({ floorId: "f2", floorNumber: 2 })];
+      const t = messagesFor(locale).StorageLayouts;
+      renderWithIntl(
+        <DraftGuardProvider>{workspace(rows)}</DraftGuardProvider>,
+        { locale, workspace: false, preserveProviders: true },
+      );
+      expect(
+        screen.getByRole("button", { name: t.buildingModelView }),
+      ).toHaveAttribute("aria-pressed", "true");
+      expect(screen.queryByTestId("floor-dimensions-toggle")).toBeNull();
+      const edit = screen.getByRole("button", {
+        name: t.editFloor.replace("{floor}", "1"),
+      });
+      edit.focus();
+      await userEvent.setup().keyboard(key);
+      await waitFor(() => expect(params().get("editing")).toBe("1"));
+      // The workflow URL alone is insufficient: its real editor must render.
+      expect(screen.getByTestId("floor-dimensions-toggle")).toBeVisible();
+      expect(
+        screen.getByRole("button", { name: t.storageFloorView }),
+      ).toHaveAttribute("aria-pressed", "true");
+      expect(params().get("view")).toBe("building");
+      await nativeBack();
+      await waitFor(() =>
+        expect(window.location.href).toBe(
+          new URL(modelUrl, window.location.origin).href,
+        ),
+      );
+      expect(screen.queryByTestId("floor-dimensions-toggle")).toBeNull();
+      expect(
+        screen.getByRole("button", { name: t.buildingModelView }),
+      ).toHaveAttribute("aria-pressed", "true");
+      await nativeBack();
+      await waitFor(() =>
+        expect(window.location.href).toBe(
+          new URL(ORIGIN, window.location.origin).href,
+        ),
+      );
+    },
+  );
+
+  it.each(["Find and view", "Back"])(
+    "consumes the clean model-origin editor through %s before the next actual-origin Back",
+    async (action) => {
+      mountModel();
+      fireEvent.click(screen.getByRole("button", { name: "Edit floor 1" }));
+      expect(screen.getByTestId("floor-dimensions-toggle")).toBeVisible();
+      fireEvent.click(screen.getAllByRole("button", { name: action })[0]!);
+      await expectExactUrl(modelUrl);
+      expect(screen.queryByTestId("floor-dimensions-toggle")).toBeNull();
+      expect(
+        screen.getByRole("button", { name: "Building model" }),
+      ).toHaveAttribute("aria-pressed", "true");
+      await nativeBack();
+      await expectExactUrl(ORIGIN);
+    },
+  );
+
+  it("cancels a dirty model-origin editor through Keep editing then Discard before the exact next Back", async () => {
+    mountModel();
+    fireEvent.click(screen.getByRole("button", { name: "Edit floor 1" }));
+    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+    const width = await openFloorDimensions();
+    fireEvent.change(width, { target: { value: "19.995" } });
+    const editingUrl = window.location.href;
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(
+      within(await prompt()).getByRole("button", { name: "Keep editing" }),
+    );
+    expect(window.location.href).toBe(editingUrl);
+    expect(screen.getByRole("spinbutton", { name: "Width (m)" })).toHaveValue(
+      19.995,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(
+      within(await prompt()).getByRole("button", { name: "Discard changes" }),
+    );
+    await expectExactUrl(modelUrl);
+    expect(screen.queryByTestId("floor-dimensions-toggle")).toBeNull();
+    await nativeBack();
+    await expectExactUrl(ORIGIN);
+  });
+
+  it("keeps the dirty model-origin floor draft, then discards only its owned editor before the next Back", async () => {
+    mountModel();
+    fireEvent.click(screen.getByRole("button", { name: "Edit floor 1" }));
+    const width = await openFloorDimensions();
+    fireEvent.change(width, { target: { value: "19.995" } });
+    const editingUrl = window.location.href;
+    await nativeBack();
+    fireEvent.click(
+      within(await prompt()).getByRole("button", { name: "Keep editing" }),
+    );
+    expect(window.location.href).toBe(editingUrl);
+    expect(screen.getByRole("spinbutton", { name: "Width (m)" })).toHaveValue(
+      19.995,
+    );
+    expect(params().get("view")).toBe("building");
+    await nativeBack();
+    fireEvent.click(
+      within(await prompt()).getByRole("button", { name: "Discard changes" }),
+    );
+    await expectExactUrl(modelUrl);
+    expect(screen.queryByTestId("floor-dimensions-toggle")).toBeNull();
+    await nativeBack();
+    await expectExactUrl(ORIGIN);
+  });
+
+  it("protects pending model-origin floor work and restores the model only after refusal settles and discard", async () => {
+    let finish!: (result: unknown) => void;
+    const save = mutationFor("storageLayouts/writes:saveStorageFloor");
+    save.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    mountModel();
+    fireEvent.click(screen.getByRole("button", { name: "Edit floor 1" }));
+    const width = await openFloorDimensions();
+    fireEvent.change(width, { target: { value: "19.995" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save floor" }));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    const editingUrl = window.location.href;
+    await nativeBack();
+    expect(window.location.href).toBe(editingUrl);
+    fireEvent.click(screen.getByRole("button", { name: "Find and view" }));
+    expect(window.location.href).toBe(editingUrl);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await act(async () =>
+      finish({
+        ok: true,
+        value: { written: false, error: { code: "VERSION_CONFLICT" } },
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Save floor" })).toBeEnabled(),
+    );
+    expect(screen.getByRole("spinbutton", { name: "Width (m)" })).toHaveValue(
+      19.995,
+    );
+    await nativeBack();
+    fireEvent.click(
+      within(await prompt()).getByRole("button", { name: "Discard changes" }),
+    );
+    await expectExactUrl(modelUrl);
+    await nativeBack();
+    await expectExactUrl(ORIGIN);
+  });
+
+  it("restores the model-origin editor through owned remount and Forward without adding a dead Back entry", async () => {
+    let mounted = mountModel();
+    fireEvent.click(screen.getByRole("button", { name: "Edit floor 1" }));
+    await waitFor(() => expect(params().get("editing")).toBe("1"));
+    const editingUrl = window.location.href;
+    mounted.unmount();
+    mounted = guarded(workspace(modelRows()));
+    expect(screen.getByTestId("floor-dimensions-toggle")).toBeVisible();
+    await nativeBack();
+    await expectExactUrl(modelUrl);
+    await nativeForward();
+    await expectExactUrl(editingUrl);
+    expect(screen.getByTestId("floor-dimensions-toggle")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Find and view" }));
+    await expectExactUrl(modelUrl);
+    await nativeBack();
+    await expectExactUrl(ORIGIN);
+    mounted.unmount();
+  });
+
+  it("closes a direct model-preference editing link to the same model before the actual origin", async () => {
+    window.history.replaceState(
+      window.history.state,
+      "",
+      modelUrl.replace("#map", "&editing=1#map"),
+    );
+    guarded(workspace(modelRows()));
+    expect(screen.getByTestId("floor-dimensions-toggle")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Find and view" }));
+    await expectExactUrl(modelUrl);
+    expect(screen.queryByTestId("floor-dimensions-toggle")).toBeNull();
+    await nativeBack();
+    await expectExactUrl(ORIGIN);
+  });
+
+  it("preserves the requested model view on a floor-only selection through the active editor completion owner", async () => {
+    mountModel();
+    fireEvent.click(screen.getByRole("button", { name: "Edit floor 1" }));
+    expect(screen.getByTestId("floor-dimensions-toggle")).toBeVisible();
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: messagesFor("en").StorageLayouts.floorSelector,
+      }),
+    );
+    const selector = await screen.findByRole("navigation", {
+      name: messagesFor("en").StorageLayouts.floorSelector,
+    });
+    fireEvent.click(within(selector).getByRole("button", { name: "Floor 2" }));
+    await expectExactUrl(modelUrl.replace("floor=1", "floor=2"));
+    expect(screen.queryByTestId("floor-dimensions-toggle")).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Building model" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await nativeBack();
+    await expectExactUrl(ORIGIN);
+  });
+
+  it.each([
+    ["storage", "Storage map"],
+    ["building", "Building model"],
+  ])(
+    "keeps an explicit %s view selection explicit when completing the model-origin editor",
+    async (view, name) => {
+      mountModel();
+      fireEvent.click(screen.getByRole("button", { name: "Edit floor 1" }));
+      expect(screen.getByTestId("floor-dimensions-toggle")).toBeVisible();
+      fireEvent.click(screen.getByRole("button", { name }));
+      await expectExactUrl(modelUrl.replace("view=building", `view=${view}`));
+      expect(screen.queryByTestId("floor-dimensions-toggle")).toBeNull();
+      await nativeBack();
+      await expectExactUrl(ORIGIN);
+    },
+  );
+
+  it("waits for permission readiness before revealing a directly linked model-origin editor", async () => {
+    mocks.permissionsReady = false;
+    window.history.replaceState(
+      window.history.state,
+      "",
+      modelUrl.replace("#map", "&editing=1#map"),
+    );
+    const mounted = guarded(workspace(modelRows()));
+    expect(screen.queryByTestId("floor-dimensions-toggle")).toBeNull();
+    expect(params().get("editing")).toBe("1");
+    mocks.permissionsReady = true;
+    mounted.rerender(
+      <DraftGuardProvider>{workspace(modelRows())}</DraftGuardProvider>,
+    );
+    expect(screen.getByTestId("floor-dimensions-toggle")).toBeVisible();
+    expect(params().get("view")).toBe("building");
+    fireEvent.click(screen.getByRole("button", { name: "Find and view" }));
+    await expectExactUrl(modelUrl);
+    await nativeBack();
+    await expectExactUrl(ORIGIN);
+  });
+
+  it.each(["denied", "ARCHIVED"])(
+    "never reveals the model-origin editor for %s access",
+    async (access) => {
+      if (access === "denied") mocks.permissions = [];
+      window.history.replaceState(
+        window.history.state,
+        "",
+        modelUrl.replace("#map", "&editing=1#map"),
+      );
+      guarded(
+        workspace(
+          modelRows(),
+          access === "ARCHIVED"
+            ? { ...building, status: "ARCHIVED" }
+            : building,
+        ),
+      );
+      expect(screen.queryByTestId("floor-dimensions-toggle")).toBeNull();
+      expect(screen.queryByRole("button", { name: "Edit floor 1" })).toBeNull();
+      await expectExactUrl(modelUrl);
+      expect(
+        screen.getByRole("button", { name: "Building model" }),
+      ).toHaveAttribute("aria-pressed", "true");
+      await nativeBack();
+      await expectExactUrl(ORIGIN);
+    },
+  );
+});
 
 describe("building model floor summary navigation", () => {
   it("keeps pending floor work ahead of model summary access until the original save settles", async () => {
