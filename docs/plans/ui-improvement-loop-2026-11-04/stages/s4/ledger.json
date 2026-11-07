@@ -503,6 +503,37 @@
         "Admin TEST/emulation only. Maximum-length identity caller tests are separate from existing-fixture browser pixels.",
         "Mutable lifecycle/journal files excluded; exact server identity copied at freeze. Future prepared patch/helper files are artifacts, not changes present in this application source."
       ]
+    },
+    {
+      "loop": 6,
+      "commit": "f5e87374aa14912df96ddf06cdc6d0039ae78ddd",
+      "appHash": "3a9b9fade9a072f47bac0bbdea26ddec7f5952f6d439cfbe641790dc1da21416",
+      "buildId": "opmKwNvHG4BYtDc5Jndwr",
+      "status": "frozen-targeted-model-failure",
+      "gatePassed": false,
+      "scores": {},
+      "checks": {
+        "callerTests": 177,
+        "normalNavigationLintTypeFormat": "passed with retained earlier attempts",
+        "productionBuild": "passed; exact tsconfig restored and unchanged903-file source",
+        "componentGeometry": {
+          "passed": 20,
+          "scope": "synthetic exact-source component1/2/5/16+offset; no live multi-floor claim"
+        },
+        "modelSummary": {
+          "passed": 2,
+          "failed": 2,
+          "failure": "Both desktop native targets36px from dense:min-h-control; phones pass full keyboard/dirty/history flow."
+        }
+      },
+      "evidence": "evidence/loop-6/targeted-model/artifact-index.json",
+      "checkpoint": "evidence/loop-6/targeted-model/targeted-checkpoint.json.gz",
+      "limits": [
+        "Targeted failed checkpoint only, no canonical full matrix or current-source independent scores.",
+        "Both desktop failures remain genuine. Initial sm:min-h-9 diagnosis corrected explicitly to actual dense:min-h-control source.",
+        "Existing admin TEST2-floor data only; no physical/worker coverage or business writes. Fixture windows CLOSED.",
+        "Synthetic20-case bounds/stability/axe results do not replace live caller validation."
+      ]
     }
   ]
 }
