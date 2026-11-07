@@ -1,0 +1,11 @@
+{
+  "sourceCommit": "73cd3bde19156324786e16e73c307e1d8f5fa087",
+  "buildId": "k_ZxpAiKzo-IDb-EzEL8t",
+  "pid": 586,
+  "identity": "586 33942 Sat Nov  7 17:50:02 2026     next-server (v16.4.1)",
+  "cwd": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+  "command": "NEXT_DIST_DIR=.next-build node node_modules/next/dist/bin/next start --port 3172",
+  "binding": "default",
+  "execSession": 64194,
+  "backendLifecycleTouched": false
+}

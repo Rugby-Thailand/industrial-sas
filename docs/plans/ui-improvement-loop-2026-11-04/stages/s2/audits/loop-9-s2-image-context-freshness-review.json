@@ -1,0 +1,27 @@
+{
+  "kind": "Stage2 image review context proposal source inspection",
+  "status": "display-only API direction accepted; caller freshness bridge needs concrete offline revision before implementation release",
+  "currentFrozenSource": "73cd3bde",
+  "approvedDirection": [
+    "Optional codeDescription function returns string or undefined, forwarded default undefined; plain secondary text only, unchanged raw-code/action/accept callbacks and default callers.",
+    "Only exact one row.code===decodedCode match in fresh authorized ready page; no normalization/dedup/exact-resolver/held/previous/query changes. Proposed Current list: {path} / ในรายการนี้: {path} accurately qualifies page-local context. Omit empty/unknown/ambiguous."
+  ],
+  "requiredRevision": [
+    "LocationChoices sits under QueryErrorBoundary while BarcodeCameraBox is a sibling. Define fail-closed revocation on thrown query/fallback, child unmount/replacement, registration hiding the child, warehouse/criteria changes and retry, including same-criteria denial/loading/scanning/reset/stalled/paused transitions. No stale description may remain visible until a later passive-effect turn. Do not add a second query consumer or broaden boundary/shared API.",
+    "Bind page identity plus recovery.cursor/recovery.attempt and authorization/readiness generation, not merely criteriaKey/pageKey. Ignore late publication or cleanup from a replaced generation. Specify actual render/publish/revoke ordering without effects that reset camera/image/decoder.",
+    "Do not reuse the existing held signature as context equality: it tracks location IDs but omits code/name/buildingName/floorNumber. Same-ID updated path must replace context from fresh response. Preserve literal duplicate count before projection; multiple rows must not appear unique.",
+    "Tests must demonstrate current description disappearance on error boundary/unmount/registration and same-key denial, stale callback after new page/recovery, fresh same-ID path update, image/decoding retention and unchanged request/accept counts. Include default DestinationScanner output and Close/nextBack/Forward."
+  ],
+  "notReleased": [
+    "No edits to frozen Loop9 app/capture inputs",
+    "No caller bridge adoption or live operation",
+    "No new queries/auth/business/fixture scope",
+    "No acceptance/availability/identity verification claim"
+  ],
+  "reviewedInputs": {
+    "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/loop-9-image-context-proposal.md": "02d0f520f2e8f45afce51772b0d6e7f0e47705d65ad4a26c85cf06efe7886ea1",
+    "src/features/finishedGoods/jobScan/LocationPicker.tsx": "220636e56330fe75aceaa604c81a6757989725b256ee565b38da8be27d1dfba3",
+    "src/features/finishedGoods/BarcodeImagePicker.tsx": "25f19b74f3af4c43933950f28e0125d0a991fcfe21085cfb1bd30ae6bf137841",
+    "src/features/finishedGoods/BarcodeCameraBox.tsx": "62f69d5655dcab6cedf14d514be90773d169590f0eb65b5cfa8f1d684489ef18"
+  }
+}

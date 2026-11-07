@@ -1,0 +1,4 @@
+import os,json,subprocess,time,hashlib
+from pathlib import Path
+r=Path('output/ui-loop/s2/loop-9'); paths=subprocess.check_output(['git','diff','--name-only'],text=True).splitlines();binding={'head':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'files':{p:hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in paths}}
+(r/'focused-attempt-3-source.json').write_text(json.dumps(binding,indent=2)+'\n');cmd=['node','node_modules/vitest/vitest.mjs','run','src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx','-t','announces the 50-ticket refusal|names the incomplete tickets','--reporter=json','--outputFile='+str(r/'focused-attempt-3.json')];start=time.monotonic();result=subprocess.run(cmd,env={**os.environ,'VITEST_MAX_WORKERS':'1'});(r/'focused-attempt-3-exit.json').write_text(json.dumps({'command':cmd,'exitCode':result.returncode,'seconds':time.monotonic()-start},indent=2)+'\n');raise SystemExit(result.returncode)

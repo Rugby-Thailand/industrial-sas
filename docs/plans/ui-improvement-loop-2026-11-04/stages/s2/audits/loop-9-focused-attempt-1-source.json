@@ -1,0 +1,27 @@
+{
+  "head": "5d5321e82ee81d9366c120115757c0d2727fc459",
+  "files": {
+    "docs/contracts/back-navigation.json": "3d634930a27f361e2cc83e8bde4811701e1075122c63aaadb5a36a8cdb5f762e",
+    "messages/en.json": "f475539319a8e9fd6b881dcc45a0d0640565c82967427cef0a8c8a18997f66ba",
+    "messages/th.json": "22b21d242aeb524c84cdb93b3ff03c5e136c3cdf81647128d9a16647c432d122",
+    "scripts/ui-loop/stage2/runtime.mjs": "d7fb1d6d9b78bb433b19f3f5ecb16bcc9fb5b7bc0fefe3618fb0cff72ea542f3",
+    "src/features/finishedGoods/BarcodeCameraBox.tsx": "62f69d5655dcab6cedf14d514be90773d169590f0eb65b5cfa8f1d684489ef18",
+    "src/features/finishedGoods/BarcodeImagePicker.test.tsx": "38c9d0510d593d8aa726c43b3fa7e87b7e3c5ee7a186b032b3e04755ff129211",
+    "src/features/finishedGoods/BarcodeImagePicker.tsx": "25f19b74f3af4c43933950f28e0125d0a991fcfe21085cfb1bd30ae6bf137841",
+    "src/features/finishedGoods/PackageScanScreen.test.tsx": "dbcffeaf488c0e9559714f8884ae8f9eca2e9d98815a04c8dcbb3e6f61265fec",
+    "src/features/finishedGoods/PackageScanScreen.tsx": "4a6c498771d2b90f541d2396546619b961688612b05852ece42f48c83d780758",
+    "src/features/finishedGoods/jobScan/AcquisitionModes.tsx": "0ff78ab7a0ce905e347b3cf17191c3ecc7b34bcc3b7fe5c05435da0991a7e6c7",
+    "src/features/finishedGoods/jobScan/JobScanGuard.test.tsx": "2722616cee3a97265c4618faf2eb1ca9c62ac5bf4b8ecbbc28f023ae4ed99c5a",
+    "src/features/finishedGoods/jobScan/JobScanRecordRow.tsx": "3703323916f4bd5e8c0a1134525835c3f486a2eb57bb530191df0cd4b5ca71f9",
+    "src/features/finishedGoods/jobScan/JobScanScreen.capacity.test.tsx": "48995a5a1b1e4a035aa9420b016d18dfd5d107a595e5ae0b104f838f0aa35444",
+    "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx": "e8c754344d2b4e48423a2af8a2fe5407451e0c88696f64d06ad7b2aecca5af0f",
+    "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx": "1332f2191a5c29acb76929d3020c88039e9e3c5db7912e8bd90dca521d4a801e",
+    "src/features/finishedGoods/jobScan/JobScanScreen.tsx": "08130adcf716ca5a0a4ae2261ddc186902a63dad7c52191e5f714c0e9da021d7",
+    "src/features/finishedGoods/jobScan/LocationPicker.tsx": "220636e56330fe75aceaa604c81a6757989725b256ee565b38da8be27d1dfba3",
+    "src/features/finishedGoods/jobScan/PhotoCapture.test.tsx": "4166ad6f1aee56fb61f8c783eb1d58e2fe3d9187ebe2a50589ae501ec707dec3",
+    "src/features/finishedGoods/jobScan/PhotoCapture.tsx": "c62127b644a757122445ea49eef7b364a560a1ad0f33a667edb366abc54ef384",
+    "src/features/finishedGoods/jobScan/StillPhotoCamera.tsx": "8ae5d874907b70ba83b150b894b52ed35cb0a732daae8376391e52ed35599685",
+    "src/features/finishedGoods/jobScan/TicketCard.tsx": "3aa7c789d7ecc5f1605dd7bbd8c8da82ab05e7573c1687ca4914e8fe2236a0f9",
+    "tests/e2e/workspace/barcode.spec.ts": "065b968a8b24748e36925a858d6bc43eb26e1b84d3ac86edcbb36f19c09202e7"
+  }
+}

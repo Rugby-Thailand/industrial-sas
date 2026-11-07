@@ -1,0 +1,10 @@
+{
+  "sourceCommit": "73cd3bde19156324786e16e73c307e1d8f5fa087",
+  "sourceSha256": "eae32642951a4534fa43b5916d8552e94527c96b3d4f8cd9755cd350eadcd030",
+  "sourceFiles": 888,
+  "integratedMain": "e3ad33adbf8719d8b9bf8cc847d351ad44a7f195",
+  "focused": "417/417 reconciled exact latest executed non-skipped assertions, three raw attempts retained",
+  "static": "normal navigation/full ESLint/pinned Bun type/a11y20 passed",
+  "packageAssignment": "CLOSED",
+  "visualRuntimeAudits": "Fresh current-source build/evidence pending"
+}

@@ -1,0 +1,74 @@
+{
+  "locale": "en",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "observations": [
+    {
+      "retainedPhotos": 0,
+      "scrollY": 0,
+      "controls": [
+        {
+          "label": "Take photo",
+          "x": 12,
+          "y": 669.875,
+          "width": 366,
+          "height": 48
+        },
+        {
+          "label": "Read with AI (0)",
+          "x": 182.734375,
+          "y": 340,
+          "width": 195.265625,
+          "height": 48
+        },
+        {
+          "label": "Choose photos",
+          "x": 12,
+          "y": 340,
+          "width": 162.734375,
+          "height": 48
+        }
+      ],
+      "screenshot": "runtime-a1-photo-reach-en-0.png"
+    },
+    {
+      "retainedPhotos": 1,
+      "scrollY": 0,
+      "controls": [
+        {
+          "label": "Take photo",
+          "x": 12,
+          "y": 733.875,
+          "width": 366,
+          "height": 48
+        },
+        {
+          "label": "Read with AI (1)",
+          "x": 182.734375,
+          "y": 404,
+          "width": 195.265625,
+          "height": 48
+        },
+        {
+          "label": "Choose photos",
+          "x": 12,
+          "y": 404,
+          "width": 162.734375,
+          "height": 48
+        },
+        {
+          "label": "Open photo",
+          "x": 12,
+          "y": 340,
+          "width": 48,
+          "height": 48
+        }
+      ],
+      "screenshot": "runtime-a1-photo-reach-en-1.png"
+    }
+  ],
+  "aiRequests": [],
+  "limits": "Emulated phone, actual DOM rectangles; no physical camera, keyboard or field proof."
+}

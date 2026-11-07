@@ -1,0 +1,32 @@
+{
+  "changes": {
+    "audit_observer_v4.py": {
+      "beforePath": "prior-observer-v3/audit_observer_v3.py",
+      "beforeSha256": "ccd0549613d8d4ffa391a7b5da758bb389986ab220f420a5d5cbb2c8175ec2f7",
+      "afterSha256": "772619474a93c8d203dd8c0375937de09d3c6e1f1a4ec3c7e1f864dbfccaedef",
+      "diffSha256": "405a3aef20691946c9f9e2cd77899bb93099f61f60227c5056eb0f9b0353dfdd"
+    },
+    "audit_queue_v4.py": {
+      "beforePath": "prior-observer-v3/audit_queue_v3.py",
+      "beforeSha256": "5e472b86ce91b13eec4804222ad135515435e6bc3e35f58daa1645a85a64a396",
+      "afterSha256": "166ab6e16ab0a0e05adc8571b91e864fd3ed0f387bcce114d436aa620fcfb9d6",
+      "diffSha256": "ece027665506c36c7778bba0492a82cd541d9598a95cb8e2ac7be91a9fe3a801"
+    },
+    "test_audit_guard_v4.py": {
+      "beforePath": "prior-observer-v3/test_audit_guard_v3.py",
+      "beforeSha256": "d469fadc07c313f911080acaaf0da99ad15b22725a8212a5de4b349007fffe8c",
+      "afterSha256": "4979a43f7c57773e9b15f74ba11730744682972fc558525fe0351a7acddb2d7f",
+      "diffSha256": "3f23c2ece5fd024205308add834ad93935c1bd0fe0b3ba963c9b3a31d5f906c2"
+    },
+    "test_audit_admission_v4.py": {
+      "beforePath": "prior-observer-v3/test_audit_admission_v3.py",
+      "beforeSha256": "2b9c3af7698eb5d1d4caacf171d165496f258d9740c4bd3a2f2c9c87a81f328e",
+      "afterSha256": "6033c37b8065a81f3abc489864a041f50b5883f672eded749003876f296347fd",
+      "diffSha256": "db410c0e1eab62308816a88ff94d663b1813568b4cd3b7153abfc52339090600"
+    }
+  },
+  "coreGuardUnchanged": true,
+  "admission": "Loop9 attempt1 only; no inherited retry",
+  "authCalls": 0,
+  "modelCalls": 0
+}

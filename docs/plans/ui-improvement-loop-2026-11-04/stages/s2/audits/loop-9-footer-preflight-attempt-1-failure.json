@@ -1,0 +1,42 @@
+{
+  "sourceCommit": "73cd3bde19156324786e16e73c307e1d8f5fa087",
+  "wrapperSha256": "f0b9540fbf8b9a81304edd8c929eb5f10745eb75c33c83eb2ab0851bbe486061",
+  "phaseExitCode": 1,
+  "failure": "AssertionError: Unexpected frontend port owner",
+  "failureLine": 27,
+  "failureStep": "Auth-free listener preflight, before asset fetch, backend receipt read or node probe spawn",
+  "originalListenerOutput": "Not retained by failed wrapper; current output cannot reconstruct it.",
+  "probeSpawned": false,
+  "authCallsFromPhase": 0,
+  "browserCasesExecuted": 0,
+  "noRetry": true,
+  "afterInterruptionObservedAt": "2026-11-07T13:47:14.594226+00:00",
+  "laterObservations": [
+    {
+      "command": ["ps", "-p", "586", "-o", "pid=,ppid=,lstart=,command="],
+      "exitCode": 1,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "command": ["lsof", "-nP", "-iTCP:3172", "-sTCP:LISTEN", "-Fp"],
+      "exitCode": 1,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "ownedExecSessionObservation": "write_stdin session64194 returned Unknown process id64194",
+  "absentArtifacts": [
+    "preflight.json",
+    "phase.log",
+    "result.json",
+    "auth-cleanup.json",
+    "private-ticket-owner.json",
+    "private-session-owner.json"
+  ],
+  "limits": [
+    "No claimed cause for original listener mismatch or subsequent frontend disappearance.",
+    "Later no-process/no-listener observations are time-specific, not proof of initial stdout.",
+    "No backend/process termination or new authentication performed by diagnosis."
+  ]
+}

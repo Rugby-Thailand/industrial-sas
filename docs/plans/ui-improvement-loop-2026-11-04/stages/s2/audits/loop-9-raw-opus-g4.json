@@ -1,0 +1,157 @@
+{
+  "screens": [
+    {
+      "id": "package-scan-camera",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Footer gives 'Type the code instead' and 'Done scanning' equal weight, and Done stays enabled at 0 packages",
+          "evidence": "package-scan-camera__th-mobile-light.png and __en-mobile-dark.png, footer (two identical outlined 48px buttons under the divider); aria: status 'เพิ่มแล้ว 0 รายการ' / '0 packages added' with button 'สแกนเสร็จแล้ว' / 'Done scanning' not disabled",
+          "fix": "Keep both outlined while the count is 0, then switch 'Done scanning' to the default (filled) Button variant once at least one package is accepted. Keep 'Type the code instead' outlined so the finishing step reads as the next action.",
+          "benchmark": "Odoo 18 Barcode: completion action is visually distinct once lines are counted"
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Dead band of about 90 CSS px between the helper text and the footer pushes the reticle up while leaving empty space",
+          "evidence": "package-scan-camera__th-mobile-light.png, y≈1200–1380 px (2x) blank area above the footer divider; same in __en-mobile-dark.png",
+          "fix": "Let the camera frame take the remaining dialog height (flex-1 with an aspect-ratio floor), or move the on-device helper paragraph under the 'Choose image' button into that space, so no dead band remains on a 390×844 phone.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Accepted/rejected scan feedback, torch, and camera-denied states are not in this group",
+          "evidence": "Only the camera-live state is captured (images #1–#2). The runtime companion records 'Package scanner accepts then rejects a real label…' as passing, but its screenshots are not in this group's image set",
+          "fix": "Capture the accepted-code and rejected-code states (code value plus a next action), the torch control on supporting hardware, and camera denied in both locales and themes.",
+          "benchmark": "Odoo 18 Barcode unknown-code message with action; Sortly beep/vibrate on accepted scan"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The finishing action becomes the obvious primary once packages are counted, the dialog has no dead band, and the accepted/rejected feedback states are captured and match Odoo's code-plus-action pattern."
+    },
+    {
+      "id": "scan-ticket-manual",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "On phones the location-details chevron has no visible label and sits next to 'Change', so two adjacent controls are hard to tell apart",
+          "evidence": "scan-ticket-manual__th-mobile-light.png and __en-mobile-dark.png, location card right side (bare chevron at x≈555 px beside 'เปลี่ยน'/'Change'); JobScanScreen.tsx:737–741 hides the 'details' text below the sm breakpoint. Desktop images show 'รายละเอียด'/'Details'",
+          "fix": "Show the short 'รายละเอียด'/'Details' text on phones as well (drop the `hidden sm:inline`), or move the disclosure under the code line so it is not adjacent to the Change button.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Filled, invalid-code, duplicate and field-scanner states of the ticket editor are not in this group",
+          "evidence": "Images #3–#6 show only the empty manual ticket with the save blocker",
+          "fix": "Capture a ticket with one and then both codes filled (0/2 → 2/2 done state with icon and text), a rejected storage-QR or wrong-length code under the field, and the field scanner open.",
+          "benchmark": "Odoo 18 Barcode: scanned/expected counter and done state"
+        }
+      ],
+      "bestReference": "SAP Fiori (barcode guideline)",
+      "reachesNineIf": "Already at 9: manual entry keeps a per-field scan button, a 0/2 counter, and a save blocker that names the missing fields with a jump link; only the phone chevron label remains to fix."
+    },
+    {
+      "id": "scan-ticket-photo",
+      "dimensions": {
+        "taskFocus": 7,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 7,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "After the first photo the shutter moves down 64 px and loses its primary fill, while 'Read with AI' above the viewfinder becomes primary",
+          "evidence": "runtime-a1-photo-reach-th-0.png vs -th-1.png and -en-0.png vs -en-1.png: 'ถ่ายรูป'/'Take photo' changes from filled to outline. Runtime photoViewportEvidence shows Take photo y 639.875→703.875 (th) and 669.875→733.875 (en). scan-ticket-photo__th-mobile-light.png shows the filled 'ให้ AI อ่าน (1)' at y≈836 px above the frame and the outlined shutter below. Source: PhotoCapture.tsx:145 `capturePrimary={photos.length === 0}`, StillPhotoCamera.tsx:94",
+          "fix": "Keep the StillPhotoCamera shutter on the default variant for the whole batch, and reserve the thumbnail strip's height (min-h-12) before the first photo so the shutter never moves. Keep 'Read with AI (n)' outlined until the worker stops capturing, or move it below the shutter as the batch's final step.",
+          "benchmark": "SAP Fiori: the scan/capture control stays the highlighted main action; benchmark 'keep the running list and the scan target on one screen'"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Mode buttons change width between states, and in English 'Scan code' wraps to two lines",
+          "evidence": "scan-ticket-photo__en-mobile-dark.png, mode row: 'Scan code' wraps inside a 100 CSS px button while 'Close Photo AI' is widest. In scan-ticket-manual__en-mobile-dark.png the same row is 140/100/110 CSS px with 'Scan code' on one line. Confirmed in runtime-a1-photo-reach-en-0/1.png",
+          "fix": "Give AcquisitionModes a fixed three-column grid (grid-cols-3) with nowrap labels. Keep the label 'Photo AI'/'ถ่ายรูป AI' when pressed and show the pressed state with the X icon and the selected-surface style, so changing state never reflows the row.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "In dark mode the remove-photo control loses its circular backing and reads as a loose X detached from the thumbnail",
+          "evidence": "scan-ticket-photo__en-mobile-dark.png at x≈176 px, y≈728 px: a bare X about 30 CSS px right of the thumbnail. The light capture shows a dark disc. PhotoCapture.tsx:90 uses `bg-black/70` on a near-black canvas",
+          "fix": "Use a theme token for the disc (for example bg-surface-inverse or bg-foreground/80 with a contrasting icon) and overlap it with the thumbnail's top-right corner, keeping the 48px hit area.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The shutter stays the fixed-position primary across the whole batch and the mode row keeps stable, single-line widths in both locales."
+    },
+    {
+      "id": "scan-image-crop",
+      "dimensions": {
+        "taskFocus": 7,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The AI fallback for the same cropped image sits below unrelated source buttons and at the fold",
+          "evidence": "scan-image-crop__th-mobile-light.png and __en-mobile-dark.png, lower half: after 'Read selected area' come 'Fine adjustment', then 'Start camera'/'Choose image' and the on-device note, and only then 'อ่านรูปนี้ด้วย AI'/'Read this image with AI' at y≈1570–1688 px (2x), cut at the 844 px viewport in English. aria order matches",
+          "fix": "Group the actions for this image (Read selected area, Read this image with AI) directly under the crop. Move the source switchers (Start camera, Choose image) above the preview or into a secondary row, so the worker sees one primary and one fallback for the current image.",
+          "benchmark": "Google ML Kit Material showcase: static-image path with a single processing action"
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "'Cancel crop' is styled and exposed like a pressed toggle",
+          "evidence": "scan-image-crop__*: 'ยกเลิกการครอบ'/'Cancel crop' uses the same tinted selected surface as 'ปิดตัวสแกน'/'Close scanner'; aria: button 'Cancel crop' [expanded]",
+          "fix": "Render Cancel crop as a plain outline Button with no aria-expanded. Keep the selected-surface treatment for the mode toggle only.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "No-code-found and wrong-code results after cropping are not captured",
+          "evidence": "Images #9–#10 show only the crop editor before reading",
+          "fix": "Capture the unreadable-crop result and a scanned code that is not a location (code value plus Rescan, Enter manually, Read with AI) in both locales.",
+          "benchmark": "Odoo 18 Barcode / Katana: unknown code shows the value plus an action"
+        }
+      ],
+      "bestReference": "Google ML Kit Material showcase (design reference)",
+      "reachesNineIf": "The current image's read and AI-fallback actions sit together under the crop, the source switchers move out of that path, and the failed-read state is captured with code value plus recovery actions."
+    }
+  ],
+  "notes": "Cross-screen: (1) The AcquisitionModes row (Scan code / Photo AI / Type ticket) reflows between states and wraps in English. Filed on scan-ticket-photo. (2) Pressed/selected styling is reused for actions that are not toggles ('Cancel crop'). Filed on scan-image-crop. (3) The primary action switches mid-task in Photo AI. Elsewhere, Scan code is the filled primary only before any panel is open, consistent with SAP Fiori. All captures: 0px overflow, no console errors, axe clean, as stated in the prompt metadata. Runtime companion: 417/417 reconciled caller assertions (not a new execution); browser 34 checks, attempt 1 32/34 with the harness precondition corrected in attempt 2; package assignment remains CLOSED/unexecuted. Hardware, sound and haptics are not established (emulated camera), so they are treated as coverage per D9.\n\nEVIDENCE ACCESS ATTESTATION:\n- frozen-inputs/PRODUCT.md: read in full (read_file).\n- frozen-inputs/design-system.md: read in full in two bounded reads (lines 1–183 and 184–274).\n- frozen-inputs/rubric.md: read in full.\n- frozen-inputs/decisions.md: read in full.\n- frozen-inputs/ui-competitive-benchmark-2026-11-04.md: read in full in three bounded reads (lines 1–85, 86–216, 217–264).\n- frozen-inputs/audit.schema.json: read in full.\n- runtime-qa-compact.json: read in full in 13 consecutive bounded reads covering lines 1–9299, including all callerCases (one with literalSource/originalTitleSha256 at prepareJobTicketPhoto.test.tsx:118), every browser check and historyTrace event, backendBinding, footer, package-feedback and photo-viewport evidence, and compactEvidence. Chunk boundaries came from a character-count awk command; no file was created.\n- runtime-qa.json (original, optional): NOT read. Only its size was listed with wc -c.\n- runtime-compaction-verification.json: read in full.\n- runtime-independent-verification.json: read in full.\n- barcode-browser-verification.json: read in full.\n- barcode-browser-attempt-1-exit.json: read in full.\n- PNGs inspected as image pixels with the image reader, originals only, no crops or derivatives: package-scan-camera__th-mobile-light.png, package-scan-camera__en-mobile-dark.png, scan-ticket-manual__th-mobile-light.png, scan-ticket-manual__th-desktop-light.png, scan-ticket-manual__en-mobile-dark.png, scan-ticket-manual__en-desktop-dark.png, scan-ticket-photo__th-mobile-light.png, scan-ticket-photo__en-mobile-dark.png, scan-image-crop__th-mobile-light.png, scan-image-crop__en-mobile-dark.png, runtime-a1-photo-reach-en-0.png, runtime-a1-photo-reach-en-1.png, runtime-a1-photo-reach-th-0.png, runtime-a1-photo-reach-th-1.png: all read. Limitation: in batched reads, images seemed to be presented in the opposite order from the calls (crop pair and photo-reach pairs). I identified each image by its visible locale, theme and photo count, which matched the filenames and the runtime rectangles. Phone captures were judged at 2x, so CSS px are image px ÷ 2 (approximate).\n- Accessibility snapshots read in full: the 10 .aria.yml files for images #1–#10. A wc -l listing of *.aria.yml exposed the filenames, not the contents, of other states' snapshots (for example package-scan-camera-accepted, scan-location-camera-denied). None of those was opened.\n- Source (read-only): JobScanScreen.tsx lines 701–859 read; grep results inside PhotoCapture.tsx, BarcodeCropControls.tsx, StillPhotoCamera.tsx, LocationImageReader.tsx and LocationPhotoCamera.tsx. Not read: messages/th.json, messages/en.json, the route page files, PackageScanScreen.tsx, BarcodeCameraBox.tsx, BarcodeImagePicker.tsx, CameraFrame.tsx, useBarcodeCamera.ts, shared.tsx.\n- I read no other audits, scores, ledger, implementer notes, git diff or environment files. I ran no agents or scripts and created no files other than this output."
+}

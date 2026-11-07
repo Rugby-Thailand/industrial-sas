@@ -1,0 +1,96 @@
+{
+  "sourceCommit": "73cd3bde19156324786e16e73c307e1d8f5fa087",
+  "frozenEquality": {
+    "sourceCommit": "73cd3bde19156324786e16e73c307e1d8f5fa087",
+    "sourceSha256": "eae32642951a4534fa43b5916d8552e94527c96b3d4f8cd9755cd350eadcd030",
+    "sourceFiles": 888,
+    "counts": {
+      "artifacts": 302,
+      "harness": 15,
+      "runnerHashes": 5,
+      "frozenInputs": 10,
+      "promptsAndManifests": 18
+    },
+    "allBytesEqual": true,
+    "writesPerformed": false
+  },
+  "commands": [
+    ["node", "scripts/ui-loop/stage2/validate-audit.mjs", "9", "sol"],
+    [
+      "node",
+      "scripts/ui-loop/audit.mjs",
+      "--stage",
+      "2",
+      "--loop",
+      "9",
+      "--auditor",
+      "sol",
+      "--score",
+      "output/ui-loop/s2/loop-9/raw-sol-g1.json",
+      "--score",
+      "output/ui-loop/s2/loop-9/raw-sol-g2.json",
+      "--score",
+      "output/ui-loop/s2/loop-9/raw-sol-g3.json",
+      "--score",
+      "output/ui-loop/s2/loop-9/raw-sol-g4.json",
+      "--score",
+      "output/ui-loop/s2/loop-9/raw-sol-g5.json",
+      "--score",
+      "output/ui-loop/s2/loop-9/raw-sol-g6.json"
+    ],
+    ["node", "scripts/ui-loop/stage2/validate-audit.mjs", "9", "opus"],
+    [
+      "node",
+      "scripts/ui-loop/audit.mjs",
+      "--stage",
+      "2",
+      "--loop",
+      "9",
+      "--auditor",
+      "opus",
+      "--score",
+      "output/ui-loop/s2/loop-9/raw-opus-g1.json",
+      "--score",
+      "output/ui-loop/s2/loop-9/raw-opus-g2.json",
+      "--score",
+      "output/ui-loop/s2/loop-9/raw-opus-g3.json",
+      "--score",
+      "output/ui-loop/s2/loop-9/raw-opus-g4.json",
+      "--score",
+      "output/ui-loop/s2/loop-9/raw-opus-g5.json",
+      "--score",
+      "output/ui-loop/s2/loop-9/raw-opus-g6.json"
+    ]
+  ],
+  "exitCode": 0,
+  "completedAt": "2026-11-07T13:40:38.173149+00:00",
+  "results": {
+    "sol": {
+      "stageScore": 8,
+      "stageMedian": 9,
+      "screens": 26,
+      "atLeastNine": 24,
+      "belowNine": ["scan-ticket-incomplete", "scan-ticket-complete"]
+    },
+    "opus": {
+      "stageScore": 8,
+      "stageMedian": 9,
+      "screens": 26,
+      "atLeastNine": 15,
+      "belowNine": [
+        "scan-location-image-read",
+        "scan-ticket-incomplete",
+        "scan-ticket-complete",
+        "scan-save-blocked",
+        "scan-records",
+        "scan-records-all",
+        "package-scan-camera",
+        "scan-ticket-photo",
+        "scan-image-crop",
+        "scan-record-editor",
+        "package-scan-camera-accepted"
+      ]
+    }
+  },
+  "gate": "NOT ESTABLISHED: scores alone do not establish mandatory-input compliance or real package completion; assess current protocol receipts and unresolved runtime requirements"
+}

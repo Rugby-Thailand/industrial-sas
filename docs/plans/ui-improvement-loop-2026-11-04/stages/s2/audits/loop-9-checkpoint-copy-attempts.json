@@ -1,0 +1,7 @@
+{
+  "attempt1": "Stopped at credential-pattern guard on runtime-helper-attempt-1.mjs (static scrub regex literal); partial safe copies retained.",
+  "attempt2": "Excluded that helper alongside original large runtime/test reports; strict pattern unchanged;263copies/6exclusions/2earlier receipts retained.",
+  "oldHelperSha256": "d7fb1d6d9b78bb433b19f3f5ecb16bcc9fb5b7bc0fefe3618fb0cff72ea542f3",
+  "copyScript1Sha256": "c86bbb1efa2adc4324dc0f20cad85de79fa01e7a9b2ae8e0139db2184170130c",
+  "copyScript2Sha256": "590207b008d3b359b3531a346645082bc97054690aadc272cce87163dffb6b02"
+}

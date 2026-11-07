@@ -1,0 +1,140 @@
+{
+  "screens": [
+    {
+      "id": "scan-ticket-incomplete",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Acquisition controls push the incomplete ticket too far down",
+          "evidence": "scan-ticket-incomplete__th-mobile-light.png and scan-ticket-incomplete__en-mobile-dark.png: the ticket starts around CSS y543–553; its missing-field explanation falls behind the fixed footer. Location, modes, progress, acquisition buttons and help precede TicketCard in src/features/finishedGoods/jobScan/JobScanScreen.tsx:720–865.",
+          "fix": "Compact the existing location summary and ScanProgress layout, retaining one next-code instruction and Undo. Reduce secondary help spacing so the missing field and its explanation fit above StickyActionBar; preserve 48px acquisition buttons.",
+          "benchmark": "Odoo 18 Barcode: concise next-scan guidance alongside per-line progress."
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The manual action does not disclose that it adds another ticket",
+          "evidence": "Both incomplete images show “กรอกใบ Job / Type ticket” beside acquisition modes while ticket #1 needs manual completion. src/features/finishedGoods/jobScan/JobScanScreen.tsx:797–809 confirms this action appends a new ticket. messages/th.json:1678 and messages/en.json:1678 supply the ambiguous labels; “Close code tools” also wraps across two lines in the English image.",
+          "fix": "Keep the existing handlers and AcquisitionModes component, but label the additive action “เพิ่มใบ Job / Add ticket” and shorten the close label to “ปิดสแกนรหัส / Close scanner”. Keep existing ticket inputs as the manual correction path.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Physical phone scanning and keyboard recovery remain unverified",
+          "evidence": "runtime-qa-compact.json explicitly limits browser evidence to an admin persona and emulated camera/viewport; barcode-browser-verification.json uses real decoder components with a synthetic adapter. Neither establishes physical camera, software-keyboard or gloved-worker use.",
+          "fix": "Capture a physical-phone run that scans the pair in either order, manually repairs a missing code with the software keyboard, and verifies field visibility and footer reachability.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Bring the missing field and its explanation into the initial working viewport and make the additive manual action explicit."
+    },
+    {
+      "id": "scan-ticket-complete",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The ready state prioritizes acquisition space over pair review",
+          "evidence": "scan-ticket-complete__th-mobile-light.png and scan-ticket-complete__en-mobile-dark.png: Save is prominent, but the product-barcode value is below the fixed footer while the acquisition panel remains above the ticket. src/features/finishedGoods/jobScan/JobScanScreen.tsx:775–865 renders modes, progress and acquisition before the ticket; :844 already makes camera acquisition secondary when ready.",
+          "fix": "Use a compact ready presentation of the existing ScanProgress and acquisition controls, retaining their actions and ownership, so both required values can be reviewed together above StickyActionBar.",
+          "benchmark": "Odoo 18 Barcode: completed lines retain immediately readable scanned/expected progress."
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Mode-row wording obscures which action creates a new ticket",
+          "evidence": "Both complete images retain “กรอกใบ Job / Type ticket”; the English close label occupies two lines. src/features/finishedGoods/jobScan/JobScanScreen.tsx:797–809 confirms the manual action creates another ticket, while src/features/finishedGoods/jobScan/AcquisitionModes.tsx:49–66 presents it alongside panel controls.",
+          "fix": "Reuse AcquisitionModes with explicit “เพิ่มใบ Job / Add ticket” wording and the shorter “ปิดสแกนรหัส / Close scanner” close label; preserve the existing Back-aware close behavior.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Show the complete code pair together before Save and clarify which toolbar action adds another ticket."
+    },
+    {
+      "id": "scan-save-blocked",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "",
+      "reachesNineIf": "Nothing material remains for a 9 in the captured blocker-recovery state."
+    },
+    {
+      "id": "scan-records",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Mobile rows place location work after secondary metadata",
+          "evidence": "scan-records__th-mobile-light.png and scan-records__en-mobile-dark.png: each row puts date/source before the recorded location, warning badge and Set location action. Desktop images place that action beside the identity instead. src/features/finishedGoods/jobScan/JobScanRecordRow.tsx:96–106 confirms metadata precedes the mobile location block.",
+          "fix": "Reorder the existing JobScanRecordRow content on mobile: identity and product, quantity, location/status/action, then date/source. Retain StatusBadge, the 48px Button and visible timestamps for distinguishing repeated identities.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Put location status and its action before timestamp metadata in mobile rows, matching desktop task priority."
+    },
+    {
+      "id": "scan-records-all",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Mixed-status rows bury the distinguishing location state",
+          "evidence": "scan-records-all__th-mobile-light.png and scan-records-all__en-mobile-dark.png: the first two rows show quantity and timestamp/source before their location code and green status. In a mixed-status list, the state distinguishing completed location assignment from remaining work appears late. src/features/finishedGoods/jobScan/JobScanRecordRow.tsx:90–135 confirms this ordering.",
+          "fix": "Move the existing location code, StatusBadge and location path ahead of date/source in the mobile row composition; retain the amber unmapped treatment and its Set location action.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Expose location state before secondary metadata so mixed-status records can be compared immediately."
+    }
+  ],
+  "notes": "Blind, read-only audit; no agents, other models, prior audits, ledger, changes files, git diff, secrets or environment files were inspected. No files were written. The binding seven-dimension rubric overrides the skill's alternative scoring format. The impeccable context launcher was deliberately omitted to preserve the frozen-input boundary. Shared observations: acquisition density and toolbar wording affect both intake states; mobile record ordering loses the task priority established on desktop. No separate shared-shell defect is established. The blocked state correctly identifies ticket #2, focuses its missing Job No., preserves the product barcode, and explains the disabled save. Coverage findings did not reduce captured-state dimensions.\n\nRequired document access, each read in full using shell cat or bounded sed reads: /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/frozen-inputs/PRODUCT.md — READ, cat, no unread portion; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/frozen-inputs/design-system.md — READ, sed lines 1–140 and 141–274, no unread portion after rereading an initially truncated combined response; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/frozen-inputs/rubric.md — READ, cat, no unread portion; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/frozen-inputs/decisions.md — READ, cat, no unread portion; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/frozen-inputs/ui-competitive-benchmark-2026-11-04.md — READ, four consecutive sed ranges covering lines 1–264, including all modules and cross-cutting anchors; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/frozen-inputs/audit.schema.json — READ, cat, no unread portion.\n\nRequired runtime access: /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/runtime-qa-compact.json — READ IN FULL, consecutive bounded sed ranges covering all 9,299 lines, including every caller case, browser check, URL, historyTrace event, footer trace, limitation and compactEvidence metadata; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/runtime-compaction-verification.json — READ IN FULL, cat; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/runtime-independent-verification.json — READ IN FULL, cat; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/barcode-browser-verification.json — READ IN FULL, cat; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/barcode-browser-attempt-1-exit.json — READ IN FULL, cat. Optional /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/runtime-qa.json — UNREAD; the compact companion was used instead. I inspected the equality receipts, not the expanded original or an independent reconstruction. The companion reports 417 reconciled passing assertions, rather than a fresh full-suite execution; 34 latest retained browser checks include corrected disclosure preconditions. Barcode evidence reports 28 passing synthetic-adapter browser cases. Physical-device limits remain; package assignment completion is explicitly unexecuted and belongs to other screen coverage. Referenced additional runtime PNGs and raw attempt files were not opened.\n\nRequired pixel access, all inspected directly using view_image in the supplied order, with no crops or derivatives: /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/scan-ticket-incomplete__th-mobile-light.png — READ, actual pixels; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/scan-ticket-incomplete__en-mobile-dark.png — READ, actual pixels; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/scan-ticket-complete__th-mobile-light.png — READ, actual pixels; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/scan-ticket-complete__en-mobile-dark.png — READ, actual pixels; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/scan-save-blocked__th-mobile-light.png — READ, actual pixels; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/scan-save-blocked__en-mobile-dark.png — READ, actual pixels; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/scan-records__th-mobile-light.png — READ, actual pixels; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/scan-records__th-desktop-light.png — READ, actual pixels; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/scan-records__en-mobile-dark.png — READ, actual pixels; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/scan-records__en-desktop-dark.png — READ, actual pixels; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/scan-records-all__th-mobile-light.png — READ, actual pixels; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/scan-records-all__en-mobile-dark.png — READ, actual pixels. All 23 required input SHA-256 values were independently checked with shasum and match the manifest. Screenshots establish the captured layouts, not live touch or software-keyboard behavior.\n\nAdditional accessibility evidence: all twelve corresponding .aria.yml files at the same exact directory and basename as the twelve PNG paths above were read in full using cat. Their named controls, required-field invalid states, status announcements and list structure were inspected; no new browser or axe run was performed. The supplied per-capture reports state no axe violations, console errors or page overflow.\n\nAdditional source access was constrained to src/ and messages/: src/features/finishedGoods/jobScan/JobScanRecordRow.tsx, AcquisitionModes.tsx, ScanProgress.tsx and TicketCard.tsx were read in full with numbered shell output; src/features/finishedGoods/jobScan/JobScanScreen.tsx was read partially at lines 590–960 plus targeted rg matches; src/features/finishedGoods/jobScan/JobScanRecords.tsx partially at lines 395–625 plus targeted matches; src/features/finishedGoods/BarcodeCameraBox.tsx partially at lines 1–210 plus targeted matches. messages/th.json and messages/en.json were inspected partially through targeted rg matches for JobScan acquisition and progress labels. Other application sources listed in the prompt were not opened; a scoped rg --files inventory of the named scan directories was inspected. No source-independent behavior was inferred from unshown UI. Skill instructions read: /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/.agents/skills/impeccable/SKILL.md and its reference/audit.md. Frozen document copies were used instead of reopening their non-frozen originals. No accidental exposure to prohibited reports occurred."
+}

@@ -1,0 +1,149 @@
+{
+  "screens": [
+    {
+      "id": "scan-ticket-dirty-guard",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Leave guard gives only a ticket count, while the draft it protects is hidden behind the location question",
+          "evidence": "Images #1-#4: the guard opens over step 1 'Where are we? / อยู่ที่ไหน?' (blurred background), not over the ticket list, and the body reads only 'This draft contains 1 job ticket.' / 'ร่างนี้มีใบ Job 1 ใบ'. The worker cannot see or verify which ticket(s) or which location will be lost. aria: paragraph 'This draft contains 1 job ticket. Discard this draft, or keep editing.'; messages/th.json:1640 discardDraftTickets has only {ticketCount}.",
+          "fix": "Extend the existing discardDraftTickets/discardDraftBoth messages with the first job number(s) (e.g. 'FO… and 2 more') and the chosen location code, rendered in the same DialogDescription with font-mono codes, so Discard is a verifiable decision. Keep the current Keep editing / Discard order and focus.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Guard during a pending save and after Keep editing is not captured",
+          "evidence": "Only the open guard is captured. Pending-write protection and Keep/Discard outcomes are covered by caller tests (JobScanScreen.retention.test.tsx 'keeps the contextual intake draft protected while its real caller save is pending'; browser check 'Intake dirty guard keyboard Keep and Discard preserve the draft then return to exact origin' at 390 and 1440, pass) but have no screenshot.",
+          "fix": "Capture the guard while a held save is pending and the restored ticket step after Keep editing, in th light and en dark.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The guard names what will be discarded (job numbers and location), not just a count, so the worker can confirm the right draft without leaving the dialog."
+    },
+    {
+      "id": "scan-editor-dirty-guard",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Correction guard does not identify the ticket or the changed fields",
+          "evidence": "Images #5-#8: body 'Discard the unsaved changes to this job ticket, or keep editing.' / 'เลือกละทิ้งการแก้ไขใบ Job ที่ยังไม่ได้บันทึก หรือแก้ไขต่อ'. The editor behind it, which holds the job number and changed values, is fully blurred, so the reviewer cannot tell what will be lost. messages/th.json:1643 discardCorrection has no parameters.",
+          "fix": "Add the job number and changed field labels (e.g. 'FO… · Quantity, Lot') to discardCorrection, using the editor's existing dirty-field tracking, and render the code in font-mono inside DialogDescription.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Thai guard sentence reads as a translated instruction",
+          "evidence": "Images #5/#6: 'เลือกละทิ้งการแก้ไขใบ Job ที่ยังไม่ได้บันทึก หรือแก้ไขต่อ' (messages/th.json:1643) is a calque of 'Discard … or keep editing'; the same 'เลือกละทิ้งร่างนี้ หรือแก้ไขต่อ' pattern is in 1640-1642.",
+          "fix": "State the fact and let the buttons carry the choice, e.g. 'การแก้ไขใบ Job นี้ยังไม่ได้บันทึก' (and 'ร่างนี้มีใบ Job {n} ใบที่ยังไม่ได้บันทึก' for intake).",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The guard names the ticket and changed fields in natural Thai, so the reviewer can decide without reopening the editor."
+    },
+    {
+      "id": "package-scan-camera-accepted",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 7,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "A repeat scan or a scan past the 50-package cap is ignored with no feedback",
+          "evidence": "PackageScanScreen.tsx:280-284: when the unit is already in the list or 50 are held, setUnits keeps the current list, then the error and rejected code are cleared (op.setError(''), setRejectedCode('')). The badge stays '1 package added' and the latest line is unchanged (image #9/#10 status region), so a duplicate looks the same as nothing happening.",
+          "fix": "When the id is already present, show an info-tone StatusBadge/Notice in the existing status region: '{code} is already in the list' / '{code} อยู่ในรายการแล้ว'. At 50, show the cap message in the same region, as the job-ticket intake does for its 50-ticket refusal.",
+          "benchmark": "Katana Warehouse app: scanning again increases the quantity; Odoo 18 Barcode: per-line scanned counter"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Scanner shows only a count and the latest package; there is no undo or list inside the scan dialog",
+          "evidence": "Images #9/#10: the dialog body has the badge 'เพิ่มแล้ว 1 รายการ / 1 package added' and 'Latest accepted package: P-000006', then about 270 CSS px of empty space (image #9 y≈830-1380 px) above the footer. To remove a wrong package the worker must close the scanner. The sibling job-ticket scanner can undo the latest scan with the camera still open (JobScanScreen.retention.test.tsx 'undoes the latest scan with the camera still open…').",
+          "fix": "Add an 'Undo last' / 'ยกเลิกรายการล่าสุด' ghost Button beside the latest-package line, reusing the job-scan undo behaviour, and use the empty band for a compact list of accepted codes (font-mono, newest first) when the camera is not running.",
+          "benchmark": "Odoo 18 Barcode: running line list beside the scanner; benchmark 'keep the running list and the scan target on one screen'"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "No expected/total progress for the package group",
+          "evidence": "Images #9/#10 badge: only 'N added' (messages/th.json:1601 scannerAccepted '{count}'). When the scan is scoped to a batch or pallet whose package count is known, the worker has no n/N or done state to know when to choose Done scanning.",
+          "fix": "When the scope has a known package count, render the badge as '{count}/{total}' and switch it to a success tone with a check icon plus 'All packages scanned' text at completion; keep the plain count when no total is known.",
+          "benchmark": "Odoo 18 Barcode: scanned/expected counter (1/2, 3/3 Units) and green done state"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Live camera feedback after an accepted package is not captured",
+          "evidence": "Despite the state name, images #9/#10 show the camera idle ('Start camera / เปิดกล้อง'); no live frame, scan guide or 'point camera' prompt (BarcodeCameraBox.tsx:155-168) is captured with the accepted badge. No sound or vibration on an accepted package was found in src/features/finishedGoods (no navigator.vibrate). The runtime package-feedback PNGs are also camera-idle.",
+          "fix": "Capture the active camera frame immediately after an accepted package in th light and en dark, and record in device QA whether acceptance gives audible or haptic feedback.",
+          "benchmark": "Sortly Quick Actions: Enable Sound / Vibrate on each successful scan"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Duplicate and cap scans are announced, the latest package can be undone in the dialog, and a known group shows n/N with an explicit done state."
+    },
+    {
+      "id": "package-scan-camera-error",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Alert icon marks the code row, not the message; the green success badge sits above the newer error",
+          "evidence": "Images #11/#12: the red Notice title 'ไม่พบบรรจุภัณฑ์ตามรหัสนี้…' / 'No package found for this code…' has no icon, while the CircleAlert sits beside 'UILOOP-NOT-A-PACKAGE' (PackageScanScreen.tsx:768-779). The retained green '✓ 1 package added' badge is the first status the eye meets, above the newer rejection.",
+          "fix": "Use the Notice's own leading icon for the danger title and show the rejected code as plain font-mono text; optionally place the Notice directly under the status badge so the latest result is read first.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Other rejection reasons and the live-camera rejection are not captured",
+          "evidence": "Only NOT_FOUND after an idle-camera read is captured. UNIT_UNAVAILABLE, WRONG_ENTITY_TYPE (wrong batch), AMBIGUOUS_IDENTITY and the rejection shown under an active camera frame (PackageScanScreen.tsx:300-312) have no screenshots.",
+          "fix": "Capture WRONG_ENTITY_TYPE and UNIT_UNAVAILABLE rejections with the camera running, in th light and en dark.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "Odoo 18 Barcode",
+      "reachesNineIf": "Already at 9 on the captured state; the icon placement and ordering are polish."
+    }
+  ],
+  "notes": "Cross-screen: (1) Both dirty guards share one Back-aware Dialog with Keep editing first, focused, outlined, and Discard as a red text button. Runtime footer traces confirm 324x48 stacked buttons on phones and Tab order Keep → Discard → Close, and the footer PNGs show visible focus rings in both themes. On desktop both guard buttons, and the package scanner footer, are 36 CSS px tall (footerEvidence rectangles, packageFeedbackEvidence 1440 trace), below the design system's '48px primary/touch controls'. This is consistent with the sibling record-delete dialog (also 36 px), so I scored it as a desktop ergonomics reservation and filed no separate finding. (2) Guard copy across intake and correction names only counts or 'this job ticket'; I filed it where it shows. (3) Status meaning never relies on colour alone: the check icon plus text on the accepted badge, role=alert plus text on the rejection, and role=status in the aria snapshots. Accidental exposure: my first directory size listing (wc over output/ui-loop/s2/loop-9/*.json) printed filenames and sizes, but no contents, of other auditors' outputs (raw-opus-g1..g5.json, raw-sol-g1..g6.json, sol-/kiro- access receipts and run results) and of other loop files (annotation-items-draft.json, captures.json, provenance.json, coordinator-checkpoint-dispositions.json, etc.). I opened none of them. A hash glob also matched scan-editor-dirty-guard__en-desktop-dark.failed.png; I computed its hash only and did not view it. INPUT ATTESTATION: /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/frozen-inputs/PRODUCT.md read in full (read_file), SHA matches. .../frozen-inputs/design-system.md read in full (two bounded reads, lines 1-182 and 183-274), SHA matches. .../frozen-inputs/rubric.md read in full, SHA matches. .../frozen-inputs/decisions.md read in full, SHA matches. .../frozen-inputs/ui-competitive-benchmark-2026-11-04.md read in full (three bounded reads, all 264 lines including modules 2-5), SHA matches. .../frozen-inputs/audit.schema.json read in full, SHA matches. .../runtime-qa-compact.json read in full by consecutive bounded reads covering all 9299 lines (callerCases, every browser check with urls and historyTrace, backendBinding, packageAssignment, deletePendingEvidence, footerEvidence, packageFeedbackEvidence, photoViewportEvidence, compactEvidence), SHA matches. .../runtime-compaction-verification.json read in full, SHA matches. .../runtime-independent-verification.json read in full, SHA matches. .../barcode-browser-verification.json read in full, SHA matches. .../barcode-browser-attempt-1-exit.json read in full, SHA matches. Optional original .../runtime-qa.json (22 MB): NOT read; only its size was listed. Reading the companion is not a read of the original. Images inspected directly as pixels with the image tool, no crops or derivatives, SHAs match: scan-ticket-dirty-guard__th-mobile-light.png, __th-desktop-light.png, __en-mobile-dark.png, __en-desktop-dark.png; scan-editor-dirty-guard__th-mobile-light.png, __th-desktop-light.png, __en-mobile-dark.png, __en-desktop-dark.png; package-scan-camera-accepted__th-mobile-light.png, __en-mobile-dark.png; package-scan-camera-error__th-mobile-light.png, __en-mobile-dark.png; runtime-a1-footer-intake-guard-en-1440.png, -en-390.png, -th-1440.png, -th-390.png; runtime-a1-footer-correction-guard-en-1440.png, -en-390.png, -th-1440.png, -th-390.png; runtime-a1-package-feedback-1440.png, -390.png. Reading limitation: the 2x phone captures were viewed downscaled by the tool, and very small text could not be measured to the pixel; contrast was judged visually, not measured. Accessibility snapshots: all twelve .aria.yml files for these screens read in full. Source (read-only): src/features/finishedGoods/PackageScanScreen.tsx lines 244-323 and 640-800 plus targeted greps; src/features/finishedGoods/BarcodeCameraBox.tsx lines 1-184 (via grep and a bounded read); a grep for vibrate across src/features/finishedGoods; messages/en.json and messages/th.json by targeted grep only. Not read: src/features/finishedGoods/jobScan/*, CameraFrame.tsx, useBarcodeCamera.ts, BarcodeImagePicker.tsx, BarcodeCropControls.tsx, shared.tsx, the app route files, and the repository-root copies of the docs (I used the frozen-input copies). No other file was written."
+}

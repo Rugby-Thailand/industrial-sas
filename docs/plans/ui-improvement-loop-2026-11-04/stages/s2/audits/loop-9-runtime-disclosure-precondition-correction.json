@@ -1,0 +1,14 @@
+{
+  "sourceCommit": "73cd3bde19156324786e16e73c307e1d8f5fa087",
+  "attempt1": {
+    "checks": 34,
+    "passed": 32,
+    "failed": "Location details disclosure adds no history entry and native Back retains both ticket codes",
+    "widths": [390, 1440]
+  },
+  "cause": "Harness expected initially open; approved Loop9 source defaults collapsed. Failure occurred before disclosure clicks.",
+  "change": "Expect initially closed, open explicitly, then retain original close/open/history length+URL/native Back/Forward/two-code assertions. No app, shared, selector or timeout change.",
+  "beforeSha256": "d7fb1d6d9b78bb433b19f3f5ecb16bcc9fb5b7bc0fefe3618fb0cff72ea542f3",
+  "afterSha256": "f8f8263f447d968f99482d5b54db6f200f3ceab461978069e0931bcc469ae737",
+  "nextScope": "Only Location details disclosure, both viewports, plus existing reserved cleanup"
+}

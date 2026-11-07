@@ -1,0 +1,27 @@
+{
+  "kind": "Stage2 editor/package-review footer baseline disposition",
+  "status": "approve-one-bounded-baseline-after-frozen-audits",
+  "source": "73cd3bde19156324786e16e73c307e1d8f5fa087",
+  "cases": "Two exact callers \u00d7 TH/light and EN/dark \u00d7390/1440 =8 cases in one normal fair phase. No retry.",
+  "allowed": [
+    "Use existing current-source auth/session limits and existing record/package/location; no setup writes or seeds. Stop if required existing state unavailable.",
+    "Record actual rectangles/DOM labels/disabled states and real Tab/ShiftTab after explicit first enabled footer focus; screenshots before judging. Phone order mismatches remain failed order assertions. Expected order red may be collected across all8 cases while independent closure checks proceed; auth/cleanup/unexpected write failure stops.",
+    "Editor local field change only; Cancel Keep then Cancel Discard, exact focus return and next origin Back. Never activate Save/submit, including Enter in inputs.",
+    "Package review local checkbox only for keyboard focusability, explicitly synthetic interaction not physical-placement verification. Tab may focus Confirm; never Enter/Space/click Confirm. Back to edit/close retains original unit/location/fullness and exact-origin Back.",
+    "Keep outputs outside frozen Loop9 audit inputs; bind exact source/build/helpers/limits and preserve raw observations. No score inheritance."
+  ],
+  "notAuthorized": [
+    "Production footer classes until actual baseline disposition",
+    "Any correction save, assignment confirmation, group creation, delete or business completion",
+    "New fixture/auth framework, expanded budgets, backend lifecycle, retries",
+    "Shared primitive or remap footer changes"
+  ],
+  "sourceObservation": "Both exact owned footer blocks have secondary action first in DOM; current mobile reverse layout is source-supported, actual keyboard baseline not yet executed.",
+  "inputs": {
+    "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/loop-9-footer-proposal.md": "7fc597d3d01730386b1481e327197306f8041d2f03b0d22092b9fc718ed24581",
+    "src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx": "92b72a85c2fb57197cce943669702926bbd4404173357eb6d93074c50dd1fd7f",
+    "src/features/finishedGoods/PackageScanScreen.tsx": "4a6c498771d2b90f541d2396546619b961688612b05852ece42f48c83d780758",
+    "output/ui-loop/s2/loop-9/scan-record-editor__en-mobile-dark.png": "6a5c7a6cf7a49a66a7cb037bafec89973123b45d73c7d43da6f67ef6c0486b16",
+    "output/ui-loop/s2/loop-9/package-scan-review__en-mobile-dark.png": "7e028b1d75b24cb9f6ea6373cd047bf6a25e3b9d04df92d292af63429e2bd7f1"
+  }
+}

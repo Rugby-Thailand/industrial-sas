@@ -1,0 +1,19 @@
+{
+  "sourceCommit": "73cd3bde19156324786e16e73c307e1d8f5fa087",
+  "buildId": "k_ZxpAiKzo-IDb-EzEL8t",
+  "directlyViewed": {
+    "scan-ticket-photo__th-mobile-light.png": "4a90a4cfcb357b89144c1b779031cd29f99760771b2f9d99a53c7c4a90049a49",
+    "scan-ticket-photo__en-mobile-dark.png": "06c6fee5a4da15cff56a466afd3a253bd9f05d1dcdbf8a99e295573722fcd52f",
+    "scan-ticket-manual__en-mobile-dark.png": "74c6f028646cf77003816744894df823e8cde8fb74414af2b7d3495e251c613a",
+    "scan-records__en-desktop-dark.png": "c901c5af7a5e9aa1e6a1f2339e6117b560cde144f15a72fec9d99d68ef5810f2"
+  },
+  "observations": [
+    "Both phone Photo AI frames show full feed, framing instruction above it, shutter below and retained count/read/Choose controls within frame; measured runtime still pending.",
+    "EN manual ticket shows both required inputs and Unit type above sticky footer, one-line mode labels.",
+    "Desktop records have timestamp/source grouped with identity and location action beside status; a broad middle gap remains. No claim of a full data-table redesign or eliminated desktop-density finding."
+  ],
+  "limits": [
+    "Four direct pixel inspections only, not all24 frames or independent score.",
+    "No real package completion or physical hardware proof."
+  ]
+}

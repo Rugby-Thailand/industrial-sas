@@ -1,0 +1,32 @@
+{
+  "sourceCommit": "73cd3bde19156324786e16e73c307e1d8f5fa087",
+  "buildId": "k_ZxpAiKzo-IDb-EzEL8t",
+  "css": ".next-build/static/css/73f2634f739126c1.css",
+  "cssSha256": "02f152d21b08c7d553150b4337dd9093d5976a7eca28483fde234c6730f63c9c",
+  "mergeInput": "min-h-touch dense:min-h-control min-h-12 dense:min-h-12",
+  "observedMergeOutput": "min-h-touch dense:min-h-control min-h-12 dense:min-h-12",
+  "cssRules": [
+    {
+      "selector": ".dense\\:min-h-12",
+      "offset": 106804,
+      "rule": ".dense\\:min-h-12{min-height:calc(var(--spacing) * 12)}"
+    },
+    {
+      "selector": ".dense\\:min-h-control",
+      "offset": 106858,
+      "rule": ".dense\\:min-h-control{min-height:2.25rem}"
+    },
+    {
+      "selector": ".dense\\:h-12",
+      "offset": 106652,
+      "rule": ".dense\\:h-12{height:calc(var(--spacing) * 12)}"
+    }
+  ],
+  "finding": "Confirmed current desktop height mismatch in actual PNG. Custom shared dense:min-h-control retained by tailwind-merge and emitted after dense:min-h-12, overriding min-height with2.25rem. Input explicit dense:h-12 sets48px height.",
+  "limits": [
+    "Read-only source/CSS/actual PNG inspection, not a new live getBoundingClientRect capture.",
+    "Class-presence regression passes did not prove actual computed desktop height.",
+    "No frozen source or input changed; no shared primitive/token repair adopted.",
+    "Any next-loop caller-only correction requires actual desktop/fine-pointer geometry and current captures."
+  ]
+}

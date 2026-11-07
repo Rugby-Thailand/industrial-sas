@@ -1,0 +1,9 @@
+{
+  "createAttempts": 1,
+  "sessionObserved": true,
+  "revokeAttempts": 1,
+  "revokeReturned": true,
+  "remoteReadback": false,
+  "ticketRevocationEstablished": false,
+  "browserClosed": true
+}

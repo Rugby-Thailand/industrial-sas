@@ -1,0 +1,121 @@
+{
+  "files": [
+    {
+      "source": "output/ui-loop/s2/footer-baseline-loop-9/authorization.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-footer-authorization.json",
+      "sha256": "5358febff81683817102a5e9c3e626e93ecd06b02ea81e17836a74f3b87a5203",
+      "bytes": 2650
+    },
+    {
+      "source": "output/ui-loop/s2/footer-baseline-loop-9/recovery-authorization.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-footer-recovery-authorization.json",
+      "sha256": "448d67bb1b65d9f5e9f26b2d61fac45b02309ef6065bbfa52787a4064dd40b7e",
+      "bytes": 3225
+    },
+    {
+      "source": "output/ui-loop/s2/footer-baseline-loop-9/listener-parser-authorization.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-footer-listener-parser-authorization.json",
+      "sha256": "b8742b295c499814c5bf4cefb997a9e57aaa2558cae225bf60cd283b5fa8176d",
+      "bytes": 3066
+    },
+    {
+      "source": "output/ui-loop/s2/footer-baseline-loop-9/recovery-read-only-preflight.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-footer-recovery-read-only-preflight.json",
+      "sha256": "89556279d2f1a6aca3a3c5f9f26ca60a72efdc777fd2e14d0a9a5f334d3801b3",
+      "bytes": 460
+    },
+    {
+      "source": "output/ui-loop/s2/footer-baseline-loop-9/recovery-start-preflight.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-footer-recovery-start-preflight.json",
+      "sha256": "2306220f4419760ded13de96f57717a5f9df18c1efd61c7a6e23e0715a4e0796",
+      "bytes": 487
+    },
+    {
+      "source": "output/ui-loop/s2/footer-baseline-loop-9/recovery-frontend-receipt.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-footer-recovery-frontend-receipt.json",
+      "sha256": "dadd51ecae5083dec10537ed1942ddc649f2a47e8fd078a30d065b932b20b4c8",
+      "bytes": 4216
+    },
+    {
+      "source": "output/ui-loop/s2/footer-baseline-loop-9/listener-parser-diagnosis.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-footer-listener-parser-diagnosis.json",
+      "sha256": "711b8ff243dc418c676ff4f8821ac6deee521289d41a1a30b5d2d22c5f022f76",
+      "bytes": 380
+    },
+    {
+      "source": "output/ui-loop/s2/footer-baseline-loop-9/preflight-attempt-1-failure.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-footer-preflight-attempt-1-failure.json",
+      "sha256": "cf612650b91ef62865775a98e4de8878d2bd97dc372f1ba7c2083889cacc9ffb",
+      "bytes": 1619
+    },
+    {
+      "source": "output/ui-loop/s2/footer-baseline-loop-9/attempt-2-preparation.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-footer-attempt-2-preparation.json",
+      "sha256": "ea3082c056aefb14030b314844b841929b2e712ad666d5b36b5788daee85f1b6",
+      "bytes": 6223
+    },
+    {
+      "source": "output/ui-loop/s2/footer-baseline-loop-9/attempt-2-permanent-claim.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-footer-attempt-2-permanent-claim.json",
+      "sha256": "90e9fe8f6ed9906a0fe6671b716bec95161e27ff437e126344078a51cb11b3f8",
+      "bytes": 173
+    },
+    {
+      "source": "output/ui-loop/s2/footer-baseline-loop-9/attempt-2-diagnostics.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-footer-attempt-2-diagnostics.json",
+      "sha256": "f97a54e5ede38b540b95b8ef592d59dd3103d9f50c35218066552bd0054bc439",
+      "bytes": 3508
+    },
+    {
+      "source": "output/ui-loop/s2/footer-baseline-loop-9/preflight-attempt-2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-footer-preflight-attempt-2.json",
+      "sha256": "adbf86e95544c7e82c7491673ada827a810e871ad9b00bbf57bc383e3d46032b",
+      "bytes": 1951
+    },
+    {
+      "source": "output/ui-loop/s2/footer-baseline-loop-9/phase-result-attempt-2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-footer-phase-result-attempt-2.json",
+      "sha256": "d9e6575521f3bece81ff8b09b8de035acafa71f42e0642a65dd6a1522d9689b6",
+      "bytes": 2666
+    },
+    {
+      "source": "output/ui-loop/s2/footer-baseline-loop-9/auth-cleanup.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-footer-auth-cleanup.json",
+      "sha256": "2bd8ab3a58b0aad254b5d9c47b55205b0561ea80a4f3ef70dc8e8f72d589df25",
+      "bytes": 194
+    },
+    {
+      "source": "output/ui-loop/s2/footer-baseline-loop-9/guard-preflight.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-footer-guard-preflight.json",
+      "sha256": "4e05a32aac061bfe5d520361b941f22cfba01f8cb40835f80ba3d8c391b2dd00",
+      "bytes": 687
+    },
+    {
+      "source": "output/ui-loop/s2/footer-baseline-loop-9/run-phase-attempt-1.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-footer-run-phase-attempt-1.py",
+      "sha256": "f0b9540fbf8b9a81304edd8c929eb5f10745eb75c33c83eb2ab0851bbe486061",
+      "bytes": 4039
+    },
+    {
+      "source": "output/ui-loop/s2/footer-baseline-loop-9/run-phase-attempt-2.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-footer-run-phase-attempt-2.py",
+      "sha256": "8edafb96da6a98357ec263b20a742806819e8d90ee6492d9441204b3b5e3c3ac",
+      "bytes": 7155
+    },
+    {
+      "source": "output/ui-loop/s2/footer-baseline-loop-9/listener_parser.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-footer-listener_parser.py",
+      "sha256": "56f19ffac5ab86abb5453eff37cf76c7171cd02852629937fda76f9bf3a46a8e",
+      "bytes": 509
+    },
+    {
+      "source": "output/ui-loop/s2/footer-baseline-loop-9/attempt-2-wrapper.diff",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-footer-attempt-2-wrapper.diff",
+      "sha256": "ee556900bb61067c986ed67df3a0aa31d0d0c6e5215ba5bb27409562021fa40c",
+      "bytes": 11208
+    }
+  ],
+  "privateOwnership": "Excluded;0600 original IDs retained locally, never copied to repository.",
+  "largeRawReports": "Full JSON/PNG originals remain local, exact hashes in summary. FocusBODY text includes full rendered document; summary deliberately retains only tag and raw hash.",
+  "frozenOriginalsUnchanged": true
+}

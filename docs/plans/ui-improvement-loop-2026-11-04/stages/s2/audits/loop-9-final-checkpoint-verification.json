@@ -1,0 +1,61 @@
+{
+  "frozenEqualityBeforeCheckpoint": {
+    "sourceCommit": "73cd3bde19156324786e16e73c307e1d8f5fa087",
+    "sourceSha256": "eae32642951a4534fa43b5916d8552e94527c96b3d4f8cd9755cd350eadcd030",
+    "sourceFiles": 888,
+    "counts": {
+      "artifacts": 302,
+      "harness": 15,
+      "runnerHashes": 5,
+      "frozenInputs": 10,
+      "promptsAndManifests": 18
+    },
+    "allBytesEqual": true,
+    "writesPerformed": false
+  },
+  "formattedProposalOriginals": [
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/loop-9-footer-proposal.md",
+      "original": "output/ui-loop/s2/loop-9/checkpoint-original-loop-9-footer-proposal.md",
+      "originalSha256": "7fc597d3d01730386b1481e327197306f8041d2f03b0d22092b9fc718ed24581",
+      "formattedSha256": "7fc597d3d01730386b1481e327197306f8041d2f03b0d22092b9fc718ed24581"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/loop-9-image-context-proposal.md",
+      "original": "output/ui-loop/s2/loop-9/checkpoint-original-loop-9-image-context-proposal.md",
+      "originalSha256": "2bf83f6f1732199554b04650b785ff38925c5d11590242fd9fd78cd30dad95bb",
+      "formattedSha256": "2bf83f6f1732199554b04650b785ff38925c5d11590242fd9fd78cd30dad95bb"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/loop-10-copy-proposal.md",
+      "original": "output/ui-loop/s2/loop-9/checkpoint-original-loop-10-copy-proposal.md",
+      "originalSha256": "25677e65548157f759f633360c9ccc7c8de3e91a55d811d0ff5bf7bcefbd65a8",
+      "formattedSha256": "cf27af19705f7ee4571fc260f2c2bb478479ed2a191b2ed1a74b6238a0c468a2"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/loop-10-editor-focus-proposal.md",
+      "original": "output/ui-loop/s2/loop-9/checkpoint-original-loop-10-editor-focus-proposal.md",
+      "originalSha256": "ea2d7788feeec0e2b797acaee6d8f1a64a0d59d580756f265fa8514a16a18f49",
+      "formattedSha256": "ea2d7788feeec0e2b797acaee6d8f1a64a0d59d580756f265fa8514a16a18f49"
+    }
+  ],
+  "frontendAfter": [
+    {
+      "command": ["ps", "-p", "77920", "-o", "pid=,ppid=,lstart=,command="],
+      "exitCode": 1,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "command": ["lsof", "-nP", "-iTCP:3172", "-sTCP:LISTEN", "-Fp"],
+      "exitCode": 1,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "frontendExecExit": 143,
+  "consumersClosed": true,
+  "authAndBackendCalls": 0,
+  "scope": "Checkpoint evidence only; runtime helper has2 explicit disclosure precondition lines, no app change.",
+  "formatLimit": "Proposal original exact approved bytes preserved in output; committed Markdown formatting is separate."
+}

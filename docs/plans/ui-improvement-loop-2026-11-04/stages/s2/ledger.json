@@ -1590,6 +1590,188 @@
       ],
       "gatePassed": false,
       "note": "All321 frozen artifacts and897 source files verified unchanged.77 raw findings retained. PhotoAI shutter below phone fold is the first confirmed priority. Annotation captions retain historical Loop6 rationales; current-state limitations documented in loop-7-checkpoint.md. Physical hardware/worker permissions and Clerk cleanup/readback limits remain."
+    },
+    {
+      "loop": 8,
+      "commit": "d3409b71bd66c32beda52c40f9ed8c18fe6c50ab",
+      "sourceCommit": "d3409b71bd66c32beda52c40f9ed8c18fe6c50ab",
+      "phase": "Both blind audits complete; below gate; between scheduled annotation checkpoints",
+      "scores": {
+        "sol": {
+          "min": 9,
+          "median": 9.0,
+          "screens": {
+            "scan-location": 9,
+            "scan-location-camera": 9,
+            "scan-location-camera-denied": 9,
+            "scan-location-image-read": 9,
+            "scan-tickets-empty": 9,
+            "scan-ticket-incomplete": 9,
+            "scan-ticket-complete": 9,
+            "scan-save-blocked": 9,
+            "scan-records": 9,
+            "scan-records-all": 9,
+            "scan-records-no-match": 9,
+            "scan-saved": 9,
+            "scan-records-delete-confirm": 9,
+            "package-scan": 9,
+            "package-scan-progress": 9,
+            "package-scan-camera": 9,
+            "scan-ticket-manual": 9,
+            "scan-ticket-photo": 9,
+            "scan-image-crop": 9,
+            "scan-record-editor": 9,
+            "scan-records-loading": 9,
+            "package-scan-review": 9,
+            "scan-ticket-dirty-guard": 9,
+            "scan-editor-dirty-guard": 9,
+            "package-scan-camera-accepted": 9,
+            "package-scan-camera-error": 9
+          }
+        },
+        "opus": {
+          "min": 7,
+          "median": 8.0,
+          "screens": {
+            "scan-location": 9,
+            "scan-location-camera": 8,
+            "scan-location-camera-denied": 9,
+            "scan-location-image-read": 8,
+            "scan-tickets-empty": 8,
+            "scan-ticket-incomplete": 8,
+            "scan-ticket-complete": 8,
+            "scan-save-blocked": 8,
+            "scan-records": 8,
+            "scan-records-all": 8,
+            "scan-records-no-match": 9,
+            "scan-saved": 8,
+            "scan-records-delete-confirm": 9,
+            "package-scan": 8,
+            "package-scan-progress": 8,
+            "package-scan-camera": 8,
+            "scan-ticket-manual": 8,
+            "scan-ticket-photo": 7,
+            "scan-image-crop": 8,
+            "scan-record-editor": 9,
+            "scan-records-loading": 9,
+            "package-scan-review": 9,
+            "scan-ticket-dirty-guard": 9,
+            "scan-editor-dirty-guard": 9,
+            "package-scan-camera-accepted": 8,
+            "package-scan-camera-error": 8
+          }
+        }
+      },
+      "checks": {
+        "focused": "393 reconciled caller assertions; retained attempts, not a new full suite",
+        "static": "Normal navigation/ESLint/Next typegen/pinned Bun type/a11y passed",
+        "build": "wZXcUVJhJSn0Cuebt_tBW; exact tsconfig bytes restored",
+        "captures": "68/68 across26 definitions; zero reported overflow/serious-critical axe/unexpected console errors",
+        "runtime": "34/34 reconciled browser checks; original failed attempts and current helper/source bindings preserved",
+        "barcodeBrowser": "28/28;0 retries; credential-free synthetic adapter",
+        "fullRepositoryCheck": "not locally run",
+        "packageAssignment": "not executed; fixture window CLOSED"
+      },
+      "audits": {
+        "sol": "audits/loop-8-audit-sol.json",
+        "opus": "audits/loop-8-audit-opus.json",
+        "protocol": "audits/loop-8-protocol-assessment.json",
+        "access": "Kirog3/g5 ineligible; raw findings/scores preserved."
+      },
+      "triage": "audits/loop-8-triage.json",
+      "gatePassed": false,
+      "note": "80 raw findings; see loop-8-checkpoint.md."
+    },
+    {
+      "loop": 9,
+      "commit": "73cd3bde19156324786e16e73c307e1d8f5fa087",
+      "sourceCommit": "73cd3bde19156324786e16e73c307e1d8f5fa087",
+      "phase": "Both blind audits complete; below gate; annotated checkpoint",
+      "scores": {
+        "sol": {
+          "min": 8,
+          "median": 9.0,
+          "screens": {
+            "scan-location": 9,
+            "scan-location-camera": 9,
+            "scan-location-camera-denied": 9,
+            "scan-location-image-read": 9,
+            "scan-tickets-empty": 9,
+            "scan-ticket-incomplete": 8,
+            "scan-ticket-complete": 8,
+            "scan-save-blocked": 9,
+            "scan-records": 9,
+            "scan-records-all": 9,
+            "scan-records-no-match": 9,
+            "scan-saved": 9,
+            "scan-records-delete-confirm": 9,
+            "package-scan": 9,
+            "package-scan-progress": 9,
+            "package-scan-camera": 9,
+            "scan-ticket-manual": 9,
+            "scan-ticket-photo": 9,
+            "scan-image-crop": 9,
+            "scan-record-editor": 9,
+            "scan-records-loading": 9,
+            "package-scan-review": 9,
+            "scan-ticket-dirty-guard": 9,
+            "scan-editor-dirty-guard": 9,
+            "package-scan-camera-accepted": 9,
+            "package-scan-camera-error": 9
+          }
+        },
+        "opus": {
+          "min": 8,
+          "median": 9.0,
+          "screens": {
+            "scan-location": 9,
+            "scan-location-camera": 9,
+            "scan-location-camera-denied": 9,
+            "scan-location-image-read": 8,
+            "scan-tickets-empty": 9,
+            "scan-ticket-incomplete": 8,
+            "scan-ticket-complete": 8,
+            "scan-save-blocked": 8,
+            "scan-records": 8,
+            "scan-records-all": 8,
+            "scan-records-no-match": 9,
+            "scan-saved": 9,
+            "scan-records-delete-confirm": 9,
+            "package-scan": 9,
+            "package-scan-progress": 9,
+            "package-scan-camera": 8,
+            "scan-ticket-manual": 9,
+            "scan-ticket-photo": 8,
+            "scan-image-crop": 8,
+            "scan-record-editor": 8,
+            "scan-records-loading": 9,
+            "package-scan-review": 9,
+            "scan-ticket-dirty-guard": 9,
+            "scan-editor-dirty-guard": 9,
+            "package-scan-camera-accepted": 8,
+            "package-scan-camera-error": 9
+          }
+        }
+      },
+      "checks": {
+        "focused": "417 reconciled caller assertions; retained attempts, not a new full suite",
+        "static": "Normal navigation/ESLint/Next typegen/pinned Bun type/a11y passed",
+        "build": "k_ZxpAiKzo-IDb-EzEL8t; exact tsconfig bytes restored",
+        "captures": "68/68 across26 definitions; zero reported overflow/serious-critical axe/unexpected console errors",
+        "runtime": "34/34 reconciled browser checks; original failed attempts and current helper/source bindings preserved",
+        "barcodeBrowser": "28/28;0 retries; credential-free synthetic adapter",
+        "fullRepositoryCheck": "not locally run",
+        "packageAssignment": "not executed; fixture window CLOSED"
+      },
+      "audits": {
+        "sol": "audits/loop-9-audit-sol.json",
+        "opus": "audits/loop-9-audit-opus.json",
+        "protocol": "audits/loop-9-protocol-assessment.json",
+        "access": "Kirog1/g3/g4/g6 ineligible; g2/g5 access/log limits retained; raw findings/scores preserved. No audit retry."
+      },
+      "triage": "audits/loop-9-triage.json",
+      "gatePassed": false,
+      "note": "77 raw findings; see loop-9-checkpoint.md. Extra footer baseline outside frozen inputs is separately bounded and not scored. Marker coordinates unmeasured; full original before/after PNGs retained."
     }
   ]
 }

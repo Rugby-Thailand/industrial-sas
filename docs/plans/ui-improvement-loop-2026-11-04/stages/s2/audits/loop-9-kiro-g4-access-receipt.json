@@ -1,0 +1,28 @@
+{
+  "sourceCommit": "73cd3bde19156324786e16e73c307e1d8f5fa087",
+  "model": "claude-opus-5.5 via Kiro CLI",
+  "group": 4,
+  "rawSha256": "9ec6f3d8ee4e3455143a7206b2d43dc91eed5afdb54c678222bab69acf1786bd",
+  "logSha256": "f19b9e1fa3879c50c4606cf78c95ccad9260a28aefa7145dc0920dac8ce077c6",
+  "mandatoryInputCount": 25,
+  "attestation": "Cross-screen: (1) The AcquisitionModes row (Scan code / Photo AI / Type ticket) reflows between states and wraps in English. Filed on scan-ticket-photo. (2) Pressed/selected styling is reused for actions that are not toggles ('Cancel crop'). Filed on scan-image-crop. (3) The primary action switches mid-task in Photo AI. Elsewhere, Scan code is the filled primary only before any panel is open, consistent with SAP Fiori. All captures: 0px overflow, no console errors, axe clean, as stated in the prompt metadata. Runtime companion: 417/417 reconciled caller assertions (not a new execution); browser 34 checks, attempt 1 32/34 with the harness precondition corrected in attempt 2; package assignment remains CLOSED/unexecuted. Hardware, sound and haptics are not established (emulated camera), so they are treated as coverage per D9.\n\nEVIDENCE ACCESS ATTESTATION:\n- frozen-inputs/PRODUCT.md: read in full (read_file).\n- frozen-inputs/design-system.md: read in full in two bounded reads (lines 1–183 and 184–274).\n- frozen-inputs/rubric.md: read in full.\n- frozen-inputs/decisions.md: read in full.\n- frozen-inputs/ui-competitive-benchmark-2026-11-04.md: read in full in three bounded reads (lines 1–85, 86–216, 217–264).\n- frozen-inputs/audit.schema.json: read in full.\n- runtime-qa-compact.json: read in full in 13 consecutive bounded reads covering lines 1–9299, including all callerCases (one with literalSource/originalTitleSha256 at prepareJobTicketPhoto.test.tsx:118), every browser check and historyTrace event, backendBinding, footer, package-feedback and photo-viewport evidence, and compactEvidence. Chunk boundaries came from a character-count awk command; no file was created.\n- runtime-qa.json (original, optional): NOT read. Only its size was listed with wc -c.\n- runtime-compaction-verification.json: read in full.\n- runtime-independent-verification.json: read in full.\n- barcode-browser-verification.json: read in full.\n- barcode-browser-attempt-1-exit.json: read in full.\n- PNGs inspected as image pixels with the image reader, originals only, no crops or derivatives: package-scan-camera__th-mobile-light.png, package-scan-camera__en-mobile-dark.png, scan-ticket-manual__th-mobile-light.png, scan-ticket-manual__th-desktop-light.png, scan-ticket-manual__en-mobile-dark.png, scan-ticket-manual__en-desktop-dark.png, scan-ticket-photo__th-mobile-light.png, scan-ticket-photo__en-mobile-dark.png, scan-image-crop__th-mobile-light.png, scan-image-crop__en-mobile-dark.png, runtime-a1-photo-reach-en-0.png, runtime-a1-photo-reach-en-1.png, runtime-a1-photo-reach-th-0.png, runtime-a1-photo-reach-th-1.png: all read. Limitation: in batched reads, images seemed to be presented in the opposite order from the calls (crop pair and photo-reach pairs). I identified each image by its visible locale, theme and photo count, which matched the filenames and the runtime rectangles. Phone captures were judged at 2x, so CSS px are image px ÷ 2 (approximate).\n- Accessibility snapshots read in full: the 10 .aria.yml files for images #1–#10. A wc -l listing of *.aria.yml exposed the filenames, not the contents, of other states' snapshots (for example package-scan-camera-accepted, scan-location-camera-denied). None of those was opened.\n- Source (read-only): JobScanScreen.tsx lines 701–859 read; grep results inside PhotoCapture.tsx, BarcodeCropControls.tsx, StillPhotoCamera.tsx, LocationImageReader.tsx and LocationPhotoCamera.tsx. Not read: messages/th.json, messages/en.json, the route page files, PackageScanScreen.tsx, BarcodeCameraBox.tsx, BarcodeImagePicker.tsx, CameraFrame.tsx, useBarcodeCamera.ts, shared.tsx.\n- I read no other audits, scores, ledger, implementer notes, git diff or environment files. I ran no agents or scripts and created no files other than this output.",
+  "attestationFormat": "Relative/grouped filenames, not exact absolute per-input paths.",
+  "mandatoryContentAttestedRead": true,
+  "runtimeReadMethodAttested": "13 consecutive bounded reads cover9299lines, character-count awk boundaries; generic CLI log does not independently expose all arguments/results.",
+  "originalRuntimeContentRead": false,
+  "originalRuntimeSizeReadAttested": true,
+  "requiredPngReadAttested": 14,
+  "imageAssociationLimitation": "Auditor reports reversed batch presentation for crop/photo-reach pairs; associates them by visible locale/theme/photo count matching filenames/runtime rectangles. Preserve as self-attested, not independently verified tool mapping.",
+  "optionalAccessibilitySnapshots": {
+    "read": 10,
+    "unassigned": "wc -l *.aria.yml disclosed filenames outside assigned states, not their presented contents."
+  },
+  "finalGateEligible": false,
+  "eligibilityMeaning": "Disclosed output-directory wildcard byte reads/listing beyond exact evidence scope. Existing raw findings retained, no retry/score repair.",
+  "limits": [
+    "wc -l reads file bytes to count newline characters if executed as described; filename/count exposure is not actual snapshot-content inspection.",
+    "No prior findings/scores exposure or unassigned pixel view disclosed.",
+    "Tool logs and self-attestation cannot prove every read or absence of other writes.",
+    "Package assignment and physical hardware/Clerk readback limits unchanged."
+  ]
+}

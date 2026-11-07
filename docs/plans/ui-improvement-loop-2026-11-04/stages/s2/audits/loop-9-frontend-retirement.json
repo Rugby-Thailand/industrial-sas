@@ -1,0 +1,11 @@
+{
+  "sourceCommit": "73cd3bde19156324786e16e73c307e1d8f5fa087",
+  "buildId": "k_ZxpAiKzo-IDb-EzEL8t",
+  "pid": 77920,
+  "verifiedIdentity": "77920 70643 Sat Nov  7 20:52:57 2026     next-server (v16.4.1)",
+  "cwd": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+  "signal": "SIGTERM",
+  "at": "2026-11-07T14:05:20.075556+00:00",
+  "reason": "Retire owned frozen frontend at completed audit/runtime/checkpoint boundary; no active owned browser/query consumer.",
+  "backendTouched": false
+}

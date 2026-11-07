@@ -1,0 +1,81 @@
+{
+  "rectangles": [
+    {
+      "label": "Type the code instead",
+      "x": 724.140625,
+      "y": 621,
+      "width": 173.609375,
+      "height": 36
+    },
+    {
+      "label": "Done scanning",
+      "x": 905.75,
+      "y": 621,
+      "width": 125.25,
+      "height": 36
+    }
+  ],
+  "feedbackStability": {
+    "acceptedControls": [
+      {
+        "name": "Start camera",
+        "box": {
+          "x": 409,
+          "y": 464.5,
+          "width": 305,
+          "height": 36
+        }
+      },
+      {
+        "name": "Choose image",
+        "box": {
+          "x": 722,
+          "y": 464.5,
+          "width": 305,
+          "height": 36
+        }
+      },
+      {
+        "name": "Done scanning",
+        "box": {
+          "x": 905.75,
+          "y": 569.5,
+          "width": 125.25,
+          "height": 36
+        }
+      }
+    ],
+    "rejectedControls": [
+      {
+        "name": "Start camera",
+        "box": {
+          "x": 409,
+          "y": 413,
+          "width": 305,
+          "height": 36
+        }
+      },
+      {
+        "name": "Choose image",
+        "box": {
+          "x": 722,
+          "y": 413,
+          "width": 305,
+          "height": 36
+        }
+      },
+      {
+        "name": "Done scanning",
+        "box": {
+          "x": 905.75,
+          "y": 621,
+          "width": 125.25,
+          "height": 36
+        }
+      }
+    ],
+    "assertedPhoneYDifferenceAtMost": 1
+  },
+  "tabOrder": ["Type the code instead", "Done scanning", "Close scanner"],
+  "scope": "Explicit first-footer focus then actual Tab; alignment is not an overall accessibility pass"
+}

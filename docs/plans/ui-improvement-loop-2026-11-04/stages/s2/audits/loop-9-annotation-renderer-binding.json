@@ -1,0 +1,10 @@
+{
+  "renderer": "scripts/ui-loop/annotate.mjs",
+  "rendererSha256": "6d7c5dc64dc44f66c67a6e4ecf8c0a9a034bb01c2e72da1ae754cce49821072a",
+  "escSha256": "42fe5e3e031d05aac8cda5f4513afa7fc47128f876e06c6eceaf5dcfa9628c97",
+  "styleAndComposeSha256": "3cd974d9351d78035fdda590f591c10ec2e29e19a7de04a7104d1022f9fee100",
+  "adapterSha256": "4d99564f2960258ccefd58b556c9332a11928ea6aca6674ab305ff6080e51446",
+  "stageOwnedInputAdapterOnly": true,
+  "sharedRendererFunctionsByteIdentical": true,
+  "status": "Prepared only; no rendering or frozen input mutation"
+}

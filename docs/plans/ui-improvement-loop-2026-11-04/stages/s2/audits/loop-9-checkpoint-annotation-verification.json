@@ -1,0 +1,12 @@
+{
+  "frames": 68,
+  "batches": [18, 24, 22, 4],
+  "allJpegHashesEqual": true,
+  "inspected": [
+    "scan-ticket-incomplete__en-mobile-dark",
+    "scan-location__en-desktop-dark",
+    "scan-ticket-photo__th-mobile-light"
+  ],
+  "observation": "Original panels/legends visible; historical/current changes and missing measurement caveat retained; desktop36px unresolved and photo before/after evidence honestly shown.",
+  "markerCoordinates": "Unmeasured null; no UI absence inference."
+}

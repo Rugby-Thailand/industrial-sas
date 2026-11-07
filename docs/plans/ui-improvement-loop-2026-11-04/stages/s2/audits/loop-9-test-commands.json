@@ -1,0 +1,94 @@
+[
+  {
+    "command": [
+      "node",
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "src/features/finishedGoods/jobScan",
+      "src/features/finishedGoods/PackageScanScreen.test.tsx",
+      "src/features/finishedGoods/BarcodeCameraBox.test.tsx",
+      "src/features/finishedGoods/BarcodeImagePicker.test.tsx",
+      "src/features/finishedGoods/BarcodeCropControls.test.tsx",
+      "src/features/finishedGoods/BarcodeLocationImage.test.tsx",
+      "src/features/finishedGoods/useBarcodeCamera.test.tsx",
+      "src/features/finishedGoods/DestinationScanner.test.tsx",
+      "src/components/providers/AppProviders.test.tsx",
+      "src/components/providers/HrAccessProvider.test.tsx",
+      "src/components/system/WebVitals.test.tsx",
+      "src/app/[locale]/error.test.tsx",
+      "src/app/[locale]/(desktop)/error.test.tsx",
+      "--reporter=json",
+      "--outputFile=output/ui-loop/s2/loop-9/focused-attempt-1.json"
+    ],
+    "exitCode": 1,
+    "seconds": 91.56876574999478
+  },
+  {
+    "command": [
+      "node",
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
+      "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx",
+      "src/features/finishedGoods/jobScan/LocationPicker.test.tsx",
+      "--reporter=json",
+      "--outputFile=output/ui-loop/s2/loop-9/focused-attempt-2.json"
+    ],
+    "exitCode": 1,
+    "seconds": 23.063521792006213
+  },
+  {
+    "command": [
+      "node",
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx",
+      "-t",
+      "announces the 50-ticket refusal|names the incomplete tickets",
+      "--reporter=json",
+      "--outputFile=output/ui-loop/s2/loop-9/focused-attempt-3.json"
+    ],
+    "exitCode": 0,
+    "seconds": 15.677341040995088
+  },
+  {
+    "check": "navigation",
+    "command": ["pnpm", "check:navigation"],
+    "exitCode": 0,
+    "durationSeconds": 4.78
+  },
+  {
+    "check": "lint",
+    "command": ["pnpm", "lint"],
+    "exitCode": 0,
+    "durationSeconds": 34.18
+  },
+  {
+    "check": "typegen",
+    "command": ["node", "node_modules/next/dist/bin/next", "typegen"],
+    "exitCode": 0,
+    "durationSeconds": 0.64
+  },
+  {
+    "check": "typecheck",
+    "command": [
+      "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/.cache/bun-checker/bun-v1.4.3-bun-darwin-aarch64/bun",
+      "--check",
+      "--no-pretty"
+    ],
+    "exitCode": 0,
+    "durationSeconds": 1.44
+  },
+  {
+    "check": "a11y",
+    "command": [
+      "node",
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "--project",
+      "a11y"
+    ],
+    "exitCode": 0,
+    "durationSeconds": 9.09
+  }
+]

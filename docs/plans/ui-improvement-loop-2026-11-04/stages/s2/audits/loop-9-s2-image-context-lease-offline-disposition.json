@@ -1,0 +1,21 @@
+{
+  "kind": "Stage2 image-context lease revision disposition",
+  "proposalSha256": "2bf83f6f1732199554b04650b785ff38925c5d11590242fd9fd78cd30dad95bb",
+  "status": "approved-bounded-offline-proof-only",
+  "scope": [
+    "One isolated credential-free actual-component proof of the private layout-phase lease design; frozen73cd source/build/capture/audit inputs unchanged. No production adoption or live authorization.",
+    "Prove real boundary throw/unmount/registration, same-key denial/loading/recovery, stale lease publish/release, same-ID path update and duplicate rejection, alongside retained image/decoder/media and unchanged request/accept counts.",
+    "Distinguish no stale painted frame from stronger ordering claims: a post-layout probe must run after the bridge layout work. Do not claim no intermediate React render or every earlier layout observer sees cleared text. Record actual render/cleanup/setup/paint sequence.",
+    "Revocation marks a lease revoked even when no longer current; publish verifies both current identity and not revoked. Publication state must also include lease identity/scope so queued older state updates cannot become valid after replacement. No async acquisition, globals, render-time mutations or flushSync.",
+    "Use browser frame assertions plus real caller tests; act()/passive-effect flush alone is not paint-order proof. Do not add artificial ordering/delays or remount image UI to make tests pass.",
+    "Stop at a concrete failed transition if this needs another query consumer/shared boundary API or cannot preserve image lifetime. Do not expand the plan."
+  ],
+  "copyDirection": ["Current list: {path}", "ในรายการนี้: {path}"],
+  "notReleased": [
+    "Production implementation adoption",
+    "Live auth/backend/browser captures",
+    "New query/acceptance/validation policy",
+    "Audit input mutation",
+    "Fixture writes"
+  ]
+}

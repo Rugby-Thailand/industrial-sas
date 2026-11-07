@@ -1,0 +1,17 @@
+{
+  "status": "pass",
+  "checks": [
+    "Query message delivered unchanged",
+    "Mutation blocked before delivery",
+    "Action blocked before delivery",
+    "Only operation type/path persisted, no arguments",
+    "Form submit prevented and reported",
+    "HTTP mutation/action paths distinguished from query"
+  ],
+  "probeSha256": "d0147ded400c13805afc4d1594abf6223660e44c9b9ad2d92b1bb52218a26248",
+  "inlineGuardSha256": "3110db6ffad9264dffbf50c2e8ecd4e0af67acfeed286a99f5951e33e558257b",
+  "limits": [
+    "In-memory fake WebSocket/event objects only; no browser/auth/backend.",
+    "Does not prove actual browser behavior, state availability, footer order or remote cleanup."
+  ]
+}

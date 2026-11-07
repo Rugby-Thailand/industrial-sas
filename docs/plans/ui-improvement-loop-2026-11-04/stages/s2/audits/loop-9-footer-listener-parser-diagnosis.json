@@ -1,0 +1,9 @@
+{
+  "rawListenerOutput": "p77920\nf12\n",
+  "currentOriginalPredicatePass": false,
+  "pidFieldPredicatePass": true,
+  "proposedDelta": "Filter lsof -Fp output to p-prefixed PID fields before identical sole-owner assertion; retain all raw output and reject unknown records except f descriptors.",
+  "attempt2Launched": false,
+  "authCalls": 0,
+  "originalFailureCause": "unknown"
+}

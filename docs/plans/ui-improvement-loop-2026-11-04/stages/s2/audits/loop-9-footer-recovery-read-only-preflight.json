@@ -1,0 +1,18 @@
+{
+  "pinsPassed": true,
+  "checks": [
+    {
+      "command": ["ps", "-p", "586", "-o", "pid=,ppid=,lstart=,command="],
+      "exitCode": 1,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "command": ["lsof", "-nP", "-iTCP:3172", "-sTCP:LISTEN", "-Fp"],
+      "exitCode": 1,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "originalCause": "unknown"
+}

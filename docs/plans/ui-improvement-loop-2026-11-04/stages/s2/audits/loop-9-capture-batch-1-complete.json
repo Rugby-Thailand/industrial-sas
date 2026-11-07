@@ -1,0 +1,28 @@
+{
+  "sourceCommit": "73cd3bde19156324786e16e73c307e1d8f5fa087",
+  "buildId": "k_ZxpAiKzo-IDb-EzEL8t",
+  "command": [
+    "node",
+    "scripts/ui-loop/stage2/capture.mjs",
+    "--loop",
+    "9",
+    "--only",
+    "scan-location,scan-location-camera,scan-location-camera-denied,scan-location-image-read,scan-tickets-empty,scan-ticket-incomplete,scan-ticket-complete,scan-save-blocked"
+  ],
+  "definitions": [
+    "scan-location",
+    "scan-location-camera",
+    "scan-location-camera-denied",
+    "scan-location-image-read",
+    "scan-tickets-empty",
+    "scan-ticket-incomplete",
+    "scan-ticket-complete",
+    "scan-save-blocked"
+  ],
+  "startedAt": "2026-11-07T10:53:18.294583+00:00",
+  "finishedAt": "2026-11-07T10:54:54.154912+00:00",
+  "exitCode": 0,
+  "backendBeforeSha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+  "backendAfterSha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+  "packageAssignment": "CLOSED/unexecuted"
+}

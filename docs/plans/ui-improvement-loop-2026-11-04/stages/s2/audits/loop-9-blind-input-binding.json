@@ -1,0 +1,45 @@
+{
+  "sourceCommit": "73cd3bde19156324786e16e73c307e1d8f5fa087",
+  "allGroupsReceiveFullManifest": true,
+  "promptsFromFrozenSharedHarness": true,
+  "noPriorScoresOrFindings": true,
+  "runnerHashes": {
+    "scripts/ui-loop/stage2/audit-sol.mjs": "158e7796351053d2fb71f6f3d754dee0aaabb201433dd2a17a0b97b9fee20656",
+    "scripts/ui-loop/stage2/audit-kiro.mjs": "56d46c176826eed1a0d1c5abed61a6466209611b5f16eb5cc951ac58ce3ec92c",
+    "scripts/ui-loop/stage2/audit-kiro-phase.py": "d9c09ee8ecc49e132af9daff3a963701c8fd99b20d9d5b0fe6af527b2c75e3a5",
+    "scripts/ui-loop/audit.mjs": "b72977d051cedfa6f6e4f9967e6f12bfc38dcd933645a18deea074800b7ca083",
+    "scripts/ui-loop/audit.schema.json": "e5fc7e40e9087c61a3b72f81173ef1c5f7d56a1fa9c74c2052c2ab9eb79910df"
+  },
+  "frozenInputs": {
+    "frozen-inputs/PRODUCT.md": "0ff6b6a3c538d84466b0cac9798942177011f430f363b5945726d168281b39e7",
+    "frozen-inputs/ui-competitive-benchmark-2026-11-04.md": "46db72ad307796fa817577bbbbf62e90498db6a7fa7ec00ee9146f53c3fbee89",
+    "frozen-inputs/audit-kiro.mjs": "56d46c176826eed1a0d1c5abed61a6466209611b5f16eb5cc951ac58ce3ec92c",
+    "frozen-inputs/audit-sol.mjs": "158e7796351053d2fb71f6f3d754dee0aaabb201433dd2a17a0b97b9fee20656",
+    "frozen-inputs/design-system.md": "8550294b2dcef0cf3c70001f291f6b420da091ca10118777333fcedc64756534",
+    "frozen-inputs/rubric.md": "859e245408bec4ade764cbec3c0bdf5746a98fd11d486477b2bf7caea653d680",
+    "frozen-inputs/audit.schema.json": "e5fc7e40e9087c61a3b72f81173ef1c5f7d56a1fa9c74c2052c2ab9eb79910df",
+    "frozen-inputs/audit.mjs": "b72977d051cedfa6f6e4f9967e6f12bfc38dcd933645a18deea074800b7ca083",
+    "frozen-inputs/decisions.md": "571839de5b06c39816eadb8639f00afb2b4b53c674e126ab34eea9b8961a6d41",
+    "frozen-inputs/audit-kiro-phase.py": "d9c09ee8ecc49e132af9daff3a963701c8fd99b20d9d5b0fe6af527b2c75e3a5"
+  },
+  "promptsAndManifests": {
+    "mandatory-inputs-g4.md": "9c02b77e92255bd3960a841bacb2844d7d84a419722c0da5dff0b1c780deacd4",
+    "mandatory-inputs-g1.md": "1914e89862f388541badea1a0111a43f89f0f505002ba4d974cd1e9fb228b8b9",
+    "mandatory-inputs-g5.md": "5c9d7c3a23d24d22996ae73b68745d08bd6de20455376e59d6cc40179b285a31",
+    "prompt-opus-g6.md": "c2239f4eb32a8ba73cd023c20d0d1e94518aa67433844227dbf55a2295d4c1d5",
+    "prompt-sol-g4.md": "53a6ff50721e547e46b33f73b7e1d2c06e2c768855f0ca55ac05353a6ea15c74",
+    "prompt-opus-g2.md": "f0d3d1e97c40cc671513c6774a55476e0998ed3548e5fee7339f2dd0d3141b72",
+    "prompt-sol-g5.md": "6678631818f3e36803de268cfe53ed02b2b3738ac6320c6e136aea0bcf0a48f8",
+    "prompt-opus-g3.md": "5425fc8327bed2def5f280c65f84901ec738e69f0e0c2398ca34822f4ca0b6fc",
+    "prompt-sol-g1.md": "afac90d6a6d3e0f4a4827b8cf800354854b2b43e23fc158512e116b02cb7d586",
+    "prompt-sol-g6.md": "c2239f4eb32a8ba73cd023c20d0d1e94518aa67433844227dbf55a2295d4c1d5",
+    "prompt-sol-g2.md": "f0d3d1e97c40cc671513c6774a55476e0998ed3548e5fee7339f2dd0d3141b72",
+    "prompt-opus-g4.md": "53a6ff50721e547e46b33f73b7e1d2c06e2c768855f0ca55ac05353a6ea15c74",
+    "prompt-sol-g3.md": "5425fc8327bed2def5f280c65f84901ec738e69f0e0c2398ca34822f4ca0b6fc",
+    "prompt-opus-g5.md": "6678631818f3e36803de268cfe53ed02b2b3738ac6320c6e136aea0bcf0a48f8",
+    "prompt-opus-g1.md": "afac90d6a6d3e0f4a4827b8cf800354854b2b43e23fc158512e116b02cb7d586",
+    "mandatory-inputs-g2.md": "b1ffdd79b9a3f232e3fc29bf7677120d6d32d8d26aea0fd8f990baedd44446d9",
+    "mandatory-inputs-g6.md": "0b3cc2f9d3598f546144ec8a75e0d3eaf04318207db605b03f28808051df45a3",
+    "mandatory-inputs-g3.md": "50356cd74b30a9c89ba255cecfb5ad0d872a8a2fa5a7aaf5d19ca091c162cbf1"
+  }
+}

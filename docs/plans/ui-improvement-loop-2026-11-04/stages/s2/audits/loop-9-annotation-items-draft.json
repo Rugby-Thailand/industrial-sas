@@ -1,0 +1,640 @@
+{
+  "beforeLoop": 7,
+  "afterLoop": 9,
+  "sourceCommit": "73cd3bde19156324786e16e73c307e1d8f5fa087",
+  "originalCaptureIndexSha256": "2a5a9f518bccd9d55983a81898575c2848c150b946399c182b373c3bb55a6e78",
+  "items": [
+    {
+      "screen": "scan-ticket-photo",
+      "locator": "main div:has(> input[multiple])",
+      "summary": "Compact retained-photo previews/count and put existing guidance after the unchanged full-feed camera and shutter.",
+      "findingIds": ["S2-L7-sol-12", "S2-L7-opus-42", "S2-L7-opus-43"],
+      "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required.",
+      "explanationLoop": 8,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "scan-tickets-empty",
+      "locator": "main [role=\"group\"]",
+      "summary": "Use one compact row of labelled48px acquisition controls; retain active Close behavior and all inputs.",
+      "findingIds": [
+        "S2-L7-sol-02",
+        "S2-L7-sol-03",
+        "S2-L7-opus-12",
+        "S2-L7-opus-14",
+        "S2-L7-opus-15",
+        "S2-L7-opus-16",
+        "S2-L7-opus-18",
+        "S2-L7-opus-19",
+        "S2-L7-opus-40"
+      ],
+      "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required.",
+      "explanationLoop": 8,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "scan-ticket-incomplete",
+      "locator": "main [role=\"group\"]",
+      "summary": "Use one compact row of labelled48px acquisition controls; retain active Close behavior and all inputs.",
+      "findingIds": [
+        "S2-L7-sol-02",
+        "S2-L7-sol-03",
+        "S2-L7-opus-12",
+        "S2-L7-opus-14",
+        "S2-L7-opus-15",
+        "S2-L7-opus-16",
+        "S2-L7-opus-18",
+        "S2-L7-opus-19",
+        "S2-L7-opus-40"
+      ],
+      "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required.",
+      "explanationLoop": 8,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "scan-ticket-complete",
+      "locator": "main [role=\"group\"]",
+      "summary": "Use one compact row of labelled48px acquisition controls; retain active Close behavior and all inputs.",
+      "findingIds": [
+        "S2-L7-sol-02",
+        "S2-L7-sol-03",
+        "S2-L7-opus-12",
+        "S2-L7-opus-14",
+        "S2-L7-opus-15",
+        "S2-L7-opus-16",
+        "S2-L7-opus-18",
+        "S2-L7-opus-19",
+        "S2-L7-opus-40"
+      ],
+      "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required.",
+      "explanationLoop": 8,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "scan-ticket-manual",
+      "locator": "main [role=\"group\"]",
+      "summary": "Use one compact row of labelled48px acquisition controls; retain active Close behavior and all inputs.",
+      "findingIds": [
+        "S2-L7-sol-02",
+        "S2-L7-sol-03",
+        "S2-L7-opus-12",
+        "S2-L7-opus-14",
+        "S2-L7-opus-15",
+        "S2-L7-opus-16",
+        "S2-L7-opus-18",
+        "S2-L7-opus-19",
+        "S2-L7-opus-40"
+      ],
+      "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required.",
+      "explanationLoop": 8,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "scan-ticket-photo",
+      "locator": "main [role=\"group\"]",
+      "summary": "Use one compact row of labelled48px acquisition controls; retain active Close behavior and all inputs.",
+      "findingIds": [
+        "S2-L7-sol-02",
+        "S2-L7-sol-03",
+        "S2-L7-opus-12",
+        "S2-L7-opus-14",
+        "S2-L7-opus-15",
+        "S2-L7-opus-16",
+        "S2-L7-opus-18",
+        "S2-L7-opus-19",
+        "S2-L7-opus-40"
+      ],
+      "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required.",
+      "explanationLoop": 8,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "scan-save-blocked",
+      "locator": "main [role=\"group\"]",
+      "summary": "Use one compact row of labelled48px acquisition controls; retain active Close behavior and all inputs.",
+      "findingIds": [
+        "S2-L7-sol-02",
+        "S2-L7-sol-03",
+        "S2-L7-opus-12",
+        "S2-L7-opus-14",
+        "S2-L7-opus-15",
+        "S2-L7-opus-16",
+        "S2-L7-opus-18",
+        "S2-L7-opus-19",
+        "S2-L7-opus-40"
+      ],
+      "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required.",
+      "explanationLoop": 8,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "scan-ticket-incomplete",
+      "locator": "[data-ticket-key]",
+      "summary": "Increase required-field label readability and emphasize an actually missing code without changing validation or marking expected incompleteness as an error.",
+      "findingIds": [
+        "S2-L7-opus-14",
+        "S2-L7-opus-15",
+        "S2-L7-opus-18",
+        "S2-L7-opus-19"
+      ],
+      "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required.",
+      "explanationLoop": 8,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "scan-ticket-complete",
+      "locator": "[data-ticket-key]",
+      "summary": "Increase required-field label readability and emphasize an actually missing code without changing validation or marking expected incompleteness as an error.",
+      "findingIds": [
+        "S2-L7-opus-14",
+        "S2-L7-opus-15",
+        "S2-L7-opus-18",
+        "S2-L7-opus-19"
+      ],
+      "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required.",
+      "explanationLoop": 8,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "scan-ticket-manual",
+      "locator": "[data-ticket-key]",
+      "summary": "Increase required-field label readability and emphasize an actually missing code without changing validation or marking expected incompleteness as an error.",
+      "findingIds": [
+        "S2-L7-opus-14",
+        "S2-L7-opus-15",
+        "S2-L7-opus-18",
+        "S2-L7-opus-19"
+      ],
+      "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required.",
+      "explanationLoop": 8,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "scan-save-blocked",
+      "locator": "[data-ticket-key]",
+      "summary": "Increase required-field label readability and emphasize an actually missing code without changing validation or marking expected incompleteness as an error.",
+      "findingIds": [
+        "S2-L7-opus-14",
+        "S2-L7-opus-15",
+        "S2-L7-opus-18",
+        "S2-L7-opus-19"
+      ],
+      "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required.",
+      "explanationLoop": 8,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "scan-records",
+      "locator": "main",
+      "summary": "Tighten records-page group spacing; show actual building/floor/zone in one consistently aligned path beneath the recorded location.",
+      "findingIds": ["S2-L7-sol-05", "S2-L7-sol-06", "S2-L7-opus-22"],
+      "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required.",
+      "explanationLoop": 8,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "scan-records-all",
+      "locator": "main",
+      "summary": "Tighten records-page group spacing; show actual building/floor/zone in one consistently aligned path beneath the recorded location.",
+      "findingIds": ["S2-L7-sol-05", "S2-L7-sol-06", "S2-L7-opus-22"],
+      "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required.",
+      "explanationLoop": 8,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "scan-records-no-match",
+      "locator": "main",
+      "summary": "Tighten records-page group spacing; show actual building/floor/zone in one consistently aligned path beneath the recorded location.",
+      "findingIds": ["S2-L7-sol-05", "S2-L7-sol-06", "S2-L7-opus-22"],
+      "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required.",
+      "explanationLoop": 8,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "scan-records-loading",
+      "locator": "main",
+      "summary": "Tighten records-page group spacing; show actual building/floor/zone in one consistently aligned path beneath the recorded location.",
+      "findingIds": ["S2-L7-sol-05", "S2-L7-sol-06", "S2-L7-opus-22"],
+      "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required.",
+      "explanationLoop": 8,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "scan-location-image-read",
+      "locator": "main",
+      "summary": "Make existing image options secondary; expanded crop explicitly says Cancel crop with selected styling, while the unchanged read action fills remaining width.",
+      "findingIds": ["S2-L7-opus-10", "S2-L7-opus-44", "S2-L7-opus-45"],
+      "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required.",
+      "explanationLoop": 8,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "scan-image-crop",
+      "locator": "main",
+      "summary": "Make existing image options secondary; expanded crop explicitly says Cancel crop with selected styling, while the unchanged read action fills remaining width.",
+      "findingIds": ["S2-L7-opus-10", "S2-L7-opus-44", "S2-L7-opus-45"],
+      "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required.",
+      "explanationLoop": 8,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "scan-location-camera-denied",
+      "locator": "main [role=\"alert\"]",
+      "summary": "Use the same Thai image term in permission guidance and its existing fallback button.",
+      "findingIds": ["S2-L7-opus-08"],
+      "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required.",
+      "explanationLoop": 8,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "package-scan",
+      "locator": "main",
+      "summary": "Match scan-before-manual hierarchy for packages and location; distinguish existing Remove with icon/danger tone and reduce disabled fullness button weight. Exact numeric actions and scan rules unchanged.",
+      "findingIds": ["S2-L7-opus-30", "S2-L7-opus-34", "S2-L7-opus-35"],
+      "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required.",
+      "explanationLoop": 8,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "package-scan-progress",
+      "locator": "main",
+      "summary": "Match scan-before-manual hierarchy for packages and location; distinguish existing Remove with icon/danger tone and reduce disabled fullness button weight. Exact numeric actions and scan rules unchanged.",
+      "findingIds": ["S2-L7-opus-30", "S2-L7-opus-34", "S2-L7-opus-35"],
+      "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required.",
+      "explanationLoop": 8,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "package-scan-camera",
+      "locator": "[role=\"dialog\"]",
+      "summary": "Keep the phone scanner at a stable height with scrollable body and reserved accepted status; group existing order guidance in description and promote Done. Retain count/identity/error, footer DOM order and all handlers.",
+      "findingIds": [
+        "S2-L7-sol-09",
+        "S2-L7-opus-37",
+        "S2-L7-opus-38",
+        "S2-L7-opus-58",
+        "S2-L7-opus-60"
+      ],
+      "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required.",
+      "explanationLoop": 8,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "package-scan-camera-accepted",
+      "locator": "[role=\"dialog\"]",
+      "summary": "Keep the phone scanner at a stable height with scrollable body and reserved accepted status; group existing order guidance in description and promote Done. Retain count/identity/error, footer DOM order and all handlers.",
+      "findingIds": [
+        "S2-L7-sol-09",
+        "S2-L7-opus-37",
+        "S2-L7-opus-38",
+        "S2-L7-opus-58",
+        "S2-L7-opus-60"
+      ],
+      "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required.",
+      "explanationLoop": 8,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "package-scan-camera-error",
+      "locator": "[role=\"dialog\"]",
+      "summary": "Keep the phone scanner at a stable height with scrollable body and reserved accepted status; group existing order guidance in description and promote Done. Retain count/identity/error, footer DOM order and all handlers.",
+      "findingIds": [
+        "S2-L7-sol-09",
+        "S2-L7-opus-37",
+        "S2-L7-opus-38",
+        "S2-L7-opus-58",
+        "S2-L7-opus-60"
+      ],
+      "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required.",
+      "explanationLoop": 8,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "scan-saved",
+      "locator": "main [role=\"status\"]",
+      "summary": "Include existing saved ticket count in the atomic location announcement without duplicating visible heading.",
+      "findingIds": ["S2-L7-opus-25"],
+      "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required.",
+      "explanationLoop": 8,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "scan-record-editor",
+      "locator": "[role=\"dialog\"]",
+      "summary": "Apply exact coordinator-approved Thai scope grammar; English, guarded copy, fields and saving semantics unchanged.",
+      "findingIds": ["S2-L7-opus-48"],
+      "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required.",
+      "explanationLoop": 8,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "scan-location",
+      "locator": "main",
+      "summary": "Loop9 attempted48px desktop control overrides; actual build still shows36px buttons beside48px input.",
+      "findingIds": ["S2-L8-opus-01"],
+      "why": "The shared custom min-height token survives class merging and wins later CSS order. Confirmed unresolved; class-presence tests were insufficient. No shared token/primitive change or new fix claimed.",
+      "explanationLoop": 9,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "scan-tickets-empty",
+      "locator": "main",
+      "summary": "Loop9: default the existing location disclosure closed, compact optional file help in intake, and give active acquisition labels more phone width.",
+      "findingIds": [
+        "S2-L8-sol-03",
+        "S2-L8-sol-05",
+        "S2-L8-opus-07",
+        "S2-L8-opus-14",
+        "S2-L8-opus-42",
+        "S2-L8-opus-45"
+      ],
+      "why": "Preserve toggle/history and actual labels. Current pixels still show EN Scan code wrapping and TH completed product value below the initial footer; no complete resolution claimed.",
+      "explanationLoop": 9,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "scan-ticket-incomplete",
+      "locator": "main",
+      "summary": "Loop9: default the existing location disclosure closed, compact optional file help in intake, and give active acquisition labels more phone width.",
+      "findingIds": [
+        "S2-L8-sol-03",
+        "S2-L8-sol-05",
+        "S2-L8-opus-07",
+        "S2-L8-opus-14",
+        "S2-L8-opus-42",
+        "S2-L8-opus-45"
+      ],
+      "why": "Preserve toggle/history and actual labels. Current pixels still show EN Scan code wrapping and TH completed product value below the initial footer; no complete resolution claimed.",
+      "explanationLoop": 9,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "scan-ticket-complete",
+      "locator": "main",
+      "summary": "Loop9: default the existing location disclosure closed, compact optional file help in intake, and give active acquisition labels more phone width.",
+      "findingIds": [
+        "S2-L8-sol-03",
+        "S2-L8-sol-05",
+        "S2-L8-opus-07",
+        "S2-L8-opus-14",
+        "S2-L8-opus-42",
+        "S2-L8-opus-45"
+      ],
+      "why": "Preserve toggle/history and actual labels. Current pixels still show EN Scan code wrapping and TH completed product value below the initial footer; no complete resolution claimed.",
+      "explanationLoop": 9,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "scan-save-blocked",
+      "locator": "main",
+      "summary": "Loop9: default the existing location disclosure closed, compact optional file help in intake, and give active acquisition labels more phone width.",
+      "findingIds": [
+        "S2-L8-sol-03",
+        "S2-L8-sol-05",
+        "S2-L8-opus-07",
+        "S2-L8-opus-14",
+        "S2-L8-opus-42",
+        "S2-L8-opus-45"
+      ],
+      "why": "Preserve toggle/history and actual labels. Current pixels still show EN Scan code wrapping and TH completed product value below the initial footer; no complete resolution claimed.",
+      "explanationLoop": 9,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "scan-ticket-manual",
+      "locator": "main",
+      "summary": "Loop9: default the existing location disclosure closed, compact optional file help in intake, and give active acquisition labels more phone width.",
+      "findingIds": [
+        "S2-L8-sol-03",
+        "S2-L8-sol-05",
+        "S2-L8-opus-07",
+        "S2-L8-opus-14",
+        "S2-L8-opus-42",
+        "S2-L8-opus-45"
+      ],
+      "why": "Preserve toggle/history and actual labels. Current pixels still show EN Scan code wrapping and TH completed product value below the initial footer; no complete resolution claimed.",
+      "explanationLoop": 9,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "scan-ticket-photo",
+      "locator": "main",
+      "summary": "Loop9: default the existing location disclosure closed, compact optional file help in intake, and give active acquisition labels more phone width.",
+      "findingIds": [
+        "S2-L8-sol-03",
+        "S2-L8-sol-05",
+        "S2-L8-opus-07",
+        "S2-L8-opus-14",
+        "S2-L8-opus-42",
+        "S2-L8-opus-45"
+      ],
+      "why": "Preserve toggle/history and actual labels. Current pixels still show EN Scan code wrapping and TH completed product value below the initial footer; no complete resolution claimed.",
+      "explanationLoop": 9,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "scan-ticket-incomplete",
+      "locator": "main",
+      "summary": "Loop9: expose existing partial-pair invalid state and warning tone; remove doubled blocker punctuation.",
+      "findingIds": [
+        "S2-L8-sol-06",
+        "S2-L8-opus-10",
+        "S2-L8-opus-15",
+        "S2-L8-opus-17"
+      ],
+      "why": "Existing readiness and data predicates unchanged; accessible invalid/description association reflects the existing missing-field condition.",
+      "explanationLoop": 9,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "scan-save-blocked",
+      "locator": "main",
+      "summary": "Loop9: expose existing partial-pair invalid state and warning tone; remove doubled blocker punctuation.",
+      "findingIds": [
+        "S2-L8-sol-06",
+        "S2-L8-opus-10",
+        "S2-L8-opus-15",
+        "S2-L8-opus-17"
+      ],
+      "why": "Existing readiness and data predicates unchanged; accessible invalid/description association reflects the existing missing-field condition.",
+      "explanationLoop": 9,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "scan-ticket-manual",
+      "locator": "main",
+      "summary": "Loop9: align ticket field-label typography and use approved Type ticket / กรอกใบ Job labels.",
+      "findingIds": ["S2-L8-opus-41", "S2-L8-opus-42"],
+      "why": "Keep all inputs and blank/zero/decimal semantics; no invented numeric increment or normalization.",
+      "explanationLoop": 9,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "scan-ticket-photo",
+      "locator": "main",
+      "summary": "Loop9: put framing guidance before the full feed; emphasize the shutter only before photos, then the existing Read with AI action with actual count.",
+      "findingIds": ["S2-L8-sol-12", "S2-L8-opus-44", "S2-L8-opus-45"],
+      "why": "Supersedes Loop8 guidance-after-shutter placement. Current actual phone traces show shutter/read/choose at48px within viewport before/after one retained photo; no physical-device claim.",
+      "explanationLoop": 9,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "scan-record-editor",
+      "locator": "[role=dialog]",
+      "summary": "Loop9: approved English quantity labels identify sheets per pallet leaving factory and at customer.",
+      "findingIds": ["S2-L8-sol-14"],
+      "why": "Bound to JOB_TICKET_PROMPT source and root copy disposition; no parser, payload, conversion, EN description or guard-copy change.",
+      "explanationLoop": 9,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "scan-records",
+      "locator": "main",
+      "summary": "Loop9: group record metadata with identity, align unmapped-location action, keep fitting path segments together and label product codes for screen readers.",
+      "findingIds": [
+        "S2-L8-opus-18",
+        "S2-L8-opus-19",
+        "S2-L8-opus-21",
+        "S2-L8-opus-22",
+        "S2-L8-opus-23"
+      ],
+      "why": "Per-record status remains; current desktop middle gap is still visible. Historical Kirog3 protocol ineligibility remains separate from useful findings.",
+      "explanationLoop": 9,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "scan-records-all",
+      "locator": "main",
+      "summary": "Loop9: group record metadata with identity, align unmapped-location action, keep fitting path segments together and label product codes for screen readers.",
+      "findingIds": [
+        "S2-L8-opus-18",
+        "S2-L8-opus-19",
+        "S2-L8-opus-21",
+        "S2-L8-opus-22",
+        "S2-L8-opus-23"
+      ],
+      "why": "Per-record status remains; current desktop middle gap is still visible. Historical Kirog3 protocol ineligibility remains separate from useful findings.",
+      "explanationLoop": 9,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "scan-records-no-match",
+      "locator": "main",
+      "summary": "Loop9: group record metadata with identity, align unmapped-location action, keep fitting path segments together and label product codes for screen readers.",
+      "findingIds": [
+        "S2-L8-opus-18",
+        "S2-L8-opus-19",
+        "S2-L8-opus-21",
+        "S2-L8-opus-22",
+        "S2-L8-opus-23"
+      ],
+      "why": "Per-record status remains; current desktop middle gap is still visible. Historical Kirog3 protocol ineligibility remains separate from useful findings.",
+      "explanationLoop": 9,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "scan-saved",
+      "locator": "main",
+      "summary": "Loop9: saved context names the recorded Location while retaining the announced ticket count.",
+      "findingIds": ["S2-L8-opus-26"],
+      "why": "Existing status label only; no new storage-completion claim or next workflow route.",
+      "explanationLoop": 9,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "package-scan-camera",
+      "locator": "[role=dialog]",
+      "summary": "Loop9: reduce reserved accepted-status height and keep Done scanning outline beside unchanged scanning controls.",
+      "findingIds": [
+        "S2-L8-sol-09",
+        "S2-L8-sol-16",
+        "S2-L8-sol-17",
+        "S2-L8-opus-36",
+        "S2-L8-opus-38",
+        "S2-L8-opus-59"
+      ],
+      "why": "Retain actual accepted count/identity and subsequent rejected error, fixed phone footer, same resolver/dedup/camera lifecycle and Close/Back ownership.",
+      "explanationLoop": 9,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "package-scan-camera-accepted",
+      "locator": "[role=dialog]",
+      "summary": "Loop9: reduce reserved accepted-status height and keep Done scanning outline beside unchanged scanning controls.",
+      "findingIds": [
+        "S2-L8-sol-09",
+        "S2-L8-sol-16",
+        "S2-L8-sol-17",
+        "S2-L8-opus-36",
+        "S2-L8-opus-38",
+        "S2-L8-opus-59"
+      ],
+      "why": "Retain actual accepted count/identity and subsequent rejected error, fixed phone footer, same resolver/dedup/camera lifecycle and Close/Back ownership.",
+      "explanationLoop": 9,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "package-scan-camera-error",
+      "locator": "[role=dialog]",
+      "summary": "Loop9: reduce reserved accepted-status height and keep Done scanning outline beside unchanged scanning controls.",
+      "findingIds": [
+        "S2-L8-sol-09",
+        "S2-L8-sol-16",
+        "S2-L8-sol-17",
+        "S2-L8-opus-36",
+        "S2-L8-opus-38",
+        "S2-L8-opus-59"
+      ],
+      "why": "Retain actual accepted count/identity and subsequent rejected error, fixed phone footer, same resolver/dedup/camera lifecycle and Close/Back ownership.",
+      "explanationLoop": 9,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "package-scan-review",
+      "locator": "[role=dialog]",
+      "summary": "Loop9: associate disabled confirmation with the existing physical-placement attestation text.",
+      "findingIds": ["S2-L8-opus-53"],
+      "why": "No checkbox/disabled predicate, sameSize/fullness or assignment behavior changed. Real assignment pending/completion remains CLOSED.",
+      "explanationLoop": 9,
+      "measurement": "No selector box was recorded for the frozen Loop9 captures. Do not infer coordinates."
+    },
+    {
+      "screen": "scan-location-camera",
+      "locator": "main",
+      "summary": "Unchanged context shown in the Loop7→9 checkpoint.",
+      "findingIds": [],
+      "why": "Retain full stage context; no new fix or score is implied.",
+      "explanationLoop": 9,
+      "measurement": "No selector box recorded; no coordinates inferred."
+    },
+    {
+      "screen": "scan-ticket-dirty-guard",
+      "locator": "[role=dialog]",
+      "summary": "Unchanged context shown in the Loop7→9 checkpoint.",
+      "findingIds": [],
+      "why": "Retain full stage context; no new fix or score is implied.",
+      "explanationLoop": 9,
+      "measurement": "No selector box recorded; no coordinates inferred."
+    },
+    {
+      "screen": "scan-editor-dirty-guard",
+      "locator": "[role=dialog]",
+      "summary": "Unchanged context shown in the Loop7→9 checkpoint.",
+      "findingIds": [],
+      "why": "Retain full stage context; no new fix or score is implied.",
+      "explanationLoop": 9,
+      "measurement": "No selector box recorded; no coordinates inferred."
+    },
+    {
+      "screen": "scan-records-delete-confirm",
+      "locator": "[role=dialog]",
+      "summary": "Unchanged context shown in the Loop7→9 checkpoint.",
+      "findingIds": [],
+      "why": "Retain full stage context; no new fix or score is implied.",
+      "explanationLoop": 9,
+      "measurement": "No selector box recorded; no coordinates inferred."
+    }
+  ],
+  "rawPixelsOrFrozenInputsModified": false,
+  "scores": "Pending both current model batches; never inherited from historical loops"
+}

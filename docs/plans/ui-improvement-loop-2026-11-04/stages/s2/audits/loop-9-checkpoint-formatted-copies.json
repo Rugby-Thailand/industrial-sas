@@ -1,0 +1,2110 @@
+{
+  "formatterExit": 0,
+  "files": [
+    {
+      "source": "output/ui-loop/s2/loop-9/annotation-adapter-batch-1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-annotation-adapter-batch-1.json",
+      "sourceSha256": "81cfc05ccc00de0e907ad6c7346ffa533416bd5c8df64f3c58a4e600b740bd63",
+      "copySha256": "81cfc05ccc00de0e907ad6c7346ffa533416bd5c8df64f3c58a4e600b740bd63",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/annotation-adapter-batch-2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-annotation-adapter-batch-2.json",
+      "sourceSha256": "11b36330a39440fb9377d1e14f9e3b35157ddc50b7b47247328a9745a9a06551",
+      "copySha256": "11b36330a39440fb9377d1e14f9e3b35157ddc50b7b47247328a9745a9a06551",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/annotation-adapter-batch-3.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-annotation-adapter-batch-3.json",
+      "sourceSha256": "9900f2f4b5b1b0680ebe4917d9f9cdc704cf85e099dd3ef024cfe145bc705ac4",
+      "copySha256": "9900f2f4b5b1b0680ebe4917d9f9cdc704cf85e099dd3ef024cfe145bc705ac4",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/annotation-adapter-batch-4.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-annotation-adapter-batch-4.json",
+      "sourceSha256": "e7c6d0153db63bd13979496c73128af88ebd1928f2d1b15a2469ef25810765fc",
+      "copySha256": "e7c6d0153db63bd13979496c73128af88ebd1928f2d1b15a2469ef25810765fc",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/annotation-adapter.mjs",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-annotation-adapter.mjs",
+      "sourceSha256": "4d99564f2960258ccefd58b556c9332a11928ea6aca6674ab305ff6080e51446",
+      "copySha256": "cb4e63f768e9b33cdc1755ab610716971e80c6c64eb9faa41133651b357ff262",
+      "byteEqual": false,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/annotation-items-draft.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-annotation-items-draft.json",
+      "sourceSha256": "a7133d55bae934765d5646825129909d30dbda12be32058241e9cce47b2241ae",
+      "copySha256": "5150f73d4732937676317663a32e866b62e57776f71638a8a9aecdef6462b5c8",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/annotation-renderer-binding.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-annotation-renderer-binding.json",
+      "sourceSha256": "6311d8b38be3fe05caa4f370d07daa8c86e0c89a97ab74719f3285493fc7c896",
+      "copySha256": "6311d8b38be3fe05caa4f370d07daa8c86e0c89a97ab74719f3285493fc7c896",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/audit-opus.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-audit-opus.json",
+      "sourceSha256": "ee6b4054a9c2585bf6140776b2633c1c52100ca8bcd7d7718515eb442604f721",
+      "copySha256": "ee6b4054a9c2585bf6140776b2633c1c52100ca8bcd7d7718515eb442604f721",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/audit-sol.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-audit-sol.json",
+      "sourceSha256": "a96194494f30db7e5e271a8198d1db19cad6ce711c8abebabd83c149417ae847",
+      "copySha256": "a96194494f30db7e5e271a8198d1db19cad6ce711c8abebabd83c149417ae847",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/audit_frozen_v2.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-audit_frozen_v2.py",
+      "sourceSha256": "054972bb16edb73b918815b74e506d38488a7feeb1679cd740e938d9d818c0fd",
+      "copySha256": "054972bb16edb73b918815b74e506d38488a7feeb1679cd740e938d9d818c0fd",
+      "byteEqual": true,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/audit_guard_v2.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-audit_guard_v2.py",
+      "sourceSha256": "30ab6d6e132943f09f009585126631049ff2813aea77bb6f7fb2bbe387817412",
+      "copySha256": "30ab6d6e132943f09f009585126631049ff2813aea77bb6f7fb2bbe387817412",
+      "byteEqual": true,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/audit_observer_v4.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-audit_observer_v4.py",
+      "sourceSha256": "772619474a93c8d203dd8c0375937de09d3c6e1f1a4ec3c7e1f864dbfccaedef",
+      "copySha256": "772619474a93c8d203dd8c0375937de09d3c6e1f1a4ec3c7e1f864dbfccaedef",
+      "byteEqual": true,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/audit_observer_v4.py.diff",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-audit_observer_v4.py.diff",
+      "sourceSha256": "405a3aef20691946c9f9e2cd77899bb93099f61f60227c5056eb0f9b0353dfdd",
+      "copySha256": "405a3aef20691946c9f9e2cd77899bb93099f61f60227c5056eb0f9b0353dfdd",
+      "byteEqual": true,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/audit_queue_v4.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-audit_queue_v4.py",
+      "sourceSha256": "166ab6e16ab0a0e05adc8571b91e864fd3ed0f387bcce114d436aa620fcfb9d6",
+      "copySha256": "166ab6e16ab0a0e05adc8571b91e864fd3ed0f387bcce114d436aa620fcfb9d6",
+      "byteEqual": true,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/audit_queue_v4.py.diff",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-audit_queue_v4.py.diff",
+      "sourceSha256": "ece027665506c36c7778bba0492a82cd541d9598a95cb8e2ac7be91a9fe3a801",
+      "copySha256": "ece027665506c36c7778bba0492a82cd541d9598a95cb8e2ac7be91a9fe3a801",
+      "byteEqual": true,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/barcode-browser-attempt-1-exit.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-barcode-browser-attempt-1-exit.json",
+      "sourceSha256": "8f2bdb9945fe630a2103fda9abbc0022331237570b99a51a5c318ab5be2d5212",
+      "copySha256": "bd5d2d2a1a092dcf399b2a00a8942eec3ab8fc203a78ffdd98b304f7a6105945",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/barcode-browser-attempt-1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-barcode-browser-attempt-1.json",
+      "sourceSha256": "5dcbd655a68791957b47f3b564b294fb136e575b9ef93bcdd555f0ef0a68077f",
+      "copySha256": "287d95a54a7b8efd2901272efeaf53e28f6be984c848574c19f153e4f95f0a1f",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/barcode-browser-phase.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-barcode-browser-phase.py",
+      "sourceSha256": "4104654230f1d100e71d85f044df2c14410692d743175da84d00b76b149d5781",
+      "copySha256": "4104654230f1d100e71d85f044df2c14410692d743175da84d00b76b149d5781",
+      "byteEqual": true,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/barcode-browser-verification.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-barcode-browser-verification.json",
+      "sourceSha256": "3fa55099e966457888204fead2f9cbf1938de7755552985cd1d727f90784641e",
+      "copySha256": "09469bec20f32f6a5f7872ca92ceb6c9fcf3974e81ef46e2d8533ac01b146b2d",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/batch-1-pixel-observations.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-batch-1-pixel-observations.json",
+      "sourceSha256": "c2ed0dda9666679f58c1bd6a0c3012b9647faa15bdaca3c753f3e1913e9c262b",
+      "copySha256": "c2ed0dda9666679f58c1bd6a0c3012b9647faa15bdaca3c753f3e1913e9c262b",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/batch-2-pixel-observations.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-batch-2-pixel-observations.json",
+      "sourceSha256": "84ba128aa29baa27f84ddb77fa85991dde830b4908605dace6604ffe58ce05ee",
+      "copySha256": "84ba128aa29baa27f84ddb77fa85991dde830b4908605dace6604ffe58ce05ee",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/batch-3-pixel-observations.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-batch-3-pixel-observations.json",
+      "sourceSha256": "ec69adeea9a5db7728de590a8ce0e32039ef70080b91d825763470fb1195b2c5",
+      "copySha256": "ec69adeea9a5db7728de590a8ce0e32039ef70080b91d825763470fb1195b2c5",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/bind-probe-after.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-bind-probe-after.json",
+      "sourceSha256": "7a372dcd841c39d0c093c49d1b8ba0f8bb3c8c46cbf549038ab4852bb925d7f7",
+      "copySha256": "7a372dcd841c39d0c093c49d1b8ba0f8bb3c8c46cbf549038ab4852bb925d7f7",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/bind-probe.mjs",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-bind-probe.mjs",
+      "sourceSha256": "4efd7bec1d674e2b0b4ba1c04241764883ae488a7c73150293cdefae5da37c90",
+      "copySha256": "2930b809252f4bd7bb6bc54dcd2182c2cec430bb5200b372f7f5d9e3c86570f1",
+      "byteEqual": false,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/blind-input-binding.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-blind-input-binding.json",
+      "sourceSha256": "28bca37ce6b039badd52a5e22e3078f823a857243d94b605525782bb0d30d767",
+      "copySha256": "28bca37ce6b039badd52a5e22e3078f823a857243d94b605525782bb0d30d767",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/browser-runtime-attempt-1-backend-after.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-browser-runtime-attempt-1-backend-after.json",
+      "sourceSha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/browser-runtime-attempt-1-backend-before.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-browser-runtime-attempt-1-backend-before.json",
+      "sourceSha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/browser-runtime-attempt-1-exit.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-browser-runtime-attempt-1-exit.json",
+      "sourceSha256": "aae397ba399c54376dc30c55679d2e3360247eb755d88cdb1807299e850246ab",
+      "copySha256": "062b3d3eb24deaeb5098d00cc00f35a1ec100e2734f7550634e91ca1d4a0bbc5",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/browser-runtime-attempt-1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-browser-runtime-attempt-1.json",
+      "sourceSha256": "1afa4bca6e3e6f480f748b3952e52690cb557ec670d7c2183da4efafd618eba8",
+      "copySha256": "b04243ac35bed306facd3afaf9897920524e86af31ab38decf907b5fdccf0600",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/browser-runtime-attempt-2-backend-after.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-browser-runtime-attempt-2-backend-after.json",
+      "sourceSha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/browser-runtime-attempt-2-backend-before.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-browser-runtime-attempt-2-backend-before.json",
+      "sourceSha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/browser-runtime-attempt-2-exit.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-browser-runtime-attempt-2-exit.json",
+      "sourceSha256": "0447907451d5104418fecbda4527ea8c3145203ea0817cbc73e5731c9088a278",
+      "copySha256": "0447907451d5104418fecbda4527ea8c3145203ea0817cbc73e5731c9088a278",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/browser-runtime-attempt-2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-browser-runtime-attempt-2.json",
+      "sourceSha256": "7e4d1c34e62a7c2951db6f642c69ece319dcf19f9cb64699352547f4dff214f2",
+      "copySha256": "317d5638106e27d609a15a2b24f91bf7b3559b0e6ec944b5f144330e40bdc497",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/browser-runtime.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-browser-runtime.json",
+      "sourceSha256": "61f03489cee8bf84447627c4352abf5aedbbb3b8ec74ea3928b00076137a2b0f",
+      "copySha256": "23bb315d54185c769f427a338ac7bd5fa56c291b35e498b871a5ea89d79b18f3",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/build-attempt-1-provenance.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-build-attempt-1-provenance.json",
+      "sourceSha256": "7eb7f8b474c225cb77cacd9f700c1012bb9a71c89e845f507b718f481c47b4e7",
+      "copySha256": "ca94521db5a5f6d30a3dacbdca13db8a11d87228e31cb63038bd7416a31dd94d",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/build-phase.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-build-phase.py",
+      "sourceSha256": "3cecf262a4c4c70993fc97c8be518406c8219704107bf683770a5f80e07abffc",
+      "copySha256": "3cecf262a4c4c70993fc97c8be518406c8219704107bf683770a5f80e07abffc",
+      "byteEqual": true,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/caller-reconciliation.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-caller-reconciliation.json",
+      "sourceSha256": "7c943e073631fcbf70132f0390c6c3b810775c2ac014a8c3596b08a246bec7c8",
+      "copySha256": "7c943e073631fcbf70132f0390c6c3b810775c2ac014a8c3596b08a246bec7c8",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/caller-report-enrichment.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-caller-report-enrichment.json",
+      "sourceSha256": "796ecd3ebb5259ab118aad7419deecb816c37f8aa9cb36995afeebf2aa9a335c",
+      "copySha256": "71ce59451a0df12a683211a91cae7c0bb6fc2b549de8657d4370318abc6bd2ff",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/capture-batch-1-asset-verification.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-capture-batch-1-asset-verification.json",
+      "sourceSha256": "18c188915864b599892bc2ff8e0206e415ecc089c7a07e2e23f6ba5672142735",
+      "copySha256": "18c188915864b599892bc2ff8e0206e415ecc089c7a07e2e23f6ba5672142735",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/capture-batch-1-backend-after.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-capture-batch-1-backend-after.json",
+      "sourceSha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/capture-batch-1-backend-before.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-capture-batch-1-backend-before.json",
+      "sourceSha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/capture-batch-1-complete.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-capture-batch-1-complete.json",
+      "sourceSha256": "ecd70acee22200e04df392d7388e5514b7abe76d1e83441d88e69d336df27522",
+      "copySha256": "ecd70acee22200e04df392d7388e5514b7abe76d1e83441d88e69d336df27522",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/capture-batch-2-asset-verification.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-capture-batch-2-asset-verification.json",
+      "sourceSha256": "18c188915864b599892bc2ff8e0206e415ecc089c7a07e2e23f6ba5672142735",
+      "copySha256": "18c188915864b599892bc2ff8e0206e415ecc089c7a07e2e23f6ba5672142735",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/capture-batch-2-backend-after.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-capture-batch-2-backend-after.json",
+      "sourceSha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/capture-batch-2-backend-before.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-capture-batch-2-backend-before.json",
+      "sourceSha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/capture-batch-2-complete.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-capture-batch-2-complete.json",
+      "sourceSha256": "3b6a3d860d560f44dbbe4ca971963d621b346cc9176a0b4dc04329f4a9c3e9f0",
+      "copySha256": "3b6a3d860d560f44dbbe4ca971963d621b346cc9176a0b4dc04329f4a9c3e9f0",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/capture-batch-3-asset-verification.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-capture-batch-3-asset-verification.json",
+      "sourceSha256": "18c188915864b599892bc2ff8e0206e415ecc089c7a07e2e23f6ba5672142735",
+      "copySha256": "18c188915864b599892bc2ff8e0206e415ecc089c7a07e2e23f6ba5672142735",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/capture-batch-3-attempt-2-asset-verification.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-capture-batch-3-attempt-2-asset-verification.json",
+      "sourceSha256": "18c188915864b599892bc2ff8e0206e415ecc089c7a07e2e23f6ba5672142735",
+      "copySha256": "18c188915864b599892bc2ff8e0206e415ecc089c7a07e2e23f6ba5672142735",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/capture-batch-3-attempt-2-backend-after.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-capture-batch-3-attempt-2-backend-after.json",
+      "sourceSha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/capture-batch-3-attempt-2-backend-before.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-capture-batch-3-attempt-2-backend-before.json",
+      "sourceSha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/capture-batch-3-attempt-2-complete.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-capture-batch-3-attempt-2-complete.json",
+      "sourceSha256": "f78b0eb7cf7e5e3bfb7a7a52f705bc6cd867715e132d64f6df70825aee64ce16",
+      "copySha256": "e470b39571be8c6d8425ae9b1c9f9016804322950b7153a3626fe7c985f82f2a",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/capture-batch-3-backend-after.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-capture-batch-3-backend-after.json",
+      "sourceSha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/capture-batch-3-backend-before.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-capture-batch-3-backend-before.json",
+      "sourceSha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/capture-batch-3-complete.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-capture-batch-3-complete.json",
+      "sourceSha256": "b0f765135ae947013d75eb185990ff7274d7f7e71b620c5bb4f1ca8e4f6d9fd6",
+      "copySha256": "b0f765135ae947013d75eb185990ff7274d7f7e71b620c5bb4f1ca8e4f6d9fd6",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/capture-batch-4-asset-verification.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-capture-batch-4-asset-verification.json",
+      "sourceSha256": "18c188915864b599892bc2ff8e0206e415ecc089c7a07e2e23f6ba5672142735",
+      "copySha256": "18c188915864b599892bc2ff8e0206e415ecc089c7a07e2e23f6ba5672142735",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/capture-batch-4-backend-after.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-capture-batch-4-backend-after.json",
+      "sourceSha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/capture-batch-4-backend-before.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-capture-batch-4-backend-before.json",
+      "sourceSha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/capture-batch-4-complete.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-capture-batch-4-complete.json",
+      "sourceSha256": "0d197529f89bdc4d0857bfa8512290a7f8bb2532524daf114806849e12382649",
+      "copySha256": "e967b6e4970aa0f172944f85f3d38dd822c888410e2b1b40cfb6e298270f0961",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/capture-checks.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-capture-checks.json",
+      "sourceSha256": "b50338a3933215be5a8b52c9e785edee468ab33c04622f5bb532bb1fdea1009e",
+      "copySha256": "b50338a3933215be5a8b52c9e785edee468ab33c04622f5bb532bb1fdea1009e",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/capture-current-source-verification.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-capture-current-source-verification.json",
+      "sourceSha256": "838c765e55e028753077765ca27f9fa705b8be0f00a964f871bed66bea177bab",
+      "copySha256": "f8eeb34468480ac528210eb936dcb13bf98ff0bfd8c85a108ecc8fe6b104fd9f",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/capture-phase.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-capture-phase.py",
+      "sourceSha256": "174f1e97fa1095e4242bccec1ff34d76502ee31ac73cab74f7b5878cb72a6e3f",
+      "copySha256": "174f1e97fa1095e4242bccec1ff34d76502ee31ac73cab74f7b5878cb72a6e3f",
+      "byteEqual": true,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/capture-plan.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-capture-plan.json",
+      "sourceSha256": "5f303fe6ffed07963a0491145c74f388fa11a979689a7e0fbda0cbd10e075475",
+      "copySha256": "4d141312027a21d56a9d4de0051d3a9d62bce8ec6b70ec58d4c0e12dc6042312",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/capture-retry-3.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-capture-retry-3.py",
+      "sourceSha256": "9bd7953168cfe2616c7d06bf48cd21e24933db052bed915e33ce4130357be557",
+      "copySha256": "9bd7953168cfe2616c7d06bf48cd21e24933db052bed915e33ce4130357be557",
+      "byteEqual": true,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/capture-runs-package-scan.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-capture-runs-package-scan.json",
+      "sourceSha256": "188ec20bac5a468936fbb0178ae326bdc85189d7a7f396b13d61874106662e89",
+      "copySha256": "188ec20bac5a468936fbb0178ae326bdc85189d7a7f396b13d61874106662e89",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/capture-runs-scan-editor-dirty-guard.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-capture-runs-scan-editor-dirty-guard.json",
+      "sourceSha256": "e48db619833e20ecef14271a3bd9d127a55809f5b5c787b7aec8b360e2e546dc",
+      "copySha256": "e48db619833e20ecef14271a3bd9d127a55809f5b5c787b7aec8b360e2e546dc",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/capture-runs-scan-location.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-capture-runs-scan-location.json",
+      "sourceSha256": "dd99ccc0eb845abbfd49b686c043a9a1e9ca9fc49c7f0ee3b17acc7968350139",
+      "copySha256": "dd99ccc0eb845abbfd49b686c043a9a1e9ca9fc49c7f0ee3b17acc7968350139",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/capture-runs-scan-saved.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-capture-runs-scan-saved.json",
+      "sourceSha256": "538c58fb5109361c6beea8f36dbca3cca16d7b980985f4e5bf3d88d42a4748cd",
+      "copySha256": "538c58fb5109361c6beea8f36dbca3cca16d7b980985f4e5bf3d88d42a4748cd",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/capture-runs-scan-ticket-manual.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-capture-runs-scan-ticket-manual.json",
+      "sourceSha256": "2ee12422de712dc5ff1cea3249233c7fbf23e8e88c5f63a23225d38a2c578331",
+      "copySha256": "2ee12422de712dc5ff1cea3249233c7fbf23e8e88c5f63a23225d38a2c578331",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/captures-annotation-only-batch-1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-captures-annotation-only-batch-1.json",
+      "sourceSha256": "a93d498b53090db61358d94776728ef694d57216796fcfdbe582d124d920c86c",
+      "copySha256": "0cba8e82737c385294d6acb9959edb362d87d389b10b22f746fc561a74df56cf",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/captures-annotation-only-batch-2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-captures-annotation-only-batch-2.json",
+      "sourceSha256": "a93d498b53090db61358d94776728ef694d57216796fcfdbe582d124d920c86c",
+      "copySha256": "0cba8e82737c385294d6acb9959edb362d87d389b10b22f746fc561a74df56cf",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/captures-annotation-only-batch-3.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-captures-annotation-only-batch-3.json",
+      "sourceSha256": "a93d498b53090db61358d94776728ef694d57216796fcfdbe582d124d920c86c",
+      "copySha256": "0cba8e82737c385294d6acb9959edb362d87d389b10b22f746fc561a74df56cf",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/captures-annotation-only-batch-4.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-captures-annotation-only-batch-4.json",
+      "sourceSha256": "a93d498b53090db61358d94776728ef694d57216796fcfdbe582d124d920c86c",
+      "copySha256": "0cba8e82737c385294d6acb9959edb362d87d389b10b22f746fc561a74df56cf",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/captures.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-captures.json",
+      "sourceSha256": "2a5a9f518bccd9d55983a81898575c2848c150b946399c182b373c3bb55a6e78",
+      "copySha256": "2a5a9f518bccd9d55983a81898575c2848c150b946399c182b373c3bb55a6e78",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/compact-runtime.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-compact-runtime.py",
+      "sourceSha256": "425f22c20fc8a5747a9371c616a9e9e07ef360f3eab8b9586a78649323455098",
+      "copySha256": "425f22c20fc8a5747a9371c616a9e9e07ef360f3eab8b9586a78649323455098",
+      "byteEqual": true,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/coordinator-checkpoint-dispositions.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-coordinator-checkpoint-dispositions.json",
+      "sourceSha256": "9ad64d0174a6369bb4b233c3a81e1959bdcd816dca51240de438a92f446ac6ff",
+      "copySha256": "9ad64d0174a6369bb4b233c3a81e1959bdcd816dca51240de438a92f446ac6ff",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/copy-and-source-boundary-disposition.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-copy-and-source-boundary-disposition.json",
+      "sourceSha256": "031f0e1f674a0af4fb19ea7953e431b9aaffc14e5cad04b7fd52265c80e09b42",
+      "copySha256": "031f0e1f674a0af4fb19ea7953e431b9aaffc14e5cad04b7fd52265c80e09b42",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/desktop-min-height-diagnosis.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-desktop-min-height-diagnosis.json",
+      "sourceSha256": "ce1b3de686c152b21c189a64b16465c1ad9601607f0800b93e57f5a1c3c5b880",
+      "copySha256": "ce1b3de686c152b21c189a64b16465c1ad9601607f0800b93e57f5a1c3c5b880",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/editor-review-footer-baseline-disposition.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-editor-review-footer-baseline-disposition.json",
+      "sourceSha256": "5358febff81683817102a5e9c3e626e93ecd06b02ea81e17836a74f3b87a5203",
+      "copySha256": "5358febff81683817102a5e9c3e626e93ecd06b02ea81e17836a74f3b87a5203",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/enrich-runtime.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-enrich-runtime.py",
+      "sourceSha256": "9d9555d78e768b84dfa79d13388829e54fa2a094b71f8c99b7d4f3075e280fe7",
+      "copySha256": "9d9555d78e768b84dfa79d13388829e54fa2a094b71f8c99b7d4f3075e280fe7",
+      "byteEqual": true,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/fixture-en-dark-after.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-fixture-en-dark-after.json",
+      "sourceSha256": "c43f2e7382866ee8dfc4e5d5b530b4e663206f1cd083b6519d0b6a43e4e714af",
+      "copySha256": "c43f2e7382866ee8dfc4e5d5b530b4e663206f1cd083b6519d0b6a43e4e714af",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/fixture-en-dark-before.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-fixture-en-dark-before.json",
+      "sourceSha256": "bc64bdc544c845327834ce179e5709f31f7acb184bb19624bb5ed4b8161ce240",
+      "copySha256": "bc64bdc544c845327834ce179e5709f31f7acb184bb19624bb5ed4b8161ce240",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/fixture-th-light-after.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-fixture-th-light-after.json",
+      "sourceSha256": "8983de4e98222c29f7ce9aa8fb48ce7c48e102a2d9b1772e7c976c48138560d7",
+      "copySha256": "8983de4e98222c29f7ce9aa8fb48ce7c48e102a2d9b1772e7c976c48138560d7",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/fixture-th-light-before.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-fixture-th-light-before.json",
+      "sourceSha256": "679cffe511eca6978319489e99eb60e8973dc5fb45fa191f9917200e195f1cc3",
+      "copySha256": "679cffe511eca6978319489e99eb60e8973dc5fb45fa191f9917200e195f1cc3",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/focused-attempt-1-exit.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-focused-attempt-1-exit.json",
+      "sourceSha256": "c7855999addd5f9a46a66b5079537a038018bbf4cf6f31cfc62e7f2cf944b0b8",
+      "copySha256": "c7855999addd5f9a46a66b5079537a038018bbf4cf6f31cfc62e7f2cf944b0b8",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/focused-attempt-1-source.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-focused-attempt-1-source.json",
+      "sourceSha256": "317608812ee374a275d9ef8dd314bea600d9640c64042d0fed520182d03be3b4",
+      "copySha256": "317608812ee374a275d9ef8dd314bea600d9640c64042d0fed520182d03be3b4",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/focused-attempt-2-exit.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-focused-attempt-2-exit.json",
+      "sourceSha256": "9515d5467da25982cbaf951c0f4bb5107d784cbb29a3a225744eb4a6b8887406",
+      "copySha256": "9515d5467da25982cbaf951c0f4bb5107d784cbb29a3a225744eb4a6b8887406",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/focused-attempt-2-limitation.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-focused-attempt-2-limitation.json",
+      "sourceSha256": "47acba4c1fb12fb38d3663d566757fae55868ac229925d1db6abebf73ec0d24c",
+      "copySha256": "47acba4c1fb12fb38d3663d566757fae55868ac229925d1db6abebf73ec0d24c",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/focused-attempt-2-source.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-focused-attempt-2-source.json",
+      "sourceSha256": "0416f87d6fcae0113cc2666e9730a4a29b1ec9f6eb9723f38a4a0570227e067e",
+      "copySha256": "0416f87d6fcae0113cc2666e9730a4a29b1ec9f6eb9723f38a4a0570227e067e",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/focused-attempt-2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-focused-attempt-2.json",
+      "sourceSha256": "8c81a01efbf9e1b534204e54acfd0c92ab4093d57dc4936eb27a6804707cea15",
+      "copySha256": "865138126237f3ee58a3a6f8c9371cb2406c85637107bd14e76ff684e05df4d3",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/focused-attempt-3-exit.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-focused-attempt-3-exit.json",
+      "sourceSha256": "aef2179ee6049fd3feb1dbee16a2971e3dc95d07880a4f745b6e94484fe04ae6",
+      "copySha256": "aef2179ee6049fd3feb1dbee16a2971e3dc95d07880a4f745b6e94484fe04ae6",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/focused-attempt-3-source.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-focused-attempt-3-source.json",
+      "sourceSha256": "7e0a56ce767dc602518d5fa97add0d39dad16d4166c7adfb706167d67a97fd56",
+      "copySha256": "7e0a56ce767dc602518d5fa97add0d39dad16d4166c7adfb706167d67a97fd56",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/focused-attempt-3.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-focused-attempt-3.json",
+      "sourceSha256": "22d1c7a117af65ad17bceb9dce197bc224006d3c0e591025a1aff4035518d627",
+      "copySha256": "f4f4e3b8bcb35a1012f4717b39ac06b1326713a0381366bb376c76571b3a416e",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/focused-phase.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-focused-phase.py",
+      "sourceSha256": "558988f39c7df5f4b749ba19cef29115e2f050ad66a20f353125c496c8df1094",
+      "copySha256": "558988f39c7df5f4b749ba19cef29115e2f050ad66a20f353125c496c8df1094",
+      "byteEqual": true,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/focused-retry-2cases.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-focused-retry-2cases.py",
+      "sourceSha256": "a5dca45921c055b069986432ad31e407fda6efa8fbc2c02c8ce365fadccebd58",
+      "copySha256": "a5dca45921c055b069986432ad31e407fda6efa8fbc2c02c8ce365fadccebd58",
+      "byteEqual": true,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/focused-retry.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-focused-retry.py",
+      "sourceSha256": "9cae1936fc9425ee2ce230a4d92178b8b7cca8be95ab6497f525c51ff232abe6",
+      "copySha256": "9cae1936fc9425ee2ce230a4d92178b8b7cca8be95ab6497f525c51ff232abe6",
+      "byteEqual": true,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/footer-baseline-attempt-2-summary.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-footer-baseline-attempt-2-summary.json",
+      "sourceSha256": "61537e87d3059335db2d911f7f4cb69c5dca5501136d1717e0b049df9bdd631c",
+      "copySha256": "0a91340ace0f875303b5aa3ebdcbd8356ea7bcf0e81cf954108dd41a7a33d5f3",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/frontend-receipt.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-frontend-receipt.json",
+      "sourceSha256": "d4c7344a3c32081493f5dfbd1f97019c8ae33347febfb0af593b867de9c9e80b",
+      "copySha256": "d4c7344a3c32081493f5dfbd1f97019c8ae33347febfb0af593b867de9c9e80b",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/image-context-proposal-v1.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-image-context-proposal-v1.md",
+      "sourceSha256": "02d0f520f2e8f45afce51772b0d6e7f0e47705d65ad4a26c85cf06efe7886ea1",
+      "copySha256": "02d0f520f2e8f45afce51772b0d6e7f0e47705d65ad4a26c85cf06efe7886ea1",
+      "byteEqual": true,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/index-reports.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-index-reports.py",
+      "sourceSha256": "afa47effaea0f35bdbe86df131b6a4d4afa6b24b5f1018607dfa1f51fd5fe1a7",
+      "copySha256": "afa47effaea0f35bdbe86df131b6a4d4afa6b24b5f1018607dfa1f51fd5fe1a7",
+      "byteEqual": true,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-g1-access-receipt.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-g1-access-receipt.json",
+      "sourceSha256": "ae1c878e61d4503c95eba0d81e9b42b8fa22d533ea0b50ba94462588cd04e38e",
+      "copySha256": "ae1c878e61d4503c95eba0d81e9b42b8fa22d533ea0b50ba94462588cd04e38e",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-g1-attempt-1-keep-awake-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-g1-attempt-1-keep-awake-v2.json",
+      "sourceSha256": "84cc555cbfb7bfb5726520ba1db59833d77336211914c3e9f4eaea991db244c1",
+      "copySha256": "b48e3b13cbb33cf5fc1fdeb67091e7eb5b5309e7956310b07cfd545b01553e2a",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-g1-attempt-1-lifecycle-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-g1-attempt-1-lifecycle-v2.json",
+      "sourceSha256": "9affe897408fde399cf52f00b4672ebcce784b37923b401676f048beb2d35394",
+      "copySha256": "9affe897408fde399cf52f00b4672ebcce784b37923b401676f048beb2d35394",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-g1-attempt-1-observer-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-g1-attempt-1-observer-v2.json",
+      "sourceSha256": "9affe897408fde399cf52f00b4672ebcce784b37923b401676f048beb2d35394",
+      "copySha256": "9affe897408fde399cf52f00b4672ebcce784b37923b401676f048beb2d35394",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-g1-attempt-1-queue-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-g1-attempt-1-queue-v2.json",
+      "sourceSha256": "5f3e2fbdf2660550982c7a8c6139ef359eba78d904e67e7eb359561af3984bfd",
+      "copySha256": "5f3e2fbdf2660550982c7a8c6139ef359eba78d904e67e7eb359561af3984bfd",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-g1-root-protocol-disposition.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-g1-root-protocol-disposition.json",
+      "sourceSha256": "33bc143624b990c73b939fb7da788d156e3f392d64858d00815199991d3a4641",
+      "copySha256": "33bc143624b990c73b939fb7da788d156e3f392d64858d00815199991d3a4641",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-g2-access-receipt.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-g2-access-receipt.json",
+      "sourceSha256": "c748006c119d80f5dafaccd6c4fd87ab9b0e74f97e2fb9c0dbf3aff8501a69da",
+      "copySha256": "2c20faa1f113ce076ac935f69689a6fe5efe5ecfc0c764f435f6846fe4807fe1",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-g2-attempt-1-keep-awake-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-g2-attempt-1-keep-awake-v2.json",
+      "sourceSha256": "aa12a11bd67f9ab6c5f9feb90e38cdf70ccec51380d3bab8ae710c85d6b2b65a",
+      "copySha256": "6be7f3975dc3adad83c151402e3f4f4835a0b6ca2d6cae76321353d1bfb2e9f1",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-g2-attempt-1-lifecycle-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-g2-attempt-1-lifecycle-v2.json",
+      "sourceSha256": "d7a2f7d283a676a365b8e5a9059214cc759e6f1fb34021ad5925942c8961f51b",
+      "copySha256": "d7a2f7d283a676a365b8e5a9059214cc759e6f1fb34021ad5925942c8961f51b",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-g2-attempt-1-observer-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-g2-attempt-1-observer-v2.json",
+      "sourceSha256": "d7a2f7d283a676a365b8e5a9059214cc759e6f1fb34021ad5925942c8961f51b",
+      "copySha256": "d7a2f7d283a676a365b8e5a9059214cc759e6f1fb34021ad5925942c8961f51b",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-g2-attempt-1-queue-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-g2-attempt-1-queue-v2.json",
+      "sourceSha256": "d7d36ea6cfb3e5c3a6ca10a1a1f2f83b4555984328cb3372ce14c4f0b4a364d3",
+      "copySha256": "d7d36ea6cfb3e5c3a6ca10a1a1f2f83b4555984328cb3372ce14c4f0b4a364d3",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-g3-access-receipt.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-g3-access-receipt.json",
+      "sourceSha256": "a8e4c48ea9a3d701ea7ff3554d3c32b50f8382e31c83b96f2cdc87e0dd068f97",
+      "copySha256": "a8e4c48ea9a3d701ea7ff3554d3c32b50f8382e31c83b96f2cdc87e0dd068f97",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-g3-attempt-1-keep-awake-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-g3-attempt-1-keep-awake-v2.json",
+      "sourceSha256": "8efcc3e1a55b07a39ae4cc5631178950c4bc916c64d059888f4ac0b38c7fb353",
+      "copySha256": "0eaadc9752bdbb60fa9350146fbfc264f570a9f6d9ab0fedad976d995f2803df",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-g3-attempt-1-lifecycle-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-g3-attempt-1-lifecycle-v2.json",
+      "sourceSha256": "3be4f7d00c94ffd8fa5e25f5c0fbf2598ad23a29b226f3884f0ec4e562e16a1d",
+      "copySha256": "3be4f7d00c94ffd8fa5e25f5c0fbf2598ad23a29b226f3884f0ec4e562e16a1d",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-g3-attempt-1-observer-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-g3-attempt-1-observer-v2.json",
+      "sourceSha256": "3be4f7d00c94ffd8fa5e25f5c0fbf2598ad23a29b226f3884f0ec4e562e16a1d",
+      "copySha256": "3be4f7d00c94ffd8fa5e25f5c0fbf2598ad23a29b226f3884f0ec4e562e16a1d",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-g3-attempt-1-queue-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-g3-attempt-1-queue-v2.json",
+      "sourceSha256": "4762f1067c46e205bd98da59954b5de9fe383a042efcd9537a179da11198dce4",
+      "copySha256": "4762f1067c46e205bd98da59954b5de9fe383a042efcd9537a179da11198dce4",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-g4-access-receipt.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-g4-access-receipt.json",
+      "sourceSha256": "438d550b3e08c120629cb1c6ffc7df89b83c763b52713373b7b78fb6969754f0",
+      "copySha256": "438d550b3e08c120629cb1c6ffc7df89b83c763b52713373b7b78fb6969754f0",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-g4-attempt-1-keep-awake-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-g4-attempt-1-keep-awake-v2.json",
+      "sourceSha256": "d3c0e0d6267b2224ba3c8c0e1dd524113fd1ef122c6a274aa61de127f502c844",
+      "copySha256": "4cf35a926647038d13ff36159f2d038e694191be7f0607487ac654016fe0c120",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-g4-attempt-1-lifecycle-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-g4-attempt-1-lifecycle-v2.json",
+      "sourceSha256": "ebbfe1c0ddeca336f39a03e30b3fb69de639202a93e90d88041bcefe0eb6f1a1",
+      "copySha256": "ebbfe1c0ddeca336f39a03e30b3fb69de639202a93e90d88041bcefe0eb6f1a1",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-g4-attempt-1-observer-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-g4-attempt-1-observer-v2.json",
+      "sourceSha256": "ebbfe1c0ddeca336f39a03e30b3fb69de639202a93e90d88041bcefe0eb6f1a1",
+      "copySha256": "ebbfe1c0ddeca336f39a03e30b3fb69de639202a93e90d88041bcefe0eb6f1a1",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-g4-attempt-1-queue-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-g4-attempt-1-queue-v2.json",
+      "sourceSha256": "391abdf54d6ebcbbaf0f487ca38a457bb9b9db140fb23d40185b827d8bc301fd",
+      "copySha256": "391abdf54d6ebcbbaf0f487ca38a457bb9b9db140fb23d40185b827d8bc301fd",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-g5-access-receipt.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-g5-access-receipt.json",
+      "sourceSha256": "1ed64fc01db3d463e753b8722d1ec728c399b451e1ba1c85207087e4f1000f1a",
+      "copySha256": "1ed64fc01db3d463e753b8722d1ec728c399b451e1ba1c85207087e4f1000f1a",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-g5-attempt-1-keep-awake-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-g5-attempt-1-keep-awake-v2.json",
+      "sourceSha256": "3d52bc93ea32b331c5be6113806f13eea1d17c19ecd75cb6d01979949848fc73",
+      "copySha256": "161b5d1c412b5bb85b78ca4941a8fb75cf92e965e9b71dfb4b50f411510dc210",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-g5-attempt-1-lifecycle-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-g5-attempt-1-lifecycle-v2.json",
+      "sourceSha256": "3f6381e3e7108a18af7702d89aacc07b11c1c452a46a43ee846195a5fdf9b3c3",
+      "copySha256": "3f6381e3e7108a18af7702d89aacc07b11c1c452a46a43ee846195a5fdf9b3c3",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-g5-attempt-1-observer-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-g5-attempt-1-observer-v2.json",
+      "sourceSha256": "3f6381e3e7108a18af7702d89aacc07b11c1c452a46a43ee846195a5fdf9b3c3",
+      "copySha256": "3f6381e3e7108a18af7702d89aacc07b11c1c452a46a43ee846195a5fdf9b3c3",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-g5-attempt-1-queue-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-g5-attempt-1-queue-v2.json",
+      "sourceSha256": "fde2f60dc5d9bf6ef5bad9dfb30c804bb41ba1deed131e9c0bba689e266af72c",
+      "copySha256": "fde2f60dc5d9bf6ef5bad9dfb30c804bb41ba1deed131e9c0bba689e266af72c",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-g6-access-receipt.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-g6-access-receipt.json",
+      "sourceSha256": "52ff3d7ca496f68bbd09372bf2eb487dbc9099da828e8caf5683fdd9d9aacf67",
+      "copySha256": "52ff3d7ca496f68bbd09372bf2eb487dbc9099da828e8caf5683fdd9d9aacf67",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-g6-attempt-1-keep-awake-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-g6-attempt-1-keep-awake-v2.json",
+      "sourceSha256": "5e551533a3edb9e66d53c6621d0390cadddcc47fd773a99752a47a068bd23f2c",
+      "copySha256": "7677fe083be4095eaaef8c24f140af81994f6adebf65e6b69c64e861021b4e62",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-g6-attempt-1-lifecycle-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-g6-attempt-1-lifecycle-v2.json",
+      "sourceSha256": "8215fe0d20886882bdb43f8326e5b4db3f6b51e76ed4b7392d885e62f7832ea7",
+      "copySha256": "8215fe0d20886882bdb43f8326e5b4db3f6b51e76ed4b7392d885e62f7832ea7",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-g6-attempt-1-observer-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-g6-attempt-1-observer-v2.json",
+      "sourceSha256": "8215fe0d20886882bdb43f8326e5b4db3f6b51e76ed4b7392d885e62f7832ea7",
+      "copySha256": "8215fe0d20886882bdb43f8326e5b4db3f6b51e76ed4b7392d885e62f7832ea7",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-g6-attempt-1-queue-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-g6-attempt-1-queue-v2.json",
+      "sourceSha256": "149e2b64cef6abcbf23454e6c01fcfc5ffec989fc3af1ed40765f8a8d12c193e",
+      "copySha256": "149e2b64cef6abcbf23454e6c01fcfc5ffec989fc3af1ed40765f8a8d12c193e",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-lifecycle-g1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-lifecycle-g1.json",
+      "sourceSha256": "a89c4b35f87a0bedcd1b0d252f081487b73624abf0033b744bd20a540ca6d790",
+      "copySha256": "a89c4b35f87a0bedcd1b0d252f081487b73624abf0033b744bd20a540ca6d790",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-lifecycle-g2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-lifecycle-g2.json",
+      "sourceSha256": "3b90926114ad0e4fef8cf2d8ac13fc5394930fd7c6e8a2dc3b524927af1d0fab",
+      "copySha256": "3b90926114ad0e4fef8cf2d8ac13fc5394930fd7c6e8a2dc3b524927af1d0fab",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-lifecycle-g3.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-lifecycle-g3.json",
+      "sourceSha256": "c7a0dcc67e4fad02694df7f149bf317f08376053b05c88207ede67a65c09cd26",
+      "copySha256": "c7a0dcc67e4fad02694df7f149bf317f08376053b05c88207ede67a65c09cd26",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-lifecycle-g4.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-lifecycle-g4.json",
+      "sourceSha256": "4317715d3989b883e9e677a83e4ef810c51866cccc17e563e9b493cb50d94ca1",
+      "copySha256": "4317715d3989b883e9e677a83e4ef810c51866cccc17e563e9b493cb50d94ca1",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-lifecycle-g5.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-lifecycle-g5.json",
+      "sourceSha256": "419cb7527fa0bdc6d1e4faee1f5b41d927dcb8b298d610c53d5b44548675aae3",
+      "copySha256": "419cb7527fa0bdc6d1e4faee1f5b41d927dcb8b298d610c53d5b44548675aae3",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-lifecycle-g6.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-lifecycle-g6.json",
+      "sourceSha256": "5d17e76df1eb6ff22e15da9780d57e3d76dac6168f49815665d1967c702d4cbc",
+      "copySha256": "5d17e76df1eb6ff22e15da9780d57e3d76dac6168f49815665d1967c702d4cbc",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-model-availability.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-model-availability.json",
+      "sourceSha256": "976f501887360df7227db41548e6a5e11615349f3ccebbfd21e7f219448778be",
+      "copySha256": "976f501887360df7227db41548e6a5e11615349f3ccebbfd21e7f219448778be",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-run-results-g1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-run-results-g1.json",
+      "sourceSha256": "874843da6e53d8308f4ab0b52137530d17e88f7a5dc4e332cc7b86cda78a3416",
+      "copySha256": "874843da6e53d8308f4ab0b52137530d17e88f7a5dc4e332cc7b86cda78a3416",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-run-results-g2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-run-results-g2.json",
+      "sourceSha256": "3c7017a4a386578f85ca69a24ee4ccbfcdb8280fb794a771817ac65c398c71b9",
+      "copySha256": "3c7017a4a386578f85ca69a24ee4ccbfcdb8280fb794a771817ac65c398c71b9",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-run-results-g3.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-run-results-g3.json",
+      "sourceSha256": "af3315f0af2fc6d7fe3d6c90ed0da53d8b90c078d373877a8727a14dd09ac4e6",
+      "copySha256": "af3315f0af2fc6d7fe3d6c90ed0da53d8b90c078d373877a8727a14dd09ac4e6",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-run-results-g4.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-run-results-g4.json",
+      "sourceSha256": "4daf030d2a92494e303ea6b5eed12df514ab6434837ca2a0fa7039f38ac41497",
+      "copySha256": "4daf030d2a92494e303ea6b5eed12df514ab6434837ca2a0fa7039f38ac41497",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-run-results-g5.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-run-results-g5.json",
+      "sourceSha256": "da01736805403dbfc1d5a375a2d6e6a3ebafe9e71fb6f7454f8ac3ff476f6696",
+      "copySha256": "da01736805403dbfc1d5a375a2d6e6a3ebafe9e71fb6f7454f8ac3ff476f6696",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/kiro-run-results-g6.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-kiro-run-results-g6.json",
+      "sourceSha256": "61f109bdee32a7822879d29d5d26699e5ccd8733f85520bcc2832d8505779967",
+      "copySha256": "61f109bdee32a7822879d29d5d26699e5ccd8733f85520bcc2832d8505779967",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/loop10-copy-disposition.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-loop10-copy-disposition.json",
+      "sourceSha256": "99b3486cc875eaffe1b588b01a2f9b16da73e4c30fdb7cee69cd5db523ca8985",
+      "copySha256": "99b3486cc875eaffe1b588b01a2f9b16da73e4c30fdb7cee69cd5db523ca8985",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/mandatory-inputs-g1.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-mandatory-inputs-g1.md",
+      "sourceSha256": "1914e89862f388541badea1a0111a43f89f0f505002ba4d974cd1e9fb228b8b9",
+      "copySha256": "ba1e12cce8b6786ee624fa54b6540c0fb4d3a14ff8ddb0b159f747c68e224361",
+      "byteEqual": false,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/mandatory-inputs-g2.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-mandatory-inputs-g2.md",
+      "sourceSha256": "b1ffdd79b9a3f232e3fc29bf7677120d6d32d8d26aea0fd8f990baedd44446d9",
+      "copySha256": "a5d4d55fdd183e7732971dbfdcc7c3bee792beb1fccb334204c76f16aa9d9435",
+      "byteEqual": false,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/mandatory-inputs-g3.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-mandatory-inputs-g3.md",
+      "sourceSha256": "50356cd74b30a9c89ba255cecfb5ad0d872a8a2fa5a7aaf5d19ca091c162cbf1",
+      "copySha256": "db3441455237dca3b494031659192a3bc1d2998c7e1c42b0d94d7c274c9bf536",
+      "byteEqual": false,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/mandatory-inputs-g4.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-mandatory-inputs-g4.md",
+      "sourceSha256": "9c02b77e92255bd3960a841bacb2844d7d84a419722c0da5dff0b1c780deacd4",
+      "copySha256": "32b705112cd8295637656336b4ba6e2ba22caa8bb28f138641de8ae56cf512e5",
+      "byteEqual": false,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/mandatory-inputs-g5.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-mandatory-inputs-g5.md",
+      "sourceSha256": "5c9d7c3a23d24d22996ae73b68745d08bd6de20455376e59d6cc40179b285a31",
+      "copySha256": "cc27a732b1b4b9a26240b5e4bdd2b8bf937a92102a8914783dbfd86ac05922c2",
+      "byteEqual": false,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/mandatory-inputs-g6.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-mandatory-inputs-g6.md",
+      "sourceSha256": "0b3cc2f9d3598f546144ec8a75e0d3eaf04318207db605b03f28808051df45a3",
+      "copySha256": "39e8ef34158aba5669d616899c596c63b8b0f2234ba21b8dfbc555b40417c655",
+      "byteEqual": false,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/observer-preflight.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-observer-preflight.py",
+      "sourceSha256": "f8189897ea56b842b11ea57a7f283e073f6bc44af5964bd6554225d69b8baf0b",
+      "copySha256": "f8189897ea56b842b11ea57a7f283e073f6bc44af5964bd6554225d69b8baf0b",
+      "byteEqual": true,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/observer-test-phase.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-observer-test-phase.py",
+      "sourceSha256": "303d4c1c7cc297d33b130ac41494433a3c7b47490ed28deade481551b88d44c1",
+      "copySha256": "303d4c1c7cc297d33b130ac41494433a3c7b47490ed28deade481551b88d44c1",
+      "byteEqual": true,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/observer-v4-live-preflight.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-observer-v4-live-preflight.json",
+      "sourceSha256": "3a022edf5afb8f3bb8f1370fe990ac0d3b1af7d86b6be2759a5984644cd644e5",
+      "copySha256": "3a022edf5afb8f3bb8f1370fe990ac0d3b1af7d86b6be2759a5984644cd644e5",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/observer-v4-preparation.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-observer-v4-preparation.json",
+      "sourceSha256": "c4c281e95553dacf4298fea23d2f3c0e25dcbea6a03002a141f2d5f21a5da613",
+      "copySha256": "c4c281e95553dacf4298fea23d2f3c0e25dcbea6a03002a141f2d5f21a5da613",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/observer-v4-tests-attempt-1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-observer-v4-tests-attempt-1.json",
+      "sourceSha256": "032f69512752d29b7358f4abc403b3298e32c172bc771ec11d47257eb1e0ad02",
+      "copySha256": "032f69512752d29b7358f4abc403b3298e32c172bc771ec11d47257eb1e0ad02",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/prepare-annotation-notes.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-prepare-annotation-notes.py",
+      "sourceSha256": "d31d323b6f2fb10c705b72347c5bacfbc038b55e4f266d0eb0b51e1c35378e65",
+      "copySha256": "d31d323b6f2fb10c705b72347c5bacfbc038b55e4f266d0eb0b51e1c35378e65",
+      "byteEqual": true,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/prepare-audit-inputs.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-prepare-audit-inputs.py",
+      "sourceSha256": "c6ebac9d4d14365da96ba887f5f002a0348007c24bf9242171ed7084d5171c82",
+      "copySha256": "c6ebac9d4d14365da96ba887f5f002a0348007c24bf9242171ed7084d5171c82",
+      "byteEqual": true,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/prepare-triage.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-prepare-triage.py",
+      "sourceSha256": "d5c36a6c9550466f64414aad7f3cdbe9b5d7cd22307f5e2f892091ca827f380e",
+      "copySha256": "d5c36a6c9550466f64414aad7f3cdbe9b5d7cd22307f5e2f892091ca827f380e",
+      "byteEqual": true,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/prompt-opus-g1.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-prompt-opus-g1.md",
+      "sourceSha256": "afac90d6a6d3e0f4a4827b8cf800354854b2b43e23fc158512e116b02cb7d586",
+      "copySha256": "0b8e888a8fdc10168bcb0dcf7d35260268b798b99a2e39a96dc864628227c1cc",
+      "byteEqual": false,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/prompt-opus-g2.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-prompt-opus-g2.md",
+      "sourceSha256": "f0d3d1e97c40cc671513c6774a55476e0998ed3548e5fee7339f2dd0d3141b72",
+      "copySha256": "fe3ddd3d5384debf0d6f03334e4def664ae458b3639c1707b4ffc6da381385fe",
+      "byteEqual": false,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/prompt-opus-g3.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-prompt-opus-g3.md",
+      "sourceSha256": "5425fc8327bed2def5f280c65f84901ec738e69f0e0c2398ca34822f4ca0b6fc",
+      "copySha256": "e0037412aa571c2ea76188a3acfc5c9e3489741d3cc289860ad40637d3c67e50",
+      "byteEqual": false,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/prompt-opus-g4.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-prompt-opus-g4.md",
+      "sourceSha256": "53a6ff50721e547e46b33f73b7e1d2c06e2c768855f0ca55ac05353a6ea15c74",
+      "copySha256": "15c3fc6e6404e49f5d075d7524d6c977834f4f7a1ca5ec236f0e87b8d8ad74a4",
+      "byteEqual": false,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/prompt-opus-g5.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-prompt-opus-g5.md",
+      "sourceSha256": "6678631818f3e36803de268cfe53ed02b2b3738ac6320c6e136aea0bcf0a48f8",
+      "copySha256": "f03e8e091b6ba880ac018c5ff14a700ac2a1c1d74b18b939d59a236efe237150",
+      "byteEqual": false,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/prompt-opus-g6.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-prompt-opus-g6.md",
+      "sourceSha256": "c2239f4eb32a8ba73cd023c20d0d1e94518aa67433844227dbf55a2295d4c1d5",
+      "copySha256": "54260c17e72f3e48a662df8410156dfe662567c57fa349ef7d1a4b011348d9b1",
+      "byteEqual": false,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/prompt-sol-g1.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-prompt-sol-g1.md",
+      "sourceSha256": "afac90d6a6d3e0f4a4827b8cf800354854b2b43e23fc158512e116b02cb7d586",
+      "copySha256": "0b8e888a8fdc10168bcb0dcf7d35260268b798b99a2e39a96dc864628227c1cc",
+      "byteEqual": false,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/prompt-sol-g2.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-prompt-sol-g2.md",
+      "sourceSha256": "f0d3d1e97c40cc671513c6774a55476e0998ed3548e5fee7339f2dd0d3141b72",
+      "copySha256": "fe3ddd3d5384debf0d6f03334e4def664ae458b3639c1707b4ffc6da381385fe",
+      "byteEqual": false,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/prompt-sol-g3.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-prompt-sol-g3.md",
+      "sourceSha256": "5425fc8327bed2def5f280c65f84901ec738e69f0e0c2398ca34822f4ca0b6fc",
+      "copySha256": "e0037412aa571c2ea76188a3acfc5c9e3489741d3cc289860ad40637d3c67e50",
+      "byteEqual": false,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/prompt-sol-g4.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-prompt-sol-g4.md",
+      "sourceSha256": "53a6ff50721e547e46b33f73b7e1d2c06e2c768855f0ca55ac05353a6ea15c74",
+      "copySha256": "15c3fc6e6404e49f5d075d7524d6c977834f4f7a1ca5ec236f0e87b8d8ad74a4",
+      "byteEqual": false,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/prompt-sol-g5.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-prompt-sol-g5.md",
+      "sourceSha256": "6678631818f3e36803de268cfe53ed02b2b3738ac6320c6e136aea0bcf0a48f8",
+      "copySha256": "f03e8e091b6ba880ac018c5ff14a700ac2a1c1d74b18b939d59a236efe237150",
+      "byteEqual": false,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/prompt-sol-g6.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-prompt-sol-g6.md",
+      "sourceSha256": "c2239f4eb32a8ba73cd023c20d0d1e94518aa67433844227dbf55a2295d4c1d5",
+      "copySha256": "54260c17e72f3e48a662df8410156dfe662567c57fa349ef7d1a4b011348d9b1",
+      "byteEqual": false,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/protocol-assessment.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-protocol-assessment.json",
+      "sourceSha256": "d94863f2b6b195b242d20ca755a96e6b8825e5b022c6abaf7553080b98c190a0",
+      "copySha256": "52963c328079372562662721b31240418fb01ddf3017151095393bcbf99cf875",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/provenance.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-provenance.json",
+      "sourceSha256": "823d705d9c9ba135f14d6daebd62aac9572c417b409fb61fdb62d39b687ec77d",
+      "copySha256": "823d705d9c9ba135f14d6daebd62aac9572c417b409fb61fdb62d39b687ec77d",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/raw-opus-g1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-raw-opus-g1.json",
+      "sourceSha256": "c0a70fc2648dc976bd518c4b00fee8b5ca57f21d44d8990d3630161a5e714fc9",
+      "copySha256": "c0a70fc2648dc976bd518c4b00fee8b5ca57f21d44d8990d3630161a5e714fc9",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/raw-opus-g2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-raw-opus-g2.json",
+      "sourceSha256": "0a7d4aa0549058928dfc59e4f33b76b5d96ebd32fd9f7c600f1a18ae64746ed3",
+      "copySha256": "0a7d4aa0549058928dfc59e4f33b76b5d96ebd32fd9f7c600f1a18ae64746ed3",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/raw-opus-g3.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-raw-opus-g3.json",
+      "sourceSha256": "e5e8339822af12de42b1769a0c95a0ac7cd7d26fe31a79742e75c230afdc225d",
+      "copySha256": "e5e8339822af12de42b1769a0c95a0ac7cd7d26fe31a79742e75c230afdc225d",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/raw-opus-g4.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-raw-opus-g4.json",
+      "sourceSha256": "9ec6f3d8ee4e3455143a7206b2d43dc91eed5afdb54c678222bab69acf1786bd",
+      "copySha256": "9ec6f3d8ee4e3455143a7206b2d43dc91eed5afdb54c678222bab69acf1786bd",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/raw-opus-g5.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-raw-opus-g5.json",
+      "sourceSha256": "22810c8c801b25589ac88f4a91c32a067dee8723dd5b3e93b68a2483eff3dc3c",
+      "copySha256": "22810c8c801b25589ac88f4a91c32a067dee8723dd5b3e93b68a2483eff3dc3c",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/raw-opus-g6.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-raw-opus-g6.json",
+      "sourceSha256": "d0e224f3f3d2361ce328001762a37e0f8f01486e608dc370b8659e610c515773",
+      "copySha256": "d0e224f3f3d2361ce328001762a37e0f8f01486e608dc370b8659e610c515773",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/raw-sol-g1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-raw-sol-g1.json",
+      "sourceSha256": "3a0f6904d5b2b4d8f29e5557c44c859b7b8541f99f2ae2afa2a6925184590e35",
+      "copySha256": "5a5f6b066204b5a9701955a11b0efb96c3679925869da567c79a3af3e24b5dcf",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/raw-sol-g2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-raw-sol-g2.json",
+      "sourceSha256": "eb6394a7d13de2d48e2bb3b121daf7c98307931ac99132eb2407bf91d764c6ee",
+      "copySha256": "4426a372263120b82bc7a43d07b50df29f369ed22ed3a08a9b9710a679d452cd",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/raw-sol-g3.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-raw-sol-g3.json",
+      "sourceSha256": "83c8c8fdf1a988613d1ae1316e4ab2dde4a218b4107eed8d2c6b24c29f41087e",
+      "copySha256": "99ed4018d845cb409f3a221bff4b8fd88bbf96e101937408c4266e5d22479295",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/raw-sol-g4.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-raw-sol-g4.json",
+      "sourceSha256": "45326b738f0dc230b844f625cb1c46c1049ac66c19a5c3a40670d75222d5233a",
+      "copySha256": "04db66be7f4cc5d714cb746a52845f9f63122864bc5110ba12eed8f373cd80da",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/raw-sol-g5.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-raw-sol-g5.json",
+      "sourceSha256": "a4a06c68feab9b35a992f69b61814ae0ac861ebc3b163f0842702bbc16e2e7f9",
+      "copySha256": "e9e57ddc33d9607cf61038a4774b57f69b7b45e2b6c9401cd194569f24348978",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/raw-sol-g6.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-raw-sol-g6.json",
+      "sourceSha256": "9365d13999fe0d78927217d421f8dd05974e68729660c07fceeb80e567c6abe7",
+      "copySha256": "366ba9363b771e4df5e2183517b03d90585f3bf316da0ec2e8e0030cec0f5692",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/raw-triage-index.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-raw-triage-index.json",
+      "sourceSha256": "91d36ead753b1a284872e718cd4cfe5cb42db1995bac009406c65e6f31dc1e73",
+      "copySha256": "91d36ead753b1a284872e718cd4cfe5cb42db1995bac009406c65e6f31dc1e73",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/reconcile-callers.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-reconcile-callers.py",
+      "sourceSha256": "d3c5f79992ee8cfa7c0845c6687ef65ecfaa0285ee50fdeeb16cd95d336bb42d",
+      "copySha256": "d3c5f79992ee8cfa7c0845c6687ef65ecfaa0285ee50fdeeb16cd95d336bb42d",
+      "byteEqual": true,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/runtime-a1-footer-correction-guard-en-1440.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-runtime-a1-footer-correction-guard-en-1440.json",
+      "sourceSha256": "25720b5cde38869279087714c7547a310dc9b4f040c17bbb775507a0ed329e22",
+      "copySha256": "25720b5cde38869279087714c7547a310dc9b4f040c17bbb775507a0ed329e22",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/runtime-a1-footer-correction-guard-en-390.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-runtime-a1-footer-correction-guard-en-390.json",
+      "sourceSha256": "891c18ab230b693ad4490f482e389741f1c6d2bdc673897af2af95dd35ee4379",
+      "copySha256": "891c18ab230b693ad4490f482e389741f1c6d2bdc673897af2af95dd35ee4379",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/runtime-a1-footer-correction-guard-th-1440.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-runtime-a1-footer-correction-guard-th-1440.json",
+      "sourceSha256": "cdeb7a8c464a868b8e6961099f8dcd99adf261fa841469ab1d259f636a73af90",
+      "copySha256": "cdeb7a8c464a868b8e6961099f8dcd99adf261fa841469ab1d259f636a73af90",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/runtime-a1-footer-correction-guard-th-390.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-runtime-a1-footer-correction-guard-th-390.json",
+      "sourceSha256": "bb02f4ff6147339c3ab239c0f8149fb64b5c709693ca8625fec985bdee1dfc56",
+      "copySha256": "bb02f4ff6147339c3ab239c0f8149fb64b5c709693ca8625fec985bdee1dfc56",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/runtime-a1-footer-intake-guard-en-1440.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-runtime-a1-footer-intake-guard-en-1440.json",
+      "sourceSha256": "b931b4f5b660ea28d7986540f14bfe3cb2518b59e70e7f100083d805aaa360b1",
+      "copySha256": "b931b4f5b660ea28d7986540f14bfe3cb2518b59e70e7f100083d805aaa360b1",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/runtime-a1-footer-intake-guard-en-390.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-runtime-a1-footer-intake-guard-en-390.json",
+      "sourceSha256": "7ababa19f6d373589f0407ad413ff0527bfae209572833b949ccf08f9b1416ad",
+      "copySha256": "7ababa19f6d373589f0407ad413ff0527bfae209572833b949ccf08f9b1416ad",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/runtime-a1-footer-intake-guard-th-1440.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-runtime-a1-footer-intake-guard-th-1440.json",
+      "sourceSha256": "18cabcd90f10066a36ab13d7c9c83f6e5e3ac5644775f86fd43a8ae945cc0652",
+      "copySha256": "18cabcd90f10066a36ab13d7c9c83f6e5e3ac5644775f86fd43a8ae945cc0652",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/runtime-a1-footer-intake-guard-th-390.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-runtime-a1-footer-intake-guard-th-390.json",
+      "sourceSha256": "eecb99f9b1a5873bcaebdfed7784a912907c3e0d6e18440607f4c5996d064b29",
+      "copySha256": "eecb99f9b1a5873bcaebdfed7784a912907c3e0d6e18440607f4c5996d064b29",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/runtime-a1-footer-record-delete-en-1440.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-runtime-a1-footer-record-delete-en-1440.json",
+      "sourceSha256": "03d26ec9272b4960a25435ac5296ceebd435e573fdac6dc7466d3f4ff3773c27",
+      "copySha256": "03d26ec9272b4960a25435ac5296ceebd435e573fdac6dc7466d3f4ff3773c27",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/runtime-a1-footer-record-delete-en-390.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-runtime-a1-footer-record-delete-en-390.json",
+      "sourceSha256": "edd1c7d934232d9c1c4063c072483ef70edb00cb58737d25cac8d924f2e992d4",
+      "copySha256": "edd1c7d934232d9c1c4063c072483ef70edb00cb58737d25cac8d924f2e992d4",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/runtime-a1-footer-record-delete-th-1440.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-runtime-a1-footer-record-delete-th-1440.json",
+      "sourceSha256": "d484b14b136cbb796680e417067ccf92a4609cfca841bf73f8c84b30aea492b7",
+      "copySha256": "d484b14b136cbb796680e417067ccf92a4609cfca841bf73f8c84b30aea492b7",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/runtime-a1-footer-record-delete-th-390.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-runtime-a1-footer-record-delete-th-390.json",
+      "sourceSha256": "02caf2d25b1801f811e5c4573c6ef57c2cd39281423eba5a4ef20dd5d054b71d",
+      "copySha256": "02caf2d25b1801f811e5c4573c6ef57c2cd39281423eba5a4ef20dd5d054b71d",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/runtime-a1-package-footer-1440.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-runtime-a1-package-footer-1440.json",
+      "sourceSha256": "66463f7f5c8deee2ea34e6439d1c6f2d111d5232366ac97941c2938bf458182e",
+      "copySha256": "e2651c7068a3b53bf857a79a08ceb5a7cc11efbfd74f328a7019c95bcd86f6d7",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/runtime-a1-package-footer-390.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-runtime-a1-package-footer-390.json",
+      "sourceSha256": "b933deeb8fdb9e91d7ce7342decbfffc9a4f90e3544e6331564260df44981df3",
+      "copySha256": "f6467018f37c30db4fd1bf063fe5b8af2c88f05f03c1e912deb90e444ad7ce8f",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/runtime-a1-photo-reach-en.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-runtime-a1-photo-reach-en.json",
+      "sourceSha256": "9fbf0c088369906a2d7537b1194397f8d20576804004171cc55a6b96e86b5007",
+      "copySha256": "9fbf0c088369906a2d7537b1194397f8d20576804004171cc55a6b96e86b5007",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/runtime-a1-photo-reach-th.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-runtime-a1-photo-reach-th.json",
+      "sourceSha256": "8e35a132d453ab07b34e7f441b32c3234db440a1ecd28310d8eb22defd075bcc",
+      "copySha256": "8e35a132d453ab07b34e7f441b32c3234db440a1ecd28310d8eb22defd075bcc",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/runtime-compaction-verification.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-runtime-compaction-verification.json",
+      "sourceSha256": "7dfd9b42f40c0443e78cf3208b2154699408c7acd95b39fc17dabc7f99aeede9",
+      "copySha256": "b249347eef7d67c78fdc2692d27ec5fc389dda6efc28d378fce890e22e3dc462",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/runtime-disclosure-precondition-correction.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-runtime-disclosure-precondition-correction.json",
+      "sourceSha256": "fcb6e44f58e1724c38c20052f31770276011294b331f024f8fc3617cac0cc7ab",
+      "copySha256": "34500cf8aa382bd6e30c85f69be00a124e2230a47265d6bff0327e53515190f7",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/runtime-enrichment-verification.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-runtime-enrichment-verification.json",
+      "sourceSha256": "db7c10303dbe883ec740b439b48c6c82d1e6c857a326d36e9e3dcff720629347",
+      "copySha256": "db7c10303dbe883ec740b439b48c6c82d1e6c857a326d36e9e3dcff720629347",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/runtime-independent-verification.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-runtime-independent-verification.json",
+      "sourceSha256": "38d2562a719202a3cef05e25d83c9671a4731da7f39922cd2752383d39f97697",
+      "copySha256": "19f928d798a48719081bca52a0ec5e9681ab86bffa28d15cf92878851e2aad11",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/runtime-phase.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-runtime-phase.py",
+      "sourceSha256": "f1487b2e5bc07e72f28cf9f5e012a72ed7089eb98d9ce1b252939b6c9939a143",
+      "copySha256": "f1487b2e5bc07e72f28cf9f5e012a72ed7089eb98d9ce1b252939b6c9939a143",
+      "byteEqual": true,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/runtime-qa-compact.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-runtime-qa-compact.json",
+      "sourceSha256": "b2a41cc75454d8e1cea58e84f1aad6c38ad2aa200fc100bd3b60fe9618092948",
+      "copySha256": "13805e2d6c7c107fa44ea2ac9c358bc96101e29139dac830fa2ee38f7670b8fc",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/s2-image-context-freshness-review.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-s2-image-context-freshness-review.json",
+      "sourceSha256": "6312adb71205a578ac862de3037c41b7ee096145fb8184f8df4a2f74f661042a",
+      "copySha256": "6312adb71205a578ac862de3037c41b7ee096145fb8184f8df4a2f74f661042a",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/s2-image-context-lease-offline-disposition.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-s2-image-context-lease-offline-disposition.json",
+      "sourceSha256": "83c7418ba58de16d2537f27ae8db60839999b726480c5207377abc99a5540d8e",
+      "copySha256": "f0d40f84a7f5c90a6653bdca1f1f73e6a5e61d33617386740e8ea149b5463f14",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/score-phase-receipt.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-score-phase-receipt.json",
+      "sourceSha256": "4f4e877d151d69dedf1adbd4552c7f1d6d9fb4925137c10ab227d0e1edcad7e6",
+      "copySha256": "ad09bde79adcdca4d413adc7e3687a93b73a01e55c257eaec6ab3e3636f6b20f",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/score-phase.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-score-phase.py",
+      "sourceSha256": "d2a0a61c4edb5481a175d73040d7cade8faf573d67e8f748bb7f54dfacf2a725",
+      "copySha256": "d2a0a61c4edb5481a175d73040d7cade8faf573d67e8f748bb7f54dfacf2a725",
+      "byteEqual": true,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/sol-g1-access-receipt.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-sol-g1-access-receipt.json",
+      "sourceSha256": "438936204ba796e4d6fbd0aa9a9cb8aa76ffed23ede68c4a67edf8c63f3c2c9d",
+      "copySha256": "23b4f49bc29d40174072e2819dec8338bdad1bd9a6bd16985b7e1f2b0fd988d3",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/sol-g1-attempt-1-keep-awake-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-sol-g1-attempt-1-keep-awake-v2.json",
+      "sourceSha256": "118a31633810dc9c0763076cd230e9afd1d5faf254c7cade1a09564e84bddab9",
+      "copySha256": "667fc240f5c79df5e3166a7d8dcfc44745c8a63433cdea33042093c1029c7801",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/sol-g1-attempt-1-lifecycle-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-sol-g1-attempt-1-lifecycle-v2.json",
+      "sourceSha256": "55176daed01f53050259b9f712ee9c58efeb7df24e60be4864f76f21fd699e10",
+      "copySha256": "55176daed01f53050259b9f712ee9c58efeb7df24e60be4864f76f21fd699e10",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/sol-g1-attempt-1-observer-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-sol-g1-attempt-1-observer-v2.json",
+      "sourceSha256": "55176daed01f53050259b9f712ee9c58efeb7df24e60be4864f76f21fd699e10",
+      "copySha256": "55176daed01f53050259b9f712ee9c58efeb7df24e60be4864f76f21fd699e10",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/sol-g1-attempt-1-queue-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-sol-g1-attempt-1-queue-v2.json",
+      "sourceSha256": "c2785d1e41603b338350183193ab77db30a0b93e1e7e1e654be4242edcb61d28",
+      "copySha256": "c2785d1e41603b338350183193ab77db30a0b93e1e7e1e654be4242edcb61d28",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/sol-g2-access-receipt.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-sol-g2-access-receipt.json",
+      "sourceSha256": "c2b00e96fd8249946bba9ac0371f2ee420be0861a118c3bb77fd2dadeaacdd2b",
+      "copySha256": "b87e27ddd2fc48f12c753cffe135a8cee0526c4a972a026f81ae94e0f7f3377c",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/sol-g2-attempt-1-keep-awake-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-sol-g2-attempt-1-keep-awake-v2.json",
+      "sourceSha256": "ebc9b9cef579a63655f91fabacdc661d06b4cd69b1f8c3fecb63a49fc1ebfadb",
+      "copySha256": "67b992458b997f9bd8b8d51cdb259fe2e1adc6c8abb11fc01d2ffb6d28ee72e1",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/sol-g2-attempt-1-lifecycle-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-sol-g2-attempt-1-lifecycle-v2.json",
+      "sourceSha256": "fc3c05662aec31d048588c64501629f2328f34416ade64856f233699dea978fc",
+      "copySha256": "fc3c05662aec31d048588c64501629f2328f34416ade64856f233699dea978fc",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/sol-g2-attempt-1-observer-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-sol-g2-attempt-1-observer-v2.json",
+      "sourceSha256": "fc3c05662aec31d048588c64501629f2328f34416ade64856f233699dea978fc",
+      "copySha256": "fc3c05662aec31d048588c64501629f2328f34416ade64856f233699dea978fc",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/sol-g2-attempt-1-queue-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-sol-g2-attempt-1-queue-v2.json",
+      "sourceSha256": "88f496dd560f1a937cf37e2d0eaf4fff24ff08d85291cd6ac5fa28ea0b850a2c",
+      "copySha256": "88f496dd560f1a937cf37e2d0eaf4fff24ff08d85291cd6ac5fa28ea0b850a2c",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/sol-g3-access-receipt.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-sol-g3-access-receipt.json",
+      "sourceSha256": "e4085fbf97949747e3beb84d4cf8bb684fbe7b7af44db2209911360a7889f3aa",
+      "copySha256": "03b2b3f9bcdc5f7210da47c797869f27560a79f3774c7c2f5b0c7492ba11228d",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/sol-g3-attempt-1-keep-awake-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-sol-g3-attempt-1-keep-awake-v2.json",
+      "sourceSha256": "9461fe1d178bbc4fba4c0ff7ca87a8ff860258791eae3472f5a94be2d2d8f2be",
+      "copySha256": "65720d2b3fce6465481a8fc40de2830591d6e01ce475bd0afc29fb240ed6ab02",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/sol-g3-attempt-1-lifecycle-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-sol-g3-attempt-1-lifecycle-v2.json",
+      "sourceSha256": "e6a4b5692a26bc8426a118add30e5bb596e01da727917dba37f8b1c9d6acaf78",
+      "copySha256": "e6a4b5692a26bc8426a118add30e5bb596e01da727917dba37f8b1c9d6acaf78",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/sol-g3-attempt-1-observer-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-sol-g3-attempt-1-observer-v2.json",
+      "sourceSha256": "e6a4b5692a26bc8426a118add30e5bb596e01da727917dba37f8b1c9d6acaf78",
+      "copySha256": "e6a4b5692a26bc8426a118add30e5bb596e01da727917dba37f8b1c9d6acaf78",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/sol-g3-attempt-1-queue-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-sol-g3-attempt-1-queue-v2.json",
+      "sourceSha256": "4be891293eccd136d1b8864d44f83147b753748408f32c6deb7c70cd680298fb",
+      "copySha256": "4be891293eccd136d1b8864d44f83147b753748408f32c6deb7c70cd680298fb",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/sol-g4-access-receipt.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-sol-g4-access-receipt.json",
+      "sourceSha256": "9b77ed87ab63355687a743f67438162759913f22d4a6609e3bb780401e319b40",
+      "copySha256": "a719f52620012b86dd35f621bbc422d4c7cda516e553d80d4f12fc452ca75509",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/sol-g4-attempt-1-keep-awake-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-sol-g4-attempt-1-keep-awake-v2.json",
+      "sourceSha256": "2cddc21b9bd1e4b93dae8d8a933a14457cfeb9b53418d106232c06d411f329d1",
+      "copySha256": "227ad10da6f95e2bd4a69b10f8be2d765120a970357928198a1987f37dcc6555",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/sol-g4-attempt-1-lifecycle-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-sol-g4-attempt-1-lifecycle-v2.json",
+      "sourceSha256": "17e070cec8a84f189cc69806ab540d02427143a8bbee3e572a30d3c47faa7cdc",
+      "copySha256": "17e070cec8a84f189cc69806ab540d02427143a8bbee3e572a30d3c47faa7cdc",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/sol-g4-attempt-1-observer-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-sol-g4-attempt-1-observer-v2.json",
+      "sourceSha256": "17e070cec8a84f189cc69806ab540d02427143a8bbee3e572a30d3c47faa7cdc",
+      "copySha256": "17e070cec8a84f189cc69806ab540d02427143a8bbee3e572a30d3c47faa7cdc",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/sol-g4-attempt-1-queue-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-sol-g4-attempt-1-queue-v2.json",
+      "sourceSha256": "9c2d6334c307857cc49bb172344ba26dcd2c793008171213c6198791f34874f2",
+      "copySha256": "9c2d6334c307857cc49bb172344ba26dcd2c793008171213c6198791f34874f2",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/sol-g5-access-receipt.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-sol-g5-access-receipt.json",
+      "sourceSha256": "9e17258d665a46b840a181d1db49c70194aeddd5ef0f40c435d365da9be26edc",
+      "copySha256": "7eaa566db101bc091d6c7f796e1156c3dd4303c568aa23290b6a08e0ac064f56",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/sol-g5-attempt-1-keep-awake-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-sol-g5-attempt-1-keep-awake-v2.json",
+      "sourceSha256": "a07850506b5a1fa2f844d5ea7e2a1d9539a619cd26637bebf04eef188a5572c2",
+      "copySha256": "2682c8b46ce0f225ed3ed9bf233c4c1445b037ce9109d36b7c31f05c58decde2",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/sol-g5-attempt-1-lifecycle-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-sol-g5-attempt-1-lifecycle-v2.json",
+      "sourceSha256": "92626475886b89d65ac28c1bda3dc6ed0e9b487b70b50c0da1d3563b1a0a77cd",
+      "copySha256": "92626475886b89d65ac28c1bda3dc6ed0e9b487b70b50c0da1d3563b1a0a77cd",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/sol-g5-attempt-1-observer-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-sol-g5-attempt-1-observer-v2.json",
+      "sourceSha256": "92626475886b89d65ac28c1bda3dc6ed0e9b487b70b50c0da1d3563b1a0a77cd",
+      "copySha256": "92626475886b89d65ac28c1bda3dc6ed0e9b487b70b50c0da1d3563b1a0a77cd",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/sol-g5-attempt-1-queue-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-sol-g5-attempt-1-queue-v2.json",
+      "sourceSha256": "a9ec8bfd7b7109ada0edd58d08bf8826b95c98b396b86d3a5aa576e1ce06d026",
+      "copySha256": "a9ec8bfd7b7109ada0edd58d08bf8826b95c98b396b86d3a5aa576e1ce06d026",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/sol-g6-access-receipt.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-sol-g6-access-receipt.json",
+      "sourceSha256": "b320ba1d128dfdcc3e7958acb30f984bb82a3c90fc00ce3c4bfcea5bfda8f27f",
+      "copySha256": "172ad9261f5c4b0453f0dc79863175568c21db64876993a525d58a6b22bae099",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/sol-g6-attempt-1-keep-awake-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-sol-g6-attempt-1-keep-awake-v2.json",
+      "sourceSha256": "d0b172c02efe7d131d3154f572532d7e1f0e718020d0b55c1d609f43d9d4d24a",
+      "copySha256": "42f31d674f34e3506597b94b9a27f756afecdb17003dd37c140c080b0a227d92",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/sol-g6-attempt-1-lifecycle-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-sol-g6-attempt-1-lifecycle-v2.json",
+      "sourceSha256": "8370e5c09511d83796418760c37b2a805e75ab34fbd951a2af8090e2d83d284d",
+      "copySha256": "8370e5c09511d83796418760c37b2a805e75ab34fbd951a2af8090e2d83d284d",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/sol-g6-attempt-1-observer-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-sol-g6-attempt-1-observer-v2.json",
+      "sourceSha256": "8370e5c09511d83796418760c37b2a805e75ab34fbd951a2af8090e2d83d284d",
+      "copySha256": "8370e5c09511d83796418760c37b2a805e75ab34fbd951a2af8090e2d83d284d",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/sol-g6-attempt-1-queue-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-sol-g6-attempt-1-queue-v2.json",
+      "sourceSha256": "5b3afddc6a7a736d286a7e9b9d6454f481545a188b8f93c7f4ef643744093bc8",
+      "copySha256": "5b3afddc6a7a736d286a7e9b9d6454f481545a188b8f93c7f4ef643744093bc8",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/sol-run-results-g1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-sol-run-results-g1.json",
+      "sourceSha256": "352bb2c303b563ebd7603fa96b71e000c95a1203f0a78ae24e706dc189110d30",
+      "copySha256": "352bb2c303b563ebd7603fa96b71e000c95a1203f0a78ae24e706dc189110d30",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/sol-run-results-g2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-sol-run-results-g2.json",
+      "sourceSha256": "d9a032fcf35ec2ac801910d824a8a152c29b21b386d977ece4999bc7c976c190",
+      "copySha256": "d9a032fcf35ec2ac801910d824a8a152c29b21b386d977ece4999bc7c976c190",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/sol-run-results-g3.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-sol-run-results-g3.json",
+      "sourceSha256": "577a82762d6a65e0b59cfb6399ef0e9a30c986107b3e7192353bf8d4be0d5950",
+      "copySha256": "577a82762d6a65e0b59cfb6399ef0e9a30c986107b3e7192353bf8d4be0d5950",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/sol-run-results-g4.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-sol-run-results-g4.json",
+      "sourceSha256": "04fee0a80d418bcd24ff198073b4ddd5a6bf8916f0411b84f79895b7f058a8c1",
+      "copySha256": "04fee0a80d418bcd24ff198073b4ddd5a6bf8916f0411b84f79895b7f058a8c1",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/sol-run-results-g5.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-sol-run-results-g5.json",
+      "sourceSha256": "04a26e85aca79d578046ff12d3925224e562a705d9d8ae190d469f14a345c32e",
+      "copySha256": "04a26e85aca79d578046ff12d3925224e562a705d9d8ae190d469f14a345c32e",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/sol-run-results-g6.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-sol-run-results-g6.json",
+      "sourceSha256": "26240beda032671a61a6cb625baff15288db50579ce4d5944ac011f00b38206d",
+      "copySha256": "26240beda032671a61a6cb625baff15288db50579ce4d5944ac011f00b38206d",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/source-boundary.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-source-boundary.json",
+      "sourceSha256": "e82d5459e62c6f42c8eabfc97aeea9f629fb10e44e2941a31ae5c2209069edeb",
+      "copySha256": "e82d5459e62c6f42c8eabfc97aeea9f629fb10e44e2941a31ae5c2209069edeb",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/source-ready.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-source-ready.json",
+      "sourceSha256": "a031c1f3edd8c5c7431a9c64366f59a745dd91472e79ce8b4a65c72423c0815b",
+      "copySha256": "a031c1f3edd8c5c7431a9c64366f59a745dd91472e79ce8b4a65c72423c0815b",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/static-phase.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-static-phase.py",
+      "sourceSha256": "821ddd6e6801e0ccb6cb5f7cae4388ec63f04e2601f078b08761040fdf5fd20b",
+      "copySha256": "821ddd6e6801e0ccb6cb5f7cae4388ec63f04e2601f078b08761040fdf5fd20b",
+      "byteEqual": true,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/test-commands.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-test-commands.json",
+      "sourceSha256": "9cd73f8f092fd0e1ae09de5f202ec4ae054462cf4f3fca706e90c578b42ce2a0",
+      "copySha256": "ab1757979cafc8102e1071e827bf1e1df35e0afb92ae04e29f34919edda8985a",
+      "byteEqual": false,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/test_audit_admission_v4.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-test_audit_admission_v4.py",
+      "sourceSha256": "6033c37b8065a81f3abc489864a041f50b5883f672eded749003876f296347fd",
+      "copySha256": "6033c37b8065a81f3abc489864a041f50b5883f672eded749003876f296347fd",
+      "byteEqual": true,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/test_audit_admission_v4.py.diff",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-test_audit_admission_v4.py.diff",
+      "sourceSha256": "db410c0e1eab62308816a88ff94d663b1813568b4cd3b7153abfc52339090600",
+      "copySha256": "db410c0e1eab62308816a88ff94d663b1813568b4cd3b7153abfc52339090600",
+      "byteEqual": true,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/test_audit_frozen_v2.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-test_audit_frozen_v2.py",
+      "sourceSha256": "7459ef76335b4580ee8cc68f9b561552c5954d3ea928bbbbe3a0c9aa7f6102fa",
+      "copySha256": "7459ef76335b4580ee8cc68f9b561552c5954d3ea928bbbbe3a0c9aa7f6102fa",
+      "byteEqual": true,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/test_audit_guard_v4.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-test_audit_guard_v4.py",
+      "sourceSha256": "4979a43f7c57773e9b15f74ba11730744682972fc558525fe0351a7acddb2d7f",
+      "copySha256": "4979a43f7c57773e9b15f74ba11730744682972fc558525fe0351a7acddb2d7f",
+      "byteEqual": true,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/test_audit_guard_v4.py.diff",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-test_audit_guard_v4.py.diff",
+      "sourceSha256": "3f23c2ece5fd024205308add834ad93935c1bd0fe0b3ba963c9b3a31d5f906c2",
+      "copySha256": "3f23c2ece5fd024205308add834ad93935c1bd0fe0b3ba963c9b3a31d5f906c2",
+      "byteEqual": true,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/triage.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-triage.json",
+      "sourceSha256": "24930e97496136cbd4cc3ad13656cb222e793c3bd0e5e8729fa9270c6fc673af",
+      "copySha256": "24930e97496136cbd4cc3ad13656cb222e793c3bd0e5e8729fa9270c6fc673af",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/validation-opus.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-validation-opus.json",
+      "sourceSha256": "620a2c8350477aa4afd0ebcc89b418f40d3b7329ab323bc92fcedb6ae3ad7257",
+      "copySha256": "620a2c8350477aa4afd0ebcc89b418f40d3b7329ab323bc92fcedb6ae3ad7257",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/validation-sol.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-validation-sol.json",
+      "sourceSha256": "44dab72802ddf892e55e1bd3b0e4a335aee83f31a3ab18fda2987743f90af8f3",
+      "copySha256": "44dab72802ddf892e55e1bd3b0e4a335aee83f31a3ab18fda2987743f90af8f3",
+      "byteEqual": true,
+      "jsonSemanticEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/verify-barcode.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-verify-barcode.py",
+      "sourceSha256": "b7e26c218ef353e855c21c0e4b308008d79df8d50a443bb53eaa341ab06934f5",
+      "copySha256": "b7e26c218ef353e855c21c0e4b308008d79df8d50a443bb53eaa341ab06934f5",
+      "byteEqual": true,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/verify-captures.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-verify-captures.py",
+      "sourceSha256": "4fc90f8e453b88a12f82369e9135e7be206caf1bc4ba002322c6739514759d65",
+      "copySha256": "4fc90f8e453b88a12f82369e9135e7be206caf1bc4ba002322c6739514759d65",
+      "byteEqual": true,
+      "jsonSemanticEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-9/verify-scope.mjs",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-verify-scope.mjs",
+      "sourceSha256": "454704e61fd94df401be0a81cfc0f8820213864b39a434d9ca745ff6a30322b6",
+      "copySha256": "c003c02131646fc200bf3518d454bf025cedfb880e00c679d90aad81b9b62cb4",
+      "byteEqual": false,
+      "jsonSemanticEqual": null
+    }
+  ],
+  "limit": "Committed copies may be formatted. Frozen originals remain canonical and byte-unchanged. MD/MJS formatting changes are not claimed JSON-semantic comparison."
+}

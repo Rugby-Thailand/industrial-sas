@@ -1,0 +1,16 @@
+{
+  "sourceCommit": "73cd3bde19156324786e16e73c307e1d8f5fa087",
+  "kind": "Narrow implementer pixel inspection; not independent score/runtime acceptance",
+  "observations": {
+    "scan-editor-dirty-guard__en-desktop-dark": "Retry screenshot shows contextual correction description, outline Keep editing and text-danger Discard; all controls visible. Attempt1 timeout retained.",
+    "package-scan-camera-error__en-mobile-dark": "Accepted count1 and P-000006 identity remain above rejected-code alert. Done scanning is outline and follows manual entry visually. Footer rectangle/keyboard proof remains runtime requirement.",
+    "package-scan-review__th-mobile-light": "Two package identities, verified location, unchecked physical attestation, disabled confirm and edit controls visible. No assignment executed.",
+    "scan-ticket-photo__en-mobile-dark": "Scan code still wraps two lines in the PHOTO-pressed weighted grid; do not claim all acquisition labels one-line."
+  },
+  "hashes": {
+    "scan-editor-dirty-guard__en-desktop-dark": "9d2536aa34a726a312b98cd5d3c1d46d8b7e434f1157f95387dd9f7164cae734",
+    "package-scan-camera-error__en-mobile-dark": "d44726bd678998b734b742b335277cf58cfcd6ba535e79d4306c2cc4e443267c",
+    "package-scan-review__th-mobile-light": "ae70a3e5a7bdd53657d465cc678c9a9ac8c42b2e6cfc4577b04cb493d2759c6a",
+    "scan-ticket-photo__en-mobile-dark": "06c6fee5a4da15cff56a466afd3a253bd9f05d1dcdbf8a99e295573722fcd52f"
+  }
+}

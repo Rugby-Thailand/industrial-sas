@@ -1,0 +1,102 @@
+{
+  "kind": "Stage2 footer recovery attempt2 exact lsof parser correction",
+  "status": "approved-before-the-already-authorized-single-attempt2",
+  "parserFile": "/Users/macbook/Development/industrial-sas-ui-loop/output/ui-loop/coordination/s2-footer-listener-parser.py",
+  "parserSha256": "56f19ffac5ab86abb5453eff37cf76c7171cd02852629937fda76f9bf3a46a8e",
+  "diagnosisSha256": "711b8ff243dc418c676ff4f8821ac6deee521289d41a1a30b5d2d22c5f022f76",
+  "cases": [
+    {
+      "name": "actual-p-f",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "pid-only",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "multiple-fds",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "other-owner",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "name": "second-owner",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "name": "duplicate-process",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "name": "nonzero-exit",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "name": "empty",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "name": "fd-before-pid",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "name": "unknown-record",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "name": "malformed-fd",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "name": "blank-record",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "name": "padded-pid",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "name": "invalid-expected",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    }
+  ],
+  "scope": [
+    "Apply this pure parser in distinct attempt2 wrapper only. Preserve original run-phase.py/attempt1 and all failed evidence.",
+    "Capture subprocess returncode/stdout/stderr durably before evaluating; nonzero exit fails. Require first record exact recovery PID, all records pDigits/fDigits only, exactly one PID record equal recovery PID. Multiple FD records for that sole PID allowed; unknown/empty/other/duplicate process records fail.",
+    "Port3172/command/identity/start/parent/cwd/executable/asset/frozen/source/backend checks unchanged. Do not merely filter arbitrary unknown lines away.",
+    "Bind revised wrapper/helper hashes and read-only parser proof before the permanent one-attempt claim/execution. This correction does not itself consume or add an attempt.",
+    "Existing separate attempt2 recovery release448d still applies; no third attempt or auth-budget change. Current observations do not identify the original unrecorded listener failure cause."
+  ],
+  "authBackendProcessCalls": 0,
+  "passed": true
+}

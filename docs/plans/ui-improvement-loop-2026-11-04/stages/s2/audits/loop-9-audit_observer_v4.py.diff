@@ -1,0 +1,20 @@
+--- prior/audit_observer_v3.py
++++ audit_observer_v4.py
+@@ -48,7 +48,7 @@
+     if model not in ("sol", "kiro") or not 1 <= group <= 6:
+         raise GuardError("Unknown planned group")
+     if attempt != 1:
+-        raise GuardError("Loop8 authorizes one ordinary attempt per group; retries require specific authorization")
++        raise GuardError("Loop9 authorizes one ordinary attempt per group; retries require specific authorization")
+     system, cwd = System(), str(Path.cwd())
+     owner = verify_lock(system, Path("/tmp/industrial-sas-ui-heavy.owner").read_text(), cwd, os.getpid())
+     stem = f"{model}-g{group}-attempt-{attempt}"
+@@ -89,7 +89,7 @@
+              "actualQueueReceipt": f"{stem}-queue-v2.json",
+              "limits": "Observer timestamps are observations, not invented child spawn times. Frozen CLI runner owns the unchanged deadline; observer never signals audit processes."}
+     exclusive_json(observer_path, phase)
+-    runner = subprocess.Popen([node, str(runner_file), "8", str(group)], cwd=cwd)
++    runner = subprocess.Popen([node, str(runner_file), "9", str(group)], cwd=cwd)
+     guard = guard_receipt = None
+     try:
+         phase["runner"] = expected_identity(system.snapshot(runner.pid), node, os.getpid(), cwd)

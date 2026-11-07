@@ -1,0 +1,136 @@
+{
+  "preparedAt": "2026-11-07T13:56:16.308990+00:00",
+  "bindings": {
+    "run-phase-attempt-2.py": "8edafb96da6a98357ec263b20a742806819e8d90ee6492d9441204b3b5e3c3ac",
+    "run-phase-attempt-1.py": "f0b9540fbf8b9a81304edd8c929eb5f10745eb75c33c83eb2ab0851bbe486061",
+    "run-phase.py": "f0b9540fbf8b9a81304edd8c929eb5f10745eb75c33c83eb2ab0851bbe486061",
+    "probe.mjs": "d0147ded400c13805afc4d1594abf6223660e44c9b9ad2d92b1bb52218a26248",
+    "listener_parser.py": "56f19ffac5ab86abb5453eff37cf76c7171cd02852629937fda76f9bf3a46a8e",
+    "listener-parser-authorization.json": "b8742b295c499814c5bf4cefb997a9e57aaa2558cae225bf60cd283b5fa8176d",
+    "recovery-authorization.json": "448d67bb1b65d9f5e9f26b2d61fac45b02309ef6065bbfa52787a4064dd40b7e",
+    "recovery-frontend-receipt.json": "dadd51ecae5083dec10537ed1942ddc649f2a47e8fd078a30d065b932b20b4c8",
+    "authorization.json": "5358febff81683817102a5e9c3e626e93ecd06b02ea81e17836a74f3b87a5203",
+    "preflight-attempt-1-failure.json": "cf612650b91ef62865775a98e4de8878d2bd97dc372f1ba7c2083889cacc9ffb",
+    "attempt-2-wrapper.diff": "ee556900bb61067c986ed67df3a0aa31d0d0c6e5215ba5bb27409562021fa40c"
+  },
+  "compilePassed": true,
+  "nodeSyntaxPassed": true,
+  "parserCases": [
+    {
+      "name": "actual",
+      "expected": true,
+      "passed": true
+    },
+    {
+      "name": "pid",
+      "expected": true,
+      "passed": true
+    },
+    {
+      "name": "multi-fd",
+      "expected": true,
+      "passed": true
+    },
+    {
+      "name": "other",
+      "expected": false,
+      "passed": true
+    },
+    {
+      "name": "second",
+      "expected": false,
+      "passed": true
+    },
+    {
+      "name": "duplicate",
+      "expected": false,
+      "passed": true
+    },
+    {
+      "name": "rc",
+      "expected": false,
+      "passed": true
+    },
+    {
+      "name": "empty",
+      "expected": false,
+      "passed": true
+    },
+    {
+      "name": "fd-first",
+      "expected": false,
+      "passed": true
+    },
+    {
+      "name": "unknown",
+      "expected": false,
+      "passed": true
+    },
+    {
+      "name": "bad-fd",
+      "expected": false,
+      "passed": true
+    },
+    {
+      "name": "blank",
+      "expected": false,
+      "passed": true
+    },
+    {
+      "name": "padded",
+      "expected": false,
+      "passed": true
+    },
+    {
+      "name": "bad-expected",
+      "expected": false,
+      "passed": true
+    }
+  ],
+  "readOnlyPreflight": [
+    {
+      "command": ["ps", "-p", "77920", "-o", "pid=,ppid=,lstart=,command="],
+      "exitCode": 0,
+      "stdout": "77920 70643 Sat Nov  7 20:52:57 2026     next-server (v16.4.1)    \n",
+      "stderr": ""
+    },
+    {
+      "command": ["lsof", "-a", "-p", "77920", "-d", "cwd", "-Fn"],
+      "exitCode": 0,
+      "stdout": "p77920\nfcwd\nn/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9\n",
+      "stderr": ""
+    },
+    {
+      "command": ["lsof", "-nP", "-iTCP:3172", "-sTCP:LISTEN", "-Fp"],
+      "exitCode": 0,
+      "stdout": "p77920\nf12\n",
+      "stderr": ""
+    },
+    {
+      "command": ["lsof", "-a", "-p", "77920", "-d", "txt", "-Fn"],
+      "exitCode": 0,
+      "stdout": "p77920\nftxt\nn/opt/homebrew/Cellar/node@24/24.19.0/bin/node\nftxt\nn/opt/homebrew/Cellar/simdjson/4.6.7/lib/libsimdjson.33.0.0.dylib\nftxt\nn/opt/homebrew/Cellar/libuv/1.52.1/lib/libuv.1.0.0.dylib\nftxt\nn/opt/homebrew/Cellar/brotli/1.2.0/lib/libbrotlidec.1.2.0.dylib\nftxt\nn/opt/homebrew/Cellar/hdrhistogram_c/0.11.10/lib/libhdr_histogram.6.3.3.dylib\nftxt\nn/opt/homebrew/Cellar/uvwasi/0.0.23/lib/libuvwasi.dylib\nftxt\nn/opt/homebrew/Cellar/c-ares/1.34.8/lib/libcares.2.19.7.dylib\nftxt\nn/Library/Preferences/Logging/.plist-cache.HdczkNZv\nftxt\nn/opt/homebrew/Cellar/brotli/1.2.0/lib/libbrotlienc.1.2.0.dylib\nftxt\nn/opt/homebrew/Cellar/brotli/1.2.0/lib/libbrotlicommon.1.2.0.dylib\nftxt\nn/opt/homebrew/Cellar/libnghttp2/1.70.0/lib/libnghttp2.14.dylib\nftxt\nn/usr/lib/dyld\nftxt\nn/opt/homebrew/Cellar/libnghttp3/1.18.0/lib/libnghttp3.9.9.0.dylib\nftxt\nn/opt/homebrew/Cellar/libngtcp2/1.25.0/lib/libngtcp2.16.dylib\nftxt\nn/opt/homebrew/Cellar/sqlite/3.53.4/lib/libsqlite3.3.53.4.dylib\nftxt\nn/opt/homebrew/Cellar/zstd/1.5.7_1/lib/libzstd.1.5.7.dylib\nftxt\nn/opt/homebrew/Cellar/openssl@3/3.6.5/lib/libssl.3.dylib\nftxt\nn/private/var/db/timezone/tz/2026f.1.0/icutz/icutz44l.dat\nftxt\nn/opt/homebrew/Cellar/icu4c@78/78.3/lib/libicuuc.78.3.dylib\nftxt\nn/opt/homebrew/Cellar/openssl@3/3.6.5/lib/libcrypto.3.dylib\nftxt\nn/opt/homebrew/Cellar/icu4c@78/78.3/lib/libicui18n.78.3.dylib\nftxt\nn/usr/share/icu/icudt78l.dat\nftxt\nn/opt/homebrew/Cellar/node@24/24.19.0/lib/libnode.137.dylib\nftxt\nn/opt/homebrew/Cellar/icu4c@78/78.3/lib/libicudata.78.3.dylib\nftxt\nn/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/@parcel+watcher-darwin-arm64@2.6.0/node_modules/@parcel/watcher-darwin-arm64/watcher.node\nftxt\nn/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/@swc+core-darwin-arm64@1.15.47/node_modules/@swc/core-darwin-arm64/swc.darwin-arm64.node\nftxt\nn/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/@next+swc-darwin-arm64@16.4.1/node_modules/@next/swc-darwin-arm64/next-swc.darwin-arm64.node\n",
+      "stderr": ""
+    }
+  ],
+  "frozenEquality": {
+    "sourceCommit": "73cd3bde19156324786e16e73c307e1d8f5fa087",
+    "sourceSha256": "eae32642951a4534fa43b5916d8552e94527c96b3d4f8cd9755cd350eadcd030",
+    "sourceFiles": 888,
+    "counts": {
+      "artifacts": 302,
+      "harness": 15,
+      "runnerHashes": 5,
+      "frozenInputs": 10,
+      "promptsAndManifests": 18
+    },
+    "allBytesEqual": true,
+    "writesPerformed": false
+  },
+  "probeByteIdentical": true,
+  "originalWrapperByteIdentical": true,
+  "claimAbsent": true,
+  "authCalls": 0,
+  "businessWrites": 0,
+  "allowedDelta": "Recovery receipt, authorization/hash pins, durable raw diagnostics, exclusive permanent claim, separate wrapper/result records, exact coordinator parser. Same probe and auth/business limits."
+}

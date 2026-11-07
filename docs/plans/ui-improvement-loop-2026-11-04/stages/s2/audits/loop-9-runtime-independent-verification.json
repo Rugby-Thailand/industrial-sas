@@ -1,0 +1,122 @@
+{
+  "kind": "Independent structural verification of Stage2 Loop9 runtime compaction",
+  "sourceCommit": "73cd3bde19156324786e16e73c307e1d8f5fa087",
+  "buildId": "k_ZxpAiKzo-IDb-EzEL8t",
+  "original": {
+    "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/runtime-qa.json",
+    "bytes": 22359962,
+    "sha256": "6ce0e94395a0772978fc8761f126600d0bdab044085a459ae980d17919a6b3f0"
+  },
+  "companion": {
+    "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/runtime-qa-compact.json",
+    "bytes": 343182,
+    "sha256": "b2a41cc75454d8e1cea58e84f1aad6c38ad2aa200fc100bd3b60fe9618092948"
+  },
+  "generatedSha256": "80da23fdeac6cf32aa9867b5f76f89e669e5a09e7b774ed008ebe32feef60cda",
+  "compaction": {
+    "exactReversalEqualsOriginal": true,
+    "onlyReplacedCallerCase": 154,
+    "metadataAdded": [
+      "literalSource",
+      "parameterExpansionOmitted",
+      "originalTitleSha256"
+    ],
+    "sourceLiteralVerifiedAtFrozenCommit": "src/features/finishedGoods/jobScan/prepareJobTicketPhoto.test.tsx:118",
+    "topLevelAdded": ["compactEvidence"]
+  },
+  "enrichment": {
+    "exactReversalEqualsGenerated": true,
+    "addedTopLevelFields": [
+      "buildId",
+      "backendBinding",
+      "packageAssignment",
+      "deletePendingEvidence",
+      "footerEvidence",
+      "packageFeedbackEvidence",
+      "photoViewportEvidence"
+    ],
+    "appendedLimits": [
+      "Package assignment pending/completion has not been executed; coordinator fixture window remains CLOSED.",
+      "Deletion pending protection is established by the mocked caller regression named in deletePendingEvidence; no live deletion was submitted solely to prove footer order.",
+      "Current runtime attempts Clerk session revocation when a session ID is established; remote revocation readback is not verified. Process exit does not establish revocation.",
+      "Historical Loop6 first authentication failure has unknown exact ticket/session cleanup; it remains separate from current browser closure and must not be relabelled revoked."
+    ]
+  },
+  "callerEvidence": {
+    "rawAttemptHashesVerified": 3,
+    "independentlyReconciledLatestNonSkippedAssertions": 417,
+    "passed": 417,
+    "literalCallerCases": 167,
+    "titleMapping": {
+      "keeps the building filter trigger at least 44px on every pointer": "keeps the building filter trigger at least 48px on every pointer"
+    }
+  },
+  "browserEvidence": {
+    "retainedChecks": 34,
+    "rawTraceDataEquality": 16,
+    "originalPngHashesVerified": 18,
+    "backendAttemptExitCodes": [1, 0],
+    "correctionRetained": {
+      "sourceCommit": "73cd3bde19156324786e16e73c307e1d8f5fa087",
+      "attempt1": {
+        "checks": 34,
+        "passed": 32,
+        "failed": "Location details disclosure adds no history entry and native Back retains both ticket codes",
+        "widths": [390, 1440]
+      },
+      "cause": "Harness expected initially open; approved Loop9 source defaults collapsed. Failure occurred before disclosure clicks.",
+      "change": "Expect initially closed, open explicitly, then retain original close/open/history length+URL/native Back/Forward/two-code assertions. No app, shared, selector or timeout change.",
+      "beforeSha256": "d7fb1d6d9b78bb433b19f3f5ecb16bcc9fb5b7bc0fefe3618fb0cff72ea542f3",
+      "afterSha256": "f8f8263f447d968f99482d5b54db6f200f3ceab461978069e0931bcc469ae737",
+      "nextScope": "Only Location details disclosure, both viewports, plus existing reserved cleanup"
+    }
+  },
+  "boundInputs": {
+    "output/ui-loop/s2/loop-9/runtime-a1-footer-correction-guard-en-1440.json": "25720b5cde38869279087714c7547a310dc9b4f040c17bbb775507a0ed329e22",
+    "output/ui-loop/s2/loop-9/runtime-a1-footer-correction-guard-en-1440.png": "8d94e120f03bfad00521199d304bfb4b436c32e35e037cb4906908c908d95b34",
+    "output/ui-loop/s2/loop-9/runtime-a1-footer-correction-guard-en-390.json": "891c18ab230b693ad4490f482e389741f1c6d2bdc673897af2af95dd35ee4379",
+    "output/ui-loop/s2/loop-9/runtime-a1-footer-correction-guard-en-390.png": "0fdf0357cea4ea321bd98bcbfa2fee2b120ca89088a34518a46849eab66f3141",
+    "output/ui-loop/s2/loop-9/runtime-a1-footer-correction-guard-th-1440.json": "cdeb7a8c464a868b8e6961099f8dcd99adf261fa841469ab1d259f636a73af90",
+    "output/ui-loop/s2/loop-9/runtime-a1-footer-correction-guard-th-1440.png": "463166e19926e458cf56be7c9f028912c235b950650963eac77e595e5e68c941",
+    "output/ui-loop/s2/loop-9/runtime-a1-footer-correction-guard-th-390.json": "bb02f4ff6147339c3ab239c0f8149fb64b5c709693ca8625fec985bdee1dfc56",
+    "output/ui-loop/s2/loop-9/runtime-a1-footer-correction-guard-th-390.png": "8b4c0f04511334565e0794a2646df747bd9600d216fa800662812f52a9ee7634",
+    "output/ui-loop/s2/loop-9/runtime-a1-footer-intake-guard-en-1440.json": "b931b4f5b660ea28d7986540f14bfe3cb2518b59e70e7f100083d805aaa360b1",
+    "output/ui-loop/s2/loop-9/runtime-a1-footer-intake-guard-en-1440.png": "a92c46d01aa9be154157f2f41538a70ad8351539054b364ed9deaa8271c413c7",
+    "output/ui-loop/s2/loop-9/runtime-a1-footer-intake-guard-en-390.json": "7ababa19f6d373589f0407ad413ff0527bfae209572833b949ccf08f9b1416ad",
+    "output/ui-loop/s2/loop-9/runtime-a1-footer-intake-guard-en-390.png": "8ef55e02346b225899e4b3131668a8d1f01d91dc8230927d98a331bfc1d3f6bc",
+    "output/ui-loop/s2/loop-9/runtime-a1-footer-intake-guard-th-1440.json": "18cabcd90f10066a36ab13d7c9c83f6e5e3ac5644775f86fd43a8ae945cc0652",
+    "output/ui-loop/s2/loop-9/runtime-a1-footer-intake-guard-th-1440.png": "ff1123363dad633c42c35cc96c2cea36ac943df95148df30f13fb7c65de8a1d7",
+    "output/ui-loop/s2/loop-9/runtime-a1-footer-intake-guard-th-390.json": "eecb99f9b1a5873bcaebdfed7784a912907c3e0d6e18440607f4c5996d064b29",
+    "output/ui-loop/s2/loop-9/runtime-a1-footer-intake-guard-th-390.png": "d2eb8c0f7fbf97ad942972904b488df6c1d0c80a01495ef8998bbec163714448",
+    "output/ui-loop/s2/loop-9/runtime-a1-footer-record-delete-en-1440.json": "03d26ec9272b4960a25435ac5296ceebd435e573fdac6dc7466d3f4ff3773c27",
+    "output/ui-loop/s2/loop-9/runtime-a1-footer-record-delete-en-1440.png": "6063e9fc17d011510524ce7cf8979506408c84e257b07e98f462dc569af39ac8",
+    "output/ui-loop/s2/loop-9/runtime-a1-footer-record-delete-en-390.json": "edd1c7d934232d9c1c4063c072483ef70edb00cb58737d25cac8d924f2e992d4",
+    "output/ui-loop/s2/loop-9/runtime-a1-footer-record-delete-en-390.png": "cef80ff57c681632941312da21f070256214e4c54d623edfd69fa997d69b78e3",
+    "output/ui-loop/s2/loop-9/runtime-a1-footer-record-delete-th-1440.json": "d484b14b136cbb796680e417067ccf92a4609cfca841bf73f8c84b30aea492b7",
+    "output/ui-loop/s2/loop-9/runtime-a1-footer-record-delete-th-1440.png": "cdb8e842d1eb862f3ccf33a17304e9f00f951f8704d886b83427204f3a59023d",
+    "output/ui-loop/s2/loop-9/runtime-a1-footer-record-delete-th-390.json": "02caf2d25b1801f811e5c4573c6ef57c2cd39281423eba5a4ef20dd5d054b71d",
+    "output/ui-loop/s2/loop-9/runtime-a1-footer-record-delete-th-390.png": "4f2995f9ca561cd57b1b306e94202281ccd9822f66fd78ead8ca2df968716f68",
+    "output/ui-loop/s2/loop-9/runtime-a1-photo-reach-en.json": "9fbf0c088369906a2d7537b1194397f8d20576804004171cc55a6b96e86b5007",
+    "output/ui-loop/s2/loop-9/runtime-a1-photo-reach-en-0.png": "3b9a286c0e33d4abbf2224c674f3103ce64b0b892c3ca8c61502115a6f0ce81b",
+    "output/ui-loop/s2/loop-9/runtime-a1-photo-reach-en-1.png": "bdaa9ccc32db11399b89577fff95d4da60fcd9c66e4013f017cb199fb122a0e9",
+    "output/ui-loop/s2/loop-9/runtime-a1-photo-reach-th.json": "8e35a132d453ab07b34e7f441b32c3234db440a1ecd28310d8eb22defd075bcc",
+    "output/ui-loop/s2/loop-9/runtime-a1-photo-reach-th-0.png": "28edd51b2e85aeac68647ba49beace52aa6d5bb9f3d2529a333b85a4b8d36bd5",
+    "output/ui-loop/s2/loop-9/runtime-a1-photo-reach-th-1.png": "b676c321b00ca3eea43171f3745dde05120d6c6233d07a06b36aabda31152a59",
+    "output/ui-loop/s2/loop-9/runtime-a1-package-footer-1440.json": "66463f7f5c8deee2ea34e6439d1c6f2d111d5232366ac97941c2938bf458182e",
+    "output/ui-loop/s2/loop-9/runtime-a1-package-feedback-1440.png": "eff612f5ae5fe89dfb2a19c1e1e9cb397aaff5e3dfb5a8377581f8a90b98b203",
+    "output/ui-loop/s2/loop-9/runtime-a1-package-footer-390.json": "b933deeb8fdb9e91d7ce7342decbfffc9a4f90e3544e6331564260df44981df3",
+    "output/ui-loop/s2/loop-9/runtime-a1-package-feedback-390.png": "d33a8e43e680c11ac23911cd32ee70cb43107106213c145ff7687bcabb43dcbe",
+    "output/ui-loop/s2/loop-9/focused-attempt-1.json": "d0b05bc5fc20d37dd1df0216367fd0eac71044999b23a9c1ccc03fe56d05b035",
+    "output/ui-loop/s2/loop-9/focused-attempt-2.json": "8c81a01efbf9e1b534204e54acfd0c92ab4093d57dc4936eb27a6804707cea15",
+    "output/ui-loop/s2/loop-9/focused-attempt-3.json": "22d1c7a117af65ad17bceb9dce197bc224006d3c0e591025a1aff4035518d627",
+    "output/ui-loop/s2/loop-9/browser-runtime-attempt-1.json": "1afa4bca6e3e6f480f748b3952e52690cb557ec670d7c2183da4efafd618eba8",
+    "output/ui-loop/s2/loop-9/browser-runtime-attempt-2.json": "7e4d1c34e62a7c2951db6f642c69ece319dcf19f9cb64699352547f4dff214f2"
+  },
+  "limitations": [
+    "Read-only structural/source/hash verification only; no browser execution or independent pixel inspection.",
+    "417 is reconciled assertion count, not 167 literal callerCases and not another full-suite execution.",
+    "Original runtime failures and correction retained; no historical auth/Clerk/hardware/package-assignment claims upgraded.",
+    "Full companion remains mandatory; original expanded Blob title reversibly omitted only."
+  ],
+  "passed": true
+}

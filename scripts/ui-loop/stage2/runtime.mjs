@@ -528,6 +528,8 @@ try {
           href: location.href,
           length: history.length,
         }));
+        await expect(summary.locator("..")).not.toHaveAttribute("open", "");
+        await summary.click();
         await expect(summary.locator("..")).toHaveAttribute("open", "");
         await summary.click();
         await expect(summary.locator("..")).not.toHaveAttribute("open", "");

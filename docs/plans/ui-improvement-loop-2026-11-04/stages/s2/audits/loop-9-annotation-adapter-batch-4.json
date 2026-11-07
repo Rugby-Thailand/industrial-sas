@@ -1,0 +1,51 @@
+{
+  "batch": 4,
+  "sourceCommit": "73cd3bde19156324786e16e73c307e1d8f5fa087",
+  "rendererBinding": {
+    "renderer": "scripts/ui-loop/annotate.mjs",
+    "rendererSha256": "6d7c5dc64dc44f66c67a6e4ecf8c0a9a034bb01c2e72da1ae754cce49821072a",
+    "escSha256": "42fe5e3e031d05aac8cda5f4513afa7fc47128f876e06c6eceaf5dcfa9628c97",
+    "styleAndComposeSha256": "3cd974d9351d78035fdda590f591c10ec2e29e19a7de04a7104d1022f9fee100",
+    "adapterSha256": "4d99564f2960258ccefd58b556c9332a11928ea6aca6674ab305ff6080e51446",
+    "stageOwnedInputAdapterOnly": true,
+    "sharedRendererFunctionsByteIdentical": true,
+    "status": "Prepared only; no rendering or frozen input mutation"
+  },
+  "frames": [
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-9-scan-saved__th-mobile-light.jpg",
+      "sha256": "4ad368f4a07d40aa003835c8aee29a92486db9aa9d713e5f16b46a842ec64d7f",
+      "beforeSha256": "c6b02a63518c6be607da644e88af68e0e1c5e4226ab19dccb0f4035551e7ebfd",
+      "afterSha256": "d269749603fce2b6d77ed9114d631d9b78ad1fa363eaf85e49dfa60555853c9d",
+      "markerCoordinates": "none; explicit null boxes"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-9-scan-records-delete-confirm__th-mobile-light.jpg",
+      "sha256": "b1b9ff526a9b413921fbfe85f42727ede128a86742bf6f697164c287d470f937",
+      "beforeSha256": "31967ef7c995865eb9d24ac9a63dca2eacd3fcfdb522090aa791fe634dbb1056",
+      "afterSha256": "814c5b46e0104f5e4c1efb6535bdcaf5529e1820a4207ae177ae73d00ae9f245",
+      "markerCoordinates": "none; explicit null boxes"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-9-scan-saved__en-mobile-dark.jpg",
+      "sha256": "52c1aa29ebfdbc159c21028ad36e5a5cadb9a674bc86b4af97b707c658d85b6a",
+      "beforeSha256": "c07ee523ebcec776d6db64071bb789d551c32e5c2482708c8f192b63cc650db6",
+      "afterSha256": "4bac901066a3b5867b3631fb5821ca25d80b26e89cb1f26356f46f01425962e2",
+      "markerCoordinates": "none; explicit null boxes"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-9-scan-records-delete-confirm__en-mobile-dark.jpg",
+      "sha256": "93e1e4c519ce1157a0370b31231e88f4def6106c416a790f27c4660c355a5d40",
+      "beforeSha256": "40816878e636e96945032a975537656732696e51da2977781a7c1ba60c968bab",
+      "afterSha256": "1556da7dbfe0c72961734f8beca2f01dae0445685bba1ab1e7305254af54de84",
+      "markerCoordinates": "none; explicit null boxes"
+    }
+  ],
+  "originalCaptureIndexUnchanged": true,
+  "markerMeasurementsUnavailable": true,
+  "limits": [
+    "Exact before/after original PNGs; no inferred selector coordinates.",
+    "Numeric scores displayed without repairing protocol; Loop9 Kirog1 final-gate ineligible.",
+    "No source, runtime, auth or business execution."
+  ]
+}

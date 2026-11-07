@@ -1,0 +1,504 @@
+{
+  "sourceCommit": "73cd3bde19156324786e16e73c307e1d8f5fa087",
+  "attempt": 2,
+  "phaseExitCode": 1,
+  "plannedCases": 8,
+  "observedCases": 5,
+  "untested": ["review-th-1440", "review-en-390", "review-en-1440"],
+  "fatalVerbatim": "Unexpected business-operation attempt blocked; stop remaining cases.",
+  "rows": [
+    {
+      "id": "editor-th-390",
+      "caller": "editor",
+      "locale": "th",
+      "width": 390,
+      "orderPass": false,
+      "labelsPass": true,
+      "geometryPass": true,
+      "keyboardPass": true,
+      "closurePass": false,
+      "rectangles": [
+        {
+          "label": "ยกเลิก",
+          "x": 33,
+          "y": 763,
+          "width": 324,
+          "height": 48,
+          "disabled": false
+        },
+        {
+          "label": "บันทึกการแก้ไข",
+          "x": 33,
+          "y": 707,
+          "width": 324,
+          "height": 48,
+          "disabled": false
+        }
+      ],
+      "forward": [
+        {
+          "tag": "BUTTON",
+          "text": "ยกเลิก",
+          "label": null,
+          "id": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "บันทึกการแก้ไข",
+          "label": null,
+          "id": ""
+        }
+      ],
+      "reverse": [
+        {
+          "tag": "BUTTON",
+          "text": "บันทึกการแก้ไข",
+          "label": null,
+          "id": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "ยกเลิก",
+          "label": null,
+          "id": ""
+        }
+      ],
+      "origin": "http://localhost:3172/th/finished-goods/scan?qa=footer-editor-origin#records",
+      "entry": "Existing runtime direct browser predecessor; exact native Back is checked, not header-origin inference.",
+      "syntheticPhysicalCheckbox": null,
+      "physicalPlacementVerified": null,
+      "blockedWrites": [],
+      "consoleErrors": [],
+      "contextClosed": true,
+      "closureChecks": [
+        {
+          "name": "Keep restores Cancel focus",
+          "pass": true
+        },
+        {
+          "name": "Discard restores record action opener",
+          "pass": false
+        },
+        {
+          "name": "Original row unchanged",
+          "pass": true
+        },
+        {
+          "name": "Next native Back exact origin",
+          "pass": true
+        }
+      ],
+      "focusAfterDiscardTag": "BODY",
+      "rawJson": {
+        "path": "output/ui-loop/s2/footer-baseline-loop-9/editor-th-390.json",
+        "sha256": "e410ac86f2005ea2990c23b97f015f5c88438d9eceea9333107d3c87f5325093"
+      },
+      "png": {
+        "path": "output/ui-loop/s2/footer-baseline-loop-9/editor-th-390.png",
+        "sha256": "07a1a4b1c3cdf386f8c9b14d6cf84779f90e18daab0f0672b0f29183d6d1c5f7"
+      }
+    },
+    {
+      "id": "editor-th-1440",
+      "caller": "editor",
+      "locale": "th",
+      "width": 1440,
+      "orderPass": true,
+      "labelsPass": true,
+      "geometryPass": true,
+      "keyboardPass": true,
+      "closurePass": false,
+      "rectangles": [
+        {
+          "label": "ยกเลิก",
+          "x": 958.3125,
+          "y": 700.25,
+          "width": 64.46875,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "label": "บันทึกการแก้ไข",
+          "x": 1030.78125,
+          "y": 700.25,
+          "width": 112.21875,
+          "height": 36,
+          "disabled": false
+        }
+      ],
+      "forward": [
+        {
+          "tag": "BUTTON",
+          "text": "ยกเลิก",
+          "label": null,
+          "id": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "บันทึกการแก้ไข",
+          "label": null,
+          "id": ""
+        }
+      ],
+      "reverse": [
+        {
+          "tag": "BUTTON",
+          "text": "บันทึกการแก้ไข",
+          "label": null,
+          "id": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "ยกเลิก",
+          "label": null,
+          "id": ""
+        }
+      ],
+      "origin": "http://localhost:3172/th/finished-goods/scan?qa=footer-editor-origin#records",
+      "entry": "Existing runtime direct browser predecessor; exact native Back is checked, not header-origin inference.",
+      "syntheticPhysicalCheckbox": null,
+      "physicalPlacementVerified": null,
+      "blockedWrites": [],
+      "consoleErrors": [],
+      "contextClosed": true,
+      "closureChecks": [
+        {
+          "name": "Keep restores Cancel focus",
+          "pass": true
+        },
+        {
+          "name": "Discard restores record action opener",
+          "pass": false
+        },
+        {
+          "name": "Original row unchanged",
+          "pass": true
+        },
+        {
+          "name": "Next native Back exact origin",
+          "pass": true
+        }
+      ],
+      "focusAfterDiscardTag": "BODY",
+      "rawJson": {
+        "path": "output/ui-loop/s2/footer-baseline-loop-9/editor-th-1440.json",
+        "sha256": "c2d76b9007befa0b089bad82256d85123b10eccafb041c31bea516bfd6028d7e"
+      },
+      "png": {
+        "path": "output/ui-loop/s2/footer-baseline-loop-9/editor-th-1440.png",
+        "sha256": "ed63e23877bf0eec3f4ddb6a516e06b6d18d79de4b9bbcf9ee9c9a073d75ec8e"
+      }
+    },
+    {
+      "id": "editor-en-390",
+      "caller": "editor",
+      "locale": "en",
+      "width": 390,
+      "orderPass": false,
+      "labelsPass": true,
+      "geometryPass": true,
+      "keyboardPass": true,
+      "closurePass": false,
+      "rectangles": [
+        {
+          "label": "Cancel",
+          "x": 33,
+          "y": 763,
+          "width": 324,
+          "height": 48,
+          "disabled": false
+        },
+        {
+          "label": "Save correction",
+          "x": 33,
+          "y": 707,
+          "width": 324,
+          "height": 48,
+          "disabled": false
+        }
+      ],
+      "forward": [
+        {
+          "tag": "BUTTON",
+          "text": "Cancel",
+          "label": null,
+          "id": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Save correction",
+          "label": null,
+          "id": ""
+        }
+      ],
+      "reverse": [
+        {
+          "tag": "BUTTON",
+          "text": "Save correction",
+          "label": null,
+          "id": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Cancel",
+          "label": null,
+          "id": ""
+        }
+      ],
+      "origin": "http://localhost:3172/en/finished-goods/scan?qa=footer-editor-origin#records",
+      "entry": "Existing runtime direct browser predecessor; exact native Back is checked, not header-origin inference.",
+      "syntheticPhysicalCheckbox": null,
+      "physicalPlacementVerified": null,
+      "blockedWrites": [],
+      "consoleErrors": [],
+      "contextClosed": true,
+      "closureChecks": [
+        {
+          "name": "Keep restores Cancel focus",
+          "pass": true
+        },
+        {
+          "name": "Discard restores record action opener",
+          "pass": false
+        },
+        {
+          "name": "Original row unchanged",
+          "pass": true
+        },
+        {
+          "name": "Next native Back exact origin",
+          "pass": true
+        }
+      ],
+      "focusAfterDiscardTag": "BODY",
+      "rawJson": {
+        "path": "output/ui-loop/s2/footer-baseline-loop-9/editor-en-390.json",
+        "sha256": "d0511fc290621f6a60e8faf75d7153f447ce1148f01df0e2fd37b8a418439811"
+      },
+      "png": {
+        "path": "output/ui-loop/s2/footer-baseline-loop-9/editor-en-390.png",
+        "sha256": "26b9f8590812c2e6f5383912ef3c49706187cc02e22f706f24cd27688141127c"
+      }
+    },
+    {
+      "id": "editor-en-1440",
+      "caller": "editor",
+      "locale": "en",
+      "width": 1440,
+      "orderPass": true,
+      "labelsPass": true,
+      "geometryPass": true,
+      "keyboardPass": true,
+      "closurePass": false,
+      "rectangles": [
+        {
+          "label": "Cancel",
+          "x": 931.046875,
+          "y": 710.25,
+          "width": 72.71875,
+          "height": 36,
+          "disabled": false
+        },
+        {
+          "label": "Save correction",
+          "x": 1011.765625,
+          "y": 710.25,
+          "width": 131.234375,
+          "height": 36,
+          "disabled": false
+        }
+      ],
+      "forward": [
+        {
+          "tag": "BUTTON",
+          "text": "Cancel",
+          "label": null,
+          "id": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Save correction",
+          "label": null,
+          "id": ""
+        }
+      ],
+      "reverse": [
+        {
+          "tag": "BUTTON",
+          "text": "Save correction",
+          "label": null,
+          "id": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "Cancel",
+          "label": null,
+          "id": ""
+        }
+      ],
+      "origin": "http://localhost:3172/en/finished-goods/scan?qa=footer-editor-origin#records",
+      "entry": "Existing runtime direct browser predecessor; exact native Back is checked, not header-origin inference.",
+      "syntheticPhysicalCheckbox": null,
+      "physicalPlacementVerified": null,
+      "blockedWrites": [],
+      "consoleErrors": [],
+      "contextClosed": true,
+      "closureChecks": [
+        {
+          "name": "Keep restores Cancel focus",
+          "pass": true
+        },
+        {
+          "name": "Discard restores record action opener",
+          "pass": false
+        },
+        {
+          "name": "Original row unchanged",
+          "pass": true
+        },
+        {
+          "name": "Next native Back exact origin",
+          "pass": true
+        }
+      ],
+      "focusAfterDiscardTag": "BODY",
+      "rawJson": {
+        "path": "output/ui-loop/s2/footer-baseline-loop-9/editor-en-1440.json",
+        "sha256": "d2e04a347ea325c1f5e6c04c0f9dd3d8685409e0e782e7b2ab926d52b30c15d6"
+      },
+      "png": {
+        "path": "output/ui-loop/s2/footer-baseline-loop-9/editor-en-1440.png",
+        "sha256": "50fc63cd4fa3e3ce93e1e7bcd59a858ef1f9b37a19ebcf5fa9c9c29d924a04c0"
+      }
+    },
+    {
+      "id": "review-th-390",
+      "caller": "review",
+      "locale": "th",
+      "width": 390,
+      "orderPass": false,
+      "labelsPass": true,
+      "geometryPass": true,
+      "keyboardPass": true,
+      "closurePass": true,
+      "rectangles": [
+        {
+          "label": "กลับไปแก้ไข",
+          "x": 33,
+          "y": 658.5,
+          "width": 324,
+          "height": 48,
+          "disabled": false
+        },
+        {
+          "label": "ยืนยันจัดเก็บแล้ว",
+          "x": 33,
+          "y": 602.5,
+          "width": 324,
+          "height": 48,
+          "disabled": false
+        }
+      ],
+      "forward": [
+        {
+          "tag": "BUTTON",
+          "text": "กลับไปแก้ไข",
+          "label": null,
+          "id": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "ยืนยันจัดเก็บแล้ว",
+          "label": null,
+          "id": ""
+        }
+      ],
+      "reverse": [
+        {
+          "tag": "BUTTON",
+          "text": "ยืนยันจัดเก็บแล้ว",
+          "label": null,
+          "id": ""
+        },
+        {
+          "tag": "BUTTON",
+          "text": "กลับไปแก้ไข",
+          "label": null,
+          "id": ""
+        }
+      ],
+      "origin": "http://localhost:3172/th/finished-goods?qa=footer-package-origin#packages",
+      "entry": "Actual app Scan packages link from origin.",
+      "syntheticPhysicalCheckbox": true,
+      "physicalPlacementVerified": false,
+      "blockedWrites": [
+        {
+          "type": "submit-blocked"
+        },
+        {
+          "type": "submit-blocked"
+        },
+        {
+          "type": "submit-blocked"
+        },
+        {
+          "type": "submit-blocked"
+        }
+      ],
+      "consoleErrors": [],
+      "contextClosed": true,
+      "closureChecks": [
+        {
+          "name": "Back to edit restores review opener",
+          "pass": true
+        },
+        {
+          "name": "Explicit close restores review opener",
+          "pass": true
+        },
+        {
+          "name": "Next native Back exact origin",
+          "pass": true
+        }
+      ],
+      "focusAfterDiscardTag": null,
+      "rawJson": {
+        "path": "output/ui-loop/s2/footer-baseline-loop-9/review-th-390.json",
+        "sha256": "b378258957e5c5fa09ef0dedb51b12b200eb93022ead1b50d143ca4cec9195f8"
+      },
+      "png": {
+        "path": "output/ui-loop/s2/footer-baseline-loop-9/review-th-390.png",
+        "sha256": "e2d97b09786c161304ce2651a34c599fd0b9b16c967e43b12c3bdfa648c0cb44"
+      }
+    }
+  ],
+  "authReceipt": {
+    "createAttempts": 1,
+    "sessionObserved": true,
+    "revokeAttempts": 1,
+    "revokeReturned": true,
+    "remoteReadback": false,
+    "ticketRevocationEstablished": false,
+    "browserClosed": true
+  },
+  "probeSha256": "d0147ded400c13805afc4d1594abf6223660e44c9b9ad2d92b1bb52218a26248",
+  "phaseResultSha256": "d9e6575521f3bece81ff8b09b8de035acafa71f42e0642a65dd6a1522d9689b6",
+  "originalFailedPreflightSha256": "cf612650b91ef62865775a98e4de8878d2bd97dc372f1ba7c2083889cacc9ffb",
+  "staticClassification": {
+    "source": "src/features/finishedGoods/PackageScanScreen.tsx",
+    "sha256": "4a6c498771d2b90f541d2396546619b961688612b05852ece42f48c83d780758",
+    "packageFormLine": 440,
+    "locationFormLine": 593,
+    "resolveQueryLines": [261, 266],
+    "observation": "Both setup submit buttons call preventDefault then resolve; resolve uses convex.query for existing package/location. The capture-phase blanket submit listener also records submit-blocked, without stopping React onSubmit. No recorded Mutation/Action/API mutation attempt and Confirm never activated. Raw generic fatal remains unchanged.",
+    "duplicationLimit": "probe finally combines exposed-binding events with window events, so four raw submit-blocked records are not proof of four unique submissions."
+  },
+  "limits": [
+    "Incomplete baseline; no rerun/reset/third attempt. No production footer reorder authorized by this result.",
+    "Only observed TH phone review has actual rectangles/keyboard/closure; other review variants untested.",
+    "Editor opener-focus failure is observed BODY; source suggests captured transient menu item can detach, but exact focus-event causation is not established.",
+    "One local synthetic physical checkbox only; no physical placement or assignment proof.",
+    "Session revoke returned; no remote readback/ticket revocation proof.",
+    "Original attempt1 listener stdout absent; current parser observation does not prove original cause."
+  ]
+}

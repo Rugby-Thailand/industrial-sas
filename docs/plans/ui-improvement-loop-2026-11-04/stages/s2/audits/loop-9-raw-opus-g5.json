@@ -1,0 +1,101 @@
+{
+  "screens": [
+    {
+      "id": "scan-record-editor",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 7,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Disabled Save correction gives no visible or programmatic reason",
+          "evidence": "All four editor captures: footer primary 'บันทึกการแก้ไข' / 'Save correction' is greyed out with nothing explaining why (scan-record-editor__th-mobile-light.png bottom footer; scan-record-editor__en-desktop-dark.png footer right). The aria snapshot shows button \"บันทึกการแก้ไข\" [disabled] with no description. JobScanRecordEditor.tsx:199-216 disables it for four different causes (busy, stale, not dirty, incomplete or invalid quantity) and adds no aria-describedby. The sibling package review does link its disabled confirm to a reason (PackageScanScreen.tsx:885-887).",
+          "fix": "Under the footer, show one short muted line naming the current blocker: 'ยังไม่มีการแก้ไข / No changes yet', 'กรอกเลขที่ Job และบาร์โค้ดก่อน / Enter the Job No. and barcode first', or the existing invalid-quantity message. Link it to the Save button with aria-describedby, as PackageScanScreen does for physicalDescriptionId.",
+          "benchmark": "SAP Fiori barcode guideline: the reason is stated beside the blocked control"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Title shows a button-like focus outline on open, unlike the sibling review dialog",
+          "evidence": "Blue rounded outline around the heading 'แก้ใบ Job ที่บันทึกแล้ว' / 'Correct saved job ticket' in all four captures (top-left of the dialog). Source: JobScanRecordEditor.tsx:175-185 calls title.current.focus() on open and gives the tabIndex=-1 DialogTitle the focus-ring class. The package-scan-review dialog (PackageScanScreen.tsx:813-816) uses a plain DialogTitle and shows no outline in its captures. On a phone, the outlined heading reads as a tappable control and draws the eye before the fields.",
+          "fix": "Keep moving focus to the title for screen readers. For this non-interactive tabIndex=-1 heading, drop the visible focus-ring (for example outline-none), or show it only after keyboard navigation. Use the same title-focus treatment in every shared Dialog consumer.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Dirty, saving, stale-conflict, failed-save and correction-history states are not captured",
+          "evidence": "Only the pristine editor state is captured. Runtime companion caller cases JobScanRecordEditor.test.tsx ('retains a stale correction draft…', 'guards dirty ticket Cancel…', 'keeps the contextual correction protected during a pending write…') pass. Browser checks 'Dirty saved-ticket Cancel keeps draft…' and 'Editor continuation cue clears at the last field…' pass at 390 and 1440. No screenshot shows the recordConflict alert, the saving label, ErrorNotice or the history disclosure (JobScanRecordEditor.tsx:237-255, 302-330).",
+          "fix": "Capture th/en phone and desktop shots of a dirty draft with Save enabled, saving, the stale-record alert with 'reload current ticket', a failed save, and an open correction history.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The disabled Save explains its blocker next to the button, and the title stops showing a button-like outline on open."
+    },
+    {
+      "id": "scan-records-loading",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Phone page description leaves the single word 'แล้ว' alone on its second line",
+          "evidence": "scan-records-loading__th-mobile-light.png, the line under the h1: 'การบันทึกใบ Job หรือระบุจุดจัดเก็บ ไม่ใช่การยืนยันว่าจัดเก็บพาเลท' then 'แล้ว' by itself. The break falls at a word boundary, so nothing is clipped, but the orphan weakens the explanation.",
+          "fix": "Apply text-wrap: pretty (or balance) to PageHeader descriptions, or shorten the Thai copy to 'บันทึกใบ Job หรือจุดจัดเก็บ ยังไม่ใช่การยืนยันว่าจัดเก็บพาเลทแล้ว'.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Only the sustained-outage state is captured for the records list",
+          "evidence": "Images #5-#8 show the connection banner and 'ยังโหลดข้อมูลไม่ได้ / Data not loaded' card. The list's initial loading, empty, filtered-to-nothing, permission-denied and recovery after reconnect are not captured in this group. The caller case 'shows a denied query instead of loading indefinitely' (JobScanRecords.test.tsx) passes.",
+          "fix": "Capture the initial loading placeholder, the empty list, a filter with no matches, and the screen right after the connection returns, in th/en, both themes, at 390 and 1440.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "It already reaches 9. The banner says what happened, that retries are automatic, and gives a 48px phone Reload; the page keeps its title and purpose line; the local card pairs an icon with text in both themes."
+    },
+    {
+      "id": "package-scan-review",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Assignment pending, success receipt and failure or uncertain-retry states are not evidenced",
+          "evidence": "Only the pre-confirmation review is captured, and only on phone. The runtime companion packageAssignment.status is 'CLOSED/unexecuted', and its limits say package assignment pending and completion have not been executed. The 'uncertain' retry copy and ErrorNotice (PackageScanScreen.tsx:875-884) have no screenshot. A desktop capture of the review dialog is also absent.",
+          "fix": "Run the assignment against the fixture and capture these states in th/en, both themes, at 390 and 1440: checkbox ticked with Confirm enabled, saving, success receipt, failed write, and the uncertain-retry state.",
+          "benchmark": "Odoo 18 Barcode: green completion banner after the count is applied"
+        }
+      ],
+      "bestReference": "SAP EWM RF (putaway confirmation shows the destination bin and what is being placed before the worker confirms)",
+      "reachesNineIf": "It already reaches 9. Location code, 'Location verified' with icon and text, a numbered top-to-bottom list, an explicit physical-placement check, and a 48px primary are all clear in both captures; only the post-confirm states still need evidence."
+    }
+  ],
+  "notes": "Evidence access attestation (Opus 5.5 via Kiro CLI). SHA-256 values were not recomputed by me; I read the paths given. REQUIRED INPUTS: (1) output/ui-loop/s2/loop-9/frozen-inputs/PRODUCT.md: read in full, one read. (2) frozen-inputs/design-system.md: read in full in two bounded reads (lines 1-~182, then 183-274, overlapping); I read the frozen copy, not docs/plans/design-system.md. (3) frozen-inputs/rubric.md: read in full. (4) frozen-inputs/decisions.md: read in full. (5) frozen-inputs/ui-competitive-benchmark-2026-11-04.md: read in full in four bounded reads (lines 1-60, 61-135, 136-205, 206-264), all modules plus cross-cutting anchors and thin sources. (6) frozen-inputs/audit.schema.json: read in full. (7) runtime-qa-compact.json: read in full (9299 lines) in sequential bounded reads. Two 30k-character truncations left gaps at lines ~4669-4673, 7811-7873 and 8636-8673; I re-read those ranges explicitly, so every line was read. This covers all 167 callerCases, the 34 browser checks with every urls list and historyTrace event, browserAttempts, backendBinding, packageAssignment, deletePendingEvidence, footerEvidence, packageFeedbackEvidence, photoViewportEvidence and compactEvidence. (8) runtime-compaction-verification.json: read in full. (9) runtime-independent-verification.json: read in full. (10) barcode-browser-verification.json: read in full. (11) barcode-browser-attempt-1-exit.json: read in full. (12-21) All ten PNGs were opened with the image tool as pixels, in the listed order: scan-record-editor th-mobile-light, th-desktop-light, en-mobile-dark, en-desktop-dark; scan-records-loading th-mobile-light, th-desktop-light, en-mobile-dark, en-desktop-dark; package-scan-review th-mobile-light, en-mobile-dark. Limitation: the tool shows each image downscaled, without zoom, and I made no crops or derivatives. Fine glyph details are therefore only partly resolvable, for example whether the slashed-zero monospace codes show the slash; I made no finding that depends on them. OPTIONAL ORIGINAL output/ui-loop/s2/loop-9/runtime-qa.json: not read; I read only the compact companion and the receipts. ACCESSIBILITY SNAPSHOTS: read scan-record-editor__th-mobile-light.aria.yml, package-scan-review__th-mobile-light.aria.yml and scan-records-loading__th-mobile-light.aria.yml in full. The other seven .aria.yml files were not read. SOURCE (read-only): JobScanRecordEditor.tsx lines 161-360 plus one grep; PackageScanScreen.tsx lines 791-900 plus two greps; src/components/ui/CheckboxControl.tsx via grep (choice row min-h-touch). messages/th.json and messages/en.json were not opened; Thai and English copy was judged from pixels and aria text. All searches were limited to src/. No disallowed material was opened or exposed: no other audits, ledger, changes notes, git diff, secrets or env files. No other agents were run, and this JSON is the only file written. CROSS-SCREEN: (a) The two sibling dialogs focus differently on open. The record editor focuses its title with a visible ring; the package review shows none. Filed on scan-record-editor. (b) Both dialogs stack the footer the same way on phone (primary above the outlined secondary, both full-width 48px) and put the primary on the right on desktop. This is consistent, and runtime footerEvidence confirms 48px phone and 36px desktop heights. (c) Blocked-primary explanations differ: the package review links its disabled Confirm to the checkbox text with aria-describedby, while the editor's disabled Save has no reason. Filed on scan-record-editor. (d) The outage presentation follows the loop 12/13 decision (quiet dash or empty org slot, one banner owning the explanation and Reload) in both locales and themes. Coverage findings are marked P3 because, under D9, they record missing evidence and are not user-facing defects; per D9 they did not lower any dimension. Location names like 'ประตู 5' and 'พื้นที่จ่ายสินค้า ชั้น 1' in English captures, and DEMO-*, QA-* and TG-MANUAL-* values, are treated as seeded data under D8."
+}

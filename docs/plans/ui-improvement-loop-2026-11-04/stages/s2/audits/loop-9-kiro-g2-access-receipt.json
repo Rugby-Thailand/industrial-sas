@@ -1,0 +1,31 @@
+{
+  "sourceCommit": "73cd3bde19156324786e16e73c307e1d8f5fa087",
+  "model": "claude-opus-5.5 via Kiro CLI",
+  "group": 2,
+  "rawSha256": "0a7d4aa0549058928dfc59e4f33b76b5d96ebd32fd9f7c600f1a18ae64746ed3",
+  "logSha256": "3f63a7658643e808e04a27903453968ead4744e212cf41876c2285400fdb4f4f",
+  "mandatoryInputCount": 23,
+  "attestation": "Cross-screen: (1) The same mode-toggle wording issue ('ปิดเครื่องมือรหัส' / 'Close code tools', two-line wrap in EN) and the unlabelled source tag beside the n/N badge appear on all three intake screens; filed on scan-ticket-incomplete. (2) locationNotStock (messages/th.json:1749) is the footer note on intake and the subtitle on records. It breaks พาเลท mid-word at the intake footer width; the records header happened to wrap at a word boundary. Filed on scan-ticket-complete. (3) Strengths I saw: a per-ticket n/N badge with icon and text, a 'Next: scan …' instruction line, Undo of the latest scan, a footer blocker that names the missing field with 'Go to ticket #n' and focuses the field, Buddhist-era Thai dates, quantity shown as 'Not entered' rather than 0, no page overflow, and status shown with text plus icon in both themes. Minor observations not filed as findings: in the Thai incomplete capture the latest-scan line splits the code 'UILOOP-' / 'PRODUCT-02' across lines while EN keeps it whole; in the 'Needs location' tab every row repeats the 'Needs location' badge.\n\nEvidence access attestation (frozen source 73cd3bde, build k_ZxpAiKzo-IDb-EzEL8t):\n- output/ui-loop/s2/loop-9/frozen-inputs/PRODUCT.md: read in full (one read_file call).\n- frozen-inputs/design-system.md: read in full (two bounded read_file calls, offset 0 and 183, contiguous).\n- frozen-inputs/rubric.md: read in full.\n- frozen-inputs/decisions.md: read in full.\n- frozen-inputs/ui-competitive-benchmark-2026-11-04.md: read in full (three bounded calls at offsets 0, 85, 216, contiguous).\n- frozen-inputs/audit.schema.json: read in full.\n- runtime-qa-compact.json: read in full in 14 bounded read_file calls covering lines 1–9299 contiguously (all caller cases, every browser check and historyTrace event, backendBinding, footer/package/photo evidence, compactEvidence). I verified its SHA-256 with shasum: b2a41cc7…2948 matches the manifest.\n- runtime-compaction-verification.json: read in full.\n- runtime-independent-verification.json: read in full.\n- barcode-browser-verification.json: read in full.\n- barcode-browser-attempt-1-exit.json: read in full.\n- runtime-qa.json (optional original, 22 MB): NOT read. My runtime knowledge comes only from the compact companion and the verification receipts.\n- 12 PNGs (scan-ticket-incomplete th/en, scan-ticket-complete th/en, scan-save-blocked th/en, scan-records th-mobile/th-desktop/en-mobile/en-desktop, scan-records-all th/en): each read directly as image pixels with read_file, once each, with no crops or transforms. Limitation: I viewed the whole frame without magnification, so I could not measure exact contrast ratios or pixel spacing, and I could not reliably tell slashed zero from the letter O in job codes (I relied on the a11y snapshot for code text). I did not independently verify the SHA-256 of the 12 PNGs.\n- Accessibility snapshots: read scan-ticket-incomplete__th-mobile-light.aria.yml and scan-records__th-mobile-light.aria.yml in full. The other 10 .aria.yml files were not read.\n- Source (read-only): JobScanRecordRow.tsx read in full. Grep excerpts only from JobScanScreen.tsx (around lines 546–550, 779–783, 921–925, 952–956), TicketCard.tsx (88–92, 149–159), TicketFieldScanner.tsx (66–70, 109–113), JobScanRecords.tsx (68–71, 435–439, 631–635), and messages/en.json / th.json JobScan keys (lines 1636–1640, 1747–1751, 1927–1931). All searches were limited to src/ and messages/. Disclosure: one grep under src/features/finishedGoods/jobScan/ returned lines 1202–1206 of src/features/finishedGoods/jobScan/_prototype/unidentified/index.html, a prototype source file. I did not open it further, and it is not audit, ledger or implementer-notes material. No other auditor outputs, prior scores, ledger, changes files, git diff or env files were read. The only file written is this one.",
+  "attestationFormat": "Relative document filenames and grouped abbreviated image names; not a claim of exact absolute-path per-input formatting.",
+  "mandatoryContentAttestedRead": true,
+  "runtimeReadMethodAttested": "14 bounded reads cover9299lines contiguously. Generic CLI tool log does not expose all read arguments/results.",
+  "originalRuntimeRead": false,
+  "optionalAccessibilitySnapshots": {
+    "read": 2,
+    "unread": 10
+  },
+  "incidentalExposure": {
+    "path": "src/features/finishedGoods/jobScan/_prototype/unidentified/index.html",
+    "lines": [1202, 1206],
+    "excerptSha256": "4972df9a9d84500153e5b0ffaded4a344feb5397237a4774502e96b94d2eabfb",
+    "inspectedExcerptKind": "Prototype HTML render code for draft/receipt UI, not audit findings/scores or prose implementation notes.",
+    "searchScope": "Within explicitly permitted src/ tree; prototype source is not part of current runtime claim."
+  },
+  "finalGateEligible": null,
+  "eligibilityMeaning": "Mandatory content attested; no score/prior-audit exposure disclosed. Preserve incidental prototype-source exposure and exact-path attestation limits for checkpoint assessment; no unconditional eligibility assertion. Entire loop already has confirmed Kirog1 protocol failure.",
+  "limits": [
+    "Model read attestations and generic tool-status log do not independently prove every read or absence of other writes.",
+    "No derivative image creation or unassigned pixel view disclosed.",
+    "Physical device, remote Clerk revocation and actual package assignment limitations remain."
+  ]
+}

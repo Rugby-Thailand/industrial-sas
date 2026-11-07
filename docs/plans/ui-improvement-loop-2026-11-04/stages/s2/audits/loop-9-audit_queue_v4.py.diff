@@ -1,0 +1,11 @@
+--- prior/audit_queue_v3.py
++++ audit_queue_v4.py
+@@ -21,7 +21,7 @@
+            "timestampMeaning": "Flushed wrapper message observations; not exact fcntl syscall timestamps. No guard before acquired observer verifies actual child."}
+ exclusive_json(path, receipt)
+ command = [sys.executable, "/tmp/industrial-ui-heavy.py", sys.executable,
+-           str(out / "audit_observer_v3.py"), model, str(group), str(attempt)]
++           str(out / "audit_observer_v4.py"), model, str(group), str(attempt)]
+ with (out / f"{stem}-phase-v2.log").open("x") as log:
+     wrapper = subprocess.Popen(command, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT, text=True, bufsize=1)

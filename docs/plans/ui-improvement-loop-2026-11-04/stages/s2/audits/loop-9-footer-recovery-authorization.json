@@ -1,0 +1,23 @@
+{
+  "kind": "Stage2 footer baseline separate recovery disposition",
+  "status": "one-distinct-recovery-attempt-2-authorized-conditionally",
+  "source": "73cd3bde19156324786e16e73c307e1d8f5fa087",
+  "buildId": "k_ZxpAiKzo-IDb-EzEL8t",
+  "previousAttempt": "Failed auth-free listener preflight before probe spawn; remains failed. Original listener output absent; no cause inferred from later no-listener observation.",
+  "scope": [
+    "After active fair work settles, restore ONLY owned Stage2 frontend on3172 from unchanged .next-build using original default Next binding command; no rebuild/dependency/env/backend action. Recheck port before start; unknown occupied port means stop without signalling anyone.",
+    "Preserve frozen frontend-receipt.json and all frozen inputs. Save separate recovery frontend receipt with exact PID/start/parent/cwd/executable/command/listener/build/asset identity. Ticket-free localized sign-in/served asset verification only before baseline; never use auth to test health.",
+    "Prepare distinct run-phase-attempt-2.py; original wrapper and failure archive immutable. Allowed changes only recovery frontend receipt selection, attempt2 authorization/pins, durable preflight diagnostics, exclusive permanent attempt2 claim before preflight, and separate attempt2 wrapper/result records. Original probe.mjs d0147ded400c13805afc4d1594abf6223660e44c9b9ad2d92b1bb52218a26248 remains byte-identical.",
+    "Retain safe raw ps/lsof status/stdout/stderr and failure step before raising. Revalidate all original S2 frozen inputs with its unchanged verifier. Assert all original probe-created preflight/result/private ownership artifacts remain absent, without reading/printing secrets.",
+    "Compile/syntax and read-only preflight/diff verification before the one execution. Bind exact root release, old failure, new frontend receipt, wrapper/helper hashes. Same frozen source/build/fixture limits and one normal fair slot, no double wrapper/extra waiter.",
+    "Attempt2 has same eight caller cases and original one-ticket/at-most-one-owned-session-revoke limits; no remote readback or additional auth attempt. Original Save/Confirm/business prohibitions remain. Expected visual-order reds may complete independent closure checks; unexpected auth/transport/state failure stops.",
+    "If any attempt2 preflight/probe/cleanup fails, keep permanent claim and all evidence; no third attempt, automatic restart/requeue, reset, or skip. No production reorder yet."
+  ],
+  "clarification": "Frontend restoration and distinct attempt2 are newly authorized here; the original no-retry permission was not automatically inherited.",
+  "inputHashes": {
+    "output/ui-loop/s2/footer-baseline-loop-9/preflight-attempt-1-failure.json": "cf612650b91ef62865775a98e4de8878d2bd97dc372f1ba7c2083889cacc9ffb",
+    "output/ui-loop/s2/footer-baseline-loop-9/run-phase-attempt-1.py": "f0b9540fbf8b9a81304edd8c929eb5f10745eb75c33c83eb2ab0851bbe486061",
+    "output/ui-loop/s2/footer-baseline-loop-9/probe.mjs": "d0147ded400c13805afc4d1594abf6223660e44c9b9ad2d92b1bb52218a26248",
+    "output/ui-loop/s2/footer-baseline-loop-9/authorization.json": "5358febff81683817102a5e9c3e626e93ecd06b02ea81e17836a74f3b87a5203"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "sourceCommit": "73cd3bde19156324786e16e73c307e1d8f5fa087",
+  "directlyViewed": {
+    "scan-ticket-incomplete__en-mobile-dark.png": "4846e1a4fc12a0e6b14fba537f64a65def1faaf66bd8425b45b3aef913fb2e52",
+    "scan-ticket-complete__th-mobile-light.png": "1de9c5ce4260337694007e872b7902273d1eff453162fd4f353451513bdf2bd5"
+  },
+  "observations": [
+    "EN incomplete missing Job No input is fully above sticky footer; its local hint remains lower in the scrollable card. Warning badge and invalid-field border visible; no doubled English terminal period.",
+    "TH complete state still places Product barcode value below sticky footer in initial viewport. Do not claim complete identity-pair visibility fixed.",
+    "Thai disclaimer still wraps within the loanword พาเลท despite normal wrapping class; original factual string retained.",
+    "EN active Close code tools label remains two lines; TH label is one line. Compact help disclosure is visible and full formats remain available."
+  ],
+  "limits": "Direct listed pixels only; broader camera/Back/field geometry runtime and independent scores pending."
+}

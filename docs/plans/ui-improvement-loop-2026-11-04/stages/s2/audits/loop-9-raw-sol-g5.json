@@ -1,0 +1,84 @@
+{
+  "screens": [
+    {
+      "id": "scan-record-editor",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Quantity corrections require keyboard entry on phones",
+          "evidence": "scan-record-editor__th-mobile-light.png and scan-record-editor__en-mobile-dark.png, Quantity and Sheets/pallet fields: no visible increment/decrement controls. src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx:134–158 renders these as plain numeric Fields; src/features/finishedGoods/shared.tsx:195–208 supplies only Input.",
+          "fix": "Supplement the existing FormField/Input with labelled minus/plus Buttons using 48px mobile targets and 8px gaps. Preserve direct decimal entry, the existing minimum, and the distinction between an unrecorded value and zero.",
+          "benchmark": "Odoo 18 Barcode: quantity adjustment through explicit +1/-1 controls without opening the keyboard."
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Mobile footer reading order reverses its visual order",
+          "evidence": "scan-record-editor__th-mobile-light.png and scan-record-editor__en-mobile-dark.png show Save correction above Cancel. Both corresponding .aria.yml snapshots list Cancel before Save correction. src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx:199–224 places Cancel first; src/components/ui/dialog.tsx:200 applies flex-col-reverse.",
+          "fix": "Use the existing DialogFooter with a normal mobile flex-col order in this caller, retaining the desktop row layout, so visual and accessible reading sequences agree.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Add touch-friendly quantity adjustments and make the mobile footer’s visual order match its accessible reading order."
+    },
+    {
+      "id": "scan-records-loading",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "",
+      "reachesNineIf": "The captured unavailable state already reaches nine: it explains the connection problem, automatic retry, and recovery action without presenting unloaded data as empty."
+    },
+    {
+      "id": "package-scan-review",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Mobile confirmation footer reverses accessible reading order",
+          "evidence": "package-scan-review__th-mobile-light.png and package-scan-review__en-mobile-dark.png show Confirm stored above Back to edit. Their .aria.yml snapshots list Back to edit first. src/features/finishedGoods/PackageScanScreen.tsx:883–898 uses that DOM order, while src/components/ui/dialog.tsx:200 reverses the mobile visual order.",
+          "fix": "Apply normal mobile flex-col ordering through the existing DialogFooter in this caller, preserving desktop alignment and the existing confirmation and Back handlers.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Live package assignment pending and completion remain unverified",
+          "evidence": "runtime-qa-compact.json, packageAssignment.status is CLOSED/unexecuted. The report explicitly limits current evidence to presentation, resolve/reject feedback, navigation, and retained drafts. Mocked caller tests cover pending protection and completed-draft consumption, but do not establish the live assignment result.",
+          "fix": "Complete an authorized browser assignment against a controlled fixture: verify pending protection and repeat-submit prevention, release the write, confirm persisted location/order, then verify Back/Forward and revisit cannot replay the completed assignment. Retain failure-recovery evidence as well.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "NetSuite WMS mobile",
+      "reachesNineIf": "Align the mobile footer’s visual and accessible reading order; live assignment verification remains a separate coverage requirement."
+    }
+  ],
+  "notes": "Cross-screen: both dialogs share a mobile footer reversal, filed on each affected screen. This is an observed visual/accessibility-tree mismatch, not a claim of an executed keyboard failure. Package review otherwise presents destination, verification status, package count, physical order, fullness, and an explicit acknowledgement clearly. No dimension was reduced for missing interaction evidence. Seeded names and stored Thai location names in English views were not treated as translation defects.\n\nEvidence access — every required frozen document was read in full through direct shell text reads, using bounded sed reads where needed. Initial combined-output truncation was resolved by subsequent bounded reads. Exact paths: /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/frozen-inputs/PRODUCT.md — READ, full cat output; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/frozen-inputs/design-system.md — READ, complete bounded reads covering lines 1–274; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/frozen-inputs/rubric.md — READ, full cat output; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/frozen-inputs/decisions.md — READ, full cat output; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/frozen-inputs/ui-competitive-benchmark-2026-11-04.md — READ, complete bounded reads covering lines 1–264; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/frozen-inputs/audit.schema.json — READ, full cat output. These frozen copies were used; the corresponding live document paths were not separately inspected.\n\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/runtime-qa-compact.json — READ IN FULL, bounded direct sed reads covering all 9,299 lines, including every caller case, browser check, historyTrace event, limits, enrichment, and compactEvidence. Truncated initial output was reread in smaller ranges. /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/runtime-compaction-verification.json — READ IN FULL by cat. /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/runtime-independent-verification.json — READ IN FULL by cat. /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/barcode-browser-verification.json — READ IN FULL by cat. /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/barcode-browser-attempt-1-exit.json — READ IN FULL by cat. /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/runtime-qa.json — UNREAD, optional original; I inspected its compact companion and verification receipts, not the original expanded report. I did not independently recompute the supplied hashes or perform the equality reversal. Runtime results are supplied evidence, not tests I executed: 417 reconciled latest non-skipped assertions are not a fresh full-suite run; browser results retain earlier failures and their narrow correction. Barcode browser checks use real components/decoders with a synthetic adapter. Physical camera, software keyboard, and worker field behavior are not established.\n\nPNG access — each exact file below was READ as actual decoded PNG pixels through view_image, sequentially in supplied image order, without crops or derivatives. Phone captures were interpreted at 2× density: /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/scan-record-editor__th-mobile-light.png — READ, image #1; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/scan-record-editor__th-desktop-light.png — READ, image #2; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/scan-record-editor__en-mobile-dark.png — READ, image #3; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/scan-record-editor__en-desktop-dark.png — READ, image #4; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/scan-records-loading__th-mobile-light.png — READ, image #5; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/scan-records-loading__th-desktop-light.png — READ, image #6; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/scan-records-loading__en-mobile-dark.png — READ, image #7; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/scan-records-loading__en-desktop-dark.png — READ, image #8; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/package-scan-review__th-mobile-light.png — READ, image #9; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/package-scan-review__en-mobile-dark.png — READ, image #10. Static pixels cannot establish dynamic interaction behavior.\n\nAdditional inspected evidence: all ten corresponding accessibility snapshots at the same exact PNG paths with .png replaced by .aria.yml were read in full using cat. Application source read in full: /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx and /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/components/ui/dialog.tsx. Partial source inspection: /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/shared.tsx, lines 150–215; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/PackageScanScreen.tsx, lines 806–902 plus targeted search matches; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/JobScanRecords.tsx and /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/TicketCard.tsx, targeted search matches only. The three-line /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/components/ui/button.tsx export file was read in full. Other suggested application sources and messages/th.json and messages/en.json were not read. Source searches were restricted to src/. The impeccable SKILL.md and its audit reference were read; its context loader was not run because this blind audit restricts contextual inputs. No other agents/models, prior audit outputs, ledger, change files, git diff, secrets, or environment files were inspected. No prohibited accidental exposure occurred, and no files were written."
+}

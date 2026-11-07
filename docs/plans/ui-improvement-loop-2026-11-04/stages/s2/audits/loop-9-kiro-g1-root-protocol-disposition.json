@@ -1,0 +1,25 @@
+{
+  "kind": "Stage2 Loop9 Kiro g1 final-gate eligibility disposition",
+  "finalGateEligible": false,
+  "basis": "The frozen mandatory manifest restricts evidence access to exact listed paths and prohibits output-directory searches. The auditor explicitly disclosed shasum over output/ui-loop/s2/loop-9/*.png, exposing filenames beyond its assigned evidence set. This is an admitted scope deviation.",
+  "notInferred": [
+    "No claim of prior audit findings/scores exposure",
+    "No claim of viewing unassigned image pixels",
+    "No claim of missing mandatory content from this deviation",
+    "No claim of intentional derivative writes",
+    "Generic tool logs do not independently establish all command arguments or access absence"
+  ],
+  "precision": "A shasum wildcard, if executed as described, reads matching file bytes to hash them even when only names/digests are shown to the auditor; do not call it proof of visual image inspection.",
+  "handling": [
+    "Keep raw notes/scores/findings unchanged and useful for paired triage",
+    "Keep full-read attestation and abbreviated-path/log limitations separately recorded",
+    "Do not change frozen prompts/manifest or recompute numeric scores for this protocol disposition",
+    "No rerun/retry authorized; continue remaining ordinary groups under existing exact-input restrictions",
+    "This group cannot satisfy final dual-auditor gate even if numeric scores later qualify"
+  ],
+  "inputs": {
+    "kiro-g1-access-receipt.json": "ae1c878e61d4503c95eba0d81e9b42b8fa22d533ea0b50ba94462588cd04e38e",
+    "mandatory-inputs-g1.md": "1914e89862f388541badea1a0111a43f89f0f505002ba4d974cd1e9fb228b8b9",
+    "prompt-opus-g1.md": "afac90d6a6d3e0f4a4827b8cf800354854b2b43e23fc158512e116b02cb7d586"
+  }
+}
