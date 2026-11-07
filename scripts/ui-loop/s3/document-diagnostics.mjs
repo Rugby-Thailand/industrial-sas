@@ -72,6 +72,8 @@ export function observeOwnedSdk({
   bindSdk = false,
   bindingPurpose = "token",
   routeProof,
+  setupRouteProof,
+  setupForegroundProof,
 }) {
   const clerk = globalThis.Clerk;
   const documentTokenMatches = globalThis.__s3DocumentToken === documentToken;
@@ -139,7 +141,12 @@ export function observeOwnedSdk({
       bindingPurpose,
     ) === true &&
     (!routeProof ||
-      globalThis.__s3ObserveCompatibilityRoute?.(routeProof) === true);
+      globalThis.__s3ObserveCompatibilityRoute?.(routeProof) === true) &&
+    (!setupRouteProof ||
+      globalThis.__s3SetupRouteProof?.(setupRouteProof) === true) &&
+    (!setupForegroundProof ||
+      globalThis.__s3SetupForegroundProof?.(setupForegroundProof) ===
+        expectedUrl);
   // Missing diagnostic key is not evidence that capture failed to bind or that
   // an SDK reference changed. This observer never creates a diagnostic binding.
   const sdkBindingReason =

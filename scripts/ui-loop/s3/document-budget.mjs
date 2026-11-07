@@ -847,6 +847,8 @@ function createDocuments(
                 bindingKey: `${record.token}:${++captureSequence}`,
                 bindingPurpose: purpose === "session-touch" ? "touch" : "token",
                 routeProof: record.routeProof,
+                setupRouteProof: record.setupRouteProof,
+                setupForegroundProof: record.foregroundProof,
               }
             : undefined;
         const sdkState = {
