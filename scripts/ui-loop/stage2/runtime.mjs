@@ -345,6 +345,20 @@ try {
             expect(box.width).toBeGreaterThanOrEqual(48);
             controls.push({ label: await control.textContent(), ...box });
           }
+          if (count) {
+            const preview = p.getByRole("button", {
+              name: th ? "เปิดรูป" : "Open photo",
+              exact: true,
+            });
+            const box = await preview.boundingBox();
+            expect(box).not.toBeNull();
+            expect(box.width).toBeGreaterThanOrEqual(48);
+            expect(box.height).toBeGreaterThanOrEqual(48);
+            controls.push({
+              label: await preview.getAttribute("aria-label"),
+              ...box,
+            });
+          }
           const screenshot = `runtime-a${attempt}-photo-reach-${locale}-${count}.png`;
           await p.screenshot({
             path: `${out}/${screenshot}`,
@@ -418,6 +432,8 @@ try {
         expect(removeBox?.width).toBeGreaterThanOrEqual(48);
         expect(removeBox?.height).toBeGreaterThanOrEqual(48);
         expect(previewBox).not.toBeNull();
+        expect(previewBox.width).toBeGreaterThanOrEqual(48);
+        expect(previewBox.height).toBeGreaterThanOrEqual(48);
         expect(removeBox.x).toBeGreaterThanOrEqual(
           previewBox.x + previewBox.width,
         );

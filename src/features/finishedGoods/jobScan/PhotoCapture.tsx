@@ -77,6 +77,7 @@ export function PhotoCapture({
               <li key={photo.id} className="flex shrink-0 items-start gap-1">
                 <JobScanPhotoPreview
                   src={photo.preview}
+                  triggerClassName="flex min-h-12 min-w-12 items-center justify-center"
                   thumbnailClassName="h-12 w-10 rounded-md border border-border object-cover"
                 />
                 <button

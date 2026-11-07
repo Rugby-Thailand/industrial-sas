@@ -1,0 +1,13 @@
+{
+  "sourceCommit": "a18afcf296159abe7d13daf223580187dd09bf79",
+  "frames": {
+    "package-scan-camera-error__th-mobile-light.png": "8f04476ad5c73e2621b93f79306ebb109ed3d62c4c4cf1ce175a167faff68aa6",
+    "package-scan-camera__en-mobile-dark.png": "6f5196ffb0b9ea4eb7e9e31f98beaf5883292e3d3e8f401151225139e2cba117"
+  },
+  "observations": [
+    "Actual TH phone accepted identity/count and rejected code/error are simultaneously visible inside dialog.",
+    "EN phone live preview, source action, existing guidance and both footer buttons are completely visible.",
+    "Stable acquisition position remains unproven until same-transition runtime rectangles run."
+  ],
+  "limitation": "These images are archived sourcea18 pixels, superseded by required fresh corrected-photo source captures; no inherited score or runtime claim."
+}
