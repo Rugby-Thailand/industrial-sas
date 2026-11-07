@@ -1,0 +1,91 @@
+{
+  "kind": "Exactly-one diagnostic operation1 STOPPED before runtime startup",
+  "recordedAt": "2026-11-07T07:36:40.641131+00:00",
+  "metadataCommit": "78a7af65514a51434b348129999f0940d6799428",
+  "releasedBoundarySha256": "44a6021696fe7d460470db47f718f4275719d3d4c39b81c479cdd6eb5ad12f5b",
+  "rootReleaseSha256": "2733f81c7281ac38d81bae0c680a864fb6f99388acbc6061d184eabae732d95e",
+  "invocations": 1,
+  "wrapperExitCode": 1,
+  "operation": 1,
+  "plannedShots": 8,
+  "pngCount": 0,
+  "ariaCount": 0,
+  "ledgerStatus": "failed",
+  "runtimeStatus": "not-started",
+  "nextOperation": null,
+  "permanentAttemptLockPresent": true,
+  "supervision": {
+    "kind": "single-operation1-supervision",
+    "attemptId": "a77f7a63-0f78-4364-9076-12c0d4c341eb",
+    "boundarySha256": "44a6021696fe7d460470db47f718f4275719d3d4c39b81c479cdd6eb5ad12f5b",
+    "requested": {
+      "wallTimeMs": 1794036933019,
+      "monotonicNs": "155550586515166"
+    },
+    "admitted": {
+      "wallTimeMs": 1794036944304,
+      "monotonicNs": "155561870854916"
+    },
+    "guard": null,
+    "childStarted": false,
+    "goSent": false,
+    "childExited": false,
+    "childExitCode": null,
+    "fullSuccess": false,
+    "error": "DiagnosticFairIdentityMismatch",
+    "queue": {
+      "wallElapsedMs": 11285,
+      "monotonicElapsedMs": 11284.33975
+    },
+    "finished": {
+      "wallTimeMs": 1794036944592,
+      "monotonicNs": "155562159405583"
+    },
+    "phase": {
+      "wallElapsedMs": 288,
+      "monotonicElapsedMs": 288.550667
+    }
+  },
+  "observations": [
+    "Outer wrapper emitted generic stopped error before heavy acquisition; heavyIdentity never persisted",
+    "Admitted phase refused with DiagnosticFairIdentityMismatch before createChild",
+    "The exact inner predicate of the earlier submit-side stop was not logged; no claim of executable/start/parent mismatch cause",
+    "No runtime receipt, PNG/ARIA, primary/local-state/close diagnostic or setup/HTTP timeline exists because runtime did not start"
+  ],
+  "runtimeCreated": false,
+  "nativeSleepGuardCreated": false,
+  "ticketsCreated": 0,
+  "authDeliveries": 0,
+  "businessDeliveries": 0,
+  "browserContextsCreated": 0,
+  "currentAttemptConsumersClosed": true,
+  "historicalConsumersClosed": "unconfirmed; unchanged",
+  "processObservation": {
+    "knownSubmitPid": 22123,
+    "knownSubmitPidAbsent": true,
+    "matchingAbsoluteWrapperOrHeavyChildren": [],
+    "heavyAndPhaseExactIdentities": "not persisted; not inferred",
+    "currentHeavyOwnerUnrelated": true
+  },
+  "checks": {
+    "allPinnedFilesMatch": true,
+    "all37HelpersMatch": true,
+    "allStoppedInputsMatch": true,
+    "productionInputsMatch": true,
+    "productionInputsCount": 911
+  },
+  "evidenceHashes": {
+    "output/ui-loop/s3/loop-5/setup-diagnostic-01/state/attempt.json": "11852e8178913466908f8d1e11c1ef47eb666b4cb2dbadbd284834ff01d7dd8f",
+    "output/ui-loop/s3/loop-5/setup-diagnostic-01/state/attempt.lock": "2ead5e861447e82c7b02066560d742199a2160de9a9d9f7fb7501dd3edd5d5f4",
+    "output/ui-loop/s3/loop-5/setup-diagnostic-01/supervision.json": "a849d56706eebec2b5044bb875eee20737ea7c5836f67031a8cf2fa5e71b1716",
+    "output/ui-loop/s3/offline-diagnostic-operation/single-operation-live.log": "4c57ad740ebdb967b91368e2b6386a609eeb7ff47e6d446086177039524bae3a",
+    "output/ui-loop/s3/offline-diagnostic-operation/single-operation-prelaunch-binding.json": "45406d574cc3d7cd6c2c956c88b405939d937fca74ffd745f0e19971cda09f23",
+    "output/ui-loop/s3/offline-diagnostic-operation/root-single-operation-release.json": "2733f81c7281ac38d81bae0c680a864fb6f99388acbc6061d184eabae732d95e"
+  },
+  "limits": [
+    "No success/cleanup gate achieved: fullSuccess and supervisionSafe are false",
+    "No pixel/ARIA inspection possible: zero captures",
+    "No new evidence about original setup failure cause",
+    "No retry, state reset, further ticket, operation2\u201310, guard bridge or reserved fixture permitted"
+  ]
+}
