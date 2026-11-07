@@ -1,0 +1,205 @@
+{
+  "screens": [
+    {
+      "id": "scan-ticket-incomplete",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The active acquisition mode is labelled only as a close action, so the worker cannot read which mode is on",
+          "evidence": "scan-ticket-incomplete__th-mobile-light.png and __en-mobile-dark.png, mode row at y≈600-720 px (2x): the pressed first segment reads 'ปิดเครื่องมือรหัส' / 'Close code tools' with an X and wraps onto two lines, next to 'ถ่ายรูป AI' / 'Photo AI' and 'เพิ่มใบ Job เอง' / 'Add manual ticket'. The a11y snapshot exposes it as button 'ปิดเครื่องมือรหัส' [expanded] in group 'วิธีเพิ่มใบ Job'. The same label persists in scan-ticket-complete and scan-save-blocked.",
+          "fix": "Keep the mode name visible on the pressed segment (for example 'สแกนรหัส' / 'Scan code' with the pressed style, and a trailing X whose accessible name is 'ปิดเครื่องมือรหัส'), so the segment still states the active mode while remaining the panel's single close control under the Back contract. Shorten labels so each segment fits on one line at 390 px.",
+          "benchmark": "Sortly Quick Actions: the selected action stays named while scans apply to it"
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "English blocker sentence ends with a double period",
+          "evidence": "scan-ticket-incomplete__en-mobile-dark.png footer: 'Ticket #1 needs: Job No..'; messages/en.json:1931 template 'Ticket #{number} needs: {fields}.' appended to the field name 'Job No.'",
+          "fix": "Drop the trailing period from the en.json ticketNeedsFields template (th.json:1931 already has none), or strip a final period from the joined fields before adding one.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Ticket numbering uses two different phrasings on one screen",
+          "evidence": "scan-ticket-incomplete__th-mobile-light.png: status line says 'ใบ Job #1' and 'ถัดไป: สแกน เลขที่ Job ของใบ Job #1', while the footer says 'ใบที่ 1 ยังขาด' and 'ไปที่ใบที่ 1'; the card itself is labelled '#1'",
+          "fix": "Use one form across the status line, card and footer (for example 'ใบที่ 1' everywhere, or '#1' everywhere) in th.json and en.json.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Live camera prompts and unknown-code feedback are not captured for this group",
+          "evidence": "All intake captures in this group show the camera stopped ('เปิดกล้อง' / 'Start camera'); no frame with aim/hold-still/processing prompt, rejected code, or wrong-type (location QR) scan is captured. Runtime tests cover behaviour (JobScanScreen.test.tsx 'matches code length limits and rejects storage QR payloads without changing drafts'), but not the presentation.",
+          "fix": "Add captures of the open barcode camera with its live prompt, an accepted-scan confirmation, and a rejected or wrong-type code with its value and next action, in th light and en dark.",
+          "benchmark": "Google ML Kit Material showcase live prompts; Odoo 18 Barcode unknown-code message with an action"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The active mode stays named on the pressed segment, the blocker copy is clean in both locales, and captures show the live camera prompt and rejected-code feedback at the same quality as the scanned/expected counter and next-step line."
+    },
+    {
+      "id": "scan-ticket-complete",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 7,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Thai footer note breaks the word พาเลท across two lines",
+          "evidence": "scan-ticket-complete__th-mobile-light.png footer under 'บันทึก 1 ใบ': 'การบันทึกใบ Job หรือระบุจุดจัดเก็บ ไม่ใช่การยืนยันว่าจัดเก็บพา' / 'เลทแล้ว'. Rendered by JobScanScreen.tsx:951-952 (t('locationNotStock') in a flex-1 paragraph).",
+          "fix": "Keep 'พาเลท' unbreakable (wrap it in a whitespace-nowrap span via a rich-text tag in th.json, or insert a word joiner) and let the line break before 'จัดเก็บพาเลทแล้ว'; the same string also appears in JobScanRecords.tsx:70 and :633.",
+          "benchmark": "W3C Thai line breaking: wrap a word at a time"
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "The ready state does not show both paired codes before Save",
+          "evidence": "scan-ticket-complete__th-mobile-light.png and __en-mobile-dark.png: the status line reads 'ล่าสุด → ใบ Job #1 · อ่าน เลขที่ Job แล้ว' / 'Job No. read', and the Product barcode input is hidden under the sticky footer at y≈1420 px, so only FO99990001 is visible next to the primary Save.",
+          "fix": "When a ticket becomes complete, show its pair on the status line (for example 'ใบที่ 1 · FO99990001 + UILOOP-PRODUCT-02'), or add the pair to the done chip, so the worker can verify the pair without scrolling.",
+          "benchmark": "NetSuite WMS mobile: confirmation shows the captured details"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Thai wrapping keeps พาเลท intact in the footer and records header, and the ready state shows the complete Job No. + product barcode pair beside the Save action."
+    },
+    {
+      "id": "scan-save-blocked",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "After the jump, the blocking ticket is not marked as the problem",
+          "evidence": "scan-save-blocked__th-mobile-light.png and __en-mobile-dark.png: ticket #2 has a blue focus border and a neutral grey chip ('รหัสที่ต้องมี 1/2' with a hollow circle), the hint 'กรอกหรือสแกน เลขที่ Job' / 'Enter or scan Job No.' is muted grey, and the only reason ('ใบที่ 2 ยังขาด: เลขที่ Job') sits in the footer. The a11y snapshot shows no invalid or error state on textbox 'Job No.' of #2.",
+          "fix": "While Save is blocked, give the incomplete ticket's chip the warning style (amber surface plus the existing hollow-circle icon and text), render the missing-field hint in the warning colour with a short 'ยังขาด' prefix, and set aria-invalid plus aria-describedby on that input so the reason sits at the control.",
+          "benchmark": "SAP Fiori: the reason is shown under the input"
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "'Go to ticket #2' stays visible after the user has already jumped to ticket #2",
+          "evidence": "scan-save-blocked__en-mobile-dark.png footer: 'Go to ticket #2' while ticket #2's Job No. input is focused on screen",
+          "fix": "Hide or disable the jump link while focus or the viewport is already inside the target ticket, keeping the blocker text.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Double period in the English blocker",
+          "evidence": "scan-save-blocked__en-mobile-dark.png footer 'Ticket #2 needs: Job No..'; a11y status 'Ticket #2 needs: Job No..'; messages/en.json:1931",
+          "fix": "Same fix as on scan-ticket-incomplete: remove the trailing period from ticketNeedsFields.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The blocking ticket and its empty field carry a visible and programmatic warning state at the control, not only a focus ring and a footer sentence."
+    },
+    {
+      "id": "scan-records",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 7,
+        "feedback": 8,
+        "ergonomics": 7,
+        "language": 9,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Phone rows are tall and repeat the tab's status on every row",
+          "evidence": "scan-records__th-mobile-light.png and __en-mobile-dark.png: each row takes about 235 CSS px (code, product, quantity, 12 px 'ข้อความตำแหน่งที่บันทึก' label, location text, status badge, 48 px 'ระบุตำแหน่ง' button, timestamp), so only about 2.5 of 7 records fit per screen. Every row repeats 'รอระบุตำแหน่ง' / 'Needs location' although the selected tab already filters to that status.",
+          "fix": "On the Needs location / Location set tabs, omit the redundant StatusBadge (keep it on All). Put the recorded location text and the Set location button on one row, and fold the timestamp and source into the metadata line under the product, keeping the 48 px button.",
+          "benchmark": "inFlow mobile: quick stock lookup per scanned item"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Desktop list wastes the middle of the row and treats quantity as metadata",
+          "evidence": "scan-records__th-desktop-light.png and __en-desktop-dark.png: at 1440 px the identity column ends near x≈620 and the location column starts at x≈858, which leaves a blank band about 240 px wide on every row. There are no column headers, and 'จำนวน 1,000' / 'Quantity 1,000' is the fourth muted line under the codes.",
+          "fix": "On wide screens, render the rows with labelled columns (Job No., product, quantity right-aligned, recorded location, status, action), following the design-system data-table rules for numeric alignment and toolbar/count placement. Keep the stacked layout under the md breakpoint.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Unchecked checkboxes in dark mode look filled",
+          "evidence": "scan-records__en-mobile-dark.png and __en-desktop-dark.png: unchecked row and 'Select all on this page' checkboxes show as solid mid-grey squares, which read closer to disabled or indeterminate than to empty",
+          "fix": "Use a transparent or card-colored fill with the existing input border token for the unchecked state in dark mode.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "The product code line has no visible or accessible label",
+          "evidence": "scan-records__th-mobile-light.aria.yml: listitem paragraphs 'FO69070999', 'TG-MANUAL-001', 'จำนวน ยังไม่ระบุ' have no label for the second code, while quantity and recorded location are labelled",
+          "fix": "Prefix the product code with the existing 'บาร์โค้ดสินค้า' / 'Product barcode' label, or a visually hidden one, matching the labelled quantity line.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Phone rows are compact enough to show more records per screen without the redundant badge, and desktop uses its width as a labelled, numerically aligned list."
+    },
+    {
+      "id": "scan-records-all",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Mixed-status rows have the same height cost as the filtered view",
+          "evidence": "scan-records-all__th-mobile-light.png and __en-mobile-dark.png: about 340 CSS px per 'Location set' row in en (code, product code, quantity, location code with badge, path wrapping onto two lines, timestamp), so two rows fill the screen of 12 records",
+          "fix": "Apply the same compaction as scan-records: put the location path beside the code on wide-enough rows, and the timestamp and source into one metadata line.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Location path leaves a lone number on its own line",
+          "evidence": "scan-records-all__en-mobile-dark.png rows #2 and #1: 'อาคารสาธิต DEMO-ANNEX · Floor 1 · พื้นที่รับเข้า ชั้น' / '1'",
+          "fix": "Join each path segment's label and number with a non-breaking space (or render each segment as an inline-block) so a segment wraps as a whole.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Rows are compact enough to scan 12 mixed records quickly on a phone, and path segments wrap as whole units."
+    }
+  ],
+  "notes": "Cross-screen: (1) The pressed acquisition segment is labelled 'Close code tools' / 'ปิดเครื่องมือรหัส' on every intake screen; filed on scan-ticket-incomplete. (2) The locationNotStock sentence (JobScanScreen.tsx:951, JobScanRecords.tsx:70) appears under Save and as the records page description; its Thai break 'พา|เลท' appears in the intake footer; filed on scan-ticket-complete. (3) The en ticketNeedsFields double period appears on incomplete and blocked screens. (4) Records phone rows are tall on both filters. Strengths: per-ticket n/N chip with done icon+text, one 'Next: scan …' instruction line, a primary 48 px camera action that hands primacy to Save once complete, a blocker naming the ticket with a jump link, 'Quantity Not entered' distinct from a number, full location paths, Buddhist-era Thai dates, and status badges that pair a dot with text in both modes. Seeded names (Industrial SAS Local Demo, DEMO-ANNEX, อาคารสาธิต…) were not scored (D8). Interactive behaviour was not scored down (D9).\n\nEvidence access attestation (method and limits):\n- /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/PRODUCT.md: read in full (text read tool).\n- …/frozen-inputs/design-system.md: read in full in two bounded reads (lines 0-182, then 183-end).\n- …/frozen-inputs/rubric.md: read in full.\n- …/frozen-inputs/decisions.md: read in full.\n- …/frozen-inputs/ui-competitive-benchmark-2026-11-04.md: read in full in three bounded reads (lines 0-84, 85-215, 216-end).\n- …/frozen-inputs/audit.schema.json: read in full.\n- /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-qa-compact.json: read in full (9347 lines) in contiguous bounded reads; where a read was truncated by the 30,000-character limit I re-read from the reported offset, so every line was covered, including all callerCases, all 34 browser checks with their urls and historyTrace events, backendBinding, packageAssignment, deletePendingEvidence, footerEvidence, packageFeedbackEvidence, photoViewportEvidence and compactEvidence. SHA-256 hashes were not recomputed by me.\n- …/runtime-compaction-verification.json: read in full.\n- …/runtime-independent-verification.json: read in full.\n- …/barcode-browser-verification.json: read in full.\n- …/barcode-browser-attempt-1-exit.json: read in full.\n- Optional original …/runtime-qa.json (22,360,011 bytes): UNREAD; only its size was listed with wc -c. Statements about runtime evidence come from the compact companion and receipts, not from the original.\n- All 12 PNGs (scan-ticket-incomplete th-mobile-light and en-mobile-dark; scan-ticket-complete th/en; scan-save-blocked th/en; scan-records th-mobile-light, th-desktop-light, en-mobile-dark, en-desktop-dark; scan-records-all th-mobile-light, en-mobile-dark): each read once as image pixels with the image read tool at the original file (780x1688 phone, 1440x900 desktop); no crops, zooms or derived images were made. Limitation: pixel measurements are visual estimates from the 2x captures, not DOM measurements.\n- Accessibility snapshots read: scan-records__th-mobile-light.aria.yml, scan-save-blocked__en-mobile-dark.aria.yml, scan-ticket-incomplete__th-mobile-light.aria.yml (full). The other listed .aria.yml files were not read; I only listed their line counts.\n- Source inspected read-only via grep context only: messages/en.json and messages/th.json around lines 1747-1751 and 1929-1939; src/features/finishedGoods/jobScan/JobScanScreen.tsx lines ~548-552, 634-638, 950-954; src/features/finishedGoods/jobScan/JobScanRecords.tsx lines ~68-71 and 631-635. No other source files listed in the prompt were opened.\n- Not read: previous audit scores, other auditors' outputs, implementer notes, change files, ledger, git diff, secrets or environment files. No other agents or models were run. The only file written is this raw-opus-g2.json."
+}

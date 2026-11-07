@@ -1,0 +1,181 @@
+{
+  "screens": [
+    {
+      "id": "scan-records-no-match",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "No-match hint names different search fields in Thai and English",
+          "evidence": "scan-records-no-match__th-mobile-light.png vs __en-mobile-dark.png, dashed empty card body: Thai lists 'ชื่อสินค้า' (product name) where English lists 'part'; messages/th.json:1872 vs messages/en.json:1872",
+          "fix": "Use the same field term in both locales, for example 'product name' in en.json noMatchesHint to match ชื่อสินค้า, or the Thai term used for the part field elsewhere in JobScan.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "It already reaches 9: the empty card quotes the query, names the searched fields, offers one Clear search action and is distinct from the unfiltered empty state; only the en/th field-name parity nit remains."
+    },
+    {
+      "id": "scan-saved",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Success card says the save does not confirm pallet storage but gives no way to do that next",
+          "evidence": "scan-saved__th-mobile-light.png and __en-mobile-dark.png, card text above the buttons: 'การบันทึกใบ Job หรือระบุจุดจัดเก็บ ไม่ใช่การยืนยันว่าจัดเก็บพาเลทแล้ว' / 'Saving a ticket or setting its location does not confirm pallet storage.' The only actions are Keep scanning and View records; JobScanScreen.tsx:546",
+          "fix": "Turn the disclaimer into a next step: keep the sentence and add a link (Button variant=\"link\" or a Notice action) to the pallet storage flow that does confirm storage, or rephrase to say where storage is confirmed. Keep Keep scanning as the single primary action.",
+          "benchmark": "SAP EWM RF: putaway ends with an explicit destination confirmation step, so a worker knows which step completes storage"
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Card headline is a sentence fragment and is announced as one",
+          "evidence": "scan-saved__en-mobile-dark.png, card heading 'at DEMO-ANNEX-F01-Z01' (Thai 'ที่ DEMO-ANNEX-F01-Z01'); aria status reads 'Saved 1 ticket. at DEMO-ANNEX-F01-Z01' (scan-saved__en-mobile-dark.aria.yml); JobScanScreen.tsx:503-516",
+          "fix": "Give the line a label, for example 'Location: DEMO-ANNEX-F01-Z01' / 'ตำแหน่ง: DEMO-ANNEX-F01-Z01', or join the sr-only and visible parts into one sentence ('Saved 1 ticket at …').",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The success card needs to tell the worker how pallet storage gets confirmed, and the headline should read as a complete phrase in both languages."
+    },
+    {
+      "id": "scan-records-delete-confirm",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Job No. in the delete list does not use slashed-zero, unlike the saved card",
+          "evidence": "scan-records-delete-confirm__th-mobile-light.png record box shows the Job as 'F099990001' while the a11y node is 'FO99990001' (letter O); JobScanRecords.tsx:778 has font-mono without slashed-zero, JobScanScreen.tsx:538 uses slashed-zero. At capture resolution I could not separate the letter O from the zeros.",
+          "fix": "Add slashed-zero to the factoryOrder paragraph at JobScanRecords.tsx:778, matching JobScanScreen.tsx:538, so FO and F0 codes read differently on the record being deleted.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "On phones, Delete sits in the easiest thumb position under Cancel",
+          "evidence": "scan-records-delete-confirm__th-mobile-light.png and runtime-a1-footer-record-delete-th-390.png: stacked Cancel (y 476 CSS) above the tinted Delete (y 532 CSS), both 324×48; initial focus is on Cancel.",
+          "fix": "Optional: keep the current stack but confirm it matches the shared Dialog footer convention; if the shared footer allows, put the safe action at the bottom on phones.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "It already reaches 9: the dialog names the exact record and location, states that deletion is permanent, uses a 48 px tinted destructive button with icon and text, and focuses Cancel; only code legibility and button order nits remain."
+    },
+    {
+      "id": "package-scan",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "'Packages are a similar size' checkbox does not say what it changes",
+          "evidence": "package-scan__th-mobile-light.png and __en-mobile-dark.png, checkbox under the order hint: 'บรรจุภัณฑ์มีขนาดใกล้เคียงกัน' / 'Packages are a similar size' with no description; PackageScanScreen.tsx:573-579",
+          "fix": "Pass a description to CheckboxField (as FormField descriptions are used elsewhere) that states the effect in one line, for example how it changes the stack/space calculation, in both locales.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "behaviour",
+          "title": "Package and location codes need separate scan buttons instead of one scanner that routes each code",
+          "evidence": "package-scan__en-mobile-dark.png: 'Scan packages' (primary, y≈230 CSS) and 'Scan location' (outline, y≈585 CSS) open separate scanners; PackageScanScreen.tsx:427-434 and 582-589 (scan(\"PACKAGES\") / scan(\"LOCATION\"))",
+          "fix": "Product owner decision: let the open package scanner accept a location label and route it to the Location slot (the resolver already distinguishes entity types), keeping the separate Scan location button as a fallback.",
+          "benchmark": "Katana Warehouse app: scan in any order without tapping a field first; codes land in the right slot"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Open scanner, rejected/unknown package code and camera-denied states are not in this group",
+          "evidence": "Only the empty form and the verified-location state are captured. runtime-qa-compact.json packageFeedbackEvidence shows an accepted-then-rejected trace (runtime-a1-package-feedback-390.png) that is not part of the listed images; PackageScanScreen.tsx:768-775 renders the rejected code.",
+          "fix": "Capture the package scanner open, a rejected code with its value and next action, and camera denied in th light and en dark at 390 px.",
+          "benchmark": "Odoo 18 Barcode: unknown code message with an action"
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Unchecked checkbox in dark mode is a filled grey square",
+          "evidence": "package-scan__en-mobile-dark.png and __en-desktop-dark.png, 'Packages are a similar size' box renders as a solid mid-grey block that is easy to read as selected at a glance.",
+          "fix": "Use the transparent/background fill with the input border token for the unchecked state in CheckboxControl dark styles, so only checked boxes are filled.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "It needs the similar-size option explained, and either one scanner that routes package and location codes or a product decision that separate scans stay."
+    },
+    {
+      "id": "package-scan-progress",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 7,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Fullness stepper moves 1% per tap, so real changes still need the soft keyboard",
+          "evidence": "package-scan-progress__th-mobile-light.png and __en-mobile-dark.png, per-package row '− [100] + 100%'; PackageScanScreen.tsx:511 and 544 step by ±1 within 1–100, and the only shortcut is 100%. Setting 50% takes 50 taps or typing.",
+          "fix": "Keep the 48 px buttons but step by 10 (or 25), or add a row of preset chips (25/50/75/100%) with the same outline Button style; keep the number input for exact values.",
+          "benchmark": "Odoo 18 Barcode: +1/−1 plus a number pad and fill-to-expected button, so quantity edits do not need the keyboard"
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Package codes use font-mono without slashed-zero, unlike the location code",
+          "evidence": "package-scan-progress__en-mobile-dark.png '2. P-000007'; PackageScanScreen.tsx:470 lacks slashed-zero while :770 and :822 use it",
+          "fix": "Add slashed-zero to the package code span at PackageScanScreen.tsx:470.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Review, pending write and completed assignment are not captured or executed",
+          "evidence": "runtime-qa-compact.json packageAssignment: 'CLOSED/unexecuted'; limits: 'Package assignment pending/completion has not been executed'. Only the pre-review partial state is in this group.",
+          "fix": "Capture the review step, the pending assignment and the 'Packages stored' receipt (PackageScanScreen.tsx:401-414) in both locales once the fixture window opens.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Fullness needs coarse steps or presets so a worker can set common values without typing; the rest of the partial state (verified chip with icon and text, footer count plus location, enabled review action) is already at 9."
+    }
+  ],
+  "notes": "Cross-screen observations. (1) Monospaced code legibility is inconsistent: slashed-zero is applied on the saved card (JobScanScreen.tsx:538) and package location (PackageScanScreen.tsx:822) but not on the delete list Job (JobScanRecords.tsx:778) or package codes (PackageScanScreen.tsx:470). Job numbers start with the letter O (FO…), so this matters most where a worker compares a code. Filed as P3 on scan-records-delete-confirm and package-scan-progress. I could not resolve a slash at capture resolution on any screen, including the saved card. (2) The disclaimer 'does not confirm pallet storage' appears on scanned records and on the saved card; it is filed once on scan-saved, where a next step is missing. (3) Primary mobile controls measure 48 CSS px in every capture, and desktop controls measure 36 px. Status chips pair icon and text in both themes. Thai wraps at word boundaries in every capture, with no clipped tone marks. Seeded Thai building and zone names in English captures (อาคารสาธิต, พื้นที่จ่ายสินค้า ชั้น 1) are D8 data and were not scored. (4) In package-scan-progress the half-visible 'What this records' line under the sticky footer is a scroll position artefact, so I did not file it.\n\nEVIDENCE ACCESS ATTESTATION (per required input):\n- output/ui-loop/s2/loop-8/frozen-inputs/PRODUCT.md: read in full (read_file, one pass).\n- frozen-inputs/design-system.md: read in full in two read_file chunks (offset 0, which was truncated at the character limit, and then offset 183 to the end).\n- frozen-inputs/rubric.md: read in full.\n- frozen-inputs/decisions.md: read in full.\n- frozen-inputs/ui-competitive-benchmark-2026-11-04.md: read in full in four read_file chunks (offsets 0, 40, 120, 190), through 'Thin sources'.\n- frozen-inputs/audit.schema.json: read in full.\n- runtime-qa-compact.json (9,347 lines): read in full, sequentially with read_file at offsets 0, 750, 1500, 2300, 3100, 3900, 4700, 5500, 6300, 7100 (truncated at 7824), 7823, 7900 (truncated at 8667), 8666 and 8700 to the end. This covers commands, all callerCases, limits, all 34 browser checks with every urls/historyTrace entry, backendBinding, packageAssignment, deletePendingEvidence, footerEvidence, packageFeedbackEvidence, photoViewportEvidence and compactEvidence. I read the history traces as data.\n- runtime-compaction-verification.json: read in full.\n- runtime-independent-verification.json: read in full.\n- barcode-browser-verification.json: read in full.\n- barcode-browser-attempt-1-exit.json: read in full.\n- Optional original runtime-qa.json (22,360,011 bytes): NOT read. I only computed its SHA-256 (f511cbee…a854, matching the manifest). Reading the companion is not a reading of the original.\n- All 12 listed screen PNGs: inspected directly as image pixels with the read_file image tool at native size (phone 780×1688, desktop 1440×900), in order #1–#12. Read: scan-records-no-match th/en, scan-saved th/en, scan-records-delete-confirm th/en, package-scan th-mobile/th-desktop/en-mobile/en-desktop, package-scan-progress th/en.\n- runtime-a1-footer-record-delete-en-1440.png, -en-390.png, -th-1440.png and -th-390.png: inspected directly as pixels.\n- Limitation: fine glyph detail (slashed zero versus letter O) could not be resolved at capture resolution. No crops, transforms or derivative files were made.\n- SHA-256 of every required input and the optional original was recomputed with shasum (read-only), and all values match the manifest.\n- Accessibility snapshots read in full: scan-records-delete-confirm en and th, package-scan-progress__en-mobile-dark, package-scan__en-mobile-dark, scan-saved__en-mobile-dark, scan-records-no-match__en-mobile-dark. Not read: the remaining six snapshots, which are the th versions of no-match, saved and progress, package-scan th-mobile, and both package-scan desktops.\n- Source inspected read-only: JobScanScreen.tsx lines 480–569; PackageScanScreen.tsx lines 380–669 plus grep hits (lines 8–17, 89–93, 162–184, 468–472, 739–743, 768–775, 820–824); a grep hit in JobScanRecords.tsx (lines 776–780); messages/en.json and messages/th.json lines 1870–1874. Not opened: the src/app route folders, BarcodeCameraBox.tsx, BarcodeImagePicker.tsx, BarcodeCropControls.tsx, CameraFrame.tsx, useBarcodeCamera.ts and shared.tsx.\n- DISCLOSURE OF INADVERTENT EXPOSURE: a repository-wide grep for 'พื้นที่จ่ายสินค้า' (to check whether the zone name is seed data) returned excerpts from docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-4-audit-opus.json, an earlier audit of different screens. I did not open that file. The excerpt showed some of its findings and notes; it did not cover these five screens or give scores for them. My findings here come from the pixels, snapshots and source listed above. Subsequent greps were scoped to src/ and messages/.\n- Shell commands used, all read-only: wc and shasum on the inputs. No other agents or models were invoked. No ledger, change notes, git diff, secrets or environment files were read. The only file written is this raw-opus-g3.json."
+}

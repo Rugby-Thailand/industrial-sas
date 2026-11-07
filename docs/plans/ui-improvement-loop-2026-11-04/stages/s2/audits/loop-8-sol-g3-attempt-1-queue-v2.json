@@ -1,0 +1,14 @@
+{
+  "version": 2,
+  "phaseId": "46428f7d-d78f-4dd5-947f-dad60a56b063",
+  "model": "sol",
+  "group": 3,
+  "attempt": 1,
+  "requestedAt": "2026-11-07T09:12:15.269920+00:00",
+  "wrapperPid": 61099,
+  "queuedObservedAt": "2026-11-07T09:12:15.310311+00:00",
+  "acquiredObservedAt": "2026-11-07T09:12:40.929367+00:00",
+  "closedAt": "2026-11-07T09:18:14.336272+00:00",
+  "exitCode": 0,
+  "timestampMeaning": "Flushed wrapper message observations; not exact fcntl syscall timestamps. No guard before acquired observer verifies actual child."
+}

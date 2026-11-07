@@ -1,0 +1,119 @@
+{
+  "sourceCommit": "d3409b71bd66c32beda52c40f9ed8c18fe6c50ab",
+  "model": "gpt-6.1-sol",
+  "group": 5,
+  "rawSha256": "ae91cd1bbbb3e4542916236072dbd45b0e8c1db96b628828c2d68450daf0140c",
+  "logSha256": "84b5bfdf7acb71301c60c28fa90b0d43ab37d4e76710ce0f33e37f9a784b4a23",
+  "mandatoryInputs": [
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/PRODUCT.md",
+      "attestation": "READ IN FULL using cat; no unread portion."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/design-system.md",
+      "attestation": "READ IN FULL using bounded sed reads covering lines 1–274; no unread portion."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/rubric.md",
+      "attestation": "READ IN FULL using cat; no unread portion."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/decisions.md",
+      "attestation": "READ IN FULL using cat; no unread portion."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/ui-competitive-benchmark-2026-11-04.md",
+      "attestation": "READ IN FULL using bounded sed reads covering lines 1–264, including all modules and cross-cutting anchors; no unread portion."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/audit.schema.json",
+      "attestation": "READ IN FULL using cat; no unread portion."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-qa-compact.json",
+      "attestation": "READ IN FULL using contiguous bounded sed reads covering lines 1–9347, including every caller case, browser check, historyTrace event, enrichment field and compactEvidence metadata; no unread portion. Initially truncated output was replaced by complete bounded reads."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-compaction-verification.json",
+      "attestation": "READ IN FULL using cat; the receipt reports recursive equality after reversing the single title replacement, original preservation and literal-source verification. I did not independently reverse the replacement."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-independent-verification.json",
+      "attestation": "READ IN FULL using cat; this is structural/hash/source verification, not an independent browser rerun."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/barcode-browser-verification.json",
+      "attestation": "READ IN FULL using cat; its 28 passing cases use real components/decoder with a synthetic adapter, not authenticated backend or physical-device evidence."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/barcode-browser-attempt-1-exit.json",
+      "attestation": "READ IN FULL using cat; execution receipt inspected, not rerun."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-record-editor__th-mobile-light.png",
+      "attestation": "READ as actual image pixels using view_image with original detail, first in image order; no crop or derivative."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-record-editor__th-desktop-light.png",
+      "attestation": "READ as actual image pixels using view_image with original detail, second; no crop or derivative."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-record-editor__en-mobile-dark.png",
+      "attestation": "READ as actual image pixels using view_image with original detail, third; no crop or derivative."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-record-editor__en-desktop-dark.png",
+      "attestation": "READ as actual image pixels using view_image with original detail, fourth; no crop or derivative."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-records-loading__th-mobile-light.png",
+      "attestation": "READ as actual image pixels using view_image with original detail, fifth; no crop or derivative."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-records-loading__th-desktop-light.png",
+      "attestation": "READ as actual image pixels using view_image with original detail, sixth; no crop or derivative."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-records-loading__en-mobile-dark.png",
+      "attestation": "READ as actual image pixels using view_image with original detail, seventh; no crop or derivative."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-records-loading__en-desktop-dark.png",
+      "attestation": "READ as actual image pixels using view_image with original detail, eighth; no crop or derivative."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/package-scan-review__th-mobile-light.png",
+      "attestation": "READ as actual image pixels using view_image with original detail, ninth; no crop or derivative."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/package-scan-review__en-mobile-dark.png",
+      "attestation": "READ as actual image pixels using view_image with original detail, tenth; no crop or derivative."
+    }
+  ],
+  "mandatoryReadAttestationComplete": true,
+  "runtimeReadCommandsObserved": [
+    "/bin/zsh -lc \"sed -n '1,1000p' output/ui-loop/s2/loop-8/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '1,600p' output/ui-loop/s2/loop-8/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '601,1200p' output/ui-loop/s2/loop-8/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '1201,2000p' output/ui-loop/s2/loop-8/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '2001,2800p' output/ui-loop/s2/loop-8/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '2801,3600p' output/ui-loop/s2/loop-8/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '3601,4400p' output/ui-loop/s2/loop-8/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '4401,5200p' output/ui-loop/s2/loop-8/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '5201,6000p' output/ui-loop/s2/loop-8/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '6001,6800p' output/ui-loop/s2/loop-8/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '6801,7600p' output/ui-loop/s2/loop-8/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '7601,8400p' output/ui-loop/s2/loop-8/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '8401,9000p' output/ui-loop/s2/loop-8/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '9001,9347p' output/ui-loop/s2/loop-8/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9"
+  ],
+  "originalRuntime": "Explicitly UNREAD; full companion and both equality receipts read, not independently reversed.",
+  "processReceipt": "sol-g5-attempt-1-observer-v2.json",
+  "processCleanup": "exit0; guardCleanupPassed=true; exact runner/child identities absent",
+  "observedProtocolDisposition": "No known mandatory omission or unauthorized derivative write established; no final stage gate claim.",
+  "verificationLimits": [
+    "Per-input read declarations are auditor attestations; bounded runtime read commands are visible in retained log.",
+    "Tool-log absence is not proof of no other writes or complete observation of activity.",
+    "No independent runtime/hardware/Clerk readback or package completion claim."
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "command": [
+    "python3",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "output/ui-loop/s2/loop-8",
+    "-p",
+    "test_audit_*.py",
+    "-v"
+  ],
+  "exitCode": 0,
+  "finishedAt": "2026-11-07T08:08:40.231834+00:00",
+  "hashes": {
+    "audit_guard_v2.py": "30ab6d6e132943f09f009585126631049ff2813aea77bb6f7fb2bbe387817412",
+    "audit_observer_v3.py": "ccd0549613d8d4ffa391a7b5da758bb389986ab220f420a5d5cbb2c8175ec2f7",
+    "audit_queue_v3.py": "5e472b86ce91b13eec4804222ad135515435e6bc3e35f58daa1645a85a64a396",
+    "test_audit_guard_v3.py": "d469fadc07c313f911080acaaf0da99ad15b22725a8212a5de4b349007fffe8c",
+    "audit_frozen_v2.py": "054972bb16edb73b918815b74e506d38488a7feeb1679cd740e938d9d818c0fd",
+    "test_audit_frozen_v2.py": "7459ef76335b4580ee8cc68f9b561552c5954d3ea928bbbbe3a0c9aa7f6102fa",
+    "test_audit_admission_v3.py": "2b9c3af7698eb5d1d4caacf171d165496f258d9740c4bd3a2f2c9c87a81f328e"
+  },
+  "authCalls": 0,
+  "backendCalls": 0,
+  "realAuditChildren": 0,
+  "realCaffeinateProcesses": 0,
+  "globalPowerChanges": false,
+  "method": "Python unittest with fake process/system snapshots; only temporary test receipts written."
+}

@@ -1,0 +1,149 @@
+{
+  "screens": [
+    {
+      "id": "scan-location",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Desktop search row mixes a 44px input with 36px Building, Scan code and Photo AI buttons",
+          "evidence": "scan-location__th-desktop-light.png and scan-location__en-desktop-dark.png, toolbar at x 480-1248: search input spans y 161-205 (44px) while the Building button spans y 161-197 and Scan code / Photo AI span y 217-253 (36px). The Building button is top-aligned and visibly shorter than the input beside it, and the primary Scan code is below the design-system 48px primary-control rule (design-system.md, Layout and hierarchy standard, Interactions row).",
+          "fix": "Give the location toolbar one control height at all widths: use the same min-h-12 the phone layout already uses for the input, the Building filter and both AcquisitionModes buttons, and vertically centre the Building button against the input.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "behaviour",
+          "title": "Location must be chosen on a separate step before any ticket can be scanned",
+          "evidence": "scan-location__th-mobile-light.png header 'ขั้นตอน 1 จาก 2 · ค้นหาหรือสแกนตำแหน่งจัดเก็บ' and scan-tickets-empty__th-mobile-light.png 'ขั้นตอน 2 จาก 2'; JobScanScreen.tsx:715-764 renders the ticket step only after a location is set. A worker who scans a job ticket first on step 1 has no path for it.",
+          "fix": "Product owner decision: either accept a job-ticket code on step 1 and hold it until a location label is scanned, or keep the strict order and say so explicitly in the step 1 instruction. Do not change navigation outside the Back contract.",
+          "benchmark": "Katana Warehouse app: scan in any order without tapping a field first; the app classifies item vs bin codes"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Desktop toolbar controls share one 48px height so the blue Scan code reads as the dominant action at 1440px as it already does at 390px."
+    },
+    {
+      "id": "scan-location-camera",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 7,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Live camera shows only one static prompt, below the preview, with no hold-still / move-closer / checking guidance",
+          "evidence": "scan-location-camera__th-mobile-light.png and __en-mobile-dark.png: the reticle sits inside the preview (y 285-490 CSS) and the only guidance is 'เล็งกล้องไปที่บาร์โค้ดหรือ QR' / 'Point the camera at a barcode or QR code.' as body text below the frame. BarcodeCameraBox.tsx:163-166 renders feedback ?? t('pointCamera'); 'Move closer' exists only in the image-recovery copy (messages/en.json barcodeImageRecovery), not as a live camera state.",
+          "fix": "Render the status line as an overlay at the bottom of CameraFrame (inside the preview, white text on the existing dark scrim) and drive it from scanner state: aim, hold still once a partial decode is seen, and the existing 'Checking location…' (checkingLocation) while the lookup runs.",
+          "benchmark": "Google ML Kit Material showcase: reticle with live prompts 'Point your camera at a barcode', 'Keep camera still for a moment', 'move closer', plus a processing state"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Location-step scan outcomes are not captured: checking, unknown label, wrong entity, flashlight",
+          "evidence": "No capture in this group shows checkingLocation, locationScanNotFound ('This label is not a known location in this warehouse. Scan again or search by code.'), a job-ticket label scanned at the location step, or the flashlight control (BarcodeCameraBox.tsx:114-128 renders it only when torchAvailable). Unit cases 'never turns WRONG_ENTITY_TYPE into an unmapped fallback' and 'accepts one resolved location, suppressing repeated frames before lookup completes' passed in runtime-qa-compact.json, but there are no pixels for them.",
+          "fix": "Add th/en phone captures of the location camera with (a) a lookup in progress, (b) an unknown location code showing the code value and its next actions, (c) a job-ticket barcode rejected at the location step, and (d) the flashlight button on a torch-capable fake device.",
+          "benchmark": "Odoo 18 Barcode: unknown product message names the code and offers Create New Product"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The preview carries live state prompts (aim, hold still, checking) on the frame itself, and the unknown/wrong-label states are captured showing the code plus a next action."
+    },
+    {
+      "id": "scan-location-camera-denied",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Denial notice tells the worker to 'enter the code' but the field it means is two rows above with no direct link",
+          "evidence": "scan-location-camera-denied__th-mobile-light.png notice body 'หรือเลือกภาพหรือกรอกรหัส' at y 285-382 CSS and __en-mobile-dark.png 'You can also choose an image or enter the code.'; the search input 'Location code or name' is at y 165-212, above the Close scanner / Photo AI row. Retry camera and Choose image are offered as buttons; typing is not.",
+          "fix": "Make 'กรอกรหัส / enter the code' a text-link action in the Notice that focuses the existing search textbox, or add a ghost 'พิมพ์รหัสแทน / Type the code instead' button after Choose image, matching the package scanner's existing 'Type the code instead' control.",
+          "benchmark": "SAP Fiori barcode guideline: when the scanner is unavailable the reason sits with the manual input"
+        }
+      ],
+      "bestReference": "SAP Fiori (barcode guideline)",
+      "reachesNineIf": "The manual-entry option named in the denial notice is one tap away, like the image fallback already is."
+    },
+    {
+      "id": "scan-location-image-read",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 7,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Image read shows only the raw code; the worker confirms before seeing which registered location it is",
+          "evidence": "scan-location-image-read__th-mobile-light.png and __en-mobile-dark.png, y 525-640 CSS: 'อ่านบาร์โค้ดแล้ว / Barcode read' as plain 14px text, then 'DEMO-ANNEX-F01-Z01' in mono, then 'ใช้รหัสตำแหน่งนี้ / Use location code'. No building · floor · zone path appears in the result, and the unfiltered 20-row location list continues underneath (aria: status '20 locations'). BarcodeImagePicker.tsx:298-359 renders only the code list and the accept button; lookup happens after acceptance.",
+          "fix": "Resolve the decoded code when the read completes and show the matching location row (pin icon, code, full path, as in the list rows) inside the 'Barcode read' region with a success icon, or the existing locationScanNotFound notice with Search by code / Read another image when it does not resolve. Collapse or filter the location list to that match while the result is open.",
+          "benchmark": "SAP EWM RF: the scanned bin is verified against master data and destination details are shown before the worker proceeds"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The read result names the resolved location (code plus path, with a success icon) or the not-found reason before the worker taps Use location code."
+    },
+    {
+      "id": "scan-tickets-empty",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 7,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Three equal columns squeeze the acquisition row: the manual label wraps to two lines and Scan code is only one third of the width",
+          "evidence": "scan-tickets-empty__th-mobile-light.png y 301-359 CSS: 'เพิ่มใบ Job / เอง' breaks with 'เอง' alone on line 2 and the keyboard icon sits beside a centred two-line label; __en-mobile-dark.png shows 'Add manual / ticket' the same way, so the whole row grows to about 58px. The blue Scan code is the same 1/3 width as its siblings. AcquisitionModes.tsx:30-33 forces grid-cols-3 whenever there are three modes.",
+          "fix": "In AcquisitionModes, put the primary mode on its own full-width row and the two secondary modes in grid-cols-2 beneath it on narrow widths (keep grid-cols-3 from sm:). If the label still wraps, shorten the secondary copy (for example 'พิมพ์เอง / Type in').",
+          "benchmark": "SAP Fiori barcode guideline: when scanning is the main job, the scan button is the highlighted primary action"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Empty ticket list is a single muted sentence with the rest of the phone blank",
+          "evidence": "scan-tickets-empty__th-mobile-light.png y 377-398 CSS: 'ยังไม่มีใบ Job สแกนบาร์โค้ดหรือถ่ายรูปใบ Job เพื่อเริ่ม' in text-muted 14px, then empty canvas to y 844. JobScanScreen.tsx:905 renders <p className=\"text-sm text-muted\">. The sentence repeats the button labels and does not say what will appear here (the ticket list with per-ticket progress).",
+          "fix": "Use the shared EmptyState component in the list slot with a short title ('ยังไม่มีใบ Job ที่พาเลทนี้ / No tickets at this location yet') and one line saying each scanned or photographed ticket appears here for checking before saving; keep Scan code above as the only primary action.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Scan code becomes the full-width dominant control with unwrapped secondary modes, and the empty list says what will appear in it."
+    }
+  ],
+  "notes": "Cross-screen observations: (1) The phone layouts keep a consistent order across all four location states (search + Building, then the Scan code / Photo AI toggle row, then the active panel, then the location list), and the pressed toggle doubles as the panel close. This is clear and consistent. (2) The 20-row location list stays mounted under every acquisition panel (camera, denied, image read), so the confirmation step in image-read competes with an unfiltered list; filed on scan-location-image-read. (3) Desktop was captured only for scan-location; its 36px buttons beside a 44px input are filed there. (4) Thai copy reads naturally throughout; no clipped tone marks or vowels were visible in buttons, badges or inputs at 2x. The only awkward break is 'เพิ่มใบ Job / เอง' on the tickets step. (5) Statuses observed (Location set badge, denial notice) pair colour with text or icon in both themes. Interactive behaviour (Back/Forward, Escape, focus return, pending writes) was not scored from screenshots per D9; the compact runtime reports 34/34 browser checks and 393/393 caller tests passing.\n\nEVIDENCE ACCESS ATTESTATION. Images, all read as image pixels with the read_file image tool at native resolution, no crops or derivatives, judged visually without pixel-measurement or contrast tooling (coordinates above are visual estimates; contrast was not measured numerically): /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-location__th-mobile-light.png READ; .../scan-location__th-desktop-light.png READ; .../scan-location__en-mobile-dark.png READ; .../scan-location__en-desktop-dark.png READ; .../scan-location-camera__th-mobile-light.png READ; .../scan-location-camera__en-mobile-dark.png READ; .../scan-location-camera-denied__th-mobile-light.png READ; .../scan-location-camera-denied__en-mobile-dark.png READ; .../scan-location-image-read__th-mobile-light.png READ; .../scan-location-image-read__en-mobile-dark.png READ; .../scan-tickets-empty__th-mobile-light.png READ; .../scan-tickets-empty__en-mobile-dark.png READ. Documents: /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/PRODUCT.md READ in full (single read). .../frozen-inputs/design-system.md READ in full via two contiguous bounded reads (start, then offset 183 to end). .../frozen-inputs/rubric.md READ in full. .../frozen-inputs/decisions.md READ in full. .../frozen-inputs/ui-competitive-benchmark-2026-11-04.md READ in full via three contiguous bounded reads (start, offset 85, offset 216 to end). .../frozen-inputs/audit.schema.json READ in full. I read the frozen-input copies, not the docs/ or scripts/ originals. /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-qa-compact.json READ in full via twelve contiguous bounded reads (offsets 0, 765, 1531, 2358, 3207, 4025, 4866, 5698, 6567, 7400, 8066, 8906 to end of 9347 lines), covering commands, all callerCases including index 150 with its literalSource and originalTitleSha256, limits, all 34 browser checks with every historyTrace event, backendBinding, packageAssignment, deletePendingEvidence, footerEvidence, packageFeedbackEvidence, photoViewportEvidence and compactEvidence. .../runtime-compaction-verification.json READ in full. .../runtime-independent-verification.json READ in full. .../barcode-browser-verification.json READ in full. .../barcode-browser-attempt-1-exit.json READ in full. Optional original /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-qa.json UNREAD (only its byte size was listed with wc); my runtime knowledge comes from the compact companion, and I did not recompute any SHA-256 myself, relying on the receipts' stated hashes. Accessibility snapshots READ: scan-tickets-empty__th-mobile-light.aria.yml, scan-location-image-read__en-mobile-dark.aria.yml, scan-location-camera__en-mobile-dark.aria.yml; the other nine .aria.yml files UNREAD. Source inspected read-only: src/features/finishedGoods/BarcodeCameraBox.tsx lines 95-174 plus grep hits; src/features/finishedGoods/BarcodeImagePicker.tsx lines 290-359; src/features/finishedGoods/jobScan/JobScanScreen.tsx lines 715-909 plus grep hits; src/features/finishedGoods/jobScan/AcquisitionModes.tsx grep lines 17-34 only; src/features/finishedGoods/CameraFrame.tsx and jobScan/StillPhotoCamera.tsx grep hits only; messages/en.json lines 1640-1869 (JobScan). messages/th.json UNREAD as a file (Thai copy judged from the screenshots). Route files under src/app/[locale]/(desktop)/finished-goods/scan/ and packages/scan/, PackageScanScreen.tsx, BarcodeCropControls.tsx, useBarcodeCamera.ts and shared.tsx UNREAD. No other auditor outputs, ledger, changes notes, git diff, prior scores, secrets or environment files were read; no other agents were run; the only file written is this one."
+}

@@ -1,0 +1,28 @@
+{
+  "sourceCommit": "a18afcf296159abe7d13daf223580187dd09bf79",
+  "buildId": "gVcZDmuQyV-GSr_pGOjs7",
+  "command": [
+    "node",
+    "scripts/ui-loop/stage2/capture.mjs",
+    "--loop",
+    "8",
+    "--only",
+    "package-scan,package-scan-progress,package-scan-camera,package-scan-review,package-scan-camera-accepted,package-scan-camera-error,scan-ticket-dirty-guard,scan-editor-dirty-guard"
+  ],
+  "definitions": [
+    "package-scan",
+    "package-scan-progress",
+    "package-scan-camera",
+    "package-scan-review",
+    "package-scan-camera-accepted",
+    "package-scan-camera-error",
+    "scan-ticket-dirty-guard",
+    "scan-editor-dirty-guard"
+  ],
+  "startedAt": "2026-11-07T07:37:42.318457+00:00",
+  "finishedAt": "2026-11-07T07:39:26.931189+00:00",
+  "exitCode": 0,
+  "backendBeforeSha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+  "backendAfterSha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+  "packageAssignment": "CLOSED/unexecuted"
+}

@@ -1,0 +1,24 @@
+{
+  "status": "Prepared only; mocked tests and full frozen-input preflight still required before live launch",
+  "changes": {
+    "audit_observer_v3.py": {
+      "beforeSha256": "ef2691b93f18178223c3f7c50b057af937e5e3060d2a99238400f70749f2cdf0",
+      "afterSha256": "ccd0549613d8d4ffa391a7b5da758bb389986ab220f420a5d5cbb2c8175ec2f7",
+      "diffSha256": "442c391fe27772ea987709c76225a3e2ec1983450fe4144744179603b1b7e66e"
+    },
+    "audit_queue_v3.py": {
+      "beforeSha256": "58857a7078d839efe3650213d67e6a64466446fdb7942fb30dc2b2d82386c6e3",
+      "afterSha256": "5e472b86ce91b13eec4804222ad135515435e6bc3e35f58daa1645a85a64a396",
+      "diffSha256": "f6f438163ca1a2d2acd81696dadd57dd66668f1f443bba51861ea4eb39841ff2"
+    },
+    "test_audit_guard_v3.py": {
+      "beforeSha256": "2950296185961de39761d0e656c9b61c865969858bfc324398e35773a3f02726",
+      "afterSha256": "d469fadc07c313f911080acaaf0da99ad15b22725a8212a5de4b349007fffe8c",
+      "diffSha256": "159e3536e41ee6d31755bab2cf7a173eb459ad559619d04e076ab208c63fd557"
+    }
+  },
+  "coreGuardAndFreezeByteIdentical": true,
+  "receiptSchema": "v2 retained; new observer/admission version3, unique Loop8 directory and exclusive attempt1 receipts",
+  "retryPolicy": "No Loop8 retry authorization inherited from Loop7; attempt>1 rejected",
+  "cliModelsPromptsDeadlines": "No runner changes; same20/30minute deadlines, full current-source input verification required"
+}

@@ -1,0 +1,102 @@
+[
+  {
+    "command": [
+      "node",
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "src/features/finishedGoods/jobScan",
+      "src/features/finishedGoods/PackageScanScreen.test.tsx",
+      "src/features/finishedGoods/BarcodeCameraBox.test.tsx",
+      "src/features/finishedGoods/BarcodeImagePicker.test.tsx",
+      "src/features/finishedGoods/BarcodeCropControls.test.tsx",
+      "src/features/finishedGoods/BarcodeLocationImage.test.tsx",
+      "src/features/finishedGoods/useBarcodeCamera.test.tsx",
+      "src/features/finishedGoods/DestinationScanner.test.tsx",
+      "--reporter=json",
+      "--outputFile=output/ui-loop/s2/loop-8/focused-attempt-1.json"
+    ],
+    "exitCode": 0,
+    "seconds": 104.64856158399198
+  },
+  {
+    "check": "navigation",
+    "command": ["pnpm", "check:navigation"],
+    "exitCode": 0,
+    "durationSeconds": 5.15
+  },
+  {
+    "check": "lint",
+    "command": ["pnpm", "lint"],
+    "exitCode": 0,
+    "durationSeconds": 35.69
+  },
+  {
+    "check": "typegen",
+    "command": ["node", "node_modules/next/dist/bin/next", "typegen"],
+    "exitCode": 0,
+    "durationSeconds": 0.7
+  },
+  {
+    "check": "typecheck",
+    "command": [
+      "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/.cache/bun-checker/bun-v1.4.3-bun-darwin-aarch64/bun",
+      "--check",
+      "--no-pretty"
+    ],
+    "exitCode": 0,
+    "durationSeconds": 1.54
+  },
+  {
+    "check": "a11y",
+    "command": [
+      "node",
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "--project",
+      "a11y"
+    ],
+    "exitCode": 0,
+    "durationSeconds": 9.64
+  },
+  {
+    "check": "caller",
+    "command": [
+      "node",
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "src/features/finishedGoods/jobScan/PhotoCapture.test.tsx",
+      "--reporter=json",
+      "--outputFile=output/ui-loop/s2/loop-8/focused-attempt-2.json"
+    ],
+    "exitCode": 0,
+    "seconds": 2.06
+  },
+  {
+    "check": "navigation",
+    "command": ["pnpm", "check:navigation"],
+    "exitCode": 0,
+    "seconds": 4.86
+  },
+  {
+    "check": "lint",
+    "command": ["pnpm", "lint"],
+    "exitCode": 0,
+    "seconds": 35.03
+  },
+  {
+    "check": "typegen",
+    "command": ["node", "node_modules/next/dist/bin/next", "typegen"],
+    "exitCode": 0,
+    "seconds": 0.45
+  },
+  {
+    "check": "typecheck",
+    "command": [
+      "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/.cache/bun-checker/bun-v1.4.3-bun-darwin-aarch64/bun",
+      "--check",
+      "--no-pretty"
+    ],
+    "exitCode": 0,
+    "seconds": 1.38
+  }
+]

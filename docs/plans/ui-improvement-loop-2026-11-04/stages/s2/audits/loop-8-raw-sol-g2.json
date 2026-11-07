@@ -1,0 +1,115 @@
+{
+  "screens": [
+    {
+      "id": "scan-ticket-incomplete",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Intake controls push the missing field behind the save bar",
+          "evidence": "scan-ticket-incomplete__th-mobile-light.png and scan-ticket-incomplete__en-mobile-dark.png: expanded location details, acquisition modes, progress and file guidance occupy most of the viewport; the missing Job No. input is only partly visible above the fixed footer. src/features/finishedGoods/jobScan/JobScanScreen.tsx:727, :777, :835, :863.",
+          "fix": "Keep the location code and StatusBadge visible in a compact summary, collapse its secondary path using the existing details control, and shorten the acquisition guidance with secondary format information in a CollapsibleSection. Preserve the next-scan instruction, blocker link and 48px controls so the missing field fits above StickyActionBar.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Physical phone and software-keyboard behavior remains unverified",
+          "evidence": "runtime-qa-compact.json browser.limits explicitly identifies a Chromium fake camera and no physical keyboard/camera verification; barcode-browser-verification.json identifies real components with a synthetic adapter.",
+          "fix": "Record a physical-phone check that follows the blocker link, types the missing Job No. with the software keyboard open, returns to camera scanning, and verifies field visibility, retained values and reachable actions in Thai and English.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "Odoo 18 Barcode",
+      "reachesNineIf": "Hierarchy and ergonomics reach 9 when the missing field is visible alongside the scan guidance without the acquisition chrome consuming most of the phone viewport."
+    },
+    {
+      "id": "scan-ticket-complete",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Ready-to-save view conceals half of the completed identity pair",
+          "evidence": "scan-ticket-complete__th-mobile-light.png and scan-ticket-complete__en-mobile-dark.png: Save is prominent and completion is clear, but the product-barcode value sits below the fixed footer while acquisition controls and format guidance remain above the ticket. src/features/finishedGoods/jobScan/JobScanScreen.tsx:777, :842, :863; src/features/finishedGoods/jobScan/TicketCard.tsx:189.",
+          "fix": "Use the existing location disclosure and compact acquisition guidance to prioritize the completed TicketCard. Keep both required code values visible together above StickyActionBar, with optional details remaining in the existing CollapsibleSection and acquisition actions still reachable.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "Odoo 18 Barcode",
+      "reachesNineIf": "Prioritize the completed Job No. and product-barcode pair so workers can review both values together before tapping Save."
+    },
+    {
+      "id": "scan-save-blocked",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "English blocker ends with doubled punctuation",
+          "evidence": "scan-save-blocked__en-mobile-dark.png, footer: “Ticket #2 needs: Job No..”; messages/en.json:1931 appends a period after the interpolated field label.",
+          "fix": "Remove the unconditional final period from the existing ticketNeedsFields translation so labels such as “Job No.” do not produce doubled punctuation.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "Odoo 18 Barcode",
+      "reachesNineIf": "The captured recovery state reaches 9; only the English punctuation polish remains."
+    },
+    {
+      "id": "scan-records",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "",
+      "reachesNineIf": "No material UI change is needed for a 9 in the captured populated state."
+    },
+    {
+      "id": "scan-records-all",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "",
+      "reachesNineIf": "No material UI change is needed for a 9 in the captured All-filter state."
+    }
+  ],
+  "notes": "Blind audit completed without other agents or models and without reading prior audits, implementer notes, changes files, ledger, git diff, secrets or environment files. The repeated intake-space issue is filed on both affected screens. No material shared-shell defect was established. Records clearly distinguish recorded location text from mapped locations, retain unknown quantity as unknown, and use readable status text in both themes. Seeded names and contents were not scored down. Odoo references concern the demonstrated per-ticket progress and completion patterns, not a claim of whole-product equivalence.\n\nRuntime interpretation: I read the complete compact companion, including every listed caller case, browser check, historyTrace event and enrichment section. It reports 393 passing focused tests and 34 passing browser checks. The separate barcode verification reports 28 passing cases using real components/decoder with a synthetic adapter. I did not rerun these checks. Admin-only browser evidence, fake-camera/device limits, mocked deletion-pending coverage and unexecuted package assignment remain limitations; package assignment belongs outside this image group. Missing interaction evidence did not lower captured-state dimensions.\n\nRequired-input access attestation; each path below was accessed directly, and all 23 required SHA-256 values were independently calculated with shasum and matched the supplied manifest:\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/PRODUCT.md — READ FULL; cat text; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/design-system.md — READ FULL; bounded sed text reads covering lines 1–274; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/rubric.md — READ FULL; cat text; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/decisions.md — READ FULL; cat text; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/ui-competitive-benchmark-2026-11-04.md — READ FULL; bounded sed text reads covering lines 1–264; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/audit.schema.json — READ FULL; cat text; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-qa-compact.json — READ FULL; twelve consecutive bounded sed reads covering lines 1–9347, including compactEvidence; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-compaction-verification.json — READ FULL; cat text; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-independent-verification.json — READ FULL; cat text; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/barcode-browser-verification.json — READ FULL; cat text; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/barcode-browser-attempt-1-exit.json — READ FULL; cat text; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-ticket-incomplete__th-mobile-light.png — READ; directly inspected actual PNG pixels with view_image, image 1; static capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-ticket-incomplete__en-mobile-dark.png — READ; directly inspected actual PNG pixels with view_image, image 2; static capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-ticket-complete__th-mobile-light.png — READ; directly inspected actual PNG pixels with view_image, image 3; static capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-ticket-complete__en-mobile-dark.png — READ; directly inspected actual PNG pixels with view_image, image 4; static capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-save-blocked__th-mobile-light.png — READ; directly inspected actual PNG pixels with view_image, image 5; static capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-save-blocked__en-mobile-dark.png — READ; directly inspected actual PNG pixels with view_image, image 6; static capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-records__th-mobile-light.png — READ; directly inspected actual PNG pixels with view_image, image 7; static capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-records__th-desktop-light.png — READ; directly inspected actual PNG pixels with view_image, image 8; static capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-records__en-mobile-dark.png — READ; directly inspected actual PNG pixels with view_image, image 9; static capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-records__en-desktop-dark.png — READ; directly inspected actual PNG pixels with view_image, image 10; static capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-records-all__th-mobile-light.png — READ; directly inspected actual PNG pixels with view_image, image 11; static capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-records-all__en-mobile-dark.png — READ; directly inspected actual PNG pixels with view_image, image 12; static capture only.\n\nOptional original /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-qa.json — UNREAD; I used the compact companion and inspected both verification receipts. Their equality claims were read, not independently recomputed against the original. The companion records original SHA f511cbee963abac153deb754a9cab3b9a8c24e8ee0e9902a437d41c37327a854 and the sole replacement at callerCases[150], with exact literal source title, source location and original-title hash. Reading the companion is not represented as reading the original. Frozen documents were used in place of their live counterparts.\n\nSupplemental source access, all read-only text: src/features/finishedGoods/jobScan/JobScanScreen.tsx PARTIAL, lines 590–969, plus targeted search results and frozen-commit lines 125–140 via git show; TicketCard.tsx FULL; JobScanRecordRow.tsx FULL; JobScanRecords.tsx PARTIAL, lines 315–470 and targeted search results; AcquisitionModes.tsx FULL; ScanProgress.tsx FULL; src/features/finishedGoods/BarcodeCameraBox.tsx PARTIAL, lines 115–180 and targeted search results; messages/th.json and messages/en.json PARTIAL, targeted translation matches only. Other listed application source was not inspected. The skill SKILL.md and reference/audit.md were read; its context loader was not run because the supplied blind-audit evidence boundary took precedence.\n\nAccessibility snapshots read FULL by cat: /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-ticket-incomplete__en-mobile-dark.aria.yml; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-ticket-complete__en-mobile-dark.aria.yml; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-save-blocked__en-mobile-dark.aria.yml; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-records__en-mobile-dark.aria.yml; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-records-all__en-mobile-dark.aria.yml. Other supplied accessibility snapshots and runtime-referenced screenshots were not inspected. No derivatives or temporary files were created."
+}

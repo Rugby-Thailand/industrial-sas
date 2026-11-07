@@ -1,0 +1,13 @@
+{
+  "sourceCommit": "d3409b71bd66c32beda52c40f9ed8c18fe6c50ab",
+  "method": "Direct actual PNG view_image inspection",
+  "observations": [
+    "Incomplete Thai ticket shows next missing Job code, stronger actual missing-input label/border, disabled save and existing Go to ticket1 action. Only top of input is initially visible above sticky footer; remaining ticket content requires scrolling. No claim of complete first-viewport editing.",
+    "English location image review shows actual photo, decoded location code, Use location code and Read another image; existing options disclosure is secondary. No pre-accept verified/available/invalid claim or lookup context added."
+  ],
+  "images": {
+    "scan-ticket-incomplete__th-mobile-light.png": "3b096111a34dc173c1826cb46e64bd9b5024edb42fcfd070f4d87d9b9b20d871",
+    "scan-location-image-read__en-mobile-dark.png": "492c0202a90571276149db138d58299b167e05fadaad7335aaf5fdf269424cc7"
+  },
+  "limits": ["Direct observations only, independent scoring remains pending."]
+}

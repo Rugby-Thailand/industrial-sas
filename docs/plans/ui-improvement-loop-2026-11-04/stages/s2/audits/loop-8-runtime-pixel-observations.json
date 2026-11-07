@@ -1,0 +1,15 @@
+{
+  "sourceCommit": "d3409b71bd66c32beda52c40f9ed8c18fe6c50ab",
+  "directlyViewed": {
+    "runtime-a1-photo-reach-th-0.png": "f9b91b632b7d4ddd5eaad5190d2386554ad999362dbd6dd2def34fa101807937",
+    "runtime-a1-photo-reach-en-1.png": "2e1c8a9e6d3748f6c94eda6800d5e35f4822824b4589d36f4e8178550a693dfc"
+  },
+  "observations": [
+    "Actual390x844 before/after images retain heading, workflow/location context, fullcamera/feed, shutter and AIread/Choose controls within viewport atscrollY0.",
+    "Exact48x48 preview target is established by runtime DOM rectangles; visible thumbnail remains40x48 inside that target."
+  ],
+  "limits": [
+    "Package control stability asserted on390phone only: raw desktop geometry shifts as the existing auto-height dialog grows, and is retained without a stability claim.",
+    "No physical camera/keyboard or worker-role proof; package assignment unexecuted."
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "screens": [
+    {
+      "id": "scan-record-editor",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "A focus ring is drawn around the non-interactive dialog title when the editor opens",
+          "evidence": "scan-record-editor__th-mobile-light.png and scan-record-editor__en-mobile-dark.png, top-left: a blue/lavender rounded box surrounds 'แก้ใบ Job ที่บันทึกแล้ว' / 'Correct saved job ticket', the most prominent shape on the phone. The same ring appears on both desktop captures (dialog top-left). Source: JobScanRecordEditor.tsx:173-186 (onOpenAutoFocus focuses the DialogTitle, which has tabIndex={-1} and the 'focus-ring' class).",
+          "fix": "Keep the programmatic focus on the title so the dialog name is announced, but drop 'focus-ring' from that DialogTitle (use outline-none for the tabIndex=-1 heading). The ring then appears only on interactive controls, which are the next things the user tabs to.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "An unrecorded value looks different depending on the field type",
+          "evidence": "scan-record-editor__th-desktop-light.png and scan-record-editor__en-desktop-dark.png, middle of the form: the empty Quantity, Qty/pallet, Part name, Customer and date inputs are blank boxes, while the Unit type select beside them reads 'ไม่ได้บันทึก' / 'Not recorded'. Source: JobScanRecordEditor.tsx:283-316 (only SelectControl gets the formatUnset label) and :137-158 (Field gets no placeholder).",
+          "fix": "Give empty optional Field inputs the same muted 'ไม่ได้บันทึก' / 'Not recorded' placeholder (t('formatUnset')) so a never-captured value reads the same everywhere, without writing any value.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "It already reaches 9 on this evidence. Removing the title focus ring and showing the same 'not recorded' cue on empty fields would leave only polish."
+    },
+    {
+      "id": "scan-records-loading",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "On desktop, the connection banner and the page content start at different left edges",
+          "evidence": "scan-records-loading__th-desktop-light.png and scan-records-loading__en-desktop-dark.png: the banner's left border is at about x=312, while the Back arrow, heading, description and 'Data not loaded' card start at about x=352. The two phone captures align both at 24 px.",
+          "fix": "Align the shared connection banner with the page container gutter on wide layouts, or move it inside the same content column, so the warning, heading and unavailable card share one left edge.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "The banner promises automatic retries but shows no sign that a retry is happening",
+          "evidence": "All four captures: the banner says 'ระบบกำลังลองเชื่อมต่อใหม่ให้อัตโนมัติ' / 'The app keeps retrying automatically.', but nothing shows an attempt in progress or when the last one ran. The aria snapshot (scan-records-loading__en-desktop-dark.aria.yml) has the banner status containing only the two paragraphs and Reload page.",
+          "fix": "Inside the banner status only (not in the page placeholders, which decisions.md keeps quiet), add a short muted line such as 'กำลังลองใหม่… / Retrying…' or 'ลองล่าสุด 18:21 / Last tried 18:21'. Use a reduced-motion-safe icon and keep Reload page as the single action.",
+          "benchmark": "ML Kit Material showcase: long work names what is happening ('processing')"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "It already rounds to 9. A visible retry indicator inside the banner and aligned desktop gutters would remove the remaining reservations."
+    },
+    {
+      "id": "package-scan-review",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The disabled 'Confirm stored' button gives no reason, so 'Back to edit' looks like the main action",
+          "evidence": "package-scan-review__th-mobile-light.png and package-scan-review__en-mobile-dark.png, footer: 'ยืนยันจัดเก็บแล้ว' / 'Confirm stored' is grey on grey, while 'กลับไปแก้ไข' / 'Back to edit' below it has the strongest outline and text. Nothing ties the disabled state to the 16 px checkbox about 130 px above. The aria snapshot shows button 'ยืนยันจัดเก็บแล้ว' [disabled] with no description. Source: PackageScanScreen.tsx:875-880 (disabled={op.busy || !physical || !valid}).",
+          "fix": "Add a muted helper under the CheckboxField, such as 'ติ๊กช่องนี้เพื่อบันทึกการจัดเก็บ / Tick this to record storage', and reference it from the Confirm button with aria-describedby while the box is unticked. Alternatively, keep Confirm enabled and on tap show ErrorNotice beside the checkbox. Do not add another dialog.",
+          "benchmark": "SAP Fiori: the reason is stated next to the control that cannot proceed"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "The assignment write states after confirmation are not captured or executed",
+          "evidence": "runtime-qa-compact.json packageAssignment: 'CLOSED/unexecuted ... actual assignment pending/completion remains required before final gate'. The group has only the review state. Source PackageScanScreen.tsx:861-871 shows pending, error and uncertain-retry ('Retry the same assignment to recover its result') states that no capture shows.",
+          "fix": "Capture th/en, light/dark phone states for confirm pending (busy footer), success/receipt, a network failure keeping the list, and the uncertain-result retry, then audit them against this review state.",
+          "benchmark": "Odoo 18 Barcode: green completion banner after a count is applied"
+        }
+      ],
+      "bestReference": "SAP EWM RF",
+      "reachesNineIf": "It already rounds to 9. A visible reason for the disabled Confirm, plus captured pending, success and failure write states, would let it ship beside SAP EWM's putaway confirmation without reservation."
+    }
+  ],
+  "notes": "Cross-screen observations: (1) Both dialogs in this group (record editor, package review) open with the primary action disabled. In that state the outline secondary button is the visually strongest control, and neither dialog says what enables the primary. The package review is where this matters most (filed there as P2). The editor's disabled Save is the normal clean-form state, so it is not filed. (2) Dialog footers are consistent: on phones the primary is stacked above the secondary at 48 px (runtime footerEvidence confirms 324x48 rectangles), and on desktop Cancel sits left of the primary at 36 px. (3) In both dialogs the close X has the same accessible name as the footer secondary ('ยกเลิก' / 'กลับไปแก้ไข'). This is acceptable but duplicated in the aria tree. (4) Thai text in all six Thai captures showed no clipping of tone marks or vowels in buttons, badges, inputs or headings. Wrapping broke at word boundaries; the only orphan is 'แล้ว' on the records description at 390 px, an acceptable break. (5) Location display names such as 'ประตู 5' and 'พื้นที่จ่ายสินค้า ชั้น 1' appear in Thai in the English captures. Source shows these are location data (baseline.locationCode ?? locationText; location.name), not UI strings, so they were not reported (D8). EVIDENCE ACCESS ATTESTATION. Image tool, actual pixels, each original PNG read directly with no crops or derivatives: scan-record-editor__th-mobile-light.png READ (780x1688); scan-record-editor__th-desktop-light.png READ (1440x900); scan-record-editor__en-mobile-dark.png READ; scan-record-editor__en-desktop-dark.png READ; scan-records-loading__th-mobile-light.png READ; scan-records-loading__th-desktop-light.png READ; scan-records-loading__en-mobile-dark.png READ; scan-records-loading__en-desktop-dark.png READ; package-scan-review__th-mobile-light.png READ; package-scan-review__en-mobile-dark.png READ. Limitation: the images were viewed at the tool's display resolution without zoom, so I could not confirm glyph-level details such as slashed zeros in the mono 'FO69070999' identity line. All 10 PNG SHA-256 values were computed with shasum and match the manifest. Frozen documents, read with the file read tool: /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/rubric.md READ in full. .../frozen-inputs/decisions.md READ in full. .../frozen-inputs/PRODUCT.md READ in full. .../frozen-inputs/audit.schema.json READ in full. .../frozen-inputs/design-system.md READ in full in two consecutive bounded reads (lines 0-182, then 183-end). .../frozen-inputs/ui-competitive-benchmark-2026-11-04.md READ in full in three consecutive bounded reads (0-84, 85-164, 165-end). SHA-256 for all six matches the manifest. .../runtime-compaction-verification.json READ in full. .../runtime-independent-verification.json READ in full. .../barcode-browser-verification.json READ in full. .../barcode-browser-attempt-1-exit.json READ in full. Hashes match. /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-qa-compact.json PARTIAL (hash matches the manifest). Read raw: lines 0 to about 1530, covering the commands, the tests summary, attempts, all 163 callerCases (including index 150 with its literalSource, parameterExpansionOmitted and originalTitleSha256), the top-level limits, and browser checks 1 and 2 with their urls and most of their historyTrace events. Every remaining field was read in full through a read-only jq projection that removed only the historyTrace and urls arrays: all 34 browser checks (case, width, pass, screenshot, consoleErrors), browser limits and reconciliation, browserAttempts, buildId, backendBinding, packageAssignment, deletePendingEvidence, footerEvidence, packageFeedbackEvidence, photoViewportEvidence and compactEvidence. NOT read: the historyTrace and urls arrays of browser checks 3-34 (the file has 480 historyTrace events in total; I read about 40). The projection's oversized stdout was saved automatically by the tool harness under ~/.kiro/sessions/.../tool-outputs/. I did not write that file and it is outside the workspace. The optional original /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-qa.json was NOT READ (only its byte size, 22360011, was listed). Its SHA f511cbee... is taken from the compaction receipt and compactEvidence, not verified by me. Accessibility snapshots READ in full: package-scan-review__th-mobile-light.aria.yml, scan-record-editor__th-mobile-light.aria.yml, scan-records-loading__th-mobile-light.aria.yml and scan-records-loading__en-desktop-dark.aria.yml. Only line counts were taken for the other six (UNREAD content). Source, inspected read-only: src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx lines 1-419 (whole visible component and EditorScroll); src/features/finishedGoods/PackageScanScreen.tsx lines 790-939 (review dialog), plus grep hits at :621-623 and :749-753; src/components/ui/CheckboxControl.tsx in full; messages/en.json grep hits only (JobScan editRecordTitle, moreEditorFields, packageScan.locationVerified, Shell dataPending). messages/th.json, the route folders, jobScan files other than the editor, BarcodeCameraBox, BarcodeImagePicker, BarcodeCropControls, CameraFrame, useBarcodeCamera and shared.tsx were NOT inspected. No prior audits, ledger, changes notes, git diff or env files were read. No other agents were run. The only file I wrote is this raw-opus-g5.json."
+}

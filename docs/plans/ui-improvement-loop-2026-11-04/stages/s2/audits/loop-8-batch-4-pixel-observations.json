@@ -1,0 +1,15 @@
+{
+  "sourceCommit": "d3409b71bd66c32beda52c40f9ed8c18fe6c50ab",
+  "method": "Direct actual PNG view_image inspection",
+  "observations": [
+    "Saved English phone frame visibly shows savedcount1, exactFO99990001/product/location, storage-not-confirmed statement and both continuing actions.",
+    "Thai delete confirmation shows exactreservedrecord/location and full Cancel then destructiveDelete buttons; actualTab/ShiftTab/closure is recorded separately in currentruntime."
+  ],
+  "images": {
+    "scan-saved__en-mobile-dark.png": "c07ee523ebcec776d6db64071bb789d551c32e5c2482708c8f192b63cc650db6",
+    "scan-records-delete-confirm__th-mobile-light.png": "cd7b2233a05a98a96f44d0d777e3ab2754e604c14c79303c98e88e9a091fc470"
+  },
+  "limits": [
+    "Not independent scoring or a live deletion solely to prove footer order."
+  ]
+}

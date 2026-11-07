@@ -1,0 +1,180 @@
+{
+  "numTotalTestSuites": 1,
+  "numPassedTestSuites": 1,
+  "numFailedTestSuites": 0,
+  "numPendingTestSuites": 0,
+  "numTotalTests": 14,
+  "numPassedTests": 14,
+  "numFailedTests": 0,
+  "numPendingTests": 0,
+  "numTodoTests": 0,
+  "snapshot": {
+    "added": 0,
+    "failure": false,
+    "filesAdded": 0,
+    "filesRemoved": 0,
+    "filesRemovedList": [],
+    "filesUnmatched": 0,
+    "filesUpdated": 0,
+    "matched": 0,
+    "total": 0,
+    "unchecked": 0,
+    "uncheckedKeysByFile": [],
+    "unmatched": 0,
+    "updated": 0,
+    "didUpdate": false
+  },
+  "startTime": 1794037225022,
+  "success": true,
+  "testResults": [
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [],
+          "fullName": "collects repeated captures with one shutter click each and sends them together",
+          "status": "passed",
+          "title": "collects repeated captures with one shutter click each and sends them together",
+          "duration": 164.37241700000004,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "never plays the shutter for gallery photos",
+          "status": "passed",
+          "title": "never plays the shutter for gallery photos",
+          "duration": 21.76933299999996,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "enforces the 20-photo limit for gallery selections and in-app captures",
+          "status": "passed",
+          "title": "enforces the 20-photo limit for gallery selections and in-app captures",
+          "duration": 86.7433329999999,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "reports photos beyond the limit without dropping accepted ones",
+          "status": "passed",
+          "title": "reports photos beyond the limit without dropping accepted ones",
+          "duration": 51.86062500000003,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "closes from the single frame control",
+          "status": "passed",
+          "title": "closes from the single frame control",
+          "duration": 20.070165999999972,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "skips reselected gallery duplicates while accepting the rest of a drop",
+          "status": "passed",
+          "title": "skips reselected gallery duplicates while accepting the rest of a drop",
+          "duration": 25.625999999999976,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "allows the same file again after removal and releases each owned preview once",
+          "status": "passed",
+          "title": "allows the same file again after removal and releases each owned preview once",
+          "duration": 20.691334000000097,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "keeps valid photos when a selection also contains invalid or empty files",
+          "status": "passed",
+          "title": "keeps valid photos when a selection also contains invalid or empty files",
+          "duration": 14.234875000000102,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "offers gallery selection after camera permission is denied",
+          "status": "passed",
+          "title": "offers gallery selection after camera permission is denied",
+          "duration": 27.32233300000007,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "ignores a late camera encode after close",
+          "status": "passed",
+          "title": "ignores a late camera encode after close",
+          "duration": 18.416625000000067,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "ignores a late camera encode after submit",
+          "status": "passed",
+          "title": "ignores a late camera encode after submit",
+          "duration": 16.553540999999996,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "ignores a late camera encode after unmount",
+          "status": "passed",
+          "title": "ignores a late camera encode after unmount",
+          "duration": 12.333415999999943,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "retains collected photos when acquisition closes and reopens",
+          "status": "passed",
+          "title": "retains collected photos when acquisition closes and reopens",
+          "duration": 23.632500000000164,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "keeps collection previews when the parent refuses a photo group",
+          "status": "passed",
+          "title": "keeps collection previews when the parent refuses a photo group",
+          "duration": 16.48691699999995,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        }
+      ],
+      "startTime": 1794037226275,
+      "endTime": 1794037226795.4868,
+      "status": "passed",
+      "message": "",
+      "name": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/PhotoCapture.test.tsx"
+    }
+  ]
+}

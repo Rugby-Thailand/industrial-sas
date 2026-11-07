@@ -1,0 +1,98 @@
+{
+  "screens": [
+    {
+      "id": "scan-location",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "NetSuite WMS mobile",
+      "reachesNineIf": "Already reaches 9 for the captured state: the scan, search and list-selection paths are clear and readable."
+    },
+    {
+      "id": "scan-location-camera",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Physical-phone camera operation remains unverified",
+          "evidence": "scan-location-camera__th-mobile-light.png and scan-location-camera__en-mobile-dark.png show the framed preview and aim prompt. runtime-qa-compact.json explicitly identifies Chromium fake-camera evidence; barcode-browser-verification.json also excludes physical-camera evidence.",
+          "fix": "Record the existing BarcodeCameraBox on a physical phone reading a printed location label, including autofocus, portrait/landscape changes, supported flashlight operation and camera release after Close.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "Google ML Kit Material showcase",
+      "reachesNineIf": "The captured state already reaches 9; physical-camera verification is a separate coverage requirement under D9."
+    },
+    {
+      "id": "scan-location-camera-denied",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Manual recovery with a real phone keyboard remains unverified",
+          "evidence": "scan-location-camera-denied__th-mobile-light.png and scan-location-camera-denied__en-mobile-dark.png offer code entry through the location input. runtime-qa-compact.json explicitly excludes physical-keyboard verification.",
+          "fix": "Exercise the existing location input on a physical phone after camera denial, with Thai and Latin keyboards, and record that the query and selectable result remain usable while the keyboard is open.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "SAP Fiori",
+      "reachesNineIf": "The captured denial state already reaches 9 through its specific explanation, prominent image fallback and reachable retry and manual paths."
+    },
+    {
+      "id": "scan-location-image-read",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "Google ML Kit Material showcase",
+      "reachesNineIf": "Already reaches 9 for the captured review state: the image, decoded value, primary confirmation and alternative-image action are clearly ordered."
+    },
+    {
+      "id": "scan-tickets-empty",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "SAP Fiori",
+      "reachesNineIf": "Already reaches 9 for the captured empty state: the selected location, ticket capacity, dominant scan action and manual alternative are immediately understandable."
+    }
+  ],
+  "notes": "Judgment: no concrete P0–P2 UI or behaviour defect was established in these five captured states. Thai marks and labels are readable, primary mobile acquisition controls meet the 48 CSS px floor, and status meaning uses words or icons alongside colour. Search, acquisition modes and location identity remain consistent across the group. No shared-shell defect was established. The two coverage findings do not reduce dimensions under D9. Benchmark comparisons use the supplied frozen benchmark, not independently browsed current products. Other image groups were not treated as absent.\n\nRequired-input access attestation: every required file below matched its supplied SHA-256 using read-only shasum. Hash verification supplements the following actual content inspection.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/PRODUCT.md — READ FULLY using cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/design-system.md — READ FULLY using bounded sed reads covering lines 1–274; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/rubric.md — READ FULLY using cat; its seven dimensions and severity rules govern this response.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/decisions.md — READ FULLY using cat; accepted decisions were not scored down.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/ui-competitive-benchmark-2026-11-04.md — READ FULLY using bounded sed reads covering lines 1–264, including all modules and cross-cutting anchors; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/audit.schema.json — READ FULLY using cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-qa-compact.json — READ FULLY using bounded sed reads covering lines 1–9347, including every caller case, browser check, historyTrace event, enrichment and compactEvidence. A small truncation in the initial 1–1000 output was recovered by rereading lines 510–610. No unread portion remains. This is reported evidence, not a browser rerun by this auditor.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-compaction-verification.json — READ FULLY using cat; the receipt reports exact allowed reversal equality and preservation of the original bytes. I did not independently recompute that reversal.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-independent-verification.json — READ FULLY using cat; its structural/hash verification and stated limitations were retained, without treating it as a new pixel or browser audit.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/barcode-browser-verification.json — READ FULLY using cat; all 28 reported cases and the synthetic-adapter limitations were inspected.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/barcode-browser-attempt-1-exit.json — READ FULLY using cat; exit code and execution scope were inspected.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-location__th-mobile-light.png — READ as actual pixels using view_image, first in the ordered image inspection; static capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-location__th-desktop-light.png — READ as actual pixels using view_image, second; static capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-location__en-mobile-dark.png — READ as actual pixels using view_image, third; static capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-location__en-desktop-dark.png — READ as actual pixels using view_image, fourth; static capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-location-camera__th-mobile-light.png — READ as actual pixels using view_image, fifth; emulated camera capture, not physical-camera proof.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-location-camera__en-mobile-dark.png — READ as actual pixels using view_image, sixth; emulated camera capture, not physical-camera proof.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-location-camera-denied__th-mobile-light.png — READ as actual pixels using view_image, seventh; static denial state only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-location-camera-denied__en-mobile-dark.png — READ as actual pixels using view_image, eighth; static denial state only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-location-image-read__th-mobile-light.png — READ as actual pixels using view_image, ninth; static image-review state only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-location-image-read__en-mobile-dark.png — READ as actual pixels using view_image, tenth; static image-review state only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-tickets-empty__th-mobile-light.png — READ as actual pixels using view_image, eleventh; static empty state only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-tickets-empty__en-mobile-dark.png — READ as actual pixels using view_image, twelfth; static empty state only.\n\nOptional original: /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-qa.json — UNREAD. Reading the compact companion is not described as reading this original. Original SHA f511cbee963abac153deb754a9cab3b9a8c24e8ee0e9902a437d41c37327a854 is attested by the inspected companion and receipts, not independently hashed here.\n\nAdditional evidence inspected: all 12 corresponding .aria.yml files alongside the required PNGs were read fully using cat: scan-location__th-mobile-light.aria.yml, scan-location__th-desktop-light.aria.yml, scan-location__en-mobile-dark.aria.yml, scan-location__en-desktop-dark.aria.yml, scan-location-camera__th-mobile-light.aria.yml, scan-location-camera__en-mobile-dark.aria.yml, scan-location-camera-denied__th-mobile-light.aria.yml, scan-location-camera-denied__en-mobile-dark.aria.yml, scan-location-image-read__th-mobile-light.aria.yml, scan-location-image-read__en-mobile-dark.aria.yml, scan-tickets-empty__th-mobile-light.aria.yml and scan-tickets-empty__en-mobile-dark.aria.yml. These confirm named inputs/actions, live status or alert regions, image alternative text and location-result semantics. The supplied clean axe/overflow summaries were considered; no independent axe run was performed.\n\nSource inspection used cat, rg and numbered bounded reads: src/features/finishedGoods/BarcodeCameraBox.tsx READ FULLY, lines 1–234; src/features/finishedGoods/CameraFrame.tsx READ FULLY, lines 1–139; src/features/finishedGoods/jobScan/AcquisitionModes.tsx READ FULLY; src/features/finishedGoods/BarcodeImagePicker.tsx PARTIAL, lines 230–466; src/features/finishedGoods/jobScan/JobScanScreen.tsx PARTIAL, lines 576–601 and 684–855 plus selected rg matches; src/features/finishedGoods/jobScan/LocationPicker.tsx PARTIAL, lines 293–430 and 775–895 plus selected rg matches. Other listed application source and messages/th.json/messages/en.json were not read. Source confirmed the captured 48px controls, named acquisition groups, warning Notice, confirmation region and location summary; it was not used to invent unshown UI.\n\nThe impeccable SKILL.md and audit reference were read. Its context loader and detector were not executed because this task restricts evidence access and writes. No agents, other models, previous audit outputs, ledger, changes notes, git diff, secrets or environment files were read or run. No derivatives, crops, scripts, temporary files or repository edits were created. The frozen manifest supplies source d3409b71bd66c32beda52c40f9ed8c18fe6c50ab and build wZXcUVJhJSn0Cuebt_tBW; this auditor did not independently rebuild or verify the checkout identity."
+}

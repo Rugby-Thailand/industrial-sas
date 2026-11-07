@@ -1,0 +1,141 @@
+{
+  "screens": [
+    {
+      "id": "scan-ticket-dirty-guard",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Leave guard body restates the two buttons instead of stating what is lost",
+          "evidence": "scan-ticket-dirty-guard__th-mobile-light.png and __en-mobile-dark.png, dialog body under the title: 'ร่างนี้มีใบ Job 1 ใบ เลือกละทิ้งร่างนี้ หรือแก้ไขต่อ' / 'This draft contains 1 job ticket. Discard this draft, or keep editing.' The second sentence repeats the button labels. Nothing says the ticket has not been sent or that discarding removes it from this device. The title 'ละทิ้งการเปลี่ยนแปลง? / Discard changes?' also does not say the worker is leaving the scan page. Source: messages/th.json:1640-1642, messages/en.json:1640-1642 (discardDraftTickets/Photos/Both).",
+          "fix": "Keep the counts and replace the restated choice with the consequence, for example th: 'ใบ Job 1 ใบยังไม่ได้ส่ง ถ้าออกตอนนี้ ใบนี้จะถูกลบ' / en: '1 job ticket hasn't been sent. Leaving now deletes it.' Use the same pattern in the Photos and Both variants. Keep the existing Dialog, the Keep editing / Discard changes buttons and their order.",
+          "benchmark": "Cross-cutting error/state anchor: say why and what happens next (SAP Fiori reason line; Yongkit 'Not saved. Your changes are still here.')"
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "The guard is captured only for the tickets-only, idle variant",
+          "evidence": "Only the 1-ticket variant is captured. The photos-only and tickets+photos copy (messages/th.json:1641-1642) and the pending-save guard are covered by caller tests ('describes the actual th ticket and photo draft…', 'keeps the contextual intake draft protected while its real caller save is pending') but have no screenshot.",
+          "fix": "Capture the tickets+photos variant in Thai at 390 px and the pending-save state in both locales so the longest Thai body wrap and the disabled/pending footer can be judged visually.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The body names what will be lost and that the worker is leaving, instead of repeating the button labels."
+    },
+    {
+      "id": "scan-editor-dirty-guard",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Correction-discard guard does not name the ticket or say that the saved record stays unchanged",
+          "evidence": "scan-editor-dirty-guard__en-desktop-dark.png and __th-mobile-light.png, dialog body: 'Discard the unsaved changes to this job ticket, or keep editing.' / 'เลือกละทิ้งการแก้ไขใบ Job ที่ยังไม่ได้บันทึก หรือแก้ไขต่อ'. The editor behind it, which shows the job number and original record, is blurred. So the guard has no ticket identity, and it does not reassure the worker that the saved ticket keeps its current values. Source: messages/th.json:1643 (discardCorrection) and the matching en key.",
+          "fix": "Interpolate the job number and state the outcome, for example en: 'Your changes to FO… aren't saved. Discarding keeps the saved ticket as it is.' / th: 'การแก้ไขใบ Job FO… ยังไม่ได้บันทึก ถ้าละทิ้ง ใบที่บันทึกไว้จะยังเหมือนเดิม'. Keep the existing button pair and order.",
+          "benchmark": "Cross-cutting error/state anchor: say why and what happens next, close to the action"
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Pending-write and stale-version correction guards not captured",
+          "evidence": "Caller tests cover 'keeps the contextual correction protected during a pending write and retains edits after refusal' and 'retains a stale correction draft until the user explicitly loads the current ticket'. Neither state has a screenshot in this group.",
+          "fix": "Capture the guard while Save correction is pending, and the stale-draft notice, in th 390 light and en 1440 dark.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The guard names the job ticket and says the saved record stays unchanged if the worker discards."
+    },
+    {
+      "id": "package-scan-camera-accepted",
+      "dimensions": {
+        "taskFocus": 7,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Two filled primary buttons compete: Start camera and Done scanning",
+          "evidence": "package-scan-camera-accepted__th-mobile-light.png: the filled blue 'เปิดกล้อง' sits mid-sheet (≈y 330 CSS px) and the filled blue 'สแกนเสร็จแล้ว' sits in the footer (≈y 787). The same pair appears in __en-mobile-dark.png and in both package-scan-camera-error captures. Source: BarcodeCameraBox.tsx:187 (Start camera is variant 'default' when primaryAction, which defaults to true at :37) and PackageScanScreen.tsx:795 (Done scanning uses the default filled Button).",
+          "fix": "Keep one filled action. While the scanner is open, scanning the next label is the main job, so keep Start camera filled. Make Done scanning variant='outline' (or filled only after at least one package is added and the camera is not live). Alternatively, pass primaryAction={false} to BarcodeCameraBox when units.length > 0 and keep Done filled. Pick one rule and apply it to both the PACKAGES and LOCATION scanner modes.",
+          "benchmark": "SAP Fiori barcode guideline: when scanning is the main interaction, the scan button is the single highlighted main action"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Scanner shows only the latest package, so the required top-to-bottom order cannot be checked without closing",
+          "evidence": "package-scan-camera-accepted__en-mobile-dark.png, status block: '1 package added' then 'Latest accepted package: P-000006 · …'. The instruction above it asks the worker to 'Scan in top-to-bottom order'. The sheet has about 245 CSS px of empty space between the helper text and the footer, but it shows no running list or position number. Source: PackageScanScreen.tsx:720-746 (renders units.at(-1) only).",
+          "fix": "Use the empty space for a compact, scrollable list of the accepted codes in scan order, newest at the bottom, each prefixed with its position (1, 2, 3…). Reuse the mono code style already used for the latest package. Keep the StatusBadge count. If the space is needed for the live camera, show at least the last 3 codes with their positions.",
+          "benchmark": "Odoo 18 Barcode: running per-line list on the scan screen; benchmark 'keep the running list and the scan target on one screen'"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Live camera, camera-denied and per-scan sound/vibration feedback not captured for the package scanner",
+          "evidence": "Both captures show the idle source buttons only. BarcodeCameraBox.tsx renders a reticle, a 'pointCamera' status, and permission/decoder/torch Notices with a Retry button, but no package-scanner capture shows them. The barcode browser run (barcode-browser-verification.json) used a synthetic adapter and states that it is not physical camera evidence. runtime-a1-package-feedback-390.png shows 'Start camera' greyed out with no visible reason; the source suggests a busy or startup gate, but this capture cannot confirm the cause.",
+          "fix": "Capture the package scanner with the camera live (reticle and prompt), with camera permission denied (warning Notice and Retry) and during camera startup, in th 390 light and en 390 dark. Record on a device whether an accepted scan beeps or vibrates.",
+          "benchmark": "Google ML Kit showcase live prompts; SAP Fiori 'Scanner not available' reason; Sortly beep/vibrate"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The sheet has one dominant scan action and shows the accepted packages in order, so the worker can confirm the top-to-bottom sequence without closing the scanner."
+    },
+    {
+      "id": "package-scan-camera-error",
+      "dimensions": {
+        "taskFocus": 7,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Rejected-label notice names the code but has no action of its own",
+          "evidence": "package-scan-camera-error__th-mobile-light.png, red notice at ≈y 440-548 CSS px: 'ไม่พบบรรจุภัณฑ์ตามรหัสนี้ ตรวจฉลากบรรจุภัณฑ์แล้วลองอีกครั้ง' plus 'UILOOP-NOT-A-PACKAGE'. The notice contains no button. The only typing path, 'กรอกรหัสแทน' in the footer, closes the scanner, and nothing shows it carries the rejected code (PackageScanScreen.tsx:768-779 Notice with no action; :782-794 typeInstead calls scan(null)). The same double filled-primary issue filed on package-scan-camera-accepted is also visible here.",
+          "fix": "Add one action inside the Notice. For example, an outline 'Scan again' button restarts the camera, and 'Type this code' closes to the manual form with the rejected value prefilled and selected for correction. Keep the role='alert', the icon and the mono code line.",
+          "benchmark": "Odoo 18 Barcode unknown-product message with Create New Product; Katana link-unknown-code action"
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Other rejection reasons not captured",
+          "evidence": "Only NOT_FOUND is captured. messages/en.json:1611-1629 defines INVALID_IDENTITY, AMBIGUOUS_IDENTITY, already-scanned and the 50-package limit. Their longer Thai wraps and any different next steps are not shown.",
+          "fix": "Capture AMBIGUOUS_IDENTITY and 'Package already scanned' in th 390 light and en 390 dark.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The rejection notice offers a direct next step (scan again or type this code, prefilled), and the sheet keeps only one filled primary action."
+    }
+  ],
+  "notes": "Auditor: Opus 5.5 via Kiro CLI. Blind audit. I did not read prior scores, other auditors' outputs, implementer notes, change files, ledger, git diff, secrets or env files, and I ran no other agents or models. The only file written is this JSON.\n\nCross-screen observations: (1) Both dirty guards share one Back-aware Dialog. On phones they use full-width 48 px stacked buttons (runtime footer rects: 324x48 at x=33), with Keep editing first and focused, a visible focus ring (seen in the runtime footer PNGs), and red text-only Discard. On desktop the buttons are 36 px. The pattern is consistent across intake and correction in th/en and light/dark. The shared weakness is copy that restates the buttons instead of stating what is lost (filed on each guard screen). (2) The package scanner keeps two filled blue buttons (Start camera, Done scanning). This is filed on package-scan-camera-accepted and also visible on package-scan-camera-error. (3) runtime-a1-package-feedback-1440.png and its feedbackStability trace show that on desktop the centred dialog grows when the rejection appears: Start camera moves from y 479.5 to 428 and Done scanning from 584.5 to 636. The phone layout is stable (asserted ≤1 px). This is a desktop-only P3, so it is not filed as a finding. (4) Thai helper text in the package sheet ends its first line with a stranded '·' separator ('…ไม่ใช้ AI ·' then 'JPEG…'). This is a P3 and is not filed. (5) Thai text in every capture shows no clipped tone marks or vowels, no mid-word breaks, and no overflow. The mixed term 'ใบ Job' is used consistently across messages/th.json, so I did not treat it as a defect.\n\nEvidence access attestation (each item: path, status, method, limitation):\n- output/ui-loop/s2/loop-8/frozen-inputs/PRODUCT.md: READ in full (one read). SHA-256 recomputed with shasum: matches 0ff6b6a3….\n- output/ui-loop/s2/loop-8/frozen-inputs/design-system.md: READ in full (two bounded reads: the first was truncated at line 183, then continued from offset 183 to the end). SHA matches 8550294b….\n- output/ui-loop/s2/loop-8/frozen-inputs/rubric.md: READ in full. SHA matches 859e2454….\n- output/ui-loop/s2/loop-8/frozen-inputs/decisions.md: READ in full. SHA matches 571839de….\n- output/ui-loop/s2/loop-8/frozen-inputs/ui-competitive-benchmark-2026-11-04.md: READ in full (four contiguous bounded reads: lines 1-60, 61-130, 131-200, 201-end). SHA matches 46db72ad….\n- output/ui-loop/s2/loop-8/frozen-inputs/audit.schema.json: READ in full. SHA not recomputed.\n- output/ui-loop/s2/loop-8/runtime-qa-compact.json: READ in full through contiguous bounded reads covering lines 1-9347 (offsets 0, 700, 1449, 2149, 2849, 3549, 4249, 4949, 5649, 6349, 7049, 7749, 8449, 9149). Covered: all callerCases, all 34 browser checks with their urls and historyTrace events, backendBinding, packageAssignment, deletePendingEvidence, footerEvidence, packageFeedbackEvidence, photoViewportEvidence and compactEvidence. SHA recomputed: matches 756b9f72…. I read the history traces as data. I did not replay them event by event.\n- output/ui-loop/s2/loop-8/runtime-compaction-verification.json: READ in full. SHA not recomputed.\n- output/ui-loop/s2/loop-8/runtime-independent-verification.json: READ in full. SHA not recomputed.\n- output/ui-loop/s2/loop-8/barcode-browser-verification.json: READ in full. SHA not recomputed.\n- output/ui-loop/s2/loop-8/barcode-browser-attempt-1-exit.json: READ in full. SHA not recomputed.\n- Optional original output/ui-loop/s2/loop-8/runtime-qa.json (22,360,011 bytes): NOT READ. Only its size was listed. Reading the companion is not a read of the original. Its equality and hash are taken from the compaction and independent-verification receipts.\n- Audit PNGs, all twelve VIEWED as image pixels with the image tool at native size (phone 780x1688, desktop 1440x900): scan-ticket-dirty-guard th-mobile-light, th-desktop-light, en-mobile-dark, en-desktop-dark; scan-editor-dirty-guard th-mobile-light, th-desktop-light, en-mobile-dark, en-desktop-dark; package-scan-camera-accepted th-mobile-light, en-mobile-dark; package-scan-camera-error th-mobile-light, en-mobile-dark. Limitation: the tool returned the scan-editor and package images in a different display order than requested. I identified each image by its file path and content. Pixel hashes were not recomputed. Contrast was judged visually, not measured. Background content is blurred by the overlay, so I did not judge it.\n- Runtime PNGs, all ten VIEWED as image pixels: runtime-a1-footer-intake-guard-en-1440, -en-390, -th-1440, -th-390; runtime-a1-footer-correction-guard-en-1440, -en-390, -th-1440, -th-390; runtime-a1-package-feedback-1440, -390. Hashes not recomputed.\n- Accessibility snapshots: 3 of 12 READ in full (package-scan-camera-error__th-mobile-light.aria.yml, scan-ticket-dirty-guard__th-mobile-light.aria.yml, scan-editor-dirty-guard__en-mobile-dark.aria.yml). The other 9 were NOT READ.\n- Source, read-only and PARTIAL: src/features/finishedGoods/PackageScanScreen.tsx lines 700-809 plus grep hits (≈305-307, 413-480, 618-622, 720-797, 828); src/features/finishedGoods/BarcodeCameraBox.tsx lines 83-221 plus grep hits (28-49, 68-82); messages/en.json and messages/th.json grep hits around lines 954-959, 1165-1169, 1503-1506, 1599-1645, 1665-1669, 1832-1836. NOT inspected: the route folders under src/app/[locale]/(desktop)/finished-goods/scan and packages/scan, src/features/finishedGoods/jobScan/*, BarcodeImagePicker.tsx, BarcodeCropControls.tsx, CameraFrame.tsx, useBarcodeCamera.ts and shared.tsx.\n- Not viewed (not in the required manifest): runtime-a1-photo-reach-*.png, runtime-a1-footer-record-delete-*.png, runtime-a1-1..34.png and the raw runtime trace JSON files.\nRuntime limits noted from the evidence: admin persona only, Chromium fake camera, a synthetic barcode adapter, package assignment pending/completion not executed (CLOSED), and Clerk revocation readback not verified. Following D9, I treated these as coverage and did not deduct for them."
+}

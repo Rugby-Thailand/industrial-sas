@@ -1,0 +1,112 @@
+{
+  "sourceCommit": "d3409b71bd66c32beda52c40f9ed8c18fe6c50ab",
+  "model": "claude-opus-5.5 via Kiro CLI",
+  "group": 1,
+  "rawSha256": "32413a2090b0d71735db9f45732bec689e5a0132a3e86ec9229ef5d519b1f15d",
+  "logSha256": "d30c9840c5b11f0c11a1dbd90dd8507374cc1db42d0b97aea17d27322147b58d",
+  "mandatoryInputs": [
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/PRODUCT.md",
+      "attestation": "READ: exact filename identified in notes; repeated common absolute prefix is abbreviated as .../ after its first explicit occurrence."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/design-system.md",
+      "attestation": "READ: exact filename identified in notes; repeated common absolute prefix is abbreviated as .../ after its first explicit occurrence."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/rubric.md",
+      "attestation": "READ: exact filename identified in notes; repeated common absolute prefix is abbreviated as .../ after its first explicit occurrence."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/decisions.md",
+      "attestation": "READ: exact filename identified in notes; repeated common absolute prefix is abbreviated as .../ after its first explicit occurrence."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/ui-competitive-benchmark-2026-11-04.md",
+      "attestation": "READ: exact filename identified in notes; repeated common absolute prefix is abbreviated as .../ after its first explicit occurrence."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/audit.schema.json",
+      "attestation": "READ: exact filename identified in notes; repeated common absolute prefix is abbreviated as .../ after its first explicit occurrence."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-qa-compact.json",
+      "attestation": "READ: exact filename identified in notes; repeated common absolute prefix is abbreviated as .../ after its first explicit occurrence."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-compaction-verification.json",
+      "attestation": "READ: exact filename identified in notes; repeated common absolute prefix is abbreviated as .../ after its first explicit occurrence."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-independent-verification.json",
+      "attestation": "READ: exact filename identified in notes; repeated common absolute prefix is abbreviated as .../ after its first explicit occurrence."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/barcode-browser-verification.json",
+      "attestation": "READ: exact filename identified in notes; repeated common absolute prefix is abbreviated as .../ after its first explicit occurrence."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/barcode-browser-attempt-1-exit.json",
+      "attestation": "READ: exact filename identified in notes; repeated common absolute prefix is abbreviated as .../ after its first explicit occurrence."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-location__th-mobile-light.png",
+      "attestation": "READ: exact filename identified in notes; repeated common absolute prefix is abbreviated as .../ after its first explicit occurrence."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-location__th-desktop-light.png",
+      "attestation": "READ: exact filename identified in notes; repeated common absolute prefix is abbreviated as .../ after its first explicit occurrence."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-location__en-mobile-dark.png",
+      "attestation": "READ: exact filename identified in notes; repeated common absolute prefix is abbreviated as .../ after its first explicit occurrence."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-location__en-desktop-dark.png",
+      "attestation": "READ: exact filename identified in notes; repeated common absolute prefix is abbreviated as .../ after its first explicit occurrence."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-location-camera__th-mobile-light.png",
+      "attestation": "READ: exact filename identified in notes; repeated common absolute prefix is abbreviated as .../ after its first explicit occurrence."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-location-camera__en-mobile-dark.png",
+      "attestation": "READ: exact filename identified in notes; repeated common absolute prefix is abbreviated as .../ after its first explicit occurrence."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-location-camera-denied__th-mobile-light.png",
+      "attestation": "READ: exact filename identified in notes; repeated common absolute prefix is abbreviated as .../ after its first explicit occurrence."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-location-camera-denied__en-mobile-dark.png",
+      "attestation": "READ: exact filename identified in notes; repeated common absolute prefix is abbreviated as .../ after its first explicit occurrence."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-location-image-read__th-mobile-light.png",
+      "attestation": "READ: exact filename identified in notes; repeated common absolute prefix is abbreviated as .../ after its first explicit occurrence."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-location-image-read__en-mobile-dark.png",
+      "attestation": "READ: exact filename identified in notes; repeated common absolute prefix is abbreviated as .../ after its first explicit occurrence."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-tickets-empty__th-mobile-light.png",
+      "attestation": "READ: exact filename identified in notes; repeated common absolute prefix is abbreviated as .../ after its first explicit occurrence."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-tickets-empty__en-mobile-dark.png",
+      "attestation": "READ: exact filename identified in notes; repeated common absolute prefix is abbreviated as .../ after its first explicit occurrence."
+    }
+  ],
+  "mandatoryReadAttestationComplete": true,
+  "runtimeReadAttestation": "Full9347lines in12contiguous bounded reads at offsets0,765,1531,2358,3207,4025,4866,5698,6567,7400,8066,8906toend; all traces and limits explicitly named.",
+  "originalRuntime": "Explicitly UNREAD except wc byte-size listing; companion and both equality receipts read. Auditor did not independently recompute hashes.",
+  "processReceipt": "kiro-g1-attempt-1-observer-v2.json",
+  "processCleanup": "exit0; guardCleanupPassed=true; runner/child identities absent",
+  "observedProtocolDisposition": "All mandatory files individually identified and attested read. No known mandatory omission or unauthorized derivative write established; no stage gate claim.",
+  "verificationLimits": [
+    "Actual read declarations and offsets are auditor attestations. Retained CLI tool log names read/search operations but does not expose every accessed path/content.",
+    "Tool-log absence is not proof of no other writes or complete observation of all activity.",
+    "No independent browser/hardware/Clerk readback or actual package assignment claim."
+  ]
+}

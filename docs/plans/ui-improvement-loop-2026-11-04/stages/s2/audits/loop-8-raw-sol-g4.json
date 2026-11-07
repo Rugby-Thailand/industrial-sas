@@ -1,0 +1,108 @@
+{
+  "screens": [
+    {
+      "id": "package-scan-camera",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Instructions and empty status space separate the camera from its context",
+          "evidence": "package-scan-camera__th-mobile-light.png and package-scan-camera__en-mobile-dark.png: the multiline introduction and approximately 70 CSS px between the counter and preview make the camera feel secondary. src/features/finishedGoods/PackageScanScreen.tsx:708 and :725 confirm the extended description and min-h-20 status region.",
+          "fix": "Keep the short scan instruction visible, move extended ordering help into CollapsibleSection, and tighten the StatusBadge/latest-package region while preserving stable feedback space and the fixed DialogFooter.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Package assignment pending and completion lack browser evidence",
+          "evidence": "runtime-qa-compact.json: packageAssignment.status is CLOSED/unexecuted; currentEvidence explicitly excludes actual assignment pending/completion. Mocked caller cases pass.",
+          "fix": "When an authorized fixture window is available, record assignment pending protection, successful completion, retained drafts after failure, and subsequent Back/Forward behaviour against the real backend.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Compact the introductory help and status spacing so the live preview has a stronger position without destabilizing feedback."
+    },
+    {
+      "id": "scan-ticket-manual",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Phone software-keyboard layout remains unverified",
+          "evidence": "scan-ticket-manual__th-mobile-light.png and scan-ticket-manual__en-mobile-dark.png capture empty fields without a keyboard. runtime-qa-compact.json browser limits explicitly exclude physical keyboard verification.",
+          "fix": "Capture both required fields focused on a real phone with the software keyboard open; verify the active field, scan action, blocker link and save bar remain reachable while entering and correcting codes.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "Odoo 18 Barcode",
+      "reachesNineIf": "The captured state already meets 9 through explicit required-code progress, readable fields, and an actionable save blocker."
+    },
+    {
+      "id": "scan-ticket-photo",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Essential framing guidance follows the shutter",
+          "evidence": "scan-ticket-photo__th-mobile-light.png and scan-ticket-photo__en-mobile-dark.png: the instruction to include one whole ticket and both barcodes appears below the preview and Take photo button. The same order is visible in all four runtime-a1-photo-reach PNGs. src/features/finishedGoods/jobScan/PhotoCapture.tsx:140 places StillPhotoCamera before the guidance at :151.",
+          "fix": "Place the existing photoFramingHint immediately above the CameraFrame, keeping photoHint as secondary help. Preserve the verified 48px shutter and AI-read controls within the phone viewport.",
+          "benchmark": "Google ML Kit Material showcase: camera guidance accompanies aiming before capture."
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Physical camera and warehouse capture conditions remain unverified",
+          "evidence": "runtime-qa-compact.json: photoViewportEvidence establishes emulated 390×844 geometry and retained photos, while its limits explicitly exclude physical camera and field proof.",
+          "fix": "Verify capture, legibility, shutter feedback and retained-photo review on a physical phone under representative warehouse lighting and one-handed use; retain the resulting evidence.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Put the whole-ticket and both-barcodes instruction beside the preview before the shutter, retaining the verified control reach."
+    },
+    {
+      "id": "scan-image-crop",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "",
+      "reachesNineIf": "The captured crop state already meets 9 with explicit crop guidance, a dominant read action, 48px manipulation targets and disclosed fine adjustment."
+    }
+  ],
+  "notes": "Independent blind audit of the supplied four-screen group. No agents or other models were run. No prior audit outputs, changes files, ledger, git diff, secrets or environment files were accessed. No files, derivatives, crops, scripts or temporary artifacts were created. The impeccable skill and its audit reference were read; its context launcher was not run because this audit required controlled frozen inputs.\n\nCross-screen observations: Thai text is readable without visible clipping, English parity is coherent, and statuses use text/icons alongside colour. The manual editor's required-code counter and named save blocker are strong. No shared-shell defect is established by these captures. Small-looking crop icons have actual size-12 button targets confirmed in source; they are not undersized-target findings. Photo shutter/read reach is supported by the four normal-viewport runtime PNGs and exact rectangles, including after retaining a photo. The supplied capture metadata reports zero overflow, console errors and axe violations; I did not rerun those checks. Coverage findings do not lower captured-state dimensions under D9. Other stage groups were not assumed absent.\n\nRuntime interpretation: the complete companion was read, including every caller case, browser check and historyTrace event. It reports 393/393 tests and 34 passing browser checks, with mocked caller dependencies, an admin persona and Chromium fake-camera limitations. The separate barcode verification reports 28 passing cases in a credential-free Vite harness with real decoder/components and a synthetic adapter; it is not authenticated production-backend or physical-device proof. The receipts report recursive reversal equality and the sole callerCaseIndices[150] title replacement, preserving its source title/hash. I did not independently reverse that replacement or inspect the optional original report. Source commit d3409b71bd66c32beda52c40f9ed8c18fe6c50ab and build wZXcUVJhJSn0Cuebt_tBW are the supplied runtime identities; no build was rerun.\n\nRequired-input access attestation; all listed SHA-256 values were independently checked with shasum and matched the manifest:\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/PRODUCT.md — READ FULL; shell cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/design-system.md — READ FULL; bounded sed reads covering lines 1–274; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/rubric.md — READ FULL; shell cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/decisions.md — READ FULL; shell cat, with a complete reread after combined-output truncation; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/ui-competitive-benchmark-2026-11-04.md — READ FULL; bounded sed reads covering lines 1–264, including other modules and cross-cutting anchors; no unread portion. Linked external websites were not opened.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/audit.schema.json — READ FULL; shell cat; no unread portion. Its hash also matches scripts/ui-loop/audit.schema.json.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-qa-compact.json — READ FULL; bounded sed reads covering lines 1–9347, with truncated passages reread in smaller ranges; no unread portion or omitted history events.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-compaction-verification.json — READ FULL; shell cat; receipt inspected, equality procedure not rerun.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-independent-verification.json — READ FULL; shell cat; structural verification evidence inspected, not an independent browser rerun.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/barcode-browser-verification.json — READ FULL; shell cat; reported assertions inspected, tests not rerun.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/barcode-browser-attempt-1-exit.json — READ FULL; shell cat; execution receipt inspected, command not rerun.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/package-scan-camera__th-mobile-light.png — READ; actual PNG pixels opened with view_image, first in the supplied image order; static capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/package-scan-camera__en-mobile-dark.png — READ; actual PNG pixels opened with view_image, second; static capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-ticket-manual__th-mobile-light.png — READ; actual PNG pixels opened with view_image, third; static capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-ticket-manual__th-desktop-light.png — READ; actual PNG pixels opened with view_image, fourth; static capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-ticket-manual__en-mobile-dark.png — READ; actual PNG pixels opened with view_image, fifth; static capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-ticket-manual__en-desktop-dark.png — READ; actual PNG pixels opened with view_image, sixth; static capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-ticket-photo__th-mobile-light.png — READ; actual PNG pixels opened with view_image, seventh; static capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-ticket-photo__en-mobile-dark.png — READ; actual PNG pixels opened with view_image, eighth; static capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-image-crop__th-mobile-light.png — READ; actual PNG pixels opened with view_image, ninth; static capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-image-crop__en-mobile-dark.png — READ; actual PNG pixels opened with view_image, tenth; static capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-a1-photo-reach-en-0.png — READ; actual PNG pixels opened with view_image; normal emulated viewport, zero retained photos, no physical-device inference.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-a1-photo-reach-en-1.png — READ; actual PNG pixels opened with view_image; normal emulated viewport, one retained photo, no physical-device inference.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-a1-photo-reach-th-0.png — READ; actual PNG pixels opened with view_image; normal emulated viewport, zero retained photos, no physical-device inference.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-a1-photo-reach-th-1.png — READ; actual PNG pixels opened with view_image; normal emulated viewport, one retained photo, no physical-device inference.\nOptional original /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-qa.json — UNREAD; not opened. Reading its compact companion and receipts is not claimed as reading the original.\n\nAdditional evidence access: all ten supplied .aria.yml snapshots were read in full with shell cat: output/ui-loop/s2/loop-8/package-scan-camera__th-mobile-light.aria.yml; output/ui-loop/s2/loop-8/package-scan-camera__en-mobile-dark.aria.yml; output/ui-loop/s2/loop-8/scan-ticket-manual__th-mobile-light.aria.yml; output/ui-loop/s2/loop-8/scan-ticket-manual__th-desktop-light.aria.yml; output/ui-loop/s2/loop-8/scan-ticket-manual__en-mobile-dark.aria.yml; output/ui-loop/s2/loop-8/scan-ticket-manual__en-desktop-dark.aria.yml; output/ui-loop/s2/loop-8/scan-ticket-photo__th-mobile-light.aria.yml; output/ui-loop/s2/loop-8/scan-ticket-photo__en-mobile-dark.aria.yml; output/ui-loop/s2/loop-8/scan-image-crop__th-mobile-light.aria.yml; output/ui-loop/s2/loop-8/scan-image-crop__en-mobile-dark.aria.yml. These are saved accessibility trees, not a new assistive-technology session.\n\nSource access, paths relative to the repository root: FULL reads of src/app/[locale]/(desktop)/finished-goods/scan/page.tsx, src/app/[locale]/(desktop)/finished-goods/packages/scan/page.tsx, src/features/finishedGoods/BarcodeCameraBox.tsx, src/features/finishedGoods/BarcodeCropControls.tsx, src/features/finishedGoods/CameraFrame.tsx, src/features/finishedGoods/jobScan/PhotoCapture.tsx, src/features/finishedGoods/jobScan/StillPhotoCamera.tsx, src/features/finishedGoods/jobScan/TicketCard.tsx, src/features/finishedGoods/jobScan/AcquisitionModes.tsx, src/components/ui/FormField.tsx, src/components/ui/StickyActionBar.tsx and src/components/ui/ScanCodeInput.tsx. PARTIAL reads of src/features/finishedGoods/PackageScanScreen.tsx lines 685–893, src/features/finishedGoods/jobScan/JobScanScreen.tsx lines 620–969, src/features/finishedGoods/BarcodeImagePicker.tsx lines 150–466, and src/features/finishedGoods/jobScan/LocationPicker.tsx lines 315–435 and 480–690. messages/th.json and messages/en.json were inspected only through matching JobScan string lines using rg. src/features/finishedGoods/useBarcodeCamera.ts and src/features/finishedGoods/shared.tsx were not read; remaining source and test bodies were not inspected. Source excerpts confirmed captured presentation and avoided false-positive target findings; they were not treated as evidence of unobserved runtime behaviour."
+}

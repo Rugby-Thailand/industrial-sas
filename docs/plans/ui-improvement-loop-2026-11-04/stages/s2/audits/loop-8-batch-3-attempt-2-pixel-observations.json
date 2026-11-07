@@ -1,0 +1,18 @@
+{
+  "sourceCommit": "d3409b71bd66c32beda52c40f9ed8c18fe6c50ab",
+  "method": "Direct actual PNG view_image inspection",
+  "observations": [
+    "TH/light and EN/dark package rejection both retain accepted count1 and P-000006/product identity alongside rejected UILOOP-NOT-A-PACKAGE alert inside modal. Both source actions and footer buttons visible; blank body space remains below feedback.",
+    "Thai phone editor full approved description visible above original record and fields. Existing scroll hint and fixed actions visible. English desktop description preserved."
+  ],
+  "limits": [
+    "Narrow visual observation, not score/whole-loop acceptance or real assignment proof",
+    "Actual controls stability, keyboard/focus/Back and target rectangles remain runtime evidence tasks"
+  ],
+  "images": {
+    "package-scan-camera-error__th-mobile-light.png": "8f04476ad5c73e2621b93f79306ebb109ed3d62c4c4cf1ce175a167faff68aa6",
+    "package-scan-camera-error__en-mobile-dark.png": "fccd0a911574391811aadaaa894b3e421d10f53b10d966228ac92c0c1105c858",
+    "scan-record-editor__th-mobile-light.png": "ad4806a5b592b342977947fcd7fe2d4c43fdcc6b7189443a906673ebebf33f39",
+    "scan-record-editor__en-desktop-dark.png": "68cf984061919290b15f4cc3f6871e2de5c34b9f7dd217eebbccdc2c702ce2ad"
+  }
+}

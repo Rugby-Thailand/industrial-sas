@@ -1,0 +1,17 @@
+{
+  "sourceCommit": "a18afcf296159abe7d13daf223580187dd09bf79",
+  "buildId": "gVcZDmuQyV-GSr_pGOjs7",
+  "captures": 24,
+  "automatedProblems": 0,
+  "directlyViewed": {
+    "scan-ticket-photo__th-mobile-light.png": "c92f916ddde84cbce0bbf7a2bcf5b8f3487d0c880a48f0421c082eb1a4659b89",
+    "scan-ticket-photo__en-mobile-dark.png": "2aa056b42f5cdecbe1524cfdfb7ba061dca05fdbd913364197c06ac25b2c9cc2",
+    "scan-image-crop__en-mobile-dark.png": "95c295b8dd6bf0100e34644d1ef025de10d17b863f7e79f405f56cac815a7b18"
+  },
+  "observations": [
+    "Both TH/light and EN/dark phone original screenshots show complete camera feed, full labelled shutter and AI-read action after retaining one photo within844CSSpx viewport.",
+    "Full location context, collected-photo count and removable preview remain visible.",
+    "EN crop shows selected Cancel crop and wider primary Read selected area; later AI fallback extends below this static frame. No behavior score inferred."
+  ],
+  "remaining": "Actual normal-viewport before/after rectangles and same-source Back/closure runtime still pending; no independent score or gate pass."
+}

@@ -1,0 +1,20 @@
+[
+  {
+    "originalCopiedPath": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-8-test_audit_guard_v3.py.diff",
+    "encodedPath": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-8-test_audit_guard_v3.py.diff.json",
+    "originalSha256": "159e3536e41ee6d31755bab2cf7a173eb459ad559619d04e076ab208c63fd557",
+    "reason": "Exact patch includes blank context lines containing one space; encoded without altering canonical bytes to satisfy repository whitespace checks."
+  },
+  {
+    "originalCopiedPath": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-8-audit_queue_v3.py.diff",
+    "encodedPath": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-8-audit_queue_v3.py.diff.json",
+    "originalSha256": "f6f438163ca1a2d2acd81696dadd57dd66668f1f443bba51861ea4eb39841ff2",
+    "reason": "Exact patch includes blank context lines containing one space; encoded without altering canonical bytes to satisfy repository whitespace checks."
+  },
+  {
+    "originalCopiedPath": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-8-audit_observer_v3.py.diff",
+    "encodedPath": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-8-audit_observer_v3.py.diff.json",
+    "originalSha256": "442c391fe27772ea987709c76225a3e2ec1983450fe4144744179603b1b7e66e",
+    "reason": "Exact patch includes blank context lines containing one space; encoded without altering canonical bytes to satisfy repository whitespace checks."
+  }
+]

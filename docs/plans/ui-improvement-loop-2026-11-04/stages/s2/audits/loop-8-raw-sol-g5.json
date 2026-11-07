@@ -1,0 +1,68 @@
+{
+  "screens": [
+    {
+      "id": "scan-record-editor",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "English per-pallet labels omit the sheet unit",
+          "evidence": "scan-record-editor__en-mobile-dark.png and scan-record-editor__en-desktop-dark.png, quantity fields: “Qty/pallet” omits the explicit แผ่น (sheets) present in both Thai captures. Confirmed in messages/en.json:1692–1693 versus messages/th.json:1692–1693.",
+          "fix": "Change the existing JobScan.factoryQuantity and customerQuantity English strings to “Sheets/pallet (leaving factory)” and “Sheets/pallet (at customer)”; retain the existing Field components and wrapping.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Restore the explicit sheet unit in both English per-pallet labels."
+    },
+    {
+      "id": "scan-records-loading",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "",
+      "reachesNineIf": "The captured connection-unavailable state already meets 9."
+    },
+    {
+      "id": "package-scan-review",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Live assignment pending and completion remain unverified",
+          "evidence": "runtime-qa-compact.json, packageAssignment.status is “CLOSED/unexecuted”; its currentEvidence explicitly limits browser evidence to presentation, feedback, navigation and retained drafts. Caller tests cover pending protection and completed-draft consumption with mocked dependencies.",
+          "fix": "When the fixture window permits, exercise the existing review Dialog and confirm action against the backend: verify pending protection, successful completion, saved assignment readback and absence of draft replay after Back or revisit. Record failed-write recovery with the retained package list.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "NetSuite WMS mobile",
+      "reachesNineIf": "The captured review already meets 9; live assignment verification remains a separate coverage requirement."
+    }
+  ],
+  "notes": "Blind review completed without other agents or models, prior audit outputs, implementer notes, change files, ledger, git diff, secrets or environment files. No files were written. Scores concern the captured states; the package-assignment coverage finding does not reduce their dimensions under D9. Cross-screen strengths: readable Thai, explicit correction-versus-stock boundaries, consistent mobile dialog actions, and textual status cues in both themes. Package review matches NetSuite WMS mobile's final-details confirmation pattern for this task. The English sheet-unit omission is filed on scan-record-editor. Unknown organization/warehouse presentation follows the accepted outage decision and was not penalized.\n\nRequired input access attestations; every listed SHA-256 was independently checked with shasum and matched the supplied manifest:\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/PRODUCT.md — READ IN FULL using cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/design-system.md — READ IN FULL using bounded sed reads covering lines 1–274; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/rubric.md — READ IN FULL using cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/decisions.md — READ IN FULL using cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/ui-competitive-benchmark-2026-11-04.md — READ IN FULL using bounded sed reads covering lines 1–264, including all modules and cross-cutting anchors; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/audit.schema.json — READ IN FULL using cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-qa-compact.json — READ IN FULL using contiguous bounded sed reads covering lines 1–9347, including every caller case, browser check, historyTrace event, enrichment field and compactEvidence metadata; no unread portion. Initially truncated output was replaced by complete bounded reads.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-compaction-verification.json — READ IN FULL using cat; the receipt reports recursive equality after reversing the single title replacement, original preservation and literal-source verification. I did not independently reverse the replacement.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-independent-verification.json — READ IN FULL using cat; this is structural/hash/source verification, not an independent browser rerun.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/barcode-browser-verification.json — READ IN FULL using cat; its 28 passing cases use real components/decoder with a synthetic adapter, not authenticated backend or physical-device evidence.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/barcode-browser-attempt-1-exit.json — READ IN FULL using cat; execution receipt inspected, not rerun.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-record-editor__th-mobile-light.png — READ as actual image pixels using view_image with original detail, first in image order; no crop or derivative.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-record-editor__th-desktop-light.png — READ as actual image pixels using view_image with original detail, second; no crop or derivative.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-record-editor__en-mobile-dark.png — READ as actual image pixels using view_image with original detail, third; no crop or derivative.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-record-editor__en-desktop-dark.png — READ as actual image pixels using view_image with original detail, fourth; no crop or derivative.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-records-loading__th-mobile-light.png — READ as actual image pixels using view_image with original detail, fifth; no crop or derivative.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-records-loading__th-desktop-light.png — READ as actual image pixels using view_image with original detail, sixth; no crop or derivative.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-records-loading__en-mobile-dark.png — READ as actual image pixels using view_image with original detail, seventh; no crop or derivative.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-records-loading__en-desktop-dark.png — READ as actual image pixels using view_image with original detail, eighth; no crop or derivative.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/package-scan-review__th-mobile-light.png — READ as actual image pixels using view_image with original detail, ninth; no crop or derivative.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/package-scan-review__en-mobile-dark.png — READ as actual image pixels using view_image with original detail, tenth; no crop or derivative.\n\nOptional original /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-qa.json — UNREAD; neither its contents nor its hash were independently read. Reading its compact companion and verification receipts is not claimed as reading the original. Other runtime PNGs and raw reports referenced inside the companion were not separately opened. Runtime evidence is bound by the supplied reports to source d3409b71bd66c32beda52c40f9ed8c18fe6c50ab and build wZXcUVJhJSn0Cuebt_tBW; I did not rerun tests or independently rebuild. Reported clean axe/console/overflow results were supplied capture evidence, not fresh execution. Runtime limitations include admin-only authenticated checks, emulated camera/viewport, no physical keyboard/field proof and unexecuted live package assignment.\n\nAdditional accessibility evidence READ IN FULL using cat:\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-record-editor__th-mobile-light.aria.yml;\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-record-editor__th-desktop-light.aria.yml;\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-record-editor__en-mobile-dark.aria.yml;\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-record-editor__en-desktop-dark.aria.yml;\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-records-loading__th-mobile-light.aria.yml;\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-records-loading__th-desktop-light.aria.yml;\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-records-loading__en-mobile-dark.aria.yml;\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-records-loading__en-desktop-dark.aria.yml;\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/package-scan-review__th-mobile-light.aria.yml;\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/package-scan-review__en-mobile-dark.aria.yml.\n\nSource inspection used working-tree text with numbered reads and targeted rg searches, not git diff. Fully inspected: src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx, src/components/ui/dialog.tsx, src/components/ui/CheckboxControl.tsx and src/components/system/QueryGate.tsx. Partially inspected: src/features/finishedGoods/PackageScanScreen.tsx lines 801–893 plus matching search lines; src/features/finishedGoods/jobScan/JobScanRecords.tsx lines 1–95 plus matching search lines; src/features/finishedGoods/shared.tsx lines 145–225; messages/th.json and messages/en.json lines 1680–1710 plus targeted matching lines. Remaining requested application source was not inspected. Frozen document copies were used; their live repository counterparts and live audit schema were not separately read."
+}

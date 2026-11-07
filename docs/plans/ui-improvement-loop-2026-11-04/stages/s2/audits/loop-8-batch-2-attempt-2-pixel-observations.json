@@ -1,0 +1,17 @@
+{
+  "sourceCommit": "d3409b71bd66c32beda52c40f9ed8c18fe6c50ab",
+  "buildId": "wZXcUVJhJSn0Cuebt_tBW",
+  "method": "Direct view_image inspection of actual current-source PNGs",
+  "observations": [
+    "Both phone variants show full camera frame and shutter below it, retained photo/count and AI read action above camera, all in the normal844pxviewport. Location and step context remain present.",
+    "Thumbnail visible; exact48pxtrigger hit area requires runtime DOM rectangle assertion, not inferred from pixels."
+  ],
+  "limits": [
+    "Not an independent score, physical-device or focus/history pass",
+    "Photo-before-retention and exact rectangles pending runtime"
+  ],
+  "images": {
+    "scan-ticket-photo__th-mobile-light.png": "b235c5abc4fe053568fcfc5ce9d559e43094839e5eafaa10bbbde44b9e49b67e",
+    "scan-ticket-photo__en-mobile-dark.png": "a7229b68d043f59a8b9937f4c29f9d40bef03205b84001244b4451fbf8ed3bac"
+  }
+}

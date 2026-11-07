@@ -1,0 +1,81 @@
+{
+  "rectangles": [
+    {
+      "label": "Type the code instead",
+      "x": 33,
+      "y": 707,
+      "width": 324,
+      "height": 48
+    },
+    {
+      "label": "Done scanning",
+      "x": 33,
+      "y": 763,
+      "width": 324,
+      "height": 48
+    }
+  ],
+  "feedbackStability": {
+    "acceptedControls": [
+      {
+        "name": "Start camera",
+        "box": {
+          "x": 33,
+          "y": 349,
+          "width": 156,
+          "height": 48
+        }
+      },
+      {
+        "name": "Choose image",
+        "box": {
+          "x": 197,
+          "y": 349,
+          "width": 156,
+          "height": 48
+        }
+      },
+      {
+        "name": "Done scanning",
+        "box": {
+          "x": 33,
+          "y": 763,
+          "width": 324,
+          "height": 48
+        }
+      }
+    ],
+    "rejectedControls": [
+      {
+        "name": "Start camera",
+        "box": {
+          "x": 33,
+          "y": 349,
+          "width": 156,
+          "height": 48
+        }
+      },
+      {
+        "name": "Choose image",
+        "box": {
+          "x": 197,
+          "y": 349,
+          "width": 156,
+          "height": 48
+        }
+      },
+      {
+        "name": "Done scanning",
+        "box": {
+          "x": 33,
+          "y": 763,
+          "width": 324,
+          "height": 48
+        }
+      }
+    ],
+    "assertedPhoneYDifferenceAtMost": 1
+  },
+  "tabOrder": ["Type the code instead", "Done scanning", "Close scanner"],
+  "scope": "Explicit first-footer focus then actual Tab; alignment is not an overall accessibility pass"
+}

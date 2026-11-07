@@ -1,0 +1,10 @@
+{
+  "sourceCommit": "d3409b71bd66c32beda52c40f9ed8c18fe6c50ab",
+  "sourceSha256": "b413a36993b61d90952f29ab019ccfd7b0c4ffc8eb847e6ed939ba00d76b6b2d",
+  "sourceFiles": 897,
+  "integratedMain": "786ac6f30ca92f26b7a8f721a0bba20d4e11e6fe",
+  "focused": "393/393 reconciled with14/14 latest PhotoCapture result",
+  "static": "normal navigation/full ESLint/pinned Bun type/a11y20 pass",
+  "packageAssignment": "CLOSED",
+  "visualRuntimeAudits": "Fresh current-source evidence pending; a18 first attempt139files46captures archived"
+}

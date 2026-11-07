@@ -1,0 +1,9 @@
+{
+  "sourceCommit": "d3409b71bd66c32beda52c40f9ed8c18fe6c50ab",
+  "command": ["node", "node_modules/next/dist/bin/next", "build", "--webpack"],
+  "exitCode": 0,
+  "durationSeconds": 33.1,
+  "tsconfigSha256": "152abf174d3c86c4cbb0ea24999dac98d3cd5647496ee70fc23c13d1c4300239",
+  "stoppedOwnedFrontendPids": [20348],
+  "backendLifecycleTouched": false
+}

@@ -1,0 +1,18 @@
+{
+  "head": "fb85355616dfc451be5b661217f79f4c4246e32e",
+  "files": {
+    "docs/contracts/back-navigation.json": "bb0a0642f828c3a7e6a3213b2d052633223431f72d8d50ffbac10ebfa8526310",
+    "messages/en.json": "bc72a099a94a1cc8851c860410e1ccb916885415ad7232826e5b9c3ae4cd55ea",
+    "messages/th.json": "4746ef8efd21be6cd61abd117580ba459e2e43f5782ca122e27a101be7a3fade",
+    "src/features/finishedGoods/BarcodeImagePicker.test.tsx": "edeb418dd246da9d2a46bf609133a9ca149bcca9050e96ba5a582750d99caa67",
+    "src/features/finishedGoods/BarcodeImagePicker.tsx": "3ccca76d46c16420f27d93fce5c819949659242e48d5eca406bdf9c6a2546ae2",
+    "src/features/finishedGoods/PackageScanScreen.tsx": "57dc3ee23b652678488dacb57d38ddc5068e817c95a3095e5a38d6eaf6a0b56f",
+    "src/features/finishedGoods/jobScan/AcquisitionModes.tsx": "6c05337617a730e2ac5627a281b6f7e58a55dadd25a8d0884a479dc3b0a4dead",
+    "src/features/finishedGoods/jobScan/JobScanRecordRow.tsx": "83f515e5a14b719437d1a0f92711b5779c05679d7a0dadb7736857506436d16a",
+    "src/features/finishedGoods/jobScan/JobScanRecords.tsx": "0df951739627cf4cc5c04e25fd0334d7f8579f8c452a9db1a849f738f722424f",
+    "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx": "2af5358a84576aa5d63e8d03f6718b6877c7c7bbe2994a24aecc2973d445872e",
+    "src/features/finishedGoods/jobScan/JobScanScreen.tsx": "bad5f84d9c3751e6ab03301b0419e1dfd2c6b155fdc4fe54a9f46e7f4d5bd767",
+    "src/features/finishedGoods/jobScan/PhotoCapture.tsx": "f6f64bdfb92155b8a12f3d10adcf18e1ede884783328bf3620a95f53dd468c9c",
+    "src/features/finishedGoods/jobScan/TicketCard.tsx": "fde81c1713db6119f3871a433c42389577f6fd1bea2f8e46626af763512cc1ca"
+  }
+}

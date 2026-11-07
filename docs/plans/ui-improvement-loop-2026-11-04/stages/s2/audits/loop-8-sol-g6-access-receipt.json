@@ -1,0 +1,170 @@
+{
+  "sourceCommit": "d3409b71bd66c32beda52c40f9ed8c18fe6c50ab",
+  "model": "gpt-6.1-sol",
+  "group": 6,
+  "rawSha256": "d22e537d22fc2f1da96d5770e2f7f50efde1ec569dd93824af99f269615fd34d",
+  "logSha256": "01db0dc86a993af03456e7e503bc8857a0d1bab13b21ef3677a3d80942726cfc",
+  "mandatoryInputs": [
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/PRODUCT.md",
+      "attestation": "READ, full cat, no unread portion."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/design-system.md",
+      "attestation": "READ, bounded sed covering lines 1–274, no unread portion."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/rubric.md",
+      "attestation": "READ, full cat, no unread portion."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/decisions.md",
+      "attestation": "READ, full cat, no unread portion."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/ui-competitive-benchmark-2026-11-04.md",
+      "attestation": "READ, bounded sed covering lines 1–264, including all modules and anchors, no unread portion."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/audit.schema.json",
+      "attestation": "READ, full cat, no unread portion."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-qa-compact.json",
+      "attestation": "READ, consecutive bounded sed reads covering all 9,347 lines, including every caller case, browser check, historyTrace event, enrichment field, limit, and compactEvidence metadata; no projection or unread portion."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-compaction-verification.json",
+      "attestation": "READ, full cat, no unread portion."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-independent-verification.json",
+      "attestation": "READ, full cat, no unread portion; its structural-verification claims were not treated as a browser rerun."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/barcode-browser-verification.json",
+      "attestation": "READ, full cat, all 274 lines and all 28 cases, no unread portion."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/barcode-browser-attempt-1-exit.json",
+      "attestation": "READ, full cat, no unread portion."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-ticket-dirty-guard__th-mobile-light.png",
+      "attestation": "READ, direct view_image pixels, complete image."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-ticket-dirty-guard__th-desktop-light.png",
+      "attestation": "READ, direct view_image pixels, complete image."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-ticket-dirty-guard__en-mobile-dark.png",
+      "attestation": "READ, direct view_image pixels, complete image."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-ticket-dirty-guard__en-desktop-dark.png",
+      "attestation": "READ, direct view_image pixels, complete image."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-editor-dirty-guard__th-mobile-light.png",
+      "attestation": "READ, direct view_image pixels, complete image."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-editor-dirty-guard__th-desktop-light.png",
+      "attestation": "READ, direct view_image pixels, complete image."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-editor-dirty-guard__en-mobile-dark.png",
+      "attestation": "READ, direct view_image pixels, complete image."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-editor-dirty-guard__en-desktop-dark.png",
+      "attestation": "READ, direct view_image pixels, complete image."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/package-scan-camera-accepted__th-mobile-light.png",
+      "attestation": "READ, direct view_image pixels, complete image."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/package-scan-camera-accepted__en-mobile-dark.png",
+      "attestation": "READ, direct view_image pixels, complete image."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/package-scan-camera-error__th-mobile-light.png",
+      "attestation": "READ, direct view_image pixels, complete image."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/package-scan-camera-error__en-mobile-dark.png",
+      "attestation": "READ, direct view_image pixels, complete image."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-a1-footer-intake-guard-en-1440.png",
+      "attestation": "READ, direct view_image pixels, complete image."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-a1-footer-intake-guard-en-390.png",
+      "attestation": "READ, direct view_image pixels, complete image."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-a1-footer-intake-guard-th-1440.png",
+      "attestation": "READ, direct view_image pixels, complete image."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-a1-footer-intake-guard-th-390.png",
+      "attestation": "READ, direct view_image pixels, complete image."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-a1-footer-correction-guard-en-1440.png",
+      "attestation": "READ, direct view_image pixels, complete image."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-a1-footer-correction-guard-en-390.png",
+      "attestation": "READ, direct view_image pixels, complete image."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-a1-footer-correction-guard-th-1440.png",
+      "attestation": "READ, direct view_image pixels, complete image."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-a1-footer-correction-guard-th-390.png",
+      "attestation": "READ, direct view_image pixels, complete image."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-a1-package-feedback-1440.png",
+      "attestation": "READ, direct view_image pixels, complete image."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-a1-package-feedback-390.png",
+      "attestation": "READ, direct view_image pixels, complete image."
+    }
+  ],
+  "mandatoryReadAttestationComplete": true,
+  "runtimeReadCommandsObserved": [
+    "/bin/zsh -lc \"sed -n '1,800p' output/ui-loop/s2/loop-8/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '801,1600p' output/ui-loop/s2/loop-8/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '1601,2400p' output/ui-loop/s2/loop-8/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '2401,3200p' output/ui-loop/s2/loop-8/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '3201,4000p' output/ui-loop/s2/loop-8/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '4001,4800p' output/ui-loop/s2/loop-8/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '4801,5600p' output/ui-loop/s2/loop-8/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '5601,6400p' output/ui-loop/s2/loop-8/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '6401,7200p' output/ui-loop/s2/loop-8/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '7201,8000p' output/ui-loop/s2/loop-8/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '8001,8700p' output/ui-loop/s2/loop-8/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '8701,9400p' output/ui-loop/s2/loop-8/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9"
+  ],
+  "broaderSourceSearchCommandsObserved": [
+    "/bin/zsh -lc \"rg -n 'Dialog|scannerFeedback|accepted|doneScanning|camera|scanComplete|scanDone|footer|scanOrder' src/features/finishedGoods/PackageScanScreen.tsx src/features/finishedGoods/BarcodeCameraBox.tsx src/features/finishedGoods/jobScan/JobScanGuard.tsx src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"rg -n 'discard|Discard|guardDescription|unsaved|Guard' src/features/finishedGoods/jobScan/JobScanScreen.tsx src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx src/components/navigation src/components/ui/dialog.tsx messages/{en,th}.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9"
+  ],
+  "sourceSearchScope": "Observed broad rg calls explicitly target src/ and messages/ paths; no repository-wide docs-audit search in these commands.",
+  "originalRuntime": "Explicitly UNREAD; full companion and both equality receipts read, not independently reversed.",
+  "processReceipt": "sol-g6-attempt-1-observer-v2.json",
+  "processCleanup": "exit0; guardCleanupPassed=true; exact runner/child identities absent",
+  "observedProtocolDisposition": "No known mandatory omission or unauthorized derivative write established; no final stage gate claim.",
+  "verificationLimits": [
+    "Per-input read declarations are auditor attestations; full33inputs include22PNGs and11docs.",
+    "Tool-log absence is not proof of no other writes or complete observation of activity.",
+    "No independent runtime/hardware/Clerk readback or package completion claim."
+  ]
+}

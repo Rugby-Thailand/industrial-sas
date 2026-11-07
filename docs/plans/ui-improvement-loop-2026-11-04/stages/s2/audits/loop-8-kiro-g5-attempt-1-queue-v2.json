@@ -1,0 +1,14 @@
+{
+  "version": 2,
+  "phaseId": "90b643a6-fc74-4d47-873f-5710d3516aad",
+  "model": "kiro",
+  "group": 5,
+  "attempt": 1,
+  "requestedAt": "2026-11-07T09:48:15.737569+00:00",
+  "wrapperPid": 77936,
+  "queuedObservedAt": "2026-11-07T09:48:15.775942+00:00",
+  "acquiredObservedAt": "2026-11-07T09:48:15.776560+00:00",
+  "closedAt": "2026-11-07T09:53:29.127888+00:00",
+  "exitCode": 0,
+  "timestampMeaning": "Flushed wrapper message observations; not exact fcntl syscall timestamps. No guard before acquired observer verifies actual child."
+}

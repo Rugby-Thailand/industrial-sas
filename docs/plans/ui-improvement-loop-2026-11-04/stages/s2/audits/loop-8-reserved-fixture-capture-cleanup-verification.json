@@ -1,0 +1,54 @@
+{
+  "sourceCommit": "d3409b71bd66c32beda52c40f9ed8c18fe6c50ab",
+  "scope": "Existing reserved job-ticket FO99990001 capture save/delete only, serialized by one shared heavy phase.",
+  "receipts": [
+    {
+      "path": "output/ui-loop/s2/loop-8/fixture-th-light-before.json",
+      "sha256": "0347793a85d1de219e3293f45fa1d0a2baefcea8a56a6241093db5a0ac4d9511",
+      "data": {
+        "code": "FO99990001",
+        "startedAt": "2026-11-07T08:02:25.892Z",
+        "removed": 0,
+        "verifiedEmpty": true,
+        "finishedAt": "2026-11-07T08:02:30.037Z"
+      }
+    },
+    {
+      "path": "output/ui-loop/s2/loop-8/fixture-th-light-after.json",
+      "sha256": "ac69fa393cb58ff182bcf0fd95055eacf5ca4cbd3d705e2646dcb975549ca13b",
+      "data": {
+        "code": "FO99990001",
+        "startedAt": "2026-11-07T08:02:44.143Z",
+        "removed": 0,
+        "verifiedEmpty": true,
+        "finishedAt": "2026-11-07T08:02:48.369Z"
+      }
+    },
+    {
+      "path": "output/ui-loop/s2/loop-8/fixture-en-dark-before.json",
+      "sha256": "06bb67366e17e49fb03a42f068bea60e5f38518582189a786856d2bd1838820f",
+      "data": {
+        "code": "FO99990001",
+        "startedAt": "2026-11-07T08:02:48.799Z",
+        "removed": 0,
+        "verifiedEmpty": true,
+        "finishedAt": "2026-11-07T08:02:53.048Z"
+      }
+    },
+    {
+      "path": "output/ui-loop/s2/loop-8/fixture-en-dark-after.json",
+      "sha256": "12c269ba83c437b67e182e207c35a8d2093420c08d51c04831001145a9f557d7",
+      "data": {
+        "code": "FO99990001",
+        "startedAt": "2026-11-07T08:03:08.470Z",
+        "removed": 0,
+        "verifiedEmpty": true,
+        "finishedAt": "2026-11-07T08:03:12.758Z"
+      }
+    }
+  ],
+  "limits": [
+    "Does not establish global data quiescence, unrelated-fixture cleanup, package assignment or remote auth revocation."
+  ],
+  "packageAssignment": "CLOSED/unexecuted"
+}

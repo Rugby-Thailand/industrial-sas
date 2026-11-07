@@ -1,0 +1,41 @@
+{
+  "sourceCommit": "d3409b71bd66c32beda52c40f9ed8c18fe6c50ab",
+  "model": "claude-opus-5.5 via Kiro CLI",
+  "group": 5,
+  "rawSha256": "0a324f2da28d6caaf4fb644b812e5b2fb93ff64ffe7344ecfa2875d3b44207b6",
+  "logSha256": "acb6e672eb814cf6db610b93f69b33a6e0dfddfde1947ac0adc34a160549f5be",
+  "mandatoryInputs": [
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/PRODUCT.md",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/design-system.md",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/rubric.md",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/decisions.md",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/ui-competitive-benchmark-2026-11-04.md",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/frozen-inputs/audit.schema.json",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-qa-compact.json",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-compaction-verification.json",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-independent-verification.json",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/barcode-browser-verification.json",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/barcode-browser-attempt-1-exit.json",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-record-editor__th-mobile-light.png",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-record-editor__th-desktop-light.png",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-record-editor__en-mobile-dark.png",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-record-editor__en-desktop-dark.png",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-records-loading__th-mobile-light.png",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-records-loading__th-desktop-light.png",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-records-loading__en-mobile-dark.png",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/scan-records-loading__en-desktop-dark.png",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/package-scan-review__th-mobile-light.png",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/package-scan-review__en-mobile-dark.png"
+  ],
+  "mandatoryReadAttestationComplete": false,
+  "missingMandatoryRead": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-8/runtime-qa-compact.json PARTIAL (hash matches the manifest). Read raw: lines 0 to about 1530, covering the commands, the tests summary, attempts, all 163 callerCases (including index 150 with its literalSource, parameterExpansionOmitted and originalTitleSha256), the top-level limits, and browser checks 1 and 2 with their urls and most of their historyTrace events. Every remaining field was read in full through a read-only jq projection that removed only the historyTrace and urls arrays: all 34 browser checks (case, width, pass, screenshot, consoleErrors), browser limits and reconciliation, browserAttempts, buildId, backendBinding, packageAssignment, deletePendingEvidence, footerEvidence, packageFeedbackEvidence, photoViewportEvidence and compactEvidence. NOT read: the historyTrace and urls arrays of browser checks 3-34 (the file has 480 historyTrace events in total; I read about 40). The projection's oversized stdout was saved automatically by the tool harness under ~/.kiro/sessions/.../tool-outputs/. I did not write that file and it is outside the workspace. ",
+  "finalGateEligible": false,
+  "disposition": "Preserve all raw scores/findings for current-loop triage. Full companion was mandatory; jq projection omitting historyTrace/urls does not substitute. No duplicate or retry authorized/executed.",
+  "processReceipt": "kiro-g5-attempt-1-observer-v2.json",
+  "processCleanup": "exit0; guardCleanupPassed=true; exact runner/child identities absent",
+  "verificationLimits": [
+    "Tool-harness automatic stdout persistence under ~/.kiro/sessions is disclosed; this receipt does not relabel it an intentional auditor-created derivative.",
+    "No independent proof of every filesystem action from limited CLI log.",
+    "Missing real package completion and hardware/Clerkreadback remain separate gaps."
+  ]
+}

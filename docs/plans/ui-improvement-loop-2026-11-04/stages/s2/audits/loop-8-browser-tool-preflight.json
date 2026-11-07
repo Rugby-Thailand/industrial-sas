@@ -1,0 +1,7 @@
+{
+  "previewStatusInitiallyAvailable": false,
+  "previewOpenBlankAvailable": true,
+  "blankOwnedTabClosed": true,
+  "authenticatedBrowserActivity": false,
+  "captureRuntimeMechanism": "User explicitly requested established Playwright capture/runtime scripts under shared fair lock; retain that harness for deterministic fake-camera/current-source evidence."
+}

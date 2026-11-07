@@ -1,0 +1,182 @@
+{
+  "kind": "Root independent Loop8 runtime compaction and enrichment verification",
+  "sourceCommit": "d3409b71bd66c32beda52c40f9ed8c18fe6c50ab",
+  "buildId": "wZXcUVJhJSn0Cuebt_tBW",
+  "originalSha256": "f511cbee963abac153deb754a9cab3b9a8c24e8ee0e9902a437d41c37327a854",
+  "originalBytes": 22360011,
+  "companionSha256": "756b9f722f4bcdae9f1ec4b3bc1c1532ee5ba52530bbd41873a2b27db05c4af9",
+  "companionBytes": 343791,
+  "generatedOriginalSha256": "2259f34a81b42cb88e55ff101f2d1142e4a95a5255ce494cd18937603d2845d9",
+  "soleReplacement": {
+    "index": 150,
+    "literalSource": "src/features/finishedGoods/jobScan/prepareJobTicketPhoto.test.tsx:118",
+    "parameterExpansionOmitted": true,
+    "originalTitleSha256": "24685929451ba4424d207e2cfb3f9ce172b8df22ce7d162a642798ed754f976b"
+  },
+  "literalVerifiedAtFrozenCommit": true,
+  "recursiveReversalEqualsOriginal": true,
+  "enrichmentReversalEqualsGeneratedOriginal": true,
+  "addedFields": [
+    "buildId",
+    "backendBinding",
+    "packageAssignment",
+    "deletePendingEvidence",
+    "footerEvidence",
+    "packageFeedbackEvidence",
+    "photoViewportEvidence"
+  ],
+  "appendedLimits": [
+    "Package assignment pending/completion has not been executed; coordinator fixture window remains CLOSED.",
+    "Deletion pending protection is established by the mocked caller regression named in deletePendingEvidence; no live deletion was submitted solely to prove footer order.",
+    "Current runtime attempts Clerk session revocation when a session ID is established; remote revocation readback is not verified. Process exit does not establish revocation.",
+    "Historical Loop6 first authentication failure has unknown exact ticket/session cleanup; it remains separate from current browser closure and must not be relabelled revoked."
+  ],
+  "browserChecks": 34,
+  "allReportedPass": true,
+  "rawTraces": 16,
+  "pngHashes": 18,
+  "verifiedFiles": [
+    {
+      "path": "output/ui-loop/s2/loop-8/runtime-a1-footer-correction-guard-en-1440.json",
+      "sha256": "25720b5cde38869279087714c7547a310dc9b4f040c17bbb775507a0ed329e22"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-8/runtime-a1-footer-correction-guard-en-1440.png",
+      "sha256": "8c5ed1bdf0e7e9c5f93b3c76b5f8509f6722552ab440f10f9822a19fd7978589"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-8/runtime-a1-footer-correction-guard-en-390.json",
+      "sha256": "891c18ab230b693ad4490f482e389741f1c6d2bdc673897af2af95dd35ee4379"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-8/runtime-a1-footer-correction-guard-en-390.png",
+      "sha256": "a647f9ddb0af7e7f53eb795f7c154f53afe549a34f11a3195e9f5b9a692e468c"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-8/runtime-a1-footer-correction-guard-th-1440.json",
+      "sha256": "cdeb7a8c464a868b8e6961099f8dcd99adf261fa841469ab1d259f636a73af90"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-8/runtime-a1-footer-correction-guard-th-1440.png",
+      "sha256": "ed95036487464447e66eeb30731b2449ce598f5b3b5a0b21f61703fde33ea9ad"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-8/runtime-a1-footer-correction-guard-th-390.json",
+      "sha256": "bb02f4ff6147339c3ab239c0f8149fb64b5c709693ca8625fec985bdee1dfc56"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-8/runtime-a1-footer-correction-guard-th-390.png",
+      "sha256": "8b4c0f04511334565e0794a2646df747bd9600d216fa800662812f52a9ee7634"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-8/runtime-a1-footer-intake-guard-en-1440.json",
+      "sha256": "b931b4f5b660ea28d7986540f14bfe3cb2518b59e70e7f100083d805aaa360b1"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-8/runtime-a1-footer-intake-guard-en-1440.png",
+      "sha256": "fbb80a5e0c1fdd5d424e1b28a5159bc4554229e9025b1b6e8c9689e81a5862a7"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-8/runtime-a1-footer-intake-guard-en-390.json",
+      "sha256": "7ababa19f6d373589f0407ad413ff0527bfae209572833b949ccf08f9b1416ad"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-8/runtime-a1-footer-intake-guard-en-390.png",
+      "sha256": "8ef55e02346b225899e4b3131668a8d1f01d91dc8230927d98a331bfc1d3f6bc"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-8/runtime-a1-footer-intake-guard-th-1440.json",
+      "sha256": "18cabcd90f10066a36ab13d7c9c83f6e5e3ac5644775f86fd43a8ae945cc0652"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-8/runtime-a1-footer-intake-guard-th-1440.png",
+      "sha256": "9d5db8c53d4a33afa44e6d6dbbd15530b8efc93b1b638b8b8f1b839e19e30615"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-8/runtime-a1-footer-intake-guard-th-390.json",
+      "sha256": "eecb99f9b1a5873bcaebdfed7784a912907c3e0d6e18440607f4c5996d064b29"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-8/runtime-a1-footer-intake-guard-th-390.png",
+      "sha256": "d2eb8c0f7fbf97ad942972904b488df6c1d0c80a01495ef8998bbec163714448"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-8/runtime-a1-footer-record-delete-en-1440.json",
+      "sha256": "03d26ec9272b4960a25435ac5296ceebd435e573fdac6dc7466d3f4ff3773c27"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-8/runtime-a1-footer-record-delete-en-1440.png",
+      "sha256": "6b1487ed4885ee17c7f428fd9cd484dffbd727540ed0b822edffbe72f1e4ab6a"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-8/runtime-a1-footer-record-delete-en-390.json",
+      "sha256": "edd1c7d934232d9c1c4063c072483ef70edb00cb58737d25cac8d924f2e992d4"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-8/runtime-a1-footer-record-delete-en-390.png",
+      "sha256": "a0fdf01c31022f63792a66e262b5f2c352f8fe7ae4cc4140ee5e0de4d5fcc75c"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-8/runtime-a1-footer-record-delete-th-1440.json",
+      "sha256": "d484b14b136cbb796680e417067ccf92a4609cfca841bf73f8c84b30aea492b7"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-8/runtime-a1-footer-record-delete-th-1440.png",
+      "sha256": "025c96448692b42392e6f543508c8b323744c28c0ebda7a8bd2c127c28a7467b"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-8/runtime-a1-footer-record-delete-th-390.json",
+      "sha256": "02caf2d25b1801f811e5c4573c6ef57c2cd39281423eba5a4ef20dd5d054b71d"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-8/runtime-a1-footer-record-delete-th-390.png",
+      "sha256": "1002f4e8bdfcc9ac589c96dccce62655392f1373567e4d0aecdc25ba392149ee"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-8/runtime-a1-package-footer-1440.json",
+      "sha256": "3a8f186f0defdbb2348d2c3c07e1f4cc1d7e8d86161142552b2527ed49b81dee"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-8/runtime-a1-package-feedback-1440.png",
+      "sha256": "9e7a346dc77def3be25115831594514d78ff35a9061c850bb8eea0ef4760e931"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-8/runtime-a1-package-footer-390.json",
+      "sha256": "656b6329c4d49d39ba6e5dda681e815092ef3e0b4c93a8764edd55d93c80a3f3"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-8/runtime-a1-package-feedback-390.png",
+      "sha256": "2aa1fa7052fbe37ecaba4d1ae131f8f4cf08485d7a0c0af43143c17703725d34"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-8/runtime-a1-photo-reach-en.json",
+      "sha256": "2d591657f62974727aee171973d3e977c2be567820226fab0864594c3654ecf3"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-8/runtime-a1-photo-reach-en-0.png",
+      "sha256": "bfd981498210cc6c4866021e19bed618c01024393a1b6767b741c0a9cd601003"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-8/runtime-a1-photo-reach-en-1.png",
+      "sha256": "2e1c8a9e6d3748f6c94eda6800d5e35f4822824b4589d36f4e8178550a693dfc"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-8/runtime-a1-photo-reach-th.json",
+      "sha256": "1c579ceb56cfc767eb2d64253a696ab4c4630205b502f4fb8eab9f2a51587e19"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-8/runtime-a1-photo-reach-th-0.png",
+      "sha256": "f9b91b632b7d4ddd5eaad5190d2386554ad999362dbd6dd2def34fa101807937"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-8/runtime-a1-photo-reach-th-1.png",
+      "sha256": "182167ad337868f9cb525d75f52ac4dc5feb0e6225ff5847f2b1af24cdfd7b73"
+    }
+  ],
+  "limits": [
+    "Read-only structural/hash/source verification; not an independent browser rerun or new pixel audit",
+    "Full companion remains mandatory audit input; equality receipt is not a replacement",
+    "No package assignment completion, live deletion-pending or remote Clerk revocation readback claim",
+    "No scores/findings added, no source or evidence mutations"
+  ]
+}
