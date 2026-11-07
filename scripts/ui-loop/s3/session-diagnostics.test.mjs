@@ -510,6 +510,7 @@ test("historical reviewed helper hashes remain archived; proposed setup route ch
         readFileSync(
           [
             "document-budget.mjs",
+            "auth-drain.mjs",
             "document-diagnostics.mjs",
             "runtime-guards.mjs",
             "capture-read-faults.mjs",

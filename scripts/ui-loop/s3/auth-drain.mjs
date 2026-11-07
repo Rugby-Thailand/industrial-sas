@@ -1,3 +1,4 @@
+import { recordSetupDiagnostic } from "./setup-diagnostics.mjs";
 // Owned HTTP handlers only; no network/auth/close operations are invented here.
 const purposes = new Set([
   "sign-in",
@@ -19,7 +20,15 @@ export function createAuthDrain(accounting, diagnostic = () => {}) {
     rejected = false;
   const emit = (record) => {
     try {
-      diagnostic({ kind: "auth-handler-lifecycle", ...record });
+      diagnostic({
+        kind: "auth-handler-lifecycle",
+        ...record,
+        diagnosticTiming: recordSetupDiagnostic(
+          accounting,
+          "http-lifecycle",
+          record,
+        ),
+      });
     } catch {
       accounting.uncertain("Auth drain diagnostic callback failed");
     }

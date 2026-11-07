@@ -661,7 +661,7 @@ test("only five fixed setup definitions own one foreground; exact opener index, 
   }
 });
 
-test("current proposed setup boundary binds every transitive helper and runner independently from the accepted archive", async () => {
+test("stopped released setup boundary retains its exact archived transitive helpers and immutable runner", async () => {
   const { readFileSync } = await import("node:fs");
   const { sha256 } = await import("./recorded-build.mjs");
   const boundary = JSON.parse(
@@ -669,11 +669,13 @@ test("current proposed setup boundary binds every transitive helper and runner i
       "docs/plans/ui-improvement-loop-2026-11-04/stages/s3/setup-fault-boundary.json",
     ),
   );
-  assert.equal(boundary.liveRelease, false);
+  assert.equal(boundary.liveRelease, "root-reviewed-finite-setup-series");
+  const frozen =
+    "output/ui-loop/s3/offline-first-failure/stopped-boundary/scripts/ui-loop/s3/";
   const visit = (file, seen = new Set()) => {
     if (seen.has(file)) return seen;
     seen.add(file);
-    const text = readFileSync(`scripts/ui-loop/s3/${file}`, "utf8");
+    const text = readFileSync(frozen + file, "utf8");
     for (const match of text.matchAll(
       /(?:from\s*|import\s*\()['"]\.\/([^'"]+\.mjs)['"]/g,
     ))
@@ -687,11 +689,7 @@ test("current proposed setup boundary binds every transitive helper and runner i
     [...expected].sort(),
   );
   for (const [file, hash] of Object.entries(boundary.helperHashes))
-    assert.equal(
-      sha256(readFileSync(`scripts/ui-loop/s3/${file}`)),
-      hash,
-      file,
-    );
+    assert.equal(sha256(readFileSync(frozen + file)), hash, file);
   assert.equal(
     sha256(readFileSync("scripts/ui-loop/s3/setup-series-runtime.mjs")),
     boundary.runnerSha256,

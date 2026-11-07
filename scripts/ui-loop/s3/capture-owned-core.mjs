@@ -1,3 +1,4 @@
+import { redactSetupError } from "./setup-diagnostics.mjs";
 import { unitsCardsShot } from "./units-cards-plan.mjs";
 import { runSetupSteps, restoreSetupLocalState } from "./setup-execution.mjs";
 import {
@@ -318,6 +319,7 @@ export async function captureOwnedState(
       await runCaptureStep(page, step, locale, fixture);
   } catch (error) {
     raw.error = String(error.stack ?? error);
+    result.failureEvidence = { primary: redactSetupError(error) };
     result.error =
       "Capture failed; exact raw error retained in private0600 receipt";
     await page
@@ -330,6 +332,7 @@ export async function captureOwnedState(
         result.localState = await restoreSetupLocalState(page);
       } catch (error) {
         raw.localStateError = String(error.stack ?? error);
+        (result.failureEvidence ??= {}).localState = redactSetupError(error);
         result.error = "Owned local state cleanup unconfirmed";
         session.localStateFailure();
       }
@@ -338,9 +341,11 @@ export async function captureOwnedState(
       await closeContext(context);
     } catch (error) {
       raw.closeError = String(error.stack ?? error);
+      (result.failureEvidence ??= {}).close = redactSetupError(error);
       result.error =
         "Owned context closure failed; accounting remains uncertain";
     }
+    if (setup) result.setupDiagnostics = session.setupDiagnostics?.();
     // Raw diagnostics can contain SDK URLs. Keep them private, never print them.
     const privateReceipt = `${privateOut}/${name}.json`;
     writeFileSync(privateReceipt, JSON.stringify(raw, null, 2) + "\n", {

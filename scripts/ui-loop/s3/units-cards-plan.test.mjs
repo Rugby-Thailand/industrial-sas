@@ -371,6 +371,7 @@ test("accepted units/cards archive retains its private core; current final check
         .update(
           readFileSync(
             ([
+              "auth-drain.mjs",
               "capture-read-faults.mjs",
               "runtime-guards.mjs",
               "document-diagnostics.mjs",

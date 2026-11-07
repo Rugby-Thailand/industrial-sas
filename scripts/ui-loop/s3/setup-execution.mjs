@@ -5,6 +5,7 @@ const localized = (v, locale) =>
 // No caller-provided action or terminal mutation. Only the pinned ordered steps.
 export async function runSetupSteps(page, shot, session, context) {
   assertSetupShot(shot);
+  session.setupDiagnosticStart?.();
   const trace = [];
   await localStateCheckpoint(page);
   for (const [index, step] of shot.screen.steps.entries()) {

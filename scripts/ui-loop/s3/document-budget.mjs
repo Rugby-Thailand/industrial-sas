@@ -1,3 +1,4 @@
+import { recordSetupDiagnostic } from "./setup-diagnostics.mjs";
 import {
   installSetupForegroundObserver,
   observeSetupForeground,
@@ -477,6 +478,7 @@ function createDocuments(
     async armSetupForeground(index) {
       const record = current,
         spec = setupForeground?.entry.foreground;
+      recordSetupDiagnostic(accounting, "foreground-arm-start");
       if (
         !spec ||
         index !== spec.openingStep ||
@@ -488,8 +490,24 @@ function createDocuments(
         auth.closing ||
         !auth.durableSessionId ||
         auth.sessionId !== auth.durableSessionId
-      )
+      ) {
+        recordSetupDiagnostic(accounting, "foreground-arm-rejected", {
+          spec,
+          index,
+          foregroundProof,
+          foregroundArmed,
+          foregroundConsumed,
+          phasesConsumed,
+          record,
+          current,
+          ownedPage,
+          origin,
+          destination,
+          auth,
+          accounting,
+        });
         throw Error("Unplanned setup foreground");
+      }
       const token = await identity(record.frame);
       if (!live(record) || token !== record.token)
         throw Error("Foreground document changed");

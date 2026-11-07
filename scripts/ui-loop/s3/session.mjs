@@ -1,3 +1,7 @@
+import {
+  recordSetupDiagnostic,
+  setupDiagnosticSummary,
+} from "./setup-diagnostics.mjs";
 import { claimInitialBatchPlan } from "./initial-state-plan.mjs";
 import { claimSetupBatch, setupShot } from "./setup-series-plan.mjs";
 import { setupReadFault } from "./setup-read-fault.mjs";
@@ -378,6 +382,9 @@ export async function withSession(
       focusPlan,
       calibrationPlan,
       unitsCardsPlan,
+      setupDiagnosticStart: () =>
+        recordSetupDiagnostic(accounting, "setup-start"),
+      setupDiagnostics: () => setupDiagnosticSummary(accounting),
       armSetupForeground: (ctx, index) => {
         const record = contextRecords.get(ctx);
         if (
