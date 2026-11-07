@@ -293,3 +293,77 @@ test("capture batches refuse frozen or invalid loops before build, browser, or a
     }
   }
 });
+
+test("selected-location capture requires all retained visible row facts and one inline article", (t) => {
+  const manifest = JSON.parse(
+    readFileSync(
+      "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/screens.json",
+      "utf8",
+    ),
+  );
+  const contract = captureContract(
+    manifest.screens.find((item) => item.id === "floor-selection"),
+    "en",
+  );
+  const dom = new JSDOM("<main></main>", {
+    url: "http://127.0.0.1:3174/en/master-data/storage-layouts/example?panel=list",
+  });
+  const values = {
+    document: dom.window.document,
+    location: dom.window.location,
+    getComputedStyle: dom.window.getComputedStyle.bind(dom.window),
+    innerWidth: 390,
+    innerHeight: 844,
+  };
+  const previous = Object.fromEntries(
+    Object.keys(values).map((key) => [
+      key,
+      Object.getOwnPropertyDescriptor(globalThis, key),
+    ]),
+  );
+  for (const [key, value] of Object.entries(values))
+    Object.defineProperty(globalThis, key, { value, configurable: true });
+  t.after(() => {
+    for (const key of Object.keys(values)) {
+      if (previous[key]) Object.defineProperty(globalThis, key, previous[key]);
+      else delete globalThis[key];
+    }
+    dom.window.close();
+  });
+  // jsdom has no layout: model hidden ancestors only for this semantic-contract test.
+  dom.window.Element.prototype.getClientRects = function () {
+    return this.closest("[hidden]")
+      ? []
+      : [{ x: 0, y: 0, width: 100, height: 20 }];
+  };
+  const main = dom.window.document.querySelector("main");
+  const article =
+    '<div data-inline-location-details><article aria-label="Receiving · FULL-CODE"><dl data-testid="zone-inventory-counts"><div>Stored 2</div><div>Reserved 2</div><div>Storage units 4</div></dl></article></div>';
+  main.innerHTML =
+    '<button data-location-row aria-pressed="true"><span>FULL-CODE</span><span id="facts"><span>Total units: 4</span><span>Stored: 2</span><span>Reserved: 2</span></span></button>' +
+    article;
+  main.querySelector("dl").hidden = true;
+  assert.equal(readCaptureState({ contract }).ready, true);
+  for (const fact of main.querySelectorAll("#facts > span")) {
+    fact.hidden = true;
+    assert.equal(readCaptureState({ contract }).ready, false);
+    fact.hidden = false;
+  }
+  main.querySelector("article").hidden = true;
+  assert.equal(readCaptureState({ contract }).ready, false);
+  main.querySelector("article").hidden = false;
+  const pending = dom.window.document.createElement("div");
+  pending.setAttribute("aria-busy", "true");
+  main.append(pending);
+  assert.equal(readCaptureState({ contract }).ready, false);
+  pending.remove();
+  main.innerHTML =
+    '<table><tbody><tr data-location-row data-state="selected"><td>FULL-CODE</td></tr></tbody></table>' +
+    article;
+  assert.equal(readCaptureState({ contract }).ready, true);
+  for (const fact of main.querySelectorAll("dl > div")) {
+    fact.hidden = true;
+    assert.equal(readCaptureState({ contract }).ready, false);
+    fact.hidden = false;
+  }
+});

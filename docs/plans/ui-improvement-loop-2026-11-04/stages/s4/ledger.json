@@ -90,28 +90,28 @@
       "appHash": "041bbeb02b5bafe99b169d9e6df119a92c491b21ff553ffef9d31111f1895328",
       "captureAttempts": [
         {
-          "batch": "0\u20137",
+          "batch": "0–7",
           "exitCode": 1,
           "images": 0,
           "evidence": "evidence/loop-1/capture-auth-failure.json"
         },
         {
-          "batch": "0\u20137 retry",
+          "batch": "0–7 retry",
           "exitCode": 0,
           "images": 32
         },
         {
-          "batch": "8\u201315",
+          "batch": "8–15",
           "exitCode": 0,
           "images": 32
         },
         {
-          "batch": "16\u201323",
+          "batch": "16–23",
           "exitCode": 0,
           "images": 32
         },
         {
-          "batch": "24\u201327",
+          "batch": "24–27",
           "exitCode": 0,
           "images": 16
         },
@@ -793,6 +793,40 @@
       "note": "Targeted checkpoint. Sticky inline footer obscures functional native disclosures; original red retained. Next approved fixes: scoped inline footer/phone duplicate suppression and table-before-static-model. No current-source independent scores or full-stage pass.",
       "evidence": "evidence/loop-9/targeted-current/artifact-index.json",
       "report": "loop-9-checkpoint.md"
+    },
+    {
+      "loop": 10,
+      "commit": "e8c1a00c022da1997210c9f9c1681ce652070d48",
+      "appHash": "3687ccc702c39db9da9daf65677fd18c4d4130769af616b7648705f42b41690f",
+      "buildId": "4Q_JMva303RMTZwhaAR3C",
+      "scores": {},
+      "gatePassed": false,
+      "checks": {
+        "callerInitial": "181/184 preserved",
+        "callerCorrected": "184/184 unchanged timeout/worker1",
+        "normalNavigationLintTypeFormat": "passed before build",
+        "build": "passed;905 source files unchanged;tsconfig restored",
+        "canonicalCaptures": {
+          "healthy": 44,
+          "expected": 146,
+          "complete": false,
+          "originalPhoneSelectionContractFailures": 2,
+          "affectedRetry": "4/4 accepted on same app"
+        },
+        "captureHelperCases": "7/7; first synthetic pending-fixture failure retained",
+        "reviewRuntime": "4/4;12 accepted pairs;activation held, zero forwarded Mutation/Action frames in intercepted context",
+        "mapReviewOffsetRuntime": "4/4;24 accepted pairs;real keyboard focus-visible",
+        "selectionReachability": "0/4 overall;center hits4/4 and native flows4/4;fractional full-edge clipping remains;20 accepted semantic pairs",
+        "annotations": 32
+      },
+      "evidence": "evidence/loop-10/targeted-current/artifact-index.json",
+      "gallery": "annotated/loop-10-owned/index.html",
+      "report": "loop-10-checkpoint.md",
+      "limits": [
+        "No full current-source matrix/dual audit pass; historical scores not inherited.",
+        "No fixture/business completion/worker permission/physical-device claim.",
+        "Inline clipping remains genuine red; toolbar approved next boundary only."
+      ]
     }
   ]
 }

@@ -984,8 +984,23 @@
             "max": 1
           },
           {
-            "name": "inventory-counts",
-            "selector": "[data-testid=zone-inventory-counts]",
+            "name": "inline-article",
+            "selector": "[data-inline-location-details] article[aria-label]",
+            "max": 1
+          },
+          {
+            "name": "stored-count",
+            "selector": "[data-location-row][aria-pressed=true] > span[id] > span:nth-child(2), [data-inline-location-details] [data-testid=zone-inventory-counts] > div:nth-child(1)",
+            "max": 1
+          },
+          {
+            "name": "reserved-count",
+            "selector": "[data-location-row][aria-pressed=true] > span[id] > span:nth-child(3), [data-inline-location-details] [data-testid=zone-inventory-counts] > div:nth-child(2)",
+            "max": 1
+          },
+          {
+            "name": "total-count",
+            "selector": "[data-location-row][aria-pressed=true] > span[id] > span:nth-child(1), [data-inline-location-details] [data-testid=zone-inventory-counts] > div:nth-child(3)",
             "max": 1
           }
         ],
