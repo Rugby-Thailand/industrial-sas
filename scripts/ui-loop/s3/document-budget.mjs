@@ -48,7 +48,7 @@ export function createCalibrationDocuments(base, accounting, auth, plan, role) {
 }
 export function createUnitsCardsDocuments(base, accounting, auth, plan, role) {
   const shot = unitsCardsShot(plan, role);
-  // Only this authenticated exact-entry factory separates path from raw query.
+  // Only authenticated units/cards or fixed-series plans supply an exact entry.
   const pathname = new URL(shot.path, base).pathname;
   const documents = createDocuments(
     base,
@@ -61,7 +61,7 @@ export function createUnitsCardsDocuments(base, accounting, auth, plan, role) {
     ...documents,
     summary: () => ({
       ...documents.summary(),
-      operation: "units-cards-page",
+      operation: `${plan.operation}-page`,
       plannedPaths: [shot.path],
       coverage: shot.coverage,
       label: shot.label,

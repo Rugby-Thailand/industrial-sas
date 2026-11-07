@@ -1,5 +1,5 @@
-// Exactly eight initial-state captures. No setup/after steps, read faults or writes.
-import { assertUnitsCardsPlan } from "./units-cards-plan.mjs";
+// Trusted exact initial-state batch only. No setup/after steps, read faults or writes.
+import { assertExactEntryPlan } from "./units-cards-plan.mjs";
 import { captureOwnedState } from "./capture-owned-core.mjs";
 import { calibrationResultPassed } from "./calibration-core.mjs";
 export async function runUnitsCards(
@@ -8,7 +8,7 @@ export async function runUnitsCards(
   capture = captureOwnedState,
 ) {
   const plan = session.unitsCardsPlan;
-  assertUnitsCardsPlan(plan);
+  assertExactEntryPlan(plan);
   assertHealthy();
   const storageState = await session.context.storageState(); // In memory only.
   for (const shot of plan.shots) {

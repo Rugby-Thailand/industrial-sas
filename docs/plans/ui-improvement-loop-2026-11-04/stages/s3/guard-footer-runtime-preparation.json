@@ -1,0 +1,192 @@
+{
+  "kind": "Separate exact guard/footer caller preparation; NOT implemented/released/executed",
+  "sourceCommit": "bcdabcf366ba52216fcc6dadf9048a4b260fbbe8",
+  "buildId": "Y25a37TZriCUpCaMx-gY0",
+  "variants": [
+    {
+      "locale": "th",
+      "theme": "light",
+      "width": 390,
+      "height": 844,
+      "deviceScaleFactor": 2
+    },
+    {
+      "locale": "th",
+      "theme": "light",
+      "width": 1440,
+      "height": 900,
+      "deviceScaleFactor": 1
+    },
+    {
+      "locale": "en",
+      "theme": "dark",
+      "width": 390,
+      "height": 844,
+      "deviceScaleFactor": 2
+    },
+    {
+      "locale": "en",
+      "theme": "dark",
+      "width": 1440,
+      "height": 900,
+      "deviceScaleFactor": 1
+    }
+  ],
+  "paths": {
+    "th": {
+      "prior": "/th/finished-goods?search=before#prior",
+      "origin": "/th/finished-goods?search=kept#catalogue",
+      "editor": "/th/finished-goods/new",
+      "packingHash": "f37a77502fa06c866e7b930a7191637c276d3946e241bc18acce278a9d1a827e"
+    },
+    "en": {
+      "prior": "/en/finished-goods?search=before#prior",
+      "origin": "/en/finished-goods?search=kept#catalogue",
+      "editor": "/en/finished-goods/new",
+      "packingHash": "0a235f09c53ec06c87bfce347ca0574c8eab3df564eec7dff93371dddfcf55f9"
+    }
+  },
+  "privatePackingPaths": {
+    "th": "/th/finished-goods/products/{s3.product}/packing?search=keep#units",
+    "en": "/en/finished-goods/products/{s3.product}/packing?search=keep#units"
+  },
+  "sourceFindings": [
+    "ProductScreen cancel Dialog has its own DialogFooter; fg-product-cancel is NOT NavigationGuardProvider or ConfirmDialog caller proof.",
+    "PackingScreen review Dialog has its own DialogFooter.",
+    "No direct ConfirmDialog import/use exists in Stage3 finishedGoods TSX callers. Do not invent coverage of that shared component.",
+    "ProductScreen registers useNavigationDraft dirty only when dirty && storageWarning, plus pending:busy. Normal successfully persisted local draft does not establish a dirty global navigation prompt.",
+    "An exact current actor/warehouse new-product draft write failure would establish the source-supported global guard trigger; this browser-local fault is outside the no-fault initial series."
+  ],
+  "cases": [
+    {
+      "id": "product-own-cancel-keep-discard",
+      "target": "ProductScreen#ProductForm:cancel shared Back-aware Dialog with caller-owned DialogFooter",
+      "routeSequence": ["prior", "origin", "editor", "origin", "prior"],
+      "maximumRoutePhases": 5,
+      "maximumActualDocuments": 5,
+      "foregroundSequence": [
+        "Cancel opens dialog",
+        "Continue editing closes, same draft retained",
+        "Cancel reopens",
+        "Discard changes consumes confirmation and task; actual origin restored",
+        "native Back reaches exact prior URL"
+      ],
+      "setup": "One own new-product local draft via SKU field, original S3-UNSAVED-DRAFT value; no save/submit. Capture exact caller footer and Tab/Shift+Tab visual/focus order.",
+      "requiredAssertions": [
+        "SKU unchanged after Continue editing",
+        "only exact owned draft removed after Discard",
+        "no business delivery",
+        "origin locale/query/hash exact",
+        "no phantom confirmation on next Back"
+      ]
+    },
+    {
+      "id": "product-own-cancel-close-next-back",
+      "target": "ProductScreen#ProductForm:cancel",
+      "routeSequence": ["prior", "origin", "editor", "origin", "prior"],
+      "maximumRoutePhases": 5,
+      "maximumActualDocuments": 5,
+      "foregroundSequence": [
+        "Cancel opens dialog",
+        "Close X dismisses, draft retained",
+        "native Back leaves editor to origin",
+        "next Back reaches prior"
+      ],
+      "setup": "One own new-product local draft; persisted local draft remains available. No mutation.",
+      "requiredAssertions": [
+        "Close does not discard draft",
+        "focus restored to caller",
+        "native Back does not reopen closed modal",
+        "both exact prior URLs preserved"
+      ]
+    },
+    {
+      "id": "product-global-guard-keep-discard",
+      "target": "NavigationGuardProvider dialog via actual ProductScreen useNavigationDraft",
+      "routeSequence": ["prior", "origin", "editor", "origin", "prior"],
+      "maximumRoutePhases": 5,
+      "maximumActualDocuments": 5,
+      "foregroundSequence": [
+        "native Back while recovery-unavailable opens global guard",
+        "Keep editing stays in same editor/draft",
+        "native Back opens guard again",
+        "Discard follows requested traversal to exact origin",
+        "next Back reaches exact prior"
+      ],
+      "setup": "Proposed future pre-script localStorage.setItem refusal ONLY for exact privately bound fg-product:<owned userId>:<fixture warehouseId>:new key; other storage/auth operations unaffected. Fill SKU; verify storage warning before native Back. No backend/read faults.",
+      "requiredAssertions": [
+        "actual shared guard target present",
+        "Keep editing outline, Discard ghost/text-danger and DOM/visual Tab order",
+        "visible focus and modal containment",
+        "no Save action for this no-save registration",
+        "Keep preserves value",
+        "Discard resets owned local form only",
+        "exact origin/next Back and no stale prompt"
+      ]
+    },
+    {
+      "id": "product-global-pending-guard",
+      "target": "NavigationGuardProvider pending dialog via actual ProductScreen busy registration",
+      "routeSequence": ["editor"],
+      "maximumRoutePhases": 1,
+      "maximumActualDocuments": 1,
+      "foregroundSequence": [
+        "own new-product save attempt held BEFORE any application delivery",
+        "native Back opens pending guard",
+        "Keep editing or Close remains in editor",
+        "abort exact unsent attempt before teardown, await settled UI"
+      ],
+      "setup": "PREPARATION ONLY: requires separately reviewed exact one unsent new-product save capability/schema and abort accounting. Current write fence refuses rather than holds. No implementation, endpoint allowance or business delivery is authorized by this document.",
+      "requiredAssertions": [
+        "navigation-guard-pending visible",
+        "Discard disabled",
+        "Keep/Close behavior and focus match actual pending state",
+        "held delivery count zero and abort confirmed",
+        "no fabricated success/completion receipt"
+      ],
+      "completionLimit": "Successful asynchronous completion requires separate real owned-record fixture proof; window CLOSED."
+    },
+    {
+      "id": "packing-review-back-close",
+      "target": "PackingScreen review shared Back-aware Dialog with caller-owned DialogFooter",
+      "routeSequence": ["prior", "packingHash", "prior"],
+      "maximumRoutePhases": 3,
+      "maximumActualDocuments": 3,
+      "foregroundSequence": [
+        "original fg-packing-review form setup opens review",
+        "native Back closes review at same exact packing URL, values retained",
+        "reopen review",
+        "Close X consumes foreground",
+        "next native Back restores prior"
+      ],
+      "setup": "Original bounded local draft controls: total50/per-pallet50/exact dimensions1x1x1 and checked dimensions; no Confirm create/repacking/send. Restore/remove only this context-owned local draft at teardown.",
+      "requiredAssertions": [
+        "review quantities remain unchanged",
+        "caller-owned footer pixels and Tab/focus order",
+        "no API completion claim",
+        "exact query/hash retained when foreground dismissed",
+        "next Back restores prior"
+      ]
+    }
+  ],
+  "perCaseIsolation": "One fresh owned context/page per case/locale/width; proposed route counts are per case, bootstrap adds max2 docs/2 phases once per future operation. Foreground history entries are not new JS documents. No combined executable operation or enlarged context budget is granted.",
+  "futureAdmissionRequirements": [
+    "Finite ordered route phases including Back/BFCache document identity; no generic pathname bypass",
+    "Scoped browser-local draft persistence/failure setup and exact cleanup",
+    "Separate pending hold-before-delivery schema/abort proof",
+    "Caller runtime plans must be reviewed independently of initial-series plan"
+  ],
+  "literalRegressionEvidence": [
+    "native Back closes Packing review before page departure and retains draft",
+    "explicit Packing review Close consumes its entry before the next Back",
+    "dirty product discard consumes its confirmation before returning to the catalogue origin",
+    "Packing native Back protects the pending create and the successful receipt consumes its review entry",
+    "guards a merged product draft when browser storage fails during conflict resolution"
+  ],
+  "limits": [
+    "No live/auth calls from this preparation",
+    "No handler, shared primitive, navigation inventory, backend or production source change",
+    "Unit evidence is not current-source caller pixel/keyboard/pending/completion proof",
+    "Physical keyboard/device behavior remains unestablished by emulation"
+  ]
+}

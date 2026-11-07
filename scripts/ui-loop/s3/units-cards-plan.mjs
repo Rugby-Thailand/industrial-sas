@@ -1,3 +1,4 @@
+import { assertInitialBatchPlan } from "./initial-state-plan.mjs";
 // Exact units/cards query batch only. OFFLINE preparation; live not released.
 // Cards phone shots are supplemental mobile-list fallback, never mobile cards.
 import { readFileSync } from "node:fs";
@@ -88,14 +89,18 @@ export function loadUnitsCardsPlan() {
 export function assertUnitsCardsPlan(plan) {
   if (!plans.has(plan)) throw Error("Unreviewed units-cards plan");
 }
+export function assertExactEntryPlan(plan) {
+  if (plan?.operation === "initial-series") assertInitialBatchPlan(plan);
+  else assertUnitsCardsPlan(plan);
+}
 export function unitsCardsShot(plan, role) {
-  assertUnitsCardsPlan(plan);
+  assertExactEntryPlan(plan);
   const shot = plan.shots.find((s) => s.role === role);
   if (!shot) throw Error("Unplanned units-cards page");
   return shot;
 }
 export function createUnitsCardsAllocation(plan, accounting) {
-  assertUnitsCardsPlan(plan);
+  assertExactEntryPlan(plan);
   const roles = ["bootstrap", ...plan.shots.map((s) => s.role)],
     records = new Map(),
     pages = new WeakSet();

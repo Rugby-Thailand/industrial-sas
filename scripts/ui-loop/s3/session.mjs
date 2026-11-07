@@ -1,3 +1,4 @@
+import { claimInitialBatchPlan } from "./initial-state-plan.mjs";
 import {
   loadUnitsCardsPlan,
   createUnitsCardsAllocation,
@@ -50,20 +51,31 @@ export async function withSession(
     onDiagnostic,
     failureScreenshotPath,
     operation = "compatibility",
+    initialBatchPlan,
   } = {},
 ) {
   if (
-    !["compatibility", "focus", "calibration", "units-cards"].includes(
-      operation,
-    ) ||
-    (operation !== "compatibility" && onMutation)
+    ![
+      "compatibility",
+      "focus",
+      "calibration",
+      "units-cards",
+      "initial-series",
+    ].includes(operation) ||
+    (operation !== "compatibility" && onMutation) ||
+    (operation !== "initial-series" && initialBatchPlan !== undefined)
   )
     throw Error("Unsupported session operation");
+  if (operation === "initial-series") claimInitialBatchPlan(initialBatchPlan);
   const focusPlan = operation === "focus" ? loadFocusPlan() : undefined;
   const calibrationPlan =
     operation === "calibration" ? loadCalibrationPlan() : undefined;
   const unitsCardsPlan =
-    operation === "units-cards" ? loadUnitsCardsPlan() : undefined;
+    operation === "units-cards"
+      ? loadUnitsCardsPlan()
+      : operation === "initial-series"
+        ? initialBatchPlan
+        : undefined;
   const visualPlan = focusPlan ?? calibrationPlan ?? unitsCardsPlan;
   process.loadEnvFile(".env.local");
   const base = stage3AppBase();

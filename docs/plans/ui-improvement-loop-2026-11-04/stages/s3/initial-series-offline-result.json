@@ -1,0 +1,253 @@
+{
+  "kind": "Offline fixed initial-state series implementation ready for root inspection; NOT live result",
+  "sourceCommit": "bcdabcf366ba52216fcc6dadf9048a4b260fbbe8",
+  "buildId": "Y25a37TZriCUpCaMx-gY0",
+  "buildFingerprint": "f5ca4cc342787f0ab93a6be9818cbfa9ad27d52f24d2db95b39d5bec499c94b6",
+  "boundary": {
+    "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s3/initial-series-loop5-boundary.json",
+    "sha256": "fea347f7b1712d1c44ca0ceb2d56313cd1656f5de6567be277bd83994d2776e7"
+  },
+  "plan": {
+    "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s3/initial-state-series-plan.json",
+    "sha256": "f0fdb7f00150e56d7a4e36cfea4cbc291842005c04a3ccf4d5b79d405fe93bdd",
+    "definitions": 17,
+    "batches": 9,
+    "shots": 68
+  },
+  "manifestSha256": "8e0cb79adf73dbdeaf7ef593eedf3dd78ac3be20cc53733b136de1a2c9e03853",
+  "fixtureSha256": "436feb6a47ef1dd0ccc73a38f79c4dce11cd9954d3278a9d43074437626ac3eb",
+  "runnerSha256": "714921790d16732c4bf66dffe7b81ab38c9601e756c7decd75ab5a2371b4c763",
+  "transitiveHelperCount": 27,
+  "unchangedExistingHelpers": 20,
+  "privateDocumentCoreUnchanged": true,
+  "sourceFilesVerified": 911,
+  "buildFilesVerified": 612,
+  "checks": {
+    "firstBoundaryOfflineCases": 223,
+    "currentBoundaryOfflineCases": 224,
+    "chromiumCases": 5,
+    "normalESLint": true,
+    "syntax": true,
+    "format": true,
+    "receipts": [
+      {
+        "path": "output/ui-loop/s3/loop-5/initial-series/checks-attempt-1.json",
+        "sha256": "9ee0eefe7c7de551c423c20dd462c3e0ddb7167d68f8fff3ecaf99bed4c426e4",
+        "checks": [
+          {
+            "name": "offline",
+            "command": [
+              "node",
+              "--test",
+              "--test-concurrency=1",
+              "scripts/ui-loop/s3/auth-capabilities.test.mjs",
+              "scripts/ui-loop/s3/auth-drain.test.mjs",
+              "scripts/ui-loop/s3/auth-http.test.mjs",
+              "scripts/ui-loop/s3/auth-lifecycle.test.mjs",
+              "scripts/ui-loop/s3/auth-redirects.test.mjs",
+              "scripts/ui-loop/s3/calibration-plan.test.mjs",
+              "scripts/ui-loop/s3/capture-fence.test.mjs",
+              "scripts/ui-loop/s3/capture-owned-core.test.mjs",
+              "scripts/ui-loop/s3/capture-read-faults.test.mjs",
+              "scripts/ui-loop/s3/clerk-asset.test.mjs",
+              "scripts/ui-loop/s3/clerk-cache-action.test.mjs",
+              "scripts/ui-loop/s3/context-drain.test.mjs",
+              "scripts/ui-loop/s3/destination-eligibility.test.mjs",
+              "scripts/ui-loop/s3/document-budget.test.mjs",
+              "scripts/ui-loop/s3/document-diagnostics.test.mjs",
+              "scripts/ui-loop/s3/focus-core.test.mjs",
+              "scripts/ui-loop/s3/focus-plan.test.mjs",
+              "scripts/ui-loop/s3/http-diagnostics.test.mjs",
+              "scripts/ui-loop/s3/initial-series.test.mjs",
+              "scripts/ui-loop/s3/local-network.test.mjs",
+              "scripts/ui-loop/s3/path-diagnostics.test.mjs",
+              "scripts/ui-loop/s3/route-transition.test.mjs",
+              "scripts/ui-loop/s3/runtime-guards.test.mjs",
+              "scripts/ui-loop/s3/sdk-binding-reasons.test.mjs",
+              "scripts/ui-loop/s3/session-diagnostics.test.mjs",
+              "scripts/ui-loop/s3/session-teardown.test.mjs",
+              "scripts/ui-loop/s3/stage-base.test.mjs",
+              "scripts/ui-loop/s3/units-cards-plan.test.mjs"
+            ],
+            "exitCode": 0,
+            "log": "output/ui-loop/s3/loop-5/initial-series/offline-attempt-1.log",
+            "sha256": "4c6356845f130b2afadf1438e2dad75939c2aa58aa3cf15634ef775e3f877a6b"
+          },
+          {
+            "name": "chromium",
+            "command": [
+              "node",
+              "--test",
+              "--test-concurrency=1",
+              "scripts/ui-loop/s3/initial-series-scope.browser.test.mjs",
+              "scripts/ui-loop/s3/units-cards-scope.browser.test.mjs",
+              "scripts/ui-loop/s3/calibration-scope.browser.test.mjs",
+              "scripts/ui-loop/s3/focus-scope.browser.test.mjs"
+            ],
+            "exitCode": 0,
+            "log": "output/ui-loop/s3/loop-5/initial-series/chromium-attempt-1.log",
+            "sha256": "0716b4d3dcb2fba8eb394eb8586578d7dc710cb6f338e0048b78c47949081bc5"
+          },
+          {
+            "name": "syntax",
+            "command": [
+              "node",
+              "--check",
+              "scripts/ui-loop/s3/initial-series-runtime.mjs"
+            ],
+            "exitCode": 0,
+            "log": "output/ui-loop/s3/loop-5/initial-series/syntax-attempt-1.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "name": "pins",
+            "command": [
+              "node",
+              "output/ui-loop/s3/loop-5/initial-series/verify-pins.mjs"
+            ],
+            "exitCode": 0,
+            "log": "output/ui-loop/s3/loop-5/initial-series/pins-attempt-1.log",
+            "sha256": "7410516fa826ef94a494fd7b5630439a468eb58a8aaaadb0350e46c7fa82197a"
+          },
+          {
+            "name": "eslint",
+            "command": ["pnpm", "lint"],
+            "exitCode": 0,
+            "log": "output/ui-loop/s3/loop-5/initial-series/eslint-attempt-1.log",
+            "sha256": "9c5e23a874f5b63c946c0a833574723252828858e012852e745af98a7058cf5b"
+          }
+        ]
+      },
+      {
+        "path": "output/ui-loop/s3/loop-5/initial-series/checks-attempt-2.json",
+        "sha256": "20b9daafa86a5ad60e1a04bf793cf6b8aa36991b9baaa5fc12a3c386c8e613be",
+        "checks": [
+          {
+            "name": "offline",
+            "command": [
+              "node",
+              "--test",
+              "--test-concurrency=1",
+              "scripts/ui-loop/s3/auth-capabilities.test.mjs",
+              "scripts/ui-loop/s3/auth-drain.test.mjs",
+              "scripts/ui-loop/s3/auth-http.test.mjs",
+              "scripts/ui-loop/s3/auth-lifecycle.test.mjs",
+              "scripts/ui-loop/s3/auth-redirects.test.mjs",
+              "scripts/ui-loop/s3/calibration-plan.test.mjs",
+              "scripts/ui-loop/s3/capture-fence.test.mjs",
+              "scripts/ui-loop/s3/capture-owned-core.test.mjs",
+              "scripts/ui-loop/s3/capture-read-faults.test.mjs",
+              "scripts/ui-loop/s3/clerk-asset.test.mjs",
+              "scripts/ui-loop/s3/clerk-cache-action.test.mjs",
+              "scripts/ui-loop/s3/context-drain.test.mjs",
+              "scripts/ui-loop/s3/destination-eligibility.test.mjs",
+              "scripts/ui-loop/s3/document-budget.test.mjs",
+              "scripts/ui-loop/s3/document-diagnostics.test.mjs",
+              "scripts/ui-loop/s3/focus-core.test.mjs",
+              "scripts/ui-loop/s3/focus-plan.test.mjs",
+              "scripts/ui-loop/s3/http-diagnostics.test.mjs",
+              "scripts/ui-loop/s3/initial-series.test.mjs",
+              "scripts/ui-loop/s3/local-network.test.mjs",
+              "scripts/ui-loop/s3/path-diagnostics.test.mjs",
+              "scripts/ui-loop/s3/route-transition.test.mjs",
+              "scripts/ui-loop/s3/runtime-guards.test.mjs",
+              "scripts/ui-loop/s3/sdk-binding-reasons.test.mjs",
+              "scripts/ui-loop/s3/session-diagnostics.test.mjs",
+              "scripts/ui-loop/s3/session-teardown.test.mjs",
+              "scripts/ui-loop/s3/stage-base.test.mjs",
+              "scripts/ui-loop/s3/units-cards-plan.test.mjs"
+            ],
+            "exitCode": 0,
+            "log": "output/ui-loop/s3/loop-5/initial-series/offline-attempt-2.log",
+            "sha256": "264677a6298aaaa4c81a3f74ad104b750157ce4b5d61ec4eed62523751be91ab"
+          },
+          {
+            "name": "syntax",
+            "command": [
+              "node",
+              "--check",
+              "scripts/ui-loop/s3/initial-series-runtime.mjs"
+            ],
+            "exitCode": 0,
+            "log": "output/ui-loop/s3/loop-5/initial-series/syntax-attempt-2.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "name": "pins",
+            "command": [
+              "node",
+              "output/ui-loop/s3/loop-5/initial-series/verify-pins-2.mjs"
+            ],
+            "exitCode": 0,
+            "log": "output/ui-loop/s3/loop-5/initial-series/pins-attempt-2.log",
+            "sha256": "7410516fa826ef94a494fd7b5630439a468eb58a8aaaadb0350e46c7fa82197a"
+          },
+          {
+            "name": "eslint",
+            "command": ["pnpm", "lint"],
+            "exitCode": 0,
+            "log": "output/ui-loop/s3/loop-5/initial-series/eslint-attempt-2.log",
+            "sha256": "9c5e23a874f5b63c946c0a833574723252828858e012852e745af98a7058cf5b"
+          }
+        ]
+      }
+    ]
+  },
+  "credentialFreeChromium": [
+    {
+      "path": "output/ui-loop/s3/loop-5/initial-series/batch-2-offline-1794015537728.json",
+      "sha256": "2bd3cbb5a950d0caefe4463930b71c4e32b32c280204f001e6879928e2833e26",
+      "batch": 2,
+      "contexts": 9,
+      "actualDocuments": 10,
+      "closed": true,
+      "intentionalReloadRefusals": 1,
+      "authDeliveries": 0,
+      "businessWrites": 0,
+      "uncertainties": 0
+    },
+    {
+      "path": "output/ui-loop/s3/loop-5/initial-series/batch-9-offline-1794015538434.json",
+      "sha256": "1abc8ccce481cf2c5e6e2da79fe7bd108bc5e6e7ad981fd4b211432fd8d80784",
+      "batch": 9,
+      "contexts": 5,
+      "actualDocuments": 6,
+      "closed": true,
+      "intentionalReloadRefusals": 1,
+      "authDeliveries": 0,
+      "businessWrites": 0,
+      "uncertainties": 0
+    }
+  ],
+  "pins": {
+    "path": "output/ui-loop/s3/loop-5/initial-series/pins-offline-2.json",
+    "sha256": "25b6943c13b9fcb2364624f8ab66eab8584644535cec987654229728b2b51827"
+  },
+  "earlierBoundary": {
+    "path": "output/ui-loop/s3/loop-5/initial-series/boundary-attempt-1.json",
+    "sha256": "321ad00f128887924b657918dbfd5f6083f0b7c168a368f372cbab8112ba77c0",
+    "note": "First223+5 proof retained. Final delta adds only pure post-capture blocked-state ARIA verification and ledger receipt requirement; document/allocation/context/transport code unchanged, no second Chromium rerun claimed."
+  },
+  "guardFooter": {
+    "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s3/guard-footer-runtime-preparation.json",
+    "sha256": "c9d4df2cc0bc1f5b9c4d0c1baf29cd9a87ec1562739396e4bbadca11e488b910",
+    "status": "Separate preparation only; not admitted or executed"
+  },
+  "privateResolvedUrls": {
+    "path": "output/ui-loop/s3/loop-5/initial-series/resolved-initial-urls.json",
+    "sha256": "5a4ffec206ba8d79b68b4a5096a4c9164970a74102990ba6d6bf0e94a6b4c05d",
+    "mode": "0600"
+  },
+  "liveRelease": false,
+  "liveSeriesStateCreated": false,
+  "authTicketsCreated": 0,
+  "backendCalls": 0,
+  "businessWrites": 0,
+  "fixtureWindow": "CLOSED",
+  "limits": [
+    "Synthetic HTTP fixtures prove actual Chromium adapter/document/drain behavior, not application pixels/authentication",
+    "Ledger tests use explicit synthetic receipts; no live cleanup claimed from them",
+    "All17 initial states still need current-source real captures after root release",
+    "No scores inherited; broader setup/fault/guard runtime and12 reserved fixture shots remain outside scope"
+  ]
+}

@@ -1,0 +1,360 @@
+{
+  "kind": "Immutable finite initial-state series; live NOT released",
+  "sourceCommit": "bcdabcf366ba52216fcc6dadf9048a4b260fbbe8",
+  "buildId": "Y25a37TZriCUpCaMx-gY0",
+  "manifestSha256": "8e0cb79adf73dbdeaf7ef593eedf3dd78ac3be20cc53733b136de1a2c9e03853",
+  "fixtureSha256": "436feb6a47ef1dd0ccc73a38f79c4dce11cd9954d3278a9d43074437626ac3eb",
+  "batches": [
+    {
+      "batch": 1,
+      "definitions": [
+        {
+          "id": "fg-catalogue",
+          "pathTemplate": "/finished-goods",
+          "state": "populated",
+          "coverage": "original-manifest-initial-state",
+          "fixtureIdHashes": {},
+          "exactLocalePathHashes": {
+            "th": "f4c3a759c5d049adc6a31f36bc25b952b645eee7075435538e569fa58dce08b3",
+            "en": "066af67a18760d0caa1accfad199a9467092445648cb9d41cae611523dd4fd44"
+          }
+        },
+        {
+          "id": "fg-new",
+          "pathTemplate": "/finished-goods/new",
+          "state": "empty",
+          "coverage": "original-manifest-initial-state",
+          "fixtureIdHashes": {},
+          "exactLocalePathHashes": {
+            "th": "f1d258bb01b31b1529810285dd8714ef0914dcfabeff14f8dd0cc0fd9be7acba",
+            "en": "9777d8071adca65db011f9b2da6f9572db86154ea24cdee49d327e22b45238e3"
+          }
+        }
+      ],
+      "shots": 8,
+      "contexts": 9,
+      "documentsMaximum": 10,
+      "routePhases": 10
+    },
+    {
+      "batch": 2,
+      "definitions": [
+        {
+          "id": "fg-empty",
+          "pathTemplate": "/finished-goods?fg=%7B%22search%22%3A%22S3-NO-MATCH-20261106%22%7D",
+          "state": "empty",
+          "coverage": "original-manifest-initial-state",
+          "fixtureIdHashes": {},
+          "exactLocalePathHashes": {
+            "th": "b6651aafb7b96241cd3d1f80c0930df9303a218ec69cb5faabec201718298c5e",
+            "en": "07cdbc0f3ca43d5a47976b6474e6d8dbe0027552e1d2be84ff0e03f35073522b"
+          }
+        },
+        {
+          "id": "fg-product",
+          "pathTemplate": "/finished-goods/products/{s3.product}",
+          "state": "editor",
+          "coverage": "original-manifest-initial-state",
+          "fixtureIdHashes": {
+            "s3.product": "5747ceb07fde4dabdf96a71be9d20c03958752e333923e28426fa43712ebce1c"
+          },
+          "exactLocalePathHashes": {
+            "th": "142b1e8edc00bed2350727fcedd0909e903bf363498917b4b41f5ba3ec9d4025",
+            "en": "322da864eb4ef5915f44ca221050f2341ce6b47492c85ebed2475b034764b033"
+          }
+        }
+      ],
+      "shots": 8,
+      "contexts": 9,
+      "documentsMaximum": 10,
+      "routePhases": 10
+    },
+    {
+      "batch": 3,
+      "definitions": [
+        {
+          "id": "fg-packing",
+          "pathTemplate": "/finished-goods/products/{s3.product}/packing",
+          "state": "empty",
+          "coverage": "original-manifest-initial-state",
+          "fixtureIdHashes": {
+            "s3.product": "5747ceb07fde4dabdf96a71be9d20c03958752e333923e28426fa43712ebce1c"
+          },
+          "exactLocalePathHashes": {
+            "th": "764e3048f6065b0176d2ed8bcff5c2a1a495a11406eaf193a7f60f5b43e6674d",
+            "en": "4881b1757bcb47ed6b9cebd28e40d9be60d9e88c818d79a3911bdabfd491cc97"
+          }
+        },
+        {
+          "id": "fg-batch-draft",
+          "pathTemplate": "/finished-goods/batches/{s3.draftBatch}",
+          "state": "editor",
+          "coverage": "original-manifest-initial-state",
+          "fixtureIdHashes": {
+            "s3.draftBatch": "af4389e766414ad819c040818b9644ae5f783ab87a5b885479e8769ff933006d"
+          },
+          "exactLocalePathHashes": {
+            "th": "1d10f0dd4f283044c84c0c6d1e2d880c9dfc40ef6575cfde66983b7b33e72972",
+            "en": "71af480edacbeaff56aadd4da11617ca3e2eeb852063d8b0fa4fb8a2bde62e9e"
+          }
+        }
+      ],
+      "shots": 8,
+      "contexts": 9,
+      "documentsMaximum": 10,
+      "routePhases": 10
+    },
+    {
+      "batch": 4,
+      "definitions": [
+        {
+          "id": "fg-batch-created",
+          "pathTemplate": "/finished-goods/batches/{s3.createdBatch}",
+          "state": "editor",
+          "coverage": "original-manifest-initial-state",
+          "fixtureIdHashes": {
+            "s3.createdBatch": "8d07333f8e037e9d358befd0f777ae1d7d254228c97e31e02ab798b71deabd69"
+          },
+          "exactLocalePathHashes": {
+            "th": "8e3211cdcedf366a9d378cef496c5bde0603e07b21a6c6a188d69777fd05a117",
+            "en": "49cd0888d3d89c4df2305547b8084de68748c8d45cbc0eafd878d7b6bbf61838"
+          }
+        },
+        {
+          "id": "fg-pallet-unmeasured",
+          "pathTemplate": "/finished-goods/pallets/{s3.unmeasured}",
+          "state": "populated",
+          "coverage": "original-manifest-initial-state",
+          "fixtureIdHashes": {
+            "s3.unmeasured": "8d6559d985ec418e024833f07060fa9ba81bc2502650c7d1faebfbe879e7edc7"
+          },
+          "exactLocalePathHashes": {
+            "th": "65673a962c26068145c8fadab03f03ccc1b134c4d863ab4918e6df6cae44ee0e",
+            "en": "dbd28c2e1f3d6405eedd50c823c5380dd50233c09331c6f6022c4c371e473be3"
+          }
+        }
+      ],
+      "shots": 8,
+      "contexts": 9,
+      "documentsMaximum": 10,
+      "routePhases": 10
+    },
+    {
+      "batch": 5,
+      "definitions": [
+        {
+          "id": "fg-pallet-ready",
+          "pathTemplate": "/finished-goods/pallets/{s3.ready}",
+          "state": "populated",
+          "coverage": "original-manifest-initial-state",
+          "fixtureIdHashes": {
+            "s3.ready": "aea47d7e4fc5e9d7adb71c18189d97387e6be2b6019d205ac310e283d376b95e"
+          },
+          "exactLocalePathHashes": {
+            "th": "a4a373a94b8890ab251d60c53c58eff8a1b412e9bcd87a280fca49dc58840df2",
+            "en": "99f5bef68dde3a947195b3b188d6307ef4a2ff9bc64ce90e649752f4b19af622"
+          }
+        },
+        {
+          "id": "fg-pallet-stored",
+          "pathTemplate": "/finished-goods/pallets/{s3.storedUnavailable}",
+          "state": "blocked",
+          "coverage": "blocked-unavailable-destination",
+          "fixtureIdHashes": {
+            "s3.storedUnavailable": "13fb05662e9b11a3be2e9f5b1d76ac5d1035eaab8447e5cc26a6f4189798d2e6"
+          },
+          "exactLocalePathHashes": {
+            "th": "b31418b5dc67159ff48d501949036039c760bcbdf95775b4905727f797c0de4a",
+            "en": "a3693299c962951c51af239546c5a82660c3b5d3a35e2f168481e1f6d6d8fcb5"
+          }
+        }
+      ],
+      "shots": 8,
+      "contexts": 9,
+      "documentsMaximum": 10,
+      "routePhases": 10
+    },
+    {
+      "batch": 6,
+      "definitions": [
+        {
+          "id": "fg-pallet-reserved",
+          "pathTemplate": "/finished-goods/pallets/{s3.reservedUnavailable}",
+          "state": "blocked",
+          "coverage": "blocked-unavailable-destination",
+          "fixtureIdHashes": {
+            "s3.reservedUnavailable": "25b359d1afabcf244ec0cb11e89ead5a5998837933984fe6cc328a0548ac3079"
+          },
+          "exactLocalePathHashes": {
+            "th": "6b86a6b7bd8438aef9c872d35d8ab292a4d7ee0fcb4c21e222cfddb123545424",
+            "en": "2b232fff6cb84342634b3dd377f63faf3b9e92cd1351a1d80a1e04ebb943230a"
+          }
+        },
+        {
+          "id": "fg-measurement",
+          "pathTemplate": "/finished-goods/pallets/{s3.unmeasured}/measure",
+          "state": "editor",
+          "coverage": "original-manifest-initial-state",
+          "fixtureIdHashes": {
+            "s3.unmeasured": "8d6559d985ec418e024833f07060fa9ba81bc2502650c7d1faebfbe879e7edc7"
+          },
+          "exactLocalePathHashes": {
+            "th": "06a58bebafbf55cef28dcd61723d0ab285aba8414587f1020d866c09c990e4ce",
+            "en": "9059dc37267f03acc6c52e89092b8294e9593bb87759c89caf78974cdd259252"
+          }
+        }
+      ],
+      "shots": 8,
+      "contexts": 9,
+      "documentsMaximum": 10,
+      "routePhases": 10
+    },
+    {
+      "batch": 7,
+      "definitions": [
+        {
+          "id": "fg-storage",
+          "pathTemplate": "/finished-goods/pallets/{s3.ready}/storage",
+          "state": "editor",
+          "coverage": "original-manifest-initial-state",
+          "fixtureIdHashes": {
+            "s3.ready": "aea47d7e4fc5e9d7adb71c18189d97387e6be2b6019d205ac310e283d376b95e"
+          },
+          "exactLocalePathHashes": {
+            "th": "be310bfd858706ac4826b5c9bd2ff8dd6a7014bdbe9e29184f55900f3c7a7fb9",
+            "en": "99b7c2ae7d30d2ae5173f394c7417a4380a6dd972b4b50563c2276537e5d6f41"
+          }
+        },
+        {
+          "id": "fg-move",
+          "pathTemplate": "/finished-goods/pallets/{s3.storedUnavailable}/move",
+          "state": "blocked",
+          "coverage": "blocked-unavailable-destination",
+          "fixtureIdHashes": {
+            "s3.storedUnavailable": "13fb05662e9b11a3be2e9f5b1d76ac5d1035eaab8447e5cc26a6f4189798d2e6"
+          },
+          "exactLocalePathHashes": {
+            "th": "f3ef64f1aec41055cec4558f9d1781f224e6e0e78a78835b809de5ed120b99b4",
+            "en": "778cd3ce5c2eef2e53db894da0125f45ea473d0d5f01899602c99c29f195133b"
+          }
+        }
+      ],
+      "shots": 8,
+      "contexts": 9,
+      "documentsMaximum": 10,
+      "routePhases": 10
+    },
+    {
+      "batch": 8,
+      "definitions": [
+        {
+          "id": "fg-stack",
+          "pathTemplate": "/finished-goods/pallets/{s3.stored}/stack",
+          "state": "editor",
+          "coverage": "original-manifest-initial-state",
+          "fixtureIdHashes": {
+            "s3.stored": "ea6bafa16ee6eed5da85e291a4d0f8b6446e8eb472706c3ada6f0c3c0762f527"
+          },
+          "exactLocalePathHashes": {
+            "th": "78761656c2262490455035c7917fbb720ee81d311219d63073622c2e8f4316e2",
+            "en": "57dc72cbc8b14a344d4eab2905ed7ca711f2bff16d7a5fd89449a0d05f043873"
+          }
+        },
+        {
+          "id": "fg-pallet-stored-resolved",
+          "pathTemplate": "/finished-goods/pallets/{s3.stored}",
+          "state": "populated",
+          "coverage": "original-manifest-initial-state",
+          "fixtureIdHashes": {
+            "s3.stored": "ea6bafa16ee6eed5da85e291a4d0f8b6446e8eb472706c3ada6f0c3c0762f527"
+          },
+          "exactLocalePathHashes": {
+            "th": "0c037d5ce4632c8484cd8ae3b90b5b5baf869606a72b34d0a0067535b5ba38e1",
+            "en": "c8f364d4f04feda09dec3d93ceffeea4e0132794c0e673018bb4f7047a5ad8a7"
+          }
+        }
+      ],
+      "shots": 8,
+      "contexts": 9,
+      "documentsMaximum": 10,
+      "routePhases": 10
+    },
+    {
+      "batch": 9,
+      "definitions": [
+        {
+          "id": "fg-move-editor",
+          "pathTemplate": "/finished-goods/pallets/{s3.stored}/move",
+          "state": "editor",
+          "coverage": "original-manifest-initial-state",
+          "fixtureIdHashes": {
+            "s3.stored": "ea6bafa16ee6eed5da85e291a4d0f8b6446e8eb472706c3ada6f0c3c0762f527"
+          },
+          "exactLocalePathHashes": {
+            "th": "5aaf99155c71f239c7ba39fab0312dd7844609788e9eeee369ccf00a09fb801d",
+            "en": "fd2d18a88997e901114358b8ea865700640f405cd2d840abca1bb0d786f3ff37"
+          }
+        }
+      ],
+      "shots": 4,
+      "contexts": 5,
+      "documentsMaximum": 6,
+      "routePhases": 6
+    }
+  ],
+  "variants": [
+    {
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "width": 390,
+      "height": 844,
+      "deviceScaleFactor": 2
+    },
+    {
+      "locale": "th",
+      "theme": "light",
+      "viewport": "desktop",
+      "width": 1440,
+      "height": 900,
+      "deviceScaleFactor": 1
+    },
+    {
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "width": 390,
+      "height": 844,
+      "deviceScaleFactor": 2
+    },
+    {
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "desktop",
+      "width": 1440,
+      "height": 900,
+      "deviceScaleFactor": 1
+    }
+  ],
+  "bootstrap": ["/th/sign-in", "/th/finished-goods"],
+  "entryRule": "Exactly one raw full initial URL per owned page; no normalization or wildcard; actual document/SDK identity and final-send checks unchanged",
+  "stopRule": "One durable sequential batch attempt; any failed preflight/auth/capture/accounting/cleanup stops whole series. Crash/incomplete running state prevents next batch/retry. Release fair lock between batches.",
+  "excluded": [
+    "fg-units",
+    "fg-cards",
+    "fg-pallet-reserved-resolved",
+    "fg-destination-manual",
+    "fg-destination-denied"
+  ],
+  "forbidden": [
+    "setup or after steps",
+    "read faults",
+    "local draft edits",
+    "extra navigation/reload",
+    "popup/subframe admission",
+    "business writes",
+    "retry/additional ticket in a batch"
+  ],
+  "fixtureWindow": "CLOSED",
+  "guardFooterRuntime": "Separate offline preparation, outside this series"
+}
