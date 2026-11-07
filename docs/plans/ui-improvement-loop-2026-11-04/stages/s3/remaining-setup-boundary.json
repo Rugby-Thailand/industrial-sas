@@ -1,6 +1,6 @@
 {
   "kind": "OFFLINE remaining original setup operations2\u201310; false release",
-  "liveRelease": false,
+  "liveRelease": "root-reviewed-remaining-setup-02-10",
   "sourceCommit": "bcdabcf366ba52216fcc6dadf9048a4b260fbbe8",
   "buildId": "Y25a37TZriCUpCaMx-gY0",
   "buildFingerprint": "f5ca4cc342787f0ab93a6be9818cbfa9ad27d52f24d2db95b39d5bec499c94b6",
