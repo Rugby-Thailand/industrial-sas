@@ -1,0 +1,152 @@
+{
+  "kind": "OFFLINE exact operation1 diagnostic review bundle; NOT live released",
+  "parentCommit": "574f4acff936c3ad6ee8854cd7bbd01b69366357",
+  "liveReleased": false,
+  "rootReviewSha256": "17e5af8aab7a9d7e52dcad7d049a6bd1b77f2ff1093ee9dbef9a1a3447741f04",
+  "boundarySha256": "c9e432669d7a445c920b87652a0261f20d16158b73035dba1e226ac5873aca90",
+  "operation": 1,
+  "definitions": ["fg-filters", "fg-product-batches"],
+  "shots": 8,
+  "maximums": {
+    "contexts": 9,
+    "actualDocuments": 10,
+    "routePhases": 10,
+    "attempts": 1
+  },
+  "unchangedDiagnosticHelpers": {
+    "auth-capabilities.mjs": "84ae887dce8a310db984760415d5272e07b890d8e1719a666f7453e9fb69ca7f",
+    "auth-drain.mjs": "f507f6c03780b06f974347ac83f54d5b74dd3edc39e37f0638302c6b56318e31",
+    "auth-http.mjs": "ad463a807780674e3e28fbdac4648b2fed07f8dee8de1ad0bb68f6127ee80133",
+    "auth-lifecycle.mjs": "62b64129ff05a127c426160409cdf290491c0d643560f6791e30eb8b27cef8c6",
+    "auth-redirects.mjs": "792222f75af615202bc28a6c8ba683a647fe50ca3aa2418e613bbb5e4058c0f8",
+    "calibration-core.mjs": "30ecec38204f6d446828494a4d020967a40ac46fafecd0a55f1c3171b0569e7b",
+    "calibration-plan.mjs": "bfca3d1fcbd49712a0dfdc88f2e740b1cfc13a5052cbc7554ca049f4d160e0b5",
+    "capture-owned-core.mjs": "d1c9a609ee336a3760dc8a9ff18138878ac5b214b95195be56803e6da2cdb9ca",
+    "capture-read-faults.mjs": "6276e5c2bf563b9f819d3a3ef22190f224a343b21e6a3c4b46a2a49b9c8cec15",
+    "clerk-asset.mjs": "4b80295491e65b2b02a1082ffe613745072d3a061aacd5370311c4ef53248f13",
+    "clerk-cache-action.mjs": "652f14197a310cb96d74d2f19ffd9c562153cb0409777ab92bf4a75cd2a4fbd0",
+    "context-drain.mjs": "a58658c3cf4fce935988a925b9f682845d77781c89c32a83b3fdc710c46663b8",
+    "document-budget.mjs": "bd0a72be9420c3bf6e743eb14a2e5b44560cf7a0ebf2c1994bbb486b9f7eaf0b",
+    "document-diagnostics.mjs": "2b1c103374ec9f9362f31b0b584aed51abd9dc2523259b605d8ad27bb49f3c8e",
+    "focus-plan.mjs": "e962f667091a95a280d728ed53817e77b59049d14df7be9d8e9c6afca648a8a7",
+    "guard-footer-plan.mjs": "02761e0721955bcbc25d909bf4a95cb56d609f69b484f4b9a0779ebecf05648f",
+    "guard-pending.mjs": "881a92248c71e029f4ef9b400e758a1b063fba2e4a73cf58e0bb330d4ffa47e1",
+    "http-diagnostics.mjs": "97610316229551edc363382d46758fcf8ef48fcaf2446036b5403e1ecf188125",
+    "initial-state-plan.mjs": "3ad5347d02d1c7a867d6732f767d2b0d297798b877d8468cc6ba108e694359b1",
+    "local-network.mjs": "4a289bbd35a1d24928899733ca0bd3a652405aa3c600e9235a8ce62bcd374edd",
+    "recorded-build.mjs": "34a11f64f72ffe72ab6c14216ae54d8b2c2993062f2c6f89c77fcc62e7af2138",
+    "route-transition.mjs": "6a08d55f42738e435ac08758cab4a5e02095c36bae283fd6f3b02e8f12dd8e15",
+    "runtime-guards.mjs": "7e9a9b99aeda18ce9aa04848b8eb9d1297c7926761379e5213de261a26883df7",
+    "session-diagnostics.mjs": "0e077b86c79d00dcf02d2662b0bd1846030b75245aa188d814e34037f3a269f4",
+    "session-teardown.mjs": "d15a6b3d26a546202273a05b7a0af7c6e89c41b9eaeeec48e1d995456e62c2fa",
+    "session.mjs": "ffd10fd926eed61b8f3cd8d50981815cb15faa12562026c5812e17d592d98fbd",
+    "setup-diagnostics.mjs": "1098d92a90498397afc12f5425c2514329c831af8fc5eafb0075ecbcdfe7fc75",
+    "setup-error-evidence.mjs": "9c74b0ec8b238e9cb54d662bc91b83b01a9b8abee86170a07845d6cf9a29575e",
+    "setup-execution.mjs": "3f8003f941b5f0d381a4cbd6eaa99ce5b1e0d0b605993f4df28b0eb0fc384cc2",
+    "setup-foreground-proof.mjs": "b7696e55501dbf94906484c21fd685d79305803bd8555cb182fdc5dd766e7601",
+    "setup-local-state.mjs": "f4cd30ec4f460e5fe8d28eff495b3362e8890b9813b35cf6d559e4c2f661a47f",
+    "setup-read-fault.mjs": "7f74a26b09e6e537603df9b6d4fb7333c60f2c97d7cb02dcd59162e4c62c7a8a",
+    "setup-route-proof.mjs": "2e3ebad247d62f4c0635d4c155e68df49975da1e2191e36ea352201bd70e64cc",
+    "setup-series-ledger.mjs": "8e8497f68aa7081853fce257cf7f2b0099a5a20b8179b10aa075fb65b4d17197",
+    "setup-series-plan.mjs": "d75748764d30e0f12245dfad74c4e13583d58991f9581cffe88ee559746a9fa8",
+    "units-cards-core.mjs": "6b6cc4329ed5d3e0d503162664525b71986f31d28edae23c2ad41cf74f4b2542",
+    "units-cards-plan.mjs": "01ccd635e0d9ff4a866a13a5e95fdd12e3a2f0ea0c4547ccc919efeced5a9305"
+  },
+  "newOrchestrationHashes": {
+    "scripts/ui-loop/s3/owned-process-identity.py": "10b268040db93e4ca46b60e110788cceb35eb2870b74aac133bb8c7ce1148165",
+    "scripts/ui-loop/s3/owned-sleep-guard.mjs": "86fd5952d64db5d4d31c96c2a89d39dc063691492313c58c736f408a73bb362b",
+    "scripts/ui-loop/s3/setup-diagnostic-control.mjs": "a3eeae23eec2930c01879ca8196f518b736bf3a323291788a122bd17955e2069",
+    "scripts/ui-loop/s3/setup-diagnostic-wrapper.mjs": "25a3a8da11fc2f5b8dee0be2e2a3094c1c3e3dd6ce49bc76382c3aba90126ca0",
+    "scripts/ui-loop/s3/setup-diagnostic-ledger.mjs": "18cbd56e0b70d02f7f6f448299491be6461d6572296d8bc2aa11d65448409872",
+    "scripts/ui-loop/s3/setup-diagnostic-runtime.mjs": "bfbaebf6a0cd17917e007546a55a7e5c51c8a57520bd6260c33143b53f2489b3"
+  },
+  "testHashes": {
+    "scripts/ui-loop/s3/owned-sleep-guard.test.mjs": "0ada4170f00965100d3da0201b63ab65d5a6bc937180a5293c567e0d704bdf28",
+    "scripts/ui-loop/s3/setup-diagnostic-operation.test.mjs": "1a7dabfd4c796951ecd91471a29ee36c6ad94350689c73014b2da0db11c8de20"
+  },
+  "offlinePhaseHarness": {
+    "scripts/ui-loop/s3/offline-phase.py": "12d36a42ad5e8b9437dec7e0d79dc4b9143a5088b50b1f1138d5a96d21e74af9"
+  },
+  "evidenceHashes": {
+    "docs/plans/ui-improvement-loop-2026-11-04/stages/s3/setup-diagnostic-operation-boundary.json": "c9e432669d7a445c920b87652a0261f20d16158b73035dba1e226ac5873aca90",
+    "output/ui-loop/s3/offline-setup-boundary/phases/checks-1794036510962/receipt.json": "f39a1753b41486e4ab67cdba9a88377d4206d9b3afbeb67099ce1699bbe60545",
+    "output/ui-loop/s3/offline-setup-boundary/phases/checks-1794036510962/command.log": "2337295b3158c61dcf3bed896a24cb8e334d12b53ce670fe3e1d4fe67f113be1",
+    "output/ui-loop/s3/offline-setup-boundary/phases/checks-1794036510962/inputs.json": "6ae9c8b79c5e63fd921da181e55bb6e5b848744bfd40b862fe384fc04cda35fd",
+    "output/ui-loop/s3/offline-setup-boundary/phases/diagnostic-wrapper-node-1794036406593/receipt.json": "ab85cdb60c8d7ef80ee7507385124dc8e6ae1268c387acf3295755d7cec9bc60",
+    "output/ui-loop/s3/offline-setup-boundary/phases/diagnostic-wrapper-node-1794036406593/command.log": "30bb90fd4b2699487d42980352f62bf4ee76ce9c64a0ac879b563bc8225563ab",
+    "output/ui-loop/s3/offline-diagnostic-operation/runtime-vs-stopped.diff": "5a326e1babeb01a5a53040812270d724a6a32568a5b85b13c741bcf01b8b79e1",
+    "output/ui-loop/s3/offline-diagnostic-operation/exact-operation1.json": "3312b75e35def814d06dd32778fdf91b340d65cecc362e8980d9895745164f04",
+    "output/ui-loop/s3/offline-diagnostic-operation/pinned-input-verification.json": "c79f39e5e5f0a5c65a2422d96a9a8a76d004c5f9215dc8ac044ece40d846e58a",
+    "output/ui-loop/s3/offline-diagnostic-operation/identity-power-provenance.json": "1da78b69fa6525af20965d3bd85425eb976a680f94df740801282fc7acc8429e",
+    "output/ui-loop/s3/offline-diagnostic-operation/root-diagnostics-review.json": "17e5af8aab7a9d7e52dcad7d049a6bd1b77f2ff1093ee9dbef9a1a3447741f04"
+  },
+  "immutableStoppedInputs": {
+    "docs/plans/ui-improvement-loop-2026-11-04/stages/s3/setup-fault-boundary.json": "c371d5aad459aa49670d9355e594290b043d92fb5b89f160f0bb9b4656c48739",
+    "scripts/ui-loop/s3/setup-series-runtime.mjs": "ead676d0523bd3ad2c5ef60b1c4780945629f9d4370deb405d2e969efa7887f7",
+    "docs/plans/ui-improvement-loop-2026-11-04/stages/s3/setup-fault-series-plan.json": "6b0a3f84680f5357bff6d5e937589b6fd4956487a7e19e4d50e03e563b008cbc",
+    "docs/plans/ui-improvement-loop-2026-11-04/stages/s3/guard-footer-operation-plan.json": "49c4683c7992f8eb7ba23e1030ee8941318a60cd9923abd9a3b801018b4f8ceb",
+    "docs/plans/ui-improvement-loop-2026-11-04/stages/s3/setup-series-result.json": "185c4f9e52a08718f4496d45d451ef288c015d14bd37a6dbb6c29265f480a173",
+    "docs/plans/ui-improvement-loop-2026-11-04/stages/s3/setup-series-result.md": "1afa2fe8780a360a62b150f650479bd938ae02d6c41470abcb1e80070b053327",
+    "output/ui-loop/s3/loop-5/setup-series/state/series.json": "175adba189e1f31173150cb18293fd5c1d9588e756a8af95f42ef66b61969f31",
+    "output/ui-loop/s3/loop-5/setup-series-1-1794032541594/runtime-setup-series.json": "1eb74d551dacf2f10b64a6d12dd1717fc16be3a83c5ec5d9960ff86ce2334f41"
+  },
+  "validation": {
+    "fullNode": {
+      "passed": 334,
+      "failed": 0
+    },
+    "credentialFreeChromium": {
+      "passed": 5,
+      "failed": 0
+    },
+    "callerVitest": {
+      "passed": 106,
+      "failed": 0
+    },
+    "navigationFixtures": {
+      "passed": 68,
+      "failed": 0
+    },
+    "normalEslint": true,
+    "navigationInventory": true,
+    "prettier": true,
+    "diffCheck": true,
+    "exactHelperInputsUnchangedDuringChecks": true,
+    "productionSourceInputs": 911,
+    "productionSourceUnchanged": true,
+    "nativeDisposableNodeIdentityAndNormalExit": true,
+    "fakeGuardAndSupervisorOnly": true
+  },
+  "retainedRedAttempt": {
+    "receiptSha256": "ab85cdb60c8d7ef80ee7507385124dc8e6ae1268c387acf3295755d7cec9bc60",
+    "passed": 38,
+    "failed": 1,
+    "reason": "Test extraction used a blank-line delimiter absent after the original predicate, including old next-batch statements. Fixed only test extraction to the exact expression semicolon; runtime predicates unchanged."
+  },
+  "state": {
+    "directory": "output/ui-loop/s3/loop-5/setup-diagnostic-01/state",
+    "entireNewRuntimeRootAbsent": true,
+    "oldFailedLedgerUnchanged": true,
+    "exclusiveLockPermanentlyRetainedOnceClaimed": true,
+    "nextOperationAlwaysNull": true
+  },
+  "operationsPerformed": {
+    "liveWrapper": 0,
+    "diagnosticRuntime": 0,
+    "nativeCaffeinate": 0,
+    "authRequests": 0,
+    "newTickets": 0,
+    "backendRequests": 0,
+    "serverOrBuildChanges": 0,
+    "productionEdits": 0
+  },
+  "limits": [
+    "No live release; old series remains stopped",
+    "No native power-assertion behavior test; fake guard process tests only",
+    "ps start identity retains established lstart precision, supplemented by own ChildProcess state and exact parent/cwd/executable",
+    "caffeinate -s is AC-only; no protection claim for all sleep/lid/battery conditions",
+    "Clock differences/old power overlap do not prove cause",
+    "Historical false closure flags and unknown tickets remain unchanged",
+    "Guard-footer live bridge and reserved12 shots remain CLOSED"
+  ]
+}

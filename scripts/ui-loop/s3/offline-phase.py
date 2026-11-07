@@ -4,6 +4,7 @@ import hashlib, json, os, pathlib, subprocess, sys, time
 root = pathlib.Path.cwd()
 phase = sys.argv[1] if len(sys.argv) == 2 else None
 commands = {
+    'diagnostic-wrapper-node': ['node', '--test', '--test-concurrency=1', 'scripts/ui-loop/s3/setup-diagnostic-operation.test.mjs', 'scripts/ui-loop/s3/owned-sleep-guard.test.mjs'],
     'first-failure-node': ['node', '--test', '--test-concurrency=1', 'scripts/ui-loop/s3/setup-first-failure.test.mjs', 'scripts/ui-loop/s3/setup-final-proof.test.mjs', 'scripts/ui-loop/s3/auth-drain.test.mjs'],
     'fixture-checks': ['python3', 'scripts/ui-loop/s3/offline-checks.py', 'fixture'],
     'checks': ['python3', 'scripts/ui-loop/s3/offline-checks.py'],
