@@ -1,0 +1,136 @@
+{
+  "sourceCommit": "4aafa5040649f7aca0e9aeabcfd925c837402604",
+  "group": 1,
+  "screens": [
+    "buildings"
+  ],
+  "solScore": 9,
+  "opusScore": 7,
+  "mandatoryInputsAttested": {
+    "sol": true,
+    "opus": true
+  },
+  "processExit": {
+    "sol": 0,
+    "opus": 0
+  },
+  "dualGroupPass": false,
+  "wholeStagePass": false,
+  "scope": "Original blind audit outputs and frozen-scorer results. Triage/proposal is coordinator-facing and never supplied to another auditor. Remaining29screens unaudited by this pair.",
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-11/raw-sol-g1.json",
+      "archive": "raw-sol-g1.json.gz",
+      "sourceSha256": "5d7f5a63f756e427ddf166751cdf5c264840f8da5603be32f6857b77bb881b44",
+      "archiveSha256": "c5389bb64be12ce1ad9b518f7eb0d61aa11e4796b8f66bef8c5a04aecf13cbee"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/raw-opus-g1.json",
+      "archive": "raw-opus-g1.json.gz",
+      "sourceSha256": "b8688db82820e27f0c9045e09baaef6f080e5dc4b0d5c846811ab69138d47c8a",
+      "archiveSha256": "5d26dd2df563b968327fc2482cb05a1b093e3e6c88428cc73cb20d2172a99b46"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/sol-run-results-g1.json",
+      "archive": "sol-run-results-g1.json.gz",
+      "sourceSha256": "cd348b1c8f31ba1794d7e3eb24414cad946425131b707c6f2e9e518b2501dbf3",
+      "archiveSha256": "372958890a1f1ea93ec7f94275a5680d5fb6e77cbde59fa325323097250af2f5"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/opus-run-results-g1.json",
+      "archive": "opus-run-results-g1.json.gz",
+      "sourceSha256": "d488acb00eba12f50c632a8bd6f8b95a1f3a21bdf32042503de8b24273325029",
+      "archiveSha256": "88ede8a435e7724803aed2704d5a788e639ac609d235c6e4c0884a352475a6df"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/audit-sol-partial-through-g1.json",
+      "archive": "audit-sol-partial-through-g1.json.gz",
+      "sourceSha256": "cbf60e307ed2337656d94f5249277024be32b4a283328e989f4ef5000a9ced95",
+      "archiveSha256": "a75b48f146ed6fea051b3a635a89851b619a212faf2020e64eb168590c60d4bd"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/audit-opus-partial-through-g1.json",
+      "archive": "audit-opus-partial-through-g1.json.gz",
+      "sourceSha256": "32e7b9799c9b7c5ad8ac256e901bf4ab4f174049925794d3938450f7dcd6ebe5",
+      "archiveSha256": "46e184f499d223aaf6249aa0f58fa8c8061e2e80ebda2f002b69149127623b47"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/codex-sol-g1.log",
+      "archive": "codex-sol-g1.log.gz",
+      "sourceSha256": "94f58c4e4212325c13bebcc2aa6e7f88686ae64c39ceb1e6143dc50c4129bf94",
+      "archiveSha256": "391fc9644e50b48270bfe33c1c33e24df5448763f420ecab5baa8c9a74ae18c5"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/kiro-opus-g1.log",
+      "archive": "kiro-opus-g1.log.gz",
+      "sourceSha256": "8e81142797afcd904725e6226eb66a1fcf7c758c73f5d47eaf35d71ce38d7b4a",
+      "archiveSha256": "38489b66a6a5f6b12247cc17d65a245e1d2ddef120fdfdf1fe2c0d75d58648e3"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/audit-sol-g1-wrapper.log",
+      "archive": "audit-sol-g1-wrapper.log.gz",
+      "sourceSha256": "9587c93e2254aec76e42705aa2d16d1a2a02b14d03fbc824c2db9cc829dd9b6b",
+      "archiveSha256": "750219945b92da41373631cea608ec357488dabc23a0045347598335c52b035b"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/audit-opus-g1-wrapper.log",
+      "archive": "audit-opus-g1-wrapper.log.gz",
+      "sourceSha256": "fbb9756da11fcf2bc74c1332aed6067579815beb8a0f3bac29810fe118780c18",
+      "archiveSha256": "02c0f4696af45c9dd50845b2f71c480f0ca8acc8eb7137a4d2a0b354b00c2ff3"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/effective-sol-g1.md",
+      "archive": "effective-sol-g1.md.gz",
+      "sourceSha256": "5cda29c6476b7c7516acb4a36b80dafcedb83e7988f8992a76e64f48125074c6",
+      "archiveSha256": "291d2a72a006ed69deec14a461decc10ab67de3428672df170105747bf2b8efb"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/effective-opus-g1.md",
+      "archive": "effective-opus-g1.md.gz",
+      "sourceSha256": "dae3068d3f18ab1993cbbf08e1bb038b40d2f1c5b88fa77d053c052d4b8d2656",
+      "archiveSha256": "88f65b1d5583700826ffb8d6f40bc9a19dfcb0e88641246b92f24b2a3174ec29"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/score-sol-partial-through-g1.log",
+      "archive": "score-sol-partial-through-g1.log.gz",
+      "sourceSha256": "1514e9d80469ab96f1d63b676cf32e7dfe380df35f41da40d055839128ebc128",
+      "archiveSha256": "f80d91e700e297ac3436c3c953d2aa6842de35536b95a4e8161e12375f89270e"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/score-opus-partial-through-g1.log",
+      "archive": "score-opus-partial-through-g1.log.gz",
+      "sourceSha256": "b3b62437ee2019791d25e0d562727f20b5960161b6ff33b6131e9f5f8f1294d1",
+      "archiveSha256": "62d460058ef2b85643ac06b0f049f12e063e0ce97579b61ae13a0550fbda79d2"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/audit-protocol-binding.json",
+      "archive": "audit-protocol-binding.json.gz",
+      "sourceSha256": "e167a8b7646eaa927a35da4a16e124d7a2fa30cad7b625e67adc677541d51283",
+      "archiveSha256": "79160caf3d2e34b3925079fbc6c2e135897de775939cea0136fcb2757b62ede0"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/triage-g1.json",
+      "archive": "triage-g1.json.gz",
+      "sourceSha256": "2f468700b83d828ee622687a686fadfa2e79fef7d93944d8169b26aba827c4ae",
+      "archiveSha256": "8b1bc6f450e9ed03c97e803940dee8411fa2a47ffc8a46670c051c18c2bc1fed"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/paired-g1-search-proposal.md",
+      "archive": "paired-g1-search-proposal.md.gz",
+      "sourceSha256": "301a5ab49336d7358c4d1e37a26e02ac4df7376da91285afcd1221cdd0dc13ef",
+      "archiveSha256": "b87572133839d59939d5c79548487fb6bc5456255d1237c1a7b08eb8742ff846"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/post-checkpoint-binding.json",
+      "archive": "post-checkpoint-binding.json.gz",
+      "sourceSha256": "e3c3f8eb889c7082fc40d3670c9ff91980c6c7948cf10a143de1a0065e44ec48",
+      "archiveSha256": "dc4b66c7c98ff8ca2d4a2ec2d4c45fe3ad48f1fe0efb16fac47821ec7711715c"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/audit-progress.mjs",
+      "archive": "audit-progress.mjs.gz",
+      "sourceSha256": "985787ea975401913f71b29d100dc8b70cc14c0218d052ea0dcbbc6d84314b30",
+      "archiveSha256": "fa57ff863d3b1c56af43effa86e2760792633846cd26e3295ed4acf88dd367a7"
+    }
+  ]
+}
