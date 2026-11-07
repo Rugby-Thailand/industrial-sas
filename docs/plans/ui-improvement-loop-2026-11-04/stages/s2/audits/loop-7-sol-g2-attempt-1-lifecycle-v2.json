@@ -1,0 +1,51 @@
+{
+  "version": 2,
+  "phaseId": "224c3607-f57c-4e20-99ac-f7195b2149cd",
+  "model": "sol",
+  "group": 2,
+  "attempt": 1,
+  "sourceCommit": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+  "fairLockAcquired": true,
+  "heavyOwnerPid": 69309,
+  "enteredAfterLockAt": "2026-11-07T05:26:38.535341+00:00",
+  "closedAt": "2026-11-07T05:32:08.341185+00:00",
+  "deadlineMs": 1800000,
+  "ownerPid": 69310,
+  "cwd": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+  "runner": {
+    "pid": 69321,
+    "parentPid": 69310,
+    "startIdentity": "Sat Nov  7 12:26:38 2026     /opt/homebrew/Cellar/node@24/24.19.0/bin/node",
+    "cwd": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "executable": "/opt/homebrew/Cellar/node@24/24.19.0/bin/node"
+  },
+  "child": {
+    "pid": 69327,
+    "parentPid": 69321,
+    "startIdentity": "Sat Nov  7 12:26:38 2026     codex",
+    "cwd": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "executable": "/Users/macbook/.codex/packages/standalone/releases/0.167.0-aarch64-apple-darwin/bin/codex"
+  },
+  "guardCleanupPassed": true,
+  "frozenEquality": {
+    "sourceCommit": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+    "sourceSha256": "1d2bce41a41a47c3e1d41236a0216acc03fc01a5a8891d130c77fe1f0141a7cf",
+    "sourceFiles": 897,
+    "counts": {
+      "artifacts": 321,
+      "harness": 15,
+      "runnerHashes": 5,
+      "frozenInputs": 10,
+      "promptsAndManifests": 18
+    },
+    "allBytesEqual": true,
+    "writesPerformed": false
+  },
+  "actualQueueReceipt": "sol-g2-attempt-1-queue-v2.json",
+  "limits": "Observer timestamps are observations, not invented child spawn times. Frozen CLI runner owns the unchanged deadline; observer never signals audit processes.",
+  "childBoundAt": "2026-11-07T05:26:38.662009+00:00",
+  "runnerExitCode": 0,
+  "runnerIdentityAfter": null,
+  "childIdentityAfter": null,
+  "signalLimit": "Frozen Sol runner does not record exit signal or timer-fired timestamp; do not infer them."
+}

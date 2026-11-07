@@ -1,0 +1,45 @@
+{
+  "version": 2,
+  "phaseId": "a4ba4498-6ed9-4a3c-aaff-07f24af8a1f9",
+  "model": "kiro",
+  "group": 1,
+  "attempt": 1,
+  "sourceCommit": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+  "lifecycle": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/kiro-g1-attempt-1-lifecycle-v2.json",
+  "requestedAt": "2026-11-07T05:06:42.039270+00:00",
+  "deadlineMsUnchanged": 1200000,
+  "globalPowerSettingsChanged": false,
+  "activeInferenceTimeClaim": false,
+  "runner": {
+    "pid": 64278,
+    "parentPid": 64260,
+    "startIdentity": "Sat Nov  7 12:06:41 2026     /opt/homebrew/Cellar/node@24/24.19.0/bin/node",
+    "cwd": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "executable": "/opt/homebrew/Cellar/node@24/24.19.0/bin/node"
+  },
+  "child": {
+    "pid": 64282,
+    "parentPid": 64278,
+    "startIdentity": "Sat Nov  7 12:06:41 2026     /Users/macbook/.local/bin/kiro-cli",
+    "cwd": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "executable": "/Users/macbook/.local/bin/kiro-cli"
+  },
+  "guard": {
+    "pid": 64361,
+    "parentPid": 64260,
+    "startIdentity": "Sat Nov  7 12:06:42 2026     /usr/bin/caffeinate",
+    "cwd": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "executable": "/usr/bin/caffeinate"
+  },
+  "status": "closed",
+  "verifiedImmediatelyBeforeSpawnAt": "2026-11-07T05:06:42.137226+00:00",
+  "command": ["/usr/bin/caffeinate", "-i", "-s", "-w", "64282"],
+  "guardSpawnObservedAt": "2026-11-07T05:06:42.189015+00:00",
+  "verifiedImmediatelyAfterSpawnAt": "2026-11-07T05:06:42.286151+00:00",
+  "guardExitCode": 0,
+  "closedAt": "2026-11-07T05:11:51.465788+00:00",
+  "childIdentityAfter": null,
+  "guardIdentityAfter": null,
+  "exactOwnedChildGone": true,
+  "exactOwnedGuardGone": true
+}

@@ -1,0 +1,555 @@
+{
+  "sourceCommit": "99db4f831552e0d05520d9022ef1b3c57db64bc6",
+  "buildId": "uwB_FaX9aOa7IeGTUcrcy",
+  "captureCount": 18,
+  "automatedChecks": "zero overflow/serious-critical axe/console errors; exit0",
+  "visualFinding": "Location path rendered in a narrow right-hand column in ticket intake; grid/subgrid on native details did not produce intended full-width path. Actual PNG inspection, not a passing visual gate.",
+  "archive": "output/ui-loop/s2/loop-7/attempt-1-source99db",
+  "files": [
+    {
+      "name": "scan-ticket-complete__en-mobile-dark.aria.yml",
+      "sha256": "a8375aa8208e54a9843a42926df836b3ef7f81cf1a7b625ce46bce04db5eb061",
+      "bytes": 1843
+    },
+    {
+      "name": "runtime-prepared.mjs",
+      "sha256": "e24563b363a0adb86bc07f197990c21ac2a896f426623ed21a1fda5af944c6e0",
+      "bytes": 48425
+    },
+    {
+      "name": "scan-ticket-complete__th-mobile-light.aria.yml",
+      "sha256": "6dec1320d01fcf6d09116d03214675c6711a1a66630503ba87f45de0ede5bb3c",
+      "bytes": 3101
+    },
+    {
+      "name": "focused-attempt-2-exit.json",
+      "sha256": "f41160b3fb4b8d0a3594d1af351c5b7581858de235ca641dcae9d9714d00094f",
+      "bytes": 697
+    },
+    {
+      "name": "static-navigation-attempt-1.log",
+      "sha256": "cfb7e32da6c815da44dfbede93bc38702b791326ab0b8a23270ee8f851208cd9",
+      "bytes": 5849
+    },
+    {
+      "name": "scan-location-camera__en-mobile-dark.png",
+      "sha256": "97a0b92d908a566747f66af3545f9a0a265329b9920e3a8171d418ea617550cb",
+      "bytes": 128362
+    },
+    {
+      "name": "scan-save-blocked__en-mobile-dark.png",
+      "sha256": "0a5d3552cb3da2536052570b0114bdef780d26d533ff3a8cd096b7915975558a",
+      "bytes": 91538
+    },
+    {
+      "name": "scan-tickets-empty__th-mobile-light.png",
+      "sha256": "86abbd6980dc944752713569e3759428801e86448e8f7ab6acc07a32d87eb46b",
+      "bytes": 91760
+    },
+    {
+      "name": "navigation-observed.json",
+      "sha256": "a02f988d80f5240f3896cd0b55b4a64cc584e5d762eb0a87887e1503c7a3f576",
+      "bytes": 22363
+    },
+    {
+      "name": "capture-plan.json",
+      "sha256": "aa667e6f3f0cf3caa88daa15235427a18b805eefd3bd3f3dbf4bb5aa99e5ecfb",
+      "bytes": 2993
+    },
+    {
+      "name": "scan-location-image-read__en-mobile-dark.aria.yml",
+      "sha256": "4daec594a5195adcce23bdbe0eda5ab4f0193080bd376a32ba5a5fba926fe86b",
+      "bytes": 4075
+    },
+    {
+      "name": "static-navigation-attempt-2.log",
+      "sha256": "5bfbd1ad59ad5c6fee0c4c5dde0baa894fa32774b89f953504a29e4811ae7f3b",
+      "bytes": 5848
+    },
+    {
+      "name": "scan-location__en-mobile-dark.aria.yml",
+      "sha256": "e06706df77e3f4127aff8cd32639ea2193c7996d38b7d39b41fab5ae4ab9a4bf",
+      "bytes": 3783
+    },
+    {
+      "name": "static-retry.log",
+      "sha256": "76770ddc9cf723c0f0ee8bb4b3cde6ebf0416ee53595edfc178e7a467310e0db",
+      "bytes": 147
+    },
+    {
+      "name": "scan-location__en-mobile-dark.png",
+      "sha256": "180ced3f7f896edc80633315d96e98f8653d3969e0341685bb013c769af85843",
+      "bytes": 150421
+    },
+    {
+      "name": "scan-location__th-desktop-light.png",
+      "sha256": "58534be7a20014146e4d0f8eb4049e849259b077b6a63bd626f805c7d152cb9b",
+      "bytes": 172527
+    },
+    {
+      "name": "captures.json",
+      "sha256": "6e1f7872500c0087cd1b238750fc0c408a653f6b8dfffab486be3dc4dd3cd99e",
+      "bytes": 16334
+    },
+    {
+      "name": "detector.log",
+      "sha256": "d6b5e9d2bf1a8e45357a5c9f990cec01f764703ded15ee71e5c1dade45f03767",
+      "bytes": 71
+    },
+    {
+      "name": "detector-exit.json",
+      "sha256": "b73a37696e2c51d9eb5d4bfafb78d529198acd0985ea1f12db0284d67a989b4a",
+      "bytes": 852
+    },
+    {
+      "name": "bind-probe.mjs",
+      "sha256": "d92ca655a090a0a943825f0aca7ee188bdfaffbd596f53f0e374c10435494551",
+      "bytes": 793
+    },
+    {
+      "name": "scan-location-image-read__th-mobile-light.aria.yml",
+      "sha256": "068fc711783a5df95d5e9ad6fd9c6fed9a1bc8f570d19def72f67da5f22dad59",
+      "bytes": 5029
+    },
+    {
+      "name": "tests.json",
+      "sha256": "95e32bb8faf63af123e031c841e0b96a1c0172d57a20424993f0bad60bec3aca",
+      "bytes": 44141225
+    },
+    {
+      "name": "scan-location__th-mobile-light.png",
+      "sha256": "bd98c88630e2aceaa2c439ce4627e3398910e545af56ca958e522251a9f72a8f",
+      "bytes": 165512
+    },
+    {
+      "name": "focused-attempt-2-source.json",
+      "sha256": "faca1921947242af0358307f4e26c40241ef180d3f10c68b987d5b5d5ccbf165",
+      "bytes": 3864
+    },
+    {
+      "name": "scan-ticket-incomplete__th-mobile-light.png",
+      "sha256": "46cf14b1c9c0626220a14fcfb971e5dea6f87c05c9a19a63bc94deed692e8b10",
+      "bytes": 134810
+    },
+    {
+      "name": "scan-ticket-complete__th-mobile-light.png",
+      "sha256": "57af45820a0ac6e78669dbecd2dc6c251c07bd5d88e23043d3a24ac3013a545e",
+      "bytes": 149410
+    },
+    {
+      "name": "format-check.log",
+      "sha256": "17aa973d3f004560237d9a95171210b0671deff23d61628eecf7322ff5938f20",
+      "bytes": 66
+    },
+    {
+      "name": "CONTINUE.md",
+      "sha256": "5dfc2646747a3ba9bcc35fcf77dd06739dc934b5faa1c5e7ddf16863e3b2deff",
+      "bytes": 12880
+    },
+    {
+      "name": "scan-tickets-empty__en-mobile-dark.aria.yml",
+      "sha256": "d090655c719317690a686c48dd61fca547ee4bad9365380a6a6f927db89df48e",
+      "bytes": 1007
+    },
+    {
+      "name": "scan-location-camera-denied__th-mobile-light.png",
+      "sha256": "db707f389785011664052415be98bf02f48329ae08555609804e546fcc3ca2de",
+      "bytes": 159228
+    },
+    {
+      "name": "static-a11y-attempt-2.log",
+      "sha256": "3430769afd2cb764908ce2cafc0ec6ab74659da5653c0ab5258f28e8dcc62e51",
+      "bytes": 246
+    },
+    {
+      "name": "format-commit-docs.log",
+      "sha256": "eecbba46fd42e33c82b5c564a09b18892e8dd359772681be1938b0ee8ce7328e",
+      "bytes": 1212
+    },
+    {
+      "name": "bind-probe-after.json",
+      "sha256": "f227ecadf41fcc7fda485d83f826115e40f7346a0d3541c422024a48e7cd3acf",
+      "bytes": 872
+    },
+    {
+      "name": "focused-retry.py",
+      "sha256": "643de0165cc8e024a38aa79679e8ead96b866076005f2c0100df58296d7cc1fd",
+      "bytes": 1260
+    },
+    {
+      "name": "scan-tickets-empty__th-mobile-light.aria.yml",
+      "sha256": "8e91f11f379b9626014b349b2e4c19adc0a15c289812e1d6fdd5fbdbab385543",
+      "bytes": 1487
+    },
+    {
+      "name": "scan-save-blocked__th-mobile-light.png",
+      "sha256": "0e2f283049de057ae6a5c6b53ee47886b0c1a34cb50747272efc543dff45af60",
+      "bytes": 101296
+    },
+    {
+      "name": "static-attempt-1.json",
+      "sha256": "a3922f88c628aa2e7868d45f97d30d6027b659248ac3894ccf9d808a52713767",
+      "bytes": 387
+    },
+    {
+      "name": "navigation-first.log",
+      "sha256": "2a09c06e0065b3f00e1d71cd8de06f4f1bf2daac144c18390ce9329baea69320",
+      "bytes": 1488
+    },
+    {
+      "name": "static-typecheck-attempt-2.log",
+      "sha256": "3d84d6f08e4b9b6fece53316f7ab31642050aa3d22dcac269cd76cf504d54735",
+      "bytes": 46
+    },
+    {
+      "name": "focused-attempt-1-source.json",
+      "sha256": "786e5f104a024d0bc979cbfc414f0a9829a461e6e7cf4e7ce88a16b8a17aaa7b",
+      "bytes": 2587
+    },
+    {
+      "name": "scan-location-camera__en-mobile-dark.aria.yml",
+      "sha256": "0de67a9f2280fee7a16727ac864aa32400de29d0f87d875061ec9454377cf029",
+      "bytes": 3969
+    },
+    {
+      "name": "scan-location-camera__th-mobile-light.png",
+      "sha256": "60cb0a5ff1416e3bfde8d6e67922939ae22a353062fa2354b5c98b08c1d3c851",
+      "bytes": 135412
+    },
+    {
+      "name": "package-feedback-assets.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "name": "scan-location-camera-denied__th-mobile-light.aria.yml",
+      "sha256": "e288bba1186000a672d4591849d808b0a49519b007f9cb911a47e0083680d2f3",
+      "bytes": 5201
+    },
+    {
+      "name": "footer-proof-plan.json",
+      "sha256": "17cbd46c321b98a8f8308cd928ab1c67dc82da38e8015cde17871fff1178b5c3",
+      "bytes": 804
+    },
+    {
+      "name": "static-focused-selector-cleanup-attempt-2.log",
+      "sha256": "355e9ef24d763ac359487bb27a23067103e20fe7346bc53e439bc7fe9b884c86",
+      "bytes": 127
+    },
+    {
+      "name": "capture-batch-1-complete.json",
+      "sha256": "4ee61cf3e5e491e76fca9eb053c5dd59b0140ec09778fa9d15c9c17ca5b6d631",
+      "bytes": 1017
+    },
+    {
+      "name": "source-boundary.json",
+      "sha256": "3dfadca5db5332bc31fc12ce51f861435f1c431f0d53127ba2743d58bf335eb7",
+      "bytes": 621
+    },
+    {
+      "name": "format-lint-cleanup.log",
+      "sha256": "9cf71e16dc070b66d97c8244ec503508bc0a09b9d8264eec2b769c9a6911709f",
+      "bytes": 80
+    },
+    {
+      "name": "scan-location__en-desktop-dark.png",
+      "sha256": "0a5ce976695e55a8b2a295c1137fbe95c5a4c7a3eac7d1e634e134d15c9e2bf2",
+      "bytes": 147469
+    },
+    {
+      "name": "focused-retry.log",
+      "sha256": "827cd282ca155e43415bb4b1fa2978b41a09798371c1c5e7db31d36434ff5c06",
+      "bytes": 374
+    },
+    {
+      "name": "implementation-groups.json",
+      "sha256": "d75db94111587579b1c6dc4441aae945b9c660d14f364238f1ce4140c9e95ba6",
+      "bytes": 8192
+    },
+    {
+      "name": "static-retry.py",
+      "sha256": "35e120f77f83094da133d9bd55c0072c0bd1c41750d26f4f674a2fdcf95cff20",
+      "bytes": 1248
+    },
+    {
+      "name": "build-provenance.json",
+      "sha256": "d806f0fc8ba76d973d3589384b916bcc3e2d95a7506577f3434c8fe91c627e7b",
+      "bytes": 381
+    },
+    {
+      "name": "frontend-receipt.json",
+      "sha256": "e399b33688a04f90b3e926494efdfc4defce99a462c312292cec2bc507d3ca09",
+      "bytes": 466
+    },
+    {
+      "name": "capture-phase.py",
+      "sha256": "dedc01c7a9413d2e155f4a84f6d1e0c9cde50647bb6c99e4bc40f31d37db42ca",
+      "bytes": 2615
+    },
+    {
+      "name": "scan-location-image-read__en-mobile-dark.png",
+      "sha256": "b3ca7b0ab390582c9e90b9e93a73319376149e96078a06f9fc2394b026c56e62",
+      "bytes": 196595
+    },
+    {
+      "name": "scan-location-camera-denied__en-mobile-dark.png",
+      "sha256": "20e9757e19a76d3088f761ca8530c29ff6cd6c5fd9acddc580d55cb77267ed65",
+      "bytes": 146865
+    },
+    {
+      "name": "focused-attempt-1.json",
+      "sha256": "cd907553bc8a8cc3dc81dd82ea83159432acaf54ec2fda54ad4f76b6b4421da8",
+      "bytes": 44277272
+    },
+    {
+      "name": "capture-batch-1-backend-before.json",
+      "sha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "bytes": 751
+    },
+    {
+      "name": "browser-tool-preflight.json",
+      "sha256": "6bf6ca965b9a93a3da7391e0add64c7366a4fbdfddd875aa33a626a8491c003e",
+      "bytes": 262
+    },
+    {
+      "name": "scan-location__th-mobile-light.aria.yml",
+      "sha256": "8b94dd55bf161096830b15a6094939c31fc873a5c1de18cbac091fd8b851cc94",
+      "bytes": 4496
+    },
+    {
+      "name": "scan-ticket-incomplete__th-mobile-light.aria.yml",
+      "sha256": "3ee7127d11399e88ffaedc82329d99cb9481e64b937243209a88946bf1aa5fe1",
+      "bytes": 3150
+    },
+    {
+      "name": "scan-ticket-incomplete__en-mobile-dark.png",
+      "sha256": "bb4b1788fa9c037883f9e00651c61cbf3c09815af67c1d6b4ccaee86174a0475",
+      "bytes": 128720
+    },
+    {
+      "name": "capture-checks.json",
+      "sha256": "3479012d2580b03e2df1ee3451377a73ff1372c82794f561d55db9422b243434",
+      "bytes": 38
+    },
+    {
+      "name": "format-implementation.log",
+      "sha256": "9d09a78ee7171e6e32bf03134a90cdee40da05d7519c49cda416c7523845c0af",
+      "bytes": 2666
+    },
+    {
+      "name": "static-lint-attempt-1.log",
+      "sha256": "7f46fcc8f6f2bef25f66a331a37739decd6a5b0e831e517f89338ba4ae748fae",
+      "bytes": 437
+    },
+    {
+      "name": "focused-attempt-2.json",
+      "sha256": "95e32bb8faf63af123e031c841e0b96a1c0172d57a20424993f0bad60bec3aca",
+      "bytes": 44141225
+    },
+    {
+      "name": "capture-batch-1.log",
+      "sha256": "11542c1a800305d52bdb295af5bf73caec91e603446e9b5aaa5f784cfff897b4",
+      "bytes": 1680
+    },
+    {
+      "name": "focused-phase.log",
+      "sha256": "c3b3698f25e9118293748df6f7052267eb9fec5158cf9cf805a9b6c05e9ba4df",
+      "bytes": 374
+    },
+    {
+      "name": "footer-probe-helper.mjs",
+      "sha256": "6b178e96ad63ccb864940a621866b271e094b2be36dc0c9b6e1aff7903a93585",
+      "bytes": 2888
+    },
+    {
+      "name": "format-fourth.log",
+      "sha256": "5cb0d43eadd30b571f45437971d547095e4ab0e4fc7fce81c994985d457fed6f",
+      "bytes": 3403
+    },
+    {
+      "name": "scan-ticket-incomplete__en-mobile-dark.aria.yml",
+      "sha256": "f52da6fd0a3ed865b6a418a11cda46bacb33d08131fa5bbccf6307d864a2f2c1",
+      "bytes": 1909
+    },
+    {
+      "name": "capture-batch-1-backend-after.json",
+      "sha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "bytes": 751
+    },
+    {
+      "name": "capture-batch-1-asset-verification.json",
+      "sha256": "6c61da46351192cba2cb04ae1bfc64937158ef0305fac4e9eba8227ce72ebe4d",
+      "bytes": 315
+    },
+    {
+      "name": "format-selectors.log",
+      "sha256": "02ce630d77ac2ffb3cfa11c56959ccc3057ac4849bace3fb90720ace9e12334f",
+      "bytes": 214
+    },
+    {
+      "name": "static-lint-attempt-2.log",
+      "sha256": "b89d3711c08fb2109c985e4581042fc1d46b6b4e5e63041008057d6062e66de9",
+      "bytes": 107
+    },
+    {
+      "name": "test-commands.json",
+      "sha256": "431afb9b233fe696426d7471bc15f09d9737c4833d0b079c864eeab3a66752e6",
+      "bytes": 2002
+    },
+    {
+      "name": "build-phase.log",
+      "sha256": "a8738c33ea9b4bdf41351c64b67c9bd03e1ebac26c8ad90587112cdb419c7037",
+      "bytes": 115
+    },
+    {
+      "name": "capture-runs-scan-location.json",
+      "sha256": "1f86c6071b220ebbd640bfc1e452af544c6bcd7f96db7e8e93f39f2beab57a4a",
+      "bytes": 202
+    },
+    {
+      "name": "build-phase.py",
+      "sha256": "66c8d9dfedb945b7dd877708c6b48c66ef85b1410a301ac131e4022f9a5066ad",
+      "bytes": 2463
+    },
+    {
+      "name": "scan-location__en-desktop-dark.aria.yml",
+      "sha256": "0f1805f5a099cae9af8f5be80461980efd3e84a66895899ba2114019aaeb90a9",
+      "bytes": 4982
+    },
+    {
+      "name": "focused-attempt-3.json",
+      "sha256": "642053d249e7e7ac75637b060b5f0c36854fec631f7fe36928a42786f9966736",
+      "bytes": 8566
+    },
+    {
+      "name": "format-runtime.log",
+      "sha256": "b414d38606549251750b362bbb22be9e0e981dc3ecc0d3baa34a7cfad7395a84",
+      "bytes": 41
+    },
+    {
+      "name": "scan-location-camera-denied__en-mobile-dark.aria.yml",
+      "sha256": "84cd08a4ad2672a4a4c27dde251df56d2f37af259a39dd301159e80150498e9f",
+      "bytes": 4117
+    },
+    {
+      "name": "scan-location-image-read__th-mobile-light.png",
+      "sha256": "29fac9e74f90d203b781020705d943fcc192823486d4688b24ec68f6bdeeb426",
+      "bytes": 196904
+    },
+    {
+      "name": "static-attempt-2.json",
+      "sha256": "e5060f24a89714173b9f4f49f645b5c8a44416510fc4506f7b74cf4c73ae8286",
+      "bytes": 1465
+    },
+    {
+      "name": "focused-summary.json",
+      "sha256": "352a6659def556823db16a22bab054a60edefcb3fb0505db8900f965bf4e9317",
+      "bytes": 3731
+    },
+    {
+      "name": "scan-location-camera__th-mobile-light.aria.yml",
+      "sha256": "6e2198667dc727c4cb224c4fa523daec3278926a6bf4505610f1f3a935f58fbf",
+      "bytes": 4857
+    },
+    {
+      "name": "prepare-runtime.py",
+      "sha256": "99b74088d8f4d966e0af7c7904dbf012b394aaa4d04a34df3aa9c99e28967b43",
+      "bytes": 4639
+    },
+    {
+      "name": "runtime-qa.json",
+      "sha256": "829d2fe4c9f76ac80dd74bfa2feae8a330505693f9f054b0ab2e9143b7799235",
+      "bytes": 22049126
+    },
+    {
+      "name": "scan-save-blocked__th-mobile-light.aria.yml",
+      "sha256": "c2fb0884857414ab93030e43623d6329150846bd5f257b4d8bdc8c43a5978546",
+      "bytes": 3920
+    },
+    {
+      "name": "focused-phase.py",
+      "sha256": "a6270c4fd96f336d50af3b236f60beb14a591ed6303170649266d24083974261",
+      "bytes": 1260
+    },
+    {
+      "name": "focused-attempt-1-exit.json",
+      "sha256": "f5055ee56980e35f123f0caf7b183b2717d3aa3650b10e1ff5a3ba15618782c7",
+      "bytes": 697
+    },
+    {
+      "name": "scan-tickets-empty__en-mobile-dark.png",
+      "sha256": "3928b92717db181de4e55ded9cbfdb2794011c2ecc76bb13f9bced4e8b7f7153",
+      "bytes": 92328
+    },
+    {
+      "name": "scan-location__th-desktop-light.aria.yml",
+      "sha256": "689ad480ac68ff1628bc94a58554134557c0de88f1845fcfdbf4e1d0c1a42955",
+      "bytes": 6152
+    },
+    {
+      "name": "first-capture-phase.log",
+      "sha256": "5b730d4da5e4fd3abffbe2d25cf77c2f338f96cc64a1978632659902662a1dd9",
+      "bytes": 665
+    },
+    {
+      "name": "barcode-browser-phase.py",
+      "sha256": "b01a9f573d10b3e819907ca9637ed61ea281baa156fccc769681a4788ba8357a",
+      "bytes": 1368
+    },
+    {
+      "name": "format-third.log",
+      "sha256": "d173bfc43062a236d6a60a97f44732bc1596fe5f2eeda107eb55ac8535cde4f8",
+      "bytes": 102
+    },
+    {
+      "name": "format-checks.log",
+      "sha256": "87a983e9c2276bd376751de3f61f6f8c9ea694868e07aa9a35a1094d67a6c838",
+      "bytes": 86
+    },
+    {
+      "name": "scan-ticket-complete__en-mobile-dark.png",
+      "sha256": "3cf0e8efaf796e79ffefc02a0674f191279c39399ac471e1932d2c9eedc928e7",
+      "bytes": 136873
+    },
+    {
+      "name": "static-typegen-attempt-2.log",
+      "sha256": "adba4af9194e10e47dda75ff0fd0f8c2b756474896d0eba5612799c527ff372a",
+      "bytes": 59
+    },
+    {
+      "name": "static-phase.log",
+      "sha256": "69efbe26d9a1e12f7835483f370bba88a685e6fafc9f809cf56246c0ef57baad",
+      "bytes": 91
+    },
+    {
+      "name": "source-ready.json",
+      "sha256": "1ac117eaf89612d74a62e9d53a4a7179c6145409df6b52d8787c45cf73b6d546",
+      "bytes": 421
+    },
+    {
+      "name": "first-capture-phase.py",
+      "sha256": "f2c0d59759ef503fdd2b55060b91043cb665b7d72df4b9174343f9ec3f0de9dd",
+      "bytes": 191
+    },
+    {
+      "name": "scan-save-blocked__en-mobile-dark.aria.yml",
+      "sha256": "0c8eac4944e3a3475fe623c2dbec276089c75c4496d19780f92bd72db4346aa3",
+      "bytes": 2337
+    },
+    {
+      "name": "static-phase.py",
+      "sha256": "657da3f60d472003085f1b1b4bff92aec011950b073e9e1ece337e2202075345",
+      "bytes": 1026
+    },
+    {
+      "name": "build-attempt-1.log",
+      "sha256": "aa16d2cc164dbd9587df9cb59cec8ec21283cf1532d96952327b96de6967ca22",
+      "bytes": 3240
+    },
+    {
+      "name": "format-second.log",
+      "sha256": "c66684bc245af73ef754cc8c5f32afa06b1c4126b8a374dbedb387645a5265f8",
+      "bytes": 399
+    }
+  ]
+}

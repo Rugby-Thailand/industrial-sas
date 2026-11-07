@@ -1,0 +1,10 @@
+{
+  "sourceCommit": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+  "buildId": "9sTMAzNl5OYgZKeLCty5A",
+  "method": "Direct original PNG view_image",
+  "images": {
+    "scan-records-delete-confirm__en-mobile-dark.png": "40816878e636e96945032a975537656732696e51da2977781a7c1ba60c968bab"
+  },
+  "observation": "English dark phone deletion confirmation visibly orders Cancel before destructive Delete, with record identity and unchanged description readable.",
+  "limits": "Visual order only; desktop/Tab/ShiftTab/focus/native close/next Back recorded separately by current runtime. Reserved fixture save/delete cleanup is prior-authorized, not an extra deletion solely to establish order."
+}

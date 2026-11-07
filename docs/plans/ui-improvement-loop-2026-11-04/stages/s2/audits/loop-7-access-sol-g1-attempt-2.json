@@ -1,0 +1,55 @@
+{
+  "auditor": "sol",
+  "group": 1,
+  "attempt": 2,
+  "sourceCommit": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+  "observedAt": "2026-11-07T05:21:06.647250+00:00",
+  "rawSha256": "badc482dcc57b1a4ad5052790d2876ccfd3c919adec7885a2b292686ebbb5a85",
+  "logSha256": "723ce6d6630f5bf00a38b17788aa3007f5ef3fb78d2bdcb81d116d58992bfbd4",
+  "mandatoryManifestSha256": "147e1cdb27099a3bbfad62ce7213dc90f621f155a3ab9941ee774963595569f9",
+  "observerSha256": "ae332da528a064a69939ff294e165a23f13a78e9140eca9b29393b2b51be0a3b",
+  "guardSha256": "008f6f49ef36fe4acbe8e318d26c98a98b0120d68be68a994e57784afc7ec32d",
+  "processExit": 0,
+  "guardCleanupPassed": true,
+  "ownRunnerChildGuardAbsent": true,
+  "frozenEquality": {
+    "sourceCommit": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+    "sourceSha256": "1d2bce41a41a47c3e1d41236a0216acc03fc01a5a8891d130c77fe1f0141a7cf",
+    "sourceFiles": 897,
+    "counts": {
+      "artifacts": 321,
+      "harness": 15,
+      "runnerHashes": 5,
+      "frozenInputs": 10,
+      "promptsAndManifests": 18
+    },
+    "allBytesEqual": true,
+    "writesPerformed": false
+  },
+  "reportedAccess": {
+    "mandatoryInputs": "All23 required inputs individually attested full reads/direct original pixels. Optional canonical22MB runtime explicitly unread. Full raw notes preserved.",
+    "runtimeLogReadRanges": [
+      [1, 630],
+      [631, 1260],
+      [1261, 1890],
+      [1891, 2520],
+      [2521, 3150],
+      [3151, 3780],
+      [3781, 4410],
+      [4411, 5040],
+      [5041, 5670],
+      [5671, 6300],
+      [6301, 6930],
+      [6931, 7560],
+      [7561, 8190],
+      [8191, 8370]
+    ],
+    "runtimeLogCoverage": "Contiguous1\u20138370; no truncation marker observed in complete CLI log.",
+    "imageEvidence": "12original PNGs bound as actual Codex CLI image attachments; raw notes attest view_image detail original. CLI text log does not independently expose image tool payloads.",
+    "sourceAndAria": "Partial source ranges and unread files explicitly disclosed; all12 group ARIA snapshots attested read."
+  },
+  "receiptPreparationCorrection": "First extraction regex incorrectly expected escaped single quotes; matched0 ranges and stopped before writing receipt. Corrected extraction reads actual shell-command lines; no audit/source/input change or audit rerun.",
+  "originalFailedAttempt": "Preserved byte-exact under sol-g1-failed-attempt-1; remains failed/no raw. No third attempt authorized.",
+  "stageGatePassed": false,
+  "notPeerAuditInput": true
+}

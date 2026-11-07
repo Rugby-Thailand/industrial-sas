@@ -1,0 +1,24 @@
+{
+  "sourceCommit": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+  "originalSha256": "885d8e8660c58d59b0549b71930c073168478736e367e0adaa9ef6f0f941a095",
+  "companionSha256": "70a4b7ff051536c8ab7074d50a51936fe9193f46ac2550d19561b89cb20ec464",
+  "originalBytes": 22325558,
+  "companionBytes": 308918,
+  "soleReplacementIndex": 150,
+  "exactLiteralLine118Verified": true,
+  "fullRecursiveReversalEquality": true,
+  "enrichmentReversalEqualsGeneratedOriginal": true,
+  "footerJsonAndPngHashesVerified": 12,
+  "embeddedFooterDataExact": true,
+  "callerResults": {
+    "total": 393,
+    "passed": 393,
+    "failed": 0,
+    "reconciliation": "Latest executed result per test file; all earlier attempts retained below."
+  },
+  "browserChecks": 32,
+  "historyEntries": 432,
+  "allLimitsPreserved": true,
+  "rootNewBrowserAuthCalls": 0,
+  "independentPixelOrRuntimeRerun": false
+}

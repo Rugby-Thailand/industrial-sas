@@ -1,0 +1,838 @@
+{
+  "numTotalTestSuites": 9,
+  "numPassedTestSuites": 9,
+  "numFailedTestSuites": 0,
+  "numPendingTestSuites": 0,
+  "numTotalTests": 78,
+  "numPassedTests": 78,
+  "numFailedTests": 0,
+  "numPendingTests": 0,
+  "numTodoTests": 0,
+  "snapshot": {
+    "added": 0,
+    "failure": false,
+    "filesAdded": 0,
+    "filesRemoved": 0,
+    "filesRemovedList": [],
+    "filesUnmatched": 0,
+    "filesUpdated": 0,
+    "matched": 0,
+    "total": 0,
+    "unchecked": 0,
+    "uncheckedKeysByFile": [],
+    "unmatched": 0,
+    "updated": 0,
+    "didUpdate": false
+  },
+  "startTime": 1794019506292,
+  "success": true,
+  "testResults": [
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [],
+          "fullName": "opens on the correction title and keeps the original identity beside quantity-first fields",
+          "status": "passed",
+          "title": "opens on the correction title and keeps the original identity beside quantity-first fields",
+          "duration": 187.43233299999997,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "explains printed date entry and saves the Buddhist year without conversion",
+          "status": "passed",
+          "title": "explains printed date entry and saves the Buddhist year without conversion",
+          "duration": 97.5397919999998,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "saves only ticket fields with the reviewed version and preserves correction after conflict",
+          "status": "passed",
+          "title": "saves only ticket fields with the reviewed version and preserves correction after conflict",
+          "duration": 141.42129099999988,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "retains a stale correction draft until the user explicitly loads the current ticket",
+          "status": "passed",
+          "title": "retains a stale correction draft until the user explicitly loads the current ticket",
+          "duration": 79.69187499999998,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "guards dirty ticket Cancel and keeps the correction when dismissal is canceled",
+          "status": "passed",
+          "title": "guards dirty ticket Cancel and keeps the correction when dismissal is canceled",
+          "duration": 70.44208300000037,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "ticket Cancel consumes its editor before the next native Back",
+          "status": "passed",
+          "title": "ticket Cancel consumes its editor before the next native Back",
+          "duration": 91.49291699999958,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "ticket Save correction consumes its editor before the next native Back",
+          "status": "passed",
+          "title": "ticket Save correction consumes its editor before the next native Back",
+          "duration": 122.74604199999976,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "retries an accepted ticket correction after losing the response and observing the advanced revision",
+          "status": "passed",
+          "title": "retries an accepted ticket correction after losing the response and observing the advanced revision",
+          "duration": 135.41649999999981,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "keeps normal new correction writes blocked on a newer revision after a known rejection",
+          "status": "passed",
+          "title": "keeps normal new correction writes blocked on a newer revision after a known rejection",
+          "duration": 60.42066599999998,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "describes only the unsaved Thai correction before keeping or discarding it",
+          "status": "passed",
+          "title": "describes only the unsaved Thai correction before keeping or discarding it",
+          "duration": 135.07383299999992,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "keeps the contextual correction protected during a pending write and retains edits after refusal",
+          "status": "passed",
+          "title": "keeps the contextual correction protected during a pending write and retains edits after refusal",
+          "duration": 99.94841700000006,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "preserves optional quantity '''' in the exact correction payload",
+          "status": "passed",
+          "title": "preserves optional quantity '''' in the exact correction payload",
+          "duration": 56.878957999999784,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "preserves optional quantity ''0'' in the exact correction payload",
+          "status": "passed",
+          "title": "preserves optional quantity ''0'' in the exact correction payload",
+          "duration": 59.67574999999988,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "preserves optional quantity ''0.1'' in the exact correction payload",
+          "status": "passed",
+          "title": "preserves optional quantity ''0.1'' in the exact correction payload",
+          "duration": 59.93312500000002,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "preserves optional quantity ''1.1'' in the exact correction payload",
+          "status": "passed",
+          "title": "preserves optional quantity ''1.1'' in the exact correction payload",
+          "duration": 63.25645799999984,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "retains quantity validation after clearing a decimal and rejects scientific notation",
+          "status": "passed",
+          "title": "retains quantity validation after clearing a decimal and rejects scientific notation",
+          "duration": 45.91345799999999,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        }
+      ],
+      "startTime": 1794019507935,
+      "endTime": 1794019509442.9136,
+      "status": "passed",
+      "message": "",
+      "name": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/JobScanRecordEditor.test.tsx"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": ["scanned record deletion"],
+          "fullName": "scanned record deletion retains assignment targets and reuses the request after a lost response",
+          "status": "passed",
+          "title": "retains assignment targets and reuses the request after a lost response",
+          "duration": 433.802541,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["scanned record deletion"],
+          "fullName": "scanned record deletion selects and deselects every record on the current page",
+          "status": "passed",
+          "title": "selects and deselects every record on the current page",
+          "duration": 141.43008299999997,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["scanned record deletion"],
+          "fullName": "scanned record deletion changes the location of only the record chosen from its actions menu",
+          "status": "passed",
+          "title": "changes the location of only the record chosen from its actions menu",
+          "duration": 259.7197080000001,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["scanned record deletion"],
+          "fullName": "scanned record deletion clears selection when changing pages, returning, or changing page size",
+          "status": "passed",
+          "title": "clears selection when changing pages, returning, or changing page size",
+          "duration": 246.2567909999998,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["scanned record deletion"],
+          "fullName": "scanned record deletion drops a live removed record from the selected deletion targets",
+          "status": "passed",
+          "title": "drops a live removed record from the selected deletion targets",
+          "duration": 74.15245800000002,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["scanned record deletion"],
+          "fullName": "scanned record deletion locks the assignment workflow until saving completes",
+          "status": "passed",
+          "title": "locks the assignment workflow until saving completes",
+          "duration": 256.35587499999974,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["scanned record deletion"],
+          "fullName": "scanned record deletion shows a denied query instead of loading indefinitely",
+          "status": "passed",
+          "title": "shows a denied query instead of loading indefinitely",
+          "duration": 6.987708999999995,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["scanned record deletion"],
+          "fullName": "scanned record deletion does not assign a QR lookup that finishes after cancelling its picker",
+          "status": "passed",
+          "title": "does not assign a QR lookup that finishes after cancelling its picker",
+          "duration": 144.5691670000001,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["scanned record deletion"],
+          "fullName": "scanned record deletion confirms individual deletion and lets the user cancel without deleting",
+          "status": "passed",
+          "title": "confirms individual deletion and lets the user cancel without deleting",
+          "duration": 149.09058300000015,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["scanned record deletion"],
+          "fullName": "scanned record deletion deletes selected mapped and unmapped records and clears the action bar",
+          "status": "passed",
+          "title": "deletes selected mapped and unmapped records and clears the action bar",
+          "duration": 97.17962500000021,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["scanned record deletion"],
+          "fullName": "scanned record deletion keeps the selection and confirmation after failure, reusing the request on retry",
+          "status": "passed",
+          "title": "keeps the selection and confirmation after failure, reusing the request on retry",
+          "duration": 72.29599999999982,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["scanned record deletion"],
+          "fullName": "scanned record deletion prevents repeated confirmation and dismissal while deletion is pending",
+          "status": "passed",
+          "title": "prevents repeated confirmation and dismissal while deletion is pending",
+          "duration": 85.0107079999998,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["scanned record deletion"],
+          "fullName": "scanned record deletion shows Thai deletion labels and hides write controls for viewers",
+          "status": "passed",
+          "title": "shows Thai deletion labels and hides write controls for viewers",
+          "duration": 43.81870899999967,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["saved record search and paging"],
+          "fullName": "saved record search and paging shows rows found so far while a bounded search continues, then settles",
+          "status": "passed",
+          "title": "shows rows found so far while a bounded search continues, then settles",
+          "duration": 382.26675000000023,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["saved record search and paging"],
+          "fullName": "saved record search and paging separates a settled no-match result from an unfinished search",
+          "status": "passed",
+          "title": "separates a settled no-match result from an unfinished search",
+          "duration": 579.6230420000002,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["saved record search and paging"],
+          "fullName": "saved record search and paging restores status and search from the URL after Back or refresh",
+          "status": "passed",
+          "title": "restores status and search from the URL after Back or refresh",
+          "duration": 88.20033300000068,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["saved record search and paging"],
+          "fullName": "saved record search and paging retries a refused first page with a new subscription identity",
+          "status": "passed",
+          "title": "retries a refused first page with a new subscription identity",
+          "duration": 25.16125000000011,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["retained rows and scan recovery"],
+          "fullName": "retained rows and scan recovery keeps retained rows readable but blocks every action while the continuation is pending",
+          "status": "passed",
+          "title": "keeps retained rows readable but blocks every action while the continuation is pending",
+          "duration": 37.53704199999993,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["retained rows and scan recovery"],
+          "fullName": "retained rows and scan recovery holds an open deletion confirmation while its rows are being updated",
+          "status": "passed",
+          "title": "holds an open deletion confirmation while its rows are being updated",
+          "duration": 101.64875000000029,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["retained rows and scan recovery"],
+          "fullName": "retained rows and scan recovery dismisses deletion when a live result removes its target from the page",
+          "status": "passed",
+          "title": "dismisses deletion when a live result removes its target from the page",
+          "duration": 73.52908300000036,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["retained rows and scan recovery"],
+          "fullName": "retained rows and scan recovery holds an open location assignment while its rows are being updated",
+          "status": "passed",
+          "title": "holds an open location assignment while its rows are being updated",
+          "duration": 118.23041599999942,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["retained rows and scan recovery"],
+          "fullName": "retained rows and scan recovery stops automatic continuation when a scanning answer repeats the cursor it was sent",
+          "status": "passed",
+          "title": "stops automatic continuation when a scanning answer repeats the cursor it was sent",
+          "duration": 43.149083999999675,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["retained rows and scan recovery"],
+          "fullName": "retained rows and scan recovery stops automatic continuation when a scanning answer omits its continuation cursor",
+          "status": "passed",
+          "title": "stops automatic continuation when a scanning answer omits its continuation cursor",
+          "duration": 40.664042000000336,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["retained rows and scan recovery"],
+          "fullName": "retained rows and scan recovery pauses a long search after its automatic budget and resumes on request",
+          "status": "passed",
+          "title": "pauses a long search after its automatic budget and resumes on request",
+          "duration": 251.9457080000002,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "renders a saved provider URL in the record thumbnail and full photo dialog",
+          "status": "passed",
+          "title": "renders a saved provider URL in the record thumbnail and full photo dialog",
+          "duration": 29.81433399999969,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "native Back closes Location assignment and retains the selected records",
+          "status": "passed",
+          "title": "native Back closes Location assignment and retains the selected records",
+          "duration": 54.409999999999854,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "explicit location Cancel consumes its step before the next Back",
+          "status": "passed",
+          "title": "explicit location Cancel consumes its step before the next Back",
+          "duration": 67.65308399999958,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "requires review and blocks a stale multi-ticket location snapshot without writing",
+          "status": "passed",
+          "title": "requires review and blocks a stale multi-ticket location snapshot without writing",
+          "duration": 97.75225000000046,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "successful location remap consumes review and picker before the next native Back",
+          "status": "passed",
+          "title": "successful location remap consumes review and picker before the next native Back",
+          "duration": 180.53391699999975,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "successful deletion consumes confirmation before the next native Back without a stale pending prompt",
+          "status": "passed",
+          "title": "successful deletion consumes confirmation before the next native Back without a stale pending prompt",
+          "duration": 108.30583300000035,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "retries the immutable reviewed location command after response loss and advanced record versions",
+          "status": "passed",
+          "title": "retries the immutable reviewed location command after response loss and advanced record versions",
+          "duration": 217.9120409999996,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "a delayed picker focus must not steal a user's newly focused search field",
+          "status": "passed",
+          "title": "a delayed picker focus must not steal a user's newly focused search field",
+          "duration": 60.17633400000068,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        }
+      ],
+      "startTime": 1794019510642,
+      "endTime": 1794019515212.1763,
+      "status": "passed",
+      "message": "",
+      "name": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/JobScanRecords.test.tsx"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [],
+          "fullName": "pairs a photographed FOM JOB number with its product barcode",
+          "status": "passed",
+          "title": "pairs a photographed FOM JOB number with its product barcode",
+          "duration": 3.9897909999999968,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "keeps a photographed JOB/product pair together instead of filling identities in different tickets",
+          "status": "passed",
+          "title": "keeps a photographed JOB/product pair together instead of filling identities in different tickets",
+          "duration": 0.2703329999999937,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "fills compatible missing identities without overwriting optional fields",
+          "status": "passed",
+          "title": "fills compatible missing identities without overwriting optional fields",
+          "duration": 0.20966599999999858,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "keeps repeated photographed pairs as separate physical units requiring duplicate review",
+          "status": "passed",
+          "title": "keeps repeated photographed pairs as separate physical units requiring duplicate review",
+          "duration": 0.4415419999999983,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "finds all repeated complete identities after trimming, while retaining distinct tickets",
+          "status": "passed",
+          "title": "finds all repeated complete identities after trimming, while retaining distinct tickets",
+          "duration": 0.1341250000000116,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "rejects invalid quantity garbage rather than silently omitting it",
+          "status": "passed",
+          "title": "rejects invalid quantity garbage rather than silently omitting it",
+          "duration": 0.15741700000000947,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "rejects invalid quantity -1 rather than silently omitting it",
+          "status": "passed",
+          "title": "rejects invalid quantity -1 rather than silently omitting it",
+          "duration": 0.11329200000000128,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "rejects invalid quantity Infinity rather than silently omitting it",
+          "status": "passed",
+          "title": "rejects invalid quantity Infinity rather than silently omitting it",
+          "duration": 0.06074999999999875,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "rejects invalid quantity 1.2.3 rather than silently omitting it",
+          "status": "passed",
+          "title": "rejects invalid quantity 1.2.3 rather than silently omitting it",
+          "duration": 0.08895799999999099,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "rejects invalid quantity , rather than silently omitting it",
+          "status": "passed",
+          "title": "rejects invalid quantity , rather than silently omitting it",
+          "duration": 0.09987499999999727,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "rejects invalid quantity ,,, rather than silently omitting it",
+          "status": "passed",
+          "title": "rejects invalid quantity ,,, rather than silently omitting it",
+          "duration": 0.062334000000006995,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "rejects invalid quantity 1,2 rather than silently omitting it",
+          "status": "passed",
+          "title": "rejects invalid quantity 1,2 rather than silently omitting it",
+          "duration": 0.04208299999999099,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "rejects invalid quantity 12,34 rather than silently omitting it",
+          "status": "passed",
+          "title": "rejects invalid quantity 12,34 rather than silently omitting it",
+          "duration": 0.04270800000000463,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "accepts optional or valid quantity ",
+          "status": "passed",
+          "title": "accepts optional or valid quantity ",
+          "duration": 0.05216699999999719,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "accepts optional or valid quantity 0",
+          "status": "passed",
+          "title": "accepts optional or valid quantity 0",
+          "duration": 0.04045800000000099,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "accepts optional or valid quantity 1,200.5",
+          "status": "passed",
+          "title": "accepts optional or valid quantity 1,200.5",
+          "duration": 0.0378340000000037,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "accepts optional or valid quantity .5",
+          "status": "passed",
+          "title": "accepts optional or valid quantity .5",
+          "duration": 0.03204199999998991,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "accepts optional or valid quantity 1.",
+          "status": "passed",
+          "title": "accepts optional or valid quantity 1.",
+          "duration": 0.0375839999999954,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "keeps entered quantities and exact identifiers in the save payload",
+          "status": "passed",
+          "title": "keeps entered quantities and exact identifiers in the save payload",
+          "duration": 0.11887500000000273,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["field barcode validation"],
+          "fullName": "field barcode validation accepts trimmed Job and product labels only in the selected field",
+          "status": "passed",
+          "title": "accepts trimmed Job and product labels only in the selected field",
+          "duration": 0.16499999999999204,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["field barcode validation"],
+          "fullName": "field barcode validation routes FOM-prefixed JOB numbers to the Job field",
+          "status": "passed",
+          "title": "routes FOM-prefixed JOB numbers to the Job field",
+          "duration": 0.052499999999994884,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["field barcode validation"],
+          "fullName": "field barcode validation rejects blank, multiline, storage identities and oversized values without truncating",
+          "status": "passed",
+          "title": "rejects blank, multiline, storage identities and oversized values without truncating",
+          "duration": 0.11920800000000042,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "caps every barcode intake at fifty and still fills an existing incomplete ticket",
+          "status": "passed",
+          "title": "caps every barcode intake at fifty and still fills an existing incomplete ticket",
+          "duration": 0.2820830000000001,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["written ticket report"],
+          "fullName": "written ticket report names the older ticket that received a scanned code, not the newest",
+          "status": "passed",
+          "title": "names the older ticket that received a scanned code, not the newest",
+          "duration": 0.09287500000000648,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["written ticket report"],
+          "fullName": "written ticket report names a started ticket and reports nothing when capacity refuses the code",
+          "status": "passed",
+          "title": "names a started ticket and reports nothing when capacity refuses the code",
+          "duration": 0.0899169999999998,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["written ticket report"],
+          "fullName": "written ticket report names the ticket that received an image pair, and nothing for an unmatched pair",
+          "status": "passed",
+          "title": "names the ticket that received an image pair, and nothing for an unmatched pair",
+          "duration": 0.09379200000000765,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["written ticket report"],
+          "fullName": "written ticket report reports the last written code for a single image code",
+          "status": "passed",
+          "title": "reports the last written code for a single image code",
+          "duration": 0.06545800000000668,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["undo of the latest scan"],
+          "fullName": "undo of the latest scan removes a ticket the scan started and clears a code it put into an older ticket",
+          "status": "passed",
+          "title": "removes a ticket the scan started and clears a code it put into an older ticket",
+          "duration": 0.24891699999999162,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["undo of the latest scan"],
+          "fullName": "undo of the latest scan clears only the codes an image pair added, keeping an existing matching Job No.",
+          "status": "passed",
+          "title": "clears only the codes an image pair added, keeping an existing matching Job No.",
+          "duration": 0.084541999999999,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["undo of the latest scan"],
+          "fullName": "undo of the latest scan keeps a started ticket that gained another value, and refuses a changed or removed ticket",
+          "status": "passed",
+          "title": "keeps a started ticket that gained another value, and refuses a changed or removed ticket",
+          "duration": 0.09645799999999838,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        }
+      ],
+      "startTime": 1794019515336,
+      "endTime": 1794019515344.249,
+      "status": "passed",
+      "message": "",
+      "name": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/ticketDraft.test.ts"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "command": ["python3", "output/ui-loop/s2/loop-7/test_audit_guard_v2.py"],
+  "exitCode": 0,
+  "finishedAt": "2026-11-07T04:58:42.220763+00:00",
+  "hashes": {
+    "audit_guard_v2.py": "eba755154cb04674cea9021bebd662c520f387bd77b6af333e2f704088c13c74",
+    "audit_observer_v2.py": "694e21dc934f03e4f25cd82414e474f24534590e0fd7a5fd72a0e05f7bdf88d2",
+    "audit_queue_v2.py": "58857a7078d839efe3650213d67e6a64466446fdb7942fb30dc2b2d82386c6e3",
+    "test_audit_guard_v2.py": "f7d6b94b23d4113b340624416b54daec2bc34b4cceeaae7b443bca5f4dd1f269"
+  },
+  "authCalls": 0,
+  "backendCalls": 0,
+  "realAuditChildren": 0,
+  "realCaffeinateProcesses": 0,
+  "globalPowerChanges": false,
+  "method": "Python unittest with fake process/system snapshots; only temporary test receipts written."
+}

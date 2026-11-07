@@ -1,0 +1,10 @@
+{
+  "sourceCommit": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+  "buildId": "9sTMAzNl5OYgZKeLCty5A",
+  "method": "Direct original PNG view_image",
+  "images": {
+    "scan-ticket-dirty-guard__th-mobile-light.png": "c221e86b970fadeb791b9809a424cbac6424d0dc6d43f530f80a99bf5415f794"
+  },
+  "observation": "Thai phone intake guard shows current one-ticket contextual copy; Keep editing visually precedes Discard, both fully visible.",
+  "limits": "Visual order only; actual Tab/ShiftTab/focus/pending/next Back separately pending runtime."
+}

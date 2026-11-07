@@ -1,0 +1,823 @@
+[
+  {
+    "id": "src/features/finishedGoods/PackageScanScreen.tsx#PackageAssignment:units",
+    "state": "units",
+    "caller": "PackageAssignment",
+    "uses": ["branch"],
+    "integrated": [],
+    "render": [
+      {
+        "shape": "and",
+        "truthy": ["p", "span"],
+        "falsy": []
+      },
+      {
+        "shape": "and",
+        "truthy": ["p"],
+        "falsy": []
+      },
+      {
+        "shape": "conditional",
+        "truthy": ["lucide-react#Check"],
+        "falsy": []
+      }
+    ],
+    "line": 139
+  },
+  {
+    "id": "src/features/finishedGoods/PackageScanScreen.tsx#PackageAssignment:rejectedCode",
+    "state": "rejectedCode",
+    "caller": "PackageAssignment",
+    "uses": ["branch"],
+    "integrated": [],
+    "render": [
+      {
+        "shape": "and",
+        "truthy": ["lucide-react#CircleAlert", "p"],
+        "falsy": []
+      }
+    ],
+    "line": 151
+  },
+  {
+    "id": "src/features/finishedGoods/PackageScanScreen.tsx#PackageAssignment:location",
+    "state": "location",
+    "caller": "PackageAssignment",
+    "uses": ["branch"],
+    "integrated": [],
+    "render": [
+      {
+        "shape": "and",
+        "truthy": [
+          "lucide-react#Check",
+          "p[role=status]",
+          "span",
+          "src/components/ui/StatusBadge#StatusBadge"
+        ],
+        "falsy": []
+      },
+      {
+        "shape": "and",
+        "truthy": ["p"],
+        "falsy": []
+      },
+      {
+        "shape": "and",
+        "truthy": ["p[role=status]"],
+        "falsy": []
+      }
+    ],
+    "line": 158
+  },
+  {
+    "id": "src/features/finishedGoods/PackageScanScreen.tsx#PackageAssignment:scanner",
+    "state": "scanner",
+    "caller": "PackageAssignment",
+    "uses": ["branch", "open"],
+    "integrated": ["dialog"],
+    "render": [
+      {
+        "shape": "and",
+        "truthy": [
+          "div[role=status]",
+          "lucide-react#Check",
+          "p",
+          "span",
+          "src/components/ui/StatusBadge#StatusBadge"
+        ],
+        "falsy": []
+      },
+      {
+        "shape": "and",
+        "truthy": ["p"],
+        "falsy": []
+      },
+      {
+        "shape": "and",
+        "truthy": ["p[role=status]"],
+        "falsy": []
+      },
+      {
+        "shape": "and",
+        "truthy": [
+          "src/features/finishedGoods/BarcodeCameraBox#BarcodeCameraBox"
+        ],
+        "falsy": []
+      },
+      {
+        "shape": "prop:open",
+        "truthy": ["src/components/ui/dialog#Dialog"],
+        "falsy": []
+      }
+    ],
+    "line": 166
+  },
+  {
+    "id": "src/features/finishedGoods/PackageScanScreen.tsx#PackageAssignment:review",
+    "state": "review",
+    "caller": "PackageAssignment",
+    "uses": ["open"],
+    "integrated": ["dialog"],
+    "render": [
+      {
+        "shape": "prop:open",
+        "truthy": ["src/components/ui/dialog#Dialog"],
+        "falsy": []
+      }
+    ],
+    "line": 169
+  },
+  {
+    "id": "src/features/finishedGoods/PackageScanScreen.tsx#PackageAssignment:uncertain",
+    "state": "uncertain",
+    "caller": "PackageAssignment",
+    "uses": ["branch"],
+    "integrated": [],
+    "render": [
+      {
+        "shape": "and",
+        "truthy": ["p[role=status]"],
+        "falsy": []
+      },
+      {
+        "shape": "and",
+        "truthy": ["src/components/ui/button#Button"],
+        "falsy": []
+      }
+    ],
+    "line": 170
+  },
+  {
+    "id": "src/features/finishedGoods/PackageScanScreen.tsx#PackageAssignment:storageWarning",
+    "state": "storageWarning",
+    "caller": "PackageAssignment",
+    "uses": ["branch"],
+    "integrated": [],
+    "render": [
+      {
+        "shape": "and",
+        "truthy": ["p[role=alert]"],
+        "falsy": []
+      }
+    ],
+    "line": 171
+  },
+  {
+    "id": "src/features/finishedGoods/PackageScanScreen.tsx#PackageAssignment:receiptId",
+    "state": "receiptId",
+    "caller": "PackageAssignment",
+    "uses": ["branch"],
+    "integrated": [],
+    "render": [
+      {
+        "shape": "conditional",
+        "truthy": [
+          "h2",
+          "p",
+          "section[role=status]",
+          "src/components/ui/button#Button",
+          "src/i18n/navigation#Link"
+        ],
+        "falsy": [
+          "details",
+          "div",
+          "fieldset",
+          "form",
+          "h2",
+          "li",
+          "lucide-react#Check",
+          "lucide-react#Minus",
+          "lucide-react#Plus",
+          "ol",
+          "p",
+          "p[role=alert]",
+          "p[role=status]",
+          "span",
+          "src/components/ui/CheckboxControl#CheckboxField",
+          "src/components/ui/FormField#FormField",
+          "src/components/ui/StatusBadge#StatusBadge",
+          "src/components/ui/StickyActionBar#StickyActionBar",
+          "src/components/ui/button#Button",
+          "src/components/ui/input#Input",
+          "src/features/finishedGoods/shared#ErrorNotice",
+          "src/features/finishedGoods/shared#Field",
+          "summary"
+        ]
+      }
+    ],
+    "line": 172
+  },
+  {
+    "id": "src/features/finishedGoods/PackageScanScreen.tsx#PackageAssignment:$overlay:Dialog:scanner",
+    "state": "$overlay:Dialog:scanner",
+    "caller": "PackageAssignment",
+    "uses": ["overlay"],
+    "integrated": ["dialog"],
+    "render": [],
+    "line": 684
+  },
+  {
+    "id": "src/features/finishedGoods/PackageScanScreen.tsx#PackageAssignment:$overlay:Dialog:review",
+    "state": "$overlay:Dialog:review",
+    "caller": "PackageAssignment",
+    "uses": ["overlay"],
+    "integrated": ["dialog"],
+    "render": [],
+    "line": 795
+  },
+  {
+    "id": "src/features/finishedGoods/jobScan/JobScanRecords.tsx#Records:selection",
+    "state": "selection",
+    "caller": "Records",
+    "uses": ["branch"],
+    "integrated": [],
+    "render": [
+      {
+        "shape": "and",
+        "truthy": [
+          "div",
+          "src/components/ui/StickyActionBar#StickyActionBar",
+          "src/components/ui/button#Button"
+        ],
+        "falsy": []
+      },
+      {
+        "shape": "and",
+        "truthy": ["lucide-react#Trash2", "src/components/ui/button#Button"],
+        "falsy": []
+      }
+    ],
+    "line": 105
+  },
+  {
+    "id": "src/features/finishedGoods/jobScan/JobScanRecords.tsx#Records:locationSelection",
+    "state": "locationSelection",
+    "caller": "Records",
+    "uses": ["branch"],
+    "integrated": [],
+    "render": [
+      {
+        "shape": "and",
+        "truthy": [
+          "div",
+          "src/components/ui/StickyActionBar#StickyActionBar",
+          "src/components/ui/button#Button"
+        ],
+        "falsy": []
+      },
+      {
+        "shape": "and",
+        "truthy": [
+          "div[role=region]",
+          "fieldset",
+          "h2",
+          "p[role=status]",
+          "src/components/ui/Panel#Panel",
+          "src/components/ui/button#Button",
+          "src/features/finishedGoods/jobScan/LocationPicker#LocationPicker"
+        ],
+        "falsy": []
+      }
+    ],
+    "line": 112
+  },
+  {
+    "id": "src/features/finishedGoods/jobScan/JobScanRecords.tsx#Records:editing",
+    "state": "editing",
+    "caller": "Records",
+    "uses": ["branch"],
+    "integrated": ["delegated-overlay"],
+    "render": [
+      {
+        "shape": "and",
+        "truthy": [
+          "src/features/finishedGoods/jobScan/JobScanRecordEditor#JobScanRecordEditor"
+        ],
+        "falsy": []
+      },
+      {
+        "shape": "prop:record",
+        "truthy": [
+          "src/features/finishedGoods/jobScan/JobScanRecordEditor#JobScanRecordEditor"
+        ],
+        "falsy": []
+      }
+    ],
+    "line": 120
+  },
+  {
+    "id": "src/features/finishedGoods/jobScan/JobScanRecords.tsx#Records:remapReview",
+    "state": "remapReview",
+    "caller": "Records",
+    "uses": ["branch", "open"],
+    "integrated": ["dialog"],
+    "render": [
+      {
+        "shape": "and",
+        "truthy": [
+          "li",
+          "p[role=alert]",
+          "p[role=status]",
+          "src/components/ui/button#Button",
+          "src/components/ui/dialog#DialogContent",
+          "src/components/ui/dialog#DialogDescription",
+          "src/components/ui/dialog#DialogFooter",
+          "src/components/ui/dialog#DialogHeader",
+          "src/components/ui/dialog#DialogTitle",
+          "src/features/finishedGoods/shared#ErrorNotice",
+          "ul"
+        ],
+        "falsy": []
+      },
+      {
+        "shape": "and",
+        "truthy": ["p[role=alert]"],
+        "falsy": []
+      },
+      {
+        "shape": "and",
+        "truthy": ["p[role=status]"],
+        "falsy": []
+      },
+      {
+        "shape": "prop:open",
+        "truthy": ["src/components/ui/dialog#Dialog"],
+        "falsy": []
+      }
+    ],
+    "line": 123
+  },
+  {
+    "id": "src/features/finishedGoods/jobScan/JobScanRecords.tsx#Records:deletion",
+    "state": "deletion",
+    "caller": "Records",
+    "uses": ["branch", "open"],
+    "integrated": ["dialog"],
+    "render": [
+      {
+        "shape": "and",
+        "truthy": [
+          "li",
+          "lucide-react#Trash2",
+          "p",
+          "p[role=status]",
+          "src/components/ui/button#Button",
+          "src/components/ui/dialog#DialogContent",
+          "src/components/ui/dialog#DialogDescription",
+          "src/components/ui/dialog#DialogFooter",
+          "src/components/ui/dialog#DialogHeader",
+          "src/components/ui/dialog#DialogTitle",
+          "src/features/finishedGoods/shared#ErrorNotice",
+          "ul"
+        ],
+        "falsy": []
+      },
+      {
+        "shape": "and",
+        "truthy": ["p"],
+        "falsy": []
+      },
+      {
+        "shape": "and",
+        "truthy": ["src/features/finishedGoods/shared#ErrorNotice"],
+        "falsy": []
+      },
+      {
+        "shape": "prop:open",
+        "truthy": ["src/components/ui/dialog#Dialog"],
+        "falsy": []
+      }
+    ],
+    "line": 128
+  },
+  {
+    "id": "src/features/finishedGoods/jobScan/JobScanRecords.tsx#Records:shown",
+    "state": "shown",
+    "caller": "Records",
+    "uses": ["branch"],
+    "integrated": ["delegated-overlay"],
+    "render": [
+      {
+        "shape": "and",
+        "truthy": [
+          "div",
+          "label",
+          "lucide-react#Trash2",
+          "p[role=status]",
+          "span",
+          "src/components/ui/CheckboxControl#CheckboxControl",
+          "src/components/ui/button#Button"
+        ],
+        "falsy": []
+      },
+      {
+        "shape": "and",
+        "truthy": [
+          "div",
+          "src/components/ui/StickyActionBar#StickyActionBar",
+          "src/components/ui/button#Button"
+        ],
+        "falsy": []
+      },
+      {
+        "shape": "and",
+        "truthy": [
+          "div[role=region]",
+          "fieldset",
+          "h2",
+          "p[role=status]",
+          "src/components/ui/Panel#Panel",
+          "src/components/ui/button#Button",
+          "src/features/finishedGoods/jobScan/LocationPicker#LocationPicker"
+        ],
+        "falsy": []
+      },
+      {
+        "shape": "and",
+        "truthy": ["lucide-react#Trash2", "src/components/ui/button#Button"],
+        "falsy": []
+      },
+      {
+        "shape": "and",
+        "truthy": ["p[role=alert]"],
+        "falsy": []
+      },
+      {
+        "shape": "and",
+        "truthy": ["p[role=status]", "src/components/ui/spinner#Spinner"],
+        "falsy": []
+      },
+      {
+        "shape": "and",
+        "truthy": ["p[role=status]"],
+        "falsy": []
+      },
+      {
+        "shape": "and",
+        "truthy": ["src/components/system/CursorPagination#CursorPagination"],
+        "falsy": []
+      },
+      {
+        "shape": "and",
+        "truthy": [
+          "src/features/finishedGoods/jobScan/JobScanRecordRow#JobScanRecordRow",
+          "ul"
+        ],
+        "falsy": []
+      },
+      {
+        "shape": "conditional",
+        "truthy": [
+          "p[role=status]",
+          "src/components/ui/spinner#Spinner",
+          "src/features/finishedGoods/shared#Loading"
+        ],
+        "falsy": [
+          "div",
+          "p[role=status]",
+          "src/components/ui/EmptyState#EmptyState",
+          "src/components/ui/Notice#Notice[role=alert]",
+          "src/components/ui/button#Button",
+          "src/components/ui/spinner#Spinner",
+          "src/features/finishedGoods/jobScan/JobScanRecordRow#JobScanRecordRow",
+          "ul"
+        ]
+      },
+      {
+        "shape": "conditional",
+        "truthy": [
+          "src/components/ui/EmptyState#EmptyState",
+          "src/components/ui/button#Button"
+        ],
+        "falsy": [
+          "div",
+          "p[role=status]",
+          "src/components/ui/Notice#Notice[role=alert]",
+          "src/components/ui/button#Button",
+          "src/components/ui/spinner#Spinner",
+          "src/features/finishedGoods/jobScan/JobScanRecordRow#JobScanRecordRow",
+          "ul"
+        ]
+      },
+      {
+        "shape": "conditional",
+        "truthy": [
+          "src/components/ui/Notice#Notice[role=alert]",
+          "src/components/ui/button#Button"
+        ],
+        "falsy": [
+          "div",
+          "p[role=status]",
+          "src/components/ui/EmptyState#EmptyState",
+          "src/components/ui/Notice#Notice[role=alert]",
+          "src/components/ui/button#Button",
+          "src/components/ui/spinner#Spinner",
+          "src/features/finishedGoods/jobScan/JobScanRecordRow#JobScanRecordRow",
+          "src/features/finishedGoods/shared#Loading",
+          "ul"
+        ]
+      },
+      {
+        "shape": "prop:record",
+        "truthy": [
+          "src/features/finishedGoods/jobScan/JobScanRecordEditor#JobScanRecordEditor"
+        ],
+        "falsy": []
+      }
+    ],
+    "line": 174
+  },
+  {
+    "id": "src/features/finishedGoods/jobScan/JobScanRecords.tsx#Records:locationStep",
+    "state": "locationStep",
+    "caller": "Records",
+    "uses": ["branch", "workflow"],
+    "integrated": ["useWorkflowStep"],
+    "render": [
+      {
+        "shape": "and",
+        "truthy": [
+          "div",
+          "src/components/ui/StickyActionBar#StickyActionBar",
+          "src/components/ui/button#Button"
+        ],
+        "falsy": []
+      },
+      {
+        "shape": "and",
+        "truthy": [
+          "div[role=region]",
+          "fieldset",
+          "h2",
+          "p[role=status]",
+          "src/components/ui/Panel#Panel",
+          "src/components/ui/button#Button",
+          "src/features/finishedGoods/jobScan/LocationPicker#LocationPicker"
+        ],
+        "falsy": []
+      }
+    ],
+    "line": 239
+  },
+  {
+    "id": "src/features/finishedGoods/jobScan/JobScanRecords.tsx#Records:$overlay:Dialog:remapReview",
+    "state": "$overlay:Dialog:remapReview",
+    "caller": "Records",
+    "uses": ["overlay"],
+    "integrated": ["dialog"],
+    "render": [],
+    "line": 612
+  },
+  {
+    "id": "src/features/finishedGoods/jobScan/JobScanRecords.tsx#Records:$overlay:Dialog:deletion",
+    "state": "$overlay:Dialog:deletion",
+    "caller": "Records",
+    "uses": ["overlay"],
+    "integrated": ["dialog"],
+    "render": [],
+    "line": 743
+  },
+  {
+    "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWorkflow:location",
+    "state": "location",
+    "caller": "JobScanWorkflow",
+    "uses": ["branch", "return"],
+    "integrated": [],
+    "render": [
+      {
+        "shape": "conditional",
+        "truthy": [
+          "details",
+          "lucide-react#ChevronDown",
+          "p",
+          "span",
+          "summary"
+        ],
+        "falsy": ["div"]
+      },
+      {
+        "shape": "conditional",
+        "truthy": ["lucide-react#CheckCircle2"],
+        "falsy": ["lucide-react#CircleAlert"]
+      },
+      {
+        "shape": "early-return",
+        "truthy": [
+          "src/components/ui/PageContainer#PageContainer",
+          "src/features/finishedGoods/jobScan/LocationPicker#LocationPicker",
+          "src/features/finishedGoods/shared#Heading"
+        ],
+        "falsy": []
+      }
+    ],
+    "line": 134
+  },
+  {
+    "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWorkflow:locationDetailsOpen",
+    "state": "locationDetailsOpen",
+    "caller": "JobScanWorkflow",
+    "uses": ["open"],
+    "integrated": [],
+    "render": [
+      {
+        "shape": "prop:open",
+        "truthy": ["details"],
+        "falsy": []
+      }
+    ],
+    "line": 135
+  },
+  {
+    "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWorkflow:tickets",
+    "state": "tickets",
+    "caller": "JobScanWorkflow",
+    "uses": ["branch"],
+    "integrated": ["delegated-overlay"],
+    "render": [
+      {
+        "shape": "and",
+        "truthy": [
+          "div",
+          "p[role=status]",
+          "src/components/ui/StickyActionBar#StickyActionBar",
+          "src/components/ui/button#Button"
+        ],
+        "falsy": []
+      },
+      {
+        "shape": "and",
+        "truthy": [
+          "label",
+          "span",
+          "src/components/ui/CheckboxControl#CheckboxControl"
+        ],
+        "falsy": []
+      },
+      {
+        "shape": "and",
+        "truthy": ["src/components/ui/button#Button"],
+        "falsy": []
+      },
+      {
+        "shape": "and",
+        "truthy": [
+          "src/features/finishedGoods/jobScan/TicketFieldScanner#TicketFieldScanner"
+        ],
+        "falsy": []
+      },
+      {
+        "shape": "conditional",
+        "truthy": [
+          "ol",
+          "src/features/finishedGoods/jobScan/TicketCard#TicketCard"
+        ],
+        "falsy": ["p"]
+      }
+    ],
+    "line": 136
+  },
+  {
+    "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWorkflow:panel",
+    "state": "panel",
+    "caller": "JobScanWorkflow",
+    "uses": ["branch"],
+    "integrated": ["useBackDisclosure", "useWorkflowStep"],
+    "render": [
+      {
+        "shape": "and",
+        "truthy": ["p"],
+        "falsy": []
+      },
+      {
+        "shape": "and",
+        "truthy": ["p[role=status]"],
+        "falsy": []
+      },
+      {
+        "shape": "and",
+        "truthy": [
+          "src/features/finishedGoods/BarcodeCameraBox#BarcodeCameraBox"
+        ],
+        "falsy": []
+      },
+      {
+        "shape": "and",
+        "truthy": [
+          "src/features/finishedGoods/jobScan/PhotoCapture#PhotoCapture"
+        ],
+        "falsy": []
+      },
+      {
+        "shape": "and",
+        "truthy": [
+          "src/features/finishedGoods/jobScan/ScanProgress#ScanProgress"
+        ],
+        "falsy": []
+      }
+    ],
+    "line": 146
+  },
+  {
+    "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWorkflow:fieldScan",
+    "state": "fieldScan",
+    "caller": "JobScanWorkflow",
+    "uses": ["branch"],
+    "integrated": ["delegated-overlay", "useWorkflowStep"],
+    "render": [
+      {
+        "shape": "and",
+        "truthy": ["p[role=status]"],
+        "falsy": []
+      },
+      {
+        "shape": "and",
+        "truthy": [
+          "src/features/finishedGoods/jobScan/TicketFieldScanner#TicketFieldScanner"
+        ],
+        "falsy": []
+      }
+    ],
+    "line": 149
+  },
+  {
+    "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWorkflow:feedback",
+    "state": "feedback",
+    "caller": "JobScanWorkflow",
+    "uses": ["branch"],
+    "integrated": ["useWorkflowStep"],
+    "render": [
+      {
+        "shape": "and",
+        "truthy": ["p[role=status]"],
+        "falsy": []
+      }
+    ],
+    "line": 151
+  },
+  {
+    "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWorkflow:saved",
+    "state": "saved",
+    "caller": "JobScanWorkflow",
+    "uses": ["branch", "return"],
+    "integrated": [],
+    "render": [
+      {
+        "shape": "and",
+        "truthy": ["p"],
+        "falsy": []
+      },
+      {
+        "shape": "early-return",
+        "truthy": [
+          "div",
+          "li",
+          "lucide-react#CheckCircle2",
+          "p",
+          "p[role=status]",
+          "src/components/ui/PageContainer#PageContainer",
+          "src/components/ui/Panel#Panel",
+          "src/components/ui/button#Button",
+          "src/features/finishedGoods/shared#Heading",
+          "src/i18n/navigation#Link",
+          "ul"
+        ],
+        "falsy": []
+      }
+    ],
+    "line": 158
+  },
+  {
+    "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWorkflow:reviewedDuplicates",
+    "state": "reviewedDuplicates",
+    "caller": "JobScanWorkflow",
+    "uses": ["branch"],
+    "integrated": [],
+    "render": [
+      {
+        "shape": "and",
+        "truthy": ["src/components/ui/button#Button"],
+        "falsy": []
+      }
+    ],
+    "line": 166
+  },
+  {
+    "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWorkflow:locationStep",
+    "state": "locationStep",
+    "caller": "JobScanWorkflow",
+    "uses": ["return", "workflow"],
+    "integrated": ["useWorkflowStep"],
+    "render": [
+      {
+        "shape": "early-return",
+        "truthy": [
+          "src/components/ui/PageContainer#PageContainer",
+          "src/features/finishedGoods/jobScan/LocationPicker#LocationPicker",
+          "src/features/finishedGoods/shared#Heading"
+        ],
+        "falsy": []
+      }
+    ],
+    "line": 212
+  }
+]

@@ -1,0 +1,10 @@
+{
+  "sourceCommit": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+  "recordedAt": "2026-11-07T03:12:30.730776+00:00",
+  "files": {
+    "output/ui-loop/s2/loop-7/sol-group-phase.py": "79c57cfb49c7b97451e57a227873157c5ceb070cc328f665ca2ffbdfa55ebf67",
+    "output/ui-loop/s2/loop-7/audit-keep-awake.py": "8e1f6ed3ab9819fed0c6ebbd4c0a59df485f08947a8154cf3e2c0490678aaa70",
+    "scripts/ui-loop/stage2/audit-kiro-phase.py": "d9c09ee8ecc49e132af9daff3a963701c8fd99b20d9d5b0fe6af527b2c75e3a5"
+  },
+  "scope": "Stage-owned scheduling/lifecycle/keep-awake helpers only; CLI runners, models, prompts, mandatory inputs and20/30minute deadlines unchanged and separately frozen. One group per normal fair slot; one verified-child caffeinate guard per phase."
+}

@@ -1,0 +1,58 @@
+{
+  "auditor": "sol",
+  "group": 5,
+  "attempt": 1,
+  "sourceCommit": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+  "observedAt": "2026-11-07T06:17:20.171376+00:00",
+  "hashes": {
+    "raw-sol-g5.json": "e16fd6a871b6889c7a093fba3b480c306b33273c892079284e38c14c6e7606f6",
+    "codex-sol-g5.log": "2d2e9b93a69187399331163581f4c2e8309623f6df5823948e1bdf72ae60247b",
+    "mandatory-inputs-g5.md": "72052dd6b7eb9f22d1174c062786273c878bafe8d2d5360ff2ad89eeb6f754d8",
+    "sol-g5-attempt-1-observer-v2.json": "4df81e7f1143d3d298a7521447cb72cafd7620d1255498bdf89a9001807e60ec",
+    "sol-g5-attempt-1-keep-awake-v2.json": "aa16d39e5eb21beaf43e4610781a93e0e266c7903573737f7e17ddb106f0be62"
+  },
+  "processExit": 0,
+  "guardCleanupPassed": true,
+  "ownRunnerChildGuardAbsent": true,
+  "frozenEquality": {
+    "sourceCommit": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+    "sourceSha256": "1d2bce41a41a47c3e1d41236a0216acc03fc01a5a8891d130c77fe1f0141a7cf",
+    "sourceFiles": 897,
+    "counts": {
+      "artifacts": 321,
+      "harness": 15,
+      "runnerHashes": 5,
+      "frozenInputs": 10,
+      "promptsAndManifests": 18
+    },
+    "allBytesEqual": true,
+    "writesPerformed": false
+  },
+  "reportedAccess": "All 21 required inputs individually attested: full documents, runtime and receipts plus 10 original PNGs. All ten ARIA snapshots read. Partial source and optional unread canonical runtime explicitly disclosed.",
+  "boundedReadCommands": [
+    "/bin/zsh -lc \"sed -n '186,274p' output/ui-loop/s2/loop-7/frozen-inputs/design-system.md\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '1,95p' output/ui-loop/s2/loop-7/frozen-inputs/design-system.md\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '96,185p' output/ui-loop/s2/loop-7/frozen-inputs/design-system.md\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '96,185p' output/ui-loop/s2/loop-7/frozen-inputs/design-system.md\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '1,60p' output/ui-loop/s2/loop-7/frozen-inputs/ui-competitive-benchmark-2026-11-04.md\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '61,125p' output/ui-loop/s2/loop-7/frozen-inputs/ui-competitive-benchmark-2026-11-04.md\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '126,195p' output/ui-loop/s2/loop-7/frozen-inputs/ui-competitive-benchmark-2026-11-04.md\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '196,264p' output/ui-loop/s2/loop-7/frozen-inputs/ui-competitive-benchmark-2026-11-04.md\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '1,1000p' output/ui-loop/s2/loop-7/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '1,1000p' output/ui-loop/s2/loop-7/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '1001,2000p' output/ui-loop/s2/loop-7/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '2001,3000p' output/ui-loop/s2/loop-7/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '3001,4000p' output/ui-loop/s2/loop-7/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '4001,5000p' output/ui-loop/s2/loop-7/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '5001,6000p' output/ui-loop/s2/loop-7/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '6001,7000p' output/ui-loop/s2/loop-7/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '7001,8000p' output/ui-loop/s2/loop-7/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '8001,8370p' output/ui-loop/s2/loop-7/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9"
+  ],
+  "truncationHandling": "Raw notes disclose complete rereads of design lines 96\u2013185 and runtime lines 1\u20131000 after initial truncation. Commands preserved here.",
+  "verificationLimit": "Auditor did not independently recompute hashes or reversal equality; observer separately verified frozen byte equality.",
+  "observedLogLimit": "Ten main images bound as CLI attachments; explicit pixel-access attestation retained. Text log does not independently expose image-tool payloads.",
+  "protocolDisposition": "No mandatory-input omission identified in completed attestation; full-stage protocol assessment pending.",
+  "stageGatePassed": false,
+  "notPeerAuditInput": true
+}

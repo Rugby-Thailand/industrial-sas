@@ -1,0 +1,13 @@
+{
+  "sourceCommit": "6af82fd39543a7bce94b8b271faea7ef55efb5b1",
+  "method": "Direct original PNG inspection",
+  "images": {
+    "package-scan-camera-error__th-mobile-light.png": "b2df5ab6cc003b49196551c273f55bbef410eb71443223736b1198f529725c29",
+    "scan-editor-dirty-guard__th-desktop-light.png": "1ff7fc3a3ec2c9dcf8edd07ef278f94a641f48d73e07f6c09496678a40d3769f"
+  },
+  "observations": [
+    "Thai package error modal retains accepted count1/P-000006/product alongside rejected-code error; both footer actions visible, no clipped modal content in this frame.",
+    "Thai desktop correction guard shows existing contextual description and Keep editing then Discard."
+  ],
+  "limits": "Visual observation only. No actual package assignment or keyboard/focus/runtime pass claimed."
+}

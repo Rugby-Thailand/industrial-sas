@@ -1,0 +1,320 @@
+{
+  "numTotalTestSuites": 2,
+  "numPassedTestSuites": 2,
+  "numFailedTestSuites": 0,
+  "numPendingTestSuites": 0,
+  "numTotalTests": 28,
+  "numPassedTests": 28,
+  "numFailedTests": 0,
+  "numPendingTests": 0,
+  "numTodoTests": 0,
+  "snapshot": {
+    "added": 0,
+    "failure": false,
+    "filesAdded": 0,
+    "filesRemoved": 0,
+    "filesRemovedList": [],
+    "filesUnmatched": 0,
+    "filesUpdated": 0,
+    "matched": 0,
+    "total": 0,
+    "unchecked": 0,
+    "uncheckedKeysByFile": [],
+    "unmatched": 0,
+    "updated": 0,
+    "didUpdate": false
+  },
+  "startTime": 1794017872677,
+  "success": true,
+  "testResults": [
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [],
+          "fullName": "reviews AI text before lookup, allows correction, and preserves the canonical exact position",
+          "status": "passed",
+          "title": "reviews AI text before lookup, allows correction, and preserves the canonical exact position",
+          "duration": 290.4643330000001,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "requires an explicit choice between distinct AI codes",
+          "status": "passed",
+          "title": "requires an explicit choice between distinct AI codes",
+          "duration": 97.08854099999962,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "names the retake return accurately and keeps the corrected en photo review",
+          "status": "passed",
+          "title": "names the retake return accurately and keeps the corrected en photo review",
+          "duration": 107.59716600000002,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "names the retake return accurately and keeps the corrected th photo review",
+          "status": "passed",
+          "title": "names the retake return accurately and keeps the corrected th photo review",
+          "duration": 98.02799999999979,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "preserves a registered building location when the confirmed AI code resolves",
+          "status": "passed",
+          "title": "preserves a registered building location when the confirmed AI code resolves",
+          "duration": 120.11683300000004,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "discards a late AI response after typing",
+          "status": "passed",
+          "title": "discards a late AI response after typing",
+          "duration": 108.24274999999989,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "discards a late AI response after warehouse",
+          "status": "passed",
+          "title": "discards a late AI response after warehouse",
+          "duration": 98.02195799999981,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "discards a late AI response after replacement",
+          "status": "passed",
+          "title": "discards a late AI response after replacement",
+          "duration": 97.52587499999981,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "discards a late AI response after cancel",
+          "status": "passed",
+          "title": "discards a late AI response after cancel",
+          "duration": 112.7186670000001,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "discards a late AI response after back",
+          "status": "passed",
+          "title": "discards a late AI response after back",
+          "duration": 105.06116699999984,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "discards a late AI response after unmount",
+          "status": "passed",
+          "title": "discards a late AI response after unmount",
+          "duration": 93.40908300000001,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "discards a pending confirmed-code lookup after typing",
+          "status": "passed",
+          "title": "discards a pending confirmed-code lookup after typing",
+          "duration": 66.58774999999969,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "reuses the selected barcode photo and invalidates its pending decode when switching to AI",
+          "status": "passed",
+          "title": "reuses the selected barcode photo and invalidates its pending decode when switching to AI",
+          "duration": 60.130916999999954,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "keeps an actionable denied extraction state and permits retry",
+          "status": "passed",
+          "title": "keeps an actionable denied extraction state and permits retry",
+          "duration": 63.185083000000304,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "keeps an actionable unreadable extraction state and permits retry",
+          "status": "passed",
+          "title": "keeps an actionable unreadable extraction state and permits retry",
+          "duration": 68.74729200000002,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "keeps an actionable empty extraction state and permits retry",
+          "status": "passed",
+          "title": "keeps an actionable empty extraction state and permits retry",
+          "duration": 63.26916600000004,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "keeps an actionable unavailable extraction state and permits retry",
+          "status": "passed",
+          "title": "keeps an actionable unavailable extraction state and permits retry",
+          "duration": 52.53662499999973,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "offers existing registration and explicit unmapped entry after confirming a missing code",
+          "status": "passed",
+          "title": "offers existing registration and explicit unmapped entry after confirming a missing code",
+          "duration": 74.53708400000005,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "does not offer AI without the management affordance",
+          "status": "passed",
+          "title": "does not offer AI without the management affordance",
+          "duration": 22.698541000000205,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "switches between one scan mode and one Photo AI mode without submitting an AI request",
+          "status": "passed",
+          "title": "switches between one scan mode and one Photo AI mode without submitting an AI request",
+          "duration": 56.78895800000009,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "the pressed Photo AI action is the only default outer close before and after reading a photo",
+          "status": "passed",
+          "title": "the pressed Photo AI action is the only default outer close before and after reading a photo",
+          "duration": 54.1535829999998,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "the pressed Photo AI action is the only jobScan outer close before and after reading a photo",
+          "status": "passed",
+          "title": "the pressed Photo AI action is the only jobScan outer close before and after reading a photo",
+          "duration": 54.48274999999967,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "the pressed Scan code action is the only default QR camera close and keeps every acquisition channel",
+          "status": "passed",
+          "title": "the pressed Scan code action is the only default QR camera close and keeps every acquisition channel",
+          "duration": 29.986625000000004,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "the pressed Scan code action is the only jobScan QR camera close and keeps every acquisition channel",
+          "status": "passed",
+          "title": "the pressed Scan code action is the only jobScan QR camera close and keeps every acquisition channel",
+          "duration": 32.08241700000008,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["Scan job ticket location step presentation"],
+          "fullName": "Scan job ticket location step presentation opts in to a larger whole-frame preview and a labeled image picker",
+          "status": "passed",
+          "title": "opts in to a larger whole-frame preview and a labeled image picker",
+          "duration": 34.611541999999645,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["Scan job ticket location step presentation"],
+          "fullName": "Scan job ticket location step presentation keeps the default preview bound and full-width picker elsewhere",
+          "status": "passed",
+          "title": "keeps the default preview bound and full-width picker elsewhere",
+          "duration": 30.437208000000282,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["Scan job ticket location step presentation"],
+          "fullName": "Scan job ticket location step presentation rereads the same photo once from the centre of the photo",
+          "status": "passed",
+          "title": "rereads the same photo once from the centre of the photo",
+          "duration": 128.0400840000002,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["Scan job ticket location step presentation"],
+          "fullName": "Scan job ticket location step presentation keeps the default reader's retry and camera controls",
+          "status": "passed",
+          "title": "keeps the default reader's retry and camera controls",
+          "duration": 51.96137499999986,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        }
+      ],
+      "startTime": 1794017874605,
+      "endTime": 1794017876877.9614,
+      "status": "passed",
+      "message": "",
+      "name": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/LocationPicker.ai.test.tsx"
+    }
+  ]
+}

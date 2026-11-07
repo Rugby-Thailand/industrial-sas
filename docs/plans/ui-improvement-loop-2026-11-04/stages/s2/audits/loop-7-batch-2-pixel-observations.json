@@ -1,0 +1,15 @@
+{
+  "sourceCommit": "6af82fd39543a7bce94b8b271faea7ef55efb5b1",
+  "method": "Direct original PNG inspection",
+  "images": {
+    "scan-record-editor__th-mobile-light.png": "b5c8b1dfcc390a014c14d8ef9ac15c770bf63cee294853e25b7313cc1b032fbf",
+    "scan-ticket-photo__en-mobile-dark.png": "065d0cf21d131a8ea2820d2369d8086af551631fa615c21d76d471a5bccf41ca",
+    "scan-records__en-desktop-dark.png": "799b1ceb46e4a8134bf9109c135e9bda27775aebfcb48f65665b9fbf24a11b82"
+  },
+  "observations": [
+    "Thai correction: one scope paragraph; title focus ring wraps title; blank optional quantity fields retain blank disabled touch controls; Save/Cancel visible.",
+    "English selected-photo: one selected thumbnail/count and Read1 action visible above camera; no claim shutter fits initial viewport.",
+    "English desktop records: toolbar/filter/count and rows visible; exact location text retained."
+  ],
+  "limits": "Implementer narrow pixel review, not dual-model gate, complete viewport/accessibility proof or real assignment."
+}

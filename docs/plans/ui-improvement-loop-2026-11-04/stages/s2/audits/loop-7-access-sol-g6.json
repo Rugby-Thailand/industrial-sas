@@ -1,0 +1,53 @@
+{
+  "auditor": "sol",
+  "group": 6,
+  "attempt": 1,
+  "sourceCommit": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+  "observedAt": "2026-11-07T06:51:19.547157+00:00",
+  "hashes": {
+    "raw-sol-g6.json": "2f5e68b42e7bb818ce8eab024f68e4819c14fcc70027bd317cba8a28ffb0bd3f",
+    "codex-sol-g6.log": "13ef19040db2be4d3c19260a07f8ec3fc85bb8269ea8278f9f47ddd72de2139b",
+    "mandatory-inputs-g6.md": "2889b9660c243ba37e94ba66960e9b9024c0d27e6b6845a409d806d29f4f3dee",
+    "sol-g6-attempt-1-observer-v2.json": "18828b84c8125f8161945ecd1b019efa62adb49895ec84279d21e50bb6c48a14",
+    "sol-g6-attempt-1-keep-awake-v2.json": "36a6fde4722559761671d7ca1c617bb73287c502e2906dc7827982731deb54c4"
+  },
+  "processExit": 0,
+  "guardCleanupPassed": true,
+  "ownRunnerChildGuardAbsent": true,
+  "frozenEquality": {
+    "sourceCommit": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+    "sourceSha256": "1d2bce41a41a47c3e1d41236a0216acc03fc01a5a8891d130c77fe1f0141a7cf",
+    "sourceFiles": 897,
+    "counts": {
+      "artifacts": 321,
+      "harness": 15,
+      "runnerHashes": 5,
+      "frozenInputs": 10,
+      "promptsAndManifests": 18
+    },
+    "allBytesEqual": true,
+    "writesPerformed": false
+  },
+  "reportedAccess": "All 31 required inputs individually attested: full documents, runtime and receipts plus 12 main PNGs and eight guard-footer PNGs. All 12 ARIA snapshots read. Partial source, nonexistent JobScanGuard.tsx read error and optional unread canonical runtime explicitly disclosed.",
+  "boundedReadCommands": [
+    "/bin/zsh -lc \"sed -n '1,140p' output/ui-loop/s2/loop-7/frozen-inputs/design-system.md\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '141,274p' output/ui-loop/s2/loop-7/frozen-inputs/design-system.md\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '1,105p' output/ui-loop/s2/loop-7/frozen-inputs/ui-competitive-benchmark-2026-11-04.md\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '106,200p' output/ui-loop/s2/loop-7/frozen-inputs/ui-competitive-benchmark-2026-11-04.md\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '201,264p' output/ui-loop/s2/loop-7/frozen-inputs/ui-competitive-benchmark-2026-11-04.md; sed -n '1,800p' output/ui-loop/s2/loop-7/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '801,1800p' output/ui-loop/s2/loop-7/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '1801,2800p' output/ui-loop/s2/loop-7/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '2801,3800p' output/ui-loop/s2/loop-7/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '3801,4800p' output/ui-loop/s2/loop-7/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '4801,5800p' output/ui-loop/s2/loop-7/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '5801,6800p' output/ui-loop/s2/loop-7/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '6801,7600p' output/ui-loop/s2/loop-7/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '7601,8370p' output/ui-loop/s2/loop-7/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9"
+  ],
+  "truncationHandling": "Initial combined design/benchmark truncation disclosed and resolved with complete bounded reads.",
+  "verificationLimit": "Auditor did not independently recompute hashes or reversal equality; observer separately verified all frozen bytes. Runtime and footer conclusions rely on supplied evidence, not a new browser run.",
+  "observedLogLimit": "Twelve main images bound as CLI attachments; eight extra footer images explicitly attested. Text log does not independently expose image-tool payloads.",
+  "protocolDisposition": "No mandatory-input omission identified in completed attestation; full-stage protocol assessment follows.",
+  "stageGatePassed": false,
+  "notPeerAuditInput": true
+}

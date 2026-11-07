@@ -1,0 +1,189 @@
+{
+  "screens": [
+    {
+      "id": "scan-records-no-match",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Thai page description mixes 'ใบ Job' and leaves 'แล้ว' alone on the second line",
+          "evidence": "scan-records-no-match__th-mobile-light.png, description under the h1 (y≈270–320): 'การบันทึกใบ Job หรือระบุจุดจัดเก็บ ไม่ใช่การยืนยันว่าจัดเก็บพาเลทแล้ว' wraps with only 'แล้ว' on line 2. The same sentence appears on scan-saved__th-mobile-light.png, where 'พาเลทแล้ว' wraps alone.",
+          "fix": "Shorten the Thai copy in messages/th.json (JobScan), for example 'บันทึกใบงานหรือจุดจัดเก็บแล้ว ยังไม่ถือว่ายืนยันการจัดเก็บพาเลท', so the line breaks at a phrase boundary. Keep the English parity sentence as it is.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The screen already reaches 9 on most dimensions. The Thai description needs a tighter phrase so it does not leave a one-word second line."
+    },
+    {
+      "id": "scan-saved",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 8,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The success live region announces only 'at DEMO-ANNEX-F01-Z01', not that the ticket was saved",
+          "evidence": "scan-saved__en-mobile-dark.aria.yml: heading 'Saved 1 ticket' [level=1] is static, while 'status: at DEMO-ANNEX-F01-Z01' is the only live region. A screen-reader user hears a location fragment with no 'saved'. The Thai snapshot has the same structure ('ที่ DEMO-ANNEX-F01-Z01').",
+          "fix": "Give the role=status element the full sentence ('Saved 1 ticket at DEMO-ANNEX-F01-Z01' / 'บันทึกแล้ว 1 ใบ ที่ DEMO-ANNEX-F01-Z01'), visually hidden if needed. Keep the visible h1 and card as they are.",
+          "benchmark": "Odoo 18 Barcode: an applied count shows a confirmation banner that states the result"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "No evidence of audible or haptic save feedback",
+          "evidence": "Only static scan-saved captures exist. runtime-qa-compact.json lists playShutterSound tests for photo capture, but none for a saved or accepted ticket.",
+          "fix": "Capture or test whether a save or accepted scan triggers a beep or navigator.vibrate. If it does not, raise it with the product owner as a behaviour item.",
+          "benchmark": "Sortly Quick Actions: Enable Sound / Vibrate on each successful scan"
+        }
+      ],
+      "bestReference": "Odoo 18 Barcode",
+      "reachesNineIf": "The live status needs to announce 'Saved N tickets at <location>' as one sentence."
+    },
+    {
+      "id": "scan-records-delete-confirm",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "The deletion list renders the Job No. without slashed-zero, unlike the record row and the saved screen",
+          "evidence": "scan-records-delete-confirm__th-mobile-light.png and runtime-a1-footer-record-delete-*.png, record card: the aria value is 'FO99990001' (letter O), but the pixels read as 'F099990001'. JobScanRecords.tsx:774 uses 'font-mono font-semibold break-all' without slashed-zero, while JobScanRecordRow.tsx:80 and JobScanScreen.tsx:535 add slashed-zero.",
+          "fix": "Add slashed-zero to the factoryOrder paragraph at JobScanRecords.tsx:774 so the record being deleted reads exactly like its row.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "The pending-deletion and multi-record states are not captured",
+          "evidence": "Only the single-record confirmation is captured. Pending protection rests on the mocked caller test 'prevents repeated confirmation and dismissal while deletion is pending' (runtime-qa-compact.json deletePendingEvidence). No live deletion was submitted.",
+          "fix": "Capture the dialog with Delete pending (spinner, disabled Cancel) and with five or more selected records, to show how the list scrolls.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The deletion list needs the same slashed-zero code rendering as the record rows; the confirmation is otherwise ship-ready."
+    },
+    {
+      "id": "package-scan",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The 'Packages are a similar size' checkbox gives no reason or consequence",
+          "evidence": "package-scan__en-mobile-dark.png and package-scan__th-mobile-light.png, the checkbox below the order hint. PackageScanScreen.tsx:572-578 renders only a label, and the value is sent as sameSize (line 339). A worker cannot tell what ticking it changes.",
+          "fix": "Add a one-line FormField description under the checkbox stating its effect, for example 'Use one size for the whole stack' / 'ใช้ขนาดเดียวกันทั้งกอง', in the existing text-sm text-muted style.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The two scan actions sit in a different order relative to their inputs",
+          "evidence": "package-scan__en-mobile-dark.png: in Packages, 'Scan packages' sits above the code input. In Location, 'Scan location' sits below the input and the Verify button (PackageScanScreen.tsx:621-628). At 1440 px (package-scan__en-desktop-dark.png) 'Scan location' drops to its own row under the input.",
+          "fix": "Put 'Scan location' above the location code field, matching 'Scan packages'. Keep the manual input + Verify row underneath and the existing variant switch to primary once packages exist.",
+          "benchmark": "SAP Fiori barcode guideline: scan is the main action and manual entry is the fallback beneath it"
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "The Thai and English titles describe different tasks",
+          "evidence": "package-scan__th-mobile-light.png h1 'จัดเก็บบรรจุภัณฑ์ตามฉลาก' ('store packages by label') vs package-scan__en-mobile-dark.png h1 'Record package storage'.",
+          "fix": "Align the Thai title to 'บันทึกการจัดเก็บบรรจุภัณฑ์', or align the English title to the Thai meaning.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Camera-denied and rejected-code states are outside this group",
+          "evidence": "This group captures only the empty start state. The package-scan-camera-error captures exist in the folder but are not part of this group.",
+          "fix": "Score the rejected/denied package states in their own group. The source shows a rejected code rendered with slashed-zero in a danger Notice (PackageScanScreen.tsx:757-759).",
+          "benchmark": "Odoo / Katana: unknown codes name the code and offer an action"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Both scan buttons need the same position relative to their inputs, and the similar-size option needs a stated effect."
+    },
+    {
+      "id": "package-scan-progress",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 7,
+        "language": 9,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The fullness stepper moves 1% per tap, so a common value such as 50% needs 50 taps or the keyboard",
+          "evidence": "package-scan-progress__en-mobile-dark.png and package-scan-progress__th-mobile-light.png, fullness row: − / 100 / + / 100%. PackageScanScreen.tsx:509 and :536 add or subtract 1.",
+          "fix": "Keep the 48 px controls but step by 10, or add a compact preset group (25 / 50 / 75 / 100%) using the existing outline Button, and keep the number input for exact values.",
+          "benchmark": "Odoo 18 Barcode: +1/-1, number pad and a fill-to-expected button, editing without the soft keyboard"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "'Remove' is a plain ghost text button with no danger cue on an immediate, unconfirmed removal",
+          "evidence": "package-scan-progress__en-mobile-dark.png, 'Remove' to the right of '2. P-000007' (TH 'ลบ'). It renders as bare white or dark text with the same weight as content. PackageScanScreen.tsx:476-490 uses variant='ghost' and removes the row on click.",
+          "fix": "Use the app's destructive ghost tone with the Trash icon, as in the delete dialog, and announce the removal through the existing status region ('Removed P-000007'). Whether to add Undo is a product-owner question.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Disabled '+' and '100%' look heavier than the enabled '−'",
+          "evidence": "package-scan-progress__th-mobile-light.png, fullness row at value 100: the disabled '+' and '100%' render as filled grey slabs while the enabled '−' is a light outline. In dark mode (package-scan-progress__en-mobile-dark.png) the disabled pair is filled charcoal. The aria snapshot confirms both are [disabled].",
+          "fix": "Render the disabled outline buttons with the shared disabled treatment (outline with reduced opacity) rather than a filled surface, so the active control reads as the one to press.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "The 'What this records' disclosure is cut in half by the sticky action bar",
+          "evidence": "package-scan-progress__th-mobile-light.png (y≈1460) and package-scan-progress__en-mobile-dark.png: the 'ข้อมูลที่จะบันทึก' / 'What this records' summary text is split by the StickyActionBar edge. The same happens on package-scan__th-mobile-light.png.",
+          "fix": "Add bottom padding to the page content equal to the StickyActionBar height (or render the disclosure above the location section), so the last item can scroll fully clear.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Fullness needs to be settable in two or three taps without the keyboard, Remove needs a destructive cue, and the disabled stepper buttons need to look disabled."
+    }
+  ],
+  "notes": "Auditor: Opus 5.5 via Kiro CLI. Source commit 2be7caa436e6ca54fb982f6c48f505fae6d6624f, build 9sTMAzNl5OYgZKeLCty5A.\n\nCross-screen notes:\n1. Code rendering is inconsistent. slashed-zero is applied in JobScanScreen.tsx:535, JobScanRecordRow.tsx:80 and PackageScanScreen.tsx:759/819, but not in JobScanRecords.tsx:774 (delete list) or PackageScanScreen.tsx:470/842 (package rows). This matters because seeded Job numbers contain the letter O beside zeros (aria 'FO99990001'). Filed on scan-records-delete-confirm. Limitation: at the captured resolution I could not reliably see whether the slash renders on the saved screen, even though source applies it there.\n2. The Thai sentence 'ไม่ใช่การยืนยันว่าจัดเก็บพาเลทแล้ว' repeats on records and saved screens and wraps awkwardly in both. Filed on scan-records-no-match.\n3. The package scan screen's sticky bar overlaps the trailing disclosure in all mobile captures. Filed on package-scan-progress.\n4. Accepted decisions were not scored down: D8 seeded names, org-name truncation in the header and Thai building names in EN locale; D12 drawer navigation; D9 static captures (missing interaction states filed only as coverage).\n\nInput attestation (method, status):\n- frozen-inputs/PRODUCT.md: READ in full (read_file).\n- frozen-inputs/design-system.md: READ in full (two bounded read_file calls, offset 0 and 183, contiguous to end).\n- frozen-inputs/rubric.md: READ in full.\n- frozen-inputs/decisions.md: READ in full.\n- frozen-inputs/ui-competitive-benchmark-2026-11-04.md: READ in full (three contiguous bounded reads: 0, 85, 165 to end).\n- frozen-inputs/audit.schema.json: READ in full.\n- runtime-qa-compact.json: READ in full (8370 lines). Contiguous bounded read_file calls at offsets 0 (to 799), 799 (to 1551), 1551, 2251, 2951, 3651, 4351, 5051, 5751, 6451, 7151, 7851 to EOF. Covered: all 393 caller cases including index-150 literalSource replacement, all 32 browser checks with urls/historyTrace, footerEvidence (12 traces), backendBinding, packageAssignment CLOSED, deletePendingEvidence and compactEvidence. Limitation: very long historyTrace arrays were read as data, not re-verified event by event.\n- runtime-compaction-verification.json: READ in full.\n- runtime-independent-verification.json: READ in full.\n- barcode-browser-verification.json: READ in full.\n- barcode-browser-attempt-1-exit.json: READ in full.\n- Original runtime-qa.json (optional, 22.3 MB): NOT READ. Only its size was listed with wc. Reading the companion is not reading the original; I rely on the companion plus the verification receipts for its equality.\n- PNG pixels inspected directly with the image reader, no crops or transforms: scan-records-no-match__th-mobile-light.png, scan-records-no-match__en-mobile-dark.png, scan-saved__th-mobile-light.png, scan-saved__en-mobile-dark.png, scan-records-delete-confirm__th-mobile-light.png, scan-records-delete-confirm__en-mobile-dark.png, package-scan__th-mobile-light.png, package-scan__th-desktop-light.png, package-scan__en-mobile-dark.png, package-scan__en-desktop-dark.png, package-scan-progress__th-mobile-light.png, package-scan-progress__en-mobile-dark.png, runtime-a1-footer-record-delete-en-1440.png, runtime-a1-footer-record-delete-en-390.png, runtime-a1-footer-record-delete-th-1440.png, runtime-a1-footer-record-delete-th-390.png: all READ. Limitation: the image reader gives the whole frame at reduced effective resolution, so I could not measure contrast or pixel sizes, and could not confirm slashed-zero glyphs.\n- Accessibility snapshots READ: scan-records-no-match__en-mobile-dark, scan-saved__en-mobile-dark, scan-records-delete-confirm__en-mobile-dark, package-scan__en-mobile-dark, package-scan-progress__en-mobile-dark, package-scan-progress__th-mobile-light. NOT READ: the remaining six snapshots (other th/desktop variants).\n- Source READ (partial, read-only, grep plus bounded reads): PackageScanScreen.tsx lines 455-655 and grep hits; grep hits in jobScan/JobScanScreen.tsx, JobScanRecords.tsx, JobScanRecordRow.tsx, JobScanRecordEditor.tsx, LocationPicker.tsx, TicketCard.tsx, TicketFieldScanner.tsx. NOT READ: route files under src/app, BarcodeCameraBox, BarcodeImagePicker, BarcodeCropControls, CameraFrame, useBarcodeCamera, shared.tsx, messages/th.json and messages/en.json.\n- Not read, as instructed: other auditors' outputs (raw-*.json, access-*.json), ledger, changes files, implementer notes, git diff, secrets and env files. No agents or models were run. The only file written is this one."
+}

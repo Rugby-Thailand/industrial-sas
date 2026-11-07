@@ -1,0 +1,165 @@
+{
+  "screens": [
+    {
+      "id": "scan-ticket-incomplete",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The pressed acquisition tile is relabelled as a close action, so the active mode loses its name, and the Thai label reads unnaturally",
+          "evidence": "scan-ticket-incomplete__th-mobile-light.png and __en-mobile-dark.png, first tile of the three-tile mode row (y≈310–370 CSS): pressed tile shows an X and 'ปิดเครื่องมือรหัส' / 'Close code tools' next to 'ถ่ายรูป AI' and 'เพิ่มใบ Job เอง', which still name modes. The aria snapshot lists button 'ปิดเครื่องมือรหัส' [expanded]. messages/th.json:1638 and messages/en.json:1638 (closeCodeScanner). 'เครื่องมือรหัส' is not everyday Thai for a barcode scanner.",
+          "fix": "Keep the mode name on the pressed tile ('สแกนรหัส' / 'Scan code') with the existing pressed styling, and show the X with a short secondary line 'แตะเพื่อปิด' / 'Tap to close' (or keep it in the accessible name only). The 'pressed mode is the only close' contract tested in JobScanScreen.test.tsx is unchanged.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "English blocker sentence ends with a double period",
+          "evidence": "scan-ticket-incomplete__en-mobile-dark.png footer: 'Ticket #1 needs: Job No..'. messages/en.json:1930 appends '.' after {fields}, and the field label 'Job No.' already ends with a period.",
+          "fix": "Remove the trailing period from ticketNeedsFields in messages/en.json:1930, or join the field list without a terminal period.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The pressed acquisition tile keeps its mode name in natural Thai while still working as the close control, so the worker can see which mode is active."
+    },
+    {
+      "id": "scan-ticket-complete",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Thai footer disclaimer breaks the word พาเลท in the middle",
+          "evidence": "scan-ticket-complete__th-mobile-light.png, sticky footer under 'บันทึก 1 ใบ': line 1 ends '…ไม่ใช่การยืนยันว่าจัดเก็บพา' and line 2 starts 'เลทแล้ว'. Source: JobScanScreen.tsx:948-949 renders t('locationNotStock'), from messages/th.json:1749. The same string wraps correctly before 'แล้ว' on the records page header (scan-records__th-mobile-light.png).",
+          "fix": "Render the string with t.rich and wrap the loanword in a no-break span (for example '…ว่าจัดเก็บ<nobr>พาเลท</nobr>แล้ว' mapped to <span className=\"whitespace-nowrap\">), or insert U+2060 word joiners inside พาเลท in th.json. Check the other uses of the term in JobScan strings.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Latest-scan line omits the Job No. value it just read",
+          "evidence": "scan-ticket-complete__en-mobile-dark.png: 'Latest → ticket #1 · Job No. read' shows no value, while scan-ticket-incomplete shows 'Product barcode UILOOP-PRODUCT-02' with the value. src/features/finishedGoods/jobScan/ScanProgress.tsx renders this line.",
+          "fix": "Use the same pattern for both fields: 'ล่าสุด → ใบ Job #1 · เลขที่ Job FO99990001', so the worker can check the paper ticket without scrolling to the field.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "Odoo 18 Barcode",
+      "reachesNineIf": "Thai copy wraps by word in the sticky footer, and the latest-scan line shows the value it read for every field."
+    },
+    {
+      "id": "scan-save-blocked",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The focused missing field carries no blocker cue, so the reason for the block stays only in the footer",
+          "evidence": "scan-save-blocked__th-mobile-light.png and __en-mobile-dark.png, ticket #2 card: the card and empty Job No. input get the primary blue focus ring, and the helper under the input is the neutral instruction 'กรอกหรือสแกน เลขที่ Job' / 'Enter or scan Job No.' (messages th/en requiredTicketField). The only reason text is in the footer: 'ใบที่ 2 ยังขาด: เลขที่ Job'. The status chip '1/2' is the same neutral grey used before any save attempt.",
+          "fix": "When the blocker jump lands on a ticket, show the existing warning tone next to the field (amber helper with an icon: 'ต้องมีเลขที่ Job ก่อนบันทึก' / 'Job No. is required before saving') and use the warning outline on the card instead of the plain focus ring. Keep the footer status as it is.",
+          "benchmark": "SAP Fiori barcode guideline: the reason is shown under the input"
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "English blocker sentence ends with a double period",
+          "evidence": "scan-save-blocked__en-mobile-dark.png footer: 'Ticket #2 needs: Job No..'. messages/en.json:1930.",
+          "fix": "Remove the trailing period from ticketNeedsFields.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The field that blocks saving is marked as required next to itself in warning style when the worker lands on it, not only in the footer sentence."
+    },
+    {
+      "id": "scan-records",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "behaviour",
+          "title": "Records that share a Job No. and product appear as separate rows with no duplicate indication",
+          "evidence": "scan-records__th-mobile-light.aria.yml list: FO69070073 / FBN-BXVMI004-BOX-00F appears at 18:06 and 16:45, and FO69070999 / TG-MANUAL-001 at 18:21 and 18:06, all 'รอระบุตำแหน่ง'. Visible in scan-records__th-desktop-light.png and scan-records__en-desktop-dark.png rows 1–4. Intake requires duplicate review (barcode-browser-verification.json case 'repeated image pairs retain two physical units and require duplicate review'), but the records list does not show that a row has a twin.",
+          "fix": "Product owner to decide: if repeated identities are allowed as separate physical units, add a small 'ซ้ำ 2 รายการ' / 'Same Job No. ×2' text badge that filters to the matching rows. If they are not allowed, add a review action. No UI change until decided.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Mobile rows are tall, so only about two records fit per screen",
+          "evidence": "scan-records__th-mobile-light.png: each row is about 235 CSS px (Job No., product code, quantity, location label + text + badge, 48 px Set location button, date). The 'รอระบุตำแหน่ง' badge repeats on every row inside the 'รอระบุตำแหน่ง' filter.",
+          "fix": "On the Needs-location filter, hide the redundant status badge and put the Set location button on the same line as the recorded location text when width allows, keeping its 48 px height.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Repeated identities are marked once the owner decides the rule, and the mobile rows are compact enough to scan more than two records per screen."
+    },
+    {
+      "id": "scan-records-all",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Location path on Location-set rows is shown out of order and on two indents",
+          "evidence": "scan-records-all__th-mobile-light.png and __en-mobile-dark.png, rows '2' and '1': the pin line shows the spot code DEMO-ANNEX-F01-Z01, the zone name is indented under it (x≈152 CSS), and 'อาคารสาธิต DEMO-ANNEX · ชั้น 1' / '· Floor 1' sits on a separate line at the row's text indent (x≈96). The order reads spot → zone → building/floor.",
+          "fix": "Under the code, show one muted line aligned with the zone text, ordered building › floor › zone ('อาคารสาธิต DEMO-ANNEX › ชั้น 1 › พื้นที่รับเข้า ชั้น 1'), using the same formatter as the location card on the scan screen.",
+          "benchmark": "Odoo Inventory locations: full hierarchical name WH/Stock/Zone A/…"
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Letter O and zero in Job numbers are hard to tell apart at phone size",
+          "evidence": "scan-records-all__en-mobile-dark.png row 3 and scan-records__th-mobile-light.png: the aria snapshot gives 'FO69070999' (letter O), but in the pixels I could not reliably distinguish the second character from the zeros that follow at the captured resolution.",
+          "fix": "Enable a slashed or dotted zero for the Geist Mono code style (font-feature-settings 'zero') wherever Job numbers and product codes are shown.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The location path reads building › floor › zone › spot in one aligned line, and the duplicate-identity question is resolved."
+    }
+  ],
+  "notes": "Cross-screen: (1) messages/en.json:1930 double period appears in the incomplete and blocked footers (filed on both). (2) Thai mid-word break of พาเลท comes from the shared locationNotStock string; it broke in the scan footer (JobScanScreen.tsx:948) but not in the records header, so it depends on width and needs a no-break fix in the string. (3) Status badges use dot plus text in both themes (Needs location amber, Location set green), and ticket chips use n/N plus a check icon, so status never depends on colour alone. (4) Scan primary control is 48 CSS px and becomes secondary once all tickets are complete, with Save taking the primary style. That matches Odoo's counter and done pattern. Camera, photo, manual, saved and empty states belong to other groups and are not judged here (D9). Seeded building/zone names shown in Thai on English pages (อาคารสาธิต, พื้นที่รับเข้า) are demo data under D8 and were not reported.\n\nEvidence access attestation (all reads by me in this session, read-only except this file):\n- output/ui-loop/s2/loop-7/frozen-inputs/PRODUCT.md: read in full (read_file, 35 lines). SHA-256 checked with shasum and matched 0ff6b6a3….\n- output/ui-loop/s2/loop-7/frozen-inputs/design-system.md: read in full in two bounded reads (lines 1–182, 183–274). SHA matched 8550294b….\n- output/ui-loop/s2/loop-7/frozen-inputs/rubric.md: read in full. SHA matched 859e2454….\n- output/ui-loop/s2/loop-7/frozen-inputs/decisions.md: read in full. SHA matched 571839de….\n- output/ui-loop/s2/loop-7/frozen-inputs/ui-competitive-benchmark-2026-11-04.md: read in full in three bounded reads (lines 1–84, 85–215, 216–264). SHA matched 46db72ad….\n- output/ui-loop/s2/loop-7/frozen-inputs/audit.schema.json: read in full. SHA matched e5fc7e40….\n- output/ui-loop/s2/loop-7/runtime-qa-compact.json: read in full in contiguous bounded reads covering lines 1–8370 (0–700, 700–1441, 1441–2181, 2181–2941, 2941–3701, 3701–4461, 4461–5221, 5221–6001, 6001–6781, 6781–7443, 7443–7583, 7581–end). This covers commands, all 393 callerCases including index 150 with its literalSource and originalTitleSha256, all 32 browser checks with their urls and historyTrace events, footerEvidence, backendBinding, packageAssignment, deletePendingEvidence, limits and compactEvidence. SHA matched 70a4b7ff….\n- output/ui-loop/s2/loop-7/runtime-qa.json (original, optional): NOT read. I rely on the compact companion and the receipts for its content.\n- output/ui-loop/s2/loop-7/runtime-compaction-verification.json: read in full.\n- output/ui-loop/s2/loop-7/runtime-independent-verification.json: read in full.\n- output/ui-loop/s2/loop-7/barcode-browser-verification.json: read in full.\n- output/ui-loop/s2/loop-7/barcode-browser-attempt-1-exit.json: read in full.\n- The 12 listed PNGs (scan-ticket-incomplete th/en, scan-ticket-complete th/en, scan-save-blocked th/en, scan-records th-mobile, th-desktop, en-mobile, en-desktop, scan-records-all th/en): each opened directly as image pixels with the image read tool at their original size (780×1688 phone, 1440×900 desktop). SHA-256 of all 12 matched the manifest. Limitation: no zoom or crops (crops were forbidden), so glyph-level detail such as O versus 0 in monospace codes could not be confirmed from pixels. Coordinates in findings are estimates.\n- Accessibility snapshots: read scan-ticket-incomplete__th-mobile-light.aria.yml and scan-records__th-mobile-light.aria.yml in full. The other ten .aria.yml files were not read.\n- Source (read-only, targeted grep, not full files): messages/th.json and messages/en.json lines around 1636–1640, 1747–1751 and 1928–1938; src/features/finishedGoods/jobScan/JobScanScreen.tsx lines 545–549, 631–635, 947–951; JobScanRecords.tsx lines 64–67 and 627–629; ScanProgress.tsx lines 85–89; JobScanRecordRow.tsx lines 2–9, 55–60, 104–108. Other listed source files were not opened.\n- Not read: previous audit scores, other auditors' outputs, implementer notes, changes files, ledger, git diff, secrets, environment files, and the docs/ originals of the frozen inputs (I read the frozen copies). No other agents or models were run. No files other than this one were written."
+}

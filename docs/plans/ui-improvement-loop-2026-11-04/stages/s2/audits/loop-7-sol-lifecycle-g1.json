@@ -1,0 +1,19 @@
+{
+  "group": 1,
+  "sourceCommit": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+  "runnerEnteredAfterLockAt": "2026-11-07T03:46:23.734654+00:00",
+  "deadlineMs": 1800000,
+  "runnerPid": 58200,
+  "childPid": 58204,
+  "childStartIdentity": "Sat Nov  7 10:46:23 2026     codex",
+  "childObservedAt": "2026-11-07T03:46:24.895628+00:00",
+  "closedAt": "2026-11-07T04:20:50.931236+00:00",
+  "exitCode": null,
+  "observerLimit": "Child discovery time is observed, not an invented spawn timestamp. Existing frozen runner owns its unchanged30minute deadline. No process signals sent by observer.",
+  "childCwd": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+  "resolvedExecutable": "/Users/macbook/.codex/packages/standalone/releases/0.167.0-aarch64-apple-darwin/bin/codex",
+  "runnerExitCode": 1,
+  "childIdentityAfter": null,
+  "runnerRecordedStartedAt": "2026-11-07T03:46:23.780Z",
+  "runnerRecordedFinishedAt": "2026-11-07T04:20:50.926Z"
+}

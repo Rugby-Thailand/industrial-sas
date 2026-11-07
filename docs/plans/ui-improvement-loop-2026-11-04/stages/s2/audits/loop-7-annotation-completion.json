@@ -1,0 +1,460 @@
+{
+  "sourceCommit": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+  "batches": [
+    {
+      "batch": 1,
+      "beforeLoop": 5,
+      "frames": 18,
+      "command": [
+        "node",
+        "scripts/ui-loop/annotate.mjs",
+        "--stage",
+        "2",
+        "--loop",
+        "7",
+        "--before",
+        "5",
+        "--only",
+        "scan-location__th-mobile-light,scan-location__th-desktop-light,scan-location-camera__th-mobile-light,scan-location-camera-denied__th-mobile-light,scan-location-image-read__th-mobile-light,scan-tickets-empty__th-mobile-light,scan-ticket-incomplete__th-mobile-light,scan-ticket-complete__th-mobile-light,scan-save-blocked__th-mobile-light,scan-location__en-mobile-dark,scan-location__en-desktop-dark,scan-location-camera__en-mobile-dark,scan-location-camera-denied__en-mobile-dark,scan-location-image-read__en-mobile-dark,scan-tickets-empty__en-mobile-dark,scan-ticket-incomplete__en-mobile-dark,scan-ticket-complete__en-mobile-dark,scan-save-blocked__en-mobile-dark",
+        "--title",
+        "Stage2 Loop7 checkpoint: retained Loop6 and Loop7 changes"
+      ],
+      "startedAt": "2026-11-07T07:02:24.970118+00:00",
+      "finishedAt": "2026-11-07T07:02:28.026651+00:00",
+      "exitCode": 0,
+      "applicationSource": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+      "rendererCommit": "786ac6f30ca92f26b7a8f721a0bba20d4e11e6fe",
+      "rendererSha256": "6d7c5dc64dc44f66c67a6e4ecf8c0a9a034bb01c2e72da1ae754cce49821072a"
+    },
+    {
+      "batch": 2,
+      "beforeLoop": 5,
+      "frames": 24,
+      "command": [
+        "node",
+        "scripts/ui-loop/annotate.mjs",
+        "--stage",
+        "2",
+        "--loop",
+        "7",
+        "--before",
+        "5",
+        "--only",
+        "scan-records__th-mobile-light,scan-records__th-desktop-light,scan-records-all__th-mobile-light,scan-records-no-match__th-mobile-light,scan-ticket-manual__th-mobile-light,scan-ticket-manual__th-desktop-light,scan-ticket-photo__th-mobile-light,scan-image-crop__th-mobile-light,scan-record-editor__th-mobile-light,scan-record-editor__th-desktop-light,scan-records-loading__th-mobile-light,scan-records-loading__th-desktop-light,scan-records__en-mobile-dark,scan-records__en-desktop-dark,scan-records-all__en-mobile-dark,scan-records-no-match__en-mobile-dark,scan-ticket-manual__en-mobile-dark,scan-ticket-manual__en-desktop-dark,scan-ticket-photo__en-mobile-dark,scan-image-crop__en-mobile-dark,scan-record-editor__en-mobile-dark,scan-record-editor__en-desktop-dark,scan-records-loading__en-mobile-dark,scan-records-loading__en-desktop-dark",
+        "--title",
+        "Stage2 Loop7 checkpoint: retained Loop6 and Loop7 changes"
+      ],
+      "startedAt": "2026-11-07T07:05:34.318424+00:00",
+      "finishedAt": "2026-11-07T07:05:37.736518+00:00",
+      "exitCode": 0,
+      "applicationSource": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+      "rendererCommit": "786ac6f30ca92f26b7a8f721a0bba20d4e11e6fe",
+      "rendererSha256": "6d7c5dc64dc44f66c67a6e4ecf8c0a9a034bb01c2e72da1ae754cce49821072a"
+    },
+    {
+      "batch": 3,
+      "beforeLoop": 5,
+      "frames": 22,
+      "command": [
+        "node",
+        "scripts/ui-loop/annotate.mjs",
+        "--stage",
+        "2",
+        "--loop",
+        "7",
+        "--before",
+        "5",
+        "--only",
+        "package-scan__th-mobile-light,package-scan__th-desktop-light,package-scan-progress__th-mobile-light,package-scan-camera__th-mobile-light,package-scan-review__th-mobile-light,scan-ticket-dirty-guard__th-mobile-light,scan-ticket-dirty-guard__th-desktop-light,scan-editor-dirty-guard__th-mobile-light,scan-editor-dirty-guard__th-desktop-light,package-scan-camera-accepted__th-mobile-light,package-scan-camera-error__th-mobile-light,package-scan__en-mobile-dark,package-scan__en-desktop-dark,package-scan-progress__en-mobile-dark,package-scan-camera__en-mobile-dark,package-scan-review__en-mobile-dark,scan-ticket-dirty-guard__en-mobile-dark,scan-ticket-dirty-guard__en-desktop-dark,scan-editor-dirty-guard__en-mobile-dark,scan-editor-dirty-guard__en-desktop-dark,package-scan-camera-accepted__en-mobile-dark,package-scan-camera-error__en-mobile-dark",
+        "--title",
+        "Stage2 Loop7 checkpoint: retained Loop6 and Loop7 changes"
+      ],
+      "startedAt": "2026-11-07T07:06:57.471491+00:00",
+      "finishedAt": "2026-11-07T07:07:00.647374+00:00",
+      "exitCode": 0,
+      "applicationSource": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+      "rendererCommit": "786ac6f30ca92f26b7a8f721a0bba20d4e11e6fe",
+      "rendererSha256": "6d7c5dc64dc44f66c67a6e4ecf8c0a9a034bb01c2e72da1ae754cce49821072a"
+    },
+    {
+      "batch": 4,
+      "beforeLoop": 5,
+      "frames": 4,
+      "command": [
+        "node",
+        "scripts/ui-loop/annotate.mjs",
+        "--stage",
+        "2",
+        "--loop",
+        "7",
+        "--before",
+        "5",
+        "--only",
+        "scan-saved__th-mobile-light,scan-records-delete-confirm__th-mobile-light,scan-saved__en-mobile-dark,scan-records-delete-confirm__en-mobile-dark",
+        "--title",
+        "Stage2 Loop7 checkpoint: retained Loop6 and Loop7 changes"
+      ],
+      "startedAt": "2026-11-07T07:11:23.742733+00:00",
+      "finishedAt": "2026-11-07T07:11:25.509246+00:00",
+      "exitCode": 0,
+      "applicationSource": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+      "rendererCommit": "786ac6f30ca92f26b7a8f721a0bba20d4e11e6fe",
+      "rendererSha256": "6d7c5dc64dc44f66c67a6e4ecf8c0a9a034bb01c2e72da1ae754cce49821072a"
+    }
+  ],
+  "frames": [
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-package-scan-camera-accepted__en-mobile-dark.jpg",
+      "bytes": 308567,
+      "sha256": "84b4903d86531dce70f0706b30fb68af2198ba96da8a866d222ab02e2035b5b5"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-package-scan-camera-accepted__th-mobile-light.jpg",
+      "bytes": 303227,
+      "sha256": "84f7e072364f4692bc34af39bc07b819f8a527903d02535136de3684124190d8"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-package-scan-camera-error__en-mobile-dark.jpg",
+      "bytes": 334586,
+      "sha256": "03c78da8c1c24e666cc478ef98f9e69eff91fd65e62db90b4bfbb8470212dd40"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-package-scan-camera-error__th-mobile-light.jpg",
+      "bytes": 326970,
+      "sha256": "c1b862b5ae1c954ef919a59ea829110c4a43a4de89febae18ef39a90bfd6968d"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-package-scan-camera__en-mobile-dark.jpg",
+      "bytes": 247806,
+      "sha256": "5dabd507815a6cb6985ab65a05d8cb0708c6f1e120ffe83d9371bebe69f17a9e"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-package-scan-camera__th-mobile-light.jpg",
+      "bytes": 240140,
+      "sha256": "2de9d35ffa1bc249adcd334ead5dddb77a87560f483f8ea678b65b796c2f9223"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-package-scan-progress__en-mobile-dark.jpg",
+      "bytes": 267458,
+      "sha256": "704e58682593f97ef99e3199abe4912e678b4704f24b9b129995e5ce93a6d6b5"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-package-scan-progress__th-mobile-light.jpg",
+      "bytes": 259126,
+      "sha256": "587edb7292d77cd78953b63d1f6113f72739368ec5f3846b8f611db8d6c32347"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-package-scan-review__en-mobile-dark.jpg",
+      "bytes": 202324,
+      "sha256": "1f97015b32d3628755c3055f313017902bfd06045f0ceb0e80f6fe07571d78cd"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-package-scan-review__th-mobile-light.jpg",
+      "bytes": 199091,
+      "sha256": "672cc28a20aee91e8873ceab79c1b253384d925c9d5f9145c26aacb06661bd9f"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-package-scan__en-desktop-dark.jpg",
+      "bytes": 224854,
+      "sha256": "d1e888ba42a64690afc9917ed3374f861613965de7aedf303b0dcad238ae834d"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-package-scan__en-mobile-dark.jpg",
+      "bytes": 251980,
+      "sha256": "df2932da3629b0b14188a7404174e1d806fb5f7eaf4a8366caa73dff2c32b2a7"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-package-scan__th-desktop-light.jpg",
+      "bytes": 216064,
+      "sha256": "9e6293d29d7f742c72ddfb7ef549b045b0686eda5953b192d4acd0e8a4b7bbde"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-package-scan__th-mobile-light.jpg",
+      "bytes": 242426,
+      "sha256": "81c43427abeb937d80febda64fdede08ac868faae32e5d6b35f8ea75b305b695"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-editor-dirty-guard__en-desktop-dark.jpg",
+      "bytes": 197615,
+      "sha256": "168d842425c92062be6dea30f9efabea46024906880d739c2bd28b9ac1242448"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-editor-dirty-guard__en-mobile-dark.jpg",
+      "bytes": 218906,
+      "sha256": "64df9f17d99fb6ebd6945df11038c59e781110ff3081bfbcbe39feb41cabbd1e"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-editor-dirty-guard__th-desktop-light.jpg",
+      "bytes": 201146,
+      "sha256": "2aa6df6a97dc635969f98c952aa6cf856003c3eeae2b475a064b840c393c8593"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-editor-dirty-guard__th-mobile-light.jpg",
+      "bytes": 225062,
+      "sha256": "f4ab5bf680b4b9bd42c190a93bd6f78b5a34edfc1195235f91b392da41e8f1f6"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-image-crop__en-mobile-dark.jpg",
+      "bytes": 295459,
+      "sha256": "ac8a81fa64f7507d5448ff521e0d7e6939d26134a38a00dfaeea5fce76408465"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-image-crop__th-mobile-light.jpg",
+      "bytes": 290031,
+      "sha256": "6e81c4487a200cf683460b7464f961b9a2cbbc1537144a222ed46902269952d8"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-location-camera-denied__en-mobile-dark.jpg",
+      "bytes": 309273,
+      "sha256": "0e3a9efda2fb303e99bc662b988022bda6f962ad0c16fa4edf59fa3bc3edf07c"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-location-camera-denied__th-mobile-light.jpg",
+      "bytes": 303559,
+      "sha256": "1fda2ece4d6dac90b0648fcd9b94f929ae510fccaf3752a64328a646a0edb497"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-location-camera__en-mobile-dark.jpg",
+      "bytes": 286367,
+      "sha256": "701afd7449bc94b742ec2149ca426588bb97f5a946666fb154140c0bc8a6d729"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-location-camera__th-mobile-light.jpg",
+      "bytes": 279583,
+      "sha256": "b9d44b4c10bed39d8fd29b9831261f06ce87f6b71dcdebd8466e0f1bce51c8c7"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-location-image-read__en-mobile-dark.jpg",
+      "bytes": 236937,
+      "sha256": "0c75bfca063cfc2169d0ba1ea74174c10fa01943b7d0c552f4bfd7025e9b0cbe"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-location-image-read__th-mobile-light.jpg",
+      "bytes": 231758,
+      "sha256": "353c68fd215fd2de9c104aa6548a4dfe25001a0d6671d1ad92450279c35a7172"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-location__en-desktop-dark.jpg",
+      "bytes": 219336,
+      "sha256": "2c8c33373f72f8a2d70e9181b5090e7724ec42aa0e0acd1e2e0798df7d7cb955"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-location__en-mobile-dark.jpg",
+      "bytes": 224741,
+      "sha256": "7f92a34773961a8bc71f613c95bc5819cbc4af43fb02cfd18a28adff769bf0bd"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-location__th-desktop-light.jpg",
+      "bytes": 210734,
+      "sha256": "d3c744f7b3aa9daf4ad4a5633575f40288b3434e08d12a5504f2260406b5f656"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-location__th-mobile-light.jpg",
+      "bytes": 218474,
+      "sha256": "db76eb1051f3abe83e4e799969c0eaef76ae2655cb9dcc80070821a56f18da1c"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-record-editor__en-desktop-dark.jpg",
+      "bytes": 218105,
+      "sha256": "3f143ce201065ff81d029380b99e2fac101dcf612d8555153e1acda39a4e1782"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-record-editor__en-mobile-dark.jpg",
+      "bytes": 245275,
+      "sha256": "db18a499e974fcbb6b31a74c0de73b9dc44b4bbb3925710009dd4949a9e856ed"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-record-editor__th-desktop-light.jpg",
+      "bytes": 213354,
+      "sha256": "e87649a110dacdafbebea51ad8d694cf5133b1239a4fc900f8538702bf4ec064"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-record-editor__th-mobile-light.jpg",
+      "bytes": 238562,
+      "sha256": "70c3eb990e12730975cf6e5227c64d3d300581959f28f475bbbaeefac1204fee"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-records-all__en-mobile-dark.jpg",
+      "bytes": 313719,
+      "sha256": "3a45d23f602226328c07160ce09c844cbec7e25816a57b6cf863b9d76f5748b8"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-records-all__th-mobile-light.jpg",
+      "bytes": 308163,
+      "sha256": "8da94b8b34d2222a824542f3f17be137b82d3613d8cb6a44d80848d637a6201b"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-records-delete-confirm__en-mobile-dark.jpg",
+      "bytes": 178993,
+      "sha256": "d42db879e014087d518304fbbed90890a580ca4353f7b1e6aad1606e1fa5895b"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-records-delete-confirm__th-mobile-light.jpg",
+      "bytes": 176130,
+      "sha256": "d4651a95d93a1957c76a7a81bc4a6b61b619d6098267309cc22e97e2cdae30a4"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-records-loading__en-desktop-dark.jpg",
+      "bytes": 144813,
+      "sha256": "f1b4a9778fb5729bb9b4c8bda2589dc9b121641146644057837732a0c3161a3f"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-records-loading__en-mobile-dark.jpg",
+      "bytes": 162123,
+      "sha256": "0dd6fb3896329270fdd2a37e8712ab5fe8699c6d64ae61e5a1d63505b772bffb"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-records-loading__th-desktop-light.jpg",
+      "bytes": 138210,
+      "sha256": "f534d714a8eae4fec67efd6d0ba67a2a5e5f7628970e56608d2b720ffb6f9c78"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-records-loading__th-mobile-light.jpg",
+      "bytes": 156472,
+      "sha256": "2fd3c4ba8b150c62bd727bb89d702f85545ffea47b55199e6ad1dcc5b4be46c8"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-records-no-match__en-mobile-dark.jpg",
+      "bytes": 244264,
+      "sha256": "5994a2f98bd8978783742b79baecffb7206784a9fc1b6af55a72de619f2fbcca"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-records-no-match__th-mobile-light.jpg",
+      "bytes": 239064,
+      "sha256": "aa0a99d114c07b45e7f8ce25e03794a9ebc482e03e75a7a8206f3865432cbd07"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-records__en-desktop-dark.jpg",
+      "bytes": 319467,
+      "sha256": "ce92bec21af1ef20bfc2f5f14819fdd6f2c7ffb3a90b25f76b682ae41767b5bd"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-records__en-mobile-dark.jpg",
+      "bytes": 321795,
+      "sha256": "e4620cb9ce99992cfc9f34aaeadadc01338338da2f70f43b3a9d51cfbf6c2212"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-records__th-desktop-light.jpg",
+      "bytes": 311368,
+      "sha256": "b9a6ea8d7cee84e7f154cebbe34998cb2a885c9a8d975e84b763ac9415902dec"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-records__th-mobile-light.jpg",
+      "bytes": 315957,
+      "sha256": "3cd13518a29878f7b97de7d41f32553f95aa903d382268c669c0d4a4770d00b6"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-save-blocked__en-mobile-dark.jpg",
+      "bytes": 259437,
+      "sha256": "2c6e6ab00fcdc8f66269f1a5eacb53a9d3abb0e7b98d41c12163aabb704973f5"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-save-blocked__th-mobile-light.jpg",
+      "bytes": 258913,
+      "sha256": "25c56b7d80241c59f6d6f78a65806b201b8b1bbac9004553c87b97d0a964980c"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-saved__en-mobile-dark.jpg",
+      "bytes": 276821,
+      "sha256": "7b36c51f276a374c58a9ea00276aee0cdf44bd048a38689ca116a883fa9492f2"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-saved__th-mobile-light.jpg",
+      "bytes": 268951,
+      "sha256": "51fc2656daf7ce6d62168e9151220477f18fb8b383990af525aa935033d601e4"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-ticket-complete__en-mobile-dark.jpg",
+      "bytes": 417889,
+      "sha256": "ff6b8d71346bd10da3c93bdc5a64d99f641dbd6b605c355d07876b7af53ccce7"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-ticket-complete__th-mobile-light.jpg",
+      "bytes": 411549,
+      "sha256": "23677761ee394c30c8f7ad12aded64f701d23850539d1ffc6ca1925013371bb1"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-ticket-dirty-guard__en-desktop-dark.jpg",
+      "bytes": 205804,
+      "sha256": "4409427489410881fc96e655fcd7615b41c62c7d159138ef5cdca34e0a7da08b"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-ticket-dirty-guard__en-mobile-dark.jpg",
+      "bytes": 218696,
+      "sha256": "a758d6c8436ba63b1dda8549aa50b293b22c858ba554adbcfdde1f5e486ef9bd"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-ticket-dirty-guard__th-desktop-light.jpg",
+      "bytes": 202886,
+      "sha256": "01d39cc7c5138e0616404f6c21656763c5d6a4414e9ce20c7c537e000c772378"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-ticket-dirty-guard__th-mobile-light.jpg",
+      "bytes": 216324,
+      "sha256": "1303b6568e2a58d7565373c38222545f6d3a97a917d8abd5b9603440caa1d8fa"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-ticket-incomplete__en-mobile-dark.jpg",
+      "bytes": 357787,
+      "sha256": "a13f880eb5868d69911f2872618394506a418f38a477ac461d53e7a8910ce348"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-ticket-incomplete__th-mobile-light.jpg",
+      "bytes": 348947,
+      "sha256": "97fa9725443794e4372dfb69351faaf4500170aa31f85838f4e88156cfca9980"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-ticket-manual__en-desktop-dark.jpg",
+      "bytes": 253997,
+      "sha256": "6a0aaa6e37bcfc44a34bad4a1a83f033c693bb80ce24fc53434d4c8f3f5ceff3"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-ticket-manual__en-mobile-dark.jpg",
+      "bytes": 270907,
+      "sha256": "43b9599643057630d5706c48f23647b077f634e85f99a3a124a833c151e8285c"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-ticket-manual__th-desktop-light.jpg",
+      "bytes": 245751,
+      "sha256": "173d0fa23201a6badf46295d5ddbd7466146986422bcd2247250a61e47458213"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-ticket-manual__th-mobile-light.jpg",
+      "bytes": 263742,
+      "sha256": "5c4d6735dcb395b7e811a551812445478f812e0c593b1e0b4c41298ebb6eaf13"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-ticket-photo__en-mobile-dark.jpg",
+      "bytes": 266177,
+      "sha256": "04f12d9d110c40da637eef5167d583e67b024fe2ac81d3518c63e556962f54ca"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-ticket-photo__th-mobile-light.jpg",
+      "bytes": 257978,
+      "sha256": "2c02435b7ccd0bd1aceaab0d0a2c263578ead8d551cdfcb74b2a5ee78afd1dc0"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-tickets-empty__en-mobile-dark.jpg",
+      "bytes": 299000,
+      "sha256": "3183c97109f04dd60cd5809c940a596f101522a34f574605443e2cf9b113df59"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-7-scan-tickets-empty__th-mobile-light.jpg",
+      "bytes": 289832,
+      "sha256": "7afa3cc8716028e695ab2797684b637903a11f7f7d1e00ebec566f26908ddfcf"
+    }
+  ],
+  "directlyInspected": [
+    "scan-ticket-incomplete__th-mobile-light",
+    "scan-ticket-photo__en-mobile-dark",
+    "package-scan-camera-error__th-mobile-light",
+    "scan-records-delete-confirm__en-mobile-dark"
+  ],
+  "observations": [
+    "Photo AI regression remains visible and scored 9→7 Sol, 8→8 Opus.",
+    "Package error retains accepted identity/count alongside rejected code.",
+    "Delete phone visual order now Cancel then Delete; original screenshot preserved.",
+    "Historical captions retain both loop explanations; prior completed-code caption is qualified in checkpoint document."
+  ],
+  "limits": "Direct inspection of listed frames only; all68 rendering exits and artifact hashes verified. No new UI/runtime pass inferred."
+}

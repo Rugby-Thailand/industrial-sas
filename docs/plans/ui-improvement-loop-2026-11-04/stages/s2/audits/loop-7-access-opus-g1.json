@@ -1,0 +1,42 @@
+{
+  "auditor": "opus",
+  "group": 1,
+  "attempt": 1,
+  "sourceCommit": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+  "observedAt": "2026-11-07T05:12:43.606885+00:00",
+  "rawSha256": "3c5a626db2be22ed7d9f097b8671bfbdaec4834f42d67905f420b6f90de1b3d7",
+  "logSha256": "cc5ffa1138036082312a1684118bb5ec3246dbbef390888caaad8a59168f0815",
+  "mandatoryManifestSha256": "147e1cdb27099a3bbfad62ce7213dc90f621f155a3ab9941ee774963595569f9",
+  "observerSha256": "b2dcb218a0fdca11944c6022bc6314e70f492925b4ff40c38eb803eb1a0ff9ac",
+  "guardSha256": "6e062fc2777a3a55e3d2dd8e4c0b9d5149173b6aafebf9c4d0274194dc123996",
+  "processExit": 0,
+  "guardCleanupPassed": true,
+  "ownRunnerChildGuardAbsent": true,
+  "frozenEquality": {
+    "sourceCommit": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+    "sourceSha256": "1d2bce41a41a47c3e1d41236a0216acc03fc01a5a8891d130c77fe1f0141a7cf",
+    "sourceFiles": 897,
+    "counts": {
+      "artifacts": 321,
+      "harness": 15,
+      "runnerHashes": 5,
+      "frozenInputs": 10,
+      "promptsAndManifests": 18
+    },
+    "allBytesEqual": true,
+    "writesPerformed": false
+  },
+  "reportedAccess": {
+    "requiredDocuments": "Attested full PRODUCT/design/rubric/decisions/full benchmark/schema, full compact runtime in12 bounded reads, equality and barcode receipts.",
+    "originalPngs": "All12 original PNGs attested direct image tool, no derivatives. Last two returned in reverse order; attribution by actual locale/theme disclosed.",
+    "optionalCanonicalRuntime": "Hash/size only, NOT read; companion not relabeled canonical.",
+    "sourceAndAria": "Partial ranges/files explicitly listed in raw notes.",
+    "contrast": "Visual judgment only, no measured claim.",
+    "designReadBoundaryCheck": "First182 lines29392characters; remaining92lines13793characters. This supports plausible bounded read sizes, not independent tool-output reconstruction."
+  },
+  "observedLogLimit": "Kiro log records generic read/image/search/write event labels, not full argument/result payloads. Raw detailed attestation is preserved; log absence is not proof of no other writes.",
+  "modelEvidence": "Unchanged frozen CLI requests claude-opus-5.5 --effort high, verified resolved Kiro executable; no effective high-effort claim.",
+  "protocolDisposition": "No mandatory-input omission identified in completed attestation; final full-stage protocol assessment still required.",
+  "stageGatePassed": false,
+  "notPeerAuditInput": true
+}

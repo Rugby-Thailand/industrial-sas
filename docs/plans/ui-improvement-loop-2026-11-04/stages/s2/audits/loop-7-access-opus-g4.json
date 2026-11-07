@@ -1,0 +1,38 @@
+{
+  "auditor": "opus",
+  "group": 4,
+  "attempt": 1,
+  "sourceCommit": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+  "observedAt": "2026-11-07T05:54:36.599293+00:00",
+  "hashes": {
+    "raw-opus-g4.json": "fa732c830a2b165c78c5cb7a0403af5907ba2bd14fc668f7e2b803f0bb6fbf5d",
+    "kiro-opus-g4.log": "849c99d49b248b3920682d91540c5f67ee10ed02710a051b24cdcc1cab29728f",
+    "mandatory-inputs-g4.md": "713064cca65259cbce418377595f09e8cfe85cb4659a6c66b43882ba4b9b7e06",
+    "kiro-g4-attempt-1-observer-v2.json": "bb4c80d1415f506ed5ff149f5332c5a8be17fc558738e79fb3db854da9dd2bfb",
+    "kiro-g4-attempt-1-keep-awake-v2.json": "4c5c42ebd69709ecb7fd1f583edf19d5b5b22f8510d38f635162b589d3eace3e"
+  },
+  "processExit": 0,
+  "guardCleanupPassed": true,
+  "ownRunnerChildGuardAbsent": true,
+  "frozenEquality": {
+    "sourceCommit": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+    "sourceSha256": "1d2bce41a41a47c3e1d41236a0216acc03fc01a5a8891d130c77fe1f0141a7cf",
+    "sourceFiles": 897,
+    "counts": {
+      "artifacts": 321,
+      "harness": 15,
+      "runnerHashes": 5,
+      "frozenInputs": 10,
+      "promptsAndManifests": 18
+    },
+    "allBytesEqual": true,
+    "writesPerformed": false
+  },
+  "reportedAccess": "Fullrequired21inputs attested: docs/full8370-line compactruntime/receipts/barcode+10originalPNG pixels. Optionalcanonicalunread;4ENphoneARIA read andothersunread; targetedsourcepartial. Allrequiredhashesattestedmatched.",
+  "runtimeGapDisclosure": "Auditor reports initialgap4881\u20134899 then separate reread; retained without rewritingrawnotes.",
+  "pixelLimits": "Visualestimatedcoordinates, no measurements/crops; physicalcamera notestablished.",
+  "observedLogLimit": "GenericKirotool events do not independently expose full read/write arguments or results; no proof of no other writes from absence.",
+  "protocolDisposition": "No mandatory-input omission identified in completedattestation; full-stage protocol assessment pending.",
+  "stageGatePassed": false,
+  "notPeerAuditInput": true
+}

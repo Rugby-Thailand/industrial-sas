@@ -1,0 +1,29 @@
+{
+  "command": [
+    "python3",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "output/ui-loop/s2/loop-7",
+    "-p",
+    "test_audit_*v2.py",
+    "-v"
+  ],
+  "exitCode": 0,
+  "finishedAt": "2026-11-07T05:05:50.024070+00:00",
+  "hashes": {
+    "audit_guard_v2.py": "30ab6d6e132943f09f009585126631049ff2813aea77bb6f7fb2bbe387817412",
+    "audit_observer_v2.py": "ef2691b93f18178223c3f7c50b057af937e5e3060d2a99238400f70749f2cdf0",
+    "audit_queue_v2.py": "58857a7078d839efe3650213d67e6a64466446fdb7942fb30dc2b2d82386c6e3",
+    "test_audit_guard_v2.py": "2950296185961de39761d0e656c9b61c865969858bfc324398e35773a3f02726",
+    "audit_frozen_v2.py": "054972bb16edb73b918815b74e506d38488a7feeb1679cd740e938d9d818c0fd",
+    "test_audit_frozen_v2.py": "7459ef76335b4580ee8cc68f9b561552c5954d3ea928bbbbe3a0c9aa7f6102fa"
+  },
+  "authCalls": 0,
+  "backendCalls": 0,
+  "realAuditChildren": 0,
+  "realCaffeinateProcesses": 0,
+  "globalPowerChanges": false,
+  "method": "Python unittest with fake process/system snapshots; only temporary test receipts written."
+}

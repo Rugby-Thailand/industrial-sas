@@ -1,0 +1,10 @@
+{
+  "sourceCommit": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+  "buildId": "9sTMAzNl5OYgZKeLCty5A",
+  "method": "Direct original PNG view_image",
+  "images": {
+    "scan-record-editor__th-mobile-light.png": "ca0a86fbbe3c571fafafb6045fbdd5729c155ed144cab4b99e0652ed59b4433c"
+  },
+  "observation": "Thai correction dialog now shows original full-width blank quantity inputs with added steppers removed. Single scope paragraph/title-sized focus ring retained; Save/Cancel visible.",
+  "limits": "Pixel observation; numeric behavior established separately by exact-payload caller tests, not this image."
+}

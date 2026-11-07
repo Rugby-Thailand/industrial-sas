@@ -1,0 +1,25 @@
+{
+  "batch": 4,
+  "beforeLoop": 5,
+  "frames": 4,
+  "command": [
+    "node",
+    "scripts/ui-loop/annotate.mjs",
+    "--stage",
+    "2",
+    "--loop",
+    "7",
+    "--before",
+    "5",
+    "--only",
+    "scan-saved__th-mobile-light,scan-records-delete-confirm__th-mobile-light,scan-saved__en-mobile-dark,scan-records-delete-confirm__en-mobile-dark",
+    "--title",
+    "Stage2 Loop7 checkpoint: retained Loop6 and Loop7 changes"
+  ],
+  "startedAt": "2026-11-07T07:11:23.742733+00:00",
+  "finishedAt": "2026-11-07T07:11:25.509246+00:00",
+  "exitCode": 0,
+  "applicationSource": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+  "rendererCommit": "786ac6f30ca92f26b7a8f721a0bba20d4e11e6fe",
+  "rendererSha256": "6d7c5dc64dc44f66c67a6e4ecf8c0a9a034bb01c2e72da1ae754cce49821072a"
+}

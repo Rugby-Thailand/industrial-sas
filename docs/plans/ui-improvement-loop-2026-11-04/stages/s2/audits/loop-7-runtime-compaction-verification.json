@@ -1,0 +1,12 @@
+{
+  "original": "output/ui-loop/s2/loop-7/runtime-qa.json",
+  "originalSha256": "885d8e8660c58d59b0549b71930c073168478736e367e0adaa9ef6f0f941a095",
+  "originalBytes": 22325558,
+  "companion": "output/ui-loop/s2/loop-7/runtime-qa-compact.json",
+  "companionSha256": "70a4b7ff051536c8ab7074d50a51936fe9193f46ac2550d19561b89cb20ec464",
+  "companionBytes": 308918,
+  "replacedCallerCaseIndices": [150],
+  "recursiveEqualityAfterExactAllowedReversal": true,
+  "originalBytesUnchanged": true,
+  "literalSourceVerified": "src/features/finishedGoods/jobScan/prepareJobTicketPhoto.test.tsx:118"
+}

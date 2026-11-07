@@ -1,0 +1,18 @@
+{
+  "sourceCommit": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+  "generatedRuntimeOriginal": "runtime-qa-generated.json",
+  "generatedOriginalSha256": "d40511a804da6a55d9e5b1e6b51d22394a6e098c0fe610b1b852782e71d85711",
+  "canonicalRuntime": "runtime-qa.json",
+  "canonicalSha256": "885d8e8660c58d59b0549b71930c073168478736e367e0adaa9ef6f0f941a095",
+  "addedTopLevelFields": [
+    "buildId",
+    "footerEvidence",
+    "backendBinding",
+    "packageAssignment",
+    "deletePendingEvidence"
+  ],
+  "appendedLimits": 4,
+  "originalCallerTestsBrowserChecksHistoryTracesUnchanged": true,
+  "footerTracesCopiedExactlyFromFiles": 12,
+  "purpose": "Include exact current-source footer evidence and material limits for full blind input; no score, prior finding or implementer priority added."
+}

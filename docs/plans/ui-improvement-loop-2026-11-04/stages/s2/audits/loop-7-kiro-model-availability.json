@@ -1,0 +1,22 @@
+{
+  "command": [
+    "/Users/macbook/.local/bin/kiro-cli",
+    "chat",
+    "--list-models",
+    "--format",
+    "json-pretty"
+  ],
+  "exitCode": 0,
+  "selectedModelAvailable": {
+    "model_name": "claude-opus-5.5",
+    "description": "Claude Opus 5.5 model with 1M context window",
+    "model_id": "claude-opus-5.5",
+    "context_window_tokens": 1000000,
+    "rate_multiplier": 2.0,
+    "rate_unit": "Credit"
+  },
+  "modelsSha256": "976f501887360df7227db41548e6a5e11615349f3ccebbfd21e7f219448778be",
+  "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "receiptWrittenAt": "2026-11-07T02:52:23.017838+00:00",
+  "limits": "Availability listing only; not evidence of a completed audit or effective high effort."
+}

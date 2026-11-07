@@ -1,0 +1,65 @@
+--- output/ui-loop/s2/loop-7/verify-final-freeze.py
++++ output/ui-loop/s2/loop-7/audit_frozen_v2.py
+@@ -1,21 +1,42 @@
++"""Read-only equality check; never rewrites the original freeze receipt."""
+ from pathlib import Path
+-import json,hashlib,subprocess,datetime
+-out=Path("output/ui-loop/s2/loop-7")
+-provenance=json.loads((out/"provenance.json").read_text())
+-binding=json.loads((out/"blind-input-binding.json").read_text())
+-sha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()
+-head=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+-assert head==provenance["sourceCommit"]==binding["sourceCommit"]
+-scopes=["src","messages","convex","package.json","pnpm-lock.yaml","next.config.ts"]
+-files=subprocess.check_output(["git","ls-files",*scopes],text=True).strip().splitlines()
+-source=hashlib.sha256()
+-for f in files:source.update((f+"\0"+sha(f)+"\n").encode())
+-assert source.hexdigest()==provenance["productionSourceSha256"]
+-assert not subprocess.check_output(["git","diff","--name-only","HEAD","--",*scopes],text=True).strip()
+-checks={}
+-for name,items,base in [("artifacts",provenance["artifacts"],out),("harness",provenance["harnessSha256"],Path(".")),("runnerHashes",binding["runnerHashes"],Path(".")),("frozenInputs",binding["frozenInputs"],out),("promptsAndManifests",binding["promptsAndManifests"],out)]:
+- mismatches=[f for f,h in items.items() if sha(base/f)!=h]
+- assert not mismatches,(name,mismatches)
+- checks[name]={"checked":len(items),"changed":[]}
+-receipt={"verifiedAt":datetime.datetime.now(datetime.timezone.utc).isoformat(),"sourceCommit":head,"sourceSha256":source.hexdigest(),"sourceFiles":len(files),"checks":checks,"claim":"Frozen bytes/source unchanged; not a score or protocol gate pass."}
+-path=out/"final-freeze-verification.json";assert not path.exists();path.write_text(json.dumps(receipt,indent=2)+"\n");print(json.dumps(receipt,indent=2))
++import hashlib
++import json
++import subprocess
++
++
++def verify_frozen(root, out, git_output=None):
++    root, out = Path(root), Path(out)
++    if git_output is None:
++        def git_output(args):
++            return subprocess.check_output(["git", *args], cwd=root, text=True)
++    sha = lambda p: hashlib.sha256(Path(p).read_bytes()).hexdigest()
++    provenance = json.loads((out / "provenance.json").read_text())
++    binding = json.loads((out / "blind-input-binding.json").read_text())
++    head = git_output(["rev-parse", "HEAD"]).strip()
++    if head != provenance["sourceCommit"] or head != binding["sourceCommit"]:
++        raise RuntimeError("Frozen source commit differs")
++    scopes = ["src", "messages", "convex", "package.json", "pnpm-lock.yaml", "next.config.ts"]
++    files = git_output(["ls-files", *scopes]).strip().splitlines()
++    fingerprint = hashlib.sha256()
++    for file in files:
++        fingerprint.update((file + "\0" + sha(root / file) + "\n").encode())
++    if fingerprint.hexdigest() != provenance["productionSourceSha256"]:
++        raise RuntimeError("Frozen production fingerprint differs")
++    if git_output(["diff", "--name-only", "HEAD", "--", *scopes]).strip():
++        raise RuntimeError("Production working tree differs")
++    counts = {}
++    for name, items, base in [
++        ("artifacts", provenance["artifacts"], out),
++        ("harness", provenance["harnessSha256"], root),
++        ("runnerHashes", binding["runnerHashes"], root),
++        ("frozenInputs", binding["frozenInputs"], out),
++        ("promptsAndManifests", binding["promptsAndManifests"], out),
++    ]:
++        changed = [file for file, expected in items.items() if sha(base / file) != expected]
++        if changed:
++            raise RuntimeError(f"Frozen {name} differs: {changed}")
++        counts[name] = len(items)
++    return {"sourceCommit": head, "sourceSha256": fingerprint.hexdigest(),
++            "sourceFiles": len(files), "counts": counts, "allBytesEqual": True,
++            "writesPerformed": False}

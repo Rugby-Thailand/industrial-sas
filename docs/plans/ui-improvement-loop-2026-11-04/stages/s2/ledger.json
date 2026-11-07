@@ -1399,6 +1399,197 @@
       ],
       "gatePassed": false,
       "note": "All251 frozen artifacts and897source files verified unchanged. Failed bind/auth cleanup unknown; physical camera/keyboard/worker permission and remote Clerk revocation-readback limits retained."
+    },
+    {
+      "loop": 7,
+      "commit": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+      "sourceCommit": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+      "phase": "Both blind audits complete; below gate; annotated checkpoint",
+      "scores": {
+        "sol": {
+          "min": 7,
+          "median": 9,
+          "screens": {
+            "scan-location": 9,
+            "scan-location-camera": 9,
+            "scan-location-camera-denied": 9,
+            "scan-location-image-read": 9,
+            "scan-tickets-empty": 9,
+            "scan-ticket-incomplete": 9,
+            "scan-ticket-complete": 9,
+            "scan-save-blocked": 9,
+            "scan-records": 9,
+            "scan-records-all": 9,
+            "scan-records-no-match": 9,
+            "scan-saved": 9,
+            "scan-records-delete-confirm": 9,
+            "package-scan": 9,
+            "package-scan-progress": 9,
+            "package-scan-camera": 9,
+            "scan-ticket-manual": 9,
+            "scan-ticket-photo": 7,
+            "scan-image-crop": 9,
+            "scan-record-editor": 9,
+            "scan-records-loading": 9,
+            "package-scan-review": 9,
+            "scan-ticket-dirty-guard": 9,
+            "scan-editor-dirty-guard": 9,
+            "package-scan-camera-accepted": 9,
+            "package-scan-camera-error": 9
+          }
+        },
+        "opus": {
+          "min": 8,
+          "median": 9,
+          "screens": {
+            "scan-location": 9,
+            "scan-location-camera": 8,
+            "scan-location-camera-denied": 9,
+            "scan-location-image-read": 8,
+            "scan-tickets-empty": 9,
+            "scan-ticket-incomplete": 9,
+            "scan-ticket-complete": 9,
+            "scan-save-blocked": 9,
+            "scan-records": 8,
+            "scan-records-all": 8,
+            "scan-records-no-match": 9,
+            "scan-saved": 9,
+            "scan-records-delete-confirm": 9,
+            "package-scan": 8,
+            "package-scan-progress": 8,
+            "package-scan-camera": 8,
+            "scan-ticket-manual": 9,
+            "scan-ticket-photo": 8,
+            "scan-image-crop": 8,
+            "scan-record-editor": 9,
+            "scan-records-loading": 9,
+            "package-scan-review": 9,
+            "scan-ticket-dirty-guard": 9,
+            "scan-editor-dirty-guard": 9,
+            "package-scan-camera-accepted": 8,
+            "package-scan-camera-error": 8
+          }
+        }
+      },
+      "checks": {
+        "focused": "393 reconciled caller results; DestinationScanner22/22 included",
+        "static": "normal ESLint/navigation/pinned Bun type/a11y20 passed",
+        "build": "9sTMAzNl5OYgZKeLCty5A; exact tsconfig bytes restored",
+        "captures": "68/68 across26 definitions; zero overflow/serious-critical axe/unexpected console errors",
+        "runtime": "32/32 browser checks;432 history entries;12 actual footer traces; reserved FO cleanup verified",
+        "barcodeBrowser": "28/28;0 retries; credential-free synthetic adapter",
+        "fullRepositoryCheck": "not locally run",
+        "packageAssignment": "not executed; fixture window CLOSED"
+      },
+      "audits": {
+        "sol": "audits/loop-7-audit-sol.json",
+        "opus": "audits/loop-7-audit-opus.json",
+        "protocol": "audits/loop-7-protocol-assessment.json",
+        "access": "Full mandatory text/PNG access attested by all successful groups; per-group receipts preserve limits. Original failed Solg1 archived, approved one retry succeeded. No effective Kiro high-effort or independent no-other-write claim."
+      },
+      "triage": "audits/loop-7-triage.json",
+      "nextGroups": [
+        {
+          "group": 1,
+          "name": "Phone photo capture and review",
+          "rawIndices": [11, 58, 59],
+          "findingIds": ["S2-L7-sol-12", "S2-L7-opus-42", "S2-L7-opus-43"],
+          "scope": "Keep the existing camera, shutter, retained-photo strip and AI read action reachable together at phone size. Compact and reorder owned presentation; preserve capture bytes, AI model, callbacks, lifecycle and selected-photo identity. Verify actual shutter/read rectangles in TH/light and EN/dark.",
+          "status": "selected investigation; not yet implemented or verified"
+        },
+        {
+          "group": 2,
+          "name": "Intake review density and clear missing fields",
+          "rawIndices": [1, 2, 28, 30, 31, 32, 34, 35, 56],
+          "findingIds": [
+            "S2-L7-sol-02",
+            "S2-L7-sol-03",
+            "S2-L7-opus-12",
+            "S2-L7-opus-14",
+            "S2-L7-opus-15",
+            "S2-L7-opus-16",
+            "S2-L7-opus-18",
+            "S2-L7-opus-19",
+            "S2-L7-opus-40"
+          ],
+          "scope": "Compact existing acquisition controls and location disclosure, keep labeled mode/close actions and 48px targets, clarify existing blocked-field feedback without changing readiness or validation. Fix duplicate English punctuation and Thai wrapping without changing recorded facts.",
+          "status": "selected investigation; not yet implemented or verified"
+        },
+        {
+          "group": 3,
+          "name": "Records hierarchy and location paths",
+          "rawIndices": [4, 5, 37, 38, 40],
+          "findingIds": [
+            "S2-L7-sol-05",
+            "S2-L7-sol-06",
+            "S2-L7-opus-21",
+            "S2-L7-opus-22",
+            "S2-L7-opus-24"
+          ],
+          "scope": "Reduce owned header/toolbar/row spacing while preserving 48px controls, filters, selection and pagination. Align the actual building/floor/zone path in its existing hierarchy. Preserve the storage disclaimer meaning and domain term ใบ Job.",
+          "status": "selected investigation; not yet implemented or verified"
+        },
+        {
+          "group": 4,
+          "name": "Existing camera and image-review guidance",
+          "rawIndices": [17, 21, 23, 24, 25, 26],
+          "findingIds": [
+            "S2-L7-opus-01",
+            "S2-L7-opus-05",
+            "S2-L7-opus-07",
+            "S2-L7-opus-08",
+            "S2-L7-opus-09",
+            "S2-L7-opus-10"
+          ],
+          "scope": "Improve existing guidance, location-list density and review-action hierarchy. No invented candidate/hold-still state or pre-accept lookup. Investigate showing already-loaded matching location context through a compatible optional presentation seam only; coordinate shared camera callers and rerun DestinationScanner.",
+          "status": "selected investigation; not yet implemented or verified"
+        },
+        {
+          "group": 5,
+          "name": "Package form and existing action hierarchy",
+          "rawIndices": [46, 47, 50, 51],
+          "findingIds": [
+            "S2-L7-opus-30",
+            "S2-L7-opus-31",
+            "S2-L7-opus-34",
+            "S2-L7-opus-35"
+          ],
+          "scope": "Align scan/manual action placement, Thai title meaning and existing remove/disabled-control presentation using caller-owned classes only. Preserve sameSize, fullness increments/reset, order, resolver, assignment, validation and all handlers. No shared primitive changes.",
+          "status": "selected investigation; not yet implemented or verified"
+        },
+        {
+          "group": 6,
+          "name": "Stable package scanner feedback",
+          "rawIndices": [8, 53, 54, 74, 76],
+          "findingIds": [
+            "S2-L7-sol-09",
+            "S2-L7-opus-37",
+            "S2-L7-opus-38",
+            "S2-L7-opus-58",
+            "S2-L7-opus-60"
+          ],
+          "scope": "Emphasize existing Done scanning, move current scan-order instruction above technical acquisition notes, and stabilize phone controls between accepted/rejected feedback. Keep accepted count/latest identity and op.error visible inside the dialog, with existing status/alert semantics, draft retention and Back/Close/Done behavior.",
+          "status": "selected investigation; not yet implemented or verified"
+        },
+        {
+          "group": 7,
+          "name": "Crop state and action hierarchy",
+          "rawIndices": [12, 60, 61],
+          "findingIds": ["S2-L7-sol-13", "S2-L7-opus-44", "S2-L7-opus-45"],
+          "scope": "Make the active crop control visibly selected and accurately labeled; emphasize Read selected area and use existing disclosure for secondary options where compatible. Preserve crop geometry, cancellation, file constraints, decoder and AI fallback behavior.",
+          "status": "selected investigation; not yet implemented or verified"
+        },
+        {
+          "group": 8,
+          "name": "Saved announcement and correction clarity",
+          "rawIndices": [41, 62, 64],
+          "findingIds": ["S2-L7-opus-25", "S2-L7-opus-46", "S2-L7-opus-48"],
+          "scope": "Announce the existing saved count and location together. Clarify Thai correction-scope grammar without changing facts, and label existing original-location/time metadata. Preserve visible focus, editor fields, validation and pending/closure behavior.",
+          "status": "selected investigation; not yet implemented or verified"
+        }
+      ],
+      "gatePassed": false,
+      "note": "All321 frozen artifacts and897 source files verified unchanged.77 raw findings retained. PhotoAI shutter below phone fold is the first confirmed priority. Annotation captions retain historical Loop6 rationales; current-state limitations documented in loop-7-checkpoint.md. Physical hardware/worker permissions and Clerk cleanup/readback limits remain."
     }
   ]
 }

@@ -1,0 +1,688 @@
+{
+  "numTotalTestSuites": 3,
+  "numPassedTestSuites": 3,
+  "numFailedTestSuites": 0,
+  "numPendingTestSuites": 0,
+  "numTotalTests": 63,
+  "numPassedTests": 63,
+  "numFailedTests": 0,
+  "numPendingTests": 0,
+  "numTodoTests": 0,
+  "snapshot": {
+    "added": 0,
+    "failure": false,
+    "filesAdded": 0,
+    "filesRemoved": 0,
+    "filesRemovedList": [],
+    "filesUnmatched": 0,
+    "filesUpdated": 0,
+    "matched": 0,
+    "total": 0,
+    "unchecked": 0,
+    "uncheckedKeysByFile": [],
+    "unmatched": 0,
+    "updated": 0,
+    "didUpdate": false
+  },
+  "startTime": 1794018406418,
+  "success": true,
+  "testResults": [
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [],
+          "fullName": "INV-09 rejects the 51st ticket before save and persists the accepted 50 through the actual backend",
+          "status": "passed",
+          "title": "INV-09 rejects the 51st ticket before save and persists the accepted 50 through the actual backend",
+          "duration": 7059.9243750000005,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "caps manual additions and permits completing an existing 50th ticket with a single barcode",
+          "status": "passed",
+          "title": "caps manual additions and permits completing an existing 50th ticket with a single barcode",
+          "duration": 6845.769833,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "rejects an oversized multi-code image atomically without keeping only part of its tickets",
+          "status": "passed",
+          "title": "rejects an oversized multi-code image atomically without keeping only part of its tickets",
+          "duration": 3425.6511250000003,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "caps repeated photo groups and leaves an oversized group in its panel for correction",
+          "status": "passed",
+          "title": "caps repeated photo groups and leaves an oversized group in its panel for correction",
+          "duration": 3911.1861659999995,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "saves a ticket acquired just before submit without silently dropping it from an older render",
+          "status": "passed",
+          "title": "saves a ticket acquired just before submit without silently dropping it from an older render",
+          "duration": 402.7835410000007,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        }
+      ],
+      "startTime": 1794018408690,
+      "endTime": 1794018430335.7834,
+      "status": "passed",
+      "message": "",
+      "name": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/JobScanScreen.capacity.test.tsx"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [],
+          "fullName": "asks before leaving with collected photos that were not sent to AI, and Keep editing retains them",
+          "status": "passed",
+          "title": "asks before leaving with collected photos that were not sent to AI, and Keep editing retains them",
+          "duration": 221.69462499999986,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "retains unsent photos when switching to Scan code and back to Photo AI",
+          "status": "passed",
+          "title": "retains unsent photos when switching to Scan code and back to Photo AI",
+          "duration": 85.16229199999998,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "native Back closes Photo AI and then the ticket step without discarding unsent photos for the same location choice",
+          "status": "passed",
+          "title": "native Back closes Photo AI and then the ticket step without discarding unsent photos for the same location choice",
+          "duration": 121.78649999999993,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "announces the 50-ticket refusal and a successful read on the barcode image path",
+          "status": "passed",
+          "title": "announces the 50-ticket refusal and a successful read on the barcode image path",
+          "duration": 13782.858999999999,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "keeps unsent tickets in their warehouse when another tab switches warehouse until discarding is approved",
+          "status": "passed",
+          "title": "keeps unsent tickets in their warehouse when another tab switches warehouse until discarding is approved",
+          "duration": 102.4622500000005,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "protects a photo-only collection from a cross-tab warehouse switch",
+          "status": "passed",
+          "title": "protects a photo-only collection from a cross-tab warehouse switch",
+          "duration": 55.0132909999993,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "shows above the camera which ticket each scan filled, even an older one, and keeps its result visible while the camera is paused",
+          "status": "passed",
+          "title": "shows above the camera which ticket each scan filled, even an older one, and keeps its result visible while the camera is paused",
+          "duration": 429.42974999999933,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "undoes the latest scan with the camera still open, skips the undone code until another is written, and the next Back still closes the scanner",
+          "status": "passed",
+          "title": "undoes the latest scan with the camera still open, skips the undone code until another is written, and the next Back still closes the scanner",
+          "duration": 212.22320800000125,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "offers no undo after a ticket is changed by hand, so a typed edit is never reverted",
+          "status": "passed",
+          "title": "offers no undo after a ticket is changed by hand, so a typed edit is never reverted",
+          "duration": 87.44529200000034,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "names the incomplete tickets in the save blocker and jumps to the first one",
+          "status": "passed",
+          "title": "names the incomplete tickets in the save blocker and jumps to the first one",
+          "duration": 231.0176250000004,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "real guard retains tickets through camera Back, workflow Back and Forward before protecting departure",
+          "status": "passed",
+          "title": "real guard retains tickets through camera Back, workflow Back and Forward before protecting departure",
+          "duration": 259.1592920000003,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "location details preserve the ticket and add no history entry before Back to the location question",
+          "status": "passed",
+          "title": "location details preserve the ticket and add no history entry before Back to the location question",
+          "duration": 111.5727079999997,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "describes the actual 'en' ticket and photo draft as counts change and zero clauses disappear",
+          "status": "passed",
+          "title": "describes the actual 'en' ticket and photo draft as counts change and zero clauses disappear",
+          "duration": 305.4455420000013,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "describes the actual 'th' ticket and photo draft as counts change and zero clauses disappear",
+          "status": "passed",
+          "title": "describes the actual 'th' ticket and photo draft as counts change and zero clauses disappear",
+          "duration": 268.0215829999979,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "keeps the contextual intake draft protected while its real caller save is pending",
+          "status": "passed",
+          "title": "keeps the contextual intake draft protected while its real caller save is pending",
+          "duration": 119.99016699999993,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        }
+      ],
+      "startTime": 1794018431347,
+      "endTime": 1794018447740.9902,
+      "status": "passed",
+      "message": "",
+      "name": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [],
+          "fullName": "retains entered tickets and reuses the same request after a lost save response",
+          "status": "passed",
+          "title": "retains entered tickets and reuses the same request after a lost save response",
+          "duration": 302.06508399999996,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "blocks repeated identities until reviewed and invalidates review after an edit",
+          "status": "passed",
+          "title": "blocks repeated identities until reviewed and invalidates review after an edit",
+          "duration": 222.967584,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "recovers a failed photo into an editable ticket instead of leaving it reading",
+          "status": "passed",
+          "title": "recovers a failed photo into an editable ticket instead of leaving it reading",
+          "duration": 78.32079099999987,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "locks editing and prevents a second write while a save is pending",
+          "status": "passed",
+          "title": "locks editing and prevents a second write while a save is pending",
+          "duration": 130.644,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "scans into the selected ticket field without choosing a different incomplete ticket",
+          "status": "passed",
+          "title": "scans into the selected ticket field without choosing a different incomplete ticket",
+          "duration": 111.58045799999991,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "requires replacement confirmation, keeps the original on cancel, and applies once",
+          "status": "passed",
+          "title": "requires replacement confirmation, keeps the original on cancel, and applies once",
+          "duration": 222.41662500000007,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "ignores a closed global scanner while a field scanner is open",
+          "status": "passed",
+          "title": "ignores a closed global scanner while a field scanner is open",
+          "duration": 128.37633400000004,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "ignores a field result after its ticket is removed",
+          "status": "passed",
+          "title": "ignores a field result after its ticket is removed",
+          "duration": 88.5808750000001,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "matches code length limits and rejects storage QR payloads without changing drafts",
+          "status": "passed",
+          "title": "matches code length limits and rejects storage QR payloads without changing drafts",
+          "duration": 109.81850000000031,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "keeps focus on the scan action after Escape and exposes accessible field and dialog names",
+          "status": "passed",
+          "title": "keeps focus on the scan action after Escape and exposes accessible field and dialog names",
+          "duration": 140.8296250000003,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "applies an image JOB/product pair together and saves the decoded identities",
+          "status": "passed",
+          "title": "applies an image JOB/product pair together and saves the decoded identities",
+          "duration": 55.996000000000095,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "requires duplicate review before saving repeated photographed physical units, naming them with a jump to the review",
+          "status": "passed",
+          "title": "requires duplicate review before saving repeated photographed physical units, naming them with a jump to the review",
+          "duration": 92.50516599999992,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "manual edits close image intake and reject its late results",
+          "status": "passed",
+          "title": "manual edits close image intake and reject its late results",
+          "duration": 63.514374999999745,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "shows the selected location with its real status and offers save only once a ticket exists",
+          "status": "passed",
+          "title": "shows the selected location with its real status and offers save only once a ticket exists",
+          "duration": 47.817833000000064,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "the location strip after Choose location named by its code names the code once and keeps distinct details",
+          "status": "passed",
+          "title": "the location strip after Choose location named by its code names the code once and keeps distinct details",
+          "duration": 12.922958999999992,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "the location strip after Choose named location names the code once and keeps distinct details",
+          "status": "passed",
+          "title": "the location strip after Choose named location names the code once and keeps distinct details",
+          "duration": 11.49329200000011,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "the pressed Scan code mode is the barcode panel's only close and consumes its entry before the next Back",
+          "status": "passed",
+          "title": "the pressed Scan code mode is the barcode panel's only close and consumes its entry before the next Back",
+          "duration": 89.4706669999996,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "the pressed Photo AI mode is the photo panel's only close, retaining photos and rejecting late capture before the next Back",
+          "status": "passed",
+          "title": "the pressed Photo AI mode is the photo panel's only close, retaining photos and rejecting late capture before the next Back",
+          "duration": 197.55379200000016,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "keeps one acquisition panel open and Manual closes the barcode scanner",
+          "status": "passed",
+          "title": "keeps one acquisition panel open and Manual closes the barcode scanner",
+          "duration": 48.322791999999936,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "keeps drafts when the location changes and saves them at the new location",
+          "status": "passed",
+          "title": "keeps drafts when the location changes and saves them at the new location",
+          "duration": 103.73845799999981,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "preserves the photo collection when adding a manual ticket",
+          "status": "passed",
+          "title": "preserves the photo collection when adding a manual ticket",
+          "duration": 83.77983300000005,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "opts only its location step into the job-scan scanner presentation",
+          "status": "passed",
+          "title": "opts only its location step into the job-scan scanner presentation",
+          "duration": 4.29891600000019,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "uploads one resized image, extracts independently, and saves its provider URL",
+          "status": "passed",
+          "title": "uploads one resized image, extracts independently, and saves its provider URL",
+          "duration": 78.48308300000008,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "starts AI before WebP compression finishes and uploads WebP without waiting for the AI response",
+          "status": "passed",
+          "title": "starts AI before WebP compression finishes and uploads WebP without waiting for the AI response",
+          "duration": 73.56670800000029,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "does not dispatch AI or upload after remove during JPEG preparation",
+          "status": "passed",
+          "title": "does not dispatch AI or upload after remove during JPEG preparation",
+          "duration": 46.495000000000346,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "does not dispatch AI or upload after unmount during JPEG preparation",
+          "status": "passed",
+          "title": "does not dispatch AI or upload after unmount during JPEG preparation",
+          "duration": 35.852084000000104,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "does not upload a discarded ticket when WebP finishes late",
+          "status": "passed",
+          "title": "does not upload a discarded ticket when WebP finishes late",
+          "duration": 50.662166999999954,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "still uploads a photo when its AI data URL is oversized",
+          "status": "passed",
+          "title": "still uploads a photo when its AI data URL is oversized",
+          "duration": 38.75324999999975,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "still uploads a photo when its AI data URL is unreadable",
+          "status": "passed",
+          "title": "still uploads a photo when its AI data URL is unreadable",
+          "duration": 39.01274999999987,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "keeps AI fields when the upload file exceeds UploadThing's size limit",
+          "status": "passed",
+          "title": "keeps AI fields when the upload file exceeds UploadThing's size limit",
+          "duration": 45.027374999999665,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "keeps AI-filled fields editable after a rejected upload result",
+          "status": "passed",
+          "title": "keeps AI-filled fields editable after a rejected upload result",
+          "duration": 60.76191699999981,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "keeps AI-filled fields editable after a missing upload result",
+          "status": "passed",
+          "title": "keeps AI-filled fields editable after a missing upload result",
+          "duration": 57.33216700000003,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "retains a successful upload when extraction fails and allows manual completion",
+          "status": "passed",
+          "title": "retains a successful upload when extraction fails and allows manual completion",
+          "duration": 66.299125,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "releases the ticket preview on remove while upload is still pending",
+          "status": "passed",
+          "title": "releases the ticket preview on remove while upload is still pending",
+          "duration": 42.452000000000226,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "releases the ticket preview on unmount while upload is still pending",
+          "status": "passed",
+          "title": "releases the ticket preview on unmount while upload is still pending",
+          "duration": 29.783707999999933,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "returns to the location question when page Back follows a location choice",
+          "status": "passed",
+          "title": "returns to the location question when page Back follows a location choice",
+          "duration": 20.36379100000022,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "browser Back restores the question with the locale, search and hash intact",
+          "status": "passed",
+          "title": "browser Back restores the question with the locale, search and hash intact",
+          "duration": 20.94616700000006,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "explicit Change consumes the ticket step and the next Back uses the safe parent",
+          "status": "passed",
+          "title": "explicit Change consumes the ticket step and the next Back uses the safe parent",
+          "duration": 20.99050000000034,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "Forward restores the retained ticket draft after returning to the location question",
+          "status": "passed",
+          "title": "Forward restores the retained ticket draft after returning to the location question",
+          "duration": 81.12900000000036,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "Forward restores unsent Photo AI photos after Back returns to the location question",
+          "status": "passed",
+          "title": "Forward restores unsent Photo AI photos after Back returns to the location question",
+          "duration": 118.15183400000024,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "a refresh or deep link without local data falls back to the location question",
+          "status": "passed",
+          "title": "a refresh or deep link without local data falls back to the location question",
+          "duration": 5.77179199999955,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "native Back closes the group scanner and ignores late acquisition callbacks",
+          "status": "passed",
+          "title": "native Back closes the group scanner and ignores late acquisition callbacks",
+          "duration": 89.53987499999948,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "native Back closes the field scanner and ignores late acquisition callbacks",
+          "status": "passed",
+          "title": "native Back closes the field scanner and ignores late acquisition callbacks",
+          "duration": 84.26945899999919,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        }
+      ],
+      "startTime": 1794018448770,
+      "endTime": 1794018452222.2695,
+      "status": "passed",
+      "message": "",
+      "name": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/JobScanScreen.test.tsx"
+    }
+  ]
+}

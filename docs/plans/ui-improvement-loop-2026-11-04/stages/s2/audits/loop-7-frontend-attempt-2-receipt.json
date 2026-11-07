@@ -1,0 +1,10 @@
+{
+  "pid": 39488,
+  "startIdentity": "Sat Nov  7 09:32:54 2026     next-server (v16.4.1)",
+  "port": 3172,
+  "sourceCommit": "6af82fd39543a7bce94b8b271faea7ef55efb5b1",
+  "buildId": "FWRl5kNF8Why3_3WZhB3x",
+  "sessionId": 97112,
+  "binding": "Next default; no hostname override",
+  "listeningAddresses": "COMMAND   PID    USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME\nnode    39488 macbook   12u  IPv6 0xbbe6bb4aed9d4e28      0t0  TCP *:3172 (LISTEN)\n"
+}

@@ -1,0 +1,56 @@
+{
+  "auditor": "sol",
+  "group": 2,
+  "attempt": 1,
+  "sourceCommit": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+  "observedAt": "2026-11-07T05:32:43.711353+00:00",
+  "hashes": {
+    "raw-sol-g2.json": "bbdf573aaf75b76a5c6b7c702602b4db259531c4ae68b73b761e111f96300531",
+    "codex-sol-g2.log": "b8ab56adb9fafc05a91635a489ee60592b83db57e9b823808d55a72edb7134b8",
+    "mandatory-inputs-g2.md": "f8222491a21d2854b23414b2e6ac9e27bfab473ecea7718037b75651390d846f",
+    "sol-g2-attempt-1-observer-v2.json": "ef63e5431d5786bbd2784b197b2ac82035d16df6c6436a360f1453f2e9aa258c",
+    "sol-g2-attempt-1-keep-awake-v2.json": "20b8a353721c2e901e5ac921bcf182c2479e4ee86a2efe096606726012539de0"
+  },
+  "processExit": 0,
+  "guardCleanupPassed": true,
+  "ownRunnerChildGuardAbsent": true,
+  "frozenEquality": {
+    "sourceCommit": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+    "sourceSha256": "1d2bce41a41a47c3e1d41236a0216acc03fc01a5a8891d130c77fe1f0141a7cf",
+    "sourceFiles": 897,
+    "counts": {
+      "artifacts": 321,
+      "harness": 15,
+      "runnerHashes": 5,
+      "frozenInputs": 10,
+      "promptsAndManifests": 18
+    },
+    "allBytesEqual": true,
+    "writesPerformed": false
+  },
+  "reportedAccess": "Full23mandatory inputs individually attested,12originalPNG pixels, all12ARIA, partialsource disclosed; optionalcanonicalruntime unread.",
+  "boundedReadCommands": [
+    "/bin/zsh -lc \"sed -n '1,100p' output/ui-loop/s2/loop-7/frozen-inputs/design-system.md\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '101,200p' output/ui-loop/s2/loop-7/frozen-inputs/design-system.md\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '201,300p' output/ui-loop/s2/loop-7/frozen-inputs/design-system.md\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '100,165p' output/ui-loop/s2/loop-7/frozen-inputs/design-system.md\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '1,75p' output/ui-loop/s2/loop-7/frozen-inputs/ui-competitive-benchmark-2026-11-04.md\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '20,38p' output/ui-loop/s2/loop-7/frozen-inputs/ui-competitive-benchmark-2026-11-04.md\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '76,170p' output/ui-loop/s2/loop-7/frozen-inputs/ui-competitive-benchmark-2026-11-04.md\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '171,280p' output/ui-loop/s2/loop-7/frozen-inputs/ui-competitive-benchmark-2026-11-04.md\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '1,1000p' output/ui-loop/s2/loop-7/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '1001,2000p' output/ui-loop/s2/loop-7/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '2001,3100p' output/ui-loop/s2/loop-7/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '3101,4300p' output/ui-loop/s2/loop-7/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '4301,5500p' output/ui-loop/s2/loop-7/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '5501,6700p' output/ui-loop/s2/loop-7/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '6701,7900p' output/ui-loop/s2/loop-7/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '7160,7410p' output/ui-loop/s2/loop-7/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '7901,8370p' output/ui-loop/s2/loop-7/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9"
+  ],
+  "truncationHandling": "Auditor explicitly reports some initial displayed reads truncated and reread. Actual CLI command log includes full-range reads plus design100\u2013165/benchmark20\u201338/runtime7160\u20137410 narrower rereads. No broad claim that initial model-facing displays were untruncated.",
+  "observedLogLimit": "CLI image attachments are bound; image-tool payloads not independently exposed in text log. Explicit original-pixel attestation retained.",
+  "protocolDisposition": "No mandatory-input omission identified in completed attestation; full-stage protocol assessment pending.",
+  "stageGatePassed": false,
+  "notPeerAuditInput": true
+}

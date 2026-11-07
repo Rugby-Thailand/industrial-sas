@@ -1,0 +1,156 @@
+[
+  {
+    "command": [
+      "node",
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "src/features/finishedGoods/jobScan",
+      "src/features/finishedGoods/PackageScanScreen.test.tsx",
+      "src/features/finishedGoods/BarcodeCameraBox.test.tsx",
+      "src/features/finishedGoods/BarcodeImagePicker.test.tsx",
+      "src/features/finishedGoods/BarcodeCropControls.test.tsx",
+      "src/features/finishedGoods/BarcodeLocationImage.test.tsx",
+      "src/features/finishedGoods/useBarcodeCamera.test.tsx",
+      "src/features/finishedGoods/DestinationScanner.test.tsx",
+      "--reporter=json",
+      "--outputFile=output/ui-loop/s2/loop-7/focused-attempt-2.json"
+    ],
+    "exitCode": 0,
+    "seconds": 88.44104175000393
+  },
+  {
+    "check": "focused-selector-cleanup",
+    "command": [
+      "node",
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "src/features/finishedGoods/jobScan/LocationPicker.ai.test.tsx",
+      "--reporter=json",
+      "--outputFile=output/ui-loop/s2/loop-7/focused-attempt-3.json"
+    ],
+    "exitCode": 0,
+    "durationSeconds": 4.52
+  },
+  {
+    "check": "navigation",
+    "command": ["pnpm", "check:navigation"],
+    "exitCode": 0,
+    "durationSeconds": 5.0
+  },
+  {
+    "check": "lint",
+    "command": ["pnpm", "lint"],
+    "exitCode": 0,
+    "durationSeconds": 34.48
+  },
+  {
+    "check": "typegen",
+    "command": ["node", "node_modules/next/dist/bin/next", "typegen"],
+    "exitCode": 0,
+    "durationSeconds": 0.72
+  },
+  {
+    "check": "typecheck",
+    "command": [
+      "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/.cache/bun-checker/bun-v1.4.3-bun-darwin-aarch64/bun",
+      "--check",
+      "--no-pretty"
+    ],
+    "exitCode": 0,
+    "durationSeconds": 1.48
+  },
+  {
+    "check": "a11y",
+    "command": [
+      "node",
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "--project",
+      "a11y"
+    ],
+    "exitCode": 0,
+    "durationSeconds": 9.36
+  },
+  {
+    "check": "caller",
+    "command": [
+      "node",
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx",
+      "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
+      "src/features/finishedGoods/jobScan/JobScanScreen.capacity.test.tsx",
+      "--reporter=json",
+      "--outputFile=output/ui-loop/s2/loop-7/focused-attempt-4.json"
+    ],
+    "exitCode": 0,
+    "seconds": 46.12359670799924
+  },
+  {
+    "check": "navigation",
+    "command": ["pnpm", "check:navigation"],
+    "exitCode": 0,
+    "seconds": 4.70717650000006
+  },
+  {
+    "check": "lint",
+    "command": ["pnpm", "lint"],
+    "exitCode": 0,
+    "seconds": 34.313085249988944
+  },
+  {
+    "check": "quantity-caller",
+    "command": [
+      "node",
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "src/features/finishedGoods/jobScan/JobScanRecordEditor.test.tsx",
+      "src/features/finishedGoods/jobScan/ticketDraft.test.ts",
+      "src/features/finishedGoods/jobScan/JobScanRecords.test.tsx",
+      "--reporter=json",
+      "--outputFile=output/ui-loop/s2/loop-7/focused-attempt-5.json"
+    ],
+    "exitCode": 0,
+    "durationSeconds": 9.34
+  },
+  {
+    "check": "navigation",
+    "command": ["pnpm", "check:navigation"],
+    "exitCode": 0,
+    "durationSeconds": 4.74
+  },
+  {
+    "check": "lint",
+    "command": ["pnpm", "lint"],
+    "exitCode": 0,
+    "durationSeconds": 34.38
+  },
+  {
+    "check": "typegen",
+    "command": ["node", "node_modules/next/dist/bin/next", "typegen"],
+    "exitCode": 0,
+    "durationSeconds": 0.59
+  },
+  {
+    "check": "typecheck",
+    "command": [
+      "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/.cache/bun-checker/bun-v1.4.3-bun-darwin-aarch64/bun",
+      "--check",
+      "--no-pretty"
+    ],
+    "exitCode": 0,
+    "durationSeconds": 1.52
+  },
+  {
+    "check": "a11y",
+    "command": [
+      "node",
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "--project",
+      "a11y"
+    ],
+    "exitCode": 0,
+    "durationSeconds": 8.94
+  }
+]

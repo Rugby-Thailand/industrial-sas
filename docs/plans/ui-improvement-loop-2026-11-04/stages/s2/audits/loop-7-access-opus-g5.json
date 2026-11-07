@@ -1,0 +1,38 @@
+{
+  "auditor": "opus",
+  "group": 5,
+  "attempt": 1,
+  "sourceCommit": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+  "observedAt": "2026-11-07T06:12:26.350480+00:00",
+  "hashes": {
+    "raw-opus-g5.json": "e5860b527586edb9bcf11c1ca7cc51736dbe143c37a8cc73c25df7c4db3c04cc",
+    "kiro-opus-g5.log": "4371340ebbba05d03a62686275c2191c88481d4ac6dbf61c8c28b3660830a4a9",
+    "mandatory-inputs-g5.md": "72052dd6b7eb9f22d1174c062786273c878bafe8d2d5360ff2ad89eeb6f754d8",
+    "kiro-g5-attempt-1-observer-v2.json": "d36e8e4e81894db68da3f5ea3ee5458162ef5ce6f9b1272baa59ea7800d962c1",
+    "kiro-g5-attempt-1-keep-awake-v2.json": "1d8e8b0cd63501a6cf0e1b1990ea47c93fe85eeeefe5686c27821b149cfc6c98"
+  },
+  "processExit": 0,
+  "guardCleanupPassed": true,
+  "ownRunnerChildGuardAbsent": true,
+  "frozenEquality": {
+    "sourceCommit": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+    "sourceSha256": "1d2bce41a41a47c3e1d41236a0216acc03fc01a5a8891d130c77fe1f0141a7cf",
+    "sourceFiles": 897,
+    "counts": {
+      "artifacts": 321,
+      "harness": 15,
+      "runnerHashes": 5,
+      "frozenInputs": 10,
+      "promptsAndManifests": 18
+    },
+    "allBytesEqual": true,
+    "writesPerformed": false
+  },
+  "reportedAccess": "All21requiredinputs attested full docs/8370line runtime/receipts/barcode+10originalPNGpixels. Optionalcanonicalunread;3THARIAfull andother7unread; sourcepartial. Requiredhashesmatched pernotes.",
+  "attestationCorrection": "Rawnotes call393 reconciled testresults caller cases; actual163literalcallerCases. 432historycount expresslytakenfromreceipt, not independentlycounted.",
+  "pixelLimits": "Downscaledviewer prevents exactslashed-zero glyphconfirmation; no derivatives/crops. Footer visualorder observation is not independentTaborder/runtimeproof for editor/review.",
+  "observedLogLimit": "GenericKiroeventlogdoesnotreconstructfullread/writearguments/results; no absence-of-logproof of nootherwrites.",
+  "protocolDisposition": "No mandatory-inputomission identified in attestation; full-stage protocolassessmentpending.",
+  "stageGatePassed": false,
+  "notPeerAuditInput": true
+}

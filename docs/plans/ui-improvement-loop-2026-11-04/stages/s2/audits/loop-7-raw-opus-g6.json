@@ -1,0 +1,125 @@
+{
+  "screens": [
+    {
+      "id": "scan-ticket-dirty-guard",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Intake leave guard repeats the button labels instead of stating the consequence",
+          "evidence": "scan-ticket-dirty-guard__th-mobile-light.png and __th-desktop-light.png dialog body: 'ร่างนี้มีใบ Job 1 ใบ เลือกละทิ้งร่างนี้ หรือแก้ไขต่อ'; __en-mobile-dark.png / __en-desktop-dark.png: 'This draft contains 1 job ticket. Discard this draft, or keep editing.' The second sentence restates the two buttons. The copy does not say that the ticket has not been recorded in the system, or that discarding leaves the scan page. The title 'ละทิ้งการเปลี่ยนแปลง? / Discard changes?' also describes a new, never-saved intake as 'changes'. Source: messages/th.json:1640-1642 (discardDraftTickets/Photos/Both), JobScanScreen.tsx:226-229. Compare the sibling packing guard copy at messages/th.json:1503 and 1506, which states what remains and where the draft is kept.",
+          "fix": "Keep the counted clause and replace the button restatement with the consequence, e.g. th 'ใบ Job 1 ใบยังไม่ได้บันทึกเข้าระบบ ถ้าออกตอนนี้ใบนี้จะหายไป' / en '1 job ticket has not been saved. Leaving now discards it.' Use a title that matches an unsaved intake, such as 'ออกโดยไม่บันทึก?' / 'Leave without saving?'. Keep the existing Keep editing / Discard buttons, order and the Back-navigation guard unchanged (D5).",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Pending-save and post-discard landing states of the intake guard are not captured",
+          "evidence": "Only the idle guard is captured. Pending-write protection and the post-discard return to the exact origin are covered only by runtime evidence: 'keeps the contextual intake draft protected while its real caller save is pending' (JobScanScreen.retention.test.tsx) and the browser check 'Intake dirty guard keyboard Keep and Discard preserve the draft then return to exact origin' (390/1440, pass).",
+          "fix": "Capture the guard while a save is pending (buttons disabled, pending label) and the origin page right after Discard, in th/en, light/dark.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The guard body states that the counted tickets are unsaved and will be lost on leaving, with a title that fits a new intake, matching the consequence-first wording of the sibling packing guard."
+    },
+    {
+      "id": "scan-editor-dirty-guard",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Correction guard does not say that the saved ticket stays unchanged, and does not name the ticket",
+          "evidence": "scan-editor-dirty-guard__th-mobile-light.png dialog body: 'เลือกละทิ้งการแก้ไขใบ Job ที่ยังไม่ได้บันทึก หรือแก้ไขต่อ'; __en-desktop-dark.png: 'Discard the unsaved changes to this job ticket, or keep editing.' The dialog sits over a saved-record editor (blurred 'Correct saved job ticket' form behind it). A worker who chooses 'ละทิ้งการเปลี่ยนแปลง' gets no reassurance that the saved record is untouched. The ticket code (shown blurred in the editor header) is not repeated in the guard. Source: messages/th.json:1643 (discardCorrection), JobScanRecordEditor.tsx:81. The sibling packing guard states this consequence explicitly: messages/th.json:1503 'ข้อมูลล่าสุดที่บันทึกไว้ในระบบจะยังคงอยู่'.",
+          "fix": "Change discardCorrection to name the ticket and the consequence, e.g. th 'การแก้ไข {jobNumber} ยังไม่ได้บันทึก ข้อมูลที่บันทึกไว้เดิมจะยังคงอยู่' / en 'Your edits to {jobNumber} are not saved. The saved ticket stays as it was.' Reuse the packing guard's wording pattern; leave buttons, order and guard behaviour unchanged (D5).",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Pending correction write and refused-save retention are not captured",
+          "evidence": "Only the idle guard over the editor is captured. The runtime caller case 'keeps the contextual correction protected during a pending write and retains edits after refusal' (JobScanRecordEditor.test.tsx) passed, but no screenshot shows the pending or refused state.",
+          "fix": "Capture the editor with Save correction pending and after a refused save (error near the footer, edits retained), th/en, light/dark.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The guard names the ticket and states that the saved record is unchanged, consistent with the packing guard's consequence copy."
+    },
+    {
+      "id": "package-scan-camera-accepted",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 7,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The 'what to scan next' instruction is buried below the acquisition controls and a technical file note",
+          "evidence": "package-scan-camera-accepted__th-mobile-light.png and __en-mobile-dark.png: the order is title → 'Use the existing inventory label.' → accepted badge → Start camera / Choose image → muted note 'On-device barcode/QR read; no AI or upload. JPEG, PNG or WebP, up to 25 MB.' → then the actual instruction 'Scan in top-to-bottom order. Choose Done scanning when the package list is complete.' The working instruction is the fifth block, below a privacy/file-size note that only matters for Choose image. Source: PackageScanScreen.tsx:769-773 renders scannerOrderHint after BarcodeCameraBox (742-751).",
+          "fix": "Move scannerOrderHint into DialogDescription (or directly under the title) as the single instruction line, and attach the JPEG/PNG/WebP 25 MB note to the Choose image control as its description. Keep the accepted StatusBadge directly above Start camera.",
+          "benchmark": "Odoo 18 Barcode: one prompt line at the top says what to scan next"
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Live camera frame, aim/hold prompts and scan sound/vibration are not captured",
+          "evidence": "Both accepted captures show the camera idle (Start camera button), not a running frame. The capture cannot show whether the camera stays open between packages, which aim/move-closer prompt appears, or whether an accepted scan beeps or vibrates. Runtime evidence is limited to the Chromium fake camera ('Chromium fake camera; no physical keyboard/camera or worker field verification').",
+          "fix": "Capture the package scanner with the camera running immediately after an accepted label (frame, guide, accepted badge together), and record on-device evidence of audio/haptic feedback.",
+          "benchmark": "Google ML Kit Material showcase live prompts; Sortly beep/vibrate"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "One instruction line sits at the top of the sheet and the file-format note moves to the Choose image control, so the order reads instruction → progress → scan action."
+    },
+    {
+      "id": "package-scan-camera-error",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 7,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The bottom-anchored scanner sheet grows upward on rejection and moves the camera button about 130 px",
+          "evidence": "Compare package-scan-camera-accepted__th-mobile-light.png (sheet top ≈ y 315 CSS px, Start camera ≈ y 530 CSS px) with package-scan-camera-error__th-mobile-light.png (sheet top ≈ y 184, Start camera ≈ y 399). The en dark pair shifts the same way. The sheet is pinned to the bottom (PackageScanScreen.tsx:691, 'top-auto bottom-[max(1rem,...)]'), and the danger Notice is inserted above the hint (756-768), so all controls above the notice jump up when a label is rejected. A gloved worker re-aiming after a rejected label can hit the wrong control or have to search for it.",
+          "fix": "Keep the acquisition controls in a fixed position: render the rejected-label Notice in a reserved slot below the instruction (or replace the hint area) with min-height kept, or anchor the sheet's top while the scanner is open, so Start camera / Choose image stay put between accepted and rejected states.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Rejection feedback appears without moving the camera and image controls, and the instruction line is moved to the top as on the accepted screen."
+    }
+  ],
+  "notes": "Auditor: Opus 5.5 via Kiro CLI; frozen source 2be7caa436e6ca54fb982f6c48f505fae6d6624f, build 9sTMAzNl5OYgZKeLCty5A. Cross-screen: (1) The two dirty guards share a well-built Back-aware dialog. On phones the safe action Keep editing / แก้ไขต่อ is a full-width outlined 48 px button and the destructive action is red text below it (48 px per footer traces). On desktop the buttons sit right-aligned at 36 px. Focus rings are visible in all 8 footer PNGs, Tab order is Keep → Discard → Close in both locales, and Thai tone marks are not clipped. The weak point both guards share is copy that restates the buttons instead of stating the consequence, unlike the packing guard (messages/th.json:1503/1506). I filed this on each guard screen because each uses its own message key. (2) 'ใบ Job' mixed-script wording is used consistently app-wide (th.json:1640-1698) and is treated as a domain term, not a defect. (3) Both guards use role=dialog, not alertdialog (aria snapshots), so a screen reader is not told this is a destructive confirmation. This is a P3 polish item and not filed separately. (4) Package scanner: accepted feedback (check icon + text badge in role=status, code in mono plus the product) and rejected feedback (role=alert Notice with reason, the rejected code value and an icon, accepted badge retained) both pass the benchmark's 'icon/text not colour only' and 'show the code value plus a next step' anchors in light and dark. Seeded names (QA Minimal UI walkthrough, DEMO-*, UILOOP-*) are not scored (D8). Interactive behaviour is not deducted (D9).\n\nINPUT ATTESTATION. Frozen documents: /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/frozen-inputs/PRODUCT.md read in full (read_file; SHA-256 recomputed, matches 0ff6b6a3…). /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/frozen-inputs/design-system.md read in full in two read_file calls (offset 0, then 183 after a 30000-character truncation; SHA matches 8550294b…). /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/frozen-inputs/rubric.md read in full (SHA matches 859e2454…). /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/frozen-inputs/decisions.md read in full (SHA matches 571839de…). /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/frozen-inputs/ui-competitive-benchmark-2026-11-04.md read in full in three read_file calls (offsets 0, 85, 216; SHA matches 46db72ad…). /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/frozen-inputs/audit.schema.json read in full (SHA not recomputed). /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/runtime-qa-compact.json read in full (SHA recomputed, matches 70a4b7ff…; 308918 bytes, 8370 lines). I read it in 11 sequential read_file calls (offsets 0, 799, 1551, 2389, 3239, 4053, 4904, 5799, 6623, 7327, 8105). Each call except the last stopped at the tool's 30000-character limit, and each next call resumed at the line offset the tool reported, through the final line. This covered all 393 caller-case results (including index 150's literalSource prepareJobTicketPhoto.test.tsx:118 with originalTitleSha256 fde35e2d…), all 32 browser checks with their urls and historyTrace arrays, the footerEvidence traces (12 entries), backendBinding, packageAssignment CLOSED, deletePendingEvidence, limits, and compactEvidence metadata. Limitation: I did not count the 432 historyTrace entries independently. /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/runtime-qa.json (optional original, 22325558 bytes) was NOT read. Statements about runtime evidence come from the compact companion only. /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/runtime-compaction-verification.json read in full (SHA not recomputed). /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/runtime-independent-verification.json read in full (SHA not recomputed; it states independentPixelOrRuntimeRerun false). /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/barcode-browser-verification.json read in full (28 expected, 0 unexpected; SHA not recomputed). /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/barcode-browser-attempt-1-exit.json read in full (exitCode 0; SHA not recomputed). Audit PNGs, all inspected as image pixels with read_file's image path (no crops or derivatives; PNG SHAs not recomputed): scan-ticket-dirty-guard__th-mobile-light.png read; scan-ticket-dirty-guard__th-desktop-light.png read; scan-ticket-dirty-guard__en-mobile-dark.png read; scan-ticket-dirty-guard__en-desktop-dark.png read; scan-editor-dirty-guard__th-mobile-light.png read; scan-editor-dirty-guard__th-desktop-light.png read; scan-editor-dirty-guard__en-mobile-dark.png read; scan-editor-dirty-guard__en-desktop-dark.png read; package-scan-camera-accepted__th-mobile-light.png read; package-scan-camera-accepted__en-mobile-dark.png read; package-scan-camera-error__th-mobile-light.png read; package-scan-camera-error__en-mobile-dark.png read (all under /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/). Footer PNGs, all inspected as pixels: runtime-a1-footer-intake-guard-en-1440.png, -en-390.png, -th-1440.png, -th-390.png read; runtime-a1-footer-correction-guard-en-1440.png, -en-390.png, -th-1440.png, -th-390.png read. Pixel-measurement limitation: the y positions in the layout-shift finding are estimates from the rendered 2× captures (CSS px ≈ image px / 2), not DOM measurements. The footer trace JSON files were not opened separately; their data was read as embedded in the compact companion. Accessibility snapshots read: scan-ticket-dirty-guard__th-mobile-light.aria.yml, scan-ticket-dirty-guard__en-desktop-dark.aria.yml, scan-editor-dirty-guard__th-mobile-light.aria.yml, package-scan-camera-accepted__en-mobile-dark.aria.yml, package-scan-camera-error__th-mobile-light.aria.yml. NOT read: the other 7 snapshots (scan-ticket th-desktop/en-mobile; scan-editor th-desktop/en-mobile/en-desktop; package-accepted th-mobile; package-error en-mobile). Source inspected read-only: src/features/finishedGoods/PackageScanScreen.tsx lines 690-789 plus grep hits (305-307, 668-672, 721-773); JobScanScreen.tsx:225-229 and JobScanRecordEditor.tsx:79-83 via grep; messages/th.json grep hits (700-704, 1500-1507, 1599-1615, 1632-1645, 1696-1700). NOT inspected: messages/en.json, the route folders, BarcodeCameraBox.tsx, BarcodeImagePicker.tsx, BarcodeCropControls.tsx, CameraFrame.tsx, useBarcodeCamera.ts, shared.tsx. No prior audit scores, other auditors' outputs, implementer notes, change files, ledger, git diff, secrets or env files were read. No other agents were run. The only file written is this one."
+}

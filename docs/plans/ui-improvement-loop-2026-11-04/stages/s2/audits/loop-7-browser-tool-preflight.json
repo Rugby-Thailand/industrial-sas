@@ -1,0 +1,8 @@
+{
+  "preview_status": {
+    "available": false,
+    "tabId": null
+  },
+  "method": "User explicitly requested established scripts/ui-loop Playwright capture/runtime harness; continue with that authorized workflow. No T3 preview tab opened.",
+  "authMinted": 0
+}

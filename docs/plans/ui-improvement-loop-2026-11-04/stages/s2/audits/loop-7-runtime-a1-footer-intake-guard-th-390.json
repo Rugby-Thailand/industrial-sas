@@ -1,0 +1,54 @@
+{
+  "name": "intake-guard",
+  "locale": "th",
+  "width": 390,
+  "rectangles": [
+    {
+      "label": "แก้ไขต่อ",
+      "x": 33,
+      "y": 418.5,
+      "width": 324,
+      "height": 48,
+      "disabled": false
+    },
+    {
+      "label": "ละทิ้งการเปลี่ยนแปลง",
+      "x": 33,
+      "y": 474.5,
+      "width": 324,
+      "height": 48,
+      "disabled": false
+    }
+  ],
+  "forward": [
+    {
+      "text": "แก้ไขต่อ",
+      "label": null,
+      "tag": "BUTTON"
+    },
+    {
+      "text": "ละทิ้งการเปลี่ยนแปลง",
+      "label": null,
+      "tag": "BUTTON"
+    },
+    {
+      "text": "ปิดหน้าต่าง",
+      "label": null,
+      "tag": "BUTTON"
+    }
+  ],
+  "reverse": [
+    {
+      "text": "ละทิ้งการเปลี่ยนแปลง",
+      "label": null,
+      "tag": "BUTTON"
+    },
+    {
+      "text": "แก้ไขต่อ",
+      "label": null,
+      "tag": "BUTTON"
+    }
+  ],
+  "start": "Explicit first-footer focus; subsequent real Tab and Shift+Tab",
+  "limitation": "Caller footer geometry/focus only; not an overall accessibility, hardware or pending-write pass"
+}

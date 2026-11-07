@@ -1,0 +1,10 @@
+{
+  "sourceCommit": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+  "buildId": "9sTMAzNl5OYgZKeLCty5A",
+  "method": "Direct original PNG view_image",
+  "images": {
+    "scan-ticket-complete__th-mobile-light.png": "3799c91fdc94a45360bd9223680788af9034b3f8809f0647bcade7665f3e6c9b"
+  },
+  "observation": "Intake location path remains full-width after quantity restoration; existing code/selected-source/progress and Save action remain visible in captured portion. Sticky header reflects actual capture scroll position.",
+  "limits": "Narrow implementer visual observation; no independent score or runtime pass."
+}

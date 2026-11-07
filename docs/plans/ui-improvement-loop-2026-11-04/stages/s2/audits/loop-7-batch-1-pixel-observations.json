@@ -1,0 +1,18 @@
+{
+  "sourceCommit": "6af82fd39543a7bce94b8b271faea7ef55efb5b1",
+  "buildId": "FWRl5kNF8Why3_3WZhB3x",
+  "method": "Direct view_image inspection of original PNGs",
+  "images": {
+    "scan-ticket-complete__th-mobile-light.png": "3799c91fdc94a45360bd9223680788af9034b3f8809f0647bcade7665f3e6c9b",
+    "scan-ticket-complete__en-mobile-dark.png": "f51ff090c3bf75f5ecc15bdfdd765d7992ee39651fca7818e296e4f57b0ea9c9",
+    "scan-tickets-empty__th-mobile-light.png": "17f44869e4a2cd7ec2b57badb5fcad8c6dae24e86a20b59fb7a2f1fdb0e06071",
+    "scan-location__en-desktop-dark.png": "f90d072fb5a89286a9714b63eb3e31194c96db164d615290d65ec20626c1d902"
+  },
+  "observations": [
+    "Full location path now spans panel in both complete-ticket phone captures; first-attempt narrow right column corrected.",
+    "Thai empty intake shows full location code/status, Change and full path.",
+    "English desktop location search/list remains readable.",
+    "Complete-ticket capture scroll position includes content above under sticky header; these pixels do not claim whole-page visibility."
+  ],
+  "scope": "Implementer pixel inspection only, not independent score or final accessibility/runtime gate."
+}

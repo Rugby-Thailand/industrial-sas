@@ -1,0 +1,30 @@
+{
+  "sourceCommit": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+  "buildId": "9sTMAzNl5OYgZKeLCty5A",
+  "command": [
+    "node",
+    "scripts/ui-loop/stage2/capture.mjs",
+    "--loop",
+    "7",
+    "--only",
+    "scan-ticket-manual,scan-ticket-photo,scan-image-crop,scan-record-editor,scan-records,scan-records-all,scan-records-no-match,scan-records-loading",
+    "--changes-from",
+    "6"
+  ],
+  "definitions": [
+    "scan-ticket-manual",
+    "scan-ticket-photo",
+    "scan-image-crop",
+    "scan-record-editor",
+    "scan-records",
+    "scan-records-all",
+    "scan-records-no-match",
+    "scan-records-loading"
+  ],
+  "startedAt": "2026-11-07T02:54:36.831982+00:00",
+  "finishedAt": "2026-11-07T02:57:01.197476+00:00",
+  "exitCode": 0,
+  "backendBeforeSha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+  "backendAfterSha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+  "packageAssignment": "CLOSED/unexecuted"
+}

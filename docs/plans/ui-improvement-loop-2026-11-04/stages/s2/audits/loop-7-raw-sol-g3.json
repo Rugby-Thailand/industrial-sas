@@ -1,0 +1,97 @@
+{
+  "screens": [
+    {
+      "id": "scan-records-no-match",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "Polaris",
+      "reachesNineIf": "Already meets 9 for the captured state: it distinguishes a failed search from an empty collection and provides clear recovery."
+    },
+    {
+      "id": "scan-saved",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "NetSuite WMS mobile",
+      "reachesNineIf": "Already meets 9 for the captured state: saved identities, location, scope clarification and the next scan action are clear."
+    },
+    {
+      "id": "scan-records-delete-confirm",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "",
+      "reachesNineIf": "Already meets 9 for the captured confirmation: consequences and record identity are explicit, with distinct destructive styling and a safely ordered Cancel action."
+    },
+    {
+      "id": "package-scan",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "SAP Fiori",
+      "reachesNineIf": "Already meets 9 for the captured start state: scanning is dominant, manual entry is reachable and the disabled review action explains its prerequisite."
+    },
+    {
+      "id": "package-scan-progress",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "behaviour",
+          "title": "Correcting package order requires removing and rescanning",
+          "evidence": "package-scan-progress__th-mobile-light.png and package-scan-progress__en-mobile-dark.png, instructions below the package rows explicitly require removal and rescanning to change position. src/features/finishedGoods/PackageScanScreen.tsx:477–490 provides removal, :568–569 states this requirement, and :279–282 appends a newly resolved package.",
+          "fix": "For product-owner review, add labelled Move up and Move down actions using the existing Button component and 48px mobile targets. Reorder accepted entries in place while preserving identity, fullness and existing draft/Back protection.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P1",
+          "type": "coverage",
+          "title": "Real package assignment pending and completion remain unexecuted",
+          "evidence": "output/ui-loop/s2/loop-7/runtime-qa-compact.json, limits and packageAssignment: status is CLOSED/unexecuted; current browser evidence covers presentation, resolution/rejection, navigation and retained drafts. Mocked caller tests cover pending protection and completion, but the report explicitly requires actual assignment pending/completion before the final gate.",
+          "fix": "When the fixture window is authorized, exercise the existing production caller against the real backend: hold and release assignment, verify repeat-submit and Back protection, confirm receipt and saved order/fullness/location, then verify completion cannot replay through Back or remount.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Ergonomics reaches 9 when workers can correct package order in place without removing and rescanning accepted packages; the separate runtime coverage gap also needs closure."
+    }
+  ],
+  "notes": "The captured screens share consistent shell controls, type hierarchy, semantic status treatment and light/dark presentation. Thai marks are legible, primary mobile actions are substantial, and no concrete clipping or page overflow is visible. The package-order friction is filed on the populated screen where it matters most. Coverage findings did not lower captured-state dimension scores, following D9. Other image groups were not treated as absent.\n\nEvidence access attestation—each required input follows with its exact path, access status and method:\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/frozen-inputs/PRODUCT.md — READ FULL, cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/frozen-inputs/design-system.md — READ FULL, bounded sed reads covering lines 1–274; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/frozen-inputs/rubric.md — READ FULL, cat; supplied seven dimensions and severity rules applied.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/frozen-inputs/decisions.md — READ FULL, cat; accepted decisions respected.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/frozen-inputs/ui-competitive-benchmark-2026-11-04.md — READ FULL, bounded sed reads covering all 264 lines; portions truncated in an initial output were reread, including the complete Odoo locations row.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/frozen-inputs/audit.schema.json — READ FULL, cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/runtime-qa-compact.json — READ FULL, bounded sed reads covering all 8,370 lines, including every caller case, browser check, URL, historyTrace event, footer trace, limit and compactEvidence field; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/runtime-compaction-verification.json — READ FULL, cat; receipt reports recursive equality after reversing the sole title replacement and metadata additions.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/runtime-independent-verification.json — READ FULL, cat; this receipt explicitly does not claim an independent pixel or runtime rerun.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/barcode-browser-verification.json — READ FULL, cat; includes all 28 cases and harness limitations.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/barcode-browser-attempt-1-exit.json — READ FULL, cat; records exit 0, no retries and no business writes.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/scan-records-no-match__th-mobile-light.png — READ, actual pixels inspected directly with view_image, image 1.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/scan-records-no-match__en-mobile-dark.png — READ, actual pixels inspected directly with view_image, image 2.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/scan-saved__th-mobile-light.png — READ, actual pixels inspected directly with view_image, image 3.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/scan-saved__en-mobile-dark.png — READ, actual pixels inspected directly with view_image, image 4.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/scan-records-delete-confirm__th-mobile-light.png — READ, actual pixels inspected directly with view_image, image 5.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/scan-records-delete-confirm__en-mobile-dark.png — READ, actual pixels inspected directly with view_image, image 6.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/package-scan__th-mobile-light.png — READ, actual pixels inspected directly with view_image, image 7.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/package-scan__th-desktop-light.png — READ, actual pixels inspected directly with view_image, image 8.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/package-scan__en-mobile-dark.png — READ, actual pixels inspected directly with view_image, image 9.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/package-scan__en-desktop-dark.png — READ, actual pixels inspected directly with view_image, image 10.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/package-scan-progress__th-mobile-light.png — READ, actual pixels inspected directly with view_image, image 11.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/package-scan-progress__en-mobile-dark.png — READ, actual pixels inspected directly with view_image, image 12.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/runtime-a1-footer-record-delete-en-1440.png — READ, actual pixels inspected directly with view_image; visible Cancel focus and desktop action order inspected.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/runtime-a1-footer-record-delete-en-390.png — READ, actual pixels inspected directly with view_image; visible Cancel focus and stacked mobile actions inspected.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/runtime-a1-footer-record-delete-th-1440.png — READ, actual pixels inspected directly with view_image; visible Cancel focus and desktop action order inspected.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/runtime-a1-footer-record-delete-th-390.png — READ, actual pixels inspected directly with view_image; visible Cancel focus and stacked mobile actions inspected.\n\nOptional original /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/runtime-qa.json — UNREAD. Reading its compact companion is not claimed as reading the original. The inspected receipts identify original SHA-256 885d8e8660c58d59b0549b71930c073168478736e367e0adaa9ef6f0f941a095 and the sole callerCaseIndices[150] title replacement, preserving the original title hash and exact literal source provenance. I did not independently rerun equality or hash verification.\n\nAdditional evidence inspected: all 12 accessibility snapshots corresponding to the main PNG filenames, with .png replaced by .aria.yml, read in full using cat. Source inspection used rg and bounded numbered reads: src/features/finishedGoods/PackageScanScreen.tsx lines 210–295, 320–385 and 380–685; src/features/finishedGoods/jobScan/JobScanScreen.tsx lines 499–572; src/features/finishedGoods/jobScan/JobScanRecords.tsx lines 332–390, 490–522 and 750–820. The three page.tsx route files for scan, scan/records and packages/scan were read in full. Relevant translation keys in messages/th.json and messages/en.json were inspected through rg, not full-file reads. Remaining listed application source files were not inspected. Impeccable SKILL.md and its audit reference were read; its context launcher and detector were not run because the user restricted evidence access and prohibited derivative/script creation.\n\nRuntime conclusions rely on the supplied executed evidence, not a new test run: 393 passing caller tests, 32 passing authenticated browser checks, and 28 passing credential-free barcode browser cases. The latter use real components/decoders with a synthetic adapter and do not establish production-backend or physical-device behavior. Physical camera, software keyboard and worker field conditions remain outside the inspected evidence. Delete pending protection has mocked caller evidence; footer geometry and keyboard traces alone do not establish complete accessibility. No prior audit outputs, ledger, changes files, git diff, secrets or environment files were read; no agents or other models were run, and no files were written."
+}

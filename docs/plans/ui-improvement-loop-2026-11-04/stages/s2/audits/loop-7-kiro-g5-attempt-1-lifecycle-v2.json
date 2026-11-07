@@ -1,0 +1,73 @@
+{
+  "version": 2,
+  "phaseId": "87052bba-ce14-4651-a19d-6fec471dca5f",
+  "model": "kiro",
+  "group": 5,
+  "attempt": 1,
+  "sourceCommit": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+  "fairLockAcquired": true,
+  "heavyOwnerPid": 77811,
+  "enteredAfterLockAt": "2026-11-07T06:05:56.272322+00:00",
+  "closedAt": "2026-11-07T06:11:07.584633+00:00",
+  "deadlineMs": 1200000,
+  "ownerPid": 79038,
+  "cwd": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+  "runner": {
+    "pid": 79049,
+    "parentPid": 79038,
+    "startIdentity": "Sat Nov  7 13:05:56 2026     /opt/homebrew/Cellar/node@24/24.19.0/bin/node",
+    "cwd": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "executable": "/opt/homebrew/Cellar/node@24/24.19.0/bin/node"
+  },
+  "child": {
+    "pid": 79053,
+    "parentPid": 79049,
+    "startIdentity": "Sat Nov  7 13:05:56 2026     /Users/macbook/.local/bin/kiro-cli",
+    "cwd": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "executable": "/Users/macbook/.local/bin/kiro-cli"
+  },
+  "guardCleanupPassed": true,
+  "frozenEquality": {
+    "sourceCommit": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+    "sourceSha256": "1d2bce41a41a47c3e1d41236a0216acc03fc01a5a8891d130c77fe1f0141a7cf",
+    "sourceFiles": 897,
+    "counts": {
+      "artifacts": 321,
+      "harness": 15,
+      "runnerHashes": 5,
+      "frozenInputs": 10,
+      "promptsAndManifests": 18
+    },
+    "allBytesEqual": true,
+    "writesPerformed": false
+  },
+  "actualQueueReceipt": "kiro-g5-attempt-1-queue-v2.json",
+  "limits": "Observer timestamps are observations, not invented child spawn times. Frozen CLI runner owns the unchanged deadline; observer never signals audit processes.",
+  "childBoundAt": "2026-11-07T06:05:56.393086+00:00",
+  "runnerExitCode": 0,
+  "runnerIdentityAfter": null,
+  "childIdentityAfter": null,
+  "frozenRunnerLifecycle": {
+    "path": "kiro-lifecycle-g5.json",
+    "sha256": "30a319205b1ed1e5b96d28dd911f34f0926c2b74135ab17544093d9116bac28e",
+    "data": {
+      "group": 5,
+      "runnerPid": 79049,
+      "runnerEnteredAfterLockAt": "2026-11-07T06:05:56.318Z",
+      "queueReceipt": "kiro-phase-g5.json",
+      "deadlineMs": 1200000,
+      "childPid": 79053,
+      "childSpawnedAt": "2026-11-07T06:05:56.322Z",
+      "childStartIdentity": "Sat Nov  7 13:05:56 2026     /Users/macbook/.local/bin/kiro-cli",
+      "timeoutFiredAt": null,
+      "signalSource": null,
+      "signalRequested": null,
+      "signalRequestAccepted": null,
+      "exitCode": 0,
+      "exitSignal": null,
+      "closedAt": "2026-11-07T06:11:07.577Z",
+      "childElapsedMs": 311256,
+      "spawnError": null
+    }
+  }
+}

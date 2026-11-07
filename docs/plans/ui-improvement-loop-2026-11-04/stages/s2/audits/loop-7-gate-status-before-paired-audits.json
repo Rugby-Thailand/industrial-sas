@@ -1,0 +1,37 @@
+{
+  "recordedAt": "2026-11-07T05:10:36.844590+00:00",
+  "sourceCommit": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+  "evidenceBindings": {
+    "source-ready.json": "5296a286e5330ddb9c529fba74ee5a19b33b6cfc3d27dac203a996689fbbd4af",
+    "fresh-capture-completion.json": "cf7876584bee2a2e6077a43fba123028f689e315d38899ebd5b811e2772ca90b",
+    "runtime-qa-compact.json": "70a4b7ff051536c8ab7074d50a51936fe9193f46ac2550d19561b89cb20ec464",
+    "runtime-independent-verification.json": "53d71865c9d4fb6bc5aee207ee2c57bbfb97c94f1e4b571f478e58d47ab37a31",
+    "barcode-browser-verification.json": "c5cc802238625b8ce6065403c6bd7150cbbb8fca7f415703dcce0ecc3407ffa9",
+    "guard-v2-preflight.json": "b54a56f8ca28cf5b9dfe8b448bcfc9c60e941f3445e9a7ba28ec2b2335dd7357"
+  },
+  "established": {
+    "captureCount": 68,
+    "screenDefinitions": 26,
+    "reconciledCallerResults": 393,
+    "browserChecks": 32,
+    "footerTraces": 12,
+    "barcodeLaneCases": 28,
+    "guardMockCases": 37
+  },
+  "open": [
+    "Both complete six-group blind audits and exact frozen scoring",
+    "Per-group mandatory full-input and original-pixel access assessment; scores alone insufficient",
+    "Current-loop paired finding triage and checkpoint annotations",
+    "Real package-assignment pending/completion trace under separately pinned root OPEN window; currently CLOSED",
+    "Any fixes from paired findings require a fresh source boundary and verification; no inherited scores"
+  ],
+  "limitations": [
+    "Admin persona only; no worker permission coverage",
+    "Emulated camera/keyboard/viewport do not establish physical device or field behavior",
+    "Remote Clerk revocation readback and historical unknown exact ticket/session cleanup remain explicit limits",
+    "No live deletion performed solely for footer order; pending-delete protection covered by actual caller regression",
+    "Original Sol g1 failed/no raw score; one identical retry authorized only after ordinary Kiro g1; exact first exit cause unknown"
+  ],
+  "notAuditorInput": true,
+  "stageGatePassed": false
+}

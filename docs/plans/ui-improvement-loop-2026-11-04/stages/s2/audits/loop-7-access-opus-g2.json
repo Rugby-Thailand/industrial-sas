@@ -1,0 +1,37 @@
+{
+  "auditor": "opus",
+  "group": 2,
+  "attempt": 1,
+  "sourceCommit": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+  "observedAt": "2026-11-07T05:26:37.843304+00:00",
+  "hashes": {
+    "raw-opus-g2.json": "db529519bc4d01a08ec58e0fd2376fa57d0c2b4e708d7c905a73c81c0b3f045a",
+    "kiro-opus-g2.log": "3f5b510abe80e62d5e4cf39d5d7048f758d040f6c82175ce63d46530f71497f5",
+    "mandatory-inputs-g2.md": "f8222491a21d2854b23414b2e6ac9e27bfab473ecea7718037b75651390d846f",
+    "kiro-g2-attempt-1-observer-v2.json": "a5100f9b07252934f99fa061e4a7c92d09e3610bf432027b42ac7fa66b69e18a",
+    "kiro-g2-attempt-1-keep-awake-v2.json": "43d3578c00cde0689524ee55b76e2fc8b80a657f9413dd01f6e7f952a3d70512"
+  },
+  "processExit": 0,
+  "guardCleanupPassed": true,
+  "ownRunnerChildGuardAbsent": true,
+  "frozenEquality": {
+    "sourceCommit": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+    "sourceSha256": "1d2bce41a41a47c3e1d41236a0216acc03fc01a5a8891d130c77fe1f0141a7cf",
+    "sourceFiles": 897,
+    "counts": {
+      "artifacts": 321,
+      "harness": 15,
+      "runnerHashes": 5,
+      "frozenInputs": 10,
+      "promptsAndManifests": 18
+    },
+    "allBytesEqual": true,
+    "writesPerformed": false
+  },
+  "reportedAccess": "Full PRODUCT/design/rubric/decisions/benchmark/schema/full compact runtime1\u20138370/receipts/barcode;12original PNGs; optional original unread;2ARIA read, other10unread; source targeted only. Raw notes unchanged.",
+  "attestationCorrection": "Raw notes incorrectly call393 test results callerCases. Canonical data has163 literal callerCases and393 reconciled test results. Preserve raw wording; not proof of omitted read by itself.",
+  "observedLogLimit": "Kiro generic read/image/write event labels do not independently reconstruct full arguments/results. No absence-of-log proof of no other writes.",
+  "protocolDisposition": "No mandatory-input omission identified in attestation; full-stage protocol assessment pending.",
+  "stageGatePassed": false,
+  "notPeerAuditInput": true
+}

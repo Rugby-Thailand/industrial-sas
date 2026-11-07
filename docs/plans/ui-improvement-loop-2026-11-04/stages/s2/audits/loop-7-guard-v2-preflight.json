@@ -1,0 +1,129 @@
+{
+  "createdAt": "2026-11-07T05:06:22.378409+00:00",
+  "frozenEquality": {
+    "sourceCommit": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+    "sourceSha256": "1d2bce41a41a47c3e1d41236a0216acc03fc01a5a8891d130c77fe1f0141a7cf",
+    "sourceFiles": 897,
+    "counts": {
+      "artifacts": 321,
+      "harness": 15,
+      "runnerHashes": 5,
+      "frozenInputs": 10,
+      "promptsAndManifests": 18
+    },
+    "allBytesEqual": true,
+    "writesPerformed": false
+  },
+  "oldSchedulingHelpersUnchanged": {
+    "output/ui-loop/s2/loop-7/sol-group-phase.py": "79c57cfb49c7b97451e57a227873157c5ceb070cc328f665ca2ffbdfa55ebf67",
+    "output/ui-loop/s2/loop-7/audit-keep-awake.py": "8e1f6ed3ab9819fed0c6ebbd4c0a59df485f08947a8154cf3e2c0490678aaa70",
+    "scripts/ui-loop/stage2/audit-kiro-phase.py": "d9c09ee8ecc49e132af9daff3a963701c8fd99b20d9d5b0fe6af527b2c75e3a5"
+  },
+  "newHelpersAndTests": {
+    "audit_guard_v2.py": "30ab6d6e132943f09f009585126631049ff2813aea77bb6f7fb2bbe387817412",
+    "audit_observer_v2.py": "ef2691b93f18178223c3f7c50b057af937e5e3060d2a99238400f70749f2cdf0",
+    "audit_queue_v2.py": "58857a7078d839efe3650213d67e6a64466446fdb7942fb30dc2b2d82386c6e3",
+    "test_audit_guard_v2.py": "2950296185961de39761d0e656c9b61c865969858bfc324398e35773a3f02726",
+    "audit_frozen_v2.py": "054972bb16edb73b918815b74e506d38488a7feeb1679cd740e938d9d818c0fd",
+    "test_audit_frozen_v2.py": "7459ef76335b4580ee8cc68f9b561552c5954d3ea928bbbbe3a0c9aa7f6102fa"
+  },
+  "diffs": {
+    "output/ui-loop/s2/loop-7/guard-v2-final.diff": {
+      "sha256": "6754f3090363ff15658a05732f4de385a74f8dd7c4461ebd99f5351faed0d930",
+      "oldSha256": "8e1f6ed3ab9819fed0c6ebbd4c0a59df485f08947a8154cf3e2c0490678aaa70",
+      "newSha256": "30ab6d6e132943f09f009585126631049ff2813aea77bb6f7fb2bbe387817412"
+    },
+    "output/ui-loop/s2/loop-7/observer-v2-final.diff": {
+      "sha256": "a3135ff3b1ecb9d52baf03d26ababcce067004aa330f7619c9aac1fd7d0ca207",
+      "oldSha256": "79c57cfb49c7b97451e57a227873157c5ceb070cc328f665ca2ffbdfa55ebf67",
+      "newSha256": "ef2691b93f18178223c3f7c50b057af937e5e3060d2a99238400f70749f2cdf0"
+    },
+    "output/ui-loop/s2/loop-7/queue-v2-final.diff": {
+      "sha256": "f3e809ee484f6ac336a14ca9f15cedf06de35b43e746a19249de90ba114b13af",
+      "oldSha256": "d9c09ee8ecc49e132af9daff3a963701c8fd99b20d9d5b0fe6af527b2c75e3a5",
+      "newSha256": "58857a7078d839efe3650213d67e6a64466446fdb7942fb30dc2b2d82386c6e3"
+    },
+    "output/ui-loop/s2/loop-7/freeze-v2-final.diff": {
+      "sha256": "8bfc9d75977c22a587169b22b9a3ea513bc1ba8e0da77d34e4062b09dba194cb",
+      "oldSha256": "e8dc4286ec0ab2aead47c15713d192c359b970c6b5a86ad161226fb71c17ecde",
+      "newSha256": "054972bb16edb73b918815b74e506d38488a7feeb1679cd740e938d9d818c0fd"
+    }
+  },
+  "mockedTests": {
+    "count": 37,
+    "exitCode": 0,
+    "receipt": "guard-v2-tests-attempt-3.json",
+    "receiptSha256": "364df6dfc218c75d471b68a738820f27b58d7255b71c506520237cf0abccd64c",
+    "logSha256": "16ce79f29d41bc8b461132fa2b119a9a1215b1760ce0e9e7dbe0a203a24e6989",
+    "authCalls": 0,
+    "backendCalls": 0,
+    "realModelChildren": 0,
+    "realCaffeinate": 0
+  },
+  "promptInputRunnerEquality": {
+    "bindingSha256": "c9ba921086f00f928397542b1a01fcc98aeff6787eb7a138d241dfc00f6e2414",
+    "runnerHashes": {
+      "scripts/ui-loop/stage2/audit-sol.mjs": "158e7796351053d2fb71f6f3d754dee0aaabb201433dd2a17a0b97b9fee20656",
+      "scripts/ui-loop/stage2/audit-kiro.mjs": "56d46c176826eed1a0d1c5abed61a6466209611b5f16eb5cc951ac58ce3ec92c",
+      "scripts/ui-loop/stage2/audit-kiro-phase.py": "d9c09ee8ecc49e132af9daff3a963701c8fd99b20d9d5b0fe6af527b2c75e3a5",
+      "scripts/ui-loop/audit.mjs": "b72977d051cedfa6f6e4f9967e6f12bfc38dcd933645a18deea074800b7ca083",
+      "scripts/ui-loop/audit.schema.json": "e5fc7e40e9087c61a3b72f81173ef1c5f7d56a1fa9c74c2052c2ab9eb79910df"
+    },
+    "frozenInputs": {
+      "frozen-inputs/PRODUCT.md": "0ff6b6a3c538d84466b0cac9798942177011f430f363b5945726d168281b39e7",
+      "frozen-inputs/ui-competitive-benchmark-2026-11-04.md": "46db72ad307796fa817577bbbbf62e90498db6a7fa7ec00ee9146f53c3fbee89",
+      "frozen-inputs/audit-kiro.mjs": "56d46c176826eed1a0d1c5abed61a6466209611b5f16eb5cc951ac58ce3ec92c",
+      "frozen-inputs/audit-sol.mjs": "158e7796351053d2fb71f6f3d754dee0aaabb201433dd2a17a0b97b9fee20656",
+      "frozen-inputs/design-system.md": "8550294b2dcef0cf3c70001f291f6b420da091ca10118777333fcedc64756534",
+      "frozen-inputs/rubric.md": "859e245408bec4ade764cbec3c0bdf5746a98fd11d486477b2bf7caea653d680",
+      "frozen-inputs/audit.schema.json": "e5fc7e40e9087c61a3b72f81173ef1c5f7d56a1fa9c74c2052c2ab9eb79910df",
+      "frozen-inputs/audit.mjs": "b72977d051cedfa6f6e4f9967e6f12bfc38dcd933645a18deea074800b7ca083",
+      "frozen-inputs/decisions.md": "571839de5b06c39816eadb8639f00afb2b4b53c674e126ab34eea9b8961a6d41",
+      "frozen-inputs/audit-kiro-phase.py": "d9c09ee8ecc49e132af9daff3a963701c8fd99b20d9d5b0fe6af527b2c75e3a5"
+    },
+    "promptsAndManifests": {
+      "mandatory-inputs-g4.md": "713064cca65259cbce418377595f09e8cfe85cb4659a6c66b43882ba4b9b7e06",
+      "mandatory-inputs-g1.md": "147e1cdb27099a3bbfad62ce7213dc90f621f155a3ab9941ee774963595569f9",
+      "mandatory-inputs-g5.md": "72052dd6b7eb9f22d1174c062786273c878bafe8d2d5360ff2ad89eeb6f754d8",
+      "prompt-opus-g6.md": "33b4619bcf7bc8de75a45f5b4c4706a4a0c9b6df4363a057c414d05b2b0ad32a",
+      "prompt-sol-g4.md": "6544071b497e94fa6edea04f84308d124d061347cbf084b0769864c6643b94b7",
+      "prompt-opus-g2.md": "9238036ef5e506d2737ebc6bd3e0143f2d97c9072f163bc6b1bf69612a08ba5f",
+      "prompt-sol-g5.md": "19484f19675912761385adf60724774279ecf536b601817b64e2f82ccd78613d",
+      "prompt-opus-g3.md": "84ceeceb2ecd6f3294e4667895b74ab0e2343548041814df771397daad8fbfde",
+      "prompt-sol-g1.md": "7872b07562331472c7fffa6777ab8d84e9273c6f6792576d26c3d1619af2a4a2",
+      "prompt-sol-g6.md": "33b4619bcf7bc8de75a45f5b4c4706a4a0c9b6df4363a057c414d05b2b0ad32a",
+      "prompt-sol-g2.md": "9238036ef5e506d2737ebc6bd3e0143f2d97c9072f163bc6b1bf69612a08ba5f",
+      "prompt-opus-g4.md": "6544071b497e94fa6edea04f84308d124d061347cbf084b0769864c6643b94b7",
+      "prompt-sol-g3.md": "84ceeceb2ecd6f3294e4667895b74ab0e2343548041814df771397daad8fbfde",
+      "prompt-opus-g5.md": "19484f19675912761385adf60724774279ecf536b601817b64e2f82ccd78613d",
+      "prompt-opus-g1.md": "7872b07562331472c7fffa6777ab8d84e9273c6f6792576d26c3d1619af2a4a2",
+      "mandatory-inputs-g2.md": "f8222491a21d2854b23414b2e6ac9e27bfab473ecea7718037b75651390d846f",
+      "mandatory-inputs-g6.md": "2889b9660c243ba37e94ba66960e9b9024c0d27e6b6845a409d806d29f4f3dee",
+      "mandatory-inputs-g3.md": "57f2a43752aff8c2cb7b47a682f210a12d3e8b2d05de06835e9386788913e0f5"
+    }
+  },
+  "deadlinesAndModels": {
+    "sol": {
+      "model": "gpt-6.1-sol",
+      "effort": "high",
+      "deadlineMs": 1800000,
+      "unchangedFrozenRunner": true
+    },
+    "kiro": {
+      "model": "claude-opus-5.5",
+      "requestedEffort": "high",
+      "effectiveEffortClaim": false,
+      "deadlineMs": 1200000,
+      "unchangedFrozenRunner": true
+    }
+  },
+  "attemptOrder": [
+    "ordinary kiro g1 attempt1",
+    "exactly one sol g1 retry attempt2"
+  ],
+  "originalSolAttempt": "Failed, no raw report; unknown exact exit cause and active inference duration; retained unmodified before archive.",
+  "preflightCorrection": "Original verify-final-freeze.py previously reached its exclusive receipt sink assertion during a repeat invocation. Old helper and original receipt unchanged. New verifier performs identical read-only comparisons and returns equality without rewriting the original receipt.",
+  "queueMetadataLimit": "Frozen Kiro lifecycle retains its legacy queueReceipt string. New v2 observer actualQueueReceipt binds the unique real queue receipt; old runner is unchanged.",
+  "noBackendAuthPackageActivity": true,
+  "liveAuditLaunched": false
+}

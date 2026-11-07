@@ -1,0 +1,386 @@
+[
+  {
+    "screen": "scan-tickets-empty",
+    "locator": "main",
+    "summary": "Compact existing location and progress context; keep the full path and ticket values readable. Missing-field jump targets the actual field, without changing readiness.",
+    "findingIds": [
+      "S2-L6-sol-03",
+      "S2-L6-sol-04",
+      "S2-L6-sol-09",
+      "S2-L6-opus-11",
+      "S2-L6-opus-14",
+      "S2-L6-opus-16",
+      "S2-L6-opus-17",
+      "S2-L6-opus-18",
+      "S2-L6-opus-19",
+      "S2-L6-opus-42"
+    ],
+    "why": "Compact existing location/progress context; retain full code review in ticket cards; use neutral expected-incomplete status and focus the actual missing field after blocked Save. No readiness/validation change."
+  },
+  {
+    "screen": "scan-ticket-incomplete",
+    "locator": "main",
+    "summary": "Compact existing location and progress context; keep the full path and ticket values readable. Missing-field jump targets the actual field, without changing readiness.",
+    "findingIds": [
+      "S2-L6-sol-03",
+      "S2-L6-sol-04",
+      "S2-L6-sol-09",
+      "S2-L6-opus-11",
+      "S2-L6-opus-14",
+      "S2-L6-opus-16",
+      "S2-L6-opus-17",
+      "S2-L6-opus-18",
+      "S2-L6-opus-19",
+      "S2-L6-opus-42"
+    ],
+    "why": "Compact existing location/progress context; retain full code review in ticket cards; use neutral expected-incomplete status and focus the actual missing field after blocked Save. No readiness/validation change."
+  },
+  {
+    "screen": "scan-ticket-complete",
+    "locator": "main",
+    "summary": "Compact existing location and progress context; keep the full path and ticket values readable. Missing-field jump targets the actual field, without changing readiness.",
+    "findingIds": [
+      "S2-L6-sol-03",
+      "S2-L6-sol-04",
+      "S2-L6-sol-09",
+      "S2-L6-opus-11",
+      "S2-L6-opus-14",
+      "S2-L6-opus-16",
+      "S2-L6-opus-17",
+      "S2-L6-opus-18",
+      "S2-L6-opus-19",
+      "S2-L6-opus-42"
+    ],
+    "why": "Compact existing location/progress context; retain full code review in ticket cards; use neutral expected-incomplete status and focus the actual missing field after blocked Save. No readiness/validation change."
+  },
+  {
+    "screen": "scan-save-blocked",
+    "locator": "main",
+    "summary": "Compact existing location and progress context; keep the full path and ticket values readable. Missing-field jump targets the actual field, without changing readiness.",
+    "findingIds": [
+      "S2-L6-sol-03",
+      "S2-L6-sol-04",
+      "S2-L6-sol-09",
+      "S2-L6-opus-11",
+      "S2-L6-opus-14",
+      "S2-L6-opus-16",
+      "S2-L6-opus-17",
+      "S2-L6-opus-18",
+      "S2-L6-opus-19",
+      "S2-L6-opus-42"
+    ],
+    "why": "Compact existing location/progress context; retain full code review in ticket cards; use neutral expected-incomplete status and focus the actual missing field after blocked Save. No readiness/validation change."
+  },
+  {
+    "screen": "scan-ticket-photo",
+    "locator": "main",
+    "summary": "Move selected-photo count and existing Read action before the camera; ticket capture opts into a decorative guide and below-preview shutter. Other callers retain defaults.",
+    "findingIds": [
+      "S2-L6-sol-10",
+      "S2-L6-opus-43",
+      "S2-L6-opus-44",
+      "S2-L6-opus-45"
+    ],
+    "why": "Keep existing photo read action/count reachable, use a decorative ticket frame and separate shutter from preview, clarify selected-image AI action. Preserve crop payload, lifecycle, manual tickets and AI model."
+  },
+  {
+    "screen": "scan-location-camera",
+    "locator": "main",
+    "summary": "Enlarge the decorative barcode/QR frame and clarify existing image acceptance/recovery labels. Decoder input and camera lifecycle are unchanged.",
+    "findingIds": [
+      "S2-L6-sol-02",
+      "S2-L6-opus-02",
+      "S2-L6-opus-05",
+      "S2-L6-opus-06",
+      "S2-L6-opus-07",
+      "S2-L6-opus-08",
+      "S2-L6-opus-10",
+      "S2-L6-opus-12",
+      "S2-L6-opus-13",
+      "S2-L6-opus-41"
+    ],
+    "why": "Fit the decorative full-frame guide to supported QR and barcode shapes; improve existing source selection, disclosure/acceptance labels and recovery layout without decoder ROI/state/API changes. Rerun DestinationScanner."
+  },
+  {
+    "screen": "scan-location-camera-denied",
+    "locator": "main",
+    "summary": "Enlarge the decorative barcode/QR frame and clarify existing image acceptance/recovery labels. Decoder input and camera lifecycle are unchanged.",
+    "findingIds": [
+      "S2-L6-sol-02",
+      "S2-L6-opus-02",
+      "S2-L6-opus-05",
+      "S2-L6-opus-06",
+      "S2-L6-opus-07",
+      "S2-L6-opus-08",
+      "S2-L6-opus-10",
+      "S2-L6-opus-12",
+      "S2-L6-opus-13",
+      "S2-L6-opus-41"
+    ],
+    "why": "Fit the decorative full-frame guide to supported QR and barcode shapes; improve existing source selection, disclosure/acceptance labels and recovery layout without decoder ROI/state/API changes. Rerun DestinationScanner."
+  },
+  {
+    "screen": "scan-location-image-read",
+    "locator": "main",
+    "summary": "Enlarge the decorative barcode/QR frame and clarify existing image acceptance/recovery labels. Decoder input and camera lifecycle are unchanged.",
+    "findingIds": [
+      "S2-L6-sol-02",
+      "S2-L6-opus-02",
+      "S2-L6-opus-05",
+      "S2-L6-opus-06",
+      "S2-L6-opus-07",
+      "S2-L6-opus-08",
+      "S2-L6-opus-10",
+      "S2-L6-opus-12",
+      "S2-L6-opus-13",
+      "S2-L6-opus-41"
+    ],
+    "why": "Fit the decorative full-frame guide to supported QR and barcode shapes; improve existing source selection, disclosure/acceptance labels and recovery layout without decoder ROI/state/API changes. Rerun DestinationScanner."
+  },
+  {
+    "screen": "scan-image-crop",
+    "locator": "main",
+    "summary": "Enlarge the decorative barcode/QR frame and clarify existing image acceptance/recovery labels. Decoder input and camera lifecycle are unchanged.",
+    "findingIds": [
+      "S2-L6-sol-02",
+      "S2-L6-opus-02",
+      "S2-L6-opus-05",
+      "S2-L6-opus-06",
+      "S2-L6-opus-07",
+      "S2-L6-opus-08",
+      "S2-L6-opus-10",
+      "S2-L6-opus-12",
+      "S2-L6-opus-13",
+      "S2-L6-opus-41"
+    ],
+    "why": "Fit the decorative full-frame guide to supported QR and barcode shapes; improve existing source selection, disclosure/acceptance labels and recovery layout without decoder ROI/state/API changes. Rerun DestinationScanner."
+  },
+  {
+    "screen": "scan-records",
+    "locator": "main",
+    "summary": "Use the existing collection toolbar and compact count/selection row; expose actual distinct location names and record-specific action labels. Filtering and busy restrictions are unchanged.",
+    "findingIds": [
+      "S2-L6-sol-05",
+      "S2-L6-sol-06",
+      "S2-L6-opus-20",
+      "S2-L6-opus-21",
+      "S2-L6-opus-24",
+      "S2-L6-opus-25",
+      "S2-L6-opus-26",
+      "S2-L6-opus-27"
+    ],
+    "why": "Use existing CollectionToolbar, compact count/selection and consistent row columns, expose actual location path and unique existing action labels. Preserve busy restrictions, filters, pagination and selection."
+  },
+  {
+    "screen": "scan-records-all",
+    "locator": "main",
+    "summary": "Use the existing collection toolbar and compact count/selection row; expose actual distinct location names and record-specific action labels. Filtering and busy restrictions are unchanged.",
+    "findingIds": [
+      "S2-L6-sol-05",
+      "S2-L6-sol-06",
+      "S2-L6-opus-20",
+      "S2-L6-opus-21",
+      "S2-L6-opus-24",
+      "S2-L6-opus-25",
+      "S2-L6-opus-26",
+      "S2-L6-opus-27"
+    ],
+    "why": "Use existing CollectionToolbar, compact count/selection and consistent row columns, expose actual location path and unique existing action labels. Preserve busy restrictions, filters, pagination and selection."
+  },
+  {
+    "screen": "scan-records-no-match",
+    "locator": "main",
+    "summary": "Use the existing collection toolbar and compact count/selection row; expose actual distinct location names and record-specific action labels. Filtering and busy restrictions are unchanged.",
+    "findingIds": [
+      "S2-L6-sol-05",
+      "S2-L6-sol-06",
+      "S2-L6-opus-20",
+      "S2-L6-opus-21",
+      "S2-L6-opus-24",
+      "S2-L6-opus-25",
+      "S2-L6-opus-26",
+      "S2-L6-opus-27"
+    ],
+    "why": "Use existing CollectionToolbar, compact count/selection and consistent row columns, expose actual location path and unique existing action labels. Preserve busy restrictions, filters, pagination and selection."
+  },
+  {
+    "screen": "scan-records-loading",
+    "locator": "main",
+    "summary": "Use the existing collection toolbar and compact count/selection row; expose actual distinct location names and record-specific action labels. Filtering and busy restrictions are unchanged.",
+    "findingIds": [
+      "S2-L6-sol-05",
+      "S2-L6-sol-06",
+      "S2-L6-opus-20",
+      "S2-L6-opus-21",
+      "S2-L6-opus-24",
+      "S2-L6-opus-25",
+      "S2-L6-opus-26",
+      "S2-L6-opus-27"
+    ],
+    "why": "Use existing CollectionToolbar, compact count/selection and consistent row columns, expose actual location path and unique existing action labels. Preserve busy restrictions, filters, pagination and selection."
+  },
+  {
+    "screen": "scan-record-editor",
+    "locator": "[role=dialog]",
+    "summary": "Show the existing correction scope once, tighten title focus styling and add valid-value quantity touch controls. Blank/invalid values remain unadjustable and decimal/zero validation is unchanged.",
+    "findingIds": ["S2-L6-sol-11", "S2-L6-sol-12", "S2-L6-opus-46"],
+    "why": "Condense repeated existing scope prose and heading focus styling; evaluate touch quantity controls only if blank/zero/decimal editing and validation stay exactly equivalent. Preserve current autofocus, all fields and save/cancel history."
+  },
+  {
+    "screen": "package-scan",
+    "locator": "main",
+    "summary": "Separate existing package and location controls with headings and clarify Thai review grammar. sameSize and assignment behavior are unchanged.",
+    "findingIds": [
+      "S2-L6-opus-32",
+      "S2-L6-opus-33",
+      "S2-L6-opus-34",
+      "S2-L6-opus-36",
+      "S2-L6-opus-39"
+    ],
+    "why": "Give existing package/location/fullness groups headings; improve primary scan placement and Thai review grammar. Any sameSize explanation must describe actual persisted declaration only; no geometric reservation or assignment behavior change."
+  },
+  {
+    "screen": "package-scan-progress",
+    "locator": "main",
+    "summary": "Separate existing package and location controls with headings and clarify Thai review grammar. sameSize and assignment behavior are unchanged.",
+    "findingIds": [
+      "S2-L6-opus-32",
+      "S2-L6-opus-33",
+      "S2-L6-opus-34",
+      "S2-L6-opus-36",
+      "S2-L6-opus-39"
+    ],
+    "why": "Give existing package/location/fullness groups headings; improve primary scan placement and Thai review grammar. Any sameSize explanation must describe actual persisted declaration only; no geometric reservation or assignment behavior change."
+  },
+  {
+    "screen": "package-scan-camera",
+    "locator": "[role=dialog]",
+    "summary": "Show neutral zero count, existing scan-order/Done instructions and rejected-code error icon inside the scanner; lower phone placement retains DOM/Tab order and draft closure behavior.",
+    "findingIds": [
+      "S2-L6-sol-15",
+      "S2-L6-sol-16",
+      "S2-L6-opus-40",
+      "S2-L6-opus-57",
+      "S2-L6-opus-58",
+      "S2-L6-opus-61",
+      "S2-L6-opus-62"
+    ],
+    "why": "Show existing scan-order/next-action instruction inside dialog, neutral zero count, visible error icon and reachable phone dialog placement. Preserve units/op.error, resolve/dedup/limits, footer DOM order and Close/Done/Back draft retention."
+  },
+  {
+    "screen": "package-scan-camera-accepted",
+    "locator": "[role=dialog]",
+    "summary": "Show neutral zero count, existing scan-order/Done instructions and rejected-code error icon inside the scanner; lower phone placement retains DOM/Tab order and draft closure behavior.",
+    "findingIds": [
+      "S2-L6-sol-15",
+      "S2-L6-sol-16",
+      "S2-L6-opus-40",
+      "S2-L6-opus-57",
+      "S2-L6-opus-58",
+      "S2-L6-opus-61",
+      "S2-L6-opus-62"
+    ],
+    "why": "Show existing scan-order/next-action instruction inside dialog, neutral zero count, visible error icon and reachable phone dialog placement. Preserve units/op.error, resolve/dedup/limits, footer DOM order and Close/Done/Back draft retention."
+  },
+  {
+    "screen": "package-scan-camera-error",
+    "locator": "[role=dialog]",
+    "summary": "Show neutral zero count, existing scan-order/Done instructions and rejected-code error icon inside the scanner; lower phone placement retains DOM/Tab order and draft closure behavior.",
+    "findingIds": [
+      "S2-L6-sol-15",
+      "S2-L6-sol-16",
+      "S2-L6-opus-40",
+      "S2-L6-opus-57",
+      "S2-L6-opus-58",
+      "S2-L6-opus-61",
+      "S2-L6-opus-62"
+    ],
+    "why": "Show existing scan-order/next-action instruction inside dialog, neutral zero count, visible error icon and reachable phone dialog placement. Preserve units/op.error, resolve/dedup/limits, footer DOM order and Close/Done/Back draft retention."
+  },
+  {
+    "screen": "scan-saved",
+    "locator": "main",
+    "summary": "Reduce the decorative receipt icon and announce existing saved-location text atomically; no storage-completion claim added.",
+    "findingIds": [
+      "S2-L6-opus-28",
+      "S2-L6-opus-29",
+      "S2-L6-opus-30",
+      "S2-L6-opus-31",
+      "S2-L6-opus-48",
+      "S2-L6-opus-50",
+      "S2-L6-opus-53",
+      "S2-L6-opus-54",
+      "S2-L6-opus-55"
+    ],
+    "why": "Refine owned receipt hierarchy/announcement using existing facts; integrate exact main786 guard/delete footer bytes. Fresh real caller Tab/rectangles, focus, pending and Cancel/Keep/Discard/next Back checks; no live deletion just for footer order. Guard copy/styles remain root-owned."
+  },
+  {
+    "screen": "scan-ticket-dirty-guard",
+    "locator": "[role=dialog]",
+    "summary": "Align phone visual footer order to existing DOM/Tab order through caller flex-col: root shared guard integration and approved owned delete caller. Handlers, labels and pending predicates are unchanged.",
+    "findingIds": [
+      "S2-L6-opus-28",
+      "S2-L6-opus-29",
+      "S2-L6-opus-30",
+      "S2-L6-opus-31",
+      "S2-L6-opus-48",
+      "S2-L6-opus-50",
+      "S2-L6-opus-53",
+      "S2-L6-opus-54",
+      "S2-L6-opus-55"
+    ],
+    "why": "Refine owned receipt hierarchy/announcement using existing facts; integrate exact main786 guard/delete footer bytes. Fresh real caller Tab/rectangles, focus, pending and Cancel/Keep/Discard/next Back checks; no live deletion just for footer order. Guard copy/styles remain root-owned."
+  },
+  {
+    "screen": "scan-editor-dirty-guard",
+    "locator": "[role=dialog]",
+    "summary": "Align phone visual footer order to existing DOM/Tab order through caller flex-col: root shared guard integration and approved owned delete caller. Handlers, labels and pending predicates are unchanged.",
+    "findingIds": [
+      "S2-L6-opus-28",
+      "S2-L6-opus-29",
+      "S2-L6-opus-30",
+      "S2-L6-opus-31",
+      "S2-L6-opus-48",
+      "S2-L6-opus-50",
+      "S2-L6-opus-53",
+      "S2-L6-opus-54",
+      "S2-L6-opus-55"
+    ],
+    "why": "Refine owned receipt hierarchy/announcement using existing facts; integrate exact main786 guard/delete footer bytes. Fresh real caller Tab/rectangles, focus, pending and Cancel/Keep/Discard/next Back checks; no live deletion just for footer order. Guard copy/styles remain root-owned."
+  },
+  {
+    "screen": "scan-records-delete-confirm",
+    "locator": "[role=dialog]",
+    "summary": "Align phone visual footer order to existing DOM/Tab order through caller flex-col: root shared guard integration and approved owned delete caller. Handlers, labels and pending predicates are unchanged.",
+    "findingIds": [
+      "S2-L6-opus-28",
+      "S2-L6-opus-29",
+      "S2-L6-opus-30",
+      "S2-L6-opus-31",
+      "S2-L6-opus-48",
+      "S2-L6-opus-50",
+      "S2-L6-opus-53",
+      "S2-L6-opus-54",
+      "S2-L6-opus-55"
+    ],
+    "why": "Refine owned receipt hierarchy/announcement using existing facts; integrate exact main786 guard/delete footer bytes. Fresh real caller Tab/rectangles, focus, pending and Cancel/Keep/Discard/next Back checks; no live deletion just for footer order. Guard copy/styles remain root-owned."
+  },
+  {
+    "screen": "scan-ticket-manual",
+    "locator": "main",
+    "summary": "Compact existing location and progress context; keep the full path and ticket values readable. Missing-field jump targets the actual field, without changing readiness.",
+    "findingIds": [
+      "S2-L6-sol-03",
+      "S2-L6-sol-04",
+      "S2-L6-sol-09",
+      "S2-L6-opus-11",
+      "S2-L6-opus-14",
+      "S2-L6-opus-16",
+      "S2-L6-opus-17",
+      "S2-L6-opus-18",
+      "S2-L6-opus-19",
+      "S2-L6-opus-42"
+    ],
+    "why": "Compact existing location/progress context; retain full code review in ticket cards; use neutral expected-incomplete status and focus the actual missing field after blocked Save. No readiness/validation change."
+  }
+]

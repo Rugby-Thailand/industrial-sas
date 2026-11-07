@@ -1,0 +1,117 @@
+{
+  "screens": [
+    {
+      "id": "scan-record-editor",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Thai scope sentence can be misread as 'inventory is also editable'",
+          "evidence": "scan-record-editor__th-mobile-light.png and __th-desktop-light.png, dialog description under the title: 'แก้เฉพาะรายละเอียดใบ Job สินค้าคงคลัง จำนวนในสต็อก และตำแหน่งที่ผูกไว้ไม่เปลี่ยน การแก้ไขถูกเก็บในประวัติ'; messages/th.json:1911. Thai spaces separate both list items and clauses here, so 'รายละเอียดใบ Job สินค้าคงคลัง' first reads as one phrase. The English parity (__en-mobile-dark.png) uses three separate sentences and is unambiguous. This is the safety sentence that says a correction does not move stock.",
+          "fix": "Rewrite messages/th.json JobScan.editRecordDescription with an explicit clause marker, for example 'แก้ได้เฉพาะรายละเอียดบนใบ Job โดยสินค้าคงคลัง จำนวนในสต็อก และตำแหน่งที่ผูกไว้จะไม่เปลี่ยน ระบบเก็บประวัติการแก้ไขไว้'.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Programmatic focus ring around the dialog title looks like a selected control",
+          "evidence": "All four captures: a 2px blue rounded outline surrounds 'แก้ใบ Job ที่บันทึกแล้ว' / 'Correct saved job ticket' at the top-left of the dialog. On the 390px captures it is the strongest visual element in the dialog. JobScanRecordEditor.tsx:182-184 (tabIndex=-1 plus focus-ring on DialogTitle, focused from onOpenAutoFocus).",
+          "fix": "Keep the programmatic focus target for screen readers, but drop the visible ring for the non-interactive heading (replace focus-ring with outline-none on the DialogTitle only), so the ring appears only on real controls.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Original location and scan time line has no label",
+          "evidence": "scan-record-editor__th-mobile-light.png, line under 'รายการเดิม': 'ประตู 5 · 27 ก.ย. 2569 18:21' (EN: 'ประตู 5 · Sep 27, 2026, 6:21 PM'). Nothing says this is the mapped location and the scan time. JobScanRecordEditor.tsx:235-241.",
+          "fix": "Prefix the line with the existing location/scanned-at vocabulary from JobScan messages (for example 'ตำแหน่ง ประตู 5 · สแกนเมื่อ 27 ก.ย. 2569 18:21'), keeping it muted 14px metadata.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Stale-record conflict, pending save and retry states of the editor are not captured",
+          "evidence": "Only the clean editor state is captured. Source renders a role=alert conflict with 'โหลดใบ Job ปัจจุบัน' (JobScanRecordEditor.tsx:243-259, messages/th.json:1915) and swaps the primary label to saving/retryCorrection (JobScanRecordEditor.tsx:220-224). The runtime companion lists passing caller cases for these ('retains a stale correction draft until the user explicitly loads the current ticket', 'keeps the contextual correction protected during a pending write and retains edits after refusal'), but there are no pixels for them.",
+          "fix": "Capture the conflict alert, the pending 'Saving' footer and the retry label at 390px th-light and en-dark.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The Thai scope sentence is rewritten so it cannot be read as 'inventory is editable', and the title loses its control-like focus outline."
+    },
+    {
+      "id": "scan-records-loading",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Connection banner and page content start on different left edges on desktop",
+          "evidence": "scan-records-loading__th-desktop-light.png and __en-desktop-dark.png: the banner's left border sits at about x=313, while the page back arrow, heading and 'ยังโหลดข้อมูลไม่ได้' card start at about x=352. The two stacked blocks read as two different layout columns.",
+          "fix": "Put the shell connection banner in the same PageContainer inset as the page content, or give the banner the same horizontal padding as the main column, so both share one left edge at 1440px.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Initial loading placeholder and recovery after reconnect are not in this capture",
+          "evidence": "Screen is labelled 'loading-unavailable' but all four captures show only the sustained-outage presentation. The initial animated placeholder phase and the return to a loaded list after the connection comes back have no pixels here.",
+          "fix": "Capture the first-second placeholder and the post-reconnect list at 390px th-light, so the layout-preservation anchor can be checked.",
+          "benchmark": "Cross-cutting loading anchor (ML Kit showcase processing prompts)"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The banner and the page content share one left edge on desktop; the outage presentation is otherwise clear, local and actionable in both locales and themes."
+    },
+    {
+      "id": "package-scan-review",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "behaviour",
+          "title": "Attestation checkbox adds a second confirmation inside the review dialog",
+          "evidence": "package-scan-review__th-mobile-light.png and __en-mobile-dark.png: the review dialog already restates location, verified badge and top-to-bottom order, yet 'ยืนยันจัดเก็บแล้ว' / 'Confirm stored' stays disabled until the worker ticks 'ฉันจัดเก็บบรรจุภัณฑ์ในตำแหน่งและลำดับนี้แล้ว'. In the captured state no action looks primary: the only filled button is the pale disabled one. PackageScanScreen.tsx:853-861 and :885-890 (disabled when !physical). Storing a group therefore costs review open + checkbox + confirm.",
+          "fix": "Product owner decision: either let the 'Confirm stored' label carry the attestation (enabled when valid) or keep the checkbox only when the order or location was changed after verification. If kept, no UI change is needed beyond this decision.",
+          "benchmark": "Sortly Quick Actions: keep extra confirmation for destructive or ambiguous scans only"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Package assignment pending, completion and uncertain-retry states have no evidence",
+          "evidence": "Runtime companion: packageAssignment status 'CLOSED/unexecuted' and limit 'Package assignment pending/completion has not been executed; coordinator fixture window remains CLOSED.' Source has a pending (op.busy) footer and an uncertain-result role=status message (PackageScanScreen.tsx:869-878) that are not captured.",
+          "fix": "Run and capture the held-write pending state, the receipt after completion and the uncertain-result retry message at 390px th-light and en-dark.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "SAP EWM RF",
+      "reachesNineIf": "The product owner settles whether the attestation checkbox stays, so the review has one clearly enabled primary confirmation, and the pending and completion states are captured."
+    }
+  ],
+  "notes": "Auditor: Opus 5.5 via Kiro CLI. Blind audit of frozen source 2be7caa436e6ca54fb982f6c48f505fae6d6624f, build 9sTMAzNl5OYgZKeLCty5A. I verified SHA-256 for every required input with shasum before reading; all matched the manifest. Cross-screen: footer order is consistent (primary above secondary on 390px, Cancel left / primary right on 1440px) across the editor and package review; disabled primaries in both are pale with no visual weight, so a clean or unconfirmed dialog shows no dominant action. The editor title focus ring (filed on scan-record-editor) is the only programmatic-heading-focus outline seen in this group; package review does not show one. Seeded names (DEMO-*, 'QA Minimal UI walkthrough', 'ประตู 5', 'พื้นที่จ่ายสินค้า ชั้น 1' shown in English locale) are treated as D8 test data. The dash placeholders for organisation and warehouse and the hidden stalled page placeholders follow the loop-12/13 loading presentation resolution in decisions.md and were not scored down. EVIDENCE ATTESTATION: (1) /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/frozen-inputs/PRODUCT.md: read in full, read_file. (2) .../frozen-inputs/design-system.md: read in full, two bounded read_file calls (lines 1-182, 183-274). (3) .../frozen-inputs/rubric.md: read in full. (4) .../frozen-inputs/decisions.md: read in full. (5) .../frozen-inputs/ui-competitive-benchmark-2026-11-04.md: read in full, three bounded reads (1-84, 85-215, 216-264), all modules not only module 1. (6) .../frozen-inputs/audit.schema.json: read in full. (7) .../runtime-qa-compact.json: read in full (8370 lines) with bounded read_file calls covering 0-700, 700-1441, 1441-1501, 1500-2300, 2300-3100, 3100-3900, 3900-4700, 4700-5500, 5500-6300, 6300-7071, 7071-7791, 7791-7872, 7871-end; all commands, 393 caller cases including the index-150 literal title with originalTitleSha256, all 32 browser checks with their urls and historyTrace events, footerEvidence (12 traces), backendBinding, packageAssignment, deletePendingEvidence and compactEvidence. I did not count historyTrace events myself; the 432 figure comes from the independent verification receipt. (8) .../runtime-compaction-verification.json: read in full. (9) .../runtime-independent-verification.json: read in full. (10) .../barcode-browser-verification.json: read in full (28 cases, all expected). (11) .../barcode-browser-attempt-1-exit.json: read in full. (12-21) The ten PNGs scan-record-editor__th-mobile-light, __th-desktop-light, __en-mobile-dark, __en-desktop-dark; scan-records-loading__th-mobile-light, __th-desktop-light, __en-mobile-dark, __en-desktop-dark; package-scan-review__th-mobile-light, __en-mobile-dark: each opened with the image read tool and inspected as pixels. Limitation: the viewer may present 780x1688 phone captures downscaled, so glyph-level details (for example whether the mono 'FO69070999' shows a slashed zero) could not be confirmed from pixels; I used the accessibility snapshot for that text instead. No crops or derivatives were made. OPTIONAL ORIGINAL /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-7/runtime-qa.json: NOT read; I relied on the compact companion and its receipts and do not claim to have read the original. ACCESSIBILITY SNAPSHOTS read: scan-record-editor__th-mobile-light.aria.yml, scan-records-loading__th-mobile-light.aria.yml, package-scan-review__th-mobile-light.aria.yml (full). Not read: the other seven .aria.yml files. SOURCE inspected read-only: src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx lines 110-259 plus grep hits; src/features/finishedGoods/PackageScanScreen.tsx lines 790-899 plus grep hits; src/components/ui/CheckboxControl.tsx (grep, confirms 48px label target around the 16px glyph); messages/th.json lines 1908-1917 (grep). Not inspected: the route folders under src/app, BarcodeCameraBox.tsx, BarcodeImagePicker.tsx, BarcodeCropControls.tsx, CameraFrame.tsx, useBarcodeCamera.ts, shared.tsx, messages/en.json, and the remainder of the jobScan directory. No other auditor outputs, scores, ledger, change notes, git diff, secrets or environment files were opened, no other agents were run, and this file is the only write."
+}

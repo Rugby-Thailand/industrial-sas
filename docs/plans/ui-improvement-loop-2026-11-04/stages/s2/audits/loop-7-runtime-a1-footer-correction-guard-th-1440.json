@@ -1,0 +1,54 @@
+{
+  "name": "correction-guard",
+  "locale": "th",
+  "width": 1440,
+  "rectangles": [
+    {
+      "label": "แก้ไขต่อ",
+      "x": 800.671875,
+      "y": 480.5,
+      "width": 72.8125,
+      "height": 36,
+      "disabled": false
+    },
+    {
+      "label": "ละทิ้งการเปลี่ยนแปลง",
+      "x": 881.484375,
+      "y": 480.5,
+      "width": 149.515625,
+      "height": 36,
+      "disabled": false
+    }
+  ],
+  "forward": [
+    {
+      "text": "แก้ไขต่อ",
+      "label": null,
+      "tag": "BUTTON"
+    },
+    {
+      "text": "ละทิ้งการเปลี่ยนแปลง",
+      "label": null,
+      "tag": "BUTTON"
+    },
+    {
+      "text": "ปิดหน้าต่าง",
+      "label": null,
+      "tag": "BUTTON"
+    }
+  ],
+  "reverse": [
+    {
+      "text": "ละทิ้งการเปลี่ยนแปลง",
+      "label": null,
+      "tag": "BUTTON"
+    },
+    {
+      "text": "แก้ไขต่อ",
+      "label": null,
+      "tag": "BUTTON"
+    }
+  ],
+  "start": "Explicit first-footer focus; subsequent real Tab and Shift+Tab",
+  "limitation": "Caller footer geometry/focus only; not an overall accessibility, hardware or pending-write pass"
+}

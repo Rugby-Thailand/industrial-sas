@@ -1,0 +1,15 @@
+{
+  "method": "Direct view_image of original PNGs; no edits, crops, mocks or DOM measurements.",
+  "files": {
+    "scan-ticket-photo__en-mobile-dark.png": "065d0cf21d131a8ea2820d2369d8086af551631fa615c21d76d471a5bccf41ca",
+    "scan-ticket-incomplete__th-mobile-light.png": "7090089a8f2e7f12fbc043dc5fd009154bb1996cc95c05223b16a5a4aeb2f307",
+    "package-scan-camera-accepted__th-mobile-light.png": "6a7d4a07475346a780cb9d2b9a0063f5ca59d68e886c91ac577906888b230896",
+    "package-scan-camera-error__th-mobile-light.png": "b2df5ab6cc003b49196551c273f55bbef410eb71443223736b1198f529725c29"
+  },
+  "observations": [
+    "EN photo: selected-photo/read controls are visible, but camera continues below viewport and shutter is absent from frame.",
+    "TH incomplete: acquisition/context stack precedes the missing input, which meets the sticky footer at the lower edge.",
+    "Package accepted and rejected: accepted identity/count remains visible with the error; bottom anchoring visibly shifts preceding controls upward when the error is inserted. Numeric shift has not been measured here."
+  ],
+  "sourceCommit": "2be7caa436e6ca54fb982f6c48f505fae6d6624f"
+}

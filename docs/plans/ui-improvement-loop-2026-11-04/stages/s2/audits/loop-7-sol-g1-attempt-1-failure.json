@@ -1,0 +1,30 @@
+{
+  "sourceCommit": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+  "lifecycle": {
+    "group": 1,
+    "sourceCommit": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+    "runnerEnteredAfterLockAt": "2026-11-07T03:46:23.734654+00:00",
+    "deadlineMs": 1800000,
+    "runnerPid": 58200,
+    "childPid": 58204,
+    "childStartIdentity": "Sat Nov  7 10:46:23 2026     codex",
+    "childObservedAt": "2026-11-07T03:46:24.895628+00:00",
+    "closedAt": "2026-11-07T04:20:50.931236+00:00",
+    "exitCode": null,
+    "observerLimit": "Child discovery time is observed, not an invented spawn timestamp. Existing frozen runner owns its unchanged30minute deadline. No process signals sent by observer.",
+    "childCwd": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "resolvedExecutable": "/Users/macbook/.codex/packages/standalone/releases/0.167.0-aarch64-apple-darwin/bin/codex",
+    "runnerExitCode": 1,
+    "childIdentityAfter": null,
+    "runnerRecordedStartedAt": "2026-11-07T03:46:23.780Z",
+    "runnerRecordedFinishedAt": "2026-11-07T04:20:50.926Z"
+  },
+  "rawAuditExists": false,
+  "keepAwakeStarted": false,
+  "sleepEventsFile": "sol-g1-attempt-1-sleep-events.log",
+  "sleepEventsSha256": "b29a26387ba59512390c3fe09385229fa69dd22ba594fb533197a0e44a4bc969",
+  "observedCause": "Maintenance Sleep events occur during the child lifecycle. Interactive observer did not start its approved per-child guard before sleeping. Frozen runner returned null child exit code and failed; no raw score was produced.",
+  "signalLimit": "Frozen Sol runner did not record exit signal or timer-fired timestamp; exact signal cause is unverified. Wall time is not active inference time.",
+  "ownedRunnerAndChildGone": true,
+  "proposedRemedy": "Start the already-authorized per-child guard automatically from a stage-owned observer after normal fair-slot acquisition and exact PID/start/parent/cwd verification, without waiting for another agent tool turn. Preserve existing models/prompts/inputs/deadlines and failed attempt."
+}

@@ -1,0 +1,72 @@
+{
+  "sourceCommit": "6af82fd39543a7bce94b8b271faea7ef55efb5b1",
+  "originalCaptureIndex": "captures-before-annotation-metadata.json",
+  "originalSha256": "737f540fb2b2ba100d1264fb9bbc138fa7e10cdc995710af8e0927cc84454ea0",
+  "capturedScreens": 42,
+  "pixelFilesChanged": false,
+  "existingExactSelectorCoordinatesChanged": false,
+  "appOrHarnessChanged": false,
+  "addedMissingBoxes": [
+    {
+      "capture": "scan-location-image-read__th-mobile-light",
+      "locator": "main",
+      "reason": "No measurement for this exact selector was recorded in this capture. Explicit missing-box entry; no coordinates inferred."
+    },
+    {
+      "capture": "scan-save-blocked__th-mobile-light",
+      "locator": "main",
+      "reason": "No measurement for this exact selector was recorded in this capture. Explicit missing-box entry; no coordinates inferred."
+    },
+    {
+      "capture": "scan-location-image-read__en-mobile-dark",
+      "locator": "main",
+      "reason": "No measurement for this exact selector was recorded in this capture. Explicit missing-box entry; no coordinates inferred."
+    },
+    {
+      "capture": "scan-save-blocked__en-mobile-dark",
+      "locator": "main",
+      "reason": "No measurement for this exact selector was recorded in this capture. Explicit missing-box entry; no coordinates inferred."
+    },
+    {
+      "capture": "scan-record-editor__th-mobile-light",
+      "locator": "[role=dialog]",
+      "reason": "No measurement for this exact selector was recorded in this capture. Explicit missing-box entry; no coordinates inferred."
+    },
+    {
+      "capture": "scan-record-editor__th-desktop-light",
+      "locator": "[role=dialog]",
+      "reason": "No measurement for this exact selector was recorded in this capture. Explicit missing-box entry; no coordinates inferred."
+    },
+    {
+      "capture": "scan-records-loading__th-mobile-light",
+      "locator": "main",
+      "reason": "No measurement for this exact selector was recorded in this capture. Explicit missing-box entry; no coordinates inferred."
+    },
+    {
+      "capture": "scan-records-loading__th-desktop-light",
+      "locator": "main",
+      "reason": "No measurement for this exact selector was recorded in this capture. Explicit missing-box entry; no coordinates inferred."
+    },
+    {
+      "capture": "scan-record-editor__en-mobile-dark",
+      "locator": "[role=dialog]",
+      "reason": "No measurement for this exact selector was recorded in this capture. Explicit missing-box entry; no coordinates inferred."
+    },
+    {
+      "capture": "scan-record-editor__en-desktop-dark",
+      "locator": "[role=dialog]",
+      "reason": "No measurement for this exact selector was recorded in this capture. Explicit missing-box entry; no coordinates inferred."
+    },
+    {
+      "capture": "scan-records-loading__en-mobile-dark",
+      "locator": "main",
+      "reason": "No measurement for this exact selector was recorded in this capture. Explicit missing-box entry; no coordinates inferred."
+    },
+    {
+      "capture": "scan-records-loading__en-desktop-dark",
+      "locator": "main",
+      "reason": "No measurement for this exact selector was recorded in this capture. Explicit missing-box entry; no coordinates inferred."
+    }
+  ],
+  "explanation": "Current-loop change descriptions were omitted before batches1/2. Existing exact-selector measured boxes remain usable; otherwise mark missing explicitly. Future batches measure current descriptions normally. Keep both Loop6 and Loop7 explanations/IDs for a shared locator. This metadata is not model input findings or new scores."
+}

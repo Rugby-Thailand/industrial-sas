@@ -1,0 +1,25 @@
+{
+  "batch": 2,
+  "beforeLoop": 5,
+  "frames": 24,
+  "command": [
+    "node",
+    "scripts/ui-loop/annotate.mjs",
+    "--stage",
+    "2",
+    "--loop",
+    "7",
+    "--before",
+    "5",
+    "--only",
+    "scan-records__th-mobile-light,scan-records__th-desktop-light,scan-records-all__th-mobile-light,scan-records-no-match__th-mobile-light,scan-ticket-manual__th-mobile-light,scan-ticket-manual__th-desktop-light,scan-ticket-photo__th-mobile-light,scan-image-crop__th-mobile-light,scan-record-editor__th-mobile-light,scan-record-editor__th-desktop-light,scan-records-loading__th-mobile-light,scan-records-loading__th-desktop-light,scan-records__en-mobile-dark,scan-records__en-desktop-dark,scan-records-all__en-mobile-dark,scan-records-no-match__en-mobile-dark,scan-ticket-manual__en-mobile-dark,scan-ticket-manual__en-desktop-dark,scan-ticket-photo__en-mobile-dark,scan-image-crop__en-mobile-dark,scan-record-editor__en-mobile-dark,scan-record-editor__en-desktop-dark,scan-records-loading__en-mobile-dark,scan-records-loading__en-desktop-dark",
+    "--title",
+    "Stage2 Loop7 checkpoint: retained Loop6 and Loop7 changes"
+  ],
+  "startedAt": "2026-11-07T07:05:34.318424+00:00",
+  "finishedAt": "2026-11-07T07:05:37.736518+00:00",
+  "exitCode": 0,
+  "applicationSource": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+  "rendererCommit": "786ac6f30ca92f26b7a8f721a0bba20d4e11e6fe",
+  "rendererSha256": "6d7c5dc64dc44f66c67a6e4ecf8c0a9a034bb01c2e72da1ae754cce49821072a"
+}

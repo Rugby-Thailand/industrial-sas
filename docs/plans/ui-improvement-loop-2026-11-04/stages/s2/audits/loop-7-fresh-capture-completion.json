@@ -1,0 +1,16 @@
+{
+  "sourceCommit": "2be7caa436e6ca54fb982f6c48f505fae6d6624f",
+  "buildId": "9sTMAzNl5OYgZKeLCty5A",
+  "receipts": {
+    "capture-batch-1-attempt-3-complete.json": "aecae256bff62ac71928e6a5d9f4f2fdb7ef4d53a7b8c75a367a1109fb18adff",
+    "capture-batch-2-attempt-2-complete.json": "530691d6a84b30812b69893105fd1e9b96df00404b8ec97b9478c39c1eac2db6",
+    "capture-batch-3-attempt-2-complete.json": "f530dacf05fd715a500c75f326c79a09d6b6cc85b54aecdd03d4fee7fea7a01e",
+    "capture-batch-4-attempt-2-complete.json": "ef0f67e9099d6884e72017b2f8f48f8e0eb43feb3faa66084e20d8a08e4dfbca"
+  },
+  "shots": 68,
+  "definitions": 26,
+  "automatedProblems": 0,
+  "bothReservedFixtureVariantsVerifiedEmpty": true,
+  "packageAssignment": "CLOSED/unexecuted",
+  "limits": "Capture checks and narrow pixel observations do not constitute independent score or complete runtime gate."
+}
