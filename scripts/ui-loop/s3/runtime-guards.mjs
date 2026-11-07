@@ -5,6 +5,7 @@ import {
 import { authHttpPermission, boundDevBrowserValue } from "./auth-http.mjs";
 import { describeRefusedHttp } from "./http-diagnostics.mjs";
 import { createCaptureReadFault } from "./capture-read-faults.mjs";
+import { assertUnsentProductSave } from "./guard-pending.mjs";
 import { resolveAuthRedirects } from "./auth-redirects.mjs";
 import {
   clerkAssetDiagnosticPath,
@@ -494,10 +495,18 @@ export async function installContextFence(
     readFault,
     documents,
     authDrain,
+    unsentProductSave,
   },
 ) {
   if (readFault !== undefined && onMutation)
     throw Error("Read simulation cannot accompany mutation capability");
+  if (unsentProductSave !== undefined) {
+    assertUnsentProductSave(unsentProductSave, accounting);
+    if (readFault !== undefined || onMutation)
+      throw Error(
+        "Unsent interception cannot coexist with faults or delivery capability",
+      );
+  }
   // Validate before any page or transport registration. Each socket gets its own query IDs.
   createCaptureReadFault(readFault);
   await context.addInitScript(() => {
@@ -919,13 +928,14 @@ export async function installContextFence(
       return;
     }
     const socket = nextSocketId();
-    const simulation = createCaptureReadFault(readFault);
+    const simulation = createCaptureReadFault(readFault, diagnostic);
     const server = ws.connectToServer();
     let closed = false;
     const close = (other) => {
       if (closed) return;
       closed = true;
       accounting.disconnect(socket);
+      unsentProductSave?.close();
       void other
         .close()
         .catch(() => accounting.uncertain("Socket close failed"));
@@ -945,6 +955,34 @@ export async function installContextFence(
             return;
           }
           return server.send(raw);
+        }
+        if (kind === "mutation" && unsentProductSave) {
+          // Dedicated offline-proposed hold: never expose server.send.
+          void unsentProductSave
+            .intercept({
+              message,
+              isLive: () => !closed,
+              replyFailure: async (response) => {
+                requireThat(
+                  !closed &&
+                    response.success === false &&
+                    !accounting.state.refusals.length &&
+                    !accounting.state.uncertainties.length &&
+                    !accounting.state.authFrozen &&
+                    !accounting.state.transportsClosed,
+                  "Unsent cancellation no longer safe",
+                );
+                ws.send(JSON.stringify(response));
+              },
+            })
+            .catch(() => {
+              accounting.refuse("Unsent interception refused");
+              close(server);
+              void ws
+                .close()
+                .catch(() => accounting.uncertain("Socket close failed"));
+            });
+          return;
         }
         if (kind === "mutation" && onMutation)
           return onMutation({

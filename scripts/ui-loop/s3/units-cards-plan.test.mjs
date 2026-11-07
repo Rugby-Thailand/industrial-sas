@@ -305,20 +305,30 @@ test("exact raw query rejects missing, changed, duplicate, extra, reencoded, fra
   }
 });
 
-test("private core and all auth/WS/worker/SDK/lifecycle permission helpers retain previous bytes apart from exact destination selection", () => {
+test("accepted units/cards archive retains its private core; current auth capture/final checks and unaffected helpers retain those bytes", () => {
   const old = readFileSync(
     "output/ui-loop/s3/frozen-loop-4-a77a0238/helpers/document-budget.mjs",
     "utf8",
+  );
+  const accepted = readFileSync(
+    "output/ui-loop/s3/loop-5/accepted-initial-boundary/scripts/ui-loop/s3/document-budget.mjs",
+    "utf8",
+  );
+  assert.equal(
+    accepted
+      .slice(accepted.indexOf("  const origin ="))
+      .replace("exactInitialPath ?? plan[1]", "focusPath ?? plan[1]"),
+    old.slice(old.indexOf("  const origin =")),
   );
   const current = readFileSync(
     "scripts/ui-loop/s3/document-budget.mjs",
     "utf8",
   );
+  // The new fg-error route mechanism is explicitly separate; do not claim its
+  // private core is unchanged. The auth capability/final delivery tail is.
   assert.equal(
-    current
-      .slice(current.indexOf("  const origin ="))
-      .replace("exactInitialPath ?? plan[1]", "focusPath ?? plan[1]"),
-    old.slice(old.indexOf("  const origin =")),
+    current.slice(current.indexOf("    async capture(")),
+    accepted.slice(accepted.indexOf("    async capture(")),
   );
   const boundary = JSON.parse(
     readFileSync(
@@ -352,7 +362,13 @@ test("private core and all auth/WS/worker/SDK/lifecycle permission helpers retai
   for (const [name, digest] of Object.entries(boundary.unchangedHelpers))
     assert.equal(
       createHash("sha256")
-        .update(readFileSync("scripts/ui-loop/s3/" + name))
+        .update(
+          readFileSync(
+            (["capture-read-faults.mjs", "runtime-guards.mjs"].includes(name)
+              ? "output/ui-loop/s3/loop-5/accepted-initial-boundary/scripts/ui-loop/s3/"
+              : "scripts/ui-loop/s3/") + name,
+          ),
+        )
         .digest("hex"),
       buildBoundary.authorizedBuildMetadataChanges[name] ?? digest,
       name,

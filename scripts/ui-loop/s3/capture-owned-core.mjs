@@ -1,4 +1,9 @@
 import { unitsCardsShot } from "./units-cards-plan.mjs";
+import { runSetupSteps, restoreSetupLocalState } from "./setup-execution.mjs";
+import {
+  inspectSetupConsoleError,
+  isExpectedSetupError,
+} from "./setup-error-evidence.mjs";
 import { calibrationShot } from "./calibration-plan.mjs";
 // Stage3-only adaptation of capture.mjs selectors/pixels/ARIA/axe contracts.
 // Receives only the reviewed session's fenced context and bounded close APIs.
@@ -131,6 +136,8 @@ export async function captureOwnedState(
   )
     throw Error("Calibration capture differs from exact plan");
   const { base, fixture, createContext, closeContext, storageState } = session;
+  const setup =
+    session.unitsCardsPlan?.operation === "setup-series" ? planned : undefined;
   const name = `${screen.id}__${locale}-${viewport}-${theme}`;
   const result = {
     name,
@@ -143,6 +150,8 @@ export async function captureOwnedState(
       : {}),
   };
   const raw = { consoleErrors: [] };
+  const errorInspections = [],
+    expectedErrorIndices = new Set();
   const context = await createContext(
     {
       ...CAPTURE_VIEWPORTS[viewport],
@@ -154,7 +163,7 @@ export async function captureOwnedState(
     },
     {
       readOnly: true,
-      readFault: readFaultFor(screen),
+      readFault: setup ? undefined : readFaultFor(screen),
       ...(planned
         ? unitsCardsRole !== undefined
           ? { unitsCardsRole }
@@ -174,11 +183,21 @@ export async function captureOwnedState(
     page = await context.newPage();
     if (planned) session.ownPage(context, page);
     page.on("console", (m) => {
-      if (m.type() === "error") raw.consoleErrors.push(m.text());
+      if (m.type() === "error") {
+        const index = raw.consoleErrors.push(m.text()) - 1;
+        if (setup?.fault?.kind === "query-error")
+          errorInspections.push(
+            inspectSetupConsoleError(m).then((value) => {
+              if (isExpectedSetupError(setup, value))
+                expectedErrorIndices.add(index);
+            }),
+          );
+      }
     });
-    page.on("pageerror", (e) =>
-      raw.consoleErrors.push(`pageerror: ${e.message}`),
-    );
+    page.on("pageerror", (e) => {
+      const index = raw.consoleErrors.push(`pageerror: ${e.message}`) - 1;
+      if (isExpectedSetupError(setup, e)) expectedErrorIndices.add(index);
+    });
     const requested = new URL(
       `/${locale}${fillFixture(screen.path, fixture)}`,
       base,
@@ -190,21 +209,36 @@ export async function captureOwnedState(
         .first()
         .waitFor({ state: "visible", timeout: 90_000 });
     await settle(page);
-    for (const step of screen.steps ?? [])
-      await runCaptureStep(page, step, locale, fixture);
+    if (setup)
+      result.setupSteps = await runSetupSteps(page, setup, session, context);
+    else
+      for (const step of screen.steps ?? [])
+        await runCaptureStep(page, step, locale, fixture);
     await settle(page);
     if (screen.captureReady)
       await page
         .locator(screen.captureReady)
         .first()
         .waitFor({ state: "visible", timeout: 10_000 });
+    if (setup?.fault) {
+      result.readFaultEvidence = session.readFaultEvidence(context);
+      if (
+        result.readFaultEvidence.matched < 1 ||
+        result.readFaultEvidence.changed < 1
+      )
+        throw Error("Planned read fault was not observed in the exact context");
+    }
     const actual = new URL(page.url());
     if (
       actual.origin !== new URL(base).origin ||
       !actual.pathname.startsWith(`/${locale}/finished-goods`)
     )
       throw Error("Capture left the authorized application surface");
-    if (planned && actual.href !== base + planned.path)
+    if (
+      planned &&
+      actual.href !==
+        (setup ? await session.setupCaptureUrl(context) : base + planned.path)
+    )
       throw Error("Calibration left its exact planned initial URL");
     result.url = actual.pathname;
     result.queryKeys = [...actual.searchParams.keys()].sort();
@@ -260,7 +294,11 @@ export async function captureOwnedState(
         beforeSha256: hash(beforeAria),
         afterSha256: hash(afterAria),
         matches: beforeAria === afterAria,
-        exactUrl: page.url() === base + planned.path,
+        exactUrl:
+          page.url() ===
+          (setup
+            ? await session.setupCaptureUrl(context)
+            : base + planned.path),
       };
     await page.addScriptTag({ content: axeSource });
     const axe = await page.evaluate(() =>
@@ -286,6 +324,16 @@ export async function captureOwnedState(
       ?.screenshot({ path: `${out}/${name}.failed.png` })
       .catch(() => {});
   } finally {
+    await Promise.allSettled(errorInspections);
+    if (setup) {
+      try {
+        result.localState = await restoreSetupLocalState(page);
+      } catch (error) {
+        raw.localStateError = String(error.stack ?? error);
+        result.error = "Owned local state cleanup unconfirmed";
+        session.localStateFailure();
+      }
+    }
     try {
       await closeContext(context);
     } catch (error) {
@@ -304,6 +352,14 @@ export async function captureOwnedState(
       (message, index) =>
         `Private console error ${index + 1}, sha256 ${hash(message)}`,
     );
+    if (setup) {
+      result.expectedReadErrors = result.consoleErrors.filter((_, index) =>
+        expectedErrorIndices.has(index),
+      );
+      result.unexpectedConsoleErrors = result.consoleErrors.filter(
+        (_, index) => !expectedErrorIndices.has(index),
+      );
+    }
   }
   return result;
 }

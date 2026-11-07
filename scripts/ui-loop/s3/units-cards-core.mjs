@@ -24,7 +24,12 @@ export async function runUnitsCards(
       role: shot.role,
       coverage: shot.coverage,
       label: shot.label,
-      passed: calibrationResultPassed(result, shot),
+      passed: calibrationResultPassed(
+        plan.operation === "setup-series" && shot.screen.id === "fg-error"
+          ? { ...result, consoleErrors: result.unexpectedConsoleErrors }
+          : result,
+        shot,
+      ),
     });
     assertHealthy();
     if (!results.at(-1).passed)

@@ -1,7 +1,10 @@
 // Stage3's two manifest read-fault states. Called only inside the existing fence.
 // This module never connects, sends, closes a socket or handles mutations.
-export function createCaptureReadFault(spec) {
+import { createExactReadFault } from "./setup-read-fault.mjs";
+export function createCaptureReadFault(spec, diagnostic) {
   if (spec === undefined) return undefined;
+  if (spec !== null && typeof spec === "object")
+    return createExactReadFault(spec, diagnostic);
   if (!["unreachable", "product-query-error"].includes(spec))
     throw Error("Unknown Stage3 read fault");
   const failing = new Set();

@@ -1,0 +1,331 @@
+{
+  "kind": "Stage3 OFFLINE setup/fault + guard/footer implementation review bundle",
+  "liveReleased": false,
+  "applicationSource": "bcdabcf366ba52216fcc6dadf9048a4b260fbbe8",
+  "buildId": "Y25a37TZriCUpCaMx-gY0",
+  "buildFingerprint": "f5ca4cc342787f0ab93a6be9818cbfa9ad27d52f24d2db95b39d5bec499c94b6",
+  "newAppBuild": false,
+  "newAuthTickets": 0,
+  "backendRequests": 0,
+  "businessDeliveries": 0,
+  "consumersClosed": true,
+  "historicalUnknownTickets": "unchanged; no new auth attempt or retroactive cleanup claim",
+  "boundaryPath": "docs/plans/ui-improvement-loop-2026-11-04/stages/s3/setup-fault-boundary.json",
+  "boundarySha256": "cbc74aca63f02e7bea56e3d5166fbaece487c471eabd8435931d1873eca0e868",
+  "planSha256": "6b0a3f84680f5357bff6d5e937589b6fd4956487a7e19e4d50e03e563b008cbc",
+  "guardPlanSha256": "49c4683c7992f8eb7ba23e1030ee8941318a60cd9923abd9a3b801018b4f8ceb",
+  "runnerSha256": "ead676d0523bd3ad2c5ef60b1c4780945629f9d4370deb405d2e969efa7887f7",
+  "transitiveHelpers": {
+    "auth-capabilities.mjs": "84ae887dce8a310db984760415d5272e07b890d8e1719a666f7453e9fb69ca7f",
+    "auth-drain.mjs": "940ad71f3c9f67a2a6b28327e56209b55f23fc13399eecb1f92f3286f98ae957",
+    "auth-http.mjs": "ad463a807780674e3e28fbdac4648b2fed07f8dee8de1ad0bb68f6127ee80133",
+    "auth-lifecycle.mjs": "62b64129ff05a127c426160409cdf290491c0d643560f6791e30eb8b27cef8c6",
+    "auth-redirects.mjs": "792222f75af615202bc28a6c8ba683a647fe50ca3aa2418e613bbb5e4058c0f8",
+    "calibration-core.mjs": "30ecec38204f6d446828494a4d020967a40ac46fafecd0a55f1c3171b0569e7b",
+    "calibration-plan.mjs": "bfca3d1fcbd49712a0dfdc88f2e740b1cfc13a5052cbc7554ca049f4d160e0b5",
+    "capture-owned-core.mjs": "3b714db160a9fdf34a5c7528c90c09e58a4d1c7f284ff1f7a278d403af83797e",
+    "capture-read-faults.mjs": "6276e5c2bf563b9f819d3a3ef22190f224a343b21e6a3c4b46a2a49b9c8cec15",
+    "clerk-asset.mjs": "4b80295491e65b2b02a1082ffe613745072d3a061aacd5370311c4ef53248f13",
+    "clerk-cache-action.mjs": "652f14197a310cb96d74d2f19ffd9c562153cb0409777ab92bf4a75cd2a4fbd0",
+    "context-drain.mjs": "a58658c3cf4fce935988a925b9f682845d77781c89c32a83b3fdc710c46663b8",
+    "document-budget.mjs": "a0cc65e81db43683abfddaa1c2006649e035301fe36a9a59e0d83fcfc0d5d709",
+    "document-diagnostics.mjs": "9f70266abf44e2aadc2f4aec6be4a1c2ba43f13eef98859a0213b787a1a616d1",
+    "focus-plan.mjs": "e962f667091a95a280d728ed53817e77b59049d14df7be9d8e9c6afca648a8a7",
+    "guard-footer-plan.mjs": "02761e0721955bcbc25d909bf4a95cb56d609f69b484f4b9a0779ebecf05648f",
+    "guard-pending.mjs": "881a92248c71e029f4ef9b400e758a1b063fba2e4a73cf58e0bb330d4ffa47e1",
+    "http-diagnostics.mjs": "97610316229551edc363382d46758fcf8ef48fcaf2446036b5403e1ecf188125",
+    "initial-state-plan.mjs": "3ad5347d02d1c7a867d6732f767d2b0d297798b877d8468cc6ba108e694359b1",
+    "local-network.mjs": "4a289bbd35a1d24928899733ca0bd3a652405aa3c600e9235a8ce62bcd374edd",
+    "recorded-build.mjs": "34a11f64f72ffe72ab6c14216ae54d8b2c2993062f2c6f89c77fcc62e7af2138",
+    "route-transition.mjs": "6a08d55f42738e435ac08758cab4a5e02095c36bae283fd6f3b02e8f12dd8e15",
+    "runtime-guards.mjs": "7e9a9b99aeda18ce9aa04848b8eb9d1297c7926761379e5213de261a26883df7",
+    "session-diagnostics.mjs": "0e077b86c79d00dcf02d2662b0bd1846030b75245aa188d814e34037f3a269f4",
+    "session-teardown.mjs": "d15a6b3d26a546202273a05b7a0af7c6e89c41b9eaeeec48e1d995456e62c2fa",
+    "session.mjs": "a3bfc9acea5ba94aa5d2009315317053f5d752b0991ca37ec813da5611ea785b",
+    "setup-error-evidence.mjs": "9c74b0ec8b238e9cb54d662bc91b83b01a9b8abee86170a07845d6cf9a29575e",
+    "setup-execution.mjs": "f7b44a13d15af5d07f6468a6be9848407c7050def89fc6e3695d077c56a3e98d",
+    "setup-foreground-proof.mjs": "b7696e55501dbf94906484c21fd685d79305803bd8555cb182fdc5dd766e7601",
+    "setup-local-state.mjs": "f4cd30ec4f460e5fe8d28eff495b3362e8890b9813b35cf6d559e4c2f661a47f",
+    "setup-read-fault.mjs": "7f74a26b09e6e537603df9b6d4fb7333c60f2c97d7cb02dcd59162e4c62c7a8a",
+    "setup-route-proof.mjs": "2e3ebad247d62f4c0635d4c155e68df49975da1e2191e36ea352201bd70e64cc",
+    "setup-series-ledger.mjs": "8e8497f68aa7081853fce257cf7f2b0099a5a20b8179b10aa075fb65b4d17197",
+    "setup-series-plan.mjs": "d75748764d30e0f12245dfad74c4e13583d58991f9581cffe88ee559746a9fa8",
+    "units-cards-core.mjs": "6b6cc4329ed5d3e0d503162664525b71986f31d28edae23c2ad41cf74f4b2542",
+    "units-cards-plan.mjs": "01ccd635e0d9ff4a866a13a5e95fdd12e3a2f0ea0c4547ccc919efeced5a9305"
+  },
+  "helperChangeClassification": {
+    "unchangedAcceptedBytes": [
+      "auth-capabilities.mjs",
+      "auth-drain.mjs",
+      "auth-http.mjs",
+      "auth-lifecycle.mjs",
+      "auth-redirects.mjs",
+      "calibration-core.mjs",
+      "calibration-plan.mjs",
+      "clerk-asset.mjs",
+      "clerk-cache-action.mjs",
+      "document-diagnostics.mjs",
+      "focus-plan.mjs",
+      "http-diagnostics.mjs",
+      "initial-state-plan.mjs",
+      "local-network.mjs",
+      "recorded-build.mjs",
+      "route-transition.mjs",
+      "session-diagnostics.mjs",
+      "session-teardown.mjs"
+    ],
+    "explicitProposedDiffs": [
+      "capture-owned-core.mjs",
+      "capture-read-faults.mjs",
+      "context-drain.mjs",
+      "document-budget.mjs",
+      "runtime-guards.mjs",
+      "session.mjs",
+      "units-cards-core.mjs",
+      "units-cards-plan.mjs"
+    ],
+    "newOwnedHelpers": [
+      "guard-footer-plan.mjs",
+      "guard-pending.mjs",
+      "setup-error-evidence.mjs",
+      "setup-execution.mjs",
+      "setup-foreground-proof.mjs",
+      "setup-local-state.mjs",
+      "setup-read-fault.mjs",
+      "setup-route-proof.mjs",
+      "setup-series-ledger.mjs",
+      "setup-series-plan.mjs"
+    ]
+  },
+  "finalValidation": {
+    "nodeHelperCases": 253,
+    "nodeHelperCurrentHashesMatch": true,
+    "credentialFreeChromiumTests": 5,
+    "foregroundMatrixVariants": 17,
+    "callerVitestCases": 106,
+    "navigationFixtureCases": 68,
+    "navigationInventory": "61 route/error policies; 312 exact state/overlay owners; 26 navigation action intents",
+    "checksReceipt": "output/ui-loop/s3/offline-setup-boundary/phases/checks-1794029528474/receipt.json",
+    "checksReceiptOverallPassed": false,
+    "checksReceiptLimit": "passed commands used individually; preserved overall ESLint failure",
+    "finalFixtureReceipt": "output/ui-loop/s3/offline-setup-boundary/phases/fixture-checks-1794029890766/receipt.json",
+    "finalFixtureReceiptPassed": true,
+    "typecheck": "Pinned Bun1.4.3 / TS7.0.2; 1195 files; existing recorded generated types; no next typegen/build",
+    "actualCallerCases": 8,
+    "actualSetupCaptureCoreCases": 2,
+    "normalESLint": true,
+    "ownedFormatting": true,
+    "gitDiffCheck": true
+  },
+  "phaseReceipts": [
+    {
+      "path": "output/ui-loop/s3/offline-setup-boundary/phases/adapters-browser-1794027861040/receipt.json",
+      "sha256": "25bd5e10c10dcba7f3e12418d36527b5bb1dac4b6cad6c81e2d30dbb91e60502",
+      "phase": "adapters-browser",
+      "exitCode": 0,
+      "passed": true,
+      "inputsUnchanged": true,
+      "logSha256": "07b06d9e54b330ff9aaed8b88f0c055f19cc4feb1e0e0d826817878b0ef4e6f5"
+    },
+    {
+      "path": "output/ui-loop/s3/offline-setup-boundary/phases/callers-browser-1794020991251/receipt.json",
+      "sha256": "9a46c02aed43b910ee0c11434a4b42255999999fbae50e6b53ac6d765e88982e",
+      "phase": "callers-browser",
+      "exitCode": 0,
+      "passed": true,
+      "inputsUnchanged": true,
+      "logSha256": "e4d18e6b854bf2cdcf089fcb733906a3b7c0d932e01308819e036bc30a63ce0c"
+    },
+    {
+      "path": "output/ui-loop/s3/offline-setup-boundary/phases/callers-browser-1794027932770/receipt.json",
+      "sha256": "c56c5358a9fdb35990fa71decebec3fbf82a0e9998e38615a7b55c004800e2b8",
+      "phase": "callers-browser",
+      "exitCode": 0,
+      "passed": true,
+      "inputsUnchanged": true,
+      "logSha256": "542c729939e803394eaefd64bb3e9906f13692c051bee3e80c5bf645102c8708"
+    },
+    {
+      "path": "output/ui-loop/s3/offline-setup-boundary/phases/callers-browser-1794028311566/receipt.json",
+      "sha256": "fa13765c863bede6faf5bb8e248a17dfcaea2843a5b204b124d9af6e4686e16a",
+      "phase": "callers-browser",
+      "exitCode": 0,
+      "passed": true,
+      "inputsUnchanged": true,
+      "logSha256": "e5399ba110274aac69b6af95c872b71212a850e9d9f6f1e3beef51678d9aa4be"
+    },
+    {
+      "path": "output/ui-loop/s3/offline-setup-boundary/phases/callers-browser-1794028797815/receipt.json",
+      "sha256": "7af3b4ecd90749f5e4488eb00e443a158a8a9a17fe3e779c9e4f0375e2a7061d",
+      "phase": "callers-browser",
+      "exitCode": 0,
+      "passed": true,
+      "inputsUnchanged": true,
+      "logSha256": "6af23bc827059188a81d7eb45cce488ba2537d237807250a98a0b761bc92133a"
+    },
+    {
+      "path": "output/ui-loop/s3/offline-setup-boundary/phases/checks-1794029528474/receipt.json",
+      "sha256": "49ac39ccd84538fa0144806a6d3d5e7f64155696e0474066c5c86b1d5dec60a5",
+      "phase": "checks",
+      "exitCode": 1,
+      "passed": false,
+      "inputsUnchanged": true,
+      "logSha256": "d82fd9cbdd170d25310d8c7e867993d09c506a9866d6ca4b66a5e2b4299addba"
+    },
+    {
+      "path": "output/ui-loop/s3/offline-setup-boundary/phases/fixture-checks-1794029890766/receipt.json",
+      "sha256": "4d5ca22b9e516692fe3867d53ec87232e980bfd4a84267940b8e7394e9aa5cb8",
+      "phase": "fixture-checks",
+      "exitCode": 0,
+      "passed": true,
+      "inputsUnchanged": true,
+      "logSha256": "8a4b2d576f6e86cf276c7e8da492e62a9a64f23a865d44d69232c194395fcb1e"
+    },
+    {
+      "path": "output/ui-loop/s3/offline-setup-boundary/phases/node-1794025251102/receipt.json",
+      "sha256": "61701b0a38e8fc661824a02cc3c3e4a5eece37f56b35c984d9641825603f19e6",
+      "phase": "node",
+      "exitCode": 1,
+      "passed": false,
+      "inputsUnchanged": true,
+      "logSha256": "28697ef25b66bcaee02766ff0a4f8edf57fbe13da0be59557b36d163db37a87b"
+    },
+    {
+      "path": "output/ui-loop/s3/offline-setup-boundary/phases/node-1794029173059/receipt.json",
+      "sha256": "99a491713d856c77b8f69d516a344efae83dfce3e699f13f90dadd017357cfad",
+      "phase": "node",
+      "exitCode": 0,
+      "passed": true,
+      "inputsUnchanged": true,
+      "logSha256": "11411d92586b489146294437c69c651d8fce49c329dfd633c1d3cd3107867d0d"
+    }
+  ],
+  "originalLogs": {
+    "output/ui-loop/s3/offline-setup-boundary/adapters-attempt3.log": "93fdd4fc250d0a19bb60e93fe13eb189ae3b3627b261e902a8ccf61a6806b7ad",
+    "output/ui-loop/s3/offline-setup-boundary/final-checks-attempt1.log": "d83ab16e51c1f41dfd55868b58d8a750d8ba84f198abd0cabc571c1539f0299d",
+    "output/ui-loop/s3/offline-setup-boundary/final-fixture-checks-attempt1.log": "c53c1f7b1adc8f16941dcf236e74a78897de50cd91bea5f4557567cfca6fa0db",
+    "output/ui-loop/s3/offline-setup-boundary/format-attempt1.log": "3a17dac6ad0d77b093db687ec131b7a71f7dcded9305f4a9ea6cc24fd7725d3e",
+    "output/ui-loop/s3/offline-setup-boundary/format-attempt2.log": "c38794e8bce21f58f2d1295b1ab5d712067dc19d17008a75903985038d7948da",
+    "output/ui-loop/s3/offline-setup-boundary/format-attempt3.log": "3c59bff62b260995768e8251c33e3586f173f1210bbc879393b414ddb47e09c7",
+    "output/ui-loop/s3/offline-setup-boundary/format-attempt4.log": "d3bdc970000164721776f76f36e7e54a157cc5984459b6b7cc0bcc90d850ffaf",
+    "output/ui-loop/s3/offline-setup-boundary/format-attempt5.log": "b88cd65af1c238a654f2ee736d5585595644ec4ed1eb4a43e3a3c5e69d01e78c",
+    "output/ui-loop/s3/offline-setup-boundary/format-attempt6.log": "01ccd8e4f7d48abfbb6deb34264377e6976b524046f4c8fef37c9128008b2f37",
+    "output/ui-loop/s3/offline-setup-boundary/full-node-attempt1.log": "442ec2bfadc35139214d20e2c2a42f610a3dea251de896764ee6006c0209a7c0",
+    "output/ui-loop/s3/offline-setup-boundary/full-node-attempt2.log": "4103ee830c853469a0dba8f19b23fda208084a7a14148a7ef884082ca83e1809",
+    "output/ui-loop/s3/offline-setup-boundary/full-node-attempt3.log": "76b1d258cba38e8f0e9801de1fafcb906dbcd468ace0a57ca3863f17480ab44f",
+    "output/ui-loop/s3/offline-setup-boundary/full-node-attempt4.log": "6578f3c1043b160e72f1550eb88cefa07d90f73568a2364dc558ec26a8f2a3ad",
+    "output/ui-loop/s3/offline-setup-boundary/guard-chromium-attempt1.log": "6f4a2316e28f02c8e72db7652a722b88d42da163f7b329e2076258ff8be069c3",
+    "output/ui-loop/s3/offline-setup-boundary/guard-chromium-attempt2.log": "72ae3ca5f0bab0a1c62ffe2f0ff99785a69fda3c136dc60b921da119ba03c7d0",
+    "output/ui-loop/s3/offline-setup-boundary/guard-chromium-attempt3.log": "995216a0ea727c73be6ad53c6884e76e599952323e06d744420f39ca090df1c5",
+    "output/ui-loop/s3/offline-setup-boundary/guard-chromium-attempt4.log": "d6fa96502cd60578974f8999b18fa80158899336fbb3bff759b2058eb0477907",
+    "output/ui-loop/s3/offline-setup-boundary/guard-chromium-attempt5.log": "d16b1faffc6b427902524f59ea8be8336c3bb61a339e7250ea1c0c6a3e057cdf",
+    "output/ui-loop/s3/offline-setup-boundary/guard-chromium-attempt6.log": "a98f729c6857dc7a1c9851e4ea89abe7d0f67a1518662a8eec82e58978034b53",
+    "output/ui-loop/s3/offline-setup-boundary/node-attempt1.log": "cd34f839ffaac21e8c7e41db9d949108a7fc7ec3658c8c698d943742e2724e32",
+    "output/ui-loop/s3/offline-setup-boundary/node-chromium-attempt2.log": "9b476e30216b1b15267104ed9557310175c08c6624204fac35cc22438240d848"
+  },
+  "retainedRedAttempts": [
+    {
+      "path": "output/ui-loop/s3/offline-setup-boundary/node-attempt1.log",
+      "reason": "11 cases, 10 passed; test incorrectly expected admission false to throw"
+    },
+    {
+      "path": "output/ui-loop/s3/offline-setup-boundary/full-node-attempt1.log",
+      "reason": "243 cases, 241 passed; two historical frozen-helper hash assertions"
+    },
+    {
+      "path": "output/ui-loop/s3/offline-setup-boundary/full-node-attempt2.log",
+      "reason": "250 cases, 249 passed; remaining historical capture-read-faults hash assertion"
+    },
+    {
+      "path": "output/ui-loop/s3/offline-setup-boundary/guard-chromium-attempt1.log",
+      "reason": "remount ownership comparison treated object property order as identity; original failed pixels retained"
+    },
+    {
+      "path": "output/ui-loop/s3/offline-setup-boundary/guard-chromium-attempt2.log",
+      "reason": "same remount failure retained with cause diagnostics"
+    },
+    {
+      "path": "output/ui-loop/s3/offline-setup-boundary/phases/checks-1794029528474/receipt.json",
+      "reason": "253 helpers, 5 Chromium proofs, 106 caller tests and 68 navigation fixtures passed; overall phase failed ESLint fixture render mutation; fixed in layout effect and rechecked"
+    },
+    {
+      "path": "output/ui-loop/s3/offline-setup-boundary/node-attempt3-withdrawn.json",
+      "reason": "only owned waiting wrapper withdrawn; no children/current owner; no tests started"
+    },
+    {
+      "path": "output/ui-loop/s3/offline-setup-boundary/format-attempt1.json",
+      "reason": "new plan/review formatting only; guard plan decoded-equal after formatting; hashes updated"
+    }
+  ],
+  "callerReceipt": {
+    "path": "output/ui-loop/s3/offline-setup-boundary/guard-callers-1794029892937/receipt.json",
+    "sha256": "aa01d847f6955558d7fc9fdb18651ba910a29711e7a2f0507eb3a3babee1fe90"
+  },
+  "pixelInspection": {
+    "path": "output/ui-loop/s3/offline-setup-boundary/guard-callers-1794029892937/pixel-inspection.json",
+    "sha256": "4c0b00fb62374f4d12eff1272093f456410215ff8be9dd7d254bff882c533442"
+  },
+  "preservation": {
+    "path": "output/ui-loop/s3/offline-setup-boundary/preservation-verification.json",
+    "sha256": "358b05845b862b8cb1a2dfd454b641b0861c7a36774e54f81ab2031c760629be",
+    "archiveSha256": "6a88c54abaf491d0c094382c231d5db05c6cebab52ec76bc4e0d2cddacc11f8f"
+  },
+  "sourceChain": {
+    "path": "output/ui-loop/s3/offline-setup-boundary/source-chain.json",
+    "sha256": "43e596898d7ded6bd0b5f3b60b5f672d688e48da9d136fcd131148f3910301d9"
+  },
+  "findings": [
+    "Phone Product/Packing caller footer visual action order opposes DOM Tab order",
+    "Pending global guard Keep/Close returns focus to BODY while Save draft is disabled; not opener restoration",
+    "Normal Product Continue/Close and Packing Back/Close explicitly restore visible exact opener"
+  ],
+  "limits": [
+    "Synthetic data/router/actor; local fonts; no physical keyboard/camera assertion",
+    "Only 8 selected guard variants plus 2 exact setup adapter proofs, not 72 live setup shots or all 24 planned guard variants",
+    "No stage score or dual-auditor acceptance; all 12 reserved shots remain CLOSED",
+    "Guard route witness/pending runner executes offline only; authenticated guard operation admission remains separate and unavailable",
+    "Setup series state absent; no 72-shot live execution or broader release",
+    "Original phone reserved disabled-Confirm viewport limit retained"
+  ],
+  "rootAcceptanceReceiptSha256": "6e798f4d599c2a032a37ea9f3ac8ba7c4309051523d7e4028aa75e0629a0320a",
+  "separateProposedDiffs": [
+    {
+      "path": "output/ui-loop/s3/offline-setup-boundary/route-history-proposal.patch",
+      "sha256": "07dfb354def86d6e9ba1ab4daa7f3eeee36b7d8a2ada7011ec822f5c82094793",
+      "files": [
+        "document-budget.mjs",
+        "setup-route-proof.mjs",
+        "setup-foreground-proof.mjs"
+      ]
+    },
+    {
+      "path": "output/ui-loop/s3/offline-setup-boundary/context-transport-proposal.patch",
+      "sha256": "afc13d2c4e896b930c9dcee503f75df594c18b8eb96b6eb880bc41256515e6be",
+      "files": [
+        "runtime-guards.mjs",
+        "capture-read-faults.mjs",
+        "setup-read-fault.mjs",
+        "guard-pending.mjs"
+      ]
+    },
+    {
+      "path": "output/ui-loop/s3/offline-setup-boundary/capture-local-state-proposal.patch",
+      "sha256": "e6df28a5686889cc878625203fcc12887149df842bab246f2dbdf773e398fabf",
+      "files": [
+        "session.mjs",
+        "context-drain.mjs",
+        "units-cards-plan.mjs",
+        "units-cards-core.mjs",
+        "capture-owned-core.mjs",
+        "setup-local-state.mjs",
+        "setup-execution.mjs",
+        "setup-error-evidence.mjs"
+      ]
+    }
+  ],
+  "guardPlanFormatting": {
+    "oldSha256": "8169d9d5d382f5f765bf6f65bf5bdadeabbb23345cee611866b5c2e9a6578f9a",
+    "newSha256": "49c4683c7992f8eb7ba23e1030ee8941318a60cd9923abd9a3b801018b4f8ceb",
+    "decodedEqual": true
+  }
+}

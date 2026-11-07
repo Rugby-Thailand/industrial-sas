@@ -1,0 +1,287 @@
+{
+  "kind": "Separate guard/footer OFFLINE implementation; no live release",
+  "sourceCommit": "bcdabcf366ba52216fcc6dadf9048a4b260fbbe8",
+  "buildId": "Y25a37TZriCUpCaMx-gY0",
+  "fixtureSha256": "436feb6a47ef1dd0ccc73a38f79c4dce11cd9954d3278a9d43074437626ac3eb",
+  "preparationSha256": "c9d4df2cc0bc1f5b9c4d0c1baf29cd9a87ec1562739396e4bbadca11e488b910",
+  "variants": [
+    {
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "width": 390,
+      "height": 844,
+      "deviceScaleFactor": 2
+    },
+    {
+      "locale": "th",
+      "theme": "light",
+      "viewport": "desktop",
+      "width": 1440,
+      "height": 900,
+      "deviceScaleFactor": 1
+    },
+    {
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "width": 390,
+      "height": 844,
+      "deviceScaleFactor": 2
+    },
+    {
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "desktop",
+      "width": 1440,
+      "height": 900,
+      "deviceScaleFactor": 1
+    }
+  ],
+  "paths": {
+    "prior": "/{locale}/finished-goods?search=before#prior",
+    "origin": "/{locale}/finished-goods?search=kept#catalogue",
+    "editor": "/{locale}/finished-goods/new",
+    "packing": "/{locale}/finished-goods/products/{s3.product}/packing?search=keep#units"
+  },
+  "cases": [
+    {
+      "id": "product-own-cancel-keep-discard",
+      "target": "ProductScreen#ProductForm:cancel shared Back-aware Dialog with caller-owned DialogFooter",
+      "routeSequence": ["prior", "origin", "editor", "origin", "prior"],
+      "maximumRoutePhases": 5,
+      "maximumActualDocuments": 5,
+      "foregroundSequence": [
+        "Cancel opens dialog",
+        "Continue editing closes, same draft retained",
+        "Cancel reopens",
+        "Discard changes consumes confirmation and task; actual origin restored",
+        "native Back reaches exact prior URL"
+      ],
+      "setup": "One own new-product local draft via SKU field, original S3-UNSAVED-DRAFT value; no save/submit. Capture exact caller footer and Tab/Shift+Tab visual/focus order.",
+      "requiredAssertions": [
+        "SKU unchanged after Continue editing",
+        "only exact owned draft removed after Discard",
+        "no business delivery",
+        "origin locale/query/hash exact",
+        "no phantom confirmation on next Back"
+      ],
+      "foregroundEntriesMaximum": 2,
+      "localState": [
+        {
+          "area": "local",
+          "intent": "draft",
+          "keyTemplate": "fg-product:{userId}:{warehouseId}:new",
+          "prestate": "absent-required",
+          "restore": "compare-current-to-attempt-last; restore only original absent value"
+        }
+      ],
+      "storageFailure": false,
+      "unsentPending": false,
+      "shots": 4,
+      "contextsMaximum": 5,
+      "operationDocumentsMaximum": 22,
+      "operationPhasesMaximum": 22
+    },
+    {
+      "id": "product-own-cancel-close-next-back",
+      "target": "ProductScreen#ProductForm:cancel",
+      "routeSequence": ["prior", "origin", "editor", "origin", "prior"],
+      "maximumRoutePhases": 5,
+      "maximumActualDocuments": 5,
+      "foregroundSequence": [
+        "Cancel opens dialog",
+        "Close X dismisses, draft retained",
+        "native Back leaves editor to origin",
+        "next Back reaches prior"
+      ],
+      "setup": "One own new-product local draft; persisted local draft remains available. No mutation.",
+      "requiredAssertions": [
+        "Close does not discard draft",
+        "focus restored to caller",
+        "native Back does not reopen closed modal",
+        "both exact prior URLs preserved"
+      ],
+      "foregroundEntriesMaximum": 2,
+      "localState": [
+        {
+          "area": "local",
+          "intent": "draft",
+          "keyTemplate": "fg-product:{userId}:{warehouseId}:new",
+          "prestate": "absent-required",
+          "restore": "compare-current-to-attempt-last; restore only original absent value"
+        }
+      ],
+      "storageFailure": false,
+      "unsentPending": false,
+      "shots": 4,
+      "contextsMaximum": 5,
+      "operationDocumentsMaximum": 22,
+      "operationPhasesMaximum": 22
+    },
+    {
+      "id": "product-global-guard-keep-discard",
+      "target": "NavigationGuardProvider dialog via actual ProductScreen useNavigationDraft",
+      "routeSequence": ["prior", "origin", "editor", "origin", "prior"],
+      "maximumRoutePhases": 5,
+      "maximumActualDocuments": 5,
+      "foregroundSequence": [
+        "native Back while recovery-unavailable opens global guard",
+        "Keep editing stays in same editor/draft",
+        "native Back opens guard again",
+        "Discard follows requested traversal to exact origin",
+        "next Back reaches exact prior"
+      ],
+      "setup": "Proposed future pre-script localStorage.setItem refusal ONLY for exact privately bound fg-product:<owned userId>:<fixture warehouseId>:new key; other storage/auth operations unaffected. Fill SKU; verify storage warning before native Back. No backend/read faults.",
+      "requiredAssertions": [
+        "actual shared guard target present",
+        "Keep editing outline, Discard ghost/text-danger and DOM/visual Tab order",
+        "visible focus and modal containment",
+        "no Save action for this no-save registration",
+        "Keep preserves value",
+        "Discard resets owned local form only",
+        "exact origin/next Back and no stale prompt"
+      ],
+      "foregroundEntriesMaximum": 2,
+      "localState": [
+        {
+          "area": "local",
+          "intent": "draft",
+          "keyTemplate": "fg-product:{userId}:{warehouseId}:new",
+          "prestate": "absent-required",
+          "restore": "compare-current-to-attempt-last; restore only original absent value"
+        }
+      ],
+      "storageFailure": true,
+      "unsentPending": false,
+      "shots": 4,
+      "contextsMaximum": 5,
+      "operationDocumentsMaximum": 22,
+      "operationPhasesMaximum": 22
+    },
+    {
+      "id": "product-global-pending-guard",
+      "target": "NavigationGuardProvider pending dialog via actual ProductScreen busy registration",
+      "routeSequence": ["prior", "editor"],
+      "maximumRoutePhases": 2,
+      "maximumActualDocuments": 2,
+      "foregroundSequence": [
+        "Native Back opens pending global guard",
+        "Keep editing returns to same editor with held request",
+        "Native Back reopens pending global guard",
+        "Close X returns to same editor",
+        "Next native Back reopens pending guard again; Keep editing returns",
+        "Reject exact held request locally before delivery; await settled Save draft control"
+      ],
+      "setup": "Exact SKU S3-UNSAVED-DRAFT only; Save draft is used solely with an armed unsent interception. Never submit Next/packing.",
+      "requiredAssertions": [
+        "navigation-guard-pending visible",
+        "Discard disabled",
+        "Keep/Close behavior and focus match actual pending state",
+        "held delivery count zero and abort confirmed",
+        "no fabricated success/completion receipt"
+      ],
+      "completionLimit": "Successful asynchronous completion requires separate real owned-record fixture proof; window CLOSED.",
+      "foregroundEntriesMaximum": 3,
+      "localState": [
+        {
+          "area": "local",
+          "intent": "draft",
+          "keyTemplate": "fg-product:{userId}:{warehouseId}:new",
+          "prestate": "absent-required",
+          "restore": "compare-current-to-attempt-last; restore only original absent value"
+        },
+        {
+          "area": "local",
+          "intent": "draft",
+          "keyTemplate": "fg-requests:fg-product:{userId}:{warehouseId}:new",
+          "prestate": "absent-required",
+          "restore": "only attempt-generated request map"
+        }
+      ],
+      "storageFailure": false,
+      "unsentPending": true,
+      "pendingOutcome": "Exactly one source-shaped saveProduct is intercepted before delivery, held during guard checks, then rejected locally with success:false to settle UI. No successful write/completion claim.",
+      "shots": 4,
+      "contextsMaximum": 5,
+      "operationDocumentsMaximum": 10,
+      "operationPhasesMaximum": 10
+    },
+    {
+      "id": "packing-review-back-close",
+      "target": "PackingScreen review shared Back-aware Dialog with caller-owned DialogFooter",
+      "routeSequence": ["prior", "packing", "prior"],
+      "maximumRoutePhases": 3,
+      "maximumActualDocuments": 3,
+      "foregroundSequence": [
+        "original fg-packing-review form setup opens review",
+        "native Back closes review at same exact packing URL, values retained",
+        "reopen review",
+        "Close X consumes foreground",
+        "next native Back restores prior"
+      ],
+      "setup": "Original bounded local draft controls: total50/per-pallet50/exact dimensions1x1x1 and checked dimensions; no Confirm create/repacking/send. Restore/remove only this context-owned local draft at teardown.",
+      "requiredAssertions": [
+        "review quantities remain unchanged",
+        "caller-owned footer pixels and Tab/focus order",
+        "no API completion claim",
+        "exact query/hash retained when foreground dismissed",
+        "next Back restores prior"
+      ],
+      "foregroundEntriesMaximum": 2,
+      "localState": [
+        {
+          "area": "local",
+          "intent": "draft",
+          "keyTemplate": "fg-batch-packing:{userId}:{warehouseId}:new:{s3.product}",
+          "prestate": "absent-required",
+          "restore": "compare-current-to-attempt-last; restore only original absent value"
+        }
+      ],
+      "storageFailure": false,
+      "unsentPending": false,
+      "shots": 4,
+      "contextsMaximum": 5,
+      "operationDocumentsMaximum": 14,
+      "operationPhasesMaximum": 14
+    },
+    {
+      "id": "product-forward-remount-retained",
+      "target": "ProductScreen retained local draft and native history",
+      "routeSequence": [
+        "prior",
+        "origin",
+        "editor",
+        "origin",
+        "editor",
+        "editor",
+        "origin",
+        "prior"
+      ],
+      "maximumRoutePhases": 8,
+      "maximumActualDocuments": 8,
+      "foregroundEntriesMaximum": 1,
+      "localState": [
+        {
+          "area": "local",
+          "intent": "draft",
+          "keyTemplate": "fg-product:{userId}:{warehouseId}:new",
+          "prestate": "absent-required",
+          "restore": "compare-attempt-last across explicitly checkpointed remount; do not remove retained draft before verification"
+        }
+      ],
+      "storageFailure": false,
+      "unsentPending": false,
+      "shots": 4,
+      "contextsMaximum": 5,
+      "operationDocumentsMaximum": 34,
+      "operationPhasesMaximum": 34,
+      "setup": "Fill original SKU; Cancel then Close; Back origin; Forward editor retains SKU; explicit single reload retains SKU; Back origin then prior; no business request."
+    }
+  ],
+  "authPolicy": "Existing exact owned auth/session/org/token/tab and scoped/final drains unchanged. Separate finite route integration requires review; no live authorization.",
+  "storagePolicy": "Exact keys privately resolved from pinned fixture; absent drafts required. Remount checkpoint is private in-memory, never global clear. Only own unchanged last value may be removed after final assertion. Storage failure only product draft setItem; normal persistence is not global guard proof. Across planned full documents, a random attempt-owned window.name lease carries only local-state pre/last values in browser memory; initial name must be empty, every read/write checks exact nonce and keys, and cleanup restores the empty name. No file persistence.",
+  "capturePolicy": "One original viewport PNG+ARIA per variant when named caller foreground is open, plus actual Tab/ShiftTab/focus/rects evidence; no score inheritance.",
+  "businessPolicy": "No delivered business mutation or Action; pending case may only use dedicated unsent-error adapter, never onMutation/send forwarding.",
+  "stopPolicy": "Each fixed case/variant once; stop entire remainder on first unsafe local/auth/history/pending/capture result; no retry/reset/skip."
+}

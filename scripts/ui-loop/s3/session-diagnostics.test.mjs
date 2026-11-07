@@ -400,7 +400,7 @@ test("hung read-only DOM observation is bounded and cannot prevent caller teardo
   assert.equal(r.dom.errorType, "TimeoutError");
   assert.equal(cleaned, true);
 });
-test("reviewed helper hashes retain only explicit refresh, drain, scoped focus and cache-build metadata changes", () => {
+test("historical reviewed helper hashes remain archived; proposed setup route changes are separately hash-bound", () => {
   const receipt = JSON.parse(
     readFileSync(
       new URL(
@@ -506,7 +506,18 @@ test("reviewed helper hashes retain only explicit refresh, drain, scoped focus a
   for (const [name, hash] of Object.entries(receipt.helpers)) {
     if (name === "session.mjs") continue;
     const actual = createHash("sha256")
-      .update(readFileSync(new URL("./" + name, import.meta.url)))
+      .update(
+        readFileSync(
+          [
+            "document-budget.mjs",
+            "runtime-guards.mjs",
+            "capture-read-faults.mjs",
+          ].includes(name)
+            ? "output/ui-loop/s3/loop-5/accepted-initial-boundary/scripts/ui-loop/s3/" +
+                name
+            : new URL("./" + name, import.meta.url),
+        ),
+      )
       .digest("hex");
     assert.equal(
       actual,

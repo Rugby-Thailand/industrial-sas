@@ -1,4 +1,7 @@
 import { claimInitialBatchPlan } from "./initial-state-plan.mjs";
+import { claimSetupBatch, setupShot } from "./setup-series-plan.mjs";
+import { setupReadFault } from "./setup-read-fault.mjs";
+import { prepareLocalState } from "./setup-local-state.mjs";
 import {
   loadUnitsCardsPlan,
   createUnitsCardsAllocation,
@@ -52,6 +55,7 @@ export async function withSession(
     failureScreenshotPath,
     operation = "compatibility",
     initialBatchPlan,
+    setupBatchPlan,
   } = {},
 ) {
   if (
@@ -61,12 +65,15 @@ export async function withSession(
       "calibration",
       "units-cards",
       "initial-series",
+      "setup-series",
     ].includes(operation) ||
     (operation !== "compatibility" && onMutation) ||
-    (operation !== "initial-series" && initialBatchPlan !== undefined)
+    (operation !== "initial-series" && initialBatchPlan !== undefined) ||
+    (operation !== "setup-series" && setupBatchPlan !== undefined)
   )
     throw Error("Unsupported session operation");
   if (operation === "initial-series") claimInitialBatchPlan(initialBatchPlan);
+  if (operation === "setup-series") claimSetupBatch(setupBatchPlan);
   const focusPlan = operation === "focus" ? loadFocusPlan() : undefined;
   const calibrationPlan =
     operation === "calibration" ? loadCalibrationPlan() : undefined;
@@ -75,7 +82,9 @@ export async function withSession(
       ? loadUnitsCardsPlan()
       : operation === "initial-series"
         ? initialBatchPlan
-        : undefined;
+        : operation === "setup-series"
+          ? setupBatchPlan
+          : undefined;
   const visualPlan = focusPlan ?? calibrationPlan ?? unitsCardsPlan;
   process.loadEnvFile(".env.local");
   const base = stage3AppBase();
@@ -187,6 +196,11 @@ export async function withSession(
       throw Error("Mismatched visual context role");
     const role =
       unitsCardsRole ?? calibrationRole ?? focusLocale ?? "bootstrap";
+    const setup =
+      operation === "setup-series" && role !== "bootstrap"
+        ? setupShot(setupBatchPlan, role)
+        : undefined;
+    const readFaultEvents = [];
     if (
       visualPlan &&
       role !== "bootstrap" &&
@@ -222,18 +236,28 @@ export async function withSession(
       auth,
       accounting: scope?.accounting ?? accounting,
       onMutation: readOnly ? undefined : onMutation,
-      readFault,
+      readFault: setup ? setupReadFault(setup) : readFault,
       documents: contextDocuments,
       authDrain: scope?.drain ?? authDrain,
       nextSocketId: () => ++socketId,
       diagnostic: (event) => {
+        if (event.kind === "capture-read-fault") readFaultEvents.push(event);
         diagnostics.push(event);
         onDiagnostic?.(event);
       },
     });
     if (scope) authDrain.bind(scope, ownedContext);
-    contextRecords.set(ownedContext, { role, documents: contextDocuments });
+    contextRecords.set(ownedContext, {
+      role,
+      documents: contextDocuments,
+      readFaultEvents,
+    });
     await grantAppLocalNetwork(ownedContext, base);
+    if (setup)
+      await prepareLocalState(ownedContext, {
+        base,
+        entries: setup.localState,
+      });
     return ownedContext;
   };
   const ownPage = (ctx, ownedPage) => {
@@ -354,6 +378,70 @@ export async function withSession(
       focusPlan,
       calibrationPlan,
       unitsCardsPlan,
+      armSetupForeground: (ctx, index) => {
+        const record = contextRecords.get(ctx);
+        if (
+          operation !== "setup-series" ||
+          !record ||
+          !setupShot(setupBatchPlan, record.role).entry.foreground
+        )
+          throw Error("Unplanned foreground context");
+        return record.documents.armSetupForeground(index);
+      },
+      finishSetupForeground: (ctx) => {
+        const record = contextRecords.get(ctx);
+        if (
+          operation !== "setup-series" ||
+          !record ||
+          !setupShot(setupBatchPlan, record.role).entry.foreground
+        )
+          throw Error("Unplanned foreground context");
+        return record.documents.finishSetupForeground();
+      },
+      setupCaptureUrl: (ctx) => {
+        const record = contextRecords.get(ctx);
+        if (operation !== "setup-series" || !record)
+          throw Error("Unowned setup capture");
+        return record.documents.setupCaptureUrl();
+      },
+      armSetupTransition: (ctx) => {
+        const record = contextRecords.get(ctx);
+        if (
+          operation !== "setup-series" ||
+          !record ||
+          setupShot(setupBatchPlan, record.role).screen.id !== "fg-error"
+        )
+          throw Error("Unplanned setup transition context");
+        return record.documents.armSetupTransition();
+      },
+      finishSetupTransition: (ctx) => {
+        const record = contextRecords.get(ctx);
+        if (
+          operation !== "setup-series" ||
+          !record ||
+          setupShot(setupBatchPlan, record.role).screen.id !== "fg-error"
+        )
+          throw Error("Unplanned setup transition context");
+        return record.documents.finishSetupTransition();
+      },
+      localStateFailure: () =>
+        accounting.uncertain("Owned local state cleanup unconfirmed"),
+      readFaultEvidence: (ctx) => {
+        const record = contextRecords.get(ctx);
+        if (operation !== "setup-series" || !record)
+          throw Error("Unowned read fault evidence");
+        return {
+          events: [...record.readFaultEvents],
+          matched: record.readFaultEvents.reduce(
+            (n, e) => n + (e.matched ?? 0),
+            0,
+          ),
+          changed: record.readFaultEvents.reduce(
+            (n, e) => n + (e.changed ?? 0),
+            0,
+          ),
+        };
+      },
     });
     progress.callbackCompleted();
     progress.begin("post-callback");

@@ -1,0 +1,1021 @@
+{
+  "kind": "Stage3 finite setup/fault implementation; OFFLINE ONLY; live NOT released",
+  "sourceCommit": "bcdabcf366ba52216fcc6dadf9048a4b260fbbe8",
+  "buildId": "Y25a37TZriCUpCaMx-gY0",
+  "manifestSha256": "8e0cb79adf73dbdeaf7ef593eedf3dd78ac3be20cc53733b136de1a2c9e03853",
+  "fixtureSha256": "436feb6a47ef1dd0ccc73a38f79c4dce11cd9954d3278a9d43074437626ac3eb",
+  "excludedClosed": [
+    "fg-pallet-reserved-resolved",
+    "fg-destination-manual",
+    "fg-destination-denied"
+  ],
+  "variants": [
+    {
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "width": 390,
+      "height": 844,
+      "deviceScaleFactor": 2
+    },
+    {
+      "locale": "th",
+      "theme": "light",
+      "viewport": "desktop",
+      "width": 1440,
+      "height": 900,
+      "deviceScaleFactor": 1
+    },
+    {
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "width": 390,
+      "height": 844,
+      "deviceScaleFactor": 2
+    },
+    {
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "desktop",
+      "width": 1440,
+      "height": 900,
+      "deviceScaleFactor": 1
+    }
+  ],
+  "operations": [
+    {
+      "batch": 1,
+      "kind": "local-setup",
+      "shots": 8,
+      "contextsMaximum": 9,
+      "actualDocumentsMaximum": 10,
+      "routePhasesMaximum": 10,
+      "definitions": [
+        {
+          "id": "fg-filters",
+          "manifestDefinitionSha256": "b0587f753a5a2aecdab89632066e0ae96dcf9bda13d75e7f4a69e91cdbbf9d53",
+          "initialPathTemplate": "/finished-goods",
+          "finalPathTemplate": "/finished-goods",
+          "initialRawPathHashes": {
+            "th": "f4c3a759c5d049adc6a31f36bc25b952b645eee7075435538e569fa58dce08b3",
+            "en": "066af67a18760d0caa1accfad199a9467092445648cb9d41cae611523dd4fd44"
+          },
+          "finalRawPathHashes": {
+            "th": "f4c3a759c5d049adc6a31f36bc25b952b645eee7075435538e569fa58dce08b3",
+            "en": "066af67a18760d0caa1accfad199a9467092445648cb9d41cae611523dd4fd44"
+          },
+          "steps": [
+            {
+              "click": {
+                "role": "button",
+                "name": {
+                  "en": "Filters",
+                  "th": "ตัวกรอง"
+                }
+              }
+            },
+            {
+              "waitFor": "[role=dialog]"
+            }
+          ],
+          "localState": [],
+          "actualDocumentsMaximum": 1,
+          "routePhases": 1,
+          "foregroundEntriesMaximum": 1,
+          "businessDeliveries": 0,
+          "foreground": {
+            "openingStep": 0,
+            "slot": "sheet-content",
+            "title": {
+              "th": "ตัวกรองและการเรียง",
+              "en": "Filters and sorting"
+            },
+            "scopeKind": "disclosure",
+            "bodyText": null,
+            "exactInitialQuery": "absent",
+            "entries": 1,
+            "admission": "one trusted pinned opener click; exact same-document history metadata and visible named caller; bind actual raw overlay URL once; no further navigation"
+          }
+        },
+        {
+          "id": "fg-product-batches",
+          "manifestDefinitionSha256": "929309b509555969969fc6ee0c51d3e3a0246c8699d5babe418412d386f75965",
+          "initialPathTemplate": "/finished-goods/products/{s3.createdProduct}",
+          "finalPathTemplate": "/finished-goods/products/{s3.createdProduct}",
+          "initialRawPathHashes": {
+            "th": "104f63a91967a256cbd0ee8bb87bb713b479f0436bdf3347a8214434abc39c18",
+            "en": "965a0400aab39e7b33af806823921cafe7ee79f35bf1ada649180e684a080964"
+          },
+          "finalRawPathHashes": {
+            "th": "104f63a91967a256cbd0ee8bb87bb713b479f0436bdf3347a8214434abc39c18",
+            "en": "965a0400aab39e7b33af806823921cafe7ee79f35bf1ada649180e684a080964"
+          },
+          "steps": [
+            {
+              "scroll": "main section[aria-label]"
+            }
+          ],
+          "localState": [],
+          "actualDocumentsMaximum": 1,
+          "routePhases": 1,
+          "foregroundEntriesMaximum": 0,
+          "businessDeliveries": 0
+        }
+      ]
+    },
+    {
+      "batch": 2,
+      "kind": "local-setup",
+      "shots": 8,
+      "contextsMaximum": 9,
+      "actualDocumentsMaximum": 10,
+      "routePhasesMaximum": 10,
+      "definitions": [
+        {
+          "id": "fg-product-cancel",
+          "manifestDefinitionSha256": "56f25b7bd7a632b6fcbbe7f567af9326de2e85ac97a10846421ef17ed334d01f",
+          "initialPathTemplate": "/finished-goods/new",
+          "finalPathTemplate": "/finished-goods/new",
+          "initialRawPathHashes": {
+            "th": "f1d258bb01b31b1529810285dd8714ef0914dcfabeff14f8dd0cc0fd9be7acba",
+            "en": "9777d8071adca65db011f9b2da6f9572db86154ea24cdee49d327e22b45238e3"
+          },
+          "finalRawPathHashes": {
+            "th": "f1d258bb01b31b1529810285dd8714ef0914dcfabeff14f8dd0cc0fd9be7acba",
+            "en": "9777d8071adca65db011f9b2da6f9572db86154ea24cdee49d327e22b45238e3"
+          },
+          "steps": [
+            {
+              "fill": [
+                {
+                  "role": "textbox",
+                  "name": {
+                    "en": "SKU",
+                    "th": "รหัสสินค้า"
+                  }
+                },
+                "S3-UNSAVED-DRAFT"
+              ]
+            },
+            {
+              "click": {
+                "role": "button",
+                "name": {
+                  "en": "Cancel",
+                  "th": "ยกเลิก"
+                }
+              }
+            },
+            {
+              "waitFor": "[role=dialog]"
+            }
+          ],
+          "localState": [
+            {
+              "area": "local",
+              "keyTemplate": "fg-product:{userId}:{warehouseId}:new",
+              "intent": "draft",
+              "prestate": "absent-required",
+              "restore": "compare-own-last-value-then-remove"
+            }
+          ],
+          "actualDocumentsMaximum": 1,
+          "routePhases": 1,
+          "foregroundEntriesMaximum": 1,
+          "businessDeliveries": 0,
+          "foreground": {
+            "openingStep": 1,
+            "slot": "dialog-content",
+            "title": {
+              "th": "ละทิ้งการเปลี่ยนแปลง?",
+              "en": "Discard unsaved changes?"
+            },
+            "scopeKind": "disclosure",
+            "bodyText": null,
+            "exactInitialQuery": "absent",
+            "entries": 1,
+            "admission": "one trusted pinned opener click; exact same-document history metadata and visible named caller; bind actual raw overlay URL once; no further navigation"
+          }
+        },
+        {
+          "id": "fg-packing-filled",
+          "manifestDefinitionSha256": "815ad12ce2ad22e1366985bed206dee1ca3a7a8e6f16756d4c425bd129681822",
+          "initialPathTemplate": "/finished-goods/products/{s3.product}/packing",
+          "finalPathTemplate": "/finished-goods/products/{s3.product}/packing",
+          "initialRawPathHashes": {
+            "th": "764e3048f6065b0176d2ed8bcff5c2a1a495a11406eaf193a7f60f5b43e6674d",
+            "en": "4881b1757bcb47ed6b9cebd28e40d9be60d9e88c818d79a3911bdabfd491cc97"
+          },
+          "finalRawPathHashes": {
+            "th": "764e3048f6065b0176d2ed8bcff5c2a1a495a11406eaf193a7f60f5b43e6674d",
+            "en": "4881b1757bcb47ed6b9cebd28e40d9be60d9e88c818d79a3911bdabfd491cc97"
+          },
+          "steps": [
+            {
+              "fill": [
+                {
+                  "role": "spinbutton",
+                  "name": {
+                    "en": "Batch total quantity",
+                    "th": "จำนวนสินค้ารวมของชุดนี้"
+                  }
+                },
+                "50"
+              ]
+            },
+            {
+              "fill": [
+                {
+                  "role": "spinbutton",
+                  "name": {
+                    "en": "Quantity per pallet",
+                    "th": "จำนวนต่อพาเลท"
+                  }
+                },
+                "50"
+              ]
+            }
+          ],
+          "localState": [
+            {
+              "area": "local",
+              "keyTemplate": "fg-batch-packing:{userId}:{warehouseId}:new:{s3.product}",
+              "intent": "draft",
+              "prestate": "absent-required",
+              "restore": "compare-own-last-value-then-remove"
+            }
+          ],
+          "actualDocumentsMaximum": 1,
+          "routePhases": 1,
+          "foregroundEntriesMaximum": 0,
+          "businessDeliveries": 0
+        }
+      ]
+    },
+    {
+      "batch": 3,
+      "kind": "local-setup",
+      "shots": 8,
+      "contextsMaximum": 9,
+      "actualDocumentsMaximum": 10,
+      "routePhasesMaximum": 10,
+      "definitions": [
+        {
+          "id": "fg-packing-measured",
+          "manifestDefinitionSha256": "70891c78184a047cdc6e870f848921c4b1c4ba91e9452abb1d8b05c09baadf90",
+          "initialPathTemplate": "/finished-goods/products/{s3.product}/packing",
+          "finalPathTemplate": "/finished-goods/products/{s3.product}/packing",
+          "initialRawPathHashes": {
+            "th": "764e3048f6065b0176d2ed8bcff5c2a1a495a11406eaf193a7f60f5b43e6674d",
+            "en": "4881b1757bcb47ed6b9cebd28e40d9be60d9e88c818d79a3911bdabfd491cc97"
+          },
+          "finalRawPathHashes": {
+            "th": "764e3048f6065b0176d2ed8bcff5c2a1a495a11406eaf193a7f60f5b43e6674d",
+            "en": "4881b1757bcb47ed6b9cebd28e40d9be60d9e88c818d79a3911bdabfd491cc97"
+          },
+          "steps": [
+            {
+              "click": {
+                "role": "button",
+                "name": {
+                  "en": "Exact measurements (optional)",
+                  "th": "วัดขนาดละเอียด (ไม่บังคับ)"
+                }
+              }
+            },
+            {
+              "fill": [
+                {
+                  "role": "spinbutton",
+                  "name": {
+                    "en": "Batch total quantity",
+                    "th": "จำนวนสินค้ารวมของชุดนี้"
+                  }
+                },
+                "50"
+              ]
+            },
+            {
+              "fill": [
+                {
+                  "role": "spinbutton",
+                  "name": {
+                    "en": "Quantity per pallet",
+                    "th": "จำนวนต่อพาเลท"
+                  }
+                },
+                "50"
+              ]
+            },
+            {
+              "fill": [
+                {
+                  "role": "spinbutton",
+                  "name": {
+                    "en": "Length (m)",
+                    "th": "ยาว (ม.)"
+                  }
+                },
+                "1"
+              ]
+            },
+            {
+              "fill": [
+                {
+                  "role": "spinbutton",
+                  "name": {
+                    "en": "Width (m)",
+                    "th": "กว้าง (ม.)"
+                  }
+                },
+                "1"
+              ]
+            },
+            {
+              "fill": [
+                {
+                  "role": "spinbutton",
+                  "name": {
+                    "en": "Height (m)",
+                    "th": "สูง (ม.)"
+                  }
+                },
+                "1"
+              ]
+            }
+          ],
+          "localState": [
+            {
+              "area": "local",
+              "keyTemplate": "fg-batch-packing:{userId}:{warehouseId}:new:{s3.product}",
+              "intent": "draft",
+              "prestate": "absent-required",
+              "restore": "compare-own-last-value-then-remove"
+            }
+          ],
+          "actualDocumentsMaximum": 1,
+          "routePhases": 1,
+          "foregroundEntriesMaximum": 0,
+          "businessDeliveries": 0
+        },
+        {
+          "id": "fg-packing-review",
+          "manifestDefinitionSha256": "473295e456e8de0a2e261409581aebaaf50694e683bda1d4b96d6a2d11737d69",
+          "initialPathTemplate": "/finished-goods/products/{s3.product}/packing",
+          "finalPathTemplate": "/finished-goods/products/{s3.product}/packing",
+          "initialRawPathHashes": {
+            "th": "764e3048f6065b0176d2ed8bcff5c2a1a495a11406eaf193a7f60f5b43e6674d",
+            "en": "4881b1757bcb47ed6b9cebd28e40d9be60d9e88c818d79a3911bdabfd491cc97"
+          },
+          "finalRawPathHashes": {
+            "th": "764e3048f6065b0176d2ed8bcff5c2a1a495a11406eaf193a7f60f5b43e6674d",
+            "en": "4881b1757bcb47ed6b9cebd28e40d9be60d9e88c818d79a3911bdabfd491cc97"
+          },
+          "steps": [
+            {
+              "click": {
+                "role": "button",
+                "name": {
+                  "en": "Exact measurements (optional)",
+                  "th": "วัดขนาดละเอียด (ไม่บังคับ)"
+                }
+              }
+            },
+            {
+              "fill": [
+                {
+                  "role": "spinbutton",
+                  "name": {
+                    "en": "Batch total quantity",
+                    "th": "จำนวนสินค้ารวมของชุดนี้"
+                  }
+                },
+                "50"
+              ]
+            },
+            {
+              "fill": [
+                {
+                  "role": "spinbutton",
+                  "name": {
+                    "en": "Quantity per pallet",
+                    "th": "จำนวนต่อพาเลท"
+                  }
+                },
+                "50"
+              ]
+            },
+            {
+              "fill": [
+                {
+                  "role": "spinbutton",
+                  "name": {
+                    "en": "Length (m)",
+                    "th": "ยาว (ม.)"
+                  }
+                },
+                "1"
+              ]
+            },
+            {
+              "fill": [
+                {
+                  "role": "spinbutton",
+                  "name": {
+                    "en": "Width (m)",
+                    "th": "กว้าง (ม.)"
+                  }
+                },
+                "1"
+              ]
+            },
+            {
+              "fill": [
+                {
+                  "role": "spinbutton",
+                  "name": {
+                    "en": "Height (m)",
+                    "th": "สูง (ม.)"
+                  }
+                },
+                "1"
+              ]
+            },
+            {
+              "click": {
+                "role": "checkbox",
+                "name": {
+                  "en": "I checked this unit",
+                  "th": "ตรวจสอบขนาดภายนอกจริงของหน่วยนี้แล้ว"
+                }
+              }
+            },
+            {
+              "click": {
+                "role": "button",
+                "name": {
+                  "en": "Review and create",
+                  "th": "ตรวจสอบและสร้าง"
+                }
+              }
+            },
+            {
+              "waitFor": "[role=dialog]"
+            }
+          ],
+          "localState": [
+            {
+              "area": "local",
+              "keyTemplate": "fg-batch-packing:{userId}:{warehouseId}:new:{s3.product}",
+              "intent": "draft",
+              "prestate": "absent-required",
+              "restore": "compare-own-last-value-then-remove"
+            }
+          ],
+          "actualDocumentsMaximum": 1,
+          "routePhases": 1,
+          "foregroundEntriesMaximum": 1,
+          "businessDeliveries": 0,
+          "foreground": {
+            "openingStep": 7,
+            "slot": "dialog-content",
+            "title": {
+              "th": "ตรวจสอบหน่วยจัดเก็บ",
+              "en": "Review storage units"
+            },
+            "scopeKind": "disclosure",
+            "bodyText": null,
+            "exactInitialQuery": "absent",
+            "entries": 1,
+            "admission": "one trusted pinned opener click; exact same-document history metadata and visible named caller; bind actual raw overlay URL once; no further navigation"
+          }
+        }
+      ]
+    },
+    {
+      "batch": 4,
+      "kind": "local-setup",
+      "shots": 8,
+      "contextsMaximum": 9,
+      "actualDocumentsMaximum": 10,
+      "routePhasesMaximum": 10,
+      "definitions": [
+        {
+          "id": "fg-batch-storage",
+          "manifestDefinitionSha256": "59d719dc3fd9ae2cc2f4e0bb4c658888522a9884cf6c3abf363630299777868e",
+          "initialPathTemplate": "/finished-goods/products/{s3.createdProduct}",
+          "finalPathTemplate": "/finished-goods/products/{s3.createdProduct}",
+          "initialRawPathHashes": {
+            "th": "104f63a91967a256cbd0ee8bb87bb713b479f0436bdf3347a8214434abc39c18",
+            "en": "965a0400aab39e7b33af806823921cafe7ee79f35bf1ada649180e684a080964"
+          },
+          "finalRawPathHashes": {
+            "th": "104f63a91967a256cbd0ee8bb87bb713b479f0436bdf3347a8214434abc39c18",
+            "en": "965a0400aab39e7b33af806823921cafe7ee79f35bf1ada649180e684a080964"
+          },
+          "steps": [
+            {
+              "click": "main article:has-text(\"DEMO-R26-CREATED\") button:has(svg.lucide-map-pin)"
+            },
+            {
+              "waitFor": "[role=dialog]"
+            }
+          ],
+          "localState": [],
+          "actualDocumentsMaximum": 1,
+          "routePhases": 1,
+          "foregroundEntriesMaximum": 1,
+          "businessDeliveries": 0,
+          "foreground": {
+            "openingStep": 0,
+            "slot": "dialog-content",
+            "title": {
+              "th": "รายละเอียดชุดจัดเตรียม",
+              "en": "Batch details"
+            },
+            "scopeKind": "batch",
+            "bodyText": "DEMO-R26-CREATED",
+            "exactInitialQuery": "absent",
+            "entries": 1,
+            "admission": "one trusted pinned opener click; exact same-document history metadata and visible named caller; bind actual raw overlay URL once; no further navigation"
+          }
+        },
+        {
+          "id": "fg-batch-editor",
+          "manifestDefinitionSha256": "432b795f68dd25289eaf4a90a0ea268bae7d6bfe78bf76fb1831d4e29ba26968",
+          "initialPathTemplate": "/finished-goods/products/{s3.createdProduct}",
+          "finalPathTemplate": "/finished-goods/products/{s3.createdProduct}",
+          "initialRawPathHashes": {
+            "th": "104f63a91967a256cbd0ee8bb87bb713b479f0436bdf3347a8214434abc39c18",
+            "en": "965a0400aab39e7b33af806823921cafe7ee79f35bf1ada649180e684a080964"
+          },
+          "finalRawPathHashes": {
+            "th": "104f63a91967a256cbd0ee8bb87bb713b479f0436bdf3347a8214434abc39c18",
+            "en": "965a0400aab39e7b33af806823921cafe7ee79f35bf1ada649180e684a080964"
+          },
+          "steps": [
+            {
+              "click": "main article:has-text(\"DEMO-R26-CREATED\") button:has(svg.lucide-pencil)"
+            },
+            {
+              "waitFor": "[role=dialog]"
+            }
+          ],
+          "localState": [],
+          "actualDocumentsMaximum": 1,
+          "routePhases": 1,
+          "foregroundEntriesMaximum": 1,
+          "businessDeliveries": 0,
+          "foreground": {
+            "openingStep": 0,
+            "slot": "dialog-content",
+            "title": {
+              "th": "รายละเอียดชุดจัดเตรียม",
+              "en": "Batch details"
+            },
+            "scopeKind": "batch",
+            "bodyText": "DEMO-R26-CREATED",
+            "exactInitialQuery": "absent",
+            "entries": 1,
+            "admission": "one trusted pinned opener click; exact same-document history metadata and visible named caller; bind actual raw overlay URL once; no further navigation"
+          }
+        }
+      ]
+    },
+    {
+      "batch": 5,
+      "kind": "local-setup",
+      "shots": 8,
+      "contextsMaximum": 9,
+      "actualDocumentsMaximum": 10,
+      "routePhasesMaximum": 10,
+      "definitions": [
+        {
+          "id": "fg-destination-empty",
+          "manifestDefinitionSha256": "5952b58329c0660b5665464ec1ff365974ac62dce87d20a4240f7fc5fbdcaf93",
+          "initialPathTemplate": "/finished-goods/pallets/{s3.ready}/storage",
+          "finalPathTemplate": "/finished-goods/pallets/{s3.ready}/storage",
+          "initialRawPathHashes": {
+            "th": "be310bfd858706ac4826b5c9bd2ff8dd6a7014bdbe9e29184f55900f3c7a7fb9",
+            "en": "99b7c2ae7d30d2ae5173f394c7417a4380a6dd972b4b50563c2276537e5d6f41"
+          },
+          "finalRawPathHashes": {
+            "th": "be310bfd858706ac4826b5c9bd2ff8dd6a7014bdbe9e29184f55900f3c7a7fb9",
+            "en": "99b7c2ae7d30d2ae5173f394c7417a4380a6dd972b4b50563c2276537e5d6f41"
+          },
+          "steps": [
+            {
+              "fill": [
+                {
+                  "role": "textbox",
+                  "name": {
+                    "en": "Search storage locations",
+                    "th": "ค้นหาจุดจัดเก็บ"
+                  }
+                },
+                "S3-NO-MATCH"
+              ]
+            }
+          ],
+          "localState": [
+            {
+              "area": "session",
+              "keyTemplate": "fg-destinations:{userId}:{warehouseId}:{s3.ready}:search",
+              "intent": "preference",
+              "prestate": "snapshot-exact",
+              "restore": "compare-own-last-value-then-restore-exact"
+            }
+          ],
+          "actualDocumentsMaximum": 1,
+          "routePhases": 1,
+          "foregroundEntriesMaximum": 0,
+          "businessDeliveries": 0
+        },
+        {
+          "id": "fg-product-actions",
+          "manifestDefinitionSha256": "4ff24bcfa01213073d2e3c58ce66b598b7e2f7228ab0e82f721dd909e5fc9f7b",
+          "initialPathTemplate": "/finished-goods/products/{s3.product}",
+          "finalPathTemplate": "/finished-goods/products/{s3.product}",
+          "initialRawPathHashes": {
+            "th": "142b1e8edc00bed2350727fcedd0909e903bf363498917b4b41f5ba3ec9d4025",
+            "en": "322da864eb4ef5915f44ca221050f2341ce6b47492c85ebed2475b034764b033"
+          },
+          "finalRawPathHashes": {
+            "th": "142b1e8edc00bed2350727fcedd0909e903bf363498917b4b41f5ba3ec9d4025",
+            "en": "322da864eb4ef5915f44ca221050f2341ce6b47492c85ebed2475b034764b033"
+          },
+          "steps": [
+            {
+              "scroll": "main form button[type=submit]"
+            }
+          ],
+          "localState": [],
+          "actualDocumentsMaximum": 1,
+          "routePhases": 1,
+          "foregroundEntriesMaximum": 0,
+          "businessDeliveries": 0
+        }
+      ]
+    },
+    {
+      "batch": 6,
+      "kind": "local-setup",
+      "shots": 8,
+      "contextsMaximum": 9,
+      "actualDocumentsMaximum": 10,
+      "routePhasesMaximum": 10,
+      "definitions": [
+        {
+          "id": "fg-measurement-fields",
+          "manifestDefinitionSha256": "97d39f05cff3324d0368d8d0f299c01e4e8c4e3047b7e2028ec24b9a7026456a",
+          "initialPathTemplate": "/finished-goods/pallets/{s3.unmeasured}/measure",
+          "finalPathTemplate": "/finished-goods/pallets/{s3.unmeasured}/measure",
+          "initialRawPathHashes": {
+            "th": "06a58bebafbf55cef28dcd61723d0ab285aba8414587f1020d866c09c990e4ce",
+            "en": "9059dc37267f03acc6c52e89092b8294e9593bb87759c89caf78974cdd259252"
+          },
+          "finalRawPathHashes": {
+            "th": "06a58bebafbf55cef28dcd61723d0ab285aba8414587f1020d866c09c990e4ce",
+            "en": "9059dc37267f03acc6c52e89092b8294e9593bb87759c89caf78974cdd259252"
+          },
+          "steps": [
+            {
+              "scroll": "main form button[type=submit]"
+            }
+          ],
+          "localState": [],
+          "actualDocumentsMaximum": 1,
+          "routePhases": 1,
+          "foregroundEntriesMaximum": 0,
+          "businessDeliveries": 0
+        },
+        {
+          "id": "fg-storage-editor",
+          "manifestDefinitionSha256": "7be60bdc62b57abd50d1a4d0cc795b7f943e26f7cd10a288e797c7dd99522359",
+          "initialPathTemplate": "/finished-goods/pallets/{s3.ready}/storage",
+          "finalPathTemplate": "/finished-goods/pallets/{s3.ready}/storage",
+          "initialRawPathHashes": {
+            "th": "be310bfd858706ac4826b5c9bd2ff8dd6a7014bdbe9e29184f55900f3c7a7fb9",
+            "en": "99b7c2ae7d30d2ae5173f394c7417a4380a6dd972b4b50563c2276537e5d6f41"
+          },
+          "finalRawPathHashes": {
+            "th": "be310bfd858706ac4826b5c9bd2ff8dd6a7014bdbe9e29184f55900f3c7a7fb9",
+            "en": "99b7c2ae7d30d2ae5173f394c7417a4380a6dd972b4b50563c2276537e5d6f41"
+          },
+          "steps": [
+            {
+              "scroll": "main fieldset"
+            }
+          ],
+          "localState": [],
+          "actualDocumentsMaximum": 1,
+          "routePhases": 1,
+          "foregroundEntriesMaximum": 0,
+          "businessDeliveries": 0
+        }
+      ]
+    },
+    {
+      "batch": 7,
+      "kind": "local-setup",
+      "shots": 8,
+      "contextsMaximum": 9,
+      "actualDocumentsMaximum": 10,
+      "routePhasesMaximum": 10,
+      "definitions": [
+        {
+          "id": "fg-stack-controls",
+          "manifestDefinitionSha256": "d39c8e52a672e498462a7d6d598bab6c75d24e84de25e9d9c7273db19b31e28a",
+          "initialPathTemplate": "/finished-goods/pallets/{s3.stored}/stack",
+          "finalPathTemplate": "/finished-goods/pallets/{s3.stored}/stack",
+          "initialRawPathHashes": {
+            "th": "78761656c2262490455035c7917fbb720ee81d311219d63073622c2e8f4316e2",
+            "en": "57dc72cbc8b14a344d4eab2905ed7ca711f2bff16d7a5fd89449a0d05f043873"
+          },
+          "finalRawPathHashes": {
+            "th": "78761656c2262490455035c7917fbb720ee81d311219d63073622c2e8f4316e2",
+            "en": "57dc72cbc8b14a344d4eab2905ed7ca711f2bff16d7a5fd89449a0d05f043873"
+          },
+          "steps": [
+            {
+              "scroll": "main input"
+            }
+          ],
+          "localState": [],
+          "actualDocumentsMaximum": 1,
+          "routePhases": 1,
+          "foregroundEntriesMaximum": 0,
+          "businessDeliveries": 0
+        },
+        {
+          "id": "fg-product-batch-card",
+          "manifestDefinitionSha256": "1dd308d993e249eb01427b7fef1f2071b1f71e4065681a11885fad091d7be148",
+          "initialPathTemplate": "/finished-goods/products/{s3.createdProduct}",
+          "finalPathTemplate": "/finished-goods/products/{s3.createdProduct}",
+          "initialRawPathHashes": {
+            "th": "104f63a91967a256cbd0ee8bb87bb713b479f0436bdf3347a8214434abc39c18",
+            "en": "965a0400aab39e7b33af806823921cafe7ee79f35bf1ada649180e684a080964"
+          },
+          "finalRawPathHashes": {
+            "th": "104f63a91967a256cbd0ee8bb87bb713b479f0436bdf3347a8214434abc39c18",
+            "en": "965a0400aab39e7b33af806823921cafe7ee79f35bf1ada649180e684a080964"
+          },
+          "steps": [
+            {
+              "scroll": "main article:has-text(\"DEMO-R26-CREATED\")"
+            }
+          ],
+          "localState": [],
+          "actualDocumentsMaximum": 1,
+          "routePhases": 1,
+          "foregroundEntriesMaximum": 0,
+          "businessDeliveries": 0
+        }
+      ]
+    },
+    {
+      "batch": 8,
+      "kind": "local-setup",
+      "shots": 8,
+      "contextsMaximum": 9,
+      "actualDocumentsMaximum": 10,
+      "routePhasesMaximum": 10,
+      "definitions": [
+        {
+          "id": "fg-packing-dimensions",
+          "manifestDefinitionSha256": "e3be9561112bd7a97fc2d477b89aeb37446b4fda01c9adb662218c545e5cd6e3",
+          "initialPathTemplate": "/finished-goods/products/{s3.product}/packing",
+          "finalPathTemplate": "/finished-goods/products/{s3.product}/packing",
+          "initialRawPathHashes": {
+            "th": "764e3048f6065b0176d2ed8bcff5c2a1a495a11406eaf193a7f60f5b43e6674d",
+            "en": "4881b1757bcb47ed6b9cebd28e40d9be60d9e88c818d79a3911bdabfd491cc97"
+          },
+          "finalRawPathHashes": {
+            "th": "764e3048f6065b0176d2ed8bcff5c2a1a495a11406eaf193a7f60f5b43e6674d",
+            "en": "4881b1757bcb47ed6b9cebd28e40d9be60d9e88c818d79a3911bdabfd491cc97"
+          },
+          "steps": [
+            {
+              "click": {
+                "role": "button",
+                "name": {
+                  "en": "Exact measurements (optional)",
+                  "th": "วัดขนาดละเอียด (ไม่บังคับ)"
+                }
+              }
+            },
+            {
+              "fill": [
+                {
+                  "role": "spinbutton",
+                  "name": {
+                    "en": "Batch total quantity",
+                    "th": "จำนวนสินค้ารวมของชุดนี้"
+                  }
+                },
+                "50"
+              ]
+            },
+            {
+              "fill": [
+                {
+                  "role": "spinbutton",
+                  "name": {
+                    "en": "Quantity per pallet",
+                    "th": "จำนวนต่อพาเลท"
+                  }
+                },
+                "50"
+              ]
+            },
+            {
+              "fill": [
+                {
+                  "role": "spinbutton",
+                  "name": {
+                    "en": "Length (m)",
+                    "th": "ยาว (ม.)"
+                  }
+                },
+                "1"
+              ]
+            },
+            {
+              "fill": [
+                {
+                  "role": "spinbutton",
+                  "name": {
+                    "en": "Width (m)",
+                    "th": "กว้าง (ม.)"
+                  }
+                },
+                "1"
+              ]
+            },
+            {
+              "fill": [
+                {
+                  "role": "spinbutton",
+                  "name": {
+                    "en": "Height (m)",
+                    "th": "สูง (ม.)"
+                  }
+                },
+                "1"
+              ]
+            },
+            {
+              "scroll": {
+                "role": "spinbutton",
+                "name": {
+                  "en": "Length (m)",
+                  "th": "ยาว (ม.)"
+                }
+              }
+            }
+          ],
+          "localState": [
+            {
+              "area": "local",
+              "keyTemplate": "fg-batch-packing:{userId}:{warehouseId}:new:{s3.product}",
+              "intent": "draft",
+              "prestate": "absent-required",
+              "restore": "compare-own-last-value-then-remove"
+            }
+          ],
+          "actualDocumentsMaximum": 1,
+          "routePhases": 1,
+          "foregroundEntriesMaximum": 0,
+          "businessDeliveries": 0
+        },
+        {
+          "id": "fg-storage-coordinates",
+          "manifestDefinitionSha256": "0ced5fb5f6a2c79782782ee5b8002cbaf7b9c825fde6e37970b3374df0645c28",
+          "initialPathTemplate": "/finished-goods/pallets/{s3.ready}/storage",
+          "finalPathTemplate": "/finished-goods/pallets/{s3.ready}/storage",
+          "initialRawPathHashes": {
+            "th": "be310bfd858706ac4826b5c9bd2ff8dd6a7014bdbe9e29184f55900f3c7a7fb9",
+            "en": "99b7c2ae7d30d2ae5173f394c7417a4380a6dd972b4b50563c2276537e5d6f41"
+          },
+          "finalRawPathHashes": {
+            "th": "be310bfd858706ac4826b5c9bd2ff8dd6a7014bdbe9e29184f55900f3c7a7fb9",
+            "en": "99b7c2ae7d30d2ae5173f394c7417a4380a6dd972b4b50563c2276537e5d6f41"
+          },
+          "steps": [
+            {
+              "scroll": {
+                "role": "button",
+                "name": {
+                  "en": "Reserve this position",
+                  "th": "จองตำแหน่งนี้"
+                }
+              }
+            }
+          ],
+          "localState": [],
+          "actualDocumentsMaximum": 1,
+          "routePhases": 1,
+          "foregroundEntriesMaximum": 0,
+          "businessDeliveries": 0
+        }
+      ]
+    },
+    {
+      "batch": 9,
+      "kind": "fault",
+      "shots": 4,
+      "contextsMaximum": 5,
+      "actualDocumentsMaximum": 6,
+      "routePhasesMaximum": 6,
+      "definitions": [
+        {
+          "id": "fg-loading",
+          "manifestDefinitionSha256": "2a5fb66ce712baa24922d44d67906c325972cb7ba4ff3dfb4fbcd515b0c34631",
+          "initialPathTemplate": "/finished-goods",
+          "finalPathTemplate": "/finished-goods",
+          "initialRawPathHashes": {
+            "th": "f4c3a759c5d049adc6a31f36bc25b952b645eee7075435538e569fa58dce08b3",
+            "en": "066af67a18760d0caa1accfad199a9467092445648cb9d41cae611523dd4fd44"
+          },
+          "finalRawPathHashes": {
+            "th": "f4c3a759c5d049adc6a31f36bc25b952b645eee7075435538e569fa58dce08b3",
+            "en": "066af67a18760d0caa1accfad199a9467092445648cb9d41cae611523dd4fd44"
+          },
+          "steps": [
+            {
+              "wait": 10000
+            }
+          ],
+          "localState": [],
+          "actualDocumentsMaximum": 1,
+          "routePhases": 1,
+          "foregroundEntriesMaximum": 0,
+          "businessDeliveries": 0,
+          "fault": {
+            "kind": "query-pending",
+            "query": "workspace/current:readCurrent",
+            "argsTemplate": {},
+            "response": "omit only matched QueryUpdated/QueryFailed result modifications, preserving transition versions/control/unrelated modifications",
+            "basis": "WorkspaceProvider queryState pending => QueryGate panel-LOADING; original convex block narrowed to exact readiness subscription"
+          }
+        }
+      ]
+    },
+    {
+      "batch": 10,
+      "kind": "fault",
+      "shots": 4,
+      "contextsMaximum": 5,
+      "actualDocumentsMaximum": 6,
+      "routePhasesMaximum": 10,
+      "definitions": [
+        {
+          "id": "fg-error",
+          "manifestDefinitionSha256": "0a3be7f82996229fa510ee859afd3fdbc4140545fcdf1e7831930013486bdfec",
+          "initialPathTemplate": "/finished-goods",
+          "finalPathTemplate": "/finished-goods/products/{s3.product}",
+          "initialRawPathHashes": {
+            "th": "f4c3a759c5d049adc6a31f36bc25b952b645eee7075435538e569fa58dce08b3",
+            "en": "066af67a18760d0caa1accfad199a9467092445648cb9d41cae611523dd4fd44"
+          },
+          "finalRawPathHashes": {
+            "th": "142b1e8edc00bed2350727fcedd0909e903bf363498917b4b41f5ba3ec9d4025",
+            "en": "322da864eb4ef5915f44ca221050f2341ce6b47492c85ebed2475b034764b033"
+          },
+          "steps": [
+            {
+              "click": "main a[href*='/finished-goods/products/']"
+            },
+            {
+              "waitFor": "[data-testid=route-error]"
+            }
+          ],
+          "localState": [],
+          "actualDocumentsMaximum": 1,
+          "routePhases": 2,
+          "foregroundEntriesMaximum": 0,
+          "businessDeliveries": 0,
+          "selectorNarrowing": {
+            "step": 0,
+            "exactHrefTemplate": "/{locale}/finished-goods/products/{s3.product}",
+            "reason": "Bind original product-link click to designated fixture; no first-arbitrary-product selection."
+          },
+          "fault": {
+            "kind": "query-error",
+            "query": "finishedGoods/workflow:getProduct",
+            "argsTemplate": {
+              "warehouseId": "{warehouseId}",
+              "productId": "{s3.product}"
+            },
+            "response": "QueryUpdated to QueryFailed only; exact query ID and args; preserve transition versions/control/unrelated modifications"
+          }
+        }
+      ]
+    }
+  ],
+  "stopPolicy": "Fixed order once; any failed preflight/setup/capture/local cleanup/auth accounting/drain/receipt blocks every remaining operation. No retries/reset/skip.",
+  "routePolicy": "One exact initial document per shot; error alone has one armed exact same-document product-link transition. No reload, other URL/query/hash, popup/subframe or new document.",
+  "storagePolicy": "Snapshot in memory before page scripts; drafts must be absent; only exact attempt-owned local/session keys writable by setup; compare current to last own value before bounded restoration; conflict stays unsafe. No clear.",
+  "terminalActions": "No create/save/reserve/move/confirm; packing Review and create opens presentation only and terminal confirmation remains untouched."
+}

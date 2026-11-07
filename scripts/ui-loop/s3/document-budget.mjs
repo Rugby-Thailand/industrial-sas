@@ -1,4 +1,13 @@
+import {
+  installSetupForegroundObserver,
+  observeSetupForeground,
+} from "./setup-foreground-proof.mjs";
+import { setupTarget } from "./setup-execution.mjs";
 import { unitsCardsShot } from "./units-cards-plan.mjs";
+import {
+  installSetupRouteObserver,
+  observeSetupRoute,
+} from "./setup-route-proof.mjs";
 import { calibrationShot } from "./calibration-plan.mjs";
 import { assertFocusPlan } from "./focus-plan.mjs";
 import {
@@ -56,6 +65,12 @@ export function createUnitsCardsDocuments(base, accounting, auth, plan, role) {
     auth,
     pathname,
     shot.path,
+    plan.operation === "setup-series" && shot.screen.id === "fg-error"
+      ? shot
+      : undefined,
+    plan.operation === "setup-series" && shot.entry.foreground
+      ? shot
+      : undefined,
   );
   return {
     ...documents,
@@ -63,6 +78,15 @@ export function createUnitsCardsDocuments(base, accounting, auth, plan, role) {
       ...documents.summary(),
       operation: `${plan.operation}-page`,
       plannedPaths: [shot.path],
+      ...(plan.operation === "setup-series" && shot.screen.id === "fg-error"
+        ? { plannedPaths: [shot.path, shot.finalPath], routePhaseBudget: 2 }
+        : {}),
+      ...(plan.operation === "setup-series"
+        ? {
+            foregroundEntries: documents.foregroundEntries(),
+            foregroundBudget: shot.entry.foregroundEntriesMaximum,
+          }
+        : {}),
       coverage: shot.coverage,
       label: shot.label,
     }),
@@ -74,6 +98,8 @@ function createDocuments(
   auth,
   focusPath,
   exactInitialPath = focusPath,
+  setupTransition,
+  setupForeground,
 ) {
   const origin = new URL(base).origin;
   const plan = Object.freeze(
@@ -86,7 +112,17 @@ function createDocuments(
   let transitionKind = null;
   let transitionPromise;
   let transitionAttempted = false;
-  const destination = origin + (exactInitialPath ?? plan[1]);
+  let destination = origin + (exactInitialPath ?? plan[1]);
+  let setupArmed = false,
+    setupProof,
+    setupAdvance;
+  const setupFinal = setupTransition
+    ? origin + setupTransition.finalPath
+    : undefined;
+  let foregroundArmed = false,
+    foregroundProof,
+    foregroundAdvance,
+    foregroundConsumed = 0;
   const live = (record) => {
     if (
       !record ||
@@ -156,7 +192,98 @@ function createDocuments(
       const admitted = await globalThis.__s3DocumentReady;
       return admitted === true ? globalThis.__s3DocumentToken : undefined;
     });
+  const advanceForeground = async (record, token, sessionId) => {
+    const available = () =>
+      Boolean(
+        setupForeground &&
+        foregroundProof &&
+        record === current &&
+        record?.token === token &&
+        ownedPage &&
+        !ownedPage.isClosed() &&
+        record.frame === ownedPage.mainFrame() &&
+        auth.durableSessionId === sessionId &&
+        auth.sessionId === sessionId &&
+        sessionId === foregroundProof.sessionId &&
+        auth.orgId === foregroundProof.orgId &&
+        !auth.closing &&
+        !accounting.state.refusals.length &&
+        !accounting.state.uncertainties.length &&
+        !accounting.state.transportsClosed,
+      );
+    if (!available()) return false;
+    if (foregroundConsumed) return live(record) && verifyRoute(record);
+    if (!foregroundArmed || phasesConsumed !== 1) return false;
+    foregroundAdvance ??= (async () => {
+      const url = await record.frame.evaluate(
+        observeSetupForeground,
+        foregroundProof,
+      );
+      if (typeof url !== "string" || !available() || record.frame.url() !== url)
+        return false;
+      if (
+        (await record.frame.evaluate(
+          observeSetupForeground,
+          foregroundProof,
+        )) !== url ||
+        !available()
+      )
+        return false;
+      destination = url;
+      record.foregroundProof = foregroundProof;
+      foregroundConsumed = 1;
+      foregroundArmed = false;
+      // The same route/document retains all touch/cache/token caps and initial URL.
+      return true;
+    })();
+    return (await foregroundAdvance) && live(record) && verifyRoute(record);
+  };
   const advanceSameDocument = async (record, token, sessionId) => {
+    if (setupForeground) return advanceForeground(record, token, sessionId);
+    if (setupTransition) {
+      const available = () =>
+        Boolean(
+          setupArmed &&
+          setupProof &&
+          record === current &&
+          token === record?.token &&
+          ownedPage &&
+          !ownedPage.isClosed() &&
+          record.frame === ownedPage.mainFrame() &&
+          record.frame.url() === setupFinal &&
+          sessionId === auth.durableSessionId &&
+          sessionId === setupProof.sessionId &&
+          auth.sessionId === sessionId &&
+          auth.orgId === setupProof.orgId &&
+          !auth.closing &&
+          !accounting.state.refusals.length &&
+          !accounting.state.uncertainties.length &&
+          !accounting.state.transportsClosed,
+        );
+      if (phasesConsumed === 2)
+        return token === record?.token && live(record) && verifyRoute(record);
+      if (!available() || phasesConsumed !== 1) return false;
+      setupAdvance ??= (async () => {
+        if (
+          !(await record.frame.evaluate(observeSetupRoute, setupProof)) ||
+          !available()
+        )
+          return false;
+        if (
+          !(await record.frame.evaluate(observeSetupRoute, setupProof)) ||
+          !available()
+        )
+          return false;
+        record.path = new URL(setupFinal).pathname;
+        record.setupRouteProof = setupProof;
+        destination = setupFinal;
+        phasesConsumed = 2;
+        setupArmed = false;
+        transitionKind = "same-document";
+        return true;
+      })();
+      return (await setupAdvance) && live(record) && verifyRoute(record);
+    }
     if (focusPath) return false;
     const ownedSession = auth.durableSessionId;
     const orgId = auth.orgId;
@@ -225,6 +352,35 @@ function createDocuments(
     return (await transitionPromise) && available() && live(record);
   };
   const verifyRoute = async (record) => {
+    if (record?.foregroundProof) {
+      const proof = record.foregroundProof;
+      const available = () =>
+        live(record) &&
+        !auth.closing &&
+        auth.durableSessionId === proof.sessionId &&
+        auth.sessionId === proof.sessionId &&
+        auth.orgId === proof.orgId;
+      return Boolean(
+        available() &&
+        (await record.frame.evaluate(observeSetupForeground, proof)) ===
+          destination &&
+        available(),
+      );
+    }
+    if (record?.setupRouteProof) {
+      const args = record.setupRouteProof;
+      const currentProof = () =>
+        live(record) &&
+        !auth.closing &&
+        auth.sessionId === args.sessionId &&
+        auth.durableSessionId === args.sessionId &&
+        auth.orgId === args.orgId;
+      return Boolean(
+        currentProof() &&
+        (await record.frame.evaluate(observeSetupRoute, args)) &&
+        currentProof(),
+      );
+    }
     if (!record?.routeProof) return true;
     const args = record.routeProof;
     return Boolean(
@@ -308,15 +464,161 @@ function createDocuments(
   const captures = new WeakMap();
   let captureSequence = 0;
   return {
+    foregroundEntries: () => foregroundConsumed,
+    async setupCaptureUrl() {
+      if (
+        !live(current) ||
+        !(await verifyRoute(current)) ||
+        (setupForeground && foregroundConsumed !== 1)
+      )
+        throw Error("Setup capture document/foreground unconfirmed");
+      return destination;
+    },
+    async armSetupForeground(index) {
+      const record = current,
+        spec = setupForeground?.entry.foreground;
+      if (
+        !spec ||
+        index !== spec.openingStep ||
+        foregroundProof ||
+        foregroundArmed ||
+        foregroundConsumed ||
+        phasesConsumed !== 1 ||
+        !live(record) ||
+        auth.closing ||
+        !auth.durableSessionId ||
+        auth.sessionId !== auth.durableSessionId
+      )
+        throw Error("Unplanned setup foreground");
+      const token = await identity(record.frame);
+      if (!live(record) || token !== record.token)
+        throw Error("Foreground document changed");
+      const opener = setupTarget(
+        ownedPage,
+        setupForeground.screen.steps[index].click,
+        setupForeground.locale,
+      );
+      if ((await opener.count()) !== 1)
+        throw Error("Foreground opener is not unique");
+      const proof = {
+        token,
+        sessionId: auth.durableSessionId,
+        orgId: auth.orgId,
+        initialUrl: destination,
+        title: spec.title[setupForeground.locale],
+        slot: spec.slot,
+        scopeKind: spec.scopeKind,
+        bodyText: spec.bodyText,
+        bind: false,
+      };
+      if (
+        !(await opener.evaluate(
+          (el, p) =>
+            globalThis.__s3SetupForegroundProof?.({ ...p, bind: true }, el),
+          proof,
+        )) ||
+        !live(record) ||
+        auth.closing ||
+        auth.sessionId !== proof.sessionId ||
+        auth.durableSessionId !== proof.sessionId ||
+        auth.orgId !== proof.orgId
+      )
+        throw Error("Foreground opener/SDK binding failed");
+      foregroundProof = proof;
+      foregroundArmed = true;
+    },
+    async finishSetupForeground() {
+      const record = current;
+      if (
+        !setupForeground ||
+        !(await advanceForeground(
+          record,
+          await identity(record.frame),
+          auth.durableSessionId,
+        ))
+      )
+        throw Error("Setup foreground proof failed");
+    },
+    async armSetupTransition() {
+      const record = current;
+      if (
+        !setupTransition ||
+        setupProof ||
+        setupArmed ||
+        phasesConsumed !== 1 ||
+        !live(record) ||
+        auth.closing ||
+        !auth.durableSessionId ||
+        auth.durableSessionId !== auth.sessionId
+      )
+        throw Error("Setup transition refused");
+      const token = await identity(record.frame);
+      if (!live(record) || token !== record.token)
+        throw Error("Setup transition identity changed");
+      const proof = {
+        sessionId: auth.durableSessionId,
+        orgId: auth.orgId,
+        token,
+        initialUrl: destination,
+        finalUrl: setupFinal,
+        bind: false,
+      };
+      if (
+        !(await record.frame.evaluate(observeSetupRoute, {
+          ...proof,
+          bind: true,
+        })) ||
+        !live(record) ||
+        auth.closing ||
+        auth.durableSessionId !== proof.sessionId ||
+        auth.sessionId !== proof.sessionId ||
+        auth.orgId !== proof.orgId
+      )
+        throw Error("Setup transition SDK changed");
+      setupProof = proof;
+      setupArmed = true;
+    },
+    async finishSetupTransition() {
+      const record = current;
+      if (
+        !setupTransition ||
+        !(await advanceSameDocument(
+          record,
+          await identity(record.frame),
+          auth.durableSessionId,
+        ))
+      )
+        throw Error("Setup transition failed");
+    },
     own(page) {
       if (ownedPage) throw Error("Compatibility page already owned");
       ownedPage = page;
       ownedPage.on?.("framenavigated", (frame) => {
         traceNavigation(frame);
         if (frame !== ownedPage.mainFrame()) return;
+        if (foregroundArmed && frame.url() !== destination) {
+          const record = current;
+          const task = (async () => {
+            try {
+              if (
+                !(await advanceForeground(
+                  record,
+                  await identity(frame),
+                  auth.durableSessionId,
+                ))
+              )
+                accounting.refuse("Unplanned setup foreground transition");
+            } catch {
+              accounting.refuse("Unconfirmed setup foreground transition");
+            }
+          })().finally(() => pendingNavigation.delete(task));
+          pendingNavigation.add(task);
+          return;
+        }
         if (
           (focusPath || phasesConsumed === 2 || transitionPromise) &&
-          frame.url() !== destination
+          frame.url() !== destination &&
+          !(setupArmed && phasesConsumed === 1 && frame.url() === setupFinal)
         )
           accounting.refuse(
             "Unplanned compatibility route after catalogue transition",
@@ -326,6 +628,10 @@ function createDocuments(
     async install(context) {
       await context.addInitScript(installSdkBindingObserver);
       await context.addInitScript(installCompatibilityRouteObserver);
+      if (setupTransition)
+        await context.addInitScript(installSetupRouteObserver);
+      if (setupForeground)
+        await context.addInitScript(installSetupForegroundObserver);
       await context.exposeBinding("__s3AdmitDocument", admit);
       await context.addInitScript(() => {
         // getRandomValues also exists in initial blank/non-secure frames.

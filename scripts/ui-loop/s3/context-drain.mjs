@@ -9,7 +9,11 @@ export function createScopedAuthDrains(
   calibrationPlan,
 ) {
   if (calibrationPlan) {
-    if (["units-cards", "initial-series"].includes(calibrationPlan.operation))
+    if (
+      ["units-cards", "initial-series", "setup-series"].includes(
+        calibrationPlan.operation,
+      )
+    )
       assertExactEntryPlan(calibrationPlan);
     else assertCalibrationPlan(calibrationPlan);
   }
