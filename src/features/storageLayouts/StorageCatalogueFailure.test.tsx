@@ -13,7 +13,6 @@ import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { scopeKey } from "@/lib/browser/scope";
 import { preferences } from "@/lib/browser/storage";
 import { QueryErrorBoundary } from "@/components/system/QueryErrorBoundary";
-import { ObservabilityProvider } from "@/components/providers/ObservabilityProvider";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { WorkspaceAccessBoundary } from "@/components/providers/WorkspaceAccessBoundary";
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
@@ -35,6 +34,10 @@ const mock = vi.hoisted(() => ({
   queries: vi.fn(),
   subscriptions: new Map<string, number>(),
   maxSubscriptions: new Map<string, number>(),
+}));
+const recordingPort = { record: mock.record };
+vi.mock("@/components/providers/ObservabilityProvider", () => ({
+  useObservability: () => recordingPort,
 }));
 vi.mock("next/navigation", () => ({
   usePathname: () => mock.pathname,
@@ -120,7 +123,7 @@ const key = (warehouseId = "warehouse-a", userId = mock.actor) =>
   });
 function page(warehouseId = "warehouse-a") {
   return (
-    <ObservabilityProvider port={{ record: mock.record }}>
+    <>
       <PageHeader title="Catalogue header" backFallbackHref={null} />
       <QueryErrorBoundary
         resetKey="outer"
@@ -131,7 +134,7 @@ function page(warehouseId = "warehouse-a") {
           {() => <p>Building cards</p>}
         </StorageLocationCatalogue>
       </QueryErrorBoundary>
-    </ObservabilityProvider>
+    </>
   );
 }
 const mount = () =>
@@ -291,12 +294,12 @@ it.each(["header", "native"] as const)(
     mock.fail = true;
     const view = renderWithIntl(
       <NavigationGuardProvider>
-        <ObservabilityProvider port={{ record: mock.record }}>
+        <>
           <WorkspaceAccessBoundary>
             <PageHeader title="Catalogue header" backFallbackHref={null} />
             <StorageBuildingCatalogue />
           </WorkspaceAccessBoundary>
-        </ObservabilityProvider>
+        </>
       </NavigationGuardProvider>,
       { locale: "en", workspace: false },
     );
