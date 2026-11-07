@@ -173,20 +173,22 @@ function CatalogueQueryFailure({
 }: {
   readonly prefs: LocationCatalogueState;
 }) {
-  const t = useTranslations("Panel");
+  const t = useTranslations("StorageLayouts");
   return (
     <div className="space-y-4">
       <StorageCataloguePendingFrame intent={prefs} />
       <div className="space-y-3">
-        <h2 className="text-base font-semibold">{t("error")}</h2>
+        <h2 className="text-base font-semibold">
+          {t("catalogueFailureTitle")}
+        </h2>
         <Notice
           tone="danger"
           role="alert"
-          title={t("errorHint")}
+          title={t("catalogueFailureHint")}
           testId="workspace-query-error"
         >
           <Button type="button" onClick={() => window.location.reload()}>
-            {t("retry")}
+            {t("catalogueFailureReload")}
           </Button>
         </Notice>
       </div>

@@ -1292,7 +1292,9 @@ describe("storage foreground caller regressions", () => {
     try {
       guarded(workspace([floor({ storageZones: [zone()] })]));
       fireEvent.click(
-        screen.getByRole("button", { name: "Select location Rack A" }),
+        screen.getByRole("button", {
+          name: "Select location PD-F01-Z01 · Rack A",
+        }),
       );
       expect(
         await screen.findByRole("dialog", { name: "Location details" }),
@@ -1303,7 +1305,9 @@ describe("storage foreground caller regressions", () => {
       );
       expect(href()).toBe(BUILDING_URL);
       expect(
-        screen.getByRole("button", { name: "Select location Rack A" }),
+        screen.getByRole("button", {
+          name: "Select location PD-F01-Z01 · Rack A",
+        }),
       ).toHaveAttribute("aria-pressed", "true");
       await nativeBack();
       expect(href()).toBe(ORIGIN);
@@ -1853,7 +1857,9 @@ describe("compact workspace spot completion", () => {
       }
       const before = href();
       fireEvent.click(
-        screen.getByRole("button", { name: "Select location Rack A" }),
+        screen.getByRole("button", {
+          name: "Select location PD-F01-Z01 · Rack A",
+        }),
       );
       fireEvent.click(
         await screen.findByRole("button", { name: "Edit Rack A" }),
@@ -1896,7 +1902,9 @@ describe("compact workspace spot completion", () => {
     fireEvent.click(screen.getByRole("button", { name: "Edit floor 1" }));
     await waitFor(() => expect(params().get("editing")).toBe("1"));
     fireEvent.click(
-      screen.getByRole("button", { name: "Select location Rack A" }),
+      screen.getByRole("button", {
+        name: "Select location PD-F01-Z01 · Rack A",
+      }),
     );
     const inspector = await screen.findByRole("complementary", {
       name: "Selected location",

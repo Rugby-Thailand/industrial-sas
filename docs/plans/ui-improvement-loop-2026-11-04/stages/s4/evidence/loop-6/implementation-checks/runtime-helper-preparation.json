@@ -1,0 +1,24 @@
+{
+  "preparedOnly": true,
+  "helpers": {
+    "map-identity-runtime.mjs": "fd38cef8f35c53cda931737a749228a12ef2d96665fc0cbaff50a3b43b496d68",
+    "catalogue-outage-runtime.mjs": "9978bf3d91445e33b15b4eebd7699d3fdb6d95c90e23bd5248d24873630df7a1",
+    "dirty-no-save-runtime.mjs": "8cb126eb2d95fa1de59d37f7a43ad7eb0e7386734cf92e8ab05aa3126db84625",
+    "pending-runtime.mjs": "1df41f79560be0fa818413ad72315325e14b8b1dd31339a3a6958d9dd819230b",
+    "confirmation-runtime.mjs": "212702456a7797c5be2250fa25851e734809b2f2fce80a35d8a867b1c76571bd",
+    "navigation-runtime.mjs": "61e8ee5b2ee39b221c62fd231ab3ee5c3fa144210d276f5b401dfeeb2ace2e64"
+  },
+  "checks": {
+    "syntax": "passed for new map/outage and navigation helpers plus dirty/pending; existing confirmation source unchanged",
+    "scopedEslint": "passed for map/outage/navigation/dirty/pending"
+  },
+  "scope": [
+    "Current built-source guard visual order and exact Tab flow, no-save Keep/Discard/nextBack, held pending controls and confirmation Cancel/nextBack.",
+    "Map full-code names and Enter/Space/Arrow selection against fresh persisted fixture; no geometry change.",
+    "Named simulated read failure, retained URL intent, actual reload remains failed and exact-origin header Back."
+  ],
+  "limits": [
+    "Not executed; no browser outcome implied.",
+    "Registered fixture CLOSED; no successful business completion or global write proof."
+  ]
+}

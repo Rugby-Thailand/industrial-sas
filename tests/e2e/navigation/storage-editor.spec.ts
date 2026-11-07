@@ -5,7 +5,10 @@ async function openSpot(page: Page) {
   await page.goto("/en/previous");
   await page.getByRole("link", { name: "Open storage workspace" }).click();
   await page
-    .getByRole("button", { name: "Select location FG-D · Empty", exact: true })
+    .getByRole("button", {
+      name: "Select location DEMO-Z04 · FG-D · Empty",
+      exact: true,
+    })
     .click();
   await page
     .getByRole("dialog", { name: "Location details", exact: true })
@@ -30,7 +33,7 @@ async function expectClosedAndBack(page: Page) {
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(
     page.getByRole("button", {
-      name: "Select location FG-D · Empty",
+      name: "Select location DEMO-Z04 · FG-D · Empty",
       exact: true,
     }),
   ).toHaveAttribute("aria-pressed", "true");

@@ -649,6 +649,7 @@ function SceneDrawing({
               pdGroupCode(zone.code) || shortCodeCounts.get(suffix) !== 1
                 ? zone.code
                 : suffix;
+            const locationName = zone.label.trim();
             const state = floorZoneState(zone);
             const fill =
               state === "unknown"
@@ -718,7 +719,12 @@ function SceneDrawing({
                     ? 0
                     : -1
                 }
-                aria-label={t("mapSelectLocation", { name: zone.label })}
+                aria-label={t("mapSelectLocation", {
+                  name:
+                    locationName && locationName !== zone.code
+                      ? `${zone.code} · ${locationName}`
+                      : zone.code,
+                })}
                 aria-describedby={descriptionId}
                 aria-pressed={active}
                 style={{ outline: "none" }}

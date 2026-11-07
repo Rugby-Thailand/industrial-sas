@@ -1,0 +1,22 @@
+{
+  "command": [
+    "pnpm",
+    "exec",
+    "vitest",
+    "run",
+    "src/components/storageLayouts/FloorMap.accessibleIdentity.test.tsx",
+    "src/components/storageLayouts/FloorMap.labels.test.tsx",
+    "src/components/storageLayouts/FloorMap.workspace.test.tsx",
+    "src/features/storageLayouts/StorageCatalogueFailure.test.tsx",
+    "--reporter=default",
+    "--reporter=json",
+    "--outputFile=output/ui-loop/s4/loop-6/owned-tests.json"
+  ],
+  "startedAt": "2026-11-07T01:27:20.562Z",
+  "endedAt": "2026-11-07T01:27:33.142Z",
+  "exitCode": 1,
+  "signal": null,
+  "workers": 1,
+  "unchangedDefaultTestTimeoutMs": 5000,
+  "sourceUnchanged": true
+}

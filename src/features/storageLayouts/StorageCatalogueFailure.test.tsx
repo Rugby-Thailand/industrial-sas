@@ -348,3 +348,54 @@ it("leaves readiness and workspace failures outside the owned feature boundary w
   expect(mock.queries).not.toHaveBeenCalled();
   expect(mock.owners).toBe(0);
 });
+
+it.each([
+  [
+    "th",
+    "โหลดรายการอาคารและจุดจัดเก็บไม่สำเร็จ",
+    "โหลดหน้านี้ใหม่เพื่อลองอีกครั้ง",
+    "โหลดหน้าใหม่",
+  ],
+  [
+    "en",
+    "Couldn't load buildings and storage locations",
+    "Reload this page to try again.",
+    "Reload page",
+  ],
+] as const)(
+  "names the failed catalogue and page reload in %s without changing the disabled intent frame",
+  (locale, title, hint, reload) => {
+    mock.pathname = `/${locale}/master-data/storage-layouts`;
+    window.history.replaceState({}, "", `${mock.pathname}?kept=yes#catalogue`);
+    preferences.write(key(), {
+      ...defaults,
+      search: "retained query",
+      status: "ACTIVE",
+    });
+    mock.fail = true;
+    renderWithIntl(page(), {
+      locale,
+      workspace: false,
+      preserveProviders: true,
+    });
+    expect(
+      screen.getByRole("heading", { level: 2, name: title, exact: true }),
+    ).toBeVisible();
+    const notice = screen.getByTestId("workspace-query-error");
+    expect(notice).toHaveAttribute("role", "alert");
+    expect(within(notice).getByText(hint, { exact: true })).toBeVisible();
+    expect(
+      within(notice).getByRole("button", { name: reload, exact: true }),
+    ).toBeEnabled();
+    const controls = screen.getByTestId("storage-catalogue-pending");
+    expect(within(controls).getByRole("textbox")).toHaveValue("retained query");
+    expect(within(controls).getByRole("textbox")).toBeDisabled();
+    for (const button of within(controls).getAllByRole("button"))
+      expect(button).toBeDisabled();
+    expect(mock.record).toHaveBeenCalledTimes(1);
+    expect(mock.outer).not.toHaveBeenCalled();
+    expect(
+      window.location.pathname + window.location.search + window.location.hash,
+    ).toBe(`${mock.pathname}?kept=yes#catalogue`);
+  },
+);

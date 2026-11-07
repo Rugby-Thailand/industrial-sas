@@ -326,6 +326,9 @@
     "FG_QUANTITY_INVALID": "กรอกจำนวนมากกว่าศูนย์และทศนิยมที่หน่วยนับรองรับ"
   },
   "StorageLayouts": {
+    "catalogueFailureTitle": "โหลดรายการอาคารและจุดจัดเก็บไม่สำเร็จ",
+    "catalogueFailureHint": "โหลดหน้านี้ใหม่เพื่อลองอีกครั้ง",
+    "catalogueFailureReload": "โหลดหน้าใหม่",
     "canvasMaxHeight": "ความสูงสูงสุด",
     "mapShowPackages": "แสดงตำแหน่งพาเลท",
     "mapDisplayOptions": "การแสดงผล",

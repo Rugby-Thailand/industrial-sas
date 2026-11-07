@@ -447,7 +447,9 @@ describe("BuildingModelWorkspace", () => {
       container.querySelector("[data-unavailable-area] title"),
     ).toHaveTextContent("Saved walkway");
     fireEvent.click(
-      screen.getByRole("button", { name: "Select location Occupied FG" }),
+      screen.getByRole("button", {
+        name: "Select location FG-1 · Occupied FG",
+      }),
     );
     const details = screen.getByRole("complementary", {
       name: "Selected location",
@@ -716,7 +718,7 @@ describe("BuildingModelWorkspace", () => {
       );
       fireEvent.click(
         screen.getByRole("button", {
-          name: `${locale === "th" ? "เลือกจุดจัดเก็บ" : "Select location"} Occupied FG`,
+          name: `${locale === "th" ? "เลือกจุดจัดเก็บ" : "Select location"} FG-1 · Occupied FG`,
         }),
       );
       const details = screen.getByRole("complementary", { name: region });
@@ -2645,7 +2647,9 @@ describe("interactive floor map", () => {
       container.querySelector('[data-placement-id="second"] polygon'),
     ).toHaveAttribute("fill", "transparent");
     fireEvent.click(
-      screen.getByRole("button", { name: "Select location Occupied FG" }),
+      screen.getByRole("button", {
+        name: "Select location FG-1 · Occupied FG",
+      }),
     );
     expect(container.querySelector('[data-scene-solid="true"]')).toBeNull();
   });
@@ -2663,7 +2667,9 @@ describe("interactive floor map", () => {
       1,
     );
     fireEvent.click(
-      screen.getByRole("button", { name: "Select location Occupied FG" }),
+      screen.getByRole("button", {
+        name: "Select location FG-1 · Occupied FG",
+      }),
     );
     expect(container.querySelector("[data-height-envelope]")).not.toBeNull();
     expect(screen.getByText("Height limit: 3 m")).toBeVisible();
@@ -2774,7 +2780,9 @@ describe("interactive floor map", () => {
       workspace: false,
     });
     fireEvent.click(
-      screen.getByRole("button", { name: "Select location Occupied FG" }),
+      screen.getByRole("button", {
+        name: "Select location FG-1 · Occupied FG",
+      }),
     );
     expect(
       screen.queryByRole("button", { name: "Edit Occupied FG" }),
@@ -2858,7 +2866,7 @@ it("renders dense demo scenarios without inventory links or writes", async () =>
   fireEvent.click(screen.getByRole("button", { name: "2D plan" }));
   fireEvent.click(
     screen.getByRole("button", {
-      name: "Select location FG-A · Full footprint",
+      name: "Select location DEMO-Z01 · FG-A · Full footprint",
     }),
   );
   expect(
@@ -3119,7 +3127,7 @@ describe("mobile storage workspace", () => {
   function selectMap() {
     const button = within(
       screen.getByRole("group", { name: "Interactive floor map" }),
-    ).getByRole("button", { name: "Select location Occupied FG" });
+    ).getByRole("button", { name: "Select location FG-1 · Occupied FG" });
     button.focus();
     fireEvent.click(button);
     return button;
@@ -3208,7 +3216,7 @@ describe("mobile storage workspace", () => {
     expect(
       within(
         screen.getByRole("group", { name: "Interactive floor map" }),
-      ).getByRole("button", { name: "Select location Occupied FG" }),
+      ).getByRole("button", { name: "Select location FG-1 · Occupied FG" }),
     ).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByRole("button", { name: "Table view" }));
     expect(screen.getByRole("searchbox")).toHaveValue("Occupied");
@@ -3234,7 +3242,7 @@ describe("mobile storage workspace", () => {
     expect(
       within(
         screen.getByRole("group", { name: "Interactive floor map" }),
-      ).getByRole("button", { name: "Select location Occupied FG" }),
+      ).getByRole("button", { name: "Select location FG-1 · Occupied FG" }),
     ).toHaveAttribute("aria-pressed", "true");
     // The closed editor's guard buffer is removed before the next step.
     await waitFor(() =>
@@ -3657,7 +3665,7 @@ describe("mobile storage workspace", () => {
       expect(
         within(
           screen.getByRole("group", { name: "Interactive floor map" }),
-        ).getByRole("button", { name: "Select location Occupied FG" }),
+        ).getByRole("button", { name: "Select location FG-1 · Occupied FG" }),
       ).toHaveAttribute("aria-pressed", "true"),
     );
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -3708,8 +3716,13 @@ describe("mobile storage workspace", () => {
     expect(document.body.style.pointerEvents).not.toBe("none");
   });
   it.each([
-    ["en", "Select location Occupied FG", "Location details", "Floor 2"],
-    ["th", "เลือกจุดจัดเก็บ Occupied FG", "รายละเอียดจุดจัดเก็บ", "ชั้น 2"],
+    ["en", "Select location FG-1 · Occupied FG", "Location details", "Floor 2"],
+    [
+      "th",
+      "เลือกจุดจัดเก็บ FG-1 · Occupied FG",
+      "รายละเอียดจุดจัดเก็บ",
+      "ชั้น 2",
+    ],
   ] as const)(
     "shows the selected location code and floor once in the %s mobile sheet",
     (locale, select, title, floor) => {

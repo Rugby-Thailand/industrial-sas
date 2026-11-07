@@ -1,0 +1,23 @@
+{
+  "main": "786ac6f30ca92f26b7a8f721a0bba20d4e11e6fe",
+  "mergedHead": "65b0972bb51ad6bd172574ba712a39b2f9c3236b",
+  "conflicts": [],
+  "sharedExactMain": [
+    "src/components/navigation/NavigationGuardProvider.tsx",
+    "src/components/ui/ConfirmDialog.tsx"
+  ],
+  "checkpoints": [
+    {
+      "loop": 4,
+      "inputs": 179,
+      "unchanged": true
+    },
+    {
+      "loop": 5,
+      "inputs": 278,
+      "unchanged": true
+    }
+  ],
+  "server3079Stopped": true,
+  "noBackendChange": true
+}

@@ -1,0 +1,154 @@
+{
+  "applicationBase": "65b0972bb51ad6bd172574ba712a39b2f9c3236b",
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-6/main-integration.json",
+      "archive": "main-integration.json",
+      "sourceSha256": "e27897b870d4a9a9da65f453aaf2fd728d84d68b848d1e69f0fd13a355167197",
+      "archiveSha256": "e27897b870d4a9a9da65f453aaf2fd728d84d68b848d1e69f0fd13a355167197"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/loop2-binding-after-main.json",
+      "archive": "loop2-binding-after-main.json",
+      "sourceSha256": "31a90713ffa9a90ee3d3c62e9381b540a1f6dac01f41c8d6428aa4ce9644d4ae",
+      "archiveSha256": "31a90713ffa9a90ee3d3c62e9381b540a1f6dac01f41c8d6428aa4ce9644d4ae"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/loop3-binding-after-main.json",
+      "archive": "loop3-binding-after-main.json",
+      "sourceSha256": "4317ad4c145cb89c8947832a4d2133b3ad6eb578b482d775da1c6ff44a8e0566",
+      "archiveSha256": "4317ad4c145cb89c8947832a4d2133b3ad6eb578b482d775da1c6ff44a8e0566"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/owned-tests.json",
+      "archive": "owned-tests.json",
+      "sourceSha256": "97f258416c2ef7cd1258df5746b4c15b97708ba544cf605e9d5ed9df9550d91a",
+      "archiveSha256": "97f258416c2ef7cd1258df5746b4c15b97708ba544cf605e9d5ed9df9550d91a"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/owned-tests.log",
+      "archive": "owned-tests.log.gz",
+      "sourceSha256": "7025bbc6fae7aaec8caad69957ec05b739c44b062acfd223afdcd981947d723b",
+      "archiveSha256": "70fa49db94f62c41556d346c7025e78e00eab6dec9b32c7433e8c8c7f7853305"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/owned-checks.json",
+      "archive": "owned-checks.json",
+      "sourceSha256": "07d6e04a4960db4010afa9bebef7ee3a77ed29cc4c8b8afb890f491d28c4b339",
+      "archiveSha256": "07d6e04a4960db4010afa9bebef7ee3a77ed29cc4c8b8afb890f491d28c4b339"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/owned-check-source.json",
+      "archive": "owned-check-source.json",
+      "sourceSha256": "fca6f84c8bafa248a4ce6efe2e600bbd8108ef4a7dc9e27f9db0ee2d48ab0df6",
+      "archiveSha256": "fca6f84c8bafa248a4ce6efe2e600bbd8108ef4a7dc9e27f9db0ee2d48ab0df6"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/check-attempt-1/source.patch",
+      "archive": "check-attempt-1/source.patch.txt",
+      "sourceSha256": "b67528a48825fc8f6aeec46c6a92c64168d5e95b679321d6f51d199ca2a8aa4c",
+      "archiveSha256": "b67528a48825fc8f6aeec46c6a92c64168d5e95b679321d6f51d199ca2a8aa4c"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/check-attempt-1/FloorMap.accessibleIdentity.test.tsx.txt",
+      "archive": "check-attempt-1/FloorMap.accessibleIdentity.test.tsx.txt",
+      "sourceSha256": "15de3b8a5416b5ed44eaa4df76476fc14f643302aa00d843ab3dc7468029111e",
+      "archiveSha256": "15de3b8a5416b5ed44eaa4df76476fc14f643302aa00d843ab3dc7468029111e"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/baseline-label-diagnosis.json",
+      "archive": "baseline-label-diagnosis.json",
+      "sourceSha256": "e5d6bf43b52f33003e1ef7a5d337a9f8edf68520790e17b0339972a0bd25ed02",
+      "archiveSha256": "e5d6bf43b52f33003e1ef7a5d337a9f8edf68520790e17b0339972a0bd25ed02"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/baseline-label-diagnosis.log",
+      "archive": "baseline-label-diagnosis.log.gz",
+      "sourceSha256": "e2f27ab62965539d9d178e6fe5e37fef604a467446a55c045ab4ca35e261882c",
+      "archiveSha256": "a493de3c825e845946fd7e61853b72b81516b907680800bd55cbf9121feb368f"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/baseline-label-conclusion.json",
+      "archive": "baseline-label-conclusion.json",
+      "sourceSha256": "7ac0cc159439e9fda708557c037a140bcb5aa0253e30e3166e6b1c5c02b8f24c",
+      "archiveSha256": "7ac0cc159439e9fda708557c037a140bcb5aa0253e30e3166e6b1c5c02b8f24c"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/FloorMapDrawing.baselineDiagnostic.tsx.txt",
+      "archive": "FloorMapDrawing.baselineDiagnostic.tsx.txt",
+      "sourceSha256": "c055996768885ebde9cb488cb11970be385ff3d821fd1e930edfe50e95826499",
+      "archiveSha256": "c055996768885ebde9cb488cb11970be385ff3d821fd1e930edfe50e95826499"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/FloorMap.baselineDiagnosis.test.tsx.txt",
+      "archive": "FloorMap.baselineDiagnosis.test.tsx.txt",
+      "sourceSha256": "865dc0340b57dd952a40c82c61e6665c8a50e7bc4e23182c0126d19e155b4b78",
+      "archiveSha256": "865dc0340b57dd952a40c82c61e6665c8a50e7bc4e23182c0126d19e155b4b78"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/owned-retry-tests.json",
+      "archive": "owned-retry-tests.json",
+      "sourceSha256": "d76c545827edd22bbdf9837ab7aba3195299a33101ee635ffcb30ef4f5c9dc3c",
+      "archiveSha256": "d76c545827edd22bbdf9837ab7aba3195299a33101ee635ffcb30ef4f5c9dc3c"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/owned-retry-tests.log",
+      "archive": "owned-retry-tests.log.gz",
+      "sourceSha256": "3767beb948069278447470e2f669ca0b9c9675f9587d57801065e992f3dd89f5",
+      "archiveSha256": "42b8239690e63de1017b0bfdf4877e873aa199956fad4014d645a8253a82816a"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/owned-retry-checks.json",
+      "archive": "owned-retry-checks.json",
+      "sourceSha256": "fdddd52a048cabc4f693982f2096c67cc009f24963000497376d156fc6cac510",
+      "archiveSha256": "fdddd52a048cabc4f693982f2096c67cc009f24963000497376d156fc6cac510"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/owned-retry-source.json",
+      "archive": "owned-retry-source.json",
+      "sourceSha256": "af30a1f30a33943d89db754b413c81390c7098fcf6a17dab6d8fb58b297489de",
+      "archiveSha256": "af30a1f30a33943d89db754b413c81390c7098fcf6a17dab6d8fb58b297489de"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/caller-tests.json",
+      "archive": "caller-tests.json",
+      "sourceSha256": "e56ed1ac203689388d7393974792951537d29213d135d72865145e47c661c60a",
+      "archiveSha256": "e56ed1ac203689388d7393974792951537d29213d135d72865145e47c661c60a"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/caller-tests.log",
+      "archive": "caller-tests.log.gz",
+      "sourceSha256": "1e97025aca50081f7874ec934b8ba9fff87acd2ae1483b917f7054c9e5f3e8ff",
+      "archiveSha256": "fa50866e6ced725f50d239fb6186e4400555c6555aa4d808b59550961966a9d6"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/caller-checks.json",
+      "archive": "caller-checks.json",
+      "sourceSha256": "629475fff1e8376755d1494d6dcdb7217d49cd825a30de5c19aeeac39c1aec6a",
+      "archiveSha256": "629475fff1e8376755d1494d6dcdb7217d49cd825a30de5c19aeeac39c1aec6a"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/caller-check-source.json",
+      "archive": "caller-check-source.json",
+      "sourceSha256": "cf7965902d402db7eb67d434ae0f626fc82e840b1e56224b3e8c8d8bd3ed115d",
+      "archiveSha256": "cf7965902d402db7eb67d434ae0f626fc82e840b1e56224b3e8c8d8bd3ed115d"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/archive-secret-pattern-check.json",
+      "archive": "archive-secret-pattern-check.json",
+      "sourceSha256": "7611299d0e93992a26014b6140bd66667a5454ae06866ffd7c16111d73324470",
+      "archiveSha256": "7611299d0e93992a26014b6140bd66667a5454ae06866ffd7c16111d73324470"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/runtime-helper-preparation.json",
+      "archive": "runtime-helper-preparation.json",
+      "sourceSha256": "0a035c4d58206a3f5a03ec70946ff7317416050fdb71245379a0048ea4cdde2b",
+      "archiveSha256": "0a035c4d58206a3f5a03ec70946ff7317416050fdb71245379a0048ea4cdde2b"
+    }
+  ],
+  "limits": [
+    "Source changes were uncommitted during tests; exact per-file fingerprints and failed-attempt diff retained.",
+    "First attempt47/49 and baseline diagnostic failure preserved; retry49/49 and caller189/189 are distinct runs.",
+    "No full-suite, build, browser or visual gate claim."
+  ]
+}

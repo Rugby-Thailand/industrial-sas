@@ -93,7 +93,11 @@ describe("floor location labels", () => {
     expect(
       map.querySelectorAll("[data-floor-zone-name]").length,
     ).toBeGreaterThan(0);
-    expect(map.querySelector('[data-floor-zone-name="FG1-R04"]')).toBeNull();
+    // The external ruler row leaves this existing complete display code visible.
+    // The former hidden expectation also failed with the pre-name-fix drawing.
+    const rightLabel = map.querySelector('[data-floor-zone-name="FG1-R04"]');
+    expect(rightLabel).toBeVisible();
+    expect(rightLabel).toHaveTextContent(/^R04$/);
     expect(
       map.querySelector('[data-floor-zone-code="FG1-L01"]'),
     ).toHaveAttribute("fill", "var(--plan-empty)");
@@ -528,7 +532,7 @@ describe("floor location labels", () => {
     expect(first.container.querySelector("[data-floor-callout]")).toBeNull();
     const map = screen.getByRole("group", { name: "Interactive floor map" });
     const zone = within(map).getByRole("button", {
-      name: /Select location FG-A/,
+      name: /Select location DEMO-Z01 · FG-A/,
     });
     fireEvent.keyDown(zone, { key: "Enter" });
     expect(zone).toHaveAttribute("aria-pressed", "true");
@@ -613,11 +617,13 @@ describe("floor location labels", () => {
     );
     const map = screen.getByRole("group", { name: "Interactive floor map" });
     const zone = within(map).getByRole("button", {
-      name: /Select location FG-A/,
+      name: /Select location DEMO-Z01 · FG-A/,
     });
     expect(zone).toHaveAttribute("aria-pressed", "true");
     fireEvent.keyDown(
-      within(map).getByRole("button", { name: /Select location FG-B/ }),
+      within(map).getByRole("button", {
+        name: /Select location DEMO-Z02 · FG-B/,
+      }),
       { key: "Enter" },
     );
     expect(change).toHaveBeenLastCalledWith("DEMO-Z02");
@@ -649,7 +655,7 @@ describe("floor map interaction", () => {
     );
     const map = screen.getByRole("group", { name: "Interactive floor map" });
     const location = within(map).getByRole("button", {
-      name: "Select location Rack 23 · Cell 12",
+      name: "Select location F1-L23-12 · Rack 23 · Cell 12",
     });
     expect(location.querySelector("[data-pd-cell-code]")).toHaveClass(
       "group-focus-visible:stroke-text",

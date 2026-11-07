@@ -326,6 +326,9 @@
     "FG_QUANTITY_INVALID": "Enter positive quantities with the precision allowed for this unit."
   },
   "StorageLayouts": {
+    "catalogueFailureTitle": "Couldn't load buildings and storage locations",
+    "catalogueFailureHint": "Reload this page to try again.",
+    "catalogueFailureReload": "Reload page",
     "canvasMaxHeight": "Maximum height",
     "mapShowPackages": "Show pallet footprints",
     "mapDisplayOptions": "Display options",

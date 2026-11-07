@@ -160,7 +160,7 @@ describe("canvas first workspace", () => {
         name: /^(Hide details|Clear selection|Close dialog)$/,
       });
     const cell = screen.getByRole("button", {
-      name: "Select location FG-A · Full footprint",
+      name: "Select location DEMO-Z01 · FG-A · Full footprint",
     });
     fireEvent.click(cell);
     let aside = screen.getByRole("complementary", {
@@ -196,7 +196,7 @@ describe("canvas first workspace", () => {
     try {
       show();
       const cell = screen.getByRole("button", {
-        name: "Select location FG-B · Stored & reserved",
+        name: "Select location DEMO-Z02 · FG-B · Stored & reserved",
       });
       fireEvent.click(cell);
       const sheet = screen.getByRole("dialog", { name: "Location details" });
@@ -354,7 +354,7 @@ describe("phone workspace (≤580px)", () => {
       showPhone();
       fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
       const cell = screen.getByRole("button", {
-        name: "Select location FG-B · Stored & reserved",
+        name: "Select location DEMO-Z02 · FG-B · Stored & reserved",
       });
       fireEvent.click(cell);
       await closeSheet();
@@ -387,14 +387,14 @@ describe("fallback location identity", () => {
   const copy = {
     en: {
       select: "Select location DEMO-Z01",
-      distinct: "Select location FG-B · Stored & reserved",
+      distinct: "Select location DEMO-Z02 · FG-B · Stored & reserved",
       region: "Selected location",
       dialog: "Location details",
       floor: "Floor 1",
     },
     th: {
       select: "เลือกจุดจัดเก็บ DEMO-Z01",
-      distinct: "เลือกจุดจัดเก็บ FG-B · จัดเก็บและจอง",
+      distinct: "เลือกจุดจัดเก็บ DEMO-Z02 · FG-B · จัดเก็บและจอง",
       region: "จุดจัดเก็บที่เลือก",
       dialog: "รายละเอียดจุดจัดเก็บ",
       floor: "ชั้น 1",

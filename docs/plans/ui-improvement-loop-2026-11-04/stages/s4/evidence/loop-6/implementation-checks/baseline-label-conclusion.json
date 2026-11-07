@@ -1,0 +1,10 @@
+{
+  "baselineSource": "3079f06547827f9f62e1e8cb835d0f7f1470478e",
+  "drawingSha256": "c055996768885ebde9cb488cb11970be385ff3d821fd1e930edfe50e95826499",
+  "byteExactBaselineDrawing": true,
+  "failure": "floor location labels fits the approved portrait layout in the shared viewport with names only and one toolbar",
+  "durationMs": 166.93658299999993,
+  "conclusion": "Same FG1-R04 hidden-label assertion fails with unchanged pre-accessible-name drawing. No geometry production diff. Update stale absence expectation to positive visible complete display-code expectation; retain existing bounds, scale, fit, zoom and no-callout assertions.",
+  "defaultTimeoutMs": 5000,
+  "workers": 1
+}
