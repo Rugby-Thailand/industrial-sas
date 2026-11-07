@@ -53,14 +53,12 @@ it.each(["en", "th"] as const)(
     const controls = [
       screen.getByRole("button", {
         name: `${prefix}${codes[0]} · ${human}`,
-        exact: true,
       }),
-      screen.getByRole("button", { name: `${prefix}${codes[1]}`, exact: true }),
+      screen.getByRole("button", { name: `${prefix}${codes[1]}` }),
       screen.getByRole("button", {
         name: `${prefix}${codes[2]} · ${otherHuman}`,
-        exact: true,
       }),
-      screen.getByRole("button", { name: `${prefix}${codes[3]}`, exact: true }),
+      screen.getByRole("button", { name: `${prefix}${codes[3]}` }),
     ];
     // Duplicate suffixes retain complete visible codes; the unique suffix stays short.
     expect(
@@ -88,7 +86,7 @@ it.each(["en", "th"] as const)(
       new RegExp(`^${codes[0]} · `),
     );
     expect(
-      screen.queryByRole("button", { name: `${prefix}${human}`, exact: true }),
+      screen.queryByRole("button", { name: `${prefix}${human}` }),
     ).toBeNull();
     expect(controls[0]).toHaveAttribute("tabindex", "0");
     expect(controls[1]).toHaveAttribute("tabindex", "-1");

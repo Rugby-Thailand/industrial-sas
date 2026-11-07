@@ -379,14 +379,12 @@ it.each([
       preserveProviders: true,
     });
     expect(
-      screen.getByRole("heading", { level: 2, name: title, exact: true }),
+      screen.getByRole("heading", { level: 2, name: title }),
     ).toBeVisible();
     const notice = screen.getByTestId("workspace-query-error");
     expect(notice).toHaveAttribute("role", "alert");
     expect(within(notice).getByText(hint, { exact: true })).toBeVisible();
-    expect(
-      within(notice).getByRole("button", { name: reload, exact: true }),
-    ).toBeEnabled();
+    expect(within(notice).getByRole("button", { name: reload })).toBeEnabled();
     const controls = screen.getByTestId("storage-catalogue-pending");
     expect(within(controls).getByRole("textbox")).toHaveValue("retained query");
     expect(within(controls).getByRole("textbox")).toBeDisabled();
