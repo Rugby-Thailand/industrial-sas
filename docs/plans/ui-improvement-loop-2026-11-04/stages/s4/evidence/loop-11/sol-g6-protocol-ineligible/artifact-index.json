@@ -1,0 +1,74 @@
+{
+  "kind": "original Sol group6 output and independent protocol rejection",
+  "sourceCommit": "4aafa5040649f7aca0e9aeabcfd925c837402604",
+  "protocolEligible": false,
+  "wrapperExitCode": 0,
+  "rawAttestation": true,
+  "scores": {
+    "building-usage": 8,
+    "floor-editor": 8
+  },
+  "findingsScope": "Limited observations only; no complete-group/final gate or retry. Kiro independently blind.",
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-11/raw-sol-g6.json",
+      "archive": "raw-sol-g6.json.gz",
+      "sourceSha256": "91cd6e587c3cf90f98b920d15876f8017ba302cf6101d35cdd6c5e686be7c07c",
+      "archiveSha256": "266a66955a812ba4f8ae22fc8ebe202cbf017ab1d867095460ef902aebdbf63c"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/sol-run-results-g6.json",
+      "archive": "sol-run-results-g6.json.gz",
+      "sourceSha256": "1d233894687f16f22f6686d4691acdff6b993a7426e7fcc44bfd5a1f9adfd8ab",
+      "archiveSha256": "af3baa1f5066439bdb75c1a9e5b8906eb5c14c7c0d87f92e101e007e6dc40183"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/codex-sol-g6.log",
+      "archive": "codex-sol-g6.log.gz",
+      "sourceSha256": "13ded4c4bf3dfa453bd547724b5ab38e39c0f1581b3972c2ddefb378c2b42818",
+      "archiveSha256": "276234206125be8467e96c21d2978144ac35380c0765f425349b30594dc677ad"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/effective-sol-g6.md",
+      "archive": "effective-sol-g6.md.gz",
+      "sourceSha256": "2503491a0d5f56b27d4d271f668edf9bf74bedac2d5e1b1d48e42d633c067817",
+      "archiveSha256": "1f86f2fd39cd9f5e8aabea461c2ca4aec8dfb1c30928a5f4f9c72feed12613aa"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/audit-sol-g6-wrapper.log",
+      "archive": "audit-sol-g6-wrapper.log.gz",
+      "sourceSha256": "f0144427a3d81fef7c7e0f9f41d4e6c307bb35593c60c6e159029df41ed9dd7d",
+      "archiveSha256": "ba8daa6793cf74b575d817ed2c6b9903fd649a39b13b810f486126d7b5a34194"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/audit-sol-protocol-review-g6.json",
+      "archive": "audit-sol-protocol-review-g6.json.gz",
+      "sourceSha256": "83399af1140cdd293ed06b4d6c09ff6ff3ff2d7316424dffc0bd914ce25f451d",
+      "archiveSha256": "cfc32df8f72a2071c504751ae50cd2d48b7d28afd8c16e2dd13d68badc7f176c"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/score-sol-protocol-review-g6.log",
+      "archive": "score-sol-protocol-review-g6.log.gz",
+      "sourceSha256": "595373d6f74b37e1f77f1abf2924a33e6d46bd0f8c6fd5910b0b9b19ce3effe7",
+      "archiveSha256": "3e2c50cd42c3dbf4bd0ca70c37b901a94eed9d46a000fbbd080b5e7241f3d813"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/sol-g6-read-output-assessment.json",
+      "archive": "sol-g6-read-output-assessment.json.gz",
+      "sourceSha256": "cde4c06fdef68f0741143e14638566ca9eb275c58762e96d97ba9b371624f2e9",
+      "archiveSha256": "06fbccc6a0d2eb99684789e30e6c2eb1910529c61eaf1f1035c25a73eae7edf4"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/s4-loop11-sol-g6-protocol-disposition.json",
+      "archive": "s4-loop11-sol-g6-protocol-disposition.json.gz",
+      "sourceSha256": "ed7b29f1cbba3c1cae609045d58ef1594bb76790dd9731d04c8e82beae790dba",
+      "archiveSha256": "c87e66dd23f2ef4ee54dfc24f3219a449cf5a849bb569a10857c1b8ab6603514"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/protocol-review-holds.json",
+      "archive": "protocol-review-holds.json.gz",
+      "sourceSha256": "d0a7928a6e0a817913275ef8577a08bc447ecf038f65b92a78974e90ba70b046",
+      "archiveSha256": "46190dfa041248218b1ea835622b48289d4ff26cd28811313b91ba2c45882f26"
+    }
+  ]
+}

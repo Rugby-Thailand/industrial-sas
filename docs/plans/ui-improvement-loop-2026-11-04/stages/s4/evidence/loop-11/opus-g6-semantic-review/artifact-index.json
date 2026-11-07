@@ -1,0 +1,62 @@
+{
+  "kind": "original Kiro group6 exact output with declared partial snapshot inspection",
+  "completeGroupEligible": false,
+  "protocolReviewPending": true,
+  "wrapperExitCode": 0,
+  "rawAttestation": true,
+  "scores": {
+    "building-usage": 8,
+    "floor-editor": 7
+  },
+  "noRetry": true,
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-11/raw-opus-g6.json",
+      "archive": "raw-opus-g6.json.gz",
+      "sourceSha256": "6f6a340dc6b64fb1180435e131b82bd2abd2e6562b2ec7c096d73e9c8944203b",
+      "archiveSha256": "7fb007993bdd6d549ebc824cb0a50cbad49ecfc43166e4829d3939da1f662bda"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/opus-run-results-g6.json",
+      "archive": "opus-run-results-g6.json.gz",
+      "sourceSha256": "3db1efb7146128ed371e1f72738de4b8d6f329afefbbd356c40aaa6bd44a5734",
+      "archiveSha256": "bc1394a7d87db544d6b155c49777ec2ac602d77c3f99ae4f9c70ca5293d64e7f"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/kiro-opus-g6.log",
+      "archive": "kiro-opus-g6.log.gz",
+      "sourceSha256": "165fe31d6ff27a0336d1737ef32aedd2f8b8a176f5943ee34b1059e631c89aec",
+      "archiveSha256": "9e5b597a37ffcc46d2bd43e4c374f181f85196f2a62d14db0582caa6994fe2ab"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/effective-opus-g6.md",
+      "archive": "effective-opus-g6.md.gz",
+      "sourceSha256": "eee149564c89aad28f429cf67be99af47ae1ea1eb7b4e99aa524af06481f2a31",
+      "archiveSha256": "81d3b92ce9162200cd49250c1ad83bbb0ff972e02ac43ef92b586f61b5d8d8f9"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/audit-opus-g6-wrapper.log",
+      "archive": "audit-opus-g6-wrapper.log.gz",
+      "sourceSha256": "bb18acb108cded4a6c02bb44636f51e8b2d5200498c29aedd175d6c37161e3e2",
+      "archiveSha256": "9223b29ed4e420a1ef03f88d862ad12ab21a49386cdaf3ab7b076166126b7464"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/audit-opus-protocol-review-g6.json",
+      "archive": "audit-opus-protocol-review-g6.json.gz",
+      "sourceSha256": "063a71275a333b9a72ae739a9f39e92e7f79f630239585e88c4414ee53dd6c40",
+      "archiveSha256": "3e0cc62ff6222120739131e7ee968b6cf17e77f2dd75f53f44ae4f4a9e478ee7"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/score-opus-protocol-review-g6.log",
+      "archive": "score-opus-protocol-review-g6.log.gz",
+      "sourceSha256": "10fb77a23411d32d05a8f8d9deb5064091ad4c122e54ec768c5cd36a440363be",
+      "archiveSha256": "b15a30d8c8a1eef31a7155339ceb599029acb4ff1956eb058ab2db321a606e10"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/protocol-review-holds.json",
+      "archive": "protocol-review-holds.json.gz",
+      "sourceSha256": "2b7ced63f54780e6243c6f860b3bb32bfe227cd9d572f3e8fcb50a226679dd85",
+      "archiveSha256": "4c41cbfb8af48721f03bb22b7b1cbb73f1a73f24fc9ac850b8f938760e9ea997"
+    }
+  ]
+}

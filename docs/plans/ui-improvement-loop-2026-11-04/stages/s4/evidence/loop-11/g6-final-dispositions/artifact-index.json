@@ -1,0 +1,40 @@
+{
+  "bothOriginalGroup6ProtocolEligible": false,
+  "rawScores": {
+    "sol": {
+      "building-usage": 8,
+      "floor-editor": 8
+    },
+    "opus": {
+      "building-usage": 8,
+      "floor-editor": 7
+    }
+  },
+  "noRetry": true,
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-11/triage-g6-limited-final.json",
+      "archive": "triage-g6-limited-final.json.gz",
+      "sourceSha256": "1b6e098a0c4589914943bb18b474bbd9cfe6baf34d96f7d942fb2b4010b5def3",
+      "archiveSha256": "cbbdc6b37f463c27f53f2a0c9df9e6102b6e76dc70195160225e7f12f9ba1cbe"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/s4-loop11-sol-g6-protocol-disposition.json",
+      "archive": "s4-loop11-sol-g6-protocol-disposition.json.gz",
+      "sourceSha256": "ed7b29f1cbba3c1cae609045d58ef1594bb76790dd9731d04c8e82beae790dba",
+      "archiveSha256": "c87e66dd23f2ef4ee54dfc24f3219a449cf5a849bb569a10857c1b8ab6603514"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/s4-loop11-opus-g6-protocol-disposition.json",
+      "archive": "s4-loop11-opus-g6-protocol-disposition.json.gz",
+      "sourceSha256": "545541081b63bbfc90aa2222bfa4e9011e74d9d71554cee39facba44619b706a",
+      "archiveSha256": "d95861b9189a21eb42540d1ce4ed359a73c9eea638b3d1814f0bc77889da26ca"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/protocol-review-holds.json",
+      "archive": "protocol-review-holds.json.gz",
+      "sourceSha256": "324acb000a20e86499f5fb08f7bfb7aaee23f41731a4213ab8de546c9e614e80",
+      "archiveSha256": "e9f39bb8527c792ca994300dbf1780613225620b79a331a6372c3cdf206d115a"
+    }
+  ]
+}
