@@ -1,0 +1,11 @@
+{
+  "scope": "Copied coordinator readiness receipt referenced by targeted backend binding; filesystem evidence, no live identity/global quiescence claim.",
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-8/backend-ready.json",
+      "archive": "backend-ready.json.gz",
+      "sourceSha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "archiveSha256": "46fab4d787cdf4ab1875281b6ee83a4b607d9d18a6bca289ee4fcbd0c761a051"
+    }
+  ]
+}

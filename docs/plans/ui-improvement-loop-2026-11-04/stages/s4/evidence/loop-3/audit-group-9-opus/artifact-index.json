@@ -1,0 +1,59 @@
+{
+  "scope": "Blind complete-input Kiro claude-opus-5.5 group9 on frozen639 only; locations-empty8/floor-offset7/floor-empty-search8. No current-source score inheritance.",
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-3/raw-opus-g9-complete.json",
+      "archive": "raw-opus-g9-complete.json.gz",
+      "sourceSha256": "90b4efcccd28745c34e7ee7d8244e871a9d200af11250294cf7d217779893782",
+      "archiveSha256": "f448800355252ae76ade9a175749ee0ceded107b1f7cf8625d88b4c0094419ef"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/audit-opus-g9-complete.json",
+      "archive": "audit-opus-g9-complete.json.gz",
+      "sourceSha256": "e2452869769e5fda1bf7fcd62c2d0a8f55b5427290a87ef57bada3e290979b1a",
+      "archiveSha256": "ddf44fe7636a879bf3a873118c360d8d0e268fcf4094b2b24e99fe86121f85ef"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/opus-run-results-g9-complete.json",
+      "archive": "opus-run-results-g9-complete.json.gz",
+      "sourceSha256": "7b14c5ce877c4df6ef1ac6b9a4e5345e758baf9fdbeaafbef52fe53de18212dc",
+      "archiveSha256": "5a18d1167efb46ba2ac760bb97c47aa43d2c24d905deb3631c033391851a85d6"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/kiro-opus-g9-complete.log",
+      "archive": "kiro-opus-g9-complete.log.gz",
+      "sourceSha256": "69d36d308e9db0074d2a6d1ed516112b80a93927dfea14c00b85595c25348b99",
+      "archiveSha256": "c2938929500ff28bdd9c9f8304748c6de34988031c97c33003a543b18206f127"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/effective-opus-g9-complete.md",
+      "archive": "effective-opus-g9-complete.md.gz",
+      "sourceSha256": "0680397299402a77e3bdd3b910178cce96d0fbca4d168b980673ec345d9a8972",
+      "archiveSha256": "c30aab4ac72c74e5fac1d2bb67dd9ce88ae021bc7cb66935b678d6264e83f4ea"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/opus-g9-complete-phase.log",
+      "archive": "opus-g9-complete-phase.log.gz",
+      "sourceSha256": "e3a4fbcf4755ac2e6e1212c4f8e5630731155afec69af8293892da4d6bc9ef26",
+      "archiveSha256": "52ae8f632fe621373437dc3d4906464adf2fdfee570247095ae25641318cb937"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/opus-g9-complete-input-review.json",
+      "archive": "opus-g9-complete-input-review.json.gz",
+      "sourceSha256": "5b603938df2ac19ff2b699ffe6f67dadba38689c460297e6a8ecdde0ce39c01f",
+      "archiveSha256": "0ece71840178932d49e43190948c175a1aa77a899d252aca01c18249866f5525"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/kiro-models-g9.json",
+      "archive": "kiro-models-g9.json.gz",
+      "sourceSha256": "976f501887360df7227db41548e6a5e11615349f3ccebbfd21e7f219448778be",
+      "archiveSha256": "986b58801580ab5bd61211264d79b26dab9d14e1254dd3130038ac9705420d98"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/kiro-models-g9.log",
+      "archive": "kiro-models-g9.log.gz",
+      "sourceSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "archiveSha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64"
+    }
+  ]
+}

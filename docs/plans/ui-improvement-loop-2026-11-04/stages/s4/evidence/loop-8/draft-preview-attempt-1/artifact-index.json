@@ -1,0 +1,80 @@
+{
+  "sourceCommit": "ee973a0440a3b72653e97aff99142cfe5b39e2b1",
+  "exitCode": 1,
+  "passed": false,
+  "scope": "Original strict-selector failed preview attempt; app unchanged, no completed preview/closure claim.",
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-8/draft-preview-attempt-1/attempt.json",
+      "archive": "attempt.json.gz",
+      "sourceSha256": "bacc1434eb07ef756cf73882940e494156a061d2633abca145810417ac9ff87d",
+      "archiveSha256": "ac14edcefcaf13525646a29664b01fcd629f73527aba37a0f7869f24fa70c8a3"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/draft-preview-attempt-1/draft-preview-failed-en-desktop-area.png",
+      "archive": "draft-preview-failed-en-desktop-area.png.gz",
+      "sourceSha256": "3ad56bf219f82e576070212963044cf5098aa8e395f827eb829a5ff08b1bc37d",
+      "archiveSha256": "fe138f7b0c49302a32ddd8bb85f1107ec09802d673ee512a2ad1bea6d2cebba7"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/draft-preview-attempt-1/draft-preview-failed-en-desktop-spot.png",
+      "archive": "draft-preview-failed-en-desktop-spot.png.gz",
+      "sourceSha256": "bbab30a4cb0460c3c9714a943790edb7955e45642bbb6f10d3eb81431cc71328",
+      "archiveSha256": "d44b7b64a64cc4e1b120579903db0657184885e3f8a90b263c43d156dfcbcd7d"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/draft-preview-attempt-1/draft-preview-failed-en-mobile-area.png",
+      "archive": "draft-preview-failed-en-mobile-area.png.gz",
+      "sourceSha256": "d88b346418343f7af2014ea1f8f915c5f58ad1ba070f2b81f352053e04e022a9",
+      "archiveSha256": "38aece676463f500ce4692233e628d8e049e9b9a8d2e2692b75c967430343064"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/draft-preview-attempt-1/draft-preview-failed-en-mobile-spot.png",
+      "archive": "draft-preview-failed-en-mobile-spot.png.gz",
+      "sourceSha256": "a5deec07e795ac7ae1160098032875d7db274f7d300e45f2b22323973094066a",
+      "archiveSha256": "242bf7fe6b2a4b492f176d386c14011d1e2b52ce52f7be6d4eaed30592bfb7b4"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/draft-preview-attempt-1/draft-preview-failed-th-desktop-area.png",
+      "archive": "draft-preview-failed-th-desktop-area.png.gz",
+      "sourceSha256": "3bf19bc85ae4ee80587b7d246a35db4f522c7837b97dac9e75a42ea9999967fa",
+      "archiveSha256": "a44a519392e9d415ecbddc0128ded92b259fd5bb576f1fdc8f1e39bcc2afd04a"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/draft-preview-attempt-1/draft-preview-failed-th-desktop-spot.png",
+      "archive": "draft-preview-failed-th-desktop-spot.png.gz",
+      "sourceSha256": "9437acafdaa9921105498c38c080a3ffb5cdd1ed9f542b68e6128029277be8b6",
+      "archiveSha256": "5ca556514b52e287e286ce23662cf5c74c2f0b6155a253f4a8c076895052fd99"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/draft-preview-attempt-1/draft-preview-failed-th-mobile-area.png",
+      "archive": "draft-preview-failed-th-mobile-area.png.gz",
+      "sourceSha256": "f25125f0b2ec7922e3fb441b8cb65c08fed132af90f3ab88f4fe8a816a1bcf13",
+      "archiveSha256": "faa6f1180fba916d58c851f2ee9c7ce7e48d311f8f5357e2c9173c2a3e0bbbd6"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/draft-preview-attempt-1/draft-preview-failed-th-mobile-spot.png",
+      "archive": "draft-preview-failed-th-mobile-spot.png.gz",
+      "sourceSha256": "bf0c25a7b8689f8c9db5d17c33ae204d34ec5e9b00c472656ba12acab10c151a",
+      "archiveSha256": "920110ae0755b4b32548efc18df518d4a1cde1ccd6aae96d86ab12533ae90b1d"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/draft-preview-attempt-1/draft-preview-runtime-phase.log",
+      "archive": "draft-preview-runtime-phase.log.gz",
+      "sourceSha256": "4fdce18a84afa6324040b0f1b2bda2d7a9f5fee5f351bdf632b04b4026a24cc1",
+      "archiveSha256": "4e57b64648d36e8b64e20f60a967b7cb78812fd76139fe1907732c5f0a1513ab"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/draft-preview-attempt-1/draft-preview-runtime.json",
+      "archive": "draft-preview-runtime.json.gz",
+      "sourceSha256": "544467d31a48b47984ae2bb2bfbd29ad11cf773ed13a2e48608832279a32c819",
+      "archiveSha256": "b694186df33562bc295d46dc9dcee0a05004a22046a0d484eedde43e22e89ed7"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/draft-preview-attempt-1/draft-preview-runtime.mjs",
+      "archive": "draft-preview-runtime.mjs.gz",
+      "sourceSha256": "dd8a68d5e1f1bb918d2f27c25a1d62d3599e21818658ee2fc650ca897c08ce22",
+      "archiveSha256": "d00b9bcb17e2287716c1e9e8d8acf0418e62ffedfb28e19afc2c782d7a03a385"
+    }
+  ]
+}

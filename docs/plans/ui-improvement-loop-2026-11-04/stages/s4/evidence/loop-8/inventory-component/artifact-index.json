@@ -1,0 +1,337 @@
+{
+  "scope": "Exact component synthetic long inventory render; 4 variants/16 row images. Original Next/Vite import failure preserved. Not live data or navigation evidence.",
+  "sourceCommit": "ee973a0440a3b72653e97aff99142cfe5b39e2b1",
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component-attempt-1/attempt.json",
+      "archive": "inventory-component-attempt-1/attempt.json.gz",
+      "sourceSha256": "c174561b009e978f4a24b217b49ed153c92d82d3f64102bd26b368bb5115f6c3",
+      "archiveSha256": "dd8513aeb85ac3ad5f0d0747f7b0fedb846d94ca64abf76ad2054b80db42d5ff"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component-attempt-1/component.tsx",
+      "archive": "inventory-component-attempt-1/component.tsx.gz",
+      "sourceSha256": "a4ec1b73b02b31a1c1e99ba4d6c61be53a67b2d5902517a27ee1ef972971c083",
+      "archiveSha256": "d0a660410d5c58ffe32b6acd9ccfac9bf8a70ef882fedf2af615a78271036e9a"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component-attempt-1/fonts.css",
+      "archive": "inventory-component-attempt-1/fonts.css.gz",
+      "sourceSha256": "933627d90bfe66fccc370552c8ce86222ac59b7fb1a3cc042a4edd5d45e204e5",
+      "archiveSha256": "b77d7053e3da57caae77d9e24b343176972db8cf1c9ed3955c6fe9a6b8e7a085"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component-attempt-1/index.html",
+      "archive": "inventory-component-attempt-1/index.html.gz",
+      "sourceSha256": "3a65f453f4b5867859fc459ee8841b3770c7f58a1c0cd4b8306f7ca2afa4b9d1",
+      "archiveSha256": "fab8a4f29bbd63e03730f2ca5266bb067717554902493ed96b5afe2bdcc7cb73"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component-attempt-1/main.tsx",
+      "archive": "inventory-component-attempt-1/main.tsx.gz",
+      "sourceSha256": "78d93b6a5d691735ed00a498812187075c6fc250451371bc38d1fab641caa27e",
+      "archiveSha256": "8aabbb4d255e7c5c6f927cade0434f0f510adfab4d6e853d1569c60872b4295e"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component-attempt-1/phase.log",
+      "archive": "inventory-component-attempt-1/phase.log.gz",
+      "sourceSha256": "bc4ff575f9aba37702e3a079a19ac8d730bd2b057895e8d9e8fb251d49b5ee78",
+      "archiveSha256": "75d20442f6871f0c66c1e74cc7ed227341f76682d183730a3c6fed0f865f61fa"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component-attempt-1/results.json",
+      "archive": "inventory-component-attempt-1/results.json.gz",
+      "sourceSha256": "e480d1c95873aaaa6f3469d503a2a2ee78f9a8ac1d68d35028f7d9110e3e1265",
+      "archiveSha256": "15e9cc5a62a5bbdb824ba42afe91e6d92c2abe0e3b195a07e43cae9123bfae5f"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component-attempt-1/style.css",
+      "archive": "inventory-component-attempt-1/style.css.gz",
+      "sourceSha256": "9392e12a3b0d541e9359f72372cceb674728f52a0baac4b4a7cbdce31f1a3568",
+      "archiveSha256": "bc616a6c942c2325ad1a251cb50040f190ac3d6b10e5cf8a0159db291358e1dd"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component-attempt-1/verify.mjs",
+      "archive": "inventory-component-attempt-1/verify.mjs.gz",
+      "sourceSha256": "ce8bc6005ca5f5941aece1e6a9e5bb378a9e3421db668c5bb21e527a62a66858",
+      "archiveSha256": "ad3d575389952ca402d0d2f08d75ab8ab6bd70adb775758b9eaa5b469c07bacc"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component-attempt-1/vite.config.mjs",
+      "archive": "inventory-component-attempt-1/vite.config.mjs.gz",
+      "sourceSha256": "53f2bced4624ef8065de1a8fe25764e4de050d91ae58c22a8e8f0336f19ecff4",
+      "archiveSha256": "0cf7a4e37ec44af8ea1a1831cd0166e4248b9f37d382edeb1d97c2021b9e1dd4"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component/component.tsx",
+      "archive": "inventory-component/component.tsx.gz",
+      "sourceSha256": "a4ec1b73b02b31a1c1e99ba4d6c61be53a67b2d5902517a27ee1ef972971c083",
+      "archiveSha256": "d0a660410d5c58ffe32b6acd9ccfac9bf8a70ef882fedf2af615a78271036e9a"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component/en-1440-row-0.aria.yml",
+      "archive": "inventory-component/en-1440-row-0.aria.yml.gz",
+      "sourceSha256": "74255bc44785e4b3d3f209d61b7c4a390bbd3505e87a9e82ac8bff4f34fb2175",
+      "archiveSha256": "ef16552102e9eb380860732ac8f0faa603e26f7930caf4a91d9beb760ded1887"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component/en-1440-row-0.png",
+      "archive": "inventory-component/en-1440-row-0.png.gz",
+      "sourceSha256": "b7a3128aef53a37b9c9ac6ff4f924c579d37a72abfa2ea7494121b1c515e3fe6",
+      "archiveSha256": "7ecad8f577645f392ce2c27ec756364fb135b19e25e96f4b4bfa9b9c5ef26baa"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component/en-1440-row-1.aria.yml",
+      "archive": "inventory-component/en-1440-row-1.aria.yml.gz",
+      "sourceSha256": "74255bc44785e4b3d3f209d61b7c4a390bbd3505e87a9e82ac8bff4f34fb2175",
+      "archiveSha256": "ef16552102e9eb380860732ac8f0faa603e26f7930caf4a91d9beb760ded1887"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component/en-1440-row-1.png",
+      "archive": "inventory-component/en-1440-row-1.png.gz",
+      "sourceSha256": "b7a3128aef53a37b9c9ac6ff4f924c579d37a72abfa2ea7494121b1c515e3fe6",
+      "archiveSha256": "7ecad8f577645f392ce2c27ec756364fb135b19e25e96f4b4bfa9b9c5ef26baa"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component/en-1440-row-2.aria.yml",
+      "archive": "inventory-component/en-1440-row-2.aria.yml.gz",
+      "sourceSha256": "74255bc44785e4b3d3f209d61b7c4a390bbd3505e87a9e82ac8bff4f34fb2175",
+      "archiveSha256": "ef16552102e9eb380860732ac8f0faa603e26f7930caf4a91d9beb760ded1887"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component/en-1440-row-2.png",
+      "archive": "inventory-component/en-1440-row-2.png.gz",
+      "sourceSha256": "81c75a49597bd03efdbc74c561ce2482b5f5364e58af169a07a0ee1a325bfbd9",
+      "archiveSha256": "0401781013a90443523967a7b60e006b7b171f65f69a3c3b9d7598a301b39ee7"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component/en-1440-row-3.aria.yml",
+      "archive": "inventory-component/en-1440-row-3.aria.yml.gz",
+      "sourceSha256": "74255bc44785e4b3d3f209d61b7c4a390bbd3505e87a9e82ac8bff4f34fb2175",
+      "archiveSha256": "ef16552102e9eb380860732ac8f0faa603e26f7930caf4a91d9beb760ded1887"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component/en-1440-row-3.png",
+      "archive": "inventory-component/en-1440-row-3.png.gz",
+      "sourceSha256": "ea4e90b10bd95c7548453fa780a5abfa4da4cdaed27625416624143e5737b29f",
+      "archiveSha256": "6aec1f58f28898ddf737759e4120a2a9a01e57645a3c6cf5228a33d3091c4e48"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component/en-390-row-0.aria.yml",
+      "archive": "inventory-component/en-390-row-0.aria.yml.gz",
+      "sourceSha256": "91c3caa4756dbc3c4a990bc3720081554afdb3592c2847d2e84a486f6073c321",
+      "archiveSha256": "f063471ce48909cd9cf502302028fbb9f6b9131f85cc90ca135d1bc952604116"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component/en-390-row-0.png",
+      "archive": "inventory-component/en-390-row-0.png.gz",
+      "sourceSha256": "b460dba55101aadf4205d3dc5ebfa3d63ed1b03155b5fd7745a8a983d26c291f",
+      "archiveSha256": "77ab97cd5ae29cbbc8d72ef3d20867868fa993932bd3d5967734e10d2c1fb34b"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component/en-390-row-1.aria.yml",
+      "archive": "inventory-component/en-390-row-1.aria.yml.gz",
+      "sourceSha256": "91c3caa4756dbc3c4a990bc3720081554afdb3592c2847d2e84a486f6073c321",
+      "archiveSha256": "f063471ce48909cd9cf502302028fbb9f6b9131f85cc90ca135d1bc952604116"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component/en-390-row-1.png",
+      "archive": "inventory-component/en-390-row-1.png.gz",
+      "sourceSha256": "16ffb0dc39e5453d66285fd78ef1f005b545b6b8cc9450b822d457d2c2f86e9b",
+      "archiveSha256": "821123cb9cccc2288b17b1fc1105469500dfa5c1e44fe9e3b8acab4c3cb3df70"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component/en-390-row-2.aria.yml",
+      "archive": "inventory-component/en-390-row-2.aria.yml.gz",
+      "sourceSha256": "91c3caa4756dbc3c4a990bc3720081554afdb3592c2847d2e84a486f6073c321",
+      "archiveSha256": "f063471ce48909cd9cf502302028fbb9f6b9131f85cc90ca135d1bc952604116"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component/en-390-row-2.png",
+      "archive": "inventory-component/en-390-row-2.png.gz",
+      "sourceSha256": "f3196c5fa7c11ed7916f062bdbf58821f03a123127ae53d39e85edd86dd107c3",
+      "archiveSha256": "b6743b7f8cd6f3d308bec15270d4fd4eff2196304163dc403f1683bafb0436e1"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component/en-390-row-3.aria.yml",
+      "archive": "inventory-component/en-390-row-3.aria.yml.gz",
+      "sourceSha256": "91c3caa4756dbc3c4a990bc3720081554afdb3592c2847d2e84a486f6073c321",
+      "archiveSha256": "f063471ce48909cd9cf502302028fbb9f6b9131f85cc90ca135d1bc952604116"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component/en-390-row-3.png",
+      "archive": "inventory-component/en-390-row-3.png.gz",
+      "sourceSha256": "b7dda6f44cf06991c100af2982897da3bf60613fd3b47d8ce67e01d9796364da",
+      "archiveSha256": "eb59982e8a14f613cb4499eae9d7bd79c2093b19a5248370ed30158e3828de88"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component/fonts.css",
+      "archive": "inventory-component/fonts.css.gz",
+      "sourceSha256": "933627d90bfe66fccc370552c8ce86222ac59b7fb1a3cc042a4edd5d45e204e5",
+      "archiveSha256": "b77d7053e3da57caae77d9e24b343176972db8cf1c9ed3955c6fe9a6b8e7a085"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component/index.html",
+      "archive": "inventory-component/index.html.gz",
+      "sourceSha256": "3a65f453f4b5867859fc459ee8841b3770c7f58a1c0cd4b8306f7ca2afa4b9d1",
+      "archiveSha256": "fab8a4f29bbd63e03730f2ca5266bb067717554902493ed96b5afe2bdcc7cb73"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component/main.tsx",
+      "archive": "inventory-component/main.tsx.gz",
+      "sourceSha256": "78d93b6a5d691735ed00a498812187075c6fc250451371bc38d1fab641caa27e",
+      "archiveSha256": "8aabbb4d255e7c5c6f927cade0434f0f510adfab4d6e853d1569c60872b4295e"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component/results.json",
+      "archive": "inventory-component/results.json.gz",
+      "sourceSha256": "39bb306040e9ab3776d1d569ea304e6f4864a1f450dc3f67bb36305312364e1b",
+      "archiveSha256": "763b38232b47b4b1c4762e870e03cbc4a87b278fe45bf8fc7141c756dfc3c3c8"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component/style.css",
+      "archive": "inventory-component/style.css.gz",
+      "sourceSha256": "9392e12a3b0d541e9359f72372cceb674728f52a0baac4b4a7cbdce31f1a3568",
+      "archiveSha256": "bc616a6c942c2325ad1a251cb50040f190ac3d6b10e5cf8a0159db291358e1dd"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component/th-1440-row-0.aria.yml",
+      "archive": "inventory-component/th-1440-row-0.aria.yml.gz",
+      "sourceSha256": "a0945a1dd664128bc983be522784c8e077b0d923e21ea3d8ff3734a0c6947fd2",
+      "archiveSha256": "c79d3052270fde4d260dcb56653121e0c6e5cf10377633ad580d192b250e5ef4"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component/th-1440-row-0.png",
+      "archive": "inventory-component/th-1440-row-0.png.gz",
+      "sourceSha256": "736272af9994fbe2da3d72a7d7e9d082e9f7cff9c19753f7c84fea878bcbc611",
+      "archiveSha256": "b3afbdd93a8b02cbd96e984a6774f0ae25f10c9c7cbd9338439eca5d45faf6ca"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component/th-1440-row-1.aria.yml",
+      "archive": "inventory-component/th-1440-row-1.aria.yml.gz",
+      "sourceSha256": "a0945a1dd664128bc983be522784c8e077b0d923e21ea3d8ff3734a0c6947fd2",
+      "archiveSha256": "c79d3052270fde4d260dcb56653121e0c6e5cf10377633ad580d192b250e5ef4"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component/th-1440-row-1.png",
+      "archive": "inventory-component/th-1440-row-1.png.gz",
+      "sourceSha256": "736272af9994fbe2da3d72a7d7e9d082e9f7cff9c19753f7c84fea878bcbc611",
+      "archiveSha256": "b3afbdd93a8b02cbd96e984a6774f0ae25f10c9c7cbd9338439eca5d45faf6ca"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component/th-1440-row-2.aria.yml",
+      "archive": "inventory-component/th-1440-row-2.aria.yml.gz",
+      "sourceSha256": "a0945a1dd664128bc983be522784c8e077b0d923e21ea3d8ff3734a0c6947fd2",
+      "archiveSha256": "c79d3052270fde4d260dcb56653121e0c6e5cf10377633ad580d192b250e5ef4"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component/th-1440-row-2.png",
+      "archive": "inventory-component/th-1440-row-2.png.gz",
+      "sourceSha256": "fe7d97d0a1539103b1ac19ccb7156bc842964dcc3a052be6292e19d108e4f7c1",
+      "archiveSha256": "828d219ad0db7e7fa4f8c78510064eed34a8a59d7d0d79f490d0b71764b59bce"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component/th-1440-row-3.aria.yml",
+      "archive": "inventory-component/th-1440-row-3.aria.yml.gz",
+      "sourceSha256": "a0945a1dd664128bc983be522784c8e077b0d923e21ea3d8ff3734a0c6947fd2",
+      "archiveSha256": "c79d3052270fde4d260dcb56653121e0c6e5cf10377633ad580d192b250e5ef4"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component/th-1440-row-3.png",
+      "archive": "inventory-component/th-1440-row-3.png.gz",
+      "sourceSha256": "2acbeb1d16538dd5b26d596cb352230b873e5f64c1288fc42989c4bfa23caca1",
+      "archiveSha256": "0214f49c6a05722093af0aededbdb177d0938172d48e0c9782dc9f54427b0c26"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component/th-390-row-0.aria.yml",
+      "archive": "inventory-component/th-390-row-0.aria.yml.gz",
+      "sourceSha256": "bb05189fe815debf2f4a155e439d3f80b48cf56a68033d3841dc9d4c8b810414",
+      "archiveSha256": "4d5aaf0d7e471a23b032881f3ea41ad5edf8cd364c5b3fd3c265c8ada1b159da"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component/th-390-row-0.png",
+      "archive": "inventory-component/th-390-row-0.png.gz",
+      "sourceSha256": "b42ead8d45564f932e5d116a0c54f835b8895a7cfee1395258eea53c09da0870",
+      "archiveSha256": "82f01063ba4c5ef906aa72690031578e29546e664e45fa264b49dbbf7034f531"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component/th-390-row-1.aria.yml",
+      "archive": "inventory-component/th-390-row-1.aria.yml.gz",
+      "sourceSha256": "bb05189fe815debf2f4a155e439d3f80b48cf56a68033d3841dc9d4c8b810414",
+      "archiveSha256": "4d5aaf0d7e471a23b032881f3ea41ad5edf8cd364c5b3fd3c265c8ada1b159da"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component/th-390-row-1.png",
+      "archive": "inventory-component/th-390-row-1.png.gz",
+      "sourceSha256": "0bbb9b845cf14c8298f1c25f51ba4102236a20d2842a5436d3570879f60c34a2",
+      "archiveSha256": "22f80081ab2cd4d726d6fff832029b7e08a5a44cb66e147b718899ac4c63b87a"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component/th-390-row-2.aria.yml",
+      "archive": "inventory-component/th-390-row-2.aria.yml.gz",
+      "sourceSha256": "bb05189fe815debf2f4a155e439d3f80b48cf56a68033d3841dc9d4c8b810414",
+      "archiveSha256": "4d5aaf0d7e471a23b032881f3ea41ad5edf8cd364c5b3fd3c265c8ada1b159da"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component/th-390-row-2.png",
+      "archive": "inventory-component/th-390-row-2.png.gz",
+      "sourceSha256": "13dff77a0879228482a39b9670a9f687c5da6385e86da21d91705637cb6cfecd",
+      "archiveSha256": "f0814bc8383dce642087472a2b0219bf262f8e8fc302155c21474b6b9e92e75b"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component/th-390-row-3.aria.yml",
+      "archive": "inventory-component/th-390-row-3.aria.yml.gz",
+      "sourceSha256": "bb05189fe815debf2f4a155e439d3f80b48cf56a68033d3841dc9d4c8b810414",
+      "archiveSha256": "4d5aaf0d7e471a23b032881f3ea41ad5edf8cd364c5b3fd3c265c8ada1b159da"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component/th-390-row-3.png",
+      "archive": "inventory-component/th-390-row-3.png.gz",
+      "sourceSha256": "f96bc4f912fd5f355ec9c4ae6369b60ccb6a23b8f3ed5e5721eaaa95d41b6e57",
+      "archiveSha256": "a50a84bf4c4b828c074db1abf9bd0efa05ebae56e55efaad109a4b7317e0d4c0"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component/verify.mjs",
+      "archive": "inventory-component/verify.mjs.gz",
+      "sourceSha256": "377ba608295b8a75eef3a4508ae70f055468f9e93d015ec3c31ac2e1c407dd35",
+      "archiveSha256": "b241c2b566a4515b0a64ede7ca75f72beb4ff0e721a3010022d15b99b35649ef"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component/vite.config.mjs",
+      "archive": "inventory-component/vite.config.mjs.gz",
+      "sourceSha256": "4f8856dfddfacaca76670555ca25c8c43e48e2faa5bf84aa7ca2af51f1d18b2d",
+      "archiveSha256": "4ab247df58967b6180cee3711206fcf0a80f6aa32c4ef79773e0ecfd9d46fca1"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component-phase.log",
+      "archive": "inventory-component-phase.log.gz",
+      "sourceSha256": "bc4ff575f9aba37702e3a079a19ac8d730bd2b057895e8d9e8fb251d49b5ee78",
+      "archiveSha256": "75d20442f6871f0c66c1e74cc7ed227341f76682d183730a3c6fed0f865f61fa"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/inventory-component-attempt-2-phase.log",
+      "archive": "inventory-component-attempt-2-phase.log.gz",
+      "sourceSha256": "2898a9e2fa76595448a80ab6a66b630d49c6f1c9bf9d82d34987a04d60b14f8e",
+      "archiveSha256": "cc3e0d1dbcef90a782bb73d2dda4b613c91840b968aba5c059074ca7ecc75103"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/build-result.json",
+      "archive": "build-result.json.gz",
+      "sourceSha256": "c14949cbee9a30e807062ee7cea72961f4713c6fcd7c1fa99cf40c68df44972e",
+      "archiveSha256": "c60f549facbefcc7d0b2365b75f8b8c04def53630212aab54cfd0a42eb702951"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/source-identity.json",
+      "archive": "source-identity.json.gz",
+      "sourceSha256": "0d0db227f87c7f5ae687c256426affa02fef61274dc14d1bf2a5b1890e1e8929",
+      "archiveSha256": "4f8c0e2fba02a3446f74496a30b3b55e7c94d2ee5386ffcc1e52552a7dbb2a50"
+    }
+  ],
+  "limits": [
+    "The real dialog width/border/padding are reproduced; its positioning/max-height/overlay are not.",
+    "Original whole-table sticky header can cover the top of a row scrolled to show later metadata; images do not prove all identity/metadata simultaneously visible.",
+    "Source and generated CSS/fonts are hashed; explicit development-only Vite process.env adaptation is recorded. No host secrets or backend calls.",
+    "Desktop and phone wrappers are mutually exclusive in actual CSS/accessibility cells; the existing explicit move-role text is preserved beside its status badge.",
+    "No production shell, preference/density provider, actual Dialog owner, or successful navigation is exercised by the synthetic harness; current production caller evidence remains separate."
+  ]
+}

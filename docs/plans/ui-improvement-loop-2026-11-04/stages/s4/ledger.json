@@ -319,8 +319,8 @@
       "auditBinding": "evidence/loop-3/audit-freeze/audit-bundle-binding.json",
       "auditProgress": {
         "completeGroups": {
-          "sol": [1, 2, 3, 4, 5, 6, 7, 8],
-          "opus": [1, 2, 3, 4, 5, 6, 7, 8]
+          "sol": [1, 2, 3, 4, 5, 6, 7, 8, 9],
+          "opus": [1, 2, 3, 4, 5, 6, 7, 8, 9]
         },
         "catalogueSol": 8,
         "catalogueOpusComplete": 8,
@@ -348,7 +348,9 @@
           "evidence/loop-3/audit-group-7-opus",
           "evidence/loop-3/audit-group-8-sol",
           "evidence/loop-3/audit-group-8-opus-attempt-1",
-          "evidence/loop-3/audit-group-8-opus"
+          "evidence/loop-3/audit-group-8-opus",
+          "evidence/loop-3/audit-group-9-sol",
+          "evidence/loop-3/audit-group-9-opus"
         ],
         "group2Opus": {
           "buildings-empty": 8,
@@ -373,8 +375,8 @@
           "building-table": 8
         },
         "remainingGroups": {
-          "sol": [9, 10, 11, 12, 13],
-          "opus": [9, 10, 11, 12, 13]
+          "sol": [10, 11, 12, 13],
+          "opus": [10, 11, 12, 13]
         },
         "group5Sol": {
           "building-model": 8,
@@ -414,7 +416,17 @@
           "building-unavailable": 7,
           "locations": 7
         },
-        "group8OpusAttempt1": "Exit143 after recorded stream stall; no attestation/accepted score. Same-input/model fresh retry complete; original bytes retained."
+        "group8OpusAttempt1": "Exit143 after recorded stream stall; no attestation/accepted score. Same-input/model fresh retry complete; original bytes retained.",
+        "group9Sol": {
+          "locations-empty": 8,
+          "floor-offset": 8,
+          "floor-empty-search": 8
+        },
+        "group9Opus": {
+          "locations-empty": 8,
+          "floor-offset": 7,
+          "floor-empty-search": 8
+        }
       }
     },
     {
@@ -598,6 +610,53 @@
         "Prior Loop6 desktop target failures and failed numeric-class attempt retained unchanged.",
         "Settings saving, successful business completion, worker permissions and physical-device coverage unestablished; fixture windows CLOSED.",
         "Zero observed mutation attempts and layout query equality are scoped evidence, not global write-quiescence proof."
+      ]
+    },
+    {
+      "loop": 8,
+      "commit": "ee973a0440a3b72653e97aff99142cfe5b39e2b1",
+      "appHash": "9e90dd175b2d9567614c3ec51d36ffbe7b0e8248afdf317da3845ec01c82bd25",
+      "buildId": "ZX_Ai6F1ly-KLq7kZu-pB",
+      "status": "frozen-targeted-owned-group",
+      "gatePassed": false,
+      "scores": {},
+      "checks": {
+        "callerCases": 196,
+        "callerFiles": 4,
+        "normalNavigationLintTypeFormat": "passed",
+        "productionBuild": "passed;903 source files unchanged, tsconfig restored",
+        "syntheticInventory": {
+          "passed": 4,
+          "images": 16,
+          "scope": "Actual extracted component with supplied long-identity/status/move-role data; no live-fixture claim"
+        },
+        "inventoryRuntime": {
+          "passed": 4,
+          "acceptedPairs": 8
+        },
+        "floorControls": {
+          "passed": 4,
+          "retainedFailedAttempt": true
+        },
+        "draftPreview": {
+          "passed": 8,
+          "retainedFailedAttempts": 2
+        },
+        "canonicalCaptures": {
+          "healthy": 32,
+          "expected": 146,
+          "complete": false
+        },
+        "annotations": 16
+      },
+      "evidence": "evidence/loop-8/targeted-current/artifact-index.json",
+      "gallery": "annotated/loop-8-owned/index.html",
+      "limits": [
+        "Targeted grouped checkpoint; no complete current-source matrix or independent current-source scores.",
+        "Failed selector and footer/smooth-scroll helper attempts preserved; specifically accepted variants composed only on identical app build.",
+        "Phone preview height annotation still clips at right edge; map toolbar stack still consumes substantial initial viewport.",
+        "No business completion, registered fixture, worker permission or physical-device coverage; fixture windows CLOSED.",
+        "Zero observed mutation attempts and query equality remain scoped evidence, not global write-quiescence proof."
       ]
     }
   ]

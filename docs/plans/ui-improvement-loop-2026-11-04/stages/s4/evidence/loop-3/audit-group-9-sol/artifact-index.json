@@ -1,0 +1,47 @@
+{
+  "scope": "Blind complete-input Sol group9 against frozen639 only; locations-empty8/floor-offset8/floor-empty-search8. No current-source score inheritance; Kiro g9 remains blind and pending.",
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-3/raw-sol-g9-complete.json",
+      "archive": "raw-sol-g9-complete.json.gz",
+      "sourceSha256": "7f635dc52abe111b5b11e9aeb040c9018205164ea5c7740ad1eabe8ea529c189",
+      "archiveSha256": "57d3933fce38b89f9542eac1b86162a9e8a2cdcaf021a14499f7266735133535"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/audit-sol-g9-complete.json",
+      "archive": "audit-sol-g9-complete.json.gz",
+      "sourceSha256": "cee8e97c71cebf77dba9b4d51d743bac1878a36e5745cf8fd06eb7995e32af6f",
+      "archiveSha256": "bcbee5a41d311c5decbdf10e2413c4a8630ded2732bcf31b3b0baac343b103f7"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/sol-run-results-g9-complete.json",
+      "archive": "sol-run-results-g9-complete.json.gz",
+      "sourceSha256": "c31255a7ebeeacd95adddff2d2946951f7c42333436e80757d02d685c90679c0",
+      "archiveSha256": "47421f0bf1577e59e9ef0f65182f25ae89205fe8037bbffdaddb1c06df3d603b"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/codex-sol-g9-complete.log",
+      "archive": "codex-sol-g9-complete.log.gz",
+      "sourceSha256": "ff552882864c25ab8d39f13dfa0745854ea250c711301ec22a18827f6cc81a0d",
+      "archiveSha256": "3ee026481a06fffcd685bcc771a9ba5a9f541a8cff441bc6d32bc30db72cc67f"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/effective-sol-g9-complete.md",
+      "archive": "effective-sol-g9-complete.md.gz",
+      "sourceSha256": "dd2a095f3180fb2fe1242d65cf06848fafb5d9fae6e6849b5e5a40007a10ac7c",
+      "archiveSha256": "8d047e1c02bd23b02e400f0bd565b1276ce9c47e0c244f740001d90a9d5cdaed"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/sol-g9-complete-phase.log",
+      "archive": "sol-g9-complete-phase.log.gz",
+      "sourceSha256": "5a0a964d54ddfb6b08ec9312a2de6e27c5abc6634eb0439e2876aaaf9f31fd37",
+      "archiveSha256": "5ab7426ace6e94c9d68ab5916073eb22c79a16125a1a4470abae42b454befe1a"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/sol-g9-complete-input-review.json",
+      "archive": "sol-g9-complete-input-review.json.gz",
+      "sourceSha256": "970905ee166c2e218deb125030c0e497c9ec212f4ed4f9019a5e1cf5b2d2253f",
+      "archiveSha256": "97f230ff3fa0c4edfa8d2b0d38851f9dba079846cc53d42f2fbb92e3e574a2ef"
+    }
+  ]
+}

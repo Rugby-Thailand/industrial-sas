@@ -1,0 +1,144 @@
+{
+  "scope": "Original source-bound floor-controls runtime: 3 passed, EN phone full-field visibility failed during unfinished smooth scroll; helper timing diagnosis still awaits retry.",
+  "sourceCommit": "ee973a0440a3b72653e97aff99142cfe5b39e2b1",
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-8/floor-controls-attempt-1/attempt.json",
+      "archive": "attempt.json.gz",
+      "sourceSha256": "494184f415352bac3a13ee6ac39c584ce887ddbc7f0c95a2a034825583d541f7",
+      "archiveSha256": "1503d9f07b39509a52179874832f3129dbafa3373826e8fb0b1a92242b0ff287"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/floor-controls-attempt-1/floor-controls-failed-en-mobile.png",
+      "archive": "floor-controls-failed-en-mobile.png.gz",
+      "sourceSha256": "0fdd003afa8f275dde9427c7e9ff70f76797a59091c815f08dc013b7ea030402",
+      "archiveSha256": "716d4c40c6b5be0a51099331ed11afee7c943e240a8ab720cf489b924eca1f24"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/floor-controls-attempt-1/floor-controls-runtime-phase.log",
+      "archive": "floor-controls-runtime-phase.log.gz",
+      "sourceSha256": "ab336e806c2a6a95c6fc6e0a4db9d4476d2957dda0f7502d833ff37f8e3440ba",
+      "archiveSha256": "fb34738d3579289981d427b9e60950d595a41a5ef9109275f42bacc4a2d7b6a5"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/floor-controls-attempt-1/floor-controls-runtime.json",
+      "archive": "floor-controls-runtime.json.gz",
+      "sourceSha256": "287112097cf5f1bcd3562bbb9c042032dd12f6b11a893723e59ffd45319a8561",
+      "archiveSha256": "a820fb6be4593bdde34ea7c6ee9cdce132c9d165865d341f4191e20cde1b512a"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/floor-controls-attempt-1/floor-controls-runtime.mjs",
+      "archive": "floor-controls-runtime.mjs.gz",
+      "sourceSha256": "975627f8a1aff2a2c7665b939dce7cfde2fa3ce96cf540faf2ee643aee22ddbd",
+      "archiveSha256": "566b9318e8e720912b4eb143bc0021b3793cc336219ffb9d2fe9e35c0da771bb"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/floor-controls-attempt-1/floor-dimensions__en-desktop-dark--controls-runtime.aria.yml",
+      "archive": "floor-dimensions__en-desktop-dark--controls-runtime.aria.yml.gz",
+      "sourceSha256": "fcbfd0dbaa9707b5daa0197cda7ab4f6d87c4f7eeea7630ab1e0bfb546326f13",
+      "archiveSha256": "932015ec7717b0a8ef3a65d863c4648d186321d96b2adc22247c47465019c195"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/floor-controls-attempt-1/floor-dimensions__en-desktop-dark--controls-runtime.png",
+      "archive": "floor-dimensions__en-desktop-dark--controls-runtime.png.gz",
+      "sourceSha256": "686dab6b2f679e2b2b2ebf9ced03acbd45626ac2ad23f92e8b37df8d1d4be49a",
+      "archiveSha256": "8c4bd550811695d78da2b4cfba6a4f74aab6185e341a6ac4542b2faf55bf6ae6"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/floor-controls-attempt-1/floor-dimensions__th-desktop-light--controls-runtime.aria.yml",
+      "archive": "floor-dimensions__th-desktop-light--controls-runtime.aria.yml.gz",
+      "sourceSha256": "60139b939779179b8ae37840dd0f6c5ba4b5923a0c00083a2be1e683ccc64a2b",
+      "archiveSha256": "e6c413bfb4cad253f26c143fb1a12e8e1d171c968e6179c77b4eb3afba93862c"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/floor-controls-attempt-1/floor-dimensions__th-desktop-light--controls-runtime.png",
+      "archive": "floor-dimensions__th-desktop-light--controls-runtime.png.gz",
+      "sourceSha256": "721c30857592cc5e186d09f8be622effbde00644d2283c5cbbd994e9a4a25cf8",
+      "archiveSha256": "43579a8b65a3051892f7f35b1227d6c77603044da9c35032a3bf3f8c3693663a"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/floor-controls-attempt-1/floor-dimensions__th-mobile-light--controls-runtime.aria.yml",
+      "archive": "floor-dimensions__th-mobile-light--controls-runtime.aria.yml.gz",
+      "sourceSha256": "97090b3aa2332c75e465068c366367932cea7b451893d9a96fee662fd454f519",
+      "archiveSha256": "75fcf2b4b5941112fccc2f5ef4a2a41189c0f7bf67de82fb65eee2c5190663cc"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/floor-controls-attempt-1/floor-dimensions__th-mobile-light--controls-runtime.png",
+      "archive": "floor-dimensions__th-mobile-light--controls-runtime.png.gz",
+      "sourceSha256": "12d965acdd3ec796c4e82dee0a0eef4edf4d831259b18a57f67d7bcf196f4def",
+      "archiveSha256": "0f2b8e14b8c9684d39a88b5822522ba7925f72b71bc516ca1dbf48f67026de20"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/floor-controls-attempt-1/pair-attempts/floor-dimensions__en-desktop-dark--controls-runtime-a3a755c8-77c7-4594-8f10-1b34f08dc41e/attempt-1.after.aria.yml",
+      "archive": "pair-attempts/floor-dimensions__en-desktop-dark--controls-runtime-a3a755c8-77c7-4594-8f10-1b34f08dc41e/attempt-1.after.aria.yml.gz",
+      "sourceSha256": "fcbfd0dbaa9707b5daa0197cda7ab4f6d87c4f7eeea7630ab1e0bfb546326f13",
+      "archiveSha256": "932015ec7717b0a8ef3a65d863c4648d186321d96b2adc22247c47465019c195"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/floor-controls-attempt-1/pair-attempts/floor-dimensions__en-desktop-dark--controls-runtime-a3a755c8-77c7-4594-8f10-1b34f08dc41e/attempt-1.before.aria.yml",
+      "archive": "pair-attempts/floor-dimensions__en-desktop-dark--controls-runtime-a3a755c8-77c7-4594-8f10-1b34f08dc41e/attempt-1.before.aria.yml.gz",
+      "sourceSha256": "fcbfd0dbaa9707b5daa0197cda7ab4f6d87c4f7eeea7630ab1e0bfb546326f13",
+      "archiveSha256": "932015ec7717b0a8ef3a65d863c4648d186321d96b2adc22247c47465019c195"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/floor-controls-attempt-1/pair-attempts/floor-dimensions__en-desktop-dark--controls-runtime-a3a755c8-77c7-4594-8f10-1b34f08dc41e/attempt-1.json",
+      "archive": "pair-attempts/floor-dimensions__en-desktop-dark--controls-runtime-a3a755c8-77c7-4594-8f10-1b34f08dc41e/attempt-1.json.gz",
+      "sourceSha256": "33d3ec894686ebb8425c538f8d8ecbf38f79ab3d042a81a0420678d433c6c29a",
+      "archiveSha256": "f0dcca4032a518cc0e7e1b0dc550f86700261a955d33b38771f1cb50782778e4"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/floor-controls-attempt-1/pair-attempts/floor-dimensions__en-desktop-dark--controls-runtime-a3a755c8-77c7-4594-8f10-1b34f08dc41e/attempt-1.png",
+      "archive": "pair-attempts/floor-dimensions__en-desktop-dark--controls-runtime-a3a755c8-77c7-4594-8f10-1b34f08dc41e/attempt-1.png.gz",
+      "sourceSha256": "686dab6b2f679e2b2b2ebf9ced03acbd45626ac2ad23f92e8b37df8d1d4be49a",
+      "archiveSha256": "8c4bd550811695d78da2b4cfba6a4f74aab6185e341a6ac4542b2faf55bf6ae6"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/floor-controls-attempt-1/pair-attempts/floor-dimensions__th-desktop-light--controls-runtime-a60c349d-b5ce-46b3-a162-6ba7aa2fa4c1/attempt-1.after.aria.yml",
+      "archive": "pair-attempts/floor-dimensions__th-desktop-light--controls-runtime-a60c349d-b5ce-46b3-a162-6ba7aa2fa4c1/attempt-1.after.aria.yml.gz",
+      "sourceSha256": "60139b939779179b8ae37840dd0f6c5ba4b5923a0c00083a2be1e683ccc64a2b",
+      "archiveSha256": "e6c413bfb4cad253f26c143fb1a12e8e1d171c968e6179c77b4eb3afba93862c"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/floor-controls-attempt-1/pair-attempts/floor-dimensions__th-desktop-light--controls-runtime-a60c349d-b5ce-46b3-a162-6ba7aa2fa4c1/attempt-1.before.aria.yml",
+      "archive": "pair-attempts/floor-dimensions__th-desktop-light--controls-runtime-a60c349d-b5ce-46b3-a162-6ba7aa2fa4c1/attempt-1.before.aria.yml.gz",
+      "sourceSha256": "60139b939779179b8ae37840dd0f6c5ba4b5923a0c00083a2be1e683ccc64a2b",
+      "archiveSha256": "e6c413bfb4cad253f26c143fb1a12e8e1d171c968e6179c77b4eb3afba93862c"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/floor-controls-attempt-1/pair-attempts/floor-dimensions__th-desktop-light--controls-runtime-a60c349d-b5ce-46b3-a162-6ba7aa2fa4c1/attempt-1.json",
+      "archive": "pair-attempts/floor-dimensions__th-desktop-light--controls-runtime-a60c349d-b5ce-46b3-a162-6ba7aa2fa4c1/attempt-1.json.gz",
+      "sourceSha256": "1746c7719beca3f5dba1ab8aa9a48dad9306df587feac350919bd08e7f3d7313",
+      "archiveSha256": "38296a6662e37e7b1cd1a638e6de1c08bf0fa8372361e6ea68d37e0986da7856"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/floor-controls-attempt-1/pair-attempts/floor-dimensions__th-desktop-light--controls-runtime-a60c349d-b5ce-46b3-a162-6ba7aa2fa4c1/attempt-1.png",
+      "archive": "pair-attempts/floor-dimensions__th-desktop-light--controls-runtime-a60c349d-b5ce-46b3-a162-6ba7aa2fa4c1/attempt-1.png.gz",
+      "sourceSha256": "721c30857592cc5e186d09f8be622effbde00644d2283c5cbbd994e9a4a25cf8",
+      "archiveSha256": "43579a8b65a3051892f7f35b1227d6c77603044da9c35032a3bf3f8c3693663a"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/floor-controls-attempt-1/pair-attempts/floor-dimensions__th-mobile-light--controls-runtime-9c816aa5-26b5-410c-99cc-90bb3429a9cf/attempt-1.after.aria.yml",
+      "archive": "pair-attempts/floor-dimensions__th-mobile-light--controls-runtime-9c816aa5-26b5-410c-99cc-90bb3429a9cf/attempt-1.after.aria.yml.gz",
+      "sourceSha256": "97090b3aa2332c75e465068c366367932cea7b451893d9a96fee662fd454f519",
+      "archiveSha256": "75fcf2b4b5941112fccc2f5ef4a2a41189c0f7bf67de82fb65eee2c5190663cc"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/floor-controls-attempt-1/pair-attempts/floor-dimensions__th-mobile-light--controls-runtime-9c816aa5-26b5-410c-99cc-90bb3429a9cf/attempt-1.before.aria.yml",
+      "archive": "pair-attempts/floor-dimensions__th-mobile-light--controls-runtime-9c816aa5-26b5-410c-99cc-90bb3429a9cf/attempt-1.before.aria.yml.gz",
+      "sourceSha256": "97090b3aa2332c75e465068c366367932cea7b451893d9a96fee662fd454f519",
+      "archiveSha256": "75fcf2b4b5941112fccc2f5ef4a2a41189c0f7bf67de82fb65eee2c5190663cc"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/floor-controls-attempt-1/pair-attempts/floor-dimensions__th-mobile-light--controls-runtime-9c816aa5-26b5-410c-99cc-90bb3429a9cf/attempt-1.json",
+      "archive": "pair-attempts/floor-dimensions__th-mobile-light--controls-runtime-9c816aa5-26b5-410c-99cc-90bb3429a9cf/attempt-1.json.gz",
+      "sourceSha256": "1746c7719beca3f5dba1ab8aa9a48dad9306df587feac350919bd08e7f3d7313",
+      "archiveSha256": "38296a6662e37e7b1cd1a638e6de1c08bf0fa8372361e6ea68d37e0986da7856"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/floor-controls-attempt-1/pair-attempts/floor-dimensions__th-mobile-light--controls-runtime-9c816aa5-26b5-410c-99cc-90bb3429a9cf/attempt-1.png",
+      "archive": "pair-attempts/floor-dimensions__th-mobile-light--controls-runtime-9c816aa5-26b5-410c-99cc-90bb3429a9cf/attempt-1.png.gz",
+      "sourceSha256": "12d965acdd3ec796c4e82dee0a0eef4edf4d831259b18a57f67d7bcf196f4def",
+      "archiveSha256": "0f2b8e14b8c9684d39a88b5822522ba7925f72b71bc516ca1dbf48f67026de20"
+    }
+  ]
+}
