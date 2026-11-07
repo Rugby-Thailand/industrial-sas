@@ -45,5 +45,5 @@
   "unchangedBackend": "4f35/c9; no backend lifecycle/deployment action",
   "operation": "Only fg-units/fg-cards (phone cards supplemental mobile-list fallback) THlight/ENdark390DPR2/1440DPR1;8shots9contexts10docs10phases;one owned ticket/session;zero business writes;no retry",
   "fixtureWindow": "CLOSED",
-  "liveRelease": "NOT RELEASED"
+  "liveRelease": "root-reviewed-exactly-one-units-cards"
 }
