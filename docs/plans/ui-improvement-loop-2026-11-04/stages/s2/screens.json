@@ -159,8 +159,8 @@
           "waitFor": {
             "role": "button",
             "name": {
-              "th": "กรอกใบ Job",
-              "en": "Type ticket"
+              "th": "เพิ่มใบ Job",
+              "en": "Add ticket"
             }
           }
         }
@@ -202,8 +202,8 @@
           "waitFor": {
             "role": "button",
             "name": {
-              "th": "กรอกใบ Job",
-              "en": "Type ticket"
+              "th": "เพิ่มใบ Job",
+              "en": "Add ticket"
             }
           }
         },
@@ -290,8 +290,8 @@
           "waitFor": {
             "role": "button",
             "name": {
-              "th": "กรอกใบ Job",
-              "en": "Type ticket"
+              "th": "เพิ่มใบ Job",
+              "en": "Add ticket"
             }
           }
         },
@@ -378,8 +378,8 @@
           "waitFor": {
             "role": "button",
             "name": {
-              "th": "กรอกใบ Job",
-              "en": "Type ticket"
+              "th": "เพิ่มใบ Job",
+              "en": "Add ticket"
             }
           }
         },
@@ -549,8 +549,8 @@
           "waitFor": {
             "role": "button",
             "name": {
-              "th": "กรอกใบ Job",
-              "en": "Type ticket"
+              "th": "เพิ่มใบ Job",
+              "en": "Add ticket"
             }
           }
         },
@@ -842,8 +842,8 @@
           "waitFor": {
             "role": "button",
             "name": {
-              "th": "กรอกใบ Job",
-              "en": "Type ticket"
+              "th": "เพิ่มใบ Job",
+              "en": "Add ticket"
             }
           }
         },
@@ -851,8 +851,8 @@
           "click": {
             "role": "button",
             "name": {
-              "th": "กรอกใบ Job",
-              "en": "Type ticket"
+              "th": "เพิ่มใบ Job",
+              "en": "Add ticket"
             }
           }
         },
@@ -894,8 +894,8 @@
           "waitFor": {
             "role": "button",
             "name": {
-              "th": "กรอกใบ Job",
-              "en": "Type ticket"
+              "th": "เพิ่มใบ Job",
+              "en": "Add ticket"
             }
           }
         },
@@ -1047,7 +1047,7 @@
       "title": "Review package storage assignment before confirmation",
       "state": "review",
       "path": "/finished-goods/packages/scan",
-      "viewports": ["mobile"],
+      "viewports": ["mobile", "desktop"],
       "ready": "main h1",
       "steps": [
         {
@@ -1184,8 +1184,8 @@
           "waitFor": {
             "role": "button",
             "name": {
-              "th": "กรอกใบ Job",
-              "en": "Type ticket"
+              "th": "เพิ่มใบ Job",
+              "en": "Add ticket"
             }
           }
         },
@@ -1193,8 +1193,8 @@
           "click": {
             "role": "button",
             "name": {
-              "en": "Type ticket",
-              "th": "กรอกใบ Job"
+              "en": "Add ticket",
+              "th": "เพิ่มใบ Job"
             }
           }
         },

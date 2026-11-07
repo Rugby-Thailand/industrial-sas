@@ -775,11 +775,17 @@ function Records({
                 .slice(0, 3)
                 .map((record) => (
                   <li key={record.id} className="space-y-1 py-3">
-                    <p className="font-mono font-semibold break-all">
-                      {record.factoryOrder}
+                    <p className="text-sm">
+                      <span className="text-muted">{t("factoryOrder")}</span>{" "}
+                      <span className="font-mono font-semibold break-all">
+                        {record.factoryOrder}
+                      </span>
                     </p>
                     <p className="text-sm break-words text-muted">
-                      {record.locationCode ?? record.locationText}
+                      {t("savedLocationLabel")}{" "}
+                      <span className="font-medium text-foreground">
+                        {record.locationCode ?? record.locationText}
+                      </span>
                     </p>
                   </li>
                 ))}

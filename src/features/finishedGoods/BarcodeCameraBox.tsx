@@ -36,6 +36,7 @@ export function BarcodeCameraBox({
   presentation = "default",
   primaryAction = true,
   compactHelp = false,
+  reviewPresentation = "default",
   children,
 }: {
   mode: "PACKAGES" | "LOCATION";
@@ -62,6 +63,8 @@ export function BarcodeCameraBox({
   primaryAction?: boolean;
   /** Collapse secondary file-format guidance for a dense intake screen. */
   compactHelp?: boolean;
+  /** Group the existing decoded result and current-image actions in an owned review. */
+  reviewPresentation?: "default" | "grouped";
   children?: (scan: { stopCamera: () => void }) => ReactNode;
 }) {
   const t = useTranslations("JobScan");
@@ -184,6 +187,7 @@ export function BarcodeCameraBox({
         target={imageTarget}
         primaryAction={Boolean(retry)}
         compactHelp={compactHelp}
+        reviewPresentation={reviewPresentation}
         sourceControl={(reviewingImage) =>
           !camera ? (
             <Button

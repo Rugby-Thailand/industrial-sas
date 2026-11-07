@@ -691,7 +691,7 @@ export function PackageAssignment({
       >
         <DialogContent
           closeLabel={tr("Close scanner", "ปิดเครื่องสแกน")}
-          className="top-auto bottom-[max(1rem,env(safe-area-inset-bottom))] flex h-[min(46rem,calc(100dvh-2rem))] translate-y-0 flex-col overflow-hidden sm:top-1/2 sm:bottom-auto sm:h-auto sm:max-h-[90dvh] sm:-translate-y-1/2"
+          className="top-auto bottom-[max(1rem,env(safe-area-inset-bottom))] flex max-h-[calc(100dvh-2rem)] translate-y-0 flex-col overflow-hidden sm:top-1/2 sm:bottom-auto sm:max-h-[90dvh] sm:-translate-y-1/2"
           onCloseAutoFocus={(event) => {
             if (manualFocus.current) {
               event.preventDefault();
@@ -753,6 +753,26 @@ export function PackageAssignment({
                 {location.name}
               </p>
             )}
+            {op.error && (
+              <div className="relative">
+                <CircleAlert
+                  aria-hidden="true"
+                  className="absolute top-4 left-3 size-4 text-danger"
+                />
+                <Notice
+                  tone="danger"
+                  role="alert"
+                  title={op.error}
+                  className="pl-9"
+                >
+                  {rejectedCode && (
+                    <p className="font-mono break-all slashed-zero">
+                      {rejectedCode}
+                    </p>
+                  )}
+                </Notice>
+              </div>
+            )}
             <div className="space-y-2">
               {scanner && (
                 <BarcodeCameraBox
@@ -765,19 +785,6 @@ export function PackageAssignment({
                 />
               )}
             </div>
-            {op.error && (
-              <Notice tone="danger" role="alert" title={op.error}>
-                {rejectedCode && (
-                  <p className="mt-2 flex items-start gap-2 font-mono break-all slashed-zero">
-                    <CircleAlert
-                      aria-hidden="true"
-                      className="mt-0.5 size-4 shrink-0"
-                    />
-                    {rejectedCode}
-                  </p>
-                )}
-              </Notice>
-            )}
           </div>
           <DialogFooter className="flex-col">
             <Button
@@ -880,7 +887,7 @@ export function PackageAssignment({
               )}
             </p>
           )}
-          <DialogFooter>
+          <DialogFooter className="flex-col">
             <Button
               variant="outline"
               disabled={op.busy || uncertain}

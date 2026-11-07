@@ -2432,13 +2432,14 @@
       "id": "src/features/finishedGoods/BarcodeImagePicker.tsx#BarcodeImagePicker:result",
       "policy": "presentation",
       "uses": ["branch", "hidden"],
-      "expectation": "Decoded barcode results stay within acquisition and require explicit acceptance. The focusable result region announces the candidate; its presence exposes a secondary disclosure button and hides the stable repair-controls div until requested. This does not commit data or create a foreground. Focus moves only from controls being hidden, never out of the separately owned fullPreview Dialog.",
+      "expectation": "Decoded barcode results stay within acquisition and require explicit acceptance. The focusable result region announces the candidate; its presence exposes a secondary disclosure button and hides the stable repair-controls div until requested. This does not commit data or create a foreground. Focus moves only from controls being hidden, never out of the separately owned fullPreview Dialog. The optional grouped presentation adds only an aria-hidden CheckCircle2 inside the existing decoded-result status; it does not validate a location or accept the candidate.",
       "render": [
         {
           "shape": "and",
           "truthy": [
             "div[role=region]",
             "li",
+            "lucide-react#CheckCircle2",
             "p",
             "p[role=status]",
             "src/components/ui/Notice#Notice",
@@ -2463,7 +2464,7 @@
         {
           "shape": "conditional",
           "truthy": ["src/components/ui/Notice#Notice"],
-          "falsy": ["p[role=status]"]
+          "falsy": ["lucide-react#CheckCircle2", "p[role=status]"]
         },
         {
           "shape": "prop:hidden",
@@ -2476,6 +2477,10 @@
         {
           "file": "src/features/finishedGoods/BarcodeImagePicker.test.tsx",
           "name": "successful image review keeps confirmation visible and preserves file and focus through repair disclosure"
+        },
+        {
+          "file": "src/features/finishedGoods/BarcodeImagePicker.test.tsx",
+          "name": "keeps explicit image acceptance and the same AI crop when grouped review is %s"
         }
       ]
     },
@@ -8040,13 +8045,53 @@
     {
       "id": "src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx#JobScanRecordEditor:baseline",
       "policy": "presentation",
-      "expectation": "The authoritative saved ticket baseline controls inline stale-version explanation and explicit reload in the containing dirty/pending-aware correction Dialog.",
+      "expectation": "The authoritative saved ticket baseline controls inline stale-version explanation and explicit reload in the containing dirty/pending-aware correction Dialog. The derived Save explanation adds only a status paragraph within that same editor footer; it neither opens nor closes a foreground.",
       "uses": ["branch"],
       "render": [
         {
           "shape": "and",
           "truthy": ["div[role=alert]", "p", "src/components/ui/button#Button"],
           "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": ["p[role=status]"],
+          "falsy": []
+        }
+      ],
+      "tests": [
+        "src/features/finishedGoods/jobScan/JobScanRecordEditor.test.tsx"
+      ],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanRecordEditor.test.tsx",
+          "name": "retains a stale correction draft until the user explicitly loads the current ticket"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx#JobScanRecordEditor:ticket",
+      "policy": "presentation",
+      "expectation": "Ticket values derive only the inline Save-description status paragraph naming the actual missing required field, invalid quantity or unchanged draft. The correction editor itself remains the separately declared dirty/pending-aware shared Dialog; this state adds no foreground, route or history entry and does not change validation or submission predicates.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "and",
+          "truthy": ["p[role=status]"],
+          "falsy": []
+        }
+      ],
+      "tests": [
+        "src/features/finishedGoods/jobScan/JobScanRecordEditor.test.tsx"
+      ],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanRecordEditor.test.tsx",
+          "name": "describes the actual correction blocker in $locale and clears it for a valid dirty draft"
+        },
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanRecordEditor.test.tsx",
+          "name": "guards dirty ticket Cancel and keeps the correction when dismissal is canceled"
         }
       ]
     },
@@ -8557,12 +8602,17 @@
       "expectation": "Saved ticket correction is a real shared Dialog with its own dirty/pending scope; canceled dismissal retains fields and successful persistence settles its own entry.",
       "integration": "dialog",
       "tests": [
-        "src/features/finishedGoods/jobScan/JobScanRecordEditor.test.tsx"
+        "src/features/finishedGoods/jobScan/JobScanRecordEditor.test.tsx",
+        "src/features/finishedGoods/jobScan/JobScanRecords.test.tsx"
       ],
       "cases": [
         {
           "file": "src/features/finishedGoods/jobScan/JobScanRecordEditor.test.tsx",
           "name": "guards dirty ticket Cancel and keeps the correction when dismissal is canceled"
+        },
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanRecords.test.tsx",
+          "name": "returns the %s-opened correction to its row after Keep, Discard and pristine Cancel before exact native Back"
         }
       ]
     },
@@ -9344,11 +9394,11 @@
       "render": [
         {
           "shape": "and",
-          "truthy": ["lucide-react#CircleAlert", "p"],
+          "truthy": ["p"],
           "falsy": []
         }
       ],
-      "expectation": "The rejected label value is a bounded plain-text paragraph inside the existing scanner error Notice. It is separate from accepted units and is cleared by a successful resolver response. It adds no foreground or history entry, never changes resolution/dedup/assignment, and the shared scanner Dialog retains Close/Back ownership. An aria-hidden CircleAlert accompanies the existing rejected code paragraph; the original Notice remains its alert owner.",
+      "expectation": "The rejected label value is a bounded plain-text paragraph inside the existing scanner error Notice. It is separate from accepted units and is cleared by a successful resolver response. It adds no foreground or history entry, never changes resolution/dedup/assignment, and the shared scanner Dialog retains Close/Back ownership. The aria-hidden CircleAlert now accompanies op.error independently of rejectedCode; this state controls only the existing plain paragraph, with the original Notice retaining alert ownership.",
       "tests": ["src/features/finishedGoods/PackageScanScreen.test.tsx"],
       "cases": [
         {

@@ -74,6 +74,8 @@ vi.mock("convex/react", () => ({
     ref: Parameters<typeof getFunctionName>[0],
     args: { filter: string; cursor: string | null },
   ) => {
+    if (getFunctionName(ref).endsWith(":listJobScanCorrections"))
+      return querySuccess({ complete: true, items: [] });
     if (getFunctionName(ref).endsWith(":searchPage"))
       return querySuccess({
         items: [{ zoneId: "zone-a", code: "ZONE-A", name: "Warehouse A" }],
@@ -148,6 +150,104 @@ beforeEach(() => {
     return writeSuccess(ids[0]!);
   });
 });
+
+it.each(["pointer", "keyboard"])(
+  "returns the %s-opened correction to its row after Keep, Discard and pristine Cancel before exact native Back",
+  async (entry) => {
+    const origin = "/en/finished-goods/scan?origin=correction#scanner";
+    const current = "/en/finished-goods/scan/records?filter=keep#rows";
+    window.history.replaceState({ appNavigationIndex: 0 }, "", origin);
+    const stop = trackAppHistory();
+    window.history.pushState({}, "", current);
+    const user = userEvent.setup();
+    const view = renderWithIntl(
+      <NavigationGuardProvider>
+        <JobScanRecordsScreen />
+      </NavigationGuardProvider>,
+      { locale: "en", workspace: false },
+    );
+    try {
+      const trigger = screen.getByRole("button", {
+        name: "Actions for record FO001",
+      });
+      const open = async () => {
+        if (entry === "keyboard") {
+          act(() => trigger.focus());
+          await user.keyboard("{Enter}");
+          await waitFor(() =>
+            expect(
+              screen.getByRole("menuitem", { name: "Correct ticket details" }),
+            ).toHaveFocus(),
+          );
+          await user.keyboard("{Enter}");
+        } else {
+          await user.click(trigger);
+          await user.click(
+            screen.getByRole("menuitem", { name: "Correct ticket details" }),
+          );
+        }
+        const dialog = await screen.findByRole("dialog", {
+          name: "Correct saved job ticket",
+        });
+        await waitFor(() =>
+          expect(
+            within(dialog).getByRole("heading", {
+              name: "Correct saved job ticket",
+            }),
+          ).toHaveFocus(),
+        );
+        return dialog;
+      };
+      const dialog = await open();
+      const part = within(dialog).getByRole("textbox", { name: "Part name" });
+      await user.type(part, "Local correction");
+      const cancel = within(dialog)
+        .getAllByRole("button", { name: "Cancel" })
+        .at(-1)!;
+      await user.click(cancel);
+      await user.click(
+        await screen.findByRole("button", { name: "Keep editing" }),
+      );
+      expect(part).toHaveValue("Local correction");
+      await waitFor(() => expect(cancel).toHaveFocus());
+      await user.click(cancel);
+      await user.click(
+        await screen.findByRole("button", {
+          name: "Discard changes",
+        }),
+      );
+      await waitFor(() => expect(dialog).not.toBeInTheDocument());
+      await waitFor(() => expect(trigger).toHaveFocus());
+      expect(mocks.assign).not.toHaveBeenCalled();
+      expect(mocks.deleteScans).not.toHaveBeenCalled();
+      const pristine = await open();
+      expect(
+        within(pristine).getByRole("textbox", { name: "Part name" }),
+      ).toHaveValue("");
+      await user.click(
+        within(pristine).getAllByRole("button", { name: "Cancel" }).at(-1)!,
+      );
+      await waitFor(() => expect(pristine).not.toBeInTheDocument());
+      await waitFor(() => expect(trigger).toHaveFocus());
+      expect(
+        window.location.pathname +
+          window.location.search +
+          window.location.hash,
+      ).toBe(current);
+      act(() => window.history.back());
+      await waitFor(() =>
+        expect(
+          window.location.pathname +
+            window.location.search +
+            window.location.hash,
+        ).toBe(origin),
+      );
+    } finally {
+      view.unmount();
+      stop();
+    }
+  },
+);
 
 describe("scanned record deletion", () => {
   it("retains assignment targets and reuses the request after a lost response", async () => {

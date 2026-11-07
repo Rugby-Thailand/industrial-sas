@@ -49,10 +49,10 @@ async function location(p) {
     .getByRole("button", { name: /DEMO-ANNEX-F01-Z01/ })
     .first()
     .click();
-  await expect(button(p, "Type ticket")).toBeVisible();
+  await expect(button(p, "Add ticket")).toBeVisible();
 }
 async function ticket(p) {
-  await button(p, "Type ticket").click();
+  await button(p, "Add ticket").click();
   await p
     .getByRole("textbox", { name: "Job No.", exact: true })
     .fill("FO99990001");
@@ -617,7 +617,7 @@ try {
           animations: "disabled",
         });
         await button(p, "Use location code").click();
-        await expect(button(p, "Type ticket")).toBeVisible();
+        await expect(button(p, "Add ticket")).toBeVisible();
       },
       width,
     );
@@ -1201,10 +1201,10 @@ try {
             .getByRole("button", { name: /DEMO-ANNEX-F01-Z01/ })
             .first()
             .click();
-          await expect(button(p, "กรอกใบ Job")).toBeVisible();
+          await expect(button(p, "เพิ่มใบ Job")).toBeVisible();
         }
         await chooseLocation();
-        await button(p, "กรอกใบ Job").click();
+        await button(p, "เพิ่มใบ Job").click();
         await p
           .getByRole("textbox", { name: "เลขที่ Job", exact: true })
           .fill("FO99990001");

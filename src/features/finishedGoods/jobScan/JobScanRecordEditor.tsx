@@ -62,6 +62,7 @@ export function JobScanRecordEditor({
   const title = useRef<HTMLHeadingElement>(null);
   const draftScope = useId();
   const formatId = useId();
+  const saveDescriptionId = useId();
   const completion = useRef<DialogCompletionHandle>(null);
   const closing = useRef(false);
   const op = useOperation(`${warehouseId}:ticket-correction:${record.id}`);
@@ -89,6 +90,22 @@ export function JobScanRecordEditor({
     jobScanId: record.id,
   });
   const stale = record.version !== baseline.version;
+  const missingField = REQUIRED_FIELDS.find(
+    (field) => !ticket.values[field]?.trim(),
+  );
+  const saveDescription = op.busy
+    ? t("saving")
+    : pendingCommand
+      ? undefined
+      : stale
+        ? t("recordConflict")
+        : missingField
+          ? t("requiredTicketField", { field: t(missingField) })
+          : hasInvalidQuantity(ticket)
+            ? t("invalidQuantity")
+            : !dirty
+              ? t("noCorrectionChanges")
+              : undefined;
   const close = () => {
     if (!op.busy && !closing.current)
       guard.requestTransition(() => {
@@ -196,33 +213,47 @@ export function JobScanRecordEditor({
         >
           <EditorScroll
             footer={
-              <DialogFooter className="shrink-0 border-t border-border bg-popover pt-4">
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={op.busy}
-                  onClick={close}
-                >
-                  {t("cancel")}
-                </Button>
-                <Button
-                  type="submit"
-                  disabled={
-                    op.busy ||
-                    (!pendingCommand &&
-                      (stale ||
-                        !dirty ||
-                        !isComplete(ticket) ||
-                        hasInvalidQuantity(ticket)))
-                  }
-                >
-                  {op.busy
-                    ? t("saving")
-                    : pendingCommand
-                      ? t("retryCorrection")
-                      : t("saveCorrection")}
-                </Button>
-              </DialogFooter>
+              <>
+                {saveDescription && (
+                  <p
+                    id={saveDescriptionId}
+                    role="status"
+                    className="pb-2 text-sm text-muted"
+                  >
+                    {saveDescription}
+                  </p>
+                )}
+                <DialogFooter className="shrink-0 flex-col border-t border-border bg-popover pt-4">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={op.busy}
+                    onClick={close}
+                  >
+                    {t("cancel")}
+                  </Button>
+                  <Button
+                    type="submit"
+                    aria-describedby={
+                      saveDescription ? saveDescriptionId : undefined
+                    }
+                    disabled={
+                      op.busy ||
+                      (!pendingCommand &&
+                        (stale ||
+                          !dirty ||
+                          !isComplete(ticket) ||
+                          hasInvalidQuantity(ticket)))
+                    }
+                  >
+                    {op.busy
+                      ? t("saving")
+                      : pendingCommand
+                        ? t("retryCorrection")
+                        : t("saveCorrection")}
+                  </Button>
+                </DialogFooter>
+              </>
             }
           >
             <div className="space-y-1 text-sm text-muted">

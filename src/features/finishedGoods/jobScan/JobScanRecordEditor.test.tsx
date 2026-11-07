@@ -87,6 +87,68 @@ it("opens on the correction title and keeps the original identity beside quantit
   );
   expect(mocks.save).not.toHaveBeenCalled();
 });
+it.each([
+  {
+    locale: "en" as const,
+    save: "Save correction",
+    noChanges: "No changes yet.",
+    job: "Job No.",
+    product: "Product barcode",
+    quantity: "Quantity",
+    requiredJob: "Enter or scan Job No.",
+    requiredProduct: "Enter or scan Product barcode",
+    invalid: "Enter a valid quantity of zero or more.",
+  },
+  {
+    locale: "th" as const,
+    save: "บันทึกการแก้ไข",
+    noChanges: "ยังไม่มีการแก้ไข",
+    job: "เลขที่ Job",
+    product: "บาร์โค้ดสินค้า",
+    quantity: "จำนวน",
+    requiredJob: "กรอกหรือสแกน เลขที่ Job",
+    requiredProduct: "กรอกหรือสแกน บาร์โค้ดสินค้า",
+    invalid: "กรุณาระบุจำนวนเป็นตัวเลขตั้งแต่ศูนย์ขึ้นไป",
+  },
+])(
+  "describes the actual correction blocker in $locale and clears it for a valid dirty draft",
+  (labels) => {
+    show(labels.locale);
+    const save = screen.getByRole("button", { name: labels.save });
+    expect(save).toBeDisabled();
+    expect(save).toHaveAccessibleDescription(labels.noChanges);
+    const descriptionId = save.getAttribute("aria-describedby")!;
+    expect(document.querySelectorAll(`[id="${descriptionId}"]`)).toHaveLength(
+      1,
+    );
+    const job = screen.getByRole("textbox", { name: labels.job });
+    const product = screen.getByRole("textbox", { name: labels.product });
+    fireEvent.change(job, { target: { value: "" } });
+    fireEvent.change(product, { target: { value: "" } });
+    expect(save).toBeDisabled();
+    expect(save).toHaveAccessibleDescription(labels.requiredJob);
+    fireEvent.change(job, { target: { value: "FO12345" } });
+    expect(save).toHaveAccessibleDescription(labels.requiredProduct);
+    fireEvent.change(product, { target: { value: "SKU-A" } });
+    expect(save).toBeDisabled();
+    expect(save).toHaveAccessibleDescription(labels.noChanges);
+    const quantity = screen.getByRole("spinbutton", {
+      name: labels.quantity,
+    });
+    fireEvent.change(quantity, { target: { value: "-1" } });
+    expect(save).toBeDisabled();
+    expect(save).toHaveAccessibleDescription(labels.invalid);
+    fireEvent.change(quantity, { target: { value: "0.5" } });
+    expect(save).toBeEnabled();
+    expect(save).not.toHaveAttribute("aria-describedby");
+    fireEvent.change(quantity, { target: { value: "" } });
+    // The existing dirty predicate distinguishes an edited empty value from
+    // an absent baseline value; presentation must not normalize that state.
+    expect(save).toBeEnabled();
+    expect(save).not.toHaveAttribute("aria-describedby");
+    expect(mocks.save).not.toHaveBeenCalled();
+  },
+);
 it("explains printed date entry and saves the Buddhist year without conversion", async () => {
   show();
   const delivery = screen.getByRole("textbox", { name: "Delivery date" });
@@ -278,6 +340,12 @@ it("retries an accepted ticket correction after losing the response and observin
     </NavigationGuardProvider>,
   );
   expect(screen.getByRole("textbox", { name: "Job No." })).toBeDisabled();
+  expect(
+    screen.getByRole("button", { name: "Retry correction" }),
+  ).toBeEnabled();
+  expect(
+    screen.getByRole("button", { name: "Retry correction" }),
+  ).not.toHaveAttribute("aria-describedby");
   fireEvent.click(screen.getByRole("button", { name: "Retry correction" }));
   await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(2));
   expect(mocks.save.mock.calls[1]![0]).toEqual(original);
@@ -309,6 +377,11 @@ it("keeps normal new correction writes blocked on a newer revision after a known
     screen.getByRole("button", { name: "Save correction" }),
   ).toBeDisabled();
   expect(screen.queryByRole("button", { name: "Retry correction" })).toBeNull();
+  expect(
+    screen.getByRole("button", { name: "Save correction" }),
+  ).toHaveAccessibleDescription(
+    "This ticket changed. Your draft is retained; load the current ticket before saving.",
+  );
   expect(mocks.save).toHaveBeenCalledOnce();
 });
 
@@ -349,6 +422,9 @@ it("keeps the contextual correction protected during a pending write and retains
   fireEvent.click(screen.getByRole("button", { name: "Save correction" }));
   await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
   expect(screen.getByRole("textbox", { name: "Job No." })).toBeDisabled();
+  expect(
+    screen.getByRole("button", { name: "Saving…" }),
+  ).toHaveAccessibleDescription("Saving…");
   expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
   const leave = vi.fn();
   act(() => guardedNavigate(leave));

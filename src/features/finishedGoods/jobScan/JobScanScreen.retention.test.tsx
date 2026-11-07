@@ -184,7 +184,7 @@ function collectPhotos(count: number) {
   expect(screen.getByText(`${count} / 20 photos`)).toBeVisible();
 }
 function typeTicket() {
-  fireEvent.click(screen.getByRole("button", { name: "Type ticket" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add ticket" }));
   fireEvent.change(screen.getByRole("textbox", { name: /Job No\./ }), {
     target: { value: "FO69070073" },
   });
@@ -335,11 +335,11 @@ it("protects a photo-only collection from a cross-tab warehouse switch", () => {
 it("shows above the camera which ticket each scan filled, even an older one, and keeps its result visible while the camera is paused", async () => {
   start();
   // Ticket #1 lacks its Job No.; ticket #2 is complete and newer.
-  fireEvent.click(screen.getByRole("button", { name: "Type ticket" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add ticket" }));
   fireEvent.change(screen.getByRole("textbox", { name: /Product barcode/ }), {
     target: { value: "OLD-SKU" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Type ticket" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add ticket" }));
   fireEvent.change(screen.getAllByRole("textbox", { name: /Job No\./ })[1]!, {
     target: { value: "FO11111111" },
   });
@@ -391,7 +391,7 @@ it("shows above the camera which ticket each scan filled, even an older one, and
   expect(screen.getAllByRole("textbox", { name: /Job No\./ })).toHaveLength(3);
 
   // The pair confirms an existing Job No. and fills only its product code.
-  fireEvent.click(screen.getByRole("button", { name: "Type ticket" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add ticket" }));
   fireEvent.change(screen.getAllByRole("textbox", { name: /Job No\./ })[3]!, {
     target: { value: "FO33333333" },
   });
@@ -486,7 +486,7 @@ it("names the incomplete tickets in the save blocker and jumps to the first one"
   Element.prototype.scrollIntoView = scroll;
   start();
   for (const job of ["FO11111111", "FO22222222", "FO33333333"]) {
-    fireEvent.click(screen.getByRole("button", { name: "Type ticket" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add ticket" }));
     fireEvent.change(
       screen.getAllByRole("textbox", { name: /Job No\./ }).at(-1)!,
       { target: { value: job } },
@@ -605,7 +605,7 @@ it("location details preserve the ticket and add no history entry before Back to
 it.each([
   {
     locale: "en" as const,
-    manual: "Type ticket",
+    manual: "Add ticket",
     photo: "Photo AI",
     choosePhotos: "Choose photos",
     remove: "Remove",
@@ -624,7 +624,7 @@ it.each([
   },
   {
     locale: "th" as const,
-    manual: "กรอกใบ Job",
+    manual: "เพิ่มใบ Job",
     photo: "ถ่ายรูป AI",
     choosePhotos: "เลือกรูป",
     remove: "ลบ",

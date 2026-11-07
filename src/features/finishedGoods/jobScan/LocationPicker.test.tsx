@@ -845,14 +845,12 @@ it("pauses a very long scan and continues only when asked", () => {
   expect(String(lastSearch().scanCursor).length).toBe(100);
 });
 
-it("keeps the building filter trigger at least 48px on every pointer", () => {
+it("sets an explicit 48px building filter minimum without overriding its label", () => {
   render();
   const trigger = screen.getByRole("button", { name: "Filter by building" });
-  const classes = trigger.className.split(/\s+/);
-  // The labeled control retains a 48px minimum, including a 48px dense minimum.
-  expect(classes).toEqual(
-    expect.arrayContaining(["min-h-12", "dense:min-h-12"]),
-  );
+  // Actual fine-pointer geometry is verified in the production browser batch.
+  // This inline minimum outranks the incumbent dense:min-h-control stylesheet.
+  expect(trigger).toHaveStyle({ minHeight: "48px" });
   expect(trigger).toHaveTextContent("Building");
 });
 

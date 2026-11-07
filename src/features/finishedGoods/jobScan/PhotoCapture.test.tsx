@@ -87,7 +87,9 @@ function shoot(shutter: HTMLElement) {
 }
 
 it("collects repeated captures with one shutter click each and sends them together", async () => {
-  const { onSubmit, shutter } = await setup();
+  const { onSubmit, shutter, container } = await setup();
+  const video = container.querySelector("video");
+  expect(screen.getByText("0 / 20 photos")).toBeVisible();
   expect(
     screen.getByRole("button", { name: "Read with AI (0)" }),
   ).toBeDisabled();
@@ -100,11 +102,14 @@ it("collects repeated captures with one shutter click each and sends them togeth
   expect(screen.getByText("2 / 20 photos")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Remove photo 1" }));
   expect(screen.getByText("1 / 20 photos")).toBeVisible();
+  expect(container.querySelector("video")).toBe(video);
+  expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledOnce();
   fireEvent.click(screen.getByRole("button", { name: "Read with AI (1)" }));
   expect(onSubmit).toHaveBeenCalledWith([
     expect.objectContaining({ type: "image/jpeg" }),
   ]);
   expect(sound.play).toHaveBeenCalledTimes(2);
+  expect(screen.getByText("0 / 20 photos")).toBeVisible();
 });
 
 it("never plays the shutter for gallery photos", async () => {

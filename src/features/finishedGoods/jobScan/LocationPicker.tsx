@@ -402,6 +402,9 @@ function LocationPickerSession({
             mode="LOCATION"
             startOnMount
             presentation={presentation === "jobScan" ? "expanded" : "default"}
+            reviewPresentation={
+              presentation === "jobScan" ? "grouped" : "default"
+            }
             onCode={(code) => void onScan(code, scannerVersion)}
             // The pressed scan action owns closing; a second frame close would repeat it.
             closeControl={false}
@@ -920,7 +923,8 @@ function BuildingFilter({
           aria-label={t("filterByBuilding")}
           variant={value ? "active" : "outline"}
           aria-pressed={Boolean(value)}
-          className="relative min-h-12 shrink-0 px-3 dense:min-h-12"
+          className="relative min-h-12 shrink-0 px-3"
+          style={{ minHeight: 48 }}
         >
           <Building2 aria-hidden="true" className="size-5" />
           {t("buildingFilterLabel")}

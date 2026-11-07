@@ -2,12 +2,13 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
-import { ChevronDown, Crop, ImagePlus } from "lucide-react";
+import { CheckCircle2, ChevronDown, Crop, ImagePlus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/IconButton";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Notice } from "@/components/ui/Notice";
+import { cn } from "@/lib/utils";
 import { classifyTicketBarcode } from "./jobScan/ticketDraft";
 import { BarcodeCropControls, BarcodeCropOverlay } from "./BarcodeCropControls";
 import type { BarcodeCrop } from "./barcodeDecoder";
@@ -29,6 +30,7 @@ export function BarcodeImagePicker({
   sourceControl,
   primaryAction = false,
   compactHelp = false,
+  reviewPresentation = "default",
 }: {
   target: BarcodeImageTarget;
   disabled: boolean;
@@ -43,6 +45,8 @@ export function BarcodeImagePicker({
   primaryAction?: boolean;
   /** Inline file-format disclosure; other acquisition callers retain full guidance. */
   compactHelp?: boolean;
+  /** Presentation only: a successful decode is not location validation. */
+  reviewPresentation?: "default" | "grouped";
 }) {
   const t = useTranslations("JobScan");
   const cropControlsId = useId();
@@ -210,6 +214,22 @@ export function BarcodeImagePicker({
       )}
     </div>
   );
+  const aiAction = onReadWithAi && image && (
+    <Button
+      type="button"
+      variant="outline"
+      className="min-h-12 w-full"
+      disabled={disabled}
+      onClick={() => {
+        const file = selected.current,
+          selectedCrop = cropping ? crop : undefined;
+        clear();
+        onReadWithAi(file, selectedCrop);
+      }}
+    >
+      {t("readSelectedImageAi")}
+    </Button>
+  );
   return (
     <div className="space-y-3">
       <input
@@ -315,7 +335,12 @@ export function BarcodeImagePicker({
           role="region"
           aria-label={t("barcodeImageRead")}
           tabIndex={-1}
-          className="space-y-3 rounded focus-ring"
+          className={cn(
+            "space-y-3 rounded focus-ring",
+            reviewPresentation === "grouped" &&
+              !result.reviewRequired &&
+              "rounded-lg border border-border bg-success-surface p-3",
+          )}
         >
           {result.reviewRequired ? (
             <Notice
@@ -324,7 +349,13 @@ export function BarcodeImagePicker({
               body={t("barcodeImageReviewHint")}
             />
           ) : (
-            <p role="status" className="text-sm">
+            <p role="status" className="flex items-center gap-2 text-sm">
+              {reviewPresentation === "grouped" && (
+                <CheckCircle2
+                  aria-hidden="true"
+                  className="size-4 shrink-0 text-success"
+                />
+              )}
               {t("barcodeImageRead")}
             </p>
           )}
@@ -456,23 +487,9 @@ export function BarcodeImagePicker({
             )}
           </div>
         )}
+        {reviewPresentation === "grouped" && aiAction}
         {sources}
-        {onReadWithAi && image && (
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-12 w-full"
-            disabled={disabled}
-            onClick={() => {
-              const file = selected.current,
-                selectedCrop = cropping ? crop : undefined;
-              clear();
-              onReadWithAi(file, selectedCrop);
-            }}
-          >
-            {t("readSelectedImageAi")}
-          </Button>
-        )}
+        {reviewPresentation === "default" && aiAction}
       </div>
     </div>
   );

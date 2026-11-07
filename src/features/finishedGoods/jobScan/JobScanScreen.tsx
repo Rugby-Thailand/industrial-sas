@@ -710,6 +710,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
   return (
     <PageContainer
       size="form"
+      className="space-y-2"
       {...(tickets.length ? { actionInset: "responsive" as const } : {})}
     >
       <Heading
@@ -720,7 +721,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
       <Panel
         padding="compact"
         aria-label={t("location")}
-        className="relative -mt-1 px-3 py-2"
+        className="relative -mt-1 px-3 py-0"
       >
         {place.length > 0 ? (
           <details
@@ -735,9 +736,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
               className="flex min-h-12 cursor-pointer list-none items-center gap-2 rounded pr-20 focus-ring [&::-webkit-details-marker]:hidden"
             >
               {locationSummary}
-              <span className="ml-auto hidden text-sm text-muted sm:inline">
-                {t("details")}
-              </span>
+              <span className="ml-auto text-sm text-muted">{t("details")}</span>
               <ChevronDown
                 aria-hidden="true"
                 className="size-4 shrink-0 text-muted group-open:rotate-180"
@@ -752,7 +751,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
         )}
         <Button
           variant="ghost"
-          className="absolute top-2 right-3 min-h-12 shrink-0 px-2 text-link"
+          className="absolute top-0 right-3 min-h-12 shrink-0 px-2 text-link"
           disabled={saving}
           onClick={locationStep.back}
         >

@@ -39,6 +39,53 @@ function choose(type = "image/jpeg") {
     target: { files: [new File(["pixels"], "label.jpg", { type })] },
   });
 }
+it.each([false, true])(
+  "keeps explicit image acceptance and the same AI crop when grouped review is %s",
+  async (grouped) => {
+    const onCode = vi.fn(),
+      onReadWithAi = vi.fn();
+    renderWithIntl(
+      <BarcodeCameraBox
+        mode="LOCATION"
+        onCode={onCode}
+        onReadWithAi={onReadWithAi}
+        {...(grouped ? { reviewPresentation: "grouped" as const } : {})}
+      />,
+      { locale: "en" },
+    );
+    choose();
+    const accept = await screen.findByRole("button", {
+      name: "Use location code",
+    });
+    expect(accept).toBeEnabled();
+    expect(onCode).not.toHaveBeenCalled();
+    expect(onReadWithAi).not.toHaveBeenCalled();
+    expect(screen.queryByText("Location verified")).not.toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Image and scan options" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Crop barcode" }));
+    const ai = screen.getByRole("button", { name: "Read this image with AI" });
+    const chooseAgain = screen.getByRole("button", { name: "Choose image" });
+    expect(
+      Boolean(
+        ai.compareDocumentPosition(chooseAgain) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      ),
+    ).toBe(grouped);
+    const selected = mocks.read.mock.calls[0]![0];
+    fireEvent.click(ai);
+    expect(onReadWithAi).toHaveBeenCalledExactlyOnceWith(selected, {
+      x: 0.1,
+      y: 0.25,
+      width: 0.8,
+      height: 0.5,
+    });
+    expect(mocks.read).toHaveBeenCalledOnce();
+    expect(onCode).not.toHaveBeenCalled();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:label");
+  },
+);
 it("keeps image acquisition usable after camera denial and switches sources without cancelling the owner", async () => {
   const onCode = vi.fn(),
     onClose = vi.fn();

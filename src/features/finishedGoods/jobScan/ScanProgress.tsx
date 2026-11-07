@@ -39,7 +39,7 @@ export function ScanProgress({
     REQUIRED_FIELDS.find((field) => !nextTicket.values[field]?.trim());
   const row = "min-h-5 break-words leading-5";
   return (
-    <div className="flex items-start gap-2 py-1 text-sm">
+    <div className="flex items-start gap-2 text-sm">
       <div
         role="status"
         aria-live="polite"

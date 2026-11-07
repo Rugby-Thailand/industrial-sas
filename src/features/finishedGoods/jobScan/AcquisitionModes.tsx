@@ -30,9 +30,7 @@ export function AcquisitionModes({
       className={cn(
         "grid gap-2",
         modes.length >= 3
-          ? modes[1]?.pressed
-            ? "grid-cols-[1fr_1.4fr_1.1fr] sm:grid-cols-3"
-            : "grid-cols-[1.4fr_1fr_1.1fr] sm:grid-cols-3"
+          ? "grid-cols-[1.2fr_1.2fr_1fr] sm:grid-cols-3"
           : "grid-cols-2",
       )}
     >
@@ -51,8 +49,9 @@ export function AcquisitionModes({
             type="button"
             variant={pressed ? "active" : primary ? "default" : "outline"}
             aria-expanded={pressed}
+            style={{ minHeight: 48 }}
             className={cn(
-              "min-h-12 min-w-0 gap-1 px-1 text-sm leading-5 whitespace-normal sm:gap-2 sm:px-3 dense:min-h-12",
+              "min-h-12 min-w-0 gap-1 px-1 py-1 text-sm leading-5 whitespace-normal sm:gap-2 sm:px-3",
               pressed && "border border-primary",
             )}
             onClick={onSelect}

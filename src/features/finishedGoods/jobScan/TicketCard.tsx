@@ -131,9 +131,9 @@ export function TicketCard({
     <li
       data-ticket-key={ticket.key}
       tabIndex={-1}
-      className="scroll-mt-3 space-y-3 rounded-xl border border-border p-3 focus-ring focus-within:border-ring"
+      className="relative scroll-mt-3 space-y-2 rounded-xl border border-border p-3 focus-ring focus-within:border-ring"
     >
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex min-h-6 flex-wrap items-center gap-2 pr-12">
         <span className="text-base font-semibold">#{index + 1}</span>
         <StatusBadge
           tone={
@@ -164,7 +164,7 @@ export function TicketCard({
         )}
         <IconButton
           variant="ghost"
-          className="ml-auto"
+          className="absolute top-2 right-2"
           label={`${t("remove")} #${index + 1}`}
           onClick={onRemove}
           disabled={disabled}

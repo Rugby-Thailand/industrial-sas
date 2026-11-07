@@ -93,13 +93,6 @@ export function JobScanRecordRow({
             ? t("quantityNotEntered")
             : format.number(record.quantity)}
         </p>
-        <p className="text-xs text-muted sm:text-sm">
-          {format.dateTime(record.createdAt, {
-            dateStyle: "medium",
-            timeStyle: "short",
-          })}
-          {` · ${t(`source.${record.source}`)}`}
-        </p>
       </div>
       <div
         className={cn(
@@ -158,8 +151,10 @@ export function JobScanRecordRow({
             ]
               .filter(Boolean)
               .map((segment, index) => (
-                <span key={index} className="inline-block max-w-full align-top">
-                  {index > 0 && <span aria-hidden="true"> · </span>}
+                <span key={index}>
+                  {index > 0 && (
+                    <span aria-hidden="true">{"\u00a0·\u00a0"}</span>
+                  )}
                   {segment}
                 </span>
               ))}
@@ -170,6 +165,13 @@ export function JobScanRecordRow({
             {t(`format.${record.storageFormat}`)}
           </p>
         )}
+        <p className="text-xs text-muted sm:text-sm">
+          {format.dateTime(record.createdAt, {
+            dateStyle: "medium",
+            timeStyle: "short",
+          })}
+          {` · ${t(`source.${record.source}`)}`}
+        </p>
       </div>
       {canManage && (
         <div
@@ -213,7 +215,9 @@ export function JobScanRecordRow({
                 className="z-50 min-w-44 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg"
               >
                 <DropdownMenu.Item
-                  onSelect={onEdit}
+                  onSelect={() => {
+                    afterMenuClose.current = onEdit;
+                  }}
                   className="flex min-h-touch cursor-pointer items-center gap-2 rounded-md px-3 text-sm outline-none data-highlighted:bg-raised"
                 >
                   <Pencil aria-hidden="true" className="size-4" />

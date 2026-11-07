@@ -68,40 +68,38 @@ export function PhotoCapture({
         }}
       />
 
-      {photos.length > 0 && (
-        <div className="flex min-w-0 items-center gap-3">
-          <ul
-            aria-label={t("collectedPhotos")}
-            className="flex min-w-0 flex-1 gap-3 overflow-x-auto pb-1"
-          >
-            {photos.map((photo, index) => (
-              <li key={photo.id} className="flex shrink-0 items-start gap-1">
-                <JobScanPhotoPreview
-                  src={photo.preview}
-                  triggerClassName="flex min-h-12 min-w-12 items-center justify-center"
-                  thumbnailClassName="h-12 w-10 rounded-md border border-border object-cover"
-                />
-                <button
-                  type="button"
-                  onClick={() => remove(photo.id)}
-                  aria-label={t("removePhoto", { index: index + 1 })}
-                  className="flex size-12 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-ring"
-                >
-                  <span className="flex size-6 items-center justify-center rounded-full bg-black/70 text-white">
-                    <X className="size-4" aria-hidden="true" />
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          <p
-            role="status"
-            className="shrink-0 text-sm whitespace-nowrap text-muted tabular-nums"
-          >
-            {t("photoCount", { count: photos.length, max: limit })}
-          </p>
-        </div>
-      )}
+      <div className="flex min-h-13 min-w-0 items-center gap-3">
+        <ul
+          aria-label={t("collectedPhotos")}
+          className="flex min-w-0 flex-1 gap-3 overflow-x-auto pb-1"
+        >
+          {photos.map((photo, index) => (
+            <li key={photo.id} className="flex shrink-0 items-start gap-1">
+              <JobScanPhotoPreview
+                src={photo.preview}
+                triggerClassName="flex min-h-12 min-w-12 items-center justify-center"
+                thumbnailClassName="h-12 w-10 rounded-md border border-border object-cover"
+              />
+              <button
+                type="button"
+                onClick={() => remove(photo.id)}
+                aria-label={t("removePhoto", { index: index + 1 })}
+                className="flex size-12 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                <span className="flex size-6 items-center justify-center rounded-full bg-foreground text-surface">
+                  <X className="size-4" aria-hidden="true" />
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <p
+          role="status"
+          className="shrink-0 text-sm whitespace-nowrap text-muted tabular-nums"
+        >
+          {t("photoCount", { count: photos.length, max: limit })}
+        </p>
+      </div>
 
       {problem && (
         <Notice
