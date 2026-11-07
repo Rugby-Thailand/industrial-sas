@@ -1,0 +1,101 @@
+{
+  "scope": "Prebuild checks:184caller pass plusnormalnavigation/lint/types/format; source-bound first181/184 failure separate. No build/runtime/visual gate yet.",
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-10/caller-checks.json",
+      "archive": "caller-checks.json.gz",
+      "sourceSha256": "fa6949f88400823b6cd7a10c133d6f89a79718edcd3b852fa3caa6c1b70808e0",
+      "archiveSha256": "048613ef7104ed388d11e0cded917abc78c9922136c88d9729c31ef3b2f5468a"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-10/caller-checks-retry-phase.log",
+      "archive": "caller-checks-retry-phase.log.gz",
+      "sourceSha256": "a1baba7df2925aa37d84de12804810db5309ff5dc8f7d84c9da0d7de760c6b85",
+      "archiveSha256": "8fc3c356ec9110fcaac927c8ed2e8f48a9cfa4503fc691adaa5b04a0cbd45dc6"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-10/check-owned.mjs",
+      "archive": "check-owned.mjs.gz",
+      "sourceSha256": "16985f310bc011df33573f140c7cf3310e6890aaff93cedc0a804a2afb7aebe2",
+      "archiveSha256": "fc23eef40c68ca0fc560909951b6f78ba8ee268b68b88665dd9ed0c933b79b5b"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-10/verify-static.mjs",
+      "archive": "verify-static.mjs.gz",
+      "sourceSha256": "28bc8567f3f378b99e3d8f0f7fb6b7220e3c5de84bbdc4a988d6522785c5d8c3",
+      "archiveSha256": "462fa3c9a7c9816964fd9cc75e14e67c7da901efe886d3f1c7231f7a31ab43a3"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-10/static-phase.log",
+      "archive": "static-phase.log.gz",
+      "sourceSha256": "68f3d58c1a2602ebcbd3bdd79b5f053346e969e44558141fded9f886d61d78f0",
+      "archiveSha256": "dd5b0067992e523a93403ceec51787c596b4ccb5597acfe5046f07f5a1429dfe"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-10/implementation.md",
+      "archive": "implementation.md.gz",
+      "sourceSha256": "c60b91f4dbc3057680c63b95c2783e4bbb884578641367237c82015715aa6d64",
+      "archiveSha256": "65bbcfba6fb7395e6cedc7f1cc7d13a2f44763ebb9eac7e571ee5949a991df92"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-10/loop2-binding-after-boundary.json",
+      "archive": "loop2-binding-after-boundary.json.gz",
+      "sourceSha256": "854eb4c75c2b34faaa014e672e4509ad7b879221fe4a08fa63c49873788c6906",
+      "archiveSha256": "25ef89f6e9a14b6e757619b560fe1dd2b3551b0b0aedf61b676e6dece57ad303"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-10/loop3-binding-after-boundary.json",
+      "archive": "loop3-binding-after-boundary.json.gz",
+      "sourceSha256": "761a07bb4facc8844c7f8cec5ccc94697a63d23e172544e047b44ae6f3ec2ad8",
+      "archiveSha256": "43d2c745de777ad7ead7dcc70bd5498a58dfd20174df90062090442cb1bd8922"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-10/loop9-checkpoint-binding.json",
+      "archive": "loop9-checkpoint-binding.json.gz",
+      "sourceSha256": "a88730cc6a4bdf3ca391815a3b4436acaf36850f9d6c16349966ab1e83b16296",
+      "archiveSha256": "2bbe8cc35191679ce315b24920881f58d387c32b3ac01e2165113dc08389658b"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-10/server-stop-preservation.json",
+      "archive": "server-stop-preservation.json.gz",
+      "sourceSha256": "977c831cd7cb05070071220bf683117651f6fb0808de03cc73711e46c8093b90",
+      "archiveSha256": "80511aa972e3a3fdde9e506aa952f36e72150474fc3a111f31e276aaf8ec38ab"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-10/previous-server-ended.json",
+      "archive": "previous-server-ended.json.gz",
+      "sourceSha256": "33310bc80a56a76ba0aca4bc8de3f284b4376c24a54fa8ee9c688da95031cd97",
+      "archiveSha256": "417700a8025b193d35abbe33677306d26d2da4c06ed3c3e4d4896c79d3ed1859"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-10/verification/format.log",
+      "archive": "verification/format.log.gz",
+      "sourceSha256": "9f221c644bf0140a8cebbc1f1877d2a6eb075268d8e37fc9faf686b310a113c3",
+      "archiveSha256": "aca22b68041af520983934ddd63e0c0c81963caac03f26bc870f71781bb1d104"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-10/verification/lint.log",
+      "archive": "verification/lint.log.gz",
+      "sourceSha256": "3ede213c0623b76bf4c1a8e277927d221db416fb636c6b207735a6e236918113",
+      "archiveSha256": "945b074cad27b53af72092ec5a21c43935299e20e744c3f36ae502fc5de73fcd"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-10/verification/navigation.log",
+      "archive": "verification/navigation.log.gz",
+      "sourceSha256": "bc436f710cccabaef6a2fb78cfdc1fa8964eea0f1428b369fa88e8cb5d21965c",
+      "archiveSha256": "0340a733735bcea0e9c5e1a4409b82241c8da351c4573c3bae46bd52711925a8"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-10/verification/static-checks.json",
+      "archive": "verification/static-checks.json.gz",
+      "sourceSha256": "0e8316928d2d44c1e781431cf6f1b289a9e41d52a9043d83bc8ccd8b14e44350",
+      "archiveSha256": "aab2165b4e2dcd2621888a1f794b3bff71f7a3cc3c017f8c88f0483307f10bc8"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-10/verification/typecheck.log",
+      "archive": "verification/typecheck.log.gz",
+      "sourceSha256": "f37e6126023b5c984e03c54daefeb28de16932403f39f3b10e17d9a27e9fde2d",
+      "archiveSha256": "1ca727f7a34fff412a2e106f81386bec1e00d9157226681e7412b5bddee23f78"
+    }
+  ]
+}

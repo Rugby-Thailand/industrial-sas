@@ -1041,23 +1041,27 @@ export function StorageZonesPanel({
             id={`storage-zone-${zone.zoneId}`}
             tabIndex={-1}
             aria-label={`${zone.label} · ${zone.code}`}
+            data-compact-location-details={compact || undefined}
             className={
               compact
-                ? "min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                ? `${canvasStyles.compactDetails} min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-accent`
                 : "min-w-0 scroll-mt-20 rounded-xl border border-border bg-background p-3 outline-none target:border-accent target:ring-1 target:ring-accent focus-visible:ring-2 focus-visible:ring-accent"
             }
           >
             {compact ? (
               <>
-                <h3 className={canvasStyles.code}>{zone.code}</h3>
-                <p className="mt-2 text-xs text-muted">
-                  {/* A name equal to the code would repeat the heading. */}
-                  {zone.label === zone.code ? null : `${zone.label} · `}
-                  {t("floor", { floor: floorNumber })}
-                </p>
+                <div data-compact-location-identity>
+                  <h3 className={canvasStyles.code}>{zone.code}</h3>
+                  <p className="mt-2 text-xs text-muted">
+                    {/* A name equal to the code would repeat the heading. */}
+                    {zone.label === zone.code ? null : `${zone.label} · `}
+                    {t("floor", { floor: floorNumber })}
+                  </p>
+                </div>
                 <dl
                   className="mt-3 grid grid-cols-3 gap-3 text-sm"
                   data-testid="zone-inventory-counts"
+                  data-compact-location-counts
                 >
                   <div>
                     <dt className="text-xs text-muted">

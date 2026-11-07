@@ -4281,7 +4281,6 @@ function ReviewContent({
         ) : null}
       </aside>
       <div className="min-w-0 space-y-4">
-        <IsometricBuilding building={building} floors={floors} />
         <table
           role="table"
           className="block w-full rounded-lg border border-border text-left text-sm sm:table"
@@ -4383,6 +4382,7 @@ function ReviewContent({
             })}
           </tbody>
         </table>
+        <IsometricBuilding building={building} floors={floors} />
       </div>
     </div>
   );

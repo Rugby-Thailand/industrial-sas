@@ -272,6 +272,16 @@
   position: sticky;
   bottom: -18px;
 }
+:global([data-inline-location-details]) .compactDetails {
+  width: 100%;
+  max-width: 48rem;
+}
+:global([data-inline-location-details]) .footer {
+  position: static;
+  bottom: auto;
+  margin-inline: 0;
+  margin-bottom: 0;
+}
 @media (max-width: 580px) {
   .metrics {
     gap: 10px 16px;
@@ -280,6 +290,14 @@
     margin: 20px 0 0;
     padding: 14px 0;
     bottom: -16px;
+  }
+  :global([data-inline-location-details])
+    .compactDetails
+    :global([data-compact-location-identity]),
+  :global([data-inline-location-details])
+    .compactDetails
+    :global([data-compact-location-counts]) {
+    display: none;
   }
 }
 

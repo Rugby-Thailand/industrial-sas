@@ -563,6 +563,17 @@ describe("BuildingModelWorkspace", () => {
     const drawer = document.querySelector<HTMLElement>(
       "[data-inline-location-details]",
     )!;
+    const article = within(drawer).getByRole("article", {
+      name: `${zone.label} · ${zone.code}`,
+    });
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+    expect(article).toHaveAttribute("data-compact-location-details", "true");
+    expect(
+      within(article).getByTestId("zone-inventory-counts"),
+    ).toHaveAttribute("data-compact-location-counts");
+    expect(
+      article.querySelector("[data-compact-location-identity]"),
+    ).toHaveTextContent(zone.code);
     fireEvent.click(
       within(drawer).getByRole("button", { name: "Clear selection" }),
     );
@@ -3278,6 +3289,65 @@ describe("mobile storage workspace", () => {
         });
       });
   }
+  it.each(["en", "th"] as const)(
+    "retains full phone row facts and incomplete explanation in the single inline inspector (%s)",
+    (locale) => {
+      const text = messagesFor(locale).StorageLayouts;
+      const zone = {
+        ...occupiedTestZone(),
+        code: "BLDG-A-F02-FULL-CODE",
+        label: "ชื่อจุดจัดเก็บที่ยาวและต้องแสดงครบ Long location name",
+        unmeasuredPalletCount: 3,
+        measuredAreaPartial: true,
+      };
+      renderWithIntl(
+        <BuildingModelWorkspace
+          building={building}
+          floors={floors.map((floor) =>
+            floor.floorNumber === 2
+              ? { ...floor, storageZones: [zone] }
+              : floor,
+          )}
+        />,
+        { locale, workspace: false },
+      );
+      fireEvent.click(
+        screen.getByRole("button", { name: text.workspace.list }),
+      );
+      const row = document.querySelector<HTMLElement>("[data-location-row]")!;
+      fireEvent.click(row);
+      expect(row).toHaveTextContent(zone.code);
+      expect(row).toHaveTextContent(zone.label);
+      expect(row).toHaveTextContent("4 × 4 × 3 m");
+      // Summary-only unmeasured units may overlap known IDs; the existing
+      // lower bound is max(known IDs, unmeasured), not their sum.
+      expect(row).toHaveTextContent(`${text.locationTable.units}: ≥ 3`);
+      expect(row).toHaveTextContent(`${text.locationTable.stored}: ≥ 0`);
+      expect(row).toHaveTextContent(`${text.locationTable.reserved}: ≥ 1`);
+      expect(row).toHaveTextContent(`${text.locationTable.unmeasured}: 3`);
+      const article = screen.getByRole("article", {
+        name: `${zone.label} · ${zone.code}`,
+      });
+      expect(screen.getAllByRole("article")).toHaveLength(1);
+      expect(
+        document.querySelectorAll("[data-inline-location-details]"),
+      ).toHaveLength(1);
+      expect(article.closest("[data-inline-location-details]")).not.toBeNull();
+      const explanation = within(article).getByText(
+        text.locationTable.incomplete,
+      );
+      expect(explanation).toBeVisible();
+      expect(
+        explanation.closest(
+          "[data-compact-location-identity], [data-compact-location-counts]",
+        ),
+      ).toBeNull();
+      expect(within(article).getByText(text.canvasInventory)).toBeVisible();
+      expect(mutation).not.toHaveBeenCalled();
+      // Media-query suppression and unobscured content are verified by the
+      // real four-viewport browser helper, not inferred from jsdom markers.
+    },
+  );
   it("opens details only on interaction and keeps map selection, zoom and focus after Escape", async () => {
     mount();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -3289,6 +3359,15 @@ describe("mobile storage workspace", () => {
       screen.getByRole("dialog", { name: "Location details" }),
     ).toBeVisible();
     const sheet = screen.getByRole("dialog", { name: "Location details" });
+    const article = within(sheet).getByRole("article", {
+      name: "Occupied FG · FG-1",
+    });
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+    expect(article.closest("[data-inline-location-details]")).toBeNull();
+    expect(
+      within(article).getByRole("heading", { name: "FG-1" }),
+    ).toBeVisible();
+    expect(within(article).getByTestId("zone-inventory-counts")).toBeVisible();
     // The sheet owns the only heading and close action; details stay intact.
     expect(within(sheet).queryByText("Selected location")).toBeNull();
     expect(

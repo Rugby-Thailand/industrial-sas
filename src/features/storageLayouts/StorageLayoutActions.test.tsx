@@ -943,6 +943,25 @@ describe("server-checked review", () => {
       });
       const table = screen.getByRole("table", { name: copy.reviewTitle });
       expect(screen.getAllByRole("table")).toHaveLength(1);
+      const model = screen.getByRole("img", { name: copy.modelLabel });
+      expect(
+        screen.getAllByRole("img", { name: copy.modelLabel }),
+      ).toHaveLength(1);
+      const readiness = screen.getByRole("complementary", {
+        name: copy.review,
+      });
+      expect(
+        readiness.compareDocumentPosition(table) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(
+        table.compareDocumentPosition(model) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(
+        screen.queryByRole("button", {
+          name: /Open floor .* on the map|เปิดชั้น .* ในแผนผัง/,
+        }),
+      ).toBeNull();
       const rowHeader = within(table).getByRole("rowheader");
       const row = rowHeader.closest("tr")!;
       expect(within(table).getAllByRole("columnheader")).toHaveLength(6);

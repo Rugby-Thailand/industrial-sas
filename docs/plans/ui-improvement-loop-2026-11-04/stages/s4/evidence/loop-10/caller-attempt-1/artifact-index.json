@@ -1,0 +1,30 @@
+{
+  "scope": "Exact181/184 caller attempt; two incorrect lower-bound expectations and one stale whole-group-opacity assertion. Actual production source retained; no timeout increase.",
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-10/attempt-1/caller-checks.json",
+      "archive": "caller-checks.json.gz",
+      "sourceSha256": "77acc4b2c65fb3a190b90a9e5995a1b2eeffaccca4f758635697ca3e1048a260",
+      "archiveSha256": "d760bc321f3de28406a08c1709d14a961527b37addfdcbbb7233f6a1cbceaa77"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-10/attempt-1/source-identity.json",
+      "archive": "source-identity.json.gz",
+      "sourceSha256": "512f25032cd060badd7edde6dd09cf043f17e6a20532184fd6db5fae89519490",
+      "archiveSha256": "5aa27a793603d296429eeba306bff8d6044dd7a203da385dc994aa33ee7f67f9"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-10/attempt-1/caller-checks-phase.log",
+      "archive": "caller-checks-phase.log.gz",
+      "sourceSha256": "3fe1566dfe6be2a1480a1677b6e9afa99582acbc2b495df4723830032bb4db3b",
+      "archiveSha256": "6fd85a0eda00c0903b76449f4c6aa2c99cdef55094387cad6b8e789716b30641"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-10/attempt-1/source",
+      "archive": "source.tar.gz",
+      "sourceTarSha256": "c323ae1773a4a2c9c899e930d1a58a5e8436b16f11daef4dc963dbd7ae2d2634",
+      "archiveSha256": "87780b59906a49b5119a7cea9cba0472585dab3fe762a2833e4aebd330924a3c",
+      "sourceFiles": 905
+    }
+  ]
+}

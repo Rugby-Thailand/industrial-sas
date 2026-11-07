@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { FloorMap } from "./FloorMap";
+import mapStyles from "./FloorMap.module.css";
 import { floorMapDemo } from "./storageFloorDemoData";
 vi.mock("@/hooks/useCanManage", () => ({ useCanManage: () => false }));
 vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
@@ -115,9 +116,13 @@ describe("canvas first workspace", () => {
     expect(screen.getByText("No storage locations match")).toBeVisible();
     expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Map view" }));
-    expect(view.container.querySelector("[data-map-zone-id]")).toHaveAttribute(
-      "opacity",
-      "0.3",
+    const unmatched = view.container.querySelector("[data-map-zone-id]")!;
+    // Only geometry fills dim; applying ancestor opacity would also fade
+    // the full identity, selection stroke and keyboard focus.
+    expect(unmatched).toHaveClass(mapStyles.unmatchedZoneSurface!);
+    expect(unmatched).not.toHaveAttribute("opacity");
+    expect(unmatched.querySelector("desc")).toHaveTextContent(
+      "Outside the current search or filters",
     );
     const noMatches = screen.getByText("No matching locations");
     expect(noMatches.closest('[role="status"]')).not.toBeNull();
@@ -127,9 +132,11 @@ describe("canvas first workspace", () => {
     fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
     expect(screen.getByRole("searchbox")).toHaveValue("");
     expect(screen.queryByText("No matching locations")).not.toBeInTheDocument();
-    expect(
-      view.container.querySelector("[data-map-zone-id]"),
-    ).not.toHaveAttribute("opacity", "0.3");
+    expect(unmatched).not.toHaveClass(mapStyles.unmatchedZoneSurface!);
+    expect(unmatched).not.toHaveAttribute("opacity");
+    expect(unmatched.querySelector("desc")).not.toHaveTextContent(
+      "Outside the current search or filters",
+    );
     expect(
       [...view.container.querySelectorAll("[data-map-zone-id] polygon")].map(
         (node) => node.getAttribute("points"),
