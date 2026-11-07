@@ -1,0 +1,373 @@
+{
+  "kind": "Exactly-one eight-shot current-source calibration result; NOT stage gate",
+  "sourceCommit": "a77a0238c79f8890fafced8f5520d29f82656107",
+  "integratedMain": "17de256e8dd5aa72cafaa44700f056ea3bb6e656",
+  "buildId": "eKaor6g7NhR25Qf0Le3gS",
+  "buildFingerprint": "b35cb39612b26f3648b8480a65503d9e41b44e8e822a48382ad31f74e967a698",
+  "runnerCommit": "6649ca4b",
+  "runnerSha256": "c6fa0ba68734f56823461f07e8028de6f975361034297929d683f82f61526deb",
+  "boundarySha256": "604f4491e05eab3038114cea692d48091133796a7d893a471bd6389183677bd9",
+  "receipt": {
+    "path": "output/ui-loop/s3/loop-4/calibration-1794011830817/runtime-calibration.json",
+    "sha256": "5cb0da62786ca6aa624494593788afe90ae6ec04f0fd32f48f38dec069529b5b"
+  },
+  "log": {
+    "path": "output/ui-loop/s3/loop-4/calibration-live-attempt-1.log",
+    "sha256": "80b39b2d82e0715fd8d6db728065bbb892ea7ad8d2015e44ad16ae6bc0425941"
+  },
+  "exitCode": 0,
+  "fullSuccess": true,
+  "checkpoints": [
+    {
+      "kind": "session-checkpoint",
+      "phase": "goto"
+    },
+    {
+      "kind": "session-checkpoint",
+      "phase": "catalogue-url",
+      "exactCatalogueMatches": true
+    },
+    {
+      "kind": "session-checkpoint",
+      "phase": "clerk-session"
+    },
+    {
+      "kind": "session-checkpoint",
+      "phase": "session-binding",
+      "durableOwnedMatches": true
+    },
+    {
+      "kind": "session-checkpoint",
+      "phase": "product-link"
+    },
+    {
+      "kind": "session-checkpoint",
+      "phase": "convex-token",
+      "tokenPresent": true
+    },
+    {
+      "kind": "session-checkpoint",
+      "phase": "callback-entered"
+    },
+    {
+      "kind": "session-checkpoint",
+      "phase": "callback-completed"
+    }
+  ],
+  "captureCount": 8,
+  "captureEvidence": [
+    {
+      "name": "fg-catalogue__th-mobile-light",
+      "png": {
+        "sha256": "fffb19a84fd66f8e6a0be72efcaedfe3f345a9ced095a9e41cf7bafc1e0d71b1",
+        "width": 780,
+        "height": 1688
+      },
+      "ariaSha256": "2fc6db8a53f056921ba724899dcee9bf7f26868ea0a6716e19752c94a8a2b8c0",
+      "semanticStable": true,
+      "exactUrl": true,
+      "presentation": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 2,
+        "dark": false,
+        "lang": "th"
+      },
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": [],
+      "manualPixelInspection": "Populated phone list; hierarchy, search/filter actions, quantities and status chips readable; no observed local clipping in captured content."
+    },
+    {
+      "name": "fg-catalogue__th-desktop-light",
+      "png": {
+        "sha256": "922c487dd91feebddcb43fcc663dad34b5aad54b781aebe49916177fd083f879",
+        "width": 1440,
+        "height": 900
+      },
+      "ariaSha256": "e806d4a6c42700991531cc866f1119380277293726a9052debf86cb2e374c886",
+      "semanticStable": true,
+      "exactUrl": true,
+      "presentation": {
+        "width": 1440,
+        "height": 900,
+        "deviceScaleFactor": 1,
+        "dark": false,
+        "lang": "th"
+      },
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": [],
+      "manualPixelInspection": "Populated desktop table with visible column filters and row edit controls; all displayed columns fit viewport."
+    },
+    {
+      "name": "fg-catalogue__en-mobile-dark",
+      "png": {
+        "sha256": "c77876eb223e5feef38bba26a2873c4ba6d999ff27570152da14f01ff2d335cc",
+        "width": 780,
+        "height": 1688
+      },
+      "ariaSha256": "65b1bba257ec8c0589c59c0eda08f31ab4386c27b7671630e747548f63b3371b",
+      "semanticStable": true,
+      "exactUrl": true,
+      "presentation": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 2,
+        "dark": true,
+        "lang": "en"
+      },
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": [],
+      "manualPixelInspection": "Populated phone list in dark theme; long record title remains readable, quantity/status line fits. Shared workspace name is intentionally ellipsized; no whole-shell claim."
+    },
+    {
+      "name": "fg-catalogue__en-desktop-dark",
+      "png": {
+        "sha256": "9be9c3d626bccb8760f32a8f31714c73525a243f23da36789aefc8d1f621d3ba",
+        "width": 1440,
+        "height": 900
+      },
+      "ariaSha256": "186c461732e6a0a940311153284fb92b6d3a7ef25c5fd1cf33d73fdcc92ec7f8",
+      "semanticStable": true,
+      "exactUrl": true,
+      "presentation": {
+        "width": 1440,
+        "height": 900,
+        "deviceScaleFactor": 1,
+        "dark": true,
+        "lang": "en"
+      },
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": [],
+      "manualPixelInspection": "Populated desktop table; first product title wraps to two lines while long progress descriptions remain readable. No truncation treated as a score or gate pass."
+    },
+    {
+      "name": "fg-new__th-mobile-light",
+      "png": {
+        "sha256": "a0388893e27d78020acb7488784cf4427899b0d914e921c0c3a2fe44ac45379e",
+        "width": 780,
+        "height": 1688
+      },
+      "ariaSha256": "db06c1cd1edd970f27855888c04fb09682c4a70c31eb430418e263e7525a5f67",
+      "semanticStable": true,
+      "exactUrl": true,
+      "presentation": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 2,
+        "dark": false,
+        "lang": "th"
+      },
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": [],
+      "manualPixelInspection": "Empty initial product form; required labels, stepper and visible Storage condition label fit. Footer lies below this initial viewport; no footer-action/runtime claim."
+    },
+    {
+      "name": "fg-new__th-desktop-light",
+      "png": {
+        "sha256": "97024a488a287c409bfb61ded524c41ebaa365a45da8dfbc382e33e174ffb433",
+        "width": 1440,
+        "height": 900
+      },
+      "ariaSha256": "e4b98d632fb8530b8f0e56b6da4731f1a20338e85518c0f62198cf2a16cd3f2c",
+      "semanticStable": true,
+      "exactUrl": true,
+      "presentation": {
+        "width": 1440,
+        "height": 900,
+        "deviceScaleFactor": 1,
+        "dark": false,
+        "lang": "th"
+      },
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": [],
+      "manualPixelInspection": "Empty initial form and Cancel/Save draft/Next footer visible; static hierarchy only, no button activated."
+    },
+    {
+      "name": "fg-new__en-mobile-dark",
+      "png": {
+        "sha256": "70dab1fe2b84e4c3e3c8842c01bce3fdec77732de65110a48288ae22a4b3475a",
+        "width": 780,
+        "height": 1688
+      },
+      "ariaSha256": "7950876ce7c4ed1f4bbd4ca621e596618da6c69ba3a63ef301e2745294621ba7",
+      "semanticStable": true,
+      "exactUrl": true,
+      "presentation": {
+        "width": 390,
+        "height": 844,
+        "deviceScaleFactor": 2,
+        "dark": true,
+        "lang": "en"
+      },
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": [],
+      "manualPixelInspection": "Empty initial product form in dark theme; visible labels and closed References section agree with ARIA. Footer below initial viewport; no action-flow claim."
+    },
+    {
+      "name": "fg-new__en-desktop-dark",
+      "png": {
+        "sha256": "0ca1fab70c70930354e3ce955294240df716632daec7afb673968d2c8e9d6688",
+        "width": 1440,
+        "height": 900
+      },
+      "ariaSha256": "897525f087589ac3002d58cfebc41137ed8705c4c2474dc272755b7dc1ce9ed2",
+      "semanticStable": true,
+      "exactUrl": true,
+      "presentation": {
+        "width": 1440,
+        "height": 900,
+        "deviceScaleFactor": 1,
+        "dark": true,
+        "lang": "en"
+      },
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": [],
+      "manualPixelInspection": "Empty initial form; required fields, Storage condition, collapsed References and action hierarchy visible. No submit/save performed."
+    }
+  ],
+  "accounting": {
+    "authDelivered": 43,
+    "allAuthResponded": true,
+    "businessWrites": 0,
+    "refusals": 0,
+    "uncertainties": 0,
+    "contexts": 9,
+    "actualDocuments": 9,
+    "routePhases": 10,
+    "documentCeiling": 10,
+    "trackedHandlers": 22,
+    "allHandlersResponseCompleteAndFulfilled": true,
+    "scopedDrains": 9,
+    "allScopesFrozenPending0": true,
+    "globalDrainFrozen": true,
+    "globalPending": 0,
+    "cancellations": 0,
+    "sessionsClosed": true,
+    "transportsClosed": true,
+    "safe": true,
+    "consumersClosed": true
+  },
+  "cleanup": [
+    {
+      "privateMode0600": true,
+      "ticketDelivery": "responded",
+      "ticketStatus": "pending",
+      "ticketStatusSource": "initial-create-response",
+      "ticketConsumptionConfirmed": true,
+      "ticketCleanupBasis": "consumed-confirmed-and-session-revoked",
+      "consumedCleanupVerified": true,
+      "sessionRevoke": "responded",
+      "sessionReadbackVerified": true,
+      "failures": []
+    }
+  ],
+  "postflight": {
+    "verified": true,
+    "sourceBuild": true,
+    "servedAsset": true,
+    "helperPins": true,
+    "cacheIdentity": true,
+    "backendDeployment": true
+  },
+  "frontend": {
+    "receipt": "output/ui-loop/s3/loop-4/frontend-switch.json",
+    "sha256": "3de994eabbc32a89baf50f2bb1afed1c4013abce8cf2e6b93ffddd93529f03d4",
+    "stoppedOnly": [90380, 90384],
+    "currentOwnerPid": 5349,
+    "currentAppPid": 5353,
+    "port": 3173
+  },
+  "gallery": {
+    "path": "output/ui-loop/s3/loop-4/calibration-gallery.html",
+    "sha256": "9e9eabc3ac03cf9a9e47d3f766710a817a3f369fa67554e1ada5d80b5a03649e",
+    "baselineSource": "43565105",
+    "scoreInheritance": false,
+    "originalPngsUnmodified": true
+  },
+  "artifacts": [
+    {
+      "path": "output/ui-loop/s3/loop-4/calibration-1794011830817/fg-catalogue__th-mobile-light.png",
+      "sha256": "fffb19a84fd66f8e6a0be72efcaedfe3f345a9ced095a9e41cf7bafc1e0d71b1"
+    },
+    {
+      "path": "output/ui-loop/s3/loop-4/calibration-1794011830817/fg-catalogue__th-mobile-light.aria.yml",
+      "sha256": "2fc6db8a53f056921ba724899dcee9bf7f26868ea0a6716e19752c94a8a2b8c0"
+    },
+    {
+      "path": "output/ui-loop/s3/loop-4/calibration-1794011830817/fg-catalogue__th-desktop-light.png",
+      "sha256": "922c487dd91feebddcb43fcc663dad34b5aad54b781aebe49916177fd083f879"
+    },
+    {
+      "path": "output/ui-loop/s3/loop-4/calibration-1794011830817/fg-catalogue__th-desktop-light.aria.yml",
+      "sha256": "e806d4a6c42700991531cc866f1119380277293726a9052debf86cb2e374c886"
+    },
+    {
+      "path": "output/ui-loop/s3/loop-4/calibration-1794011830817/fg-catalogue__en-mobile-dark.png",
+      "sha256": "c77876eb223e5feef38bba26a2873c4ba6d999ff27570152da14f01ff2d335cc"
+    },
+    {
+      "path": "output/ui-loop/s3/loop-4/calibration-1794011830817/fg-catalogue__en-mobile-dark.aria.yml",
+      "sha256": "65b1bba257ec8c0589c59c0eda08f31ab4386c27b7671630e747548f63b3371b"
+    },
+    {
+      "path": "output/ui-loop/s3/loop-4/calibration-1794011830817/fg-catalogue__en-desktop-dark.png",
+      "sha256": "9be9c3d626bccb8760f32a8f31714c73525a243f23da36789aefc8d1f621d3ba"
+    },
+    {
+      "path": "output/ui-loop/s3/loop-4/calibration-1794011830817/fg-catalogue__en-desktop-dark.aria.yml",
+      "sha256": "186c461732e6a0a940311153284fb92b6d3a7ef25c5fd1cf33d73fdcc92ec7f8"
+    },
+    {
+      "path": "output/ui-loop/s3/loop-4/calibration-1794011830817/fg-new__th-mobile-light.png",
+      "sha256": "a0388893e27d78020acb7488784cf4427899b0d914e921c0c3a2fe44ac45379e"
+    },
+    {
+      "path": "output/ui-loop/s3/loop-4/calibration-1794011830817/fg-new__th-mobile-light.aria.yml",
+      "sha256": "db06c1cd1edd970f27855888c04fb09682c4a70c31eb430418e263e7525a5f67"
+    },
+    {
+      "path": "output/ui-loop/s3/loop-4/calibration-1794011830817/fg-new__th-desktop-light.png",
+      "sha256": "97024a488a287c409bfb61ded524c41ebaa365a45da8dfbc382e33e174ffb433"
+    },
+    {
+      "path": "output/ui-loop/s3/loop-4/calibration-1794011830817/fg-new__th-desktop-light.aria.yml",
+      "sha256": "e4b98d632fb8530b8f0e56b6da4731f1a20338e85518c0f62198cf2a16cd3f2c"
+    },
+    {
+      "path": "output/ui-loop/s3/loop-4/calibration-1794011830817/fg-new__en-mobile-dark.png",
+      "sha256": "70dab1fe2b84e4c3e3c8842c01bce3fdec77732de65110a48288ae22a4b3475a"
+    },
+    {
+      "path": "output/ui-loop/s3/loop-4/calibration-1794011830817/fg-new__en-mobile-dark.aria.yml",
+      "sha256": "7950876ce7c4ed1f4bbd4ca621e596618da6c69ba3a63ef301e2745294621ba7"
+    },
+    {
+      "path": "output/ui-loop/s3/loop-4/calibration-1794011830817/fg-new__en-desktop-dark.png",
+      "sha256": "0ca1fab70c70930354e3ce955294240df716632daec7afb673968d2c8e9d6688"
+    },
+    {
+      "path": "output/ui-loop/s3/loop-4/calibration-1794011830817/fg-new__en-desktop-dark.aria.yml",
+      "sha256": "897525f087589ac3002d58cfebc41137ed8705c4c2474dc272755b7dc1ce9ed2"
+    }
+  ],
+  "nextBoundary": "bec129e7/PR129 after frozen calibration; fresh actual caller dialog pixels/Tab/pending/Close-next-Back still required",
+  "limits": [
+    "Only two definitions/eight initial-state shots, not full40screen capture or overall >=9 gate",
+    "No independent current-source Sol/Opus score assigned",
+    "Twelve reserved-fixture shots still missing; fixture windows CLOSED",
+    "Admin-only; no worker-permission/physical camera/keyboard/device claim",
+    "No authenticated packing focus retry; unit-row fix proved with real controls offline",
+    "Current ticket consumption confirmed and corresponding session revoked/readback; no revoked-ticket claim for consumed ticket",
+    "Historical unknown tickets remain unknown",
+    "Auth SDK cleanup transport deadline remains a documented runtime limit; this attempt cleanup actually completed",
+    "PR129 not included in current source; shared component proof is not actual caller proof"
+  ]
+}
