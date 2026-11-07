@@ -1,0 +1,136 @@
+{
+  "sourceCommit": "4aafa5040649f7aca0e9aeabcfd925c837402604",
+  "group": 5,
+  "screens": [
+    "building-help",
+    "building-model",
+    "building-settings"
+  ],
+  "scores": {
+    "sol": {
+      "building-model": 8,
+      "building-settings": 9,
+      "building-help": 9
+    },
+    "opus": {
+      "building-model": 7,
+      "building-settings": 8,
+      "building-help": 8
+    }
+  },
+  "mandatoryInputsAttested": true,
+  "bothProcessesExitedZero": true,
+  "dualGroupPass": false,
+  "wholeStagePass": false,
+  "scope": "Exact blind pair and frozen-scorer outputs only; unaudited screens and runtime failures remain independent. No source edit or score inheritance.",
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-11/raw-sol-g5.json",
+      "archive": "raw-sol-g5.json.gz",
+      "sourceSha256": "30310859e254511c9a995bad12af92d821ea63cd9effa2b5e4984a0887f1d01b",
+      "archiveSha256": "1a7fc80c61cbd1f70b03f02e58a0abdf6d66aa6a24890d5cb648310a590f819e"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/sol-run-results-g5.json",
+      "archive": "sol-run-results-g5.json.gz",
+      "sourceSha256": "01266d812e31ebbae432ac70722ad0efaa98f3b4f1742b10b734d6f34212f8af",
+      "archiveSha256": "73d1208958b133148a6610079c019eeda439d3aea82eb9fcfd3d1307a510f70e"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/audit-sol-partial-through-g5.json",
+      "archive": "audit-sol-partial-through-g5.json.gz",
+      "sourceSha256": "7e7531c3cf69f61834a17f657d337ebd33584e471a5635ad3108d0a3fb50059d",
+      "archiveSha256": "e9f659d77d1575ddeae885b67012f5a852598eed30e196a96a514f231d081589"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/codex-sol-g5.log",
+      "archive": "codex-sol-g5.log.gz",
+      "sourceSha256": "1054ea6f6ca3528a3ed48d61de2575af0eb6767937b64b7b2a9ed5756546beb7",
+      "archiveSha256": "cfd8f9e51b5dcb9444c24d1c442af3c598328fa47dd4c2405087a0c9a20c047d"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/audit-sol-g5-wrapper.log",
+      "archive": "audit-sol-g5-wrapper.log.gz",
+      "sourceSha256": "6ca6b91d730ed646355712bc5134e6ba5364352ffac4c5f371bb1f52a9572f90",
+      "archiveSha256": "acc0987a94f1bf3c1af9b73a8e81f5de70837686a27bf86b533ed323802770c5"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/effective-sol-g5.md",
+      "archive": "effective-sol-g5.md.gz",
+      "sourceSha256": "3415fd59323094e545676cc5a72827cca9812e9b0d81a8bb4bb37d1f047938b2",
+      "archiveSha256": "b76903a04508b8072299426161a0f074c2b2451b1d442973af3dd8399a483444"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/score-sol-partial-through-g5.log",
+      "archive": "score-sol-partial-through-g5.log.gz",
+      "sourceSha256": "0e31b082d2f45410c8cdd1f22d2db537e94a135c77623a20a30878b5a2f38c17",
+      "archiveSha256": "e26bc05204560ade666ae0dd20848ef9241f92886fbf02405a05c0cf469b0d82"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/raw-opus-g5.json",
+      "archive": "raw-opus-g5.json.gz",
+      "sourceSha256": "4acf67dae09d6a8e85aeded3edee8bc218e90f67d087cb71e95aba592cb0f462",
+      "archiveSha256": "e1f2e2c64a774d4618b82c4f48f1afc9fdd8db7fe7a8c432638d1c6030b154af"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/opus-run-results-g5.json",
+      "archive": "opus-run-results-g5.json.gz",
+      "sourceSha256": "316fee6ba873936df4ca176315b980cc1d9ea6a08ffd70717daa861eea202ad3",
+      "archiveSha256": "b644d8f0ffebf93cb45a5c7a952e746f97950fe86cc2ed3d2006e7e4492ffc6b"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/audit-opus-partial-through-g5.json",
+      "archive": "audit-opus-partial-through-g5.json.gz",
+      "sourceSha256": "7c24fb6c633b4ba57a1406d43bb460622e1356d2ffd4c8043de43117b5b7749c",
+      "archiveSha256": "87fea0713e7159a5386956ebf47e12ef00e3232de903b9909d5a724f5ec22607"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/kiro-opus-g5.log",
+      "archive": "kiro-opus-g5.log.gz",
+      "sourceSha256": "90653798e5969a733a4e839c0ade9c92e0c93cbd883bf84f165b2a34a3da0006",
+      "archiveSha256": "2e229ea08de6b1dca300c39033d9f7a0ad0048a424b9b04b79886814be2486f8"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/audit-opus-g5-wrapper.log",
+      "archive": "audit-opus-g5-wrapper.log.gz",
+      "sourceSha256": "59f1c2b1270bb78290f2e2834b9c8c60e6af79973690d14fcd8b552afd51a7ac",
+      "archiveSha256": "460120e2d2b82f839cf998ce53b07a025e612a87225b01d4e128b7dd8b2b785e"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/effective-opus-g5.md",
+      "archive": "effective-opus-g5.md.gz",
+      "sourceSha256": "a0b56fdd255ee19165f9cc190815d68ed1ac7f62c612932b33889ec610ac91e2",
+      "archiveSha256": "00ffe9d2de362d83cd9c353d538dc932c6247dd2b189b901f5ad90e8c1022043"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/score-opus-partial-through-g5.log",
+      "archive": "score-opus-partial-through-g5.log.gz",
+      "sourceSha256": "b6c9d55806a44cd06c2a5c5bd5fb088d8470cb6e79ba2d6aacb2d61b8928c567",
+      "archiveSha256": "c6a1820417d318e3a8143273d8164710df77f2c507c4e35e9e4c33219c71c5d1"
+    },
+    {
+      "source": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-11/archive-audit-group.py",
+      "archive": "archive-audit-group.py.gz",
+      "sourceSha256": "732d64754531ff8d5ec4ec55d47096d692a510fc35cb2a33376691de11dea947",
+      "archiveSha256": "f080983d31f79d507d6f672cdf8a099a7396efad0f38170ccc0af0ecc6688c5c"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/audit-progress.mjs",
+      "archive": "audit-progress.mjs.gz",
+      "sourceSha256": "35fea92a58b77edbd2f745bddd255f19dfe38cc1acb42b483329d91402e493cc",
+      "archiveSha256": "16173448d9d367bac580b3e035b1abec6b7db0baaed00cb06455ebca66497fc9"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/audit-protocol-binding.json",
+      "archive": "audit-protocol-binding.json.gz",
+      "sourceSha256": "e167a8b7646eaa927a35da4a16e124d7a2fa30cad7b625e67adc677541d51283",
+      "archiveSha256": "79160caf3d2e34b3925079fbc6c2e135897de775939cea0136fcb2757b62ede0"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/triage-g5.json",
+      "archive": "triage-g5.json.gz",
+      "sourceSha256": "3964f82372fd5c3b4bfff263952ba810bf1e39ef4bb154709731abca8d8dffa9",
+      "archiveSha256": "45910d08cb6a8b77e1008f4e0639ebe822c9d0d3ec0a96793b4c94e6bcff040e"
+    }
+  ]
+}
