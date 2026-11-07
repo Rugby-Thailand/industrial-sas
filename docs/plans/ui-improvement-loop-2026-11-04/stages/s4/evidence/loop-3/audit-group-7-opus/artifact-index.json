@@ -1,0 +1,54 @@
+{
+  "sourceCommit": "639032f66cdf9b22687b91f8bac413e165f619cc",
+  "partialGroupOnly": true,
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-3/raw-opus-g7-complete.json",
+      "archive": "raw-opus-g7-complete.json",
+      "sourceSha256": "7302c56239de4d00f447a76d2b5b9fe6035e3b3eb431525816e0fd7dcee73a5d",
+      "archiveSha256": "7302c56239de4d00f447a76d2b5b9fe6035e3b3eb431525816e0fd7dcee73a5d"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/opus-run-results-g7-complete.json",
+      "archive": "opus-run-results-g7-complete.json",
+      "sourceSha256": "2b959974588ba48599ee4049dc746619615adc88628201776a72add8116a8730",
+      "archiveSha256": "2b959974588ba48599ee4049dc746619615adc88628201776a72add8116a8730"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/audit-opus-g7-complete.json",
+      "archive": "audit-opus-g7-complete.json",
+      "sourceSha256": "03b7857a5ae35afe3ca1508897b3520a7869c85d38540c520d5ea7aff80d6200",
+      "archiveSha256": "03b7857a5ae35afe3ca1508897b3520a7869c85d38540c520d5ea7aff80d6200"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/kiro-opus-g7-complete.log",
+      "archive": "kiro-opus-g7-complete.log.gz",
+      "sourceSha256": "30c32e75d5db396785b8906d438b11b20d362a87f33b78fcc9e9a8ea4c3fd857",
+      "archiveSha256": "23faab6408727b809d2909d1b8e436498edf819bee60af3511ca129fe56b864a"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/effective-opus-g7-complete.md",
+      "archive": "effective-opus-g7-complete.md.gz",
+      "sourceSha256": "c9d838e8bb12ebecc91b0a1827787083910217de4cc7bb530b9db82b68f90d75",
+      "archiveSha256": "708b4957c5c4ea52dc34faca1b6968208f29d9a17f9882553eecf7b9fd8a7d7c"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/opus-g7-complete-input-review.json",
+      "archive": "opus-g7-complete-input-review.json",
+      "sourceSha256": "6eb669e815c84acaa0cf7b51c9a225586f83928bfd84a0367f1046e6cb58a229",
+      "archiveSha256": "6eb669e815c84acaa0cf7b51c9a225586f83928bfd84a0367f1046e6cb58a229"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/kiro-availability-g7.log",
+      "archive": "kiro-availability-g7.log.gz",
+      "sourceSha256": "976f501887360df7227db41548e6a5e11615349f3ccebbfd21e7f219448778be",
+      "archiveSha256": "986b58801580ab5bd61211264d79b26dab9d14e1254dd3130038ac9705420d98"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/opus-phase-g7-complete.log",
+      "archive": "opus-phase-g7-complete.log.gz",
+      "sourceSha256": "1bd8f7bfc68fd6d12f888641be7b6a05e67d2f66b5e272e5fe2440e94ebfa744",
+      "archiveSha256": "ebc367b42b47b19dd117a9d479f7361fe22f8203a38633474c81d451de8255bf"
+    }
+  ]
+}

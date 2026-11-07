@@ -319,8 +319,8 @@
       "auditBinding": "evidence/loop-3/audit-freeze/audit-bundle-binding.json",
       "auditProgress": {
         "completeGroups": {
-          "sol": [1, 2, 3, 4, 5, 6, 7],
-          "opus": [1, 2, 3, 4, 5, 6]
+          "sol": [1, 2, 3, 4, 5, 6, 7, 8],
+          "opus": [1, 2, 3, 4, 5, 6, 7]
         },
         "catalogueSol": 8,
         "catalogueOpusComplete": 8,
@@ -344,7 +344,9 @@
           "evidence/loop-3/audit-group-6-sol",
           "evidence/loop-3/audit-group-5-opus",
           "evidence/loop-3/audit-group-6-opus",
-          "evidence/loop-3/audit-group-7-sol"
+          "evidence/loop-3/audit-group-7-sol",
+          "evidence/loop-3/audit-group-7-opus",
+          "evidence/loop-3/audit-group-8-sol"
         ],
         "group2Opus": {
           "buildings-empty": 8,
@@ -369,8 +371,8 @@
           "building-table": 8
         },
         "remainingGroups": {
-          "sol": [8, 9, 10, 11, 12, 13],
-          "opus": [7, 8, 9, 10, 11, 12, 13]
+          "sol": [9, 10, 11, 12, 13],
+          "opus": [8, 9, 10, 11, 12, 13]
         },
         "group5Sol": {
           "building-model": 8,
@@ -394,6 +396,16 @@
           "floor-dimensions": 8,
           "floor-area-new": 8,
           "floor-location-new": 8
+        },
+        "group7Opus": {
+          "floor-dimensions": 8,
+          "floor-area-new": 8,
+          "floor-location-new": 7
+        },
+        "group8Sol": {
+          "review-active": 8,
+          "building-unavailable": 9,
+          "locations": 8
         }
       }
     },
@@ -542,6 +554,43 @@
       ],
       "gallery": "annotated/loop-6-model/index.html",
       "annotationEvidence": "evidence/loop-6/model-annotation/artifact-index.json"
+    },
+    {
+      "loop": 7,
+      "commit": "2a1e7e04600ac7c40ce11477515d65cce3559eef",
+      "appHash": "b5d5bd9c7f1eaa4d616d9b3d33c0ca5fe19e882e67037b9eb4a12bf9889137e0",
+      "buildId": "vnOWi0rNR8syavoO3tn8r",
+      "status": "frozen-targeted-model-settings",
+      "gatePassed": false,
+      "scores": {},
+      "checks": {
+        "callerFocusedCases": 16,
+        "normalNavigationLintTypeFormat": "passed",
+        "componentFixtures": 20,
+        "productionBuild": "passed;903 unchanged source files,tsconfig restored",
+        "modelSummary": {
+          "passed": 4,
+          "expected": 4
+        },
+        "helpSettings": {
+          "passed": 4,
+          "closures": 24,
+          "acceptedPairs": 12
+        },
+        "canonicalCaptures": {
+          "healthy": 32,
+          "expected": 146,
+          "complete": false
+        }
+      },
+      "evidence": "evidence/loop-7/targeted-current/artifact-index.json",
+      "gallery": "annotated/loop-7-model/index.html",
+      "limits": [
+        "Targeted checkpoint, not a complete current-source visual/runtime gate.",
+        "Prior Loop6 desktop target failures and failed numeric-class attempt retained unchanged.",
+        "Settings saving, successful business completion, worker permissions and physical-device coverage unestablished; fixture windows CLOSED.",
+        "Zero observed mutation attempts and layout query equality are scoped evidence, not global write-quiescence proof."
+      ]
     }
   ]
 }

@@ -1,0 +1,36 @@
+{
+  "accepted": true,
+  "processExitCode": 0,
+  "mandatoryInputsAttested": true,
+  "basis": "Full mandatory-input attestation, successful Kiro tool completion log, 35 provenance hashes, runtime inputs and final log hash independently verified; four duplicate ARIA pairs byte-compared. Frozen639 source only.",
+  "toolLogLimit": "Kiro log reports generic tool names/status, not every read path; full input read scope rests on explicit auditor attestation plus completion/provenance evidence, not a separately replayed access trace. Unsupported effort warning retained.",
+  "provenanceFileCount": 35,
+  "runtimeFileCount": 86,
+  "duplicateChecks": [
+    {
+      "mobile": "output/ui-loop/s4/loop-3/floor-area-new__th-mobile-light.aria.yml",
+      "desktop": "output/ui-loop/s4/loop-3/floor-area-new__th-desktop-light.aria.yml",
+      "byteEqual": true,
+      "sha256": "43c1980f2538029004ad88909ecc9c91c1c339a87ab1ee1606c568b39e00ec04"
+    },
+    {
+      "mobile": "output/ui-loop/s4/loop-3/floor-area-new__en-mobile-dark.aria.yml",
+      "desktop": "output/ui-loop/s4/loop-3/floor-area-new__en-desktop-dark.aria.yml",
+      "byteEqual": true,
+      "sha256": "e1489bd1cfbee82080e1609b7b67a12d2443b832bbf79a896967fe3a281620f6"
+    },
+    {
+      "mobile": "output/ui-loop/s4/loop-3/floor-location-new__th-mobile-light.aria.yml",
+      "desktop": "output/ui-loop/s4/loop-3/floor-location-new__th-desktop-light.aria.yml",
+      "byteEqual": true,
+      "sha256": "aa49a6205526625871f5fa08ae3ff94b83ed1635c4d52a4644a4bb7aac5fb2e9"
+    },
+    {
+      "mobile": "output/ui-loop/s4/loop-3/floor-location-new__en-mobile-dark.aria.yml",
+      "desktop": "output/ui-loop/s4/loop-3/floor-location-new__en-desktop-dark.aria.yml",
+      "byteEqual": true,
+      "sha256": "3bf3733b891d2050df724899274da7935ad5ff1e99377cf50df3ab33b4517fd0"
+    }
+  ],
+  "notes": "Auditor: claude-opus-5.5 via Kiro CLI, blind; no earlier scores, other auditor reports, implementer notes, ledger or git diff were read. Pixels: all 12 listed PNGs were opened and inspected as images (phones 780×1688 at 2×, desktops 1440×900). Each capture covers only the viewport, so content below the fold was judged from ARIA only. Mandatory documents read in full: rubric.md, decisions.md, PRODUCT.md (35 lines), design-system.md (274 lines; read in two chunks to EOF after the first chunk truncated at line 183), audit.schema.json, and runtime-qa.json (1893 lines; read in three chunks to EOF). The benchmark section was supplied in the prompt. ARIA coverage, checked with md5: the 4 floor-dimensions snapshots are all distinct and were read in full. floor-area-new th-mobile = th-desktop (b4f4c146…) and en-mobile = en-desktop (b3bc0509…); one of each pair was read in full. floor-location-new th-mobile = th-desktop (f77b5bee…) and en-mobile = en-desktop (ee5044f3…); one of each pair was read in full. That makes 8 distinct snapshots, all read to EOF. Frozen source under output/ui-loop/s4/loop-3/source was read by section to confirm findings: StorageZonesPanel.tsx (745-760, 841, 915-940), StorageLayoutScreens.tsx (3730-3775), AreaOverview.tsx (40-140), AreaColorPicker.tsx:156, StorageZoneDraftPreview.tsx (prop grep), and messages/en.json and th.json line 450. Not every listed source file was read in full; that is permitted for findings. Runtime evidence: 32/32 navigation checks passed, and local-draft offset and dialog focus/discard checks passed; per D9 these support interactive behaviour, and missing states are filed as coverage. The malformed review-route failures in runtime-qa.json belong to another screen group and were not scored here. Cross-screen observations: (1) The two creation dialogs share a layout but differ in DOM order (area: preview first with CSS order-first; spot: form first), in the name default (prefilled value vs placeholder), and in preview labelling (area label passed, spot label not). (2) The draft 3D previews in both dialogs show label collisions on this fixture. (3) The phone dialogs use 48 px fields and a sticky primary-above-Cancel footer, and the desktop dialogs use about 36 px controls. Thai rendering showed no clipped tone marks or mid-word breaks. The desktop chip 'ช่องว่างหน้า / ลิฟต์' breaks at a word boundary, but the break is semantically awkward (P3, not filed). Dark and light status legends use pattern plus text, not colour alone. INPUT_ATTESTATION: complete"
+}

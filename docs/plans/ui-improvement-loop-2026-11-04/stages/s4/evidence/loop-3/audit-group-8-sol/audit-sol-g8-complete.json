@@ -1,0 +1,153 @@
+{
+  "auditor": "gpt-6.1-sol",
+  "stage": 4,
+  "loop": "3",
+  "capturedAt": "2026-11-06T20:51:14.089Z",
+  "screens": [
+    {
+      "id": "review-active",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Active-building review still gives pre-activation instructions",
+          "evidence": "All four review-active PNGs: the active-status notice is immediately followed by “Fix these before activation” or its Thai equivalent. src/features/storageLayouts/StorageLayoutScreens.tsx:4099 and :4117; messages/en.json:763; messages/th.json:763.",
+          "fix": "Use status-specific Notice copy: “รายการที่ต้องแก้ไข / Issues to resolve” for active buildings, retaining activation wording for drafts and all existing validation.",
+          "benchmark": "",
+          "id": "S4-L3-solg8-complete-01"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Repeated warnings and identical actions make readiness hard to scan",
+          "evidence": "review-active__th-mobile-light.png and review-active__en-mobile-dark.png, warning panel: repeated explanations and large separate Edit floor rows fill the viewport before floor 2 appears. Desktop counterparts show nine copies of the same explanation. ARIA confirms six identical floor-1 destinations and three floor-2 destinations. src/features/storageLayouts/StorageLayoutScreens.tsx:4060–4081.",
+          "fix": "Group matching issues by floor, show an issue count and one explanation, keep affected location codes and names visible, and provide one existing 48px Button per floor.",
+          "benchmark": "",
+          "id": "S4-L3-solg8-complete-02"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Use active-state wording and group repeated readiness issues into compact, actionable floor sections.",
+      "average": 8.1,
+      "cap": 9,
+      "score": 8
+    },
+    {
+      "id": "building-unavailable",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 9,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Recovery instruction has no action beside it",
+          "evidence": "All four building-unavailable PNGs: the notice instructs users to open Buildings & spots but contains only text. ARIA confirms no link inside the status notice; recovery requires finding the breadcrumb or navigation. src/features/storageLayouts/StorageLayoutScreens.tsx:272–281.",
+          "fix": "Add one shared Button with the locale-aware Link labeled “เปิดอาคารและจุดจัดเก็บ / Open Buildings & spots” inside the Notice, targeting the audited catalogue route while preserving existing Back behavior.",
+          "benchmark": "",
+          "id": "S4-L3-solg8-complete-03"
+        },
+        {
+          "severity": "P1",
+          "type": "behaviour",
+          "title": "Malformed review links bypass the unavailable-building recovery",
+          "evidence": "runtime-qa.json, malformed checks: review direct-header and native-origin cases fail in all four variants with layoutReadiness ArgumentValidationError. src/features/storageLayouts/StorageLayoutScreens.tsx:3970 sends the raw ID before the unavailable branch at :3984; convex/storageLayouts/writes.ts:1136 requires a storageBuildings ID.",
+          "fix": "Skip the readiness query until the building lookup confirms a found building, then use its validated identity. Route missing or malformed IDs through BuildingUnavailable and verify direct-link and origin-preserving Back recovery.",
+          "benchmark": "",
+          "id": "S4-L3-solg8-complete-04"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Place a named recovery action in the notice and make malformed review links reach the same recoverable state.",
+      "average": 8.6,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "locations",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 7,
+        "feedback": 8,
+        "ergonomics": 7,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Mobile catalogue spends almost a screen on each location",
+          "evidence": "locations__th-mobile-light.png and locations__en-mobile-dark.png: results start around CSS y=433, and the first location extends to approximately y=797. Identity, building, dimensions, status explanation and actions occupy separate full-width bands. Desktop rows also repeat the status explanation. src/features/storageLayouts/StorageLocationCatalogue.tsx:536–596.",
+          "fix": "Compact the responsive row using the existing spacing tokens: place building/floor beneath identity, put dimensions and status together where they fit, and move the repeated building-status explanation to one collection-level hint. Preserve wrapping and 48px action targets.",
+          "benchmark": "",
+          "id": "S4-L3-solg8-complete-05"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Occupancy disclosure presents unexplained dash counts",
+          "evidence": "All four locations PNGs show “Sublocations / occupancy (— / —)” or its Thai equivalent. ARIA repeats this across every row. src/features/storageLayouts/StorageLocationCatalogue.tsx:722–746 confirms that details are not requested until expansion.",
+          "fix": "Before loading, label the existing disclosure “ดูตำแหน่งย่อยและการจัดเก็บ / View sublocations and stored units”. After loading, show separately labeled position and pallet counts instead of an ambiguous slash pair; retain DataGate loading and error feedback.",
+          "benchmark": "",
+          "id": "S4-L3-solg8-complete-06"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Make mobile rows substantially easier to scan and replace unloaded dash pairs with an explicit disclosure label.",
+      "average": 7.9,
+      "cap": 9,
+      "score": 8
+    }
+  ],
+  "missing": [
+    "buildings",
+    "buildings-empty",
+    "buildings-loading",
+    "buildings-error",
+    "building-new",
+    "building-new-dirty",
+    "building-map",
+    "building-table",
+    "building-model",
+    "building-settings",
+    "building-help",
+    "building-usage",
+    "floor-editor",
+    "floor-dimensions",
+    "floor-area-new",
+    "floor-location-new",
+    "locations-empty",
+    "floor-offset",
+    "floor-empty-search",
+    "building-loading",
+    "building-new-pending",
+    "floor-selection",
+    "floor-spot-edit",
+    "floor-positions",
+    "building-status-confirm",
+    "review-draft",
+    "building-vacant"
+  ],
+  "stageScore": 8,
+  "stageMedian": 8,
+  "notes": [
+    "INPUT_ATTESTATION: complete. Inspected all 12 canonical PNGs as pixels in the requested order, including phone captures at their stated 2× density. Read rubric.md (91 lines), decisions.md (34), PRODUCT.md (35), design-system.md (274), runtime-qa.json (1893), and audit.schema.json completely to EOF. Re-read the design system in bounded chunks after an initially truncated combined response. Read the supplied benchmark sections and corresponding repository sections: warehouse desktop patterns, warehouse desktop audit anchors, and cross-cutting anchors. Read all 12 ARIA snapshots independently and completely (2438 logical lines); byte-for-byte comparison found no identical pairs, so no deduplication was used. Read relevant frozen source sections for every source-backed finding, plus Notice, button variants, translation entries, useStorageBuilding, the readiness reference and server validator. Application source reads stayed under output/ui-loop/s4/loop-3/source; citations use original repository-relative paths. No mandatory input was unavailable. No earlier scores, auditor reports, implementer notes, changes files, ledger, git diff, secrets, environment files, live application source, other agents or models were inspected. Shared shell presentation is consistent across these screens; no separate shell defect was established. Captured Thai text wraps without visible clipping, statuses include text, and supplied capture checks report no overflow, console errors or axe violations. Dimensions judge the captured states; the verified malformed-review flow failure is reported separately and does not lower dimensions for the pictured invalid-detail state. Runtime evidence reports 32/32 navigation checks, but overallPassed=false because malformed review recovery fails. Its admin-only emulation and absence of successful-write/completion and physical-device evidence remain coverage limits, without deductions from captured-state dimensions."
+  ]
+}

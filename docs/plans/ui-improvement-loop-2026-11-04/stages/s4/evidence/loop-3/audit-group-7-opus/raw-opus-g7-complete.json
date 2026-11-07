@@ -1,0 +1,165 @@
+{
+  "screens": [
+    {
+      "id": "floor-dimensions",
+      "dimensions": {
+        "taskFocus": 7,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 7,
+        "language": 8,
+        "accessibility": 8,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "On the phone, the floor-dimension editor is not visible after choosing Edit floor",
+          "evidence": "floor-dimensions__th-mobile-light.png and floor-dimensions__en-mobile-dark.png: the whole 844 px viewport is header, building identity, task bar, toolbar and 2D map, down to the legend at y≈1620 (2×). The ARIA snapshot places button \"ขนาดชั้น\"/\"Floor dimensions\" [expanded] and the width/depth/height spinbuttons after region \"แผนผังชั้นแบบโต้ตอบ\", so the user must scroll past the full map to reach the controls the active task (\"แก้ไขชั้น 1\" [pressed]) is for.",
+          "fix": "On narrow widths in editing mode, move the collapsible Floor dimensions panel (or a compact summary row with its expand button) above the map, or add a sticky 'Floor settings' jump link under the task bar, using the existing CollapsibleSection and the Selected-location scroll/focus shortcut pattern.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The area donut's colours contradict the map legend",
+          "evidence": "floor-dimensions__th-desktop-light.png, right column at y≈385–460: the ring's large green arc is free space (80.17%), and Stored is shown as a dark grey dot with Reserved in brown. On the map beside it, green dotted fill with the legend 'จัดเก็บแล้ว' means Stored. floor-dimensions__en-desktop-dark.png shows the same conflict with a grey Stored dot and an amber Reserved dot. Source: AreaOverview.tsx:52-62 uses sceneColors.free/stored/reserved, which do not match the FloorMap status legend colours.",
+          "fix": "Use the FloorMap legend tokens and patterns for the donut segments and dots: Stored uses the same green and dot pattern as the map, Reserved uses the dashed outline colour, and Free uses a neutral colour. Alternatively, label the ring 'free' explicitly and colour it neutrally, so green means one thing on this screen.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Phone map hides the codes of smaller spots, so empty spots cannot be identified at a glance",
+          "evidence": "floor-dimensions__th-mobile-light.png, map at y≈1180–1580: only ANNEX-F01-Z11 and ANNEX-F01-Z12 carry labels. The left-hand spots (Z03, Z13, Z01, Z02 at desktop) are blank boxes. The mobile ARIA buttons 'เลือกจุดจัดเก็บ พื้นที่รับเข้า ชั้น 1' and 'คลังย่อย · อะไหล่และบรรจุภัณฑ์' have no code text, whereas desktop shows ANNEX-F01-Z03/Z13.",
+          "fix": "When a label does not fit at the current zoom, show a shortened code suffix such as 'Z03' inside the box, or a numbered marker keyed to the location list. Keep the full code in the inspector.",
+          "benchmark": "SAP EWM Graphical Warehouse Layout: bins remain identifiable on the plan; SAP EWM coordinate bin codes readable from the floor"
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Free-space percentage shows two decimals inside a cramped ring",
+          "evidence": "floor-dimensions__th-desktop-light.png at x≈1095,y≈420: '80.17%' fills the 64 px ring edge to edge. The ARIA paragraph reads 'พื้นที่ว่างคงเหลือ : 80.17%', with a stray space before the colon. AreaOverview.tsx:43 uses maximumFractionDigits: 2.",
+          "fix": "Round to whole percent in the ring (keep <1%/>99% guards) and keep exact m² in the legend; remove the space before the colon.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Phone pixels of the dimension fields, an edited (dirty) value, validation error and save pending are not in this screen's captures",
+          "evidence": "Both phone PNGs end at the map legend; runtime-qa.json localDraft checks cover collapse/expand retention and Back consent but not pixels of dimension validation or a pending save on this state.",
+          "fix": "Capture the phone viewport scrolled to the Floor dimensions panel, plus an invalid value (for example a width smaller than an existing spot) and the Save floor pending state.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The phone editing mode puts the dimension controls within reach without scrolling past the map, and the area summary uses the same status colours as the map legend."
+    },
+    {
+      "id": "floor-area-new",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 7,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Visual order and DOM/focus order differ in the area dialog",
+          "evidence": "StorageLayoutScreens.tsx:3749-3771 renders StorageZoneDraftPreview first and the form with 'order-first'. In floor-area-new__th-desktop-light.png the form appears left and the preview right, and on the phone the form appears first. The ARIA snapshot (identical for phone and desktop) puts figure 'พื้นที่ห้ามจัดเก็บ 3D แบบเรียลไทม์' with its 2D/3D buttons and the 'ลากพื้นที่ห้ามจัดเก็บ' drag button before textbox 'ชื่อ'. Keyboard and screen-reader users therefore start in the preview, which is not where sighted users start. The Add storage spot dialog (StorageZonesPanel.tsx:745-935) uses form-then-preview DOM order.",
+          "fix": "Render the form before StorageZoneDraftPreview in the DOM and position the preview with the grid column (md:col-start-2) instead of CSS order. This matches the storage-spot dialog.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The 3D preview makes the new 1 × 1 m area hard to find, and its labels collide",
+          "evidence": "floor-area-new__th-desktop-light.png and floor-area-new__en-desktop-dark.png, preview at x≈770–1200, y≈290–530: the new area is a thin dark column near the back corner under the label 'พื้นที่ห้ามจัดเก็บ 3'. The labels 'DEMO · ทางเดินขวาง · ชั้น 1' and 'DEMO · ทางเดินหลัก · ชั้น 1' overlap each other and the rack lattice at x≈900–1050, y≈400–430. The preview opens in 3D (button 'มุมมอง 3D' [pressed]), although placement by X/Y is a plan task.",
+          "fix": "Open the draft preview in 2D for unavailable areas, or highlight the draft with the selection outline token and a solid fill. Apply the FloorMap label-collision handling (or hide labels for other areas in the preview, since the legend lists them).",
+          "benchmark": "SAP EWM Graphical Warehouse Layout: a 2D plan for positioning, with drill-down for detail"
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Raw hex value shown as the selected colour",
+          "evidence": "floor-area-new__th-mobile-light.png at y≈846: 'สีที่เลือก: #46566A'. Source: AreaColorPicker.tsx:156.",
+          "fix": "Show the preset name ('สีที่เลือก: ค่าเริ่มต้น') and show the hex only for a custom colour.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Overlap/out-of-bounds error, pending add, and the phone preview are not captured",
+          "evidence": "All four PNGs show the valid default state with 'อยู่ภายในขอบเขตชั้น'. Phone PNGs end at the Y position field above the sticky footer, so the phone preview and the width/depth fields are not in pixels. runtime-qa.json dialogs checks cover focus and discard only.",
+          "fix": "Capture an overlapping or out-of-floor draft with its message, and the phone dialog scrolled to the preview.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Keyboard order follows the visual form-first layout and the preview makes the new area clearly visible without label collisions."
+    },
+    {
+      "id": "floor-location-new",
+      "dimensions": {
+        "taskFocus": 7,
+        "hierarchy": 8,
+        "feedback": 7,
+        "ergonomics": 8,
+        "language": 7,
+        "accessibility": 8,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Storage-mode hint uses internal terms",
+          "evidence": "floor-location-new__en-mobile-dark.png at y≈1162: '1 automatic leaf · area scan selects it · fixed at floor Z = 0'. floor-location-new__th-mobile-light.png at y≈1121 shows the Thai string: '1 ตำแหน่งอัตโนมัติ · สแกนพื้นที่แล้วเลือกทันที · อยู่บนพื้น Z = 0'. Source: messages/en.json:450 and messages/th.json:450 (modeSimpleRule), used at StorageZonesPanel.tsx:841. 'Leaf' and 'Z = 0' are data-model words a supervisor would not use.",
+          "fix": "Use plain copy such as 'Goods stack on the floor in one spot. Scanning the spot's QR picks it directly.' and 'กองสินค้าบนพื้นในจุดเดียว สแกน QR ของจุดแล้วเลือกได้ทันที'.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The new spot is unlabelled in the live preview and gives no code preview",
+          "evidence": "floor-location-new__th-desktop-light.png, preview at x≈910–950, y≈280–335: the new spot is a blue wireframe with no label, while the area dialog labels its draft. The ARIA button 'ลากจุดจัดเก็บ' has no text, and the legend lists only the two reserved areas. Source: StorageZonesPanel.tsx:919-935 passes no selectedLabel or selectedColor to StorageZoneDraftPreview, unlike StorageLayoutScreens.tsx:3762-3763. The description says the code is created on save, and the code that will be created (for example ANNEX-F01-Z14) is not shown.",
+          "fix": "Pass selectedLabel (the typed name, or the placeholder when empty) to StorageZoneDraftPreview, and show the next generated code as read-only metadata under the Name field.",
+          "benchmark": "SAP EWM storage bin: one consistent, readable bin code shape"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Name default differs from the area dialog and uses a count that does not match the codes",
+          "evidence": "floor-location-new__th-mobile-light.png at y≈357: 'จุดจัดเก็บ 7' is a grey placeholder in an empty field. floor-area-new prefills the value 'พื้นที่ห้ามจัดเก็บ 3' instead. The number comes from zones.length + 1 (StorageZonesPanel.tsx:753-755), so on this floor, whose codes run to ANNEX-F01-Z13, the suggested name '7' does not relate to the spot's code. The screenshot does not make clear whether an empty name saves as 'จุดจัดเก็บ 7'.",
+          "fix": "Prefill the value as the area dialog does, derive the suggestion from the next code sequence, or label the field 'ชื่อ (ไม่บังคับ)' with helper text saying the default name.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "behaviour",
+          "title": "No capacity or mixing rule can be set when creating a spot",
+          "evidence": "floor-location-new ARIA snapshots: the fields are name, X/Y, width/depth, storage mode, storage condition and maximum stack height only. There is no max weight or unit count, and no 'empty only / same product / mixed' policy.",
+          "fix": "Product owner to decide whether spots need a capacity limit and mixing policy. If so, add them behind the existing optional-field pattern, keeping the form to the properties that change behaviour.",
+          "benchmark": "Odoo Inventory storage categories: capacity by weight/count and Allow New Product mixing policy"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Collision/no-room error, Find free space result, and create pending/success are not captured",
+          "evidence": "All four PNGs show the valid default with 'Fits within floor'. StorageZonesPanel.tsx has a noRoom branch after the Name field, a Notice for messages, and a conflict block (lines ~758 and ~936-940), none of which is in pixels. Phone PNGs end before maximum stack height and the preview.",
+          "fix": "Capture an overlapping draft, the no-free-space state, the held create mutation, and the phone dialog scrolled to the preview.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The form speaks in warehouse terms, the preview labels and highlights the new spot with the code it will get, and the name default is consistent with the area dialog."
+    }
+  ],
+  "notes": "Auditor: claude-opus-5.5 via Kiro CLI, blind; no earlier scores, other auditor reports, implementer notes, ledger or git diff were read. Pixels: all 12 listed PNGs were opened and inspected as images (phones 780×1688 at 2×, desktops 1440×900). Each capture covers only the viewport, so content below the fold was judged from ARIA only. Mandatory documents read in full: rubric.md, decisions.md, PRODUCT.md (35 lines), design-system.md (274 lines; read in two chunks to EOF after the first chunk truncated at line 183), audit.schema.json, and runtime-qa.json (1893 lines; read in three chunks to EOF). The benchmark section was supplied in the prompt. ARIA coverage, checked with md5: the 4 floor-dimensions snapshots are all distinct and were read in full. floor-area-new th-mobile = th-desktop (b4f4c146…) and en-mobile = en-desktop (b3bc0509…); one of each pair was read in full. floor-location-new th-mobile = th-desktop (f77b5bee…) and en-mobile = en-desktop (ee5044f3…); one of each pair was read in full. That makes 8 distinct snapshots, all read to EOF. Frozen source under output/ui-loop/s4/loop-3/source was read by section to confirm findings: StorageZonesPanel.tsx (745-760, 841, 915-940), StorageLayoutScreens.tsx (3730-3775), AreaOverview.tsx (40-140), AreaColorPicker.tsx:156, StorageZoneDraftPreview.tsx (prop grep), and messages/en.json and th.json line 450. Not every listed source file was read in full; that is permitted for findings. Runtime evidence: 32/32 navigation checks passed, and local-draft offset and dialog focus/discard checks passed; per D9 these support interactive behaviour, and missing states are filed as coverage. The malformed review-route failures in runtime-qa.json belong to another screen group and were not scored here. Cross-screen observations: (1) The two creation dialogs share a layout but differ in DOM order (area: preview first with CSS order-first; spot: form first), in the name default (prefilled value vs placeholder), and in preview labelling (area label passed, spot label not). (2) The draft 3D previews in both dialogs show label collisions on this fixture. (3) The phone dialogs use 48 px fields and a sticky primary-above-Cancel footer, and the desktop dialogs use about 36 px controls. Thai rendering showed no clipped tone marks or mid-word breaks. The desktop chip 'ช่องว่างหน้า / ลิฟต์' breaks at a word boundary, but the break is semantically awkward (P3, not filed). Dark and light status legends use pattern plus text, not colour alone. INPUT_ATTESTATION: complete"
+}

@@ -1,0 +1,48 @@
+{
+  "sourceCommit": "639032f66cdf9b22687b91f8bac413e165f619cc",
+  "partialGroupOnly": true,
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-3/raw-sol-g8-complete.json",
+      "archive": "raw-sol-g8-complete.json",
+      "sourceSha256": "a26d212ba93775c8cfb634573e8b28c42ca66fdde861cc7f047e38dcc71fdbdf",
+      "archiveSha256": "a26d212ba93775c8cfb634573e8b28c42ca66fdde861cc7f047e38dcc71fdbdf"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/sol-run-results-g8-complete.json",
+      "archive": "sol-run-results-g8-complete.json",
+      "sourceSha256": "cf16a4120fef7a74838a53627290df0c48b0b764bf9cc44dbdb24e8529b1ce7c",
+      "archiveSha256": "cf16a4120fef7a74838a53627290df0c48b0b764bf9cc44dbdb24e8529b1ce7c"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/audit-sol-g8-complete.json",
+      "archive": "audit-sol-g8-complete.json",
+      "sourceSha256": "2223626b034575dc6ade8f0997f0f9e9329326d6c9c06165df6399178aef439b",
+      "archiveSha256": "2223626b034575dc6ade8f0997f0f9e9329326d6c9c06165df6399178aef439b"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/codex-sol-g8-complete.log",
+      "archive": "codex-sol-g8-complete.log.gz",
+      "sourceSha256": "37e071e7a6cc553715eb315a74a2794621646a70681a0789f53d6743b65159eb",
+      "archiveSha256": "a298cefc5dc3c949207c6cc82e87ec3689f92d7801c8c85de76497af3e9a81e4"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/effective-sol-g8-complete.md",
+      "archive": "effective-sol-g8-complete.md.gz",
+      "sourceSha256": "be3584e62a5af4311e0e5b5246288ea4b9604844a3a7343f24181759fa8cfd2a",
+      "archiveSha256": "c8dc6428731675e64bb1a6c1d1df0427f2dc8f7667c6c4c0fc6e2f7dd84e011a"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/sol-g8-complete-input-review.json",
+      "archive": "sol-g8-complete-input-review.json",
+      "sourceSha256": "418501c34be67abc1844332685f1ff7060643bcf78949c6de5b82ec2e0b993c4",
+      "archiveSha256": "418501c34be67abc1844332685f1ff7060643bcf78949c6de5b82ec2e0b993c4"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/sol-phase-g8-complete.log",
+      "archive": "sol-phase-g8-complete.log.gz",
+      "sourceSha256": "6aeef0561aad1b9e9fd8ecd6297944991bd06d08beca50e47fbc7242b78c9123",
+      "archiveSha256": "324f0ef6e841aeaadceb84add9fee2985043fe7e2150b365cab862f482eb33f1"
+    }
+  ]
+}

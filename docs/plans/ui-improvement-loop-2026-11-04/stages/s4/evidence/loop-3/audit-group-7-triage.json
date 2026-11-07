@@ -1,0 +1,52 @@
+{
+  "sourceCommit": "639032f66cdf9b22687b91f8bac413e165f619cc",
+  "currentApplicationChanged": false,
+  "scores": {
+    "sol": {
+      "floor-dimensions": 8,
+      "floor-area-new": 8,
+      "floor-location-new": 8
+    },
+    "opus": {
+      "floor-dimensions": 8,
+      "floor-area-new": 8,
+      "floor-location-new": 7
+    }
+  },
+  "paired": [
+    {
+      "finding": "Phone floor controls follow entire map",
+      "disposition": "Reinforces g6 proposal; pending coordinator disposition, no current source edits."
+    },
+    {
+      "finding": "SIMPLE rule exposes leaf/Z terminology",
+      "disposition": "Exact owned modeSimpleRule EN/TH replacement proposed for later boundary; no rule/scan/default change."
+    },
+    {
+      "finding": "3D context-area labels collide",
+      "disposition": "Proposed caller-only omission of unselected floating labels, preserving existing full tooltip/legend and draft label; no projection/geometry change."
+    }
+  ],
+  "independentlyConfirmed": [
+    {
+      "finding": "Unavailable-area CSS visual order differs from DOM/focus order",
+      "disposition": "Current source preview precedes form with order-first. Narrow DOM reorder proposed, no implementation yet; unpaired auditor observation retained."
+    }
+  ],
+  "deferred": [
+    "Color-before-geometry hierarchy",
+    "New-dialog destination identity",
+    "Generated-code preview or default-label semantics",
+    "Capacity/mixing business policy",
+    "Whole-percent rounding contrary to accepted ratio display",
+    "Map label truncation or suffix",
+    "Scene color semantic changes",
+    "Changing default preview mode"
+  ],
+  "limits": [
+    "Partial group only; remaining8–13 for both models. No stage minimum or current-source score inheritance.",
+    "Original frozen malformed-review8failures remain overallPassed=false.",
+    "Completion/business fixture windows CLOSED; runtime gaps remain explicit.",
+    "Kiro generic tool logs do not independently identify every file read; accepted explicit full-input attestation and hashed inputs/completed tools."
+  ]
+}
