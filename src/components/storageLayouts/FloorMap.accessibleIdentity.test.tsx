@@ -100,6 +100,31 @@ it.each(["en", "th"] as const)(
     expect(controls[2]).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(controls[3]!);
     expect(controls[3]).toHaveAttribute("aria-pressed", "true");
+    const search = screen.getByRole("searchbox");
+    fireEvent.change(search, { target: { value: "no such location" } });
+    const outside =
+      locale === "th"
+        ? "ไม่ตรงกับคำค้นหาหรือตัวกรองปัจจุบัน"
+        : "Outside the current search or filters";
+    for (const control of controls) {
+      expect(control).not.toHaveAttribute("opacity");
+      expect(control).toHaveAccessibleDescription(new RegExp(outside));
+      expect(control.querySelector("desc")).toHaveTextContent(
+        control.getAttribute("data-map-zone-id")!,
+      );
+    }
+    controls[0]!.focus();
+    fireEvent.keyDown(controls[0]!, { key: "Enter" });
+    expect(controls[0]).toHaveAttribute("aria-pressed", "true");
+    fireEvent.keyDown(controls[0]!, { key: "ArrowRight" });
+    expect(controls[1]).toHaveFocus();
+    expect(controls[1]).toHaveAttribute("aria-pressed", "true");
+    fireEvent.keyDown(controls[2]!, { key: " " });
+    expect(controls[2]).toHaveAttribute("aria-pressed", "true");
+    expect(search).toHaveValue("no such location");
+    fireEvent.change(search, { target: { value: "" } });
+    for (const control of controls)
+      expect(control).not.toHaveAccessibleDescription(new RegExp(outside));
     expect(window.location.search + window.location.hash).toBe(
       "?floor=1#retained",
     );

@@ -479,3 +479,11 @@
     margin-top: 0;
   }
 }
+.unmatchedZoneSurface :is(polygon, rect, path) {
+  fill-opacity: 0.3;
+}
+.unmatchedPlacementSurface :is(polygon, rect, path) {
+  fill-opacity: 0.45;
+}
+/* Only geometry fills dim. Text, focus/selection strokes and callout text
+   backplates remain opaque; ancestor opacity would fade them together. */

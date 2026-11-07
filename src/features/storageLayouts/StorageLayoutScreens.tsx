@@ -21,6 +21,7 @@ export { StorageZonesPanel } from "./StorageZonesPanel";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { AreaColorPicker } from "@/components/storageLayouts/AreaColorPicker";
 import { StorageZoneDraftPreview } from "@/components/storageLayouts/StorageZoneDraftPreview";
+import { floorOffsetFillsBase } from "./floorOffsetPresentation";
 import {
   ReservedAreaLegend,
   ReservedAreaShape,
@@ -279,7 +280,11 @@ function BuildingUnavailable({
               : t("notFoundHint", { warehouse: warehouseLabel(warehouse) })
           }
           testId="building-not-found"
-        />
+        >
+          <Button asChild variant="outline">
+            <Link href={ROUTES.storageLayouts}>{t("openBuildings")}</Link>
+          </Button>
+        </Notice>
       )}
     </div>
   );
@@ -2884,6 +2889,7 @@ function FloorOffsetPlan({
   const t = useTranslations("StorageLayouts");
   const [view, setView] = useState<"3d" | "plan">("3d");
   const bounds = { widthMm, depthMm, baseWidthMm, baseDepthMm };
+  const fillsBase = floorOffsetFillsBase({ ...bounds, offsetXMm, offsetYMm });
   const movement = (x: number, y: number) =>
     clampFloorPlacement(offsetXMm + x, offsetYMm + y, bounds);
   return (
@@ -2909,7 +2915,9 @@ function FloorOffsetPlan({
         />
       </figcaption>
       {onPlacementChange && (
-        <p className="mb-3 text-sm text-muted">{t("dragHint")}</p>
+        <p className="mb-3 text-sm text-muted">
+          {t(fillsBase ? "offsetFillsBaseHint" : "dragHint")}
+        </p>
       )}
       <div className="relative">
         {view === "3d" ? (
@@ -4124,30 +4132,68 @@ function ReviewContent({
       : issue.floorNumber !== undefined
         ? t("layoutActions.issueWhereFloor", { floor: issue.floorNumber })
         : null;
-  const issueList = (list: readonly LayoutReadinessIssue[]) => (
-    <ul className="mt-3 space-y-2 text-sm">
-      {list.map((issue, index) => (
-        <li
-          key={`${issue.code}:${issue.floorNumber ?? ""}:${issue.zoneCode ?? ""}:${index}`}
-          className="flex flex-wrap items-center justify-between gap-2"
-        >
-          <span>
-            {issueWhere(issue) ? (
-              <span className="font-medium">{issueWhere(issue)} · </span>
-            ) : null}
-            {issueText(issue)}
-          </span>
-          {issue.floorNumber !== undefined && building.status !== "ARCHIVED" ? (
-            <Button asChild size="sm" variant="ghost">
-              <Link href={storageFloorPath(buildingId, issue.floorNumber)}>
-                {t("layoutActions.fixFloor", { floor: issue.floorNumber })}
-              </Link>
-            </Button>
-          ) : null}
-        </li>
-      ))}
-    </ul>
-  );
+  const issueList = (list: readonly LayoutReadinessIssue[]) => {
+    // Presentation only: keep first-appearance order, every identity, and each
+    // Notice's severity. Global issues remain individual items, even duplicates.
+    const floors = new Map<number | undefined, LayoutReadinessIssue[]>();
+    for (const issue of list) {
+      const existing = floors.get(issue.floorNumber);
+      if (existing) existing.push(issue);
+      else floors.set(issue.floorNumber, [issue]);
+    }
+    return (
+      <ul className="mt-3 space-y-4 text-sm">
+        {[...floors].map(([floorNumber, issues]) => {
+          if (floorNumber === undefined)
+            return (
+              <li key="global">
+                <ul className="space-y-2">
+                  {issues.map((issue, index) => (
+                    <li key={`${issue.code}:${index}`}>{issueText(issue)}</li>
+                  ))}
+                </ul>
+              </li>
+            );
+          const codes = new Map<string, LayoutReadinessIssue[]>();
+          for (const issue of issues) {
+            const existing = codes.get(issue.code);
+            if (existing) existing.push(issue);
+            else codes.set(issue.code, [issue]);
+          }
+          return (
+            <li key={floorNumber}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-semibold">
+                  {t("layoutActions.issueWhereFloor", { floor: floorNumber })}
+                </p>
+                {building.status !== "ARCHIVED" ? (
+                  <Button asChild size="sm" variant="ghost">
+                    <Link href={storageFloorPath(buildingId, floorNumber)}>
+                      {t("layoutActions.fixFloor", { floor: floorNumber })}
+                    </Link>
+                  </Button>
+                ) : null}
+              </div>
+              <ul className="mt-2 space-y-3">
+                {[...codes].map(([code, matching]) => (
+                  <li key={code}>
+                    <p>{issueText(matching[0]!)}</p>
+                    <ul className="mt-1 space-y-1 text-muted">
+                      {matching.map((issue, index) => (
+                        <li key={`${issue.zoneCode ?? "floor"}:${index}`}>
+                          {issueWhere(issue)}
+                        </li>
+                      ))}
+                    </ul>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          );
+        })}
+      </ul>
+    );
+  };
   return (
     <div className="space-y-4">
       <PageHeader
@@ -4181,7 +4227,11 @@ function ReviewContent({
         ) : blocking.length > 0 ? (
           <Notice
             tone="warning"
-            title={t("layoutActions.readinessBlocked")}
+            title={t(
+              building.status === "ACTIVE"
+                ? "layoutActions.readinessBlockedActive"
+                : "layoutActions.readinessBlocked",
+            )}
             testId="readiness-blocking"
           >
             {issueList(blocking)}

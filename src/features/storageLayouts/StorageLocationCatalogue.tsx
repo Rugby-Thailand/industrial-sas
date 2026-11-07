@@ -13,7 +13,7 @@ import { StorageCataloguePendingFrame } from "./StorageCataloguePending";
 
 import { NamedLocationCatalogue } from "./NamedLocationCatalogue";
 import { StorageCatalogueGuidance } from "./StorageCatalogueGuidance";
-import { useSyncExternalStore, useState, type ReactNode } from "react";
+import { useSyncExternalStore, useState, useRef, type ReactNode } from "react";
 import { useAuth } from "@clerk/nextjs";
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { useCursorPagination } from "@/hooks/useCursorPagination";
@@ -30,6 +30,8 @@ import {
   QrCode,
   ExternalLink,
   Plus,
+  Search,
+  X,
 } from "lucide-react";
 import { api } from "../../../convex/_generated/api";
 import { clientRef, type RefValue } from "@/lib/convex/clientRef";
@@ -215,6 +217,7 @@ function LocationCatalogueContent({
   const tr = (en: string, thai: string) => (th ? thai : en);
   const t = useTranslations("StorageLayouts");
   const { navigationPermissions, permissionsReady } = useWorkspace();
+  const searchInput = useRef<HTMLInputElement>(null);
   const canEdit =
     permissionsReady &&
     navigationPermissions.includes("masterData.storageLayout.manage");
@@ -354,16 +357,38 @@ function LocationCatalogueContent({
         <>
           <div className="space-y-3" data-testid="location-filters">
             <div className="flex min-w-0 flex-wrap gap-2 sm:flex-nowrap">
-              <Input
-                className="w-full sm:w-auto sm:flex-1"
-                aria-label={tr("Search locations", "ค้นหาจุดจัดเก็บ")}
-                placeholder={tr(
-                  "Search location, code or building…",
-                  "ค้นหาชื่อจุด รหัส หรืออาคาร…",
+              <div className="relative min-w-0 flex-1">
+                <Search
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
+                />
+                <Input
+                  ref={searchInput}
+                  className="w-full pr-12 pl-10"
+                  aria-label={tr("Search locations", "ค้นหาจุดจัดเก็บ")}
+                  placeholder={tr(
+                    "Search location, code or building…",
+                    "ค้นหาชื่อจุด รหัส หรืออาคาร…",
+                  )}
+                  value={prefs.search}
+                  onChange={(e) => change({ search: e.target.value })}
+                />
+                {prefs.search && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="absolute inset-y-0 right-0 my-auto max-sm:min-h-12 max-sm:min-w-12"
+                    aria-label={t("workspace.clearSearch")}
+                    onClick={() => {
+                      change({ search: "" });
+                      searchInput.current?.focus();
+                    }}
+                  >
+                    <X aria-hidden="true" className="size-4" />
+                  </Button>
                 )}
-                value={prefs.search}
-                onChange={(e) => change({ search: e.target.value })}
-              />
+              </div>
               <NewBuildingAction />
             </div>
             <CollapsibleSection
@@ -487,175 +512,184 @@ function LocationCatalogueContent({
                   }
                 />
               ) : (
-                <div
-                  className="min-w-0 overflow-x-auto rounded-lg border border-border bg-surface focus-visible:outline-ring"
-                  role="region"
-                  aria-label={tr("Location results", "ผลการค้นหาจุดจัดเก็บ")}
-                  tabIndex={0}
-                >
-                  <table
-                    role="table"
-                    className="block w-full text-left text-sm sm:table"
+                <div className="space-y-2">
+                  <p className="text-xs text-muted">
+                    {t("layoutActions.buildingStatusRowHint")}
+                  </p>
+                  <div
+                    className="min-w-0 overflow-x-auto rounded-lg border border-border bg-surface focus-visible:outline-ring"
+                    role="region"
+                    aria-label={tr("Location results", "ผลการค้นหาจุดจัดเก็บ")}
+                    tabIndex={0}
                   >
-                    <caption className="sr-only">
-                      {tr("All storage locations", "จุดจัดเก็บทั้งหมด")}
-                    </caption>
-                    <thead
-                      role="rowgroup"
-                      className="sr-only bg-raised sm:not-sr-only sm:table-header-group"
+                    <table
+                      role="table"
+                      className="block w-full text-left text-sm sm:table"
                     >
-                      <tr role="row">
-                        {[
-                          tr("Location / code", "จุดจัดเก็บ / รหัส"),
-                          tr("Building / floor", "อาคาร / ชั้น"),
-                          tr("Dimensions", "ขนาด"),
-                          t("layoutActions.buildingStatusColumn"),
-                          tr("Actions", "จัดการ"),
-                        ].map((label) => (
-                          <th
-                            role="columnheader"
-                            scope="col"
-                            key={label}
-                            className="p-3 font-medium"
-                          >
-                            {label}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody role="rowgroup" className="block sm:table-row-group">
-                      {shown.map((row) => {
-                        // Open inspects the floor; only Edit carries edit intent (F07).
-                        const viewPath = `${storageBuildingPath(row.buildingId)}?floor=${row.floorNumber}#storage-zone-${row.zoneId}`;
-                        const path = storageFloorPath(
-                          row.buildingId,
-                          row.floorNumber,
-                        );
-                        return (
-                          <tr
-                            key={row.zoneId}
-                            role="row"
-                            className="grid grid-cols-2 gap-x-3 gap-y-2 border-t border-border p-4 align-top first:border-t-0 hover:bg-raised/50 sm:table-row sm:p-0 sm:first:border-t"
-                          >
-                            <td
-                              role="cell"
-                              className="col-span-2 min-w-0 sm:min-w-44 sm:p-3"
+                      <caption className="sr-only">
+                        {tr("All storage locations", "จุดจัดเก็บทั้งหมด")}
+                      </caption>
+                      <thead
+                        role="rowgroup"
+                        className="sr-only bg-raised sm:not-sr-only sm:table-header-group"
+                      >
+                        <tr role="row">
+                          {[
+                            tr("Location / code", "จุดจัดเก็บ / รหัส"),
+                            tr("Building / floor", "อาคาร / ชั้น"),
+                            tr("Dimensions", "ขนาด"),
+                            t("layoutActions.buildingStatusColumn"),
+                            tr("Actions", "จัดการ"),
+                          ].map((label) => (
+                            <th
+                              role="columnheader"
+                              scope="col"
+                              key={label}
+                              className="p-3 font-medium"
                             >
-                              <Link
-                                className="inline-flex min-h-12 items-center font-medium text-link outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                href={viewPath}
+                              {label}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody
+                        role="rowgroup"
+                        className="block sm:table-row-group"
+                      >
+                        {shown.map((row) => {
+                          // Open inspects the floor; only Edit carries edit intent (F07).
+                          const viewPath = `${storageBuildingPath(row.buildingId)}?floor=${row.floorNumber}#storage-zone-${row.zoneId}`;
+                          const path = storageFloorPath(
+                            row.buildingId,
+                            row.floorNumber,
+                          );
+                          const humanName = row.label.trim();
+                          const actionIdentity =
+                            humanName && humanName !== row.code
+                              ? `${row.code} · ${humanName}`
+                              : row.code;
+                          return (
+                            <tr
+                              key={row.zoneId}
+                              role="row"
+                              className="grid grid-cols-2 gap-x-3 gap-y-2 border-t border-border p-4 align-top first:border-t-0 hover:bg-raised/50 max-sm:[overflow-wrap:anywhere] sm:table-row sm:p-0 sm:first:border-t"
+                            >
+                              <td
+                                role="cell"
+                                className="col-span-2 min-w-0 sm:min-w-44 sm:p-3"
                               >
-                                {row.label}
-                              </Link>
-                              {/* An equal code would repeat the link text. */}
-                              {row.label === row.code ? null : (
-                                <p className="mt-1 text-xs break-words text-muted">
-                                  {row.code}
-                                </p>
-                              )}
-                              <LocationDetails source={row} />
-                            </td>
-                            <td
-                              role="cell"
-                              className="col-span-2 min-w-0 sm:min-w-48 sm:p-3"
-                            >
-                              {row.buildingName}
-                              <p className="mt-1 text-xs text-muted">
-                                {row.buildingCode} · {tr("Floor", "ชั้น")}{" "}
-                                {row.floorNumber}
-                              </p>
-                            </td>
-                            <td
-                              role="cell"
-                              className="col-span-2 min-w-0 tabular-nums sm:p-3 sm:whitespace-nowrap"
-                            >
-                              <span className="mb-1 block text-xs text-muted sm:hidden">
-                                {tr("Dimensions", "ขนาด")}
-                              </span>
-                              {row.widthMm / 1000} × {row.depthMm / 1000} ×{" "}
-                              {row.heightMm / 1000} m
-                            </td>
-                            <td
-                              role="cell"
-                              className="col-span-2 min-w-0 sm:p-3"
-                            >
-                              {/* Status belongs to the whole building; it is
-                                  changed from the building, never per row (F14). */}
-                              <StatusBadge
-                                tone={
-                                  row.status === "ACTIVE"
-                                    ? "success"
-                                    : row.status === "DRAFT"
-                                      ? "pending"
-                                      : "muted"
-                                }
-                                label={`${statusName(row.status)} · ${row.buildingCode}`}
-                              />
-                              <p className="mt-1 text-xs text-muted">
-                                {t("layoutActions.buildingStatusRowHint")}
-                              </p>
-                            </td>
-                            <td role="cell" className="col-span-2 sm:p-3">
-                              <div className="flex flex-wrap gap-2">
-                                <Button
-                                  asChild
-                                  variant="ghost"
-                                  size="icon"
-                                  title={t("layoutActions.openLocation", {
-                                    label: row.label,
-                                  })}
+                                <Link
+                                  className="inline-flex min-h-12 max-w-full items-center font-medium text-link outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                  href={viewPath}
                                 >
-                                  <Link
-                                    aria-label={t(
-                                      "layoutActions.openLocation",
-                                      {
-                                        label: row.label,
-                                      },
-                                    )}
-                                    href={viewPath}
-                                  >
-                                    <ExternalLink className="size-4" />
-                                  </Link>
-                                </Button>
-                                {canEdit && row.status !== "ARCHIVED" && (
+                                  {row.label}
+                                </Link>
+                                {/* An equal code would repeat the link text. */}
+                                {row.label === row.code ? null : (
+                                  <p className="mt-1 text-xs break-words text-muted">
+                                    {row.code}
+                                  </p>
+                                )}
+                                <LocationDetails source={row} />
+                              </td>
+                              <td
+                                role="cell"
+                                className="col-span-2 min-w-0 sm:min-w-48 sm:p-3"
+                              >
+                                {row.buildingName}
+                                <p className="mt-1 text-xs text-muted">
+                                  {row.buildingCode} · {tr("Floor", "ชั้น")}{" "}
+                                  {row.floorNumber}
+                                </p>
+                              </td>
+                              <td
+                                role="cell"
+                                className="min-w-0 tabular-nums sm:p-3 sm:whitespace-nowrap"
+                              >
+                                <span className="mb-1 block text-xs text-muted sm:hidden">
+                                  {tr("Dimensions", "ขนาด")}
+                                </span>
+                                {row.widthMm / 1000} × {row.depthMm / 1000} ×{" "}
+                                {row.heightMm / 1000} m
+                              </td>
+                              <td
+                                role="cell"
+                                className="min-w-0 sm:p-3 max-sm:[&>span]:max-w-full max-sm:[&>span]:whitespace-normal"
+                              >
+                                {/* Status belongs to the whole building; it is
+                                  changed from the building, never per row (F14). */}
+                                <StatusBadge
+                                  tone={
+                                    row.status === "ACTIVE"
+                                      ? "success"
+                                      : row.status === "DRAFT"
+                                        ? "pending"
+                                        : "muted"
+                                  }
+                                  label={`${statusName(row.status)} · ${row.buildingCode}`}
+                                />
+                              </td>
+                              <td role="cell" className="col-span-2 sm:p-3">
+                                <div className="flex flex-wrap gap-2">
                                   <Button
                                     asChild
                                     variant="ghost"
                                     size="icon"
-                                    title={tr(
-                                      "Edit location",
-                                      "แก้ไขจุดจัดเก็บ",
-                                    )}
+                                    title={t("layoutActions.openLocation", {
+                                      label: actionIdentity,
+                                    })}
                                   >
                                     <Link
                                       aria-label={t(
-                                        "layoutActions.editLocation",
+                                        "layoutActions.openLocation",
                                         {
-                                          label: row.label,
+                                          label: actionIdentity,
                                         },
                                       )}
-                                      href={`${path}&editZone=${encodeURIComponent(row.zoneId)}#storage-zone-${row.zoneId}`}
+                                      href={viewPath}
                                     >
-                                      <Pencil className="size-4" />
+                                      <ExternalLink className="size-4" />
                                     </Link>
                                   </Button>
-                                )}
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  title="QR"
-                                  aria-label={`QR ${row.label}`}
-                                  onClick={() => setQr(row)}
-                                >
-                                  <QrCode className="size-4" />
-                                </Button>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
+                                  {canEdit && row.status !== "ARCHIVED" && (
+                                    <Button
+                                      asChild
+                                      variant="ghost"
+                                      size="icon"
+                                      title={t("layoutActions.editLocation", {
+                                        label: actionIdentity,
+                                      })}
+                                    >
+                                      <Link
+                                        aria-label={t(
+                                          "layoutActions.editLocation",
+                                          {
+                                            label: actionIdentity,
+                                          },
+                                        )}
+                                        href={`${path}&editZone=${encodeURIComponent(row.zoneId)}#storage-zone-${row.zoneId}`}
+                                      >
+                                        <Pencil className="size-4" />
+                                      </Link>
+                                    </Button>
+                                  )}
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    title={`QR ${actionIdentity}`}
+                                    aria-label={`QR ${actionIdentity}`}
+                                    onClick={() => setQr(row)}
+                                  >
+                                    <QrCode className="size-4" />
+                                  </Button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               )}
             </>
@@ -718,6 +752,7 @@ function LocationCatalogueContent({
 }
 
 function LocationDetails({ source }: { source: Row }) {
+  const t = useTranslations("StorageLayouts");
   const th = useLocale() === "th";
   const tr = (en: string, thai: string) => (th ? thai : en);
   const [open, setOpen] = useState(false);
@@ -744,8 +779,12 @@ function LocationDetails({ source }: { source: Row }) {
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
       <summary className="min-h-12 cursor-pointer py-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
-        {tr("Sublocations / occupancy", "ตำแหน่งย่อย / การจัดเก็บ")} (
-        {detail ? row.positions.length : "—"} / {row.palletCount ?? "—"})
+        {detail
+          ? t("locationDetailCounts", {
+              positions: row.positions.length,
+              pallets: row.palletCount ?? "—",
+            })
+          : t("viewLocationDetails")}
       </summary>
       <div className="mt-2 space-y-2 text-xs">
         {open ? (

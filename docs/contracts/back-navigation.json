@@ -815,7 +815,7 @@
       "targets": [
         "src/features/storageLayouts/StorageLayoutScreens#StorageBuildingEditor"
       ],
-      "expectation": "Back dismisses foreground/earlier workflow first, otherwise preserves the actual origin locale/query/hash; direct links use the declared module parent.",
+      "expectation": "Back dismisses foreground/earlier workflow first, otherwise preserves the actual origin locale/query/hash; direct links use the declared module parent. Non-denied BuildingUnavailable adds an explicit advance-to-hub action: src/components/ui/button#Button wrapping src/i18n/navigation#Link to ROUTES.storageLayouts. This recovery link does not replace header/native Back, and denied reads expose no recovery action.",
       "tests": [
         "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
         "src/features/storageLayouts/StorageBuildingRecovery.test.tsx"
@@ -844,6 +844,10 @@
         {
           "file": "src/features/storageLayouts/StorageBuildingRecovery.test.tsx",
           "name": "header Back from a loading %s restores the actual locale query and hash origin"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageBuildingRecovery.test.tsx",
+          "name": "offers localized catalogue recovery without changing unavailable-route origin Back (%s, %s)"
         }
       ]
     },
@@ -854,7 +858,7 @@
       "targets": [
         "src/features/storageLayouts/StorageLayoutScreens#StorageBuildingReview"
       ],
-      "expectation": "Back dismisses foreground/earlier workflow first, otherwise preserves the actual origin locale/query/hash; direct links use the declared module parent.",
+      "expectation": "Back dismisses foreground/earlier workflow first, otherwise preserves the actual origin locale/query/hash; direct links use the declared module parent. Non-denied BuildingUnavailable adds an explicit advance-to-hub action: src/components/ui/button#Button wrapping src/i18n/navigation#Link to ROUTES.storageLayouts. This recovery link does not replace header/native Back, and denied reads expose no recovery action.",
       "tests": [
         "src/features/storageLayouts/StorageLayoutScreens.test.tsx",
         "src/features/storageLayouts/StorageBuildingRecovery.test.tsx"
@@ -879,6 +883,10 @@
         {
           "file": "src/features/storageLayouts/StorageBuildingRecovery.test.tsx",
           "name": "header Back from a loading %s restores the actual locale query and hash origin"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageBuildingRecovery.test.tsx",
+          "name": "offers localized catalogue recovery without changing unavailable-route origin Back (%s, %s)"
         }
       ]
     },
@@ -920,8 +928,11 @@
         "src/components/ui/PageHeader#PageHeader",
         "src/features/storageLayouts/StorageLayoutScreens#StorageBuildingCatalogue"
       ],
-      "expectation": "A module hub preserves actual-origin and foreground Back; direct entry has no synthetic parent or self-navigation.",
-      "tests": ["src/lib/StorageLayoutsBackPolicy.test.tsx"],
+      "expectation": "A module hub preserves actual-origin and foreground Back; direct entry has no synthetic parent or self-navigation. The live table search has one owned inline native Button with decorative lucide-react#X; it clears search only through the existing catalogue URL owner and refocuses the same Input. Other criteria and actual history query/hash are retained; disabled fallback has no enabled clear action.",
+      "tests": [
+        "src/lib/StorageLayoutsBackPolicy.test.tsx",
+        "src/features/storageLayouts/StorageLocationCatalogue.test.tsx"
+      ],
       "cases": [
         {
           "file": "src/lib/StorageLayoutsBackPolicy.test.tsx",
@@ -930,6 +941,10 @@
         {
           "file": "src/lib/StorageLayoutsBackPolicy.test.tsx",
           "name": "the actual storage catalogue header restores its real caller locale query and hash"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLocationCatalogue.test.tsx",
+          "name": "clears only catalogue search and restores input focus with retained criteria and native Back (%s)"
         }
       ]
     },
@@ -1944,12 +1959,19 @@
       "id": "src/components/storageLayouts/FloorMap.tsx#FloorMap:filters",
       "policy": "presentation",
       "uses": ["branch"],
-      "expectation": "Existing location search/status filters show an inline no-match status and Clear filters button above the same map. Clearing restores only existing criteria; camera, geometry, selection, and workflow stay owned by the current workspace, with no foreground or history entry.",
-      "tests": ["src/components/storageLayouts/FloorMap.workspace.test.tsx"],
+      "expectation": "Existing location search/status filters show an inline no-match status and Clear filters button above the same map. Clearing restores only existing criteria; camera, geometry, selection, and workflow stay owned by the current workspace, with no foreground or history entry. Unmatched operable zones retain the same SVG group/button targets and roving selection. Owned geometry fills alone dim; full text/focus/selection strokes remain opaque, and existing desc retains identity/status plus the localized outside-current-search-or-filters suffix. No target or handler changes.",
+      "tests": [
+        "src/components/storageLayouts/FloorMap.workspace.test.tsx",
+        "src/components/storageLayouts/FloorMap.accessibleIdentity.test.tsx"
+      ],
       "cases": [
         {
           "file": "src/components/storageLayouts/FloorMap.workspace.test.tsx",
           "name": "shares status filters and search across map and table without opening an inspector"
+        },
+        {
+          "file": "src/components/storageLayouts/FloorMap.accessibleIdentity.test.tsx",
+          "name": "names full persisted codes for human, equal and empty names across full and suffix %s map labels without changing keyboard selection"
         }
       ],
       "render": [
@@ -1969,12 +1991,19 @@
       "id": "src/components/storageLayouts/FloorMap.tsx#FloorMap:search",
       "policy": "presentation",
       "uses": ["branch"],
-      "expectation": "Existing location search/status filters show an inline no-match status and Clear filters button above the same map. Clearing restores only existing criteria; camera, geometry, selection, and workflow stay owned by the current workspace, with no foreground or history entry.",
-      "tests": ["src/components/storageLayouts/FloorMap.workspace.test.tsx"],
+      "expectation": "Existing location search/status filters show an inline no-match status and Clear filters button above the same map. Clearing restores only existing criteria; camera, geometry, selection, and workflow stay owned by the current workspace, with no foreground or history entry. Unmatched operable zones retain the same SVG group/button targets and roving selection. Owned geometry fills alone dim; full text/focus/selection strokes remain opaque, and existing desc retains identity/status plus the localized outside-current-search-or-filters suffix. No target or handler changes.",
+      "tests": [
+        "src/components/storageLayouts/FloorMap.workspace.test.tsx",
+        "src/components/storageLayouts/FloorMap.accessibleIdentity.test.tsx"
+      ],
       "cases": [
         {
           "file": "src/components/storageLayouts/FloorMap.workspace.test.tsx",
           "name": "shares status filters and search across map and table without opening an inspector"
+        },
+        {
+          "file": "src/components/storageLayouts/FloorMap.accessibleIdentity.test.tsx",
+          "name": "names full persisted codes for human, equal and empty names across full and suffix %s map labels without changing keyboard selection"
         }
       ],
       "render": [
@@ -5755,7 +5784,7 @@
       "id": "src/features/storageLayouts/StorageLocationCatalogue.tsx#LocationCatalogueContent:qr",
       "policy": "overlay",
       "integration": "delegated-overlay",
-      "expectation": "QR preview remains the existing shared Dialog in the all-locations catalogue; actual caller opening is tested, while shared traversal tests supplement native dismissal for this unchanged preview.",
+      "expectation": "QR preview remains the existing shared Dialog in the all-locations catalogue; actual caller opening is tested, while shared traversal tests supplement native dismissal for this unchanged preview. Existing open/edit Link and QR Button names/titles now identify full persisted code plus a distinct nonempty human label; no new focus target or QR owner is introduced.",
       "tests": [
         "src/features/storageLayouts/StorageLocationCatalogue.test.tsx"
       ],
@@ -5763,6 +5792,10 @@
         {
           "file": "src/features/storageLayouts/StorageLocationCatalogue.test.tsx",
           "name": "switches to all locations, opens coordinates and QR, and exposes exact planner links"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLocationCatalogue.test.tsx",
+          "name": "distinguishes duplicate human names by full code in open edit and QR actions and shows one building hint (%s)"
         }
       ]
     },
@@ -5770,7 +5803,7 @@
       "id": "src/features/storageLayouts/StorageLocationCatalogue.tsx#LocationDetails:open",
       "policy": "presentation",
       "uses": ["branch"],
-      "expectation": "This named inline disclosure/popover expands supporting content; it does not replace the active page or foreground workflow.",
+      "expectation": "This named inline disclosure/popover expands supporting content; it does not replace the active page or foreground workflow. The same native details/summary shows localized sublocation/pallet wording and only server-provided positions.length/palletCount once available; its open-only query and DataGate loading/refusal branches remain unchanged.",
       "render": [
         {
           "shape": "and",
@@ -5796,6 +5829,15 @@
           "shape": "conditional",
           "truthy": [],
           "falsy": ["p"]
+        }
+      ],
+      "tests": [
+        "src/features/storageLayouts/StorageLocationCatalogue.test.tsx"
+      ],
+      "cases": [
+        {
+          "file": "src/features/storageLayouts/StorageLocationCatalogue.test.tsx",
+          "name": "keeps one lazy detail owner and labels actual sublocations and unique reserved/stored pallets through loading and denial (%s)"
         }
       ]
     },
@@ -5955,7 +5997,11 @@
         }
       ],
       "render": [
-        { "shape": "and", "truthy": ["p"], "falsy": [] },
+        {
+          "shape": "and",
+          "truthy": ["p"],
+          "falsy": []
+        },
         {
           "shape": "conditional",
           "truthy": ["lucide-react#Plus"],
@@ -9812,7 +9858,7 @@
     {
       "id": "src/features/hr/ShortcutCustomizeScreen.tsx#ShortcutEditor:$task:returnFromTask:$dynamic",
       "intent": "return",
-      "expectation": "Back to Today abandons customization through guarded returnFromTask, consumes its owned entry and preserves the actual originating locale/query/hash; direct entry replaces with Today\u2019s safe shortcut anchor. Dirty drafts require consent and pending writes cannot depart.",
+      "expectation": "Back to Today abandons customization through guarded returnFromTask, consumes its owned entry and preserves the actual originating locale/query/hash; direct entry replaces with Today’s safe shortcut anchor. Dirty drafts require consent and pending writes cannot depart.",
       "tests": ["src/features/hr/ShortcutNavigation.test.tsx"],
       "cases": [
         {

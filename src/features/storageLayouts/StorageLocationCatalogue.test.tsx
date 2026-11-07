@@ -20,6 +20,9 @@ const mock = vi.hoisted(() => ({
   ok: true,
   userId: "user",
   orgId: "org",
+  detailCalls: [] as unknown[],
+  overrideDetail: false,
+  detailResponse: undefined as unknown,
 }));
 vi.mock("@clerk/nextjs", () => ({
   useAuth: () => ({ userId: mock.userId, orgId: mock.orgId }),
@@ -30,9 +33,12 @@ vi.mock("convex/react", () => ({
     ref: Parameters<typeof getFunctionName>[0],
     args: Record<string, unknown> | "skip",
   ) => {
-    if (args === "skip") return undefined;
     const name = getFunctionName(ref);
+    if (name.endsWith(":detail")) mock.detailCalls.push(args);
+    if (args === "skip") return undefined;
     const rows = mock.rows as (typeof row)[];
+    if (name.endsWith(":detail") && mock.overrideDetail)
+      return mock.detailResponse;
     if (name.endsWith(":detail"))
       return {
         ok: mock.ok,
@@ -78,6 +84,7 @@ vi.mock("@/i18n/navigation", () => ({
   ),
 }));
 import { renderWithIntl } from "@tests/fixtures/intl-render";
+import { messagesFor } from "@/i18n/messages";
 import { chooseOption } from "@tests/fixtures/select-control";
 import { StorageLocationCatalogue } from "./StorageLocationCatalogue";
 const row = {
@@ -127,6 +134,9 @@ const renderPage = () =>
 beforeEach(() => {
   localStorage.clear();
   window.history.replaceState({}, "", "/en/master-data/storage-layouts");
+  mock.detailCalls = [];
+  mock.overrideDetail = false;
+  mock.detailResponse = undefined;
   mock.manage = true;
   mock.ok = true;
   mock.userId = "user";
@@ -211,12 +221,14 @@ it("switches to all locations, opens coordinates and QR, and exposes exact plann
   );
   // Open inspects; only the explicit Edit action carries editing intent.
   expect(
-    screen.getByRole("link", { name: "View FG-1 on its floor" }),
+    screen.getByRole("link", { name: "View A-F04-Z01 · FG-1 on its floor" }),
   ).toHaveAttribute(
     "href",
     "/master-data/storage-layouts/building-a?floor=4#storage-zone-zone-a",
   );
-  expect(screen.getByRole("link", { name: "Edit FG-1" })).toHaveAttribute(
+  expect(
+    screen.getByRole("link", { name: "Edit A-F04-Z01 · FG-1" }),
+  ).toHaveAttribute(
     "href",
     expect.stringContaining("?floor=4&editing=1&editZone=zone-a"),
   );
@@ -225,19 +237,31 @@ it("switches to all locations, opens coordinates and QR, and exposes exact plann
   expect(
     screen.getByRole("columnheader", { name: "Building status" }),
   ).toBeVisible();
-  fireEvent.click(screen.getAllByText(/Sublocations \/ occupancy/)[0]!);
+  fireEvent.click(screen.getAllByText(/View sublocations and pallets/)[0]!);
   await waitFor(() =>
     expect(screen.getByText(/STOCK-1.*90°.*Stored/)).toBeVisible(),
   );
   expect((await axe(container)).violations).toEqual([]);
-  fireEvent.click(screen.getByRole("button", { name: "QR FG-1" }));
+  fireEvent.click(screen.getByRole("button", { name: "QR A-F04-Z01 · FG-1" }));
   expect(
     within(screen.getByRole("dialog")).getByText("A-F04-Z01"),
   ).toBeVisible();
 });
 it.each([
-  ["en", "All locations", "QR FG-1", "Location QR", "QR Raw materials"],
-  ["th", "จุดจัดเก็บทั้งหมด", "QR FG-1", "QR จุดจัดเก็บ", "QR Raw materials"],
+  [
+    "en",
+    "All locations",
+    "QR FG-1",
+    "Location QR",
+    "QR B-F01-Z01 · Raw materials",
+  ],
+  [
+    "th",
+    "จุดจัดเก็บทั้งหมด",
+    "QR FG-1",
+    "QR จุดจัดเก็บ",
+    "QR B-F01-Z01 · Raw materials",
+  ],
 ] as const)(
   "shows an equal %s location name and code once in its row and QR title while keeping distinct names",
   (locale, view, sameQr, genericTitle, distinctQr) => {
@@ -278,7 +302,7 @@ it("offers one New building action beside the all-locations search", () => {
   );
   expect(actions[0]).toHaveTextContent("Building");
   const search = screen.getByRole("textbox", { name: "Search locations" });
-  expect(search.nextElementSibling).toBe(actions[0]);
+  expect(search.parentElement?.nextElementSibling).toBe(actions[0]);
 });
 
 it("filters across buildings, floors, sublocations and statuses without trapping an empty result", async () => {
@@ -320,7 +344,7 @@ it("restores view and filters after refresh and hides edit actions for readers",
     expect(screen.getByRole("link", { name: "Raw materials" })).toBeVisible(),
   );
   expect(
-    screen.queryByRole("link", { name: "Edit Raw materials" }),
+    screen.queryByRole("link", { name: "Edit B-F01-Z01 · Raw materials" }),
   ).not.toBeInTheDocument();
 });
 it("shows an honest empty state and retains view controls", async () => {
@@ -379,9 +403,11 @@ it("distinguishes both move holds while displaying one pallet and the union foot
   ];
   renderPage();
   fireEvent.click(screen.getByRole("button", { name: "All locations" }));
-  const summary = screen.getByText(/Sublocations \/ occupancy/);
+  const summary = screen.getByText(/View sublocations and pallets/);
   fireEvent.click(summary);
-  await waitFor(() => expect(summary).toHaveTextContent("(1 / 1)"));
+  await waitFor(() =>
+    expect(summary).toHaveTextContent("Sublocations: 1 · Pallets: 1"),
+  );
   expect(
     screen.getByText(/STOCK-1.*Last confirmed position · moving/),
   ).toBeVisible();
@@ -453,3 +479,181 @@ it("announces settled empty location results once and omits first-page empty pag
     screen.queryByRole("navigation", { name: "Pagination" }),
   ).not.toBeInTheDocument();
 });
+
+it.each(["en", "th"] as const)(
+  "clears only catalogue search and restores input focus with retained criteria and native Back (%s)",
+  async (locale) => {
+    const intent = {
+      view: "table",
+      status: "ACTIVE",
+      search: "missing",
+      building: "building-a",
+      floor: "4",
+    };
+    const origin = `/${locale}/master-data/storage-layouts?other=keep&locations=${encodeURIComponent(JSON.stringify(intent))}#results`;
+    window.history.replaceState({}, "", origin);
+    const expectedOrigin = window.location.href;
+    renderWithIntl(
+      <StorageLocationCatalogue warehouseId="warehouse-a">
+        {() => <p>Building cards</p>}
+      </StorageLocationCatalogue>,
+      { locale, workspace: false, preserveProviders: true },
+    );
+    const search = screen.getByRole("textbox", {
+      name: locale === "th" ? "ค้นหาจุดจัดเก็บ" : "Search locations",
+    });
+    const clear = screen.getByRole("button", {
+      name: locale === "th" ? "ล้างการค้นหา" : "Clear search",
+    });
+    clear.focus();
+    fireEvent.click(clear);
+    expect(search).toHaveValue("");
+    expect(search).toHaveFocus();
+    expect(
+      JSON.parse(new URLSearchParams(window.location.search).get("locations")!),
+    ).toEqual({ ...intent, search: "" });
+    expect(new URLSearchParams(window.location.search).get("other")).toBe(
+      "keep",
+    );
+    expect(window.location.hash).toBe("#results");
+    expect(
+      screen.queryByText(
+        locale === "th" ? "ไม่พบจุดจัดเก็บที่ตรงกัน" : "No matching locations",
+      ),
+    ).toBeNull();
+    await waitFor(() =>
+      expect(screen.getByRole("link", { name: "FG-1" })).toBeVisible(),
+    );
+    await act(async () => {
+      const traversed = new Promise<void>((resolve) =>
+        window.addEventListener("popstate", () => resolve(), { once: true }),
+      );
+      window.history.back();
+      await traversed;
+    });
+    await waitFor(() => expect(window.location.href).toBe(expectedOrigin));
+    expect(search).toHaveValue("missing");
+  },
+);
+
+it.each(["en", "th"] as const)(
+  "keeps one lazy detail owner and labels actual sublocations and unique reserved/stored pallets through loading and denial (%s)",
+  async (locale) => {
+    mock.overrideDetail = true;
+    const children = () => (
+      <StorageLocationCatalogue warehouseId="warehouse-a">
+        {() => <p>Building cards</p>}
+      </StorageLocationCatalogue>
+    );
+    const view = renderWithIntl(children(), {
+      locale,
+      workspace: false,
+      preserveProviders: true,
+    });
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: locale === "th" ? "จุดจัดเก็บทั้งหมด" : "All locations",
+      }),
+    );
+    expect(mock.detailCalls.every((args) => args === "skip")).toBe(true);
+    const label =
+      locale === "th"
+        ? "ดูตำแหน่งย่อยและพาเลท"
+        : "View sublocations and pallets";
+    const summary = screen.getAllByText(label)[0]!;
+    fireEvent.click(summary);
+    await waitFor(() =>
+      expect(mock.detailCalls).toContainEqual({
+        warehouseId: "warehouse-a",
+        zoneId: "zone-a",
+      }),
+    );
+    const disclosure = summary.closest("details")!;
+    expect(within(disclosure).getByRole("status")).toBeVisible();
+    expect(summary).toHaveTextContent(label);
+    mock.detailResponse = {
+      ok: false,
+      requestId: "detail-denied",
+      denial: { kind: "AUTHORIZATION_DENIED", code: "AUTHORIZATION_DENIED" },
+    };
+    view.rerender(children());
+    expect(within(disclosure).getByRole("alert")).toHaveTextContent(
+      "detail-denied",
+    );
+    expect(summary).toHaveTextContent(label);
+    mock.detailResponse = {
+      ok: true,
+      requestId: "detail",
+      value: { ...row, palletCount: 2 },
+    };
+    view.rerender(children());
+    expect(summary).toHaveTextContent(
+      locale === "th"
+        ? "ตำแหน่งย่อย: 1 · พาเลท: 2"
+        : "Sublocations: 1 · Pallets: 2",
+    );
+    mock.detailResponse = {
+      ok: true,
+      requestId: "detail",
+      value: { ...row, palletCount: undefined },
+    };
+    view.rerender(children());
+    expect(summary).toHaveTextContent(
+      locale === "th"
+        ? "ตำแหน่งย่อย: 1 · พาเลท: —"
+        : "Sublocations: 1 · Pallets: —",
+    );
+    expect(
+      mock.detailCalls
+        .filter((args) => args !== "skip")
+        .every((args) => (args as { zoneId: string }).zoneId === "zone-a"),
+    ).toBe(true);
+    fireEvent.click(summary);
+    await waitFor(() => expect(disclosure).not.toHaveAttribute("open"));
+  },
+);
+
+it.each(["en", "th"] as const)(
+  "distinguishes duplicate human names by full code in open edit and QR actions and shows one building hint (%s)",
+  (locale) => {
+    const name =
+      locale === "th" ? "ช่องจัดเก็บชื่อเดียวกัน" : "Same storage name";
+    mock.rows = [row, { ...row, zoneId: "zone-b", code: "B-F04-Z01" }].map(
+      (r) => ({ ...r, label: name }),
+    );
+    renderWithIntl(
+      <StorageLocationCatalogue warehouseId="warehouse-a">
+        {() => <p>Building cards</p>}
+      </StorageLocationCatalogue>,
+      { locale, workspace: false, preserveProviders: true },
+    );
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: locale === "th" ? "จุดจัดเก็บทั้งหมด" : "All locations",
+      }),
+    );
+    for (const code of [row.code, "B-F04-Z01"]) {
+      const identity = `${code} · ${name}`;
+      const links = screen
+        .getAllByRole("link")
+        .filter((a) => a.getAttribute("aria-label")?.includes(identity));
+      expect(links).toHaveLength(2);
+      for (const link of links)
+        expect(link).toHaveAttribute("title", link.getAttribute("aria-label"));
+      expect(
+        screen.getByRole("button", { name: `QR ${identity}` }),
+      ).toHaveAttribute("title", `QR ${identity}`);
+    }
+    const table = screen.getByRole("table", {
+      name: locale === "th" ? "จุดจัดเก็บทั้งหมด" : "All storage locations",
+    });
+    expect(within(table).getAllByRole("row")).toHaveLength(3);
+    expect(within(table).getAllByRole("cell")).toHaveLength(10);
+    expect(
+      screen.getAllByText(
+        messagesFor(locale).StorageLayouts.layoutActions.buildingStatusRowHint,
+        { exact: true },
+      ),
+    ).toHaveLength(1);
+  },
+);

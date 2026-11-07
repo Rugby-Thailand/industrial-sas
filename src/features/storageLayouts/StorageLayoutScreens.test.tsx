@@ -186,8 +186,8 @@ describe("StorageCatalogueFilters", () => {
     ).toContainElement(only());
     fireEvent.click(screen.getByRole("button", { name: "All locations" }));
     expect(
-      screen.getByRole("textbox", { name: "Search locations" })
-        .nextElementSibling,
+      screen.getByRole("textbox", { name: "Search locations" }).parentElement
+        ?.nextElementSibling,
     ).toBe(only());
   });
 });
@@ -1210,7 +1210,40 @@ it.each(["en", "th"] as const)(
     );
     for (const [name] of cases)
       expect(screen.getByRole("button", { name })).toBeDisabled();
+    expect(screen.getByText(text.offsetFillsBaseHint)).toBeVisible();
+    expect(screen.queryByText(text.dragHint)).toBeNull();
+    view.rerender(
+      <OffsetFloorPlan
+        {...props}
+        widthMm={22_500}
+        depthMm={20_500}
+        offsetXMm={0}
+        offsetYMm={0}
+        placementDisabled
+      />,
+    );
+    expect(screen.getByText(text.offsetFillsBaseHint)).toBeVisible();
+    view.rerender(
+      <OffsetFloorPlan
+        {...props}
+        widthMm={22_500}
+        offsetXMm={0}
+        offsetYMm={0}
+      />,
+    );
+    expect(screen.getByText(text.dragHint)).toBeVisible();
+    view.rerender(
+      <OffsetFloorPlan
+        {...props}
+        depthMm={20_500}
+        offsetXMm={0}
+        offsetYMm={0}
+      />,
+    );
+    expect(screen.getByText(text.dragHint)).toBeVisible();
     view.rerender(<OffsetFloorPlan {...props} placementDisabled />);
+    expect(screen.getByText(text.dragHint)).toBeVisible();
+    expect(screen.queryByText(text.offsetFillsBaseHint)).toBeNull();
     onPlacementChange.mockClear();
     for (const [name, key] of cases) {
       const button = screen.getByRole("button", { name });

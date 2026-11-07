@@ -232,6 +232,9 @@ describe("building and review recovery states", () => {
       expect(screen.getByTestId("building-not-found")).toHaveTextContent(
         "This link has no building in WH-A · North.",
       );
+      expect(
+        screen.getByRole("link", { name: "Open Buildings & spots" }),
+      ).toHaveAttribute("href", "/master-data/storage-layouts");
       fireEvent.click(screen.getByRole("button", { name: "Back" }));
       await waitFor(() =>
         expect(mocks.replace).toHaveBeenCalledExactlyOnceWith(parent),
@@ -287,6 +290,9 @@ describe("building and review recovery states", () => {
       "/master-data/storage-layouts/pd",
     );
     expect(screen.getByRole("button", { name: "Back" })).toBeEnabled();
+    expect(
+      screen.queryByRole("link", { name: "Open Buildings & spots" }),
+    ).toBeNull();
   });
 });
 
@@ -340,3 +346,43 @@ describe("building link without a stored warehouse", () => {
     expect(mocks.reads).toEqual([]);
   });
 });
+
+it.each([
+  ["en", "building"],
+  ["th", "building"],
+  ["en", "review"],
+  ["th", "review"],
+] as const)(
+  "offers localized catalogue recovery without changing unavailable-route origin Back (%s, %s)",
+  async (locale, page) => {
+    window.localStorage.setItem(WAREHOUSE_STORAGE_KEY, "warehouse-a");
+    const origin = `/${locale}/master-data/storage-layouts?kept=inventory#caller`;
+    const target = `/${locale}/master-data/storage-layouts/missing${page === "review" ? "/review" : ""}?kept=detail#missing`;
+    open(target, origin);
+    const expectedOrigin = new URL(origin, window.location.origin).href;
+    render(
+      page === "review" ? (
+        <StorageBuildingReview buildingId="missing" />
+      ) : (
+        <StorageBuildingEditor buildingId="missing" />
+      ),
+      locale,
+    );
+    const link = screen.getByRole("link", {
+      name:
+        locale === "th" ? "เปิดอาคารและจุดจัดเก็บ" : "Open Buildings & spots",
+    });
+    expect(link).toHaveAttribute("href", "/master-data/storage-layouts");
+    expect(screen.getByTestId("building-not-found")).toContainElement(link);
+    link.focus();
+    expect(link).toHaveFocus();
+    expect(href()).toBe(target);
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: locale === "th" ? "ย้อนกลับ" : "Back",
+      }),
+    );
+    await waitFor(() => expect(window.location.href).toBe(expectedOrigin));
+    expect(mocks.replace).not.toHaveBeenCalled();
+  },
+);

@@ -668,6 +668,7 @@ function SceneDrawing({
                       ? `${t("locationTable.stored")} / ${t("placementReserved")}`
                       : t("mapEmpty");
             const descriptionId = `${storedPatternId}-${zone.zoneId}-description`;
+            const unmatched = searching && !matchIds.includes(zone.zoneId);
             const stroke = active
               ? "var(--plan-selected-border)"
               : state !== "empty"
@@ -757,8 +758,7 @@ function SceneDrawing({
                       ?.focus();
                   }
                 }}
-                className="group cursor-pointer"
-                opacity={searching && !matchIds.includes(zone.zoneId) ? 0.3 : 1}
+                className={`group cursor-pointer ${unmatched ? styles.unmatchedZoneSurface : ""}`}
               >
                 <title>
                   {zone.label === zone.code
@@ -767,6 +767,7 @@ function SceneDrawing({
                 </title>
                 <desc id={descriptionId}>
                   {zone.code} · {stateLabel}
+                  {unmatched ? ` · ${t("mapOutsideSearch")}` : ""}
                 </desc>
                 <g
                   data-zone-id={zone.zoneId}
@@ -994,10 +995,7 @@ function SceneDrawing({
                       onSelect(zone.zoneId, p.placementId);
                     }
                   }}
-                  className="group cursor-pointer outline-none"
-                  opacity={
-                    searching && !matchIds.includes(zone.zoneId) ? 0.45 : 1
-                  }
+                  className={`group cursor-pointer outline-none ${searching && !matchIds.includes(zone.zoneId) ? styles.unmatchedPlacementSurface : ""}`}
                 >
                   <title>{`${p.lpn} · ${p.positionCode} · ${t(placementStatusKey(p))}`}</title>
                   <SceneBox
@@ -1147,9 +1145,6 @@ function SceneDrawing({
                 aria-hidden="true"
                 onClick={() => onSelect(zone.zoneId)}
                 className="cursor-pointer"
-                opacity={
-                  searching && !matchIds.includes(zone.zoneId) ? 0.35 : 1
-                }
               >
                 <line
                   x1={anchor.x}

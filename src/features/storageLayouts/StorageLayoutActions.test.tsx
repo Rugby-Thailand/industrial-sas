@@ -962,6 +962,105 @@ describe("server-checked review", () => {
     },
   );
 
+  it.each([
+    ["en", "ACTIVE"],
+    ["th", "ACTIVE"],
+    ["en", "DRAFT"],
+    ["th", "DRAFT"],
+    ["en", "ARCHIVED"],
+    ["th", "ARCHIVED"],
+  ] as const)(
+    "preserves every readiness identity and severity while grouping repeated floor issues (%s, %s)",
+    (locale, status) => {
+      const copy = messagesFor(locale).StorageLayouts;
+      mocks.queries.set("storageLayouts/catalogue:getStorageBuildingLayout", {
+        ...layout,
+        value: { ...layout.value, building: { ...pd, status } },
+      });
+      const issues = [
+        {
+          code: "AREA_REQUIRES_LEAF_POSITION",
+          blocking: true,
+          floorNumber: 2,
+          zoneCode: "PD-F02-Z01",
+          zoneLabel: "Same name",
+        },
+        {
+          code: "AREA_REQUIRES_LEAF_POSITION",
+          blocking: true,
+          floorNumber: 2,
+          zoneCode: "PD-F02-Z02",
+          zoneLabel: "Same name",
+        },
+        { code: "FLOOR_HAS_NO_STORAGE", blocking: true, floorNumber: 2 },
+        {
+          code: "NEW_SERVER_CODE",
+          blocking: true,
+          floorNumber: 1,
+          zoneCode: "PD-F01-Z09",
+          zoneLabel: "Same name",
+        },
+        { code: "GLOBAL_SERVER_CODE", blocking: true },
+        { code: "GLOBAL_SERVER_CODE", blocking: true },
+        {
+          code: "AREA_REQUIRES_LEAF_POSITION",
+          blocking: false,
+          floorNumber: 2,
+          zoneCode: "PD-F02-ADVISORY",
+          zoneLabel: "Same name",
+        },
+      ];
+      mocks.queries.set("storageLayouts/writes:layoutReadiness", {
+        ok: true,
+        value: { found: true, version: 5, ready: false, issues },
+      });
+      renderWithIntl(<StorageBuildingReview buildingId="pd" />, {
+        locale,
+        workspace: false,
+      });
+      const blocking = screen.getByTestId("readiness-blocking");
+      expect(
+        within(blocking).getByText(
+          status === "ACTIVE"
+            ? copy.layoutActions.readinessBlockedActive
+            : copy.layoutActions.readinessBlocked,
+          { exact: true },
+        ),
+      ).toBeVisible();
+      expect(
+        within(blocking).getAllByText(
+          copy.layoutActions.issue.AREA_REQUIRES_LEAF_POSITION,
+          { exact: true },
+        ),
+      ).toHaveLength(1);
+      for (const code of ["PD-F02-Z01", "PD-F02-Z02", "PD-F01-Z09"])
+        expect(within(blocking).getByText(new RegExp(code))).toBeVisible();
+      expect(blocking).toHaveTextContent("NEW_SERVER_CODE");
+      expect(within(blocking).getAllByText(/GLOBAL_SERVER_CODE/)).toHaveLength(
+        2,
+      );
+      expect(within(blocking).queryByText(/PD-F02-ADVISORY/)).toBeNull();
+      const advisory = screen.getByText(copy.layoutActions.readinessAdvisory, {
+        exact: true,
+      }).parentElement!;
+      expect(advisory).toHaveTextContent("PD-F02-ADVISORY");
+      expect(advisory).not.toHaveTextContent("PD-F02-Z01");
+      const fixes = within(blocking).queryAllByRole("link");
+      expect(fixes.map((link) => link.getAttribute("href"))).toEqual(
+        status === "ARCHIVED"
+          ? []
+          : [
+              "/master-data/storage-layouts/pd?floor=2&editing=1",
+              "/master-data/storage-layouts/pd?floor=1&editing=1",
+            ],
+      );
+      expect(within(advisory).queryAllByRole("link")).toHaveLength(
+        status === "ARCHIVED" ? 0 : 1,
+      );
+      expect(screen.queryByTestId("readiness-ready")).toBeNull();
+    },
+  );
+
   it("never claims readiness from a spot count and lists blocking issues with fixes", () => {
     mocks.queries.set("storageLayouts/writes:layoutReadiness", {
       ok: true,
@@ -987,8 +1086,9 @@ describe("server-checked review", () => {
       workspace: false,
     });
     const blocking = screen.getByTestId("readiness-blocking");
+    expect(blocking).toHaveTextContent("Floor 1 · PD-F01-Z01 Rack A");
     expect(blocking).toHaveTextContent(
-      "Floor 1 · PD-F01-Z01 Rack A · This spot's mode needs exact positions.",
+      "This spot's mode needs exact positions.",
     );
     expect(
       within(blocking).getByRole("link", { name: "Edit floor 1" }),

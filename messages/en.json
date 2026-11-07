@@ -951,11 +951,17 @@
         "title": "This floor was saved elsewhere",
         "description": "Your draft is kept and nothing was saved. Saving it now is refused; load the latest floor to start again from the saved version.",
         "reload": "Load latest floor (discard my draft)"
-      }
+      },
+      "readinessBlockedActive": "Issues to resolve"
     },
     "areaSummary": {},
     "spaceDetails": {},
-    "catalogue": {}
+    "catalogue": {},
+    "openBuildings": "Open Buildings & spots",
+    "offsetFillsBaseHint": "This floor fills its base, so its position cannot change.",
+    "mapOutsideSearch": "Outside the current search or filters",
+    "viewLocationDetails": "View sublocations and pallets",
+    "locationDetailCounts": "Sublocations: {positions} · Pallets: {pallets}"
   },
   "FinishedGoods": {
     "title": "Finished goods",

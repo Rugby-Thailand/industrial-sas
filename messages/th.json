@@ -951,11 +951,17 @@
         "title": "ชั้นนี้ถูกบันทึกจากที่อื่น",
         "description": "ร่างของคุณยังอยู่และยังไม่ได้บันทึก การบันทึกตอนนี้จะถูกปฏิเสธ โหลดชั้นล่าสุดเพื่อเริ่มจากฉบับที่บันทึกไว้",
         "reload": "โหลดชั้นล่าสุด (ทิ้งร่างของฉัน)"
-      }
+      },
+      "readinessBlockedActive": "รายการที่ต้องแก้ไข"
     },
     "areaSummary": {},
     "spaceDetails": {},
-    "catalogue": {}
+    "catalogue": {},
+    "openBuildings": "เปิดอาคารและจุดจัดเก็บ",
+    "offsetFillsBaseHint": "ชั้นนี้มีขนาดเต็มฐาน จึงไม่สามารถเปลี่ยนตำแหน่งได้",
+    "mapOutsideSearch": "ไม่ตรงกับคำค้นหาหรือตัวกรองปัจจุบัน",
+    "viewLocationDetails": "ดูตำแหน่งย่อยและพาเลท",
+    "locationDetailCounts": "ตำแหน่งย่อย: {positions} · พาเลท: {pallets}"
   },
   "FinishedGoods": {
     "title": "สินค้าสำเร็จรูป",
