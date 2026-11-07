@@ -1,0 +1,14 @@
+{
+  "checkpoint": "0f950b1c",
+  "integratedSource": "25fa1e5e3825535e479944f39b2a2e1c318d0d5c",
+  "main": "786ac6f30ca92f26b7a8f721a0bba20d4e11e6fe",
+  "conflicts": [],
+  "sharedProductionPaths": [
+    "src/components/navigation/NavigationGuardProvider.tsx",
+    "src/components/ui/ConfirmDialog.tsx"
+  ],
+  "sharedBytesEqualExactMain": true,
+  "ownedPackageBlob": "a32bed9d6ba4cf18e191ce93ec82bcfb9fc91b18",
+  "frozenLoop6Unchanged": true,
+  "scope": "Eight paired presentation groups in loop6 triage; no inherited gate. Shared caller runtime fresh; no live delete solely for footer order; package assignment CLOSED."
+}

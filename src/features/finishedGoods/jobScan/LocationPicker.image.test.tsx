@@ -89,7 +89,7 @@ it("resolves an image code in the current warehouse and preserves the exact posi
   const { onPick } = setup();
   upload();
   fireEvent.click(
-    await screen.findByRole("button", { name: /^Use [12] codes?$/ }),
+    await screen.findByRole("button", { name: "Use location code" }),
   );
   await waitFor(() => expect(onPick).toHaveBeenCalledOnce());
   expect(mocks.query).toHaveBeenCalledWith(expect.anything(), {
@@ -116,7 +116,7 @@ it("offers inline registration for a confirmed missing image location", async ()
   const { onPick } = setup();
   upload();
   fireEvent.click(
-    await screen.findByRole("button", { name: /^Use [12] codes?$/ }),
+    await screen.findByRole("button", { name: "Use location code" }),
   );
   await screen.findByRole("button", { name: "Add location" });
   expect(screen.getByRole("textbox", { name: "Search location" })).toHaveValue(
@@ -157,7 +157,7 @@ it("does not turn denied image lookups into an unmapped location", async () => {
   const { onPick } = setup();
   upload();
   fireEvent.click(
-    await screen.findByRole("button", { name: /^Use [12] codes?$/ }),
+    await screen.findByRole("button", { name: "Use location code" }),
   );
   await screen.findByText(/Cannot access locations/);
   expect(onPick).not.toHaveBeenCalled();

@@ -504,8 +504,15 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
           title={t("saved", { count: saved.count })}
         />
         <Panel className="space-y-3">
-          <CheckCircle2 className="size-12 text-success" aria-hidden="true" />
-          <p className="font-mono font-semibold break-all slashed-zero">
+          <p
+            role="status"
+            aria-atomic="true"
+            className="flex items-start gap-2 text-lg font-semibold break-words"
+          >
+            <CheckCircle2
+              className="mt-0.5 size-6 shrink-0 text-success"
+              aria-hidden="true"
+            />
             {t("savedAt", {
               location: saved.location.code ?? saved.location.text,
             })}
@@ -617,12 +624,15 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
       );
       return {
         ...incomplete,
+        jump: () =>
+          jumpTo(
+            `[data-ticket-key="${first.key}"] [data-ticket-field="${missing[0]}"]`,
+            "center",
+          ),
         text: [
           t("ticketNeedsFields", {
             number: tickets.indexOf(first) + 1,
-            fields: missing
-              .map((field) => t(field).replace(/\.$/, ""))
-              .join(" · "),
+            fields: missing.map((field) => t(field)).join(" · "),
           }),
           incompleteRows.length > 1
             ? t("moreIncompleteTickets", {
@@ -680,7 +690,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
   ].filter(Boolean);
 
   const locationSummary = (
-    <div className="min-w-0 flex-1 space-y-1">
+    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
       <p className="font-mono font-semibold break-all">{locationCode}</p>
       <StatusBadge
         tone={mapped ? "success" : "warning"}
@@ -709,11 +719,11 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
       <Panel
         padding="compact"
         aria-label={t("location")}
-        className="-mt-1 flex items-start gap-2 p-3"
+        className="-mt-1 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 p-3"
       >
         {place.length > 0 ? (
           <details
-            className="group min-w-0 flex-1"
+            className="group col-span-2 row-start-1 grid min-w-0 grid-cols-subgrid"
             open={locationDetailsOpen}
             onToggle={(event) =>
               setLocationDetailsOpen(event.currentTarget.open)
@@ -721,7 +731,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
           >
             <summary
               aria-label={t("locationDetails", { code: locationCode })}
-              className="flex min-h-12 cursor-pointer list-none items-center gap-2 rounded focus-ring [&::-webkit-details-marker]:hidden"
+              className="col-start-1 flex min-h-12 cursor-pointer list-none items-center gap-2 rounded focus-ring [&::-webkit-details-marker]:hidden"
             >
               {locationSummary}
               <span className="ml-auto text-sm text-muted">{t("details")}</span>
@@ -730,7 +740,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
                 className="size-4 shrink-0 text-muted group-open:rotate-180"
               />
             </summary>
-            <p className="pt-2 text-sm leading-relaxed text-pretty break-words text-muted">
+            <p className="col-span-2 pt-1 text-sm leading-relaxed text-pretty break-words text-muted">
               {place.join(" · ")}
             </p>
           </details>
@@ -739,7 +749,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
         )}
         <Button
           variant="ghost"
-          className="min-h-12 shrink-0 px-2 text-link"
+          className="col-start-2 row-start-1 min-h-12 shrink-0 px-2 text-link"
           disabled={saving}
           onClick={locationStep.back}
         >

@@ -1594,7 +1594,7 @@
       "title": "จัดเก็บบรรจุภัณฑ์ตามฉลาก",
       "packageFullness": "ความเต็ม (%) ของบรรจุภัณฑ์ {code}",
       "removePackage": "ลบบรรจุภัณฑ์ {code}",
-      "reviewSummary": "บรรจุภัณฑ์ {count} รายการที่ต้องตรวจ",
+      "reviewSummary": "ตรวจรายการบรรจุภัณฑ์ {count} รายการ",
       "decreaseFullness": "ลดความเต็มของ {code}",
       "increaseFullness": "เพิ่มความเต็มของ {code}",
       "resetFullness": "ตั้งความเต็มของ {code} เป็น 100%",
@@ -1629,11 +1629,13 @@
         }
       },
       "typeInstead": "กรอกรหัสแทน",
-      "doneScanning": "สแกนเสร็จแล้ว"
+      "doneScanning": "สแกนเสร็จแล้ว",
+      "packagesHeading": "บรรจุภัณฑ์",
+      "scannerOrderHint": "สแกนตามลำดับจากบนลงล่าง เมื่อครบบรรจุภัณฑ์แล้วให้เลือกสแกนเสร็จแล้ว"
     }
   },
   "JobScan": {
-    "closeCodeScanner": "ปิดสแกนรหัส",
+    "closeCodeScanner": "ปิดเครื่องมือรหัส",
     "quantityNotEntered": "ยังไม่ระบุ",
     "discardDraftTickets": "ร่างนี้มีใบ Job {ticketCount} ใบ เลือกละทิ้งร่างนี้ หรือแก้ไขต่อ",
     "discardDraftPhotos": "ร่างนี้มีรูปที่เลือก {photoCount} รูป เลือกละทิ้งร่างนี้ หรือแก้ไขต่อ",
@@ -1943,7 +1945,12 @@
     "moveBarcodeCrop": "ย้ายกรอบครอบภาพด้วยปุ่มลูกศรหรือลาก",
     "resizeBarcodeCrop": "ปรับขนาดกรอบครอบภาพด้วยปุ่มลูกศรหรือลาก",
     "barcodeImageOptions": "ตัวเลือกภาพและการสแกน",
-    "recordsShown": "แสดง {count} รายการ"
+    "recordsShown": "แสดง {count} รายการ",
+    "barcodeImageUseLocation": "ใช้รหัสตำแหน่งนี้",
+    "barcodeImageClear": "อ่านรูปอื่น",
+    "readSelectedImageAi": "อ่านรูปนี้ด้วย AI",
+    "increaseTicketValue": "เพิ่ม{field}",
+    "decreaseTicketValue": "ลด{field}"
   },
   "Hr": {
     "duration": "{hours} ชม. {minutes} น.",

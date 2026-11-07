@@ -1,0 +1,140 @@
+{
+  "base": "25fa1e5e3825535e479944f39b2a2e1c318d0d5c",
+  "groups": [
+    {
+      "group": 1,
+      "name": "Intake review density and missing-field focus",
+      "rawIndices": [2, 3, 8, 26, 29, 31, 32, 33, 34, 57],
+      "scope": "Compact existing location/progress context; retain full code review in ticket cards; use neutral expected-incomplete status and focus the actual missing field after blocked Save. No readiness/validation change.",
+      "findingIds": [
+        "S2-L6-sol-03",
+        "S2-L6-sol-04",
+        "S2-L6-sol-09",
+        "S2-L6-opus-11",
+        "S2-L6-opus-14",
+        "S2-L6-opus-16",
+        "S2-L6-opus-17",
+        "S2-L6-opus-18",
+        "S2-L6-opus-19",
+        "S2-L6-opus-42"
+      ],
+      "status": "selected; not implemented or verified",
+      "implementationStatus": "Implemented compact location summary/full-width path, removal of duplicate completed values, neutral missing-field hints, actual missing-input jump and exact field punctuation. No validation readiness change."
+    },
+    {
+      "group": 2,
+      "name": "Photo and selected-image action hierarchy",
+      "rawIndices": [9, 58, 59, 60],
+      "scope": "Keep existing photo read action/count reachable, use a decorative ticket frame and separate shutter from preview, clarify selected-image AI action. Preserve crop payload, lifecycle, manual tickets and AI model.",
+      "findingIds": [
+        "S2-L6-sol-10",
+        "S2-L6-opus-43",
+        "S2-L6-opus-44",
+        "S2-L6-opus-45"
+      ],
+      "status": "selected; not implemented or verified",
+      "implementationStatus": "Implemented collected-photo/read actions before camera; ticket-only optional guide and external shutter. Default StillPhotoCamera callers unchanged. No fixed competing action bars."
+    },
+    {
+      "group": 3,
+      "name": "Camera framing and recovery labels",
+      "rawIndices": [1, 17, 20, 21, 22, 23, 25, 27, 28, 56],
+      "scope": "Fit the decorative full-frame guide to supported QR and barcode shapes; improve existing source selection, disclosure/acceptance labels and recovery layout without decoder ROI/state/API changes. Rerun DestinationScanner.",
+      "findingIds": [
+        "S2-L6-sol-02",
+        "S2-L6-opus-02",
+        "S2-L6-opus-05",
+        "S2-L6-opus-06",
+        "S2-L6-opus-07",
+        "S2-L6-opus-08",
+        "S2-L6-opus-10",
+        "S2-L6-opus-12",
+        "S2-L6-opus-13",
+        "S2-L6-opus-41"
+      ],
+      "status": "selected; not implemented or verified",
+      "implementationStatus": "Implemented larger decorative barcode/QR frame, pressed acquisition border and exact selected-image accept/clear/AI labels. No decoder ROI/state change; no early location lookup or invented live-feedback state."
+    },
+    {
+      "group": 4,
+      "name": "Records toolbar and row structure",
+      "rawIndices": [4, 5, 35, 36, 39, 40, 41, 42],
+      "scope": "Use existing CollectionToolbar, compact count/selection and consistent row columns, expose actual location path and unique existing action labels. Preserve busy restrictions, filters, pagination and selection.",
+      "findingIds": [
+        "S2-L6-sol-05",
+        "S2-L6-sol-06",
+        "S2-L6-opus-20",
+        "S2-L6-opus-21",
+        "S2-L6-opus-24",
+        "S2-L6-opus-25",
+        "S2-L6-opus-26",
+        "S2-L6-opus-27"
+      ],
+      "status": "selected; not implemented or verified",
+      "implementationStatus": "Implemented existing CollectionToolbar inside disabled fieldset, bounded200-character callback, combined selection/count, distinct visible mapped location name and per-record set-location accessible name. Filters/query/pagination unchanged."
+    },
+    {
+      "group": 5,
+      "name": "Correction editor hierarchy",
+      "rawIndices": [10, 11, 61],
+      "scope": "Condense repeated existing scope prose and heading focus styling; evaluate touch quantity controls only if blank/zero/decimal editing and validation stay exactly equivalent. Preserve current autofocus, all fields and save/cancel history.",
+      "findingIds": ["S2-L6-sol-11", "S2-L6-sol-12", "S2-L6-opus-46"],
+      "status": "selected; not implemented or verified",
+      "implementationStatus": "Implemented single existing scope paragraph in DialogDescription, title-sized focus outline and optional quantity touch controls. Blank/invalid stays disabled, no synthesized default; native decimal/zero typing retained. New caller regression covers blank/zero/decimal and exact save payload."
+    },
+    {
+      "group": 6,
+      "name": "Package form hierarchy",
+      "rawIndices": [47, 48, 49, 51, 54],
+      "scope": "Give existing package/location/fullness groups headings; improve primary scan placement and Thai review grammar. Any sameSize explanation must describe actual persisted declaration only; no geometric reservation or assignment behavior change.",
+      "findingIds": [
+        "S2-L6-opus-32",
+        "S2-L6-opus-33",
+        "S2-L6-opus-34",
+        "S2-L6-opus-36",
+        "S2-L6-opus-39"
+      ],
+      "status": "selected; not implemented or verified",
+      "implementationStatus": "Implemented existing package/location section headings and Thai review-summary grammar. Deferred sameSize consequence hint: no inferred geometry/behavior claim. Existing scan/Review actions unchanged."
+    },
+    {
+      "group": 7,
+      "name": "Package scanner feedback and next action",
+      "rawIndices": [14, 15, 55, 72, 73, 76, 77],
+      "scope": "Show existing scan-order/next-action instruction inside dialog, neutral zero count, visible error icon and reachable phone dialog placement. Preserve units/op.error, resolve/dedup/limits, footer DOM order and Close/Done/Back draft retention.",
+      "findingIds": [
+        "S2-L6-sol-15",
+        "S2-L6-sol-16",
+        "S2-L6-opus-40",
+        "S2-L6-opus-57",
+        "S2-L6-opus-58",
+        "S2-L6-opus-61",
+        "S2-L6-opus-62"
+      ],
+      "status": "selected; not implemented or verified",
+      "implementationStatus": "Implemented neutral zero accepted count, existing-error icon, top-to-bottom/Done instruction inside dialog and bottom-positioned phone dialog. Retained API/resolver/dedup/limits/footer DOM and Back/Close."
+    },
+    {
+      "group": 8,
+      "name": "Receipt and integrated caller proof",
+      "rawIndices": [43, 44, 45, 46, 63, 65, 68, 69, 70],
+      "scope": "Refine owned receipt hierarchy/announcement using existing facts; integrate exact main786 guard/delete footer bytes. Fresh real caller Tab/rectangles, focus, pending and Cancel/Keep/Discard/next Back checks; no live deletion just for footer order. Guard copy/styles remain root-owned.",
+      "findingIds": [
+        "S2-L6-opus-28",
+        "S2-L6-opus-29",
+        "S2-L6-opus-30",
+        "S2-L6-opus-31",
+        "S2-L6-opus-48",
+        "S2-L6-opus-50",
+        "S2-L6-opus-53",
+        "S2-L6-opus-54",
+        "S2-L6-opus-55"
+      ],
+      "status": "selected; not implemented or verified",
+      "implementationStatus": "Implemented receipt status/smaller icon; clean exact main786 integration. After first source-fixed test phase, approved deletion-only DialogFooter flex-col applied. DOM/Tab test and pending caller regression pass in389/389 retry. Actual caller pixels/rectangles/ShiftTab/focus/native close/next Back pending; no deletion solely for order."
+    }
+  ],
+  "status": "389 focused cases passed on unchanged production dirty bytes; static phase queued; no build/current-source pixels or score",
+  "nextFooterAuthorization": "Root approved deletion-only DialogFooter flex-col after current focused phase; no remap-review/primitive changes.",
+  "packageAssignment": "CLOSED"
+}

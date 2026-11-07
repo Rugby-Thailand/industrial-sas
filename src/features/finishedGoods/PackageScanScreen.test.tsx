@@ -325,6 +325,11 @@ it("open package scanner announces accepted identity and rejected feedback while
   show();
   fireEvent.click(screen.getByRole("button", { name: "Scan packages" }));
   const dialog = await screen.findByRole("dialog", { name: "Scan packages" });
+  expect(
+    within(dialog).getByText(
+      "Scan in top-to-bottom order. Choose Done scanning when the package list is complete.",
+    ),
+  ).toBeVisible();
   await act(async () => mocks.decode!("P-A"));
   expect(dialog).toBeVisible();
   expect(within(dialog).getByRole("status")).toHaveTextContent(

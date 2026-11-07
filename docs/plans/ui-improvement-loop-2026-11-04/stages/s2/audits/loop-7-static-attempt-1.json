@@ -1,0 +1,17 @@
+{
+  "head": "25fa1e5e3825535e479944f39b2a2e1c318d0d5c",
+  "results": [
+    {
+      "check": "navigation",
+      "command": ["pnpm", "check:navigation"],
+      "exitCode": 0,
+      "durationSeconds": 5.11
+    },
+    {
+      "check": "lint",
+      "command": ["pnpm", "lint"],
+      "exitCode": 1,
+      "durationSeconds": 35.39
+    }
+  ]
+}

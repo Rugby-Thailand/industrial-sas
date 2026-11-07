@@ -1,0 +1,19 @@
+{
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "src/features/finishedGoods/jobScan",
+    "src/features/finishedGoods/PackageScanScreen.test.tsx",
+    "src/features/finishedGoods/BarcodeCameraBox.test.tsx",
+    "src/features/finishedGoods/BarcodeImagePicker.test.tsx",
+    "src/features/finishedGoods/BarcodeCropControls.test.tsx",
+    "src/features/finishedGoods/BarcodeLocationImage.test.tsx",
+    "src/features/finishedGoods/useBarcodeCamera.test.tsx",
+    "src/features/finishedGoods/DestinationScanner.test.tsx",
+    "--reporter=json",
+    "--outputFile=output/ui-loop/s2/loop-7/focused-attempt-1.json"
+  ],
+  "exitCode": 1,
+  "seconds": 99.02764004199707
+}

@@ -51,6 +51,7 @@ function TicketInput({
     REQUIRED_FIELDS.some((name) => ticket.values[name]?.trim());
   const inputProps = {
     value,
+    "data-ticket-field": field,
     onChange: (event: React.ChangeEvent<HTMLInputElement>) =>
       onChange(field, event.target.value),
     disabled: disabled || ticket.status === "reading",
@@ -68,9 +69,7 @@ function TicketInput({
       id={id}
       label={t(field)}
       required={required}
-      error={
-        missing ? t("requiredTicketField", { field: t(field) }) : undefined
-      }
+      hint={missing ? t("requiredTicketField", { field: t(field) }) : undefined}
       className="gap-1"
       labelClassName="text-xs text-muted"
     >

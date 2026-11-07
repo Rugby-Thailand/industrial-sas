@@ -350,7 +350,9 @@ export function BarcodeImagePicker({
               {t(
                 result.reviewRequired
                   ? "barcodeImageConfirm"
-                  : "barcodeImageUse",
+                  : target === "LOCATION"
+                    ? "barcodeImageUseLocation"
+                    : "barcodeImageUse",
                 { count: result.codes.length },
               )}
             </Button>
@@ -361,7 +363,7 @@ export function BarcodeImagePicker({
             className="min-h-12 w-full"
             onClick={clear}
           >
-            {t("scanAgain")}
+            {t("barcodeImageClear")}
           </Button>
         </div>
       )}
@@ -455,7 +457,7 @@ export function BarcodeImagePicker({
               onReadWithAi(file, selectedCrop);
             }}
           >
-            {t("readLocationAi")}
+            {t("readSelectedImageAi")}
           </Button>
         )}
       </div>

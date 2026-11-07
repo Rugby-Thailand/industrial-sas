@@ -456,6 +456,14 @@ describe("scanned record deletion", () => {
       name: "Delete 1 scanned record?",
     });
     expect(mocks.deleteScans).not.toHaveBeenCalled();
+    const cancel = within(dialog).getByRole("button", { name: "Cancel" });
+    await waitFor(() => expect(cancel).toHaveFocus());
+    await user.tab();
+    expect(
+      within(dialog).getByRole("button", { name: "Delete" }),
+    ).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(cancel).toHaveFocus();
     expect(await axe(dialog)).toHaveNoViolations();
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
@@ -716,7 +724,7 @@ describe("saved record search and paging", () => {
     expect(
       await screen.findByText("No records match “zzz”."),
     ).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Clear search" }));
+    await user.click(screen.getByText("Clear search", { selector: "button" }));
     expect(await screen.findByText("FO001")).toBeInTheDocument();
     expect(
       screen.getByRole("textbox", { name: /Search scanned records/ }),

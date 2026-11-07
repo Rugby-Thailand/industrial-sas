@@ -3053,7 +3053,7 @@
     {
       "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWorkflow:saved",
       "policy": "presentation",
-      "expectation": "Successful job-ticket persistence replaces entry controls with a terminal saved receipt. Live operation completion consumes the old task, and Scan more explicitly starts a fresh ticket group; Back must not replay saved inputs. The terminal receipt now lists identities from the successfully submitted ticket snapshot and uses the existing safe FG_PATH Heading parent. Its header Back is the shared real-origin/fallback action; completion and Scan more ownership are unchanged.",
+      "expectation": "Successful job-ticket persistence replaces entry controls with a terminal saved receipt. Live operation completion consumes the old task, and Scan more explicitly starts a fresh ticket group; Back must not replay saved inputs. The terminal receipt now lists identities from the successfully submitted ticket snapshot and uses the existing safe FG_PATH Heading parent. Its header Back is the shared real-origin/fallback action; completion and Scan more ownership are unchanged. The existing saved-location text is a polite atomic status with its decorative success icon, inside the same receipt Panel; no additional focus or history owner.",
       "uses": ["branch", "return"],
       "render": [
         {
@@ -3068,6 +3068,7 @@
             "li",
             "lucide-react#CheckCircle2",
             "p",
+            "p[role=status]",
             "src/components/ui/PageContainer#PageContainer",
             "src/components/ui/Panel#Panel",
             "src/components/ui/button#Button",
@@ -7805,7 +7806,7 @@
     {
       "id": "src/features/finishedGoods/PackageScanScreen.tsx#PackageAssignment:receiptId",
       "policy": "presentation",
-      "expectation": "Successful assignment replaces command fields with a terminal inventory receipt. Completion closes its owned review, and the receipt cannot resurrect an editable assignment on Back. The retained command form now uses the shared CheckboxField touch wrapper and an inline verified-location badge; the receipt branch, live operation completion, and separately owned scanner/review Dialogs are unchanged. The same Review action now occupies a responsive StickyActionBar within the disabled fieldset, with PageContainer reserving its height. Per-package FormField/Input controls retain the same numeric bounds and update callback while including the package code in their accessible names. The retained form adds Minus/Plus and reset-to-100 controls around the same fill input, with unchanged 1–100 bounds and sameSize rule. These controls do not alter the receipt or completion owner. The retained form puts existing Scan first and moves the unchanged no-coordinates explanation into native inline details/summary. Package Remove stays beside identity; numeric edits, sameSize, review and completion rules stay unchanged.",
+      "expectation": "Successful assignment replaces command fields with a terminal inventory receipt. Completion closes its owned review, and the receipt cannot resurrect an editable assignment on Back. The retained command form now uses the shared CheckboxField touch wrapper and an inline verified-location badge; the receipt branch, live operation completion, and separately owned scanner/review Dialogs are unchanged. The same Review action now occupies a responsive StickyActionBar within the disabled fieldset, with PageContainer reserving its height. Per-package FormField/Input controls retain the same numeric bounds and update callback while including the package code in their accessible names. The retained form adds Minus/Plus and reset-to-100 controls around the same fill input, with unchanged 1–100 bounds and sameSize rule. These controls do not alter the receipt or completion owner. The retained form puts existing Scan first and moves the unchanged no-coordinates explanation into native inline details/summary. Package Remove stays beside identity; numeric edits, sameSize, review and completion rules stay unchanged. Package and location section headings group the existing retained form; no new step or action.",
       "uses": ["branch"],
       "render": [
         {
@@ -7822,6 +7823,7 @@
             "div",
             "fieldset",
             "form",
+            "h2",
             "li",
             "lucide-react#Check",
             "lucide-react#Minus",
@@ -8044,7 +8046,7 @@
     {
       "id": "src/features/finishedGoods/jobScan/JobScanRecords.tsx#Records:shown",
       "policy": "presentation",
-      "expectation": "Retained server rows drive same-page list readiness, pagination and read-only continuation, and supply the current record baseline to the separately owned correction Dialog. Selecting or closing correction is independently owned by editing; a reactive row update does not create another foreground. Loading uses the aria-hidden shared Spinner in the existing inline status; it adds no foreground or history entry. A localized status paragraph reports records currently shown, not an authoritative queue total; it does not alter pagination, criteria or selection.",
+      "expectation": "Retained server rows drive same-page list readiness, pagination and read-only continuation, and supply the current record baseline to the separately owned correction Dialog. Selecting or closing correction is independently owned by editing; a reactive row update does not create another foreground. Loading uses the aria-hidden shared Spinner in the existing inline status; it adds no foreground or history entry. A localized status paragraph reports records currently shown, not an authoritative queue total; it does not alter pagination, criteria or selection. The same current-page count now shares the selection row for managers; other states retain the standalone status paragraph.",
       "uses": ["branch"],
       "render": [
         {
@@ -8053,6 +8055,7 @@
             "div",
             "label",
             "lucide-react#Trash2",
+            "p[role=status]",
             "span",
             "src/components/ui/CheckboxControl#CheckboxControl",
             "src/components/ui/button#Button"
@@ -9301,7 +9304,7 @@
       "id": "src/features/finishedGoods/PackageScanScreen.tsx#PackageAssignment:units",
       "policy": "presentation",
       "uses": ["branch"],
-      "expectation": "The latest retained package identity appears in p/span inside the already owned scanner Dialog, beside its atomic accepted count. An accepted resolution leaves the Dialog open; a later rejected resolution retains that same units data and displays the existing error inside the Dialog. No resolver, deduplication, assignment or foreground lifecycle changes. Close and the next Back retain the package draft and exact origin. The invalid-review helper paragraph is shown only while prerequisites are missing; it is inline guidance, not a new step. Valid review keeps its existing button and guard.",
+      "expectation": "The latest retained package identity appears in p/span inside the already owned scanner Dialog, beside its atomic accepted count. An accepted resolution leaves the Dialog open; a later rejected resolution retains that same units data and displays the existing error inside the Dialog. No resolver, deduplication, assignment or foreground lifecycle changes. Close and the next Back retain the package draft and exact origin. The invalid-review helper paragraph is shown only while prerequisites are missing; it is inline guidance, not a new step. Valid review keeps its existing button and guard. The accepted badge shows Check only for a nonzero retained count; zero remains neutral. This changes no resolver or lifecycle.",
       "render": [
         {
           "shape": "and",
@@ -9311,6 +9314,11 @@
         {
           "shape": "and",
           "truthy": ["p"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["lucide-react#Check"],
           "falsy": []
         }
       ],
@@ -9329,11 +9337,11 @@
       "render": [
         {
           "shape": "and",
-          "truthy": ["p"],
+          "truthy": ["lucide-react#CircleAlert", "p"],
           "falsy": []
         }
       ],
-      "expectation": "The rejected label value is a bounded plain-text paragraph inside the existing scanner error Notice. It is separate from accepted units and is cleared by a successful resolver response. It adds no foreground or history entry, never changes resolution/dedup/assignment, and the shared scanner Dialog retains Close/Back ownership.",
+      "expectation": "The rejected label value is a bounded plain-text paragraph inside the existing scanner error Notice. It is separate from accepted units and is cleared by a successful resolver response. It adds no foreground or history entry, never changes resolution/dedup/assignment, and the shared scanner Dialog retains Close/Back ownership. An aria-hidden CircleAlert accompanies the existing rejected code paragraph; the original Notice remains its alert owner.",
       "tests": ["src/features/finishedGoods/PackageScanScreen.test.tsx"],
       "cases": [
         {

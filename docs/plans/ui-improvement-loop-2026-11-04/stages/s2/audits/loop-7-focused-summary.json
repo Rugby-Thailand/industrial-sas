@@ -1,0 +1,76 @@
+{
+  "sourceBase": "25fa1e5e3825535e479944f39b2a2e1c318d0d5c",
+  "productionDirtyFilesMatchAttempt2": true,
+  "attempt1": {
+    "passed": 378,
+    "failed": 11,
+    "failures": [
+      {
+        "file": "src/features/finishedGoods/BarcodeCameraBox.test.tsx",
+        "case": "pauses the camera without closing the location session and applies the image result",
+        "message": "Error: Unable to find role=\"button\" and name `/^Use [12] codes?$/`"
+      },
+      {
+        "file": "src/features/finishedGoods/BarcodeCameraBox.test.tsx",
+        "case": "discards the earlier image when another file is selected",
+        "message": "Error: Unable to find role=\"button\" and name `/^Use [12] codes?$/`"
+      },
+      {
+        "file": "src/features/finishedGoods/BarcodeCameraBox.test.tsx",
+        "case": "allows selecting the same file again and preserves single-result shutdown",
+        "message": "Error: Unable to find role=\"button\" and name `/^Use [12] codes?$/`"
+      },
+      {
+        "file": "src/features/finishedGoods/BarcodeImagePicker.test.tsx",
+        "case": "manual crop retries the selected file and still requires acceptance",
+        "message": "Error: Unable to find role=\"button\" and name `/^Use [12] codes?$/`"
+      },
+      {
+        "file": "src/features/finishedGoods/BarcodeImagePicker.test.tsx",
+        "case": "successful image review keeps confirmation visible and preserves file and focus through repair disclosure",
+        "message": "Error: Unable to find role=\"button\" and name `/^Use [12] codes?$/`"
+      },
+      {
+        "file": "src/features/finishedGoods/BarcodeLocationImage.test.tsx",
+        "case": "real shared image controls resolve and select a position even with camera permission denied",
+        "message": "Error: Unable to find role=\"button\" and name `/^Use [12] codes?$/`"
+      },
+      {
+        "file": "src/features/finishedGoods/jobScan/JobScanRecords.test.tsx",
+        "case": "separates a settled no-match result from an unfinished search",
+        "message": "TestingLibraryElementError: Found multiple elements with the role \"button\" and name \"Clear search\""
+      },
+      {
+        "file": "src/features/finishedGoods/jobScan/LocationPicker.ai.test.tsx",
+        "case": "reuses the selected barcode photo and invalidates its pending decode when switching to AI",
+        "message": "TestingLibraryElementError: Unable to find an accessible element with the role \"button\" and name \"Read location with AI\""
+      },
+      {
+        "file": "src/features/finishedGoods/jobScan/LocationPicker.image.test.tsx",
+        "case": "resolves an image code in the current warehouse and preserves the exact position",
+        "message": "Error: Unable to find role=\"button\" and name `/^Use [12] codes?$/`"
+      },
+      {
+        "file": "src/features/finishedGoods/jobScan/LocationPicker.image.test.tsx",
+        "case": "offers inline registration for a confirmed missing image location",
+        "message": "Error: Unable to find role=\"button\" and name `/^Use [12] codes?$/`"
+      },
+      {
+        "file": "src/features/finishedGoods/jobScan/LocationPicker.image.test.tsx",
+        "case": "does not turn denied image lookups into an unmapped location",
+        "message": "Error: Unable to find role=\"button\" and name `/^Use [12] codes?$/`"
+      }
+    ],
+    "disposition": "Exact-label/duplicate Clear-search selector mismatches; raw report retained, no product pass inferred"
+  },
+  "attempt2": {
+    "passed": 389,
+    "failed": 0,
+    "files": 27,
+    "destinationScanner": {
+      "passed": 22,
+      "total": 22
+    }
+  },
+  "limits": "Unit callers use mocked resources; not actual browser/hardware/package assignment proof."
+}

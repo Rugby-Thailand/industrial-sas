@@ -4,7 +4,7 @@ import { Spinner } from "@/components/ui/spinner";
 
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "convex/react";
-import { Search, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { QueryGate } from "@/components/system/QueryGate";
@@ -27,7 +27,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Input } from "@/components/ui/input";
+import { CollectionToolbar } from "@/components/system/CollectionToolbar";
 import { Notice } from "@/components/ui/Notice";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { Panel } from "@/components/ui/Panel";
@@ -366,24 +366,18 @@ function Records({
             </button>
           ))}
         </div>
-        <label className="relative block">
-          <span className="sr-only">{t("search")}</span>
-          <Search
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted"
-          />
-          <Input
+        <fieldset disabled={operation.busy || editing !== null}>
+          <CollectionToolbar
             value={search}
-            disabled={operation.busy || editing !== null}
-            maxLength={200}
-            onChange={(event) => {
-              updateCriteria({ search: event.target.value });
+            searchType="text"
+            searchLabel={t("search")}
+            clearLabel={t("recordList.clearSearch")}
+            onValueChange={(value) => {
+              updateCriteria({ search: value.slice(0, 200) });
               clearSelection();
             }}
-            placeholder={t("search")}
-            className="pl-12"
           />
-        </label>
+        </fieldset>
       </div>
 
       {picking && (
@@ -433,14 +427,9 @@ function Records({
         </div>
       )}
       <div>
-        {records && (
-          <p role="status" className="pt-2 text-sm text-muted">
-            {t("recordsShown", { count: records.length })}
-          </p>
-        )}
         {canManage && records && records.length > 0 && (
-          <div className="flex min-h-12 items-center justify-between gap-3 border-b border-border">
-            <label className="flex min-h-touch min-w-0 cursor-pointer items-center gap-4 text-sm sm:text-base">
+          <div className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border">
+            <label className="flex min-h-touch min-w-0 cursor-pointer items-center gap-3 text-sm">
               <CheckboxControl
                 className="size-6 shrink-0 accent-primary"
                 aria-label={t("selectAll")}
@@ -464,6 +453,9 @@ function Records({
                   : t("selectAll")}
               </span>
             </label>
+            <p role="status" className="ml-auto text-sm text-muted">
+              {t("recordsShown", { count: records.length })}
+            </p>
             {selected.length > 0 && (
               <Button
                 variant="destructive"
@@ -477,6 +469,11 @@ function Records({
               </Button>
             )}
           </div>
+        )}
+        {records && (!canManage || records.length === 0) && (
+          <p role="status" className="py-2 text-sm text-muted">
+            {t("recordsShown", { count: records.length })}
+          </p>
         )}
         {outcome && !outcome.ok ? (
           <LedgerPanelStatus
@@ -794,7 +791,7 @@ function Records({
                 {t("recordList.actionsWait")}
               </p>
             )}
-            <DialogFooter>
+            <DialogFooter className="flex-col">
               <Button
                 variant="outline"
                 disabled={operation.busy || editing !== null}

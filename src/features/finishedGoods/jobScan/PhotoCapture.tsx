@@ -53,17 +53,6 @@ export function PhotoCapture({
       onDragOver={(event) => event.preventDefault()}
       onDrop={drop}
     >
-      <p className="text-sm text-muted">{t("photoFramingHint")}</p>
-      <StillPhotoCamera
-        ref={camera}
-        onPhoto={(file) => add([file], "camera")}
-        {...(onClose ? { onClose: close } : {})}
-        closeLabel={t("closePhotoAi")}
-        captureLabel={t("takePhoto")}
-        fileName={ticketFileName}
-        canCapture={canCapture}
-        captureDisabled={full}
-      />
       <input
         ref={input}
         type="file"
@@ -148,6 +137,18 @@ export function PhotoCapture({
         </Button>
       </div>
       <p className="text-sm text-muted">{t("photoHint")}</p>
+      <p className="text-sm text-muted">{t("photoFramingHint")}</p>
+      <StillPhotoCamera
+        documentFrame
+        ref={camera}
+        onPhoto={(file) => add([file], "camera")}
+        {...(onClose ? { onClose: close } : {})}
+        closeLabel={t("closePhotoAi")}
+        captureLabel={t("takePhoto")}
+        fileName={ticketFileName}
+        canCapture={canCapture}
+        captureDisabled={full}
+      />
     </div>
   );
 }

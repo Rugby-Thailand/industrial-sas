@@ -47,7 +47,10 @@ export function AcquisitionModes({
             type="button"
             variant={pressed ? "active" : primary ? "default" : "outline"}
             aria-expanded={pressed}
-            className="min-h-14 min-w-0 flex-col gap-1 px-1 text-sm leading-5 whitespace-normal sm:min-h-12 sm:flex-row sm:gap-2 sm:px-3 sm:text-sm"
+            className={cn(
+              "min-h-14 min-w-0 flex-col gap-1 px-1 text-sm leading-5 whitespace-normal sm:min-h-12 sm:flex-row sm:gap-2 sm:px-3 sm:text-sm",
+              pressed && "border border-primary",
+            )}
             onClick={onSelect}
             disabled={disabled}
           >

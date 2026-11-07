@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { CheckboxField } from "@/components/ui/CheckboxControl";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Notice } from "@/components/ui/Notice";
-import { Check, Minus, Plus } from "lucide-react";
+import { Check, CircleAlert, Minus, Plus } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -425,6 +425,9 @@ export function PackageAssignment({
             </p>
           )}
           <fieldset disabled={op.busy || uncertain} className="space-y-4">
+            <h2 className="text-lg font-semibold">
+              {t("packageScan.packagesHeading")}
+            </h2>
             <Button
               type="button"
               className="min-h-12 w-full sm:w-auto"
@@ -574,6 +577,9 @@ export function PackageAssignment({
                 "บรรจุภัณฑ์มีขนาดใกล้เคียงกัน",
               )}
             />
+            <h2 className="border-t border-border pt-5 text-lg font-semibold">
+              {t("packageScan.location")}
+            </h2>
             <form
               ref={locationForm}
               onSubmit={(event) => {
@@ -683,7 +689,7 @@ export function PackageAssignment({
       >
         <DialogContent
           closeLabel={tr("Close scanner", "ปิดเครื่องสแกน")}
-          className="top-[max(1rem,env(safe-area-inset-top))] translate-y-0 sm:top-1/2 sm:-translate-y-1/2"
+          className="top-auto bottom-[max(1rem,env(safe-area-inset-bottom))] translate-y-0 sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2"
           onCloseAutoFocus={(event) => {
             if (manualFocus.current) {
               event.preventDefault();
@@ -709,7 +715,11 @@ export function PackageAssignment({
             <div role="status" aria-atomic="true" className="space-y-1">
               <StatusBadge
                 tone={units.length ? "success" : "muted"}
-                icon={<Check className="size-3.5" aria-hidden="true" />}
+                icon={
+                  units.length ? (
+                    <Check className="size-3.5" aria-hidden="true" />
+                  ) : undefined
+                }
                 label={t("packageScan.scannerAccepted", {
                   count: units.length,
                 })}
@@ -746,11 +756,20 @@ export function PackageAssignment({
           {op.error && (
             <Notice tone="danger" role="alert" title={op.error}>
               {rejectedCode && (
-                <p className="mt-2 font-mono break-all slashed-zero">
+                <p className="mt-2 flex items-start gap-2 font-mono break-all slashed-zero">
+                  <CircleAlert
+                    aria-hidden="true"
+                    className="mt-0.5 size-4 shrink-0"
+                  />
                   {rejectedCode}
                 </p>
               )}
             </Notice>
+          )}
+          {scanner === "PACKAGES" && (
+            <p className="text-sm text-muted">
+              {t("packageScan.scannerOrderHint")}
+            </p>
           )}
           <DialogFooter className="flex-col">
             <Button

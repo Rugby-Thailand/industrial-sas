@@ -24,6 +24,7 @@ export function StillPhotoCamera({
   captureDisabled = false,
   stopAfterCapture = false,
   errorAction,
+  documentFrame = false,
 }: {
   ref?: Ref<StillPhotoCameraHandle>;
   onPhoto: (file: File) => void;
@@ -36,6 +37,8 @@ export function StillPhotoCamera({
   stopAfterCapture?: boolean;
   /** A fallback offered only when the in-app camera cannot be used. */
   errorAction?: ReactNode;
+  /** Ticket-only framing guide and a shutter below the unobscured full feed. */
+  documentFrame?: boolean;
 }) {
   const t = useTranslations("JobScan");
   const { videoRef, state, capture, stop, retry } = useStillPhotoCamera({
@@ -57,11 +60,15 @@ export function StillPhotoCamera({
         aspect={video.aspect}
         onClose={onClose}
         {...(closeLabel ? { closeLabel } : {})}
-        shutter={{
-          label: captureLabel,
-          disabled: state !== "on" || captureDisabled,
-          onPress: capture,
-        }}
+        {...(!documentFrame
+          ? {
+              shutter: {
+                label: captureLabel,
+                disabled: state !== "on" || captureDisabled,
+                onPress: capture,
+              },
+            }
+          : {})}
       >
         <video
           ref={videoRef}
@@ -71,7 +78,24 @@ export function StillPhotoCamera({
           {...video.videoProps}
           className={cameraMediaClass}
         />
+        {documentFrame && state === "on" && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-[18%] inset-y-[8%] rounded-md border-2 border-white/80"
+          />
+        )}
       </CameraFrame>
+      {documentFrame && state !== "error" && (
+        <Button
+          type="button"
+          variant="outline"
+          className="min-h-12 w-full"
+          disabled={state !== "on" || captureDisabled}
+          onClick={capture}
+        >
+          {captureLabel}
+        </Button>
+      )}
       {state === "error" && (
         <>
           <Notice tone="warning" role="alert" title={t("cameraPermission")} />

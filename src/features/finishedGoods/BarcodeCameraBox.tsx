@@ -139,7 +139,7 @@ export function BarcodeCameraBox({
         {state === "ACTIVE" && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-[10%] top-[37.5%] h-1/4 rounded-xl border-2 border-white/80"
+            className="pointer-events-none absolute inset-x-[15%] inset-y-[15%] rounded-xl border-2 border-white/80"
           />
         )}
       </CameraFrame>

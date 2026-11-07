@@ -1,0 +1,10 @@
+{
+  "status": "Offline; not executed",
+  "helperSha256": "6b178e96ad63ccb864940a621866b271e094b2be36dc0c9b6e1aff7903a93585",
+  "matrix": ["TH/light390", "TH/light1440", "EN/dark390", "EN/dark1440"],
+  "guard": "Keep/Discard/Close, actual Tab and ShiftTab+rectangles; existing actual origin/Keep/Discard draft traces",
+  "delete": "Cancel/Delete DOM; close button absent, so Tab wraps to Cancel. Open via existing record menu/bulk, verify retained row/selection and focus; Escape/native Back close then next exact-origin Back. No deletion submission.",
+  "pending": "Existing bounded caller pending regression; no live delete solely for order.",
+  "rootAuthorization": "Deletion-only flex-col after current focused phase; no remap/primitive change.",
+  "packageAssignment": "CLOSED"
+}

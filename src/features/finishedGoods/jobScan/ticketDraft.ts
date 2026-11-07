@@ -95,7 +95,7 @@ export const isComplete = (ticket: TicketDraft) =>
   REQUIRED_FIELDS.every((field) => ticket.values[field]?.trim());
 
 /** Do not silently drop a mistyped optional quantity during serialization. */
-function parseTicketQuantity(value: string): number | undefined {
+export function parseTicketQuantity(value: string): number | undefined {
   // A comma groups three digits; it is never a decimal separator or empty zero.
   if (!/^(?:(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d*)?|\.\d+)$/.test(value))
     return undefined;

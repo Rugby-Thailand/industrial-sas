@@ -75,11 +75,6 @@ export function ScanProgress({
                 >
                   <Icon className="size-4 shrink-0" aria-hidden="true" />
                   {t(field)}
-                  {completePair && (
-                    <span className="w-full font-mono font-semibold break-all text-foreground slashed-zero">
-                      {ticket.values[field]}
-                    </span>
-                  )}
                   <span className="sr-only">
                     {t(done ? "scanProgressDone" : "scanProgressMissing")}
                   </span>

@@ -375,3 +375,36 @@ it("keeps the contextual correction protected during a pending write and retains
   expect(mocks.close).not.toHaveBeenCalled();
   expect(leave).not.toHaveBeenCalled();
 });
+
+it("keeps optional quantities blank until entered and preserves decimal and zero values through touch controls", async () => {
+  show();
+  const quantity = screen.getByRole("spinbutton", { name: "Quantity" });
+  const increase = screen.getByRole("button", { name: "Increase Quantity" });
+  const decrease = screen.getByRole("button", { name: "Decrease Quantity" });
+  expect(quantity).toHaveValue(null);
+  expect(increase).toBeDisabled();
+  expect(decrease).toBeDisabled();
+  fireEvent.change(quantity, { target: { value: "1.5" } });
+  fireEvent.click(increase);
+  expect(quantity).toHaveValue(2.5);
+  fireEvent.click(decrease);
+  expect(quantity).toHaveValue(1.5);
+  fireEvent.change(quantity, { target: { value: "0" } });
+  expect(decrease).toBeDisabled();
+  expect(increase).toBeEnabled();
+  fireEvent.change(quantity, { target: { value: "" } });
+  expect(increase).toBeDisabled();
+  expect(quantity).toHaveValue(null);
+  fireEvent.change(quantity, { target: { value: "1e2" } });
+  expect(increase).toBeDisabled();
+  expect(decrease).toBeDisabled();
+  expect(
+    screen.getByRole("button", { name: "Save correction" }),
+  ).toBeDisabled();
+  fireEvent.change(quantity, { target: { value: "0.5" } });
+  expect(decrease).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Save correction" }));
+  await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
+  expect(mocks.save.mock.calls[0]![0].fields.quantity).toBe(0.5);
+  expect(mocks.save.mock.calls[0]![0].fields.factoryQuantity).toBeUndefined();
+});

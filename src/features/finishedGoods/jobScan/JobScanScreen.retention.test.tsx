@@ -355,10 +355,13 @@ it("shows above the camera which ticket each scan filled, even an older one, and
 
   act(() => mocks.camera!("FOM6909081"));
   expect(progress).toHaveTextContent("Latest → ticket #1 · Job No. read");
-  expect(progress).toHaveTextContent("FOM6909081");
-  expect(progress).toHaveTextContent("OLD-SKU");
-  expect(progress).toHaveTextContent(/Job No\.FOM6909081done/);
-  expect(progress).toHaveTextContent(/Product barcodeOLD-SKUdone/);
+  expect(progress).not.toHaveTextContent("FOM6909081");
+  expect(progress).not.toHaveTextContent("OLD-SKU");
+  expect(progress).toHaveTextContent(/Job No\.done/);
+  expect(progress).toHaveTextContent(/Product barcodedone/);
+  expect(
+    screen.getAllByRole("textbox", { name: /Product barcode/ })[0],
+  ).toHaveValue("OLD-SKU");
   expect(progress).toHaveTextContent("All tickets complete");
   expect(screen.getAllByRole("textbox", { name: /Job No\./ })[0]).toHaveValue(
     "FOM6909081",
@@ -378,8 +381,12 @@ it("shows above the camera which ticket each scan filled, even an older one, and
   ).toBeVisible();
   expect(screen.getByRole("button", { name: "Start camera" })).toBeVisible();
   expect(progress).toHaveTextContent("Latest → ticket #3 · Job No. read");
-  expect(progress).toHaveTextContent("FO22222222");
-  expect(progress).toHaveTextContent("PRODUCT-3");
+  expect(screen.getAllByRole("textbox", { name: /Job No\./ })[2]).toHaveValue(
+    "FO22222222",
+  );
+  expect(
+    screen.getAllByRole("textbox", { name: /Product barcode/ })[2],
+  ).toHaveValue("PRODUCT-3");
   expect(progress).toHaveTextContent("All tickets complete");
   expect(screen.getAllByRole("textbox", { name: /Job No\./ })).toHaveLength(3);
 
@@ -418,7 +425,7 @@ it("undoes the latest scan with the camera still open, skips the undone code unt
   // Undo is one step and leaves the camera running in the same panel.
   expect(screen.queryByRole("button", { name: /Undo last scan/ })).toBeNull();
   expect(
-    screen.getByRole("button", { name: "Close code scanner" }),
+    screen.getByRole("button", { name: "Close code tools" }),
   ).toHaveAttribute("aria-expanded", "true");
   expect(screen.queryByRole("button", { name: "Start camera" })).toBeNull();
 
@@ -495,9 +502,11 @@ it("names the incomplete tickets in the save blocker and jumps to the first one"
   expect(screen.getByRole("button", { name: /^Save/ })).toBeDisabled();
 
   fireEvent.click(screen.getByRole("button", { name: "Go to ticket #2" }));
-  const second = screen.getAllByRole("listitem")[1]!;
+  const second = screen.getAllByRole("textbox", {
+    name: /Product barcode/,
+  })[1]!;
   expect(second).toHaveFocus();
-  expect(scroll).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
+  expect(scroll).toHaveBeenCalledWith({ behavior: "smooth", block: "center" });
 
   // Completing ticket 2 moves the blocker to ticket 3.
   fireEvent.change(
@@ -516,10 +525,12 @@ it("names the incomplete tickets in the save blocker and jumps to the first one"
         : result;
     });
   fireEvent.click(screen.getByRole("button", { name: "Go to ticket #3" }));
-  expect(screen.getAllByRole("listitem")[2]).toHaveFocus();
+  expect(
+    screen.getAllByRole("textbox", { name: /Product barcode/ })[2],
+  ).toHaveFocus();
   expect(scroll).toHaveBeenLastCalledWith({
     behavior: "instant",
-    block: "start",
+    block: "center",
   });
   preference.mockRestore();
 });

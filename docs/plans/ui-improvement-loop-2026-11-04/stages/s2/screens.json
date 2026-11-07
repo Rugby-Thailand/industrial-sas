@@ -118,8 +118,8 @@
           "waitFor": {
             "role": "button",
             "name": {
-              "en": "Use 1 code",
-              "th": "ใช้ 1 รหัสที่อ่านได้"
+              "en": "Use location code",
+              "th": "ใช้รหัสตำแหน่งนี้"
             }
           }
         }
@@ -967,8 +967,8 @@
           "waitFor": {
             "role": "button",
             "name": {
-              "en": "Use 1 code",
-              "th": "ใช้ 1 รหัสที่อ่านได้"
+              "en": "Use location code",
+              "th": "ใช้รหัสตำแหน่งนี้"
             }
           }
         },

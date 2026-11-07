@@ -154,13 +154,13 @@ it("manual crop retries the selected file and still requires acceptance", async 
     locale: "en",
   });
   choose();
-  await screen.findByRole("button", { name: /^Use [12] codes?$/ });
+  await screen.findByRole("button", { name: "Use location code" });
   fireEvent.click(
     screen.getByRole("button", { name: "Image and scan options" }),
   );
   fireEvent.click(screen.getByRole("button", { name: "Crop barcode" }));
   expect(
-    screen.queryByRole("button", { name: /^Use [12] codes?$/ }),
+    screen.queryByRole("button", { name: "Use location code" }),
   ).not.toBeInTheDocument();
   expect(
     screen.getByText(
@@ -169,7 +169,7 @@ it("manual crop retries the selected file and still requires acceptance", async 
     ),
   ).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Read selected area" }));
-  await screen.findByRole("button", { name: /^Use [12] codes?$/ });
+  await screen.findByRole("button", { name: "Use location code" });
   expect(mocks.read.mock.calls[1]![3]).toEqual({
     x: 0.1,
     y: 0.25,
@@ -177,7 +177,7 @@ it("manual crop retries the selected file and still requires acceptance", async 
     height: 0.5,
   });
   expect(onCode).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: /^Use [12] codes?$/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Use location code" }));
   expect(onCode).toHaveBeenCalledOnce();
   expect(
     screen.queryByText(
@@ -212,7 +212,7 @@ it("successful image review keeps confirmation visible and preserves file and fo
     key: "ArrowDown",
   });
   fireEvent.click(screen.getByRole("button", { name: "Read selected area" }));
-  await screen.findByRole("button", { name: /^Use [12] codes?$/ });
+  await screen.findByRole("button", { name: "Use location code" });
   expect(mocks.read.mock.calls[1]![0]).toBe(mocks.read.mock.calls[0]![0]);
   expect(mocks.read.mock.calls[1]![3]).toEqual({
     x: 0.11,
@@ -221,7 +221,7 @@ it("successful image review keeps confirmation visible and preserves file and fo
     height: 0.51,
   });
   expect(onCode).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: /^Use [12] codes?$/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Use location code" }));
   expect(onCode).toHaveBeenCalledWith("DEMO-PRODUCT");
 });
 
@@ -236,13 +236,13 @@ it("only transfers a selected image to AI after the explicit AI action", async (
     { locale: "en" },
   );
   choose();
-  await screen.findByRole("button", { name: /^Use [12] codes?$/ });
+  await screen.findByRole("button", { name: "Use location code" });
   expect(handoff).not.toHaveBeenCalled();
   fireEvent.click(
     screen.getByRole("button", { name: "Image and scan options" }),
   );
   fireEvent.click(
-    screen.getByRole("button", { name: "Read location with AI" }),
+    screen.getByRole("button", { name: "Read this image with AI" }),
   );
   expect(handoff).toHaveBeenCalledWith(expect.any(File), undefined);
   expect(URL.revokeObjectURL).toHaveBeenCalled();
@@ -262,7 +262,7 @@ it("selecting the same file again starts a new read", async () => {
   });
   choose();
   await screen.findByRole("button", { name: /^Use [12] codes?$/ });
-  fireEvent.click(screen.getByRole("button", { name: "Scan again" }));
+  fireEvent.click(screen.getByRole("button", { name: "Read another image" }));
   choose();
   await waitFor(() => expect(mocks.read).toHaveBeenCalledTimes(2));
 });

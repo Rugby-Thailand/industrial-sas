@@ -1629,11 +1629,13 @@
         }
       },
       "typeInstead": "Type the code instead",
-      "doneScanning": "Done scanning"
+      "doneScanning": "Done scanning",
+      "packagesHeading": "Packages",
+      "scannerOrderHint": "Scan in top-to-bottom order. Choose Done scanning when the package list is complete."
     }
   },
   "JobScan": {
-    "closeCodeScanner": "Close code scanner",
+    "closeCodeScanner": "Close code tools",
     "quantityNotEntered": "Not entered",
     "discardDraftTickets": "This draft contains {ticketCount, plural, one {# job ticket} other {# job tickets}}. Discard this draft, or keep editing.",
     "discardDraftPhotos": "This draft contains {photoCount, plural, one {# selected photo} other {# selected photos}}. Discard this draft, or keep editing.",
@@ -1943,7 +1945,12 @@
     "moveBarcodeCrop": "Move crop with arrow keys or drag",
     "resizeBarcodeCrop": "Resize crop with arrow keys or drag",
     "barcodeImageOptions": "Image and scan options",
-    "recordsShown": "{count, plural, one {# record shown} other {# records shown}}"
+    "recordsShown": "{count, plural, one {# record shown} other {# records shown}}",
+    "barcodeImageUseLocation": "Use location code",
+    "barcodeImageClear": "Read another image",
+    "readSelectedImageAi": "Read this image with AI",
+    "increaseTicketValue": "Increase {field}",
+    "decreaseTicketValue": "Decrease {field}"
   },
   "Hr": {
     "duration": "{hours} h {minutes} min",

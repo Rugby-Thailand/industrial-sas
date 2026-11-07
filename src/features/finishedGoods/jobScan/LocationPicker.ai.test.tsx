@@ -101,11 +101,6 @@ function select() {
     },
   );
 }
-function read() {
-  fireEvent.click(
-    screen.getByRole("button", { name: "Read location with AI" }),
-  );
-}
 function startReading() {
   fireEvent.click(screen.getByRole("button", { name: "Photo AI" }));
   select();
@@ -325,7 +320,9 @@ it("reuses the selected barcode photo and invalidates its pending decode when sw
     target: { files: [file()] },
   });
   await waitFor(() => expect(mocks.decode).toHaveBeenCalledOnce());
-  read();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Read this image with AI" }),
+  );
   expect(
     screen.getByRole("img", { name: "Location label photo" }),
   ).toBeVisible();

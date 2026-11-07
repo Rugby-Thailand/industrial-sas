@@ -48,8 +48,8 @@ export function JobScanRecordRow({
       className={cn(
         "grid items-start gap-x-3 gap-y-1 py-3",
         record.imageUrl
-          ? "grid-cols-[1.5rem_2.75rem_minmax(0,1fr)_auto] sm:grid-cols-[1.5rem_3.5rem_minmax(0,1fr)_auto] lg:grid-cols-[1.5rem_3.5rem_minmax(0,1fr)_minmax(0,1fr)_auto]"
-          : "grid-cols-[1.5rem_minmax(0,1fr)_auto] lg:grid-cols-[1.5rem_minmax(0,1fr)_minmax(0,1fr)_auto]",
+          ? "grid-cols-[1.5rem_2.75rem_minmax(0,1fr)_auto] sm:grid-cols-[1.5rem_3.5rem_minmax(0,1fr)_auto] lg:grid-cols-[1.5rem_3.5rem_minmax(0,1fr)_minmax(0,1fr)_3rem]"
+          : "grid-cols-[1.5rem_minmax(0,1fr)_auto] lg:grid-cols-[1.5rem_minmax(0,1fr)_minmax(0,1fr)_3rem]",
       )}
     >
       {canManage && (
@@ -131,15 +131,14 @@ export function JobScanRecordRow({
             variant="outline"
             disabled={disabled}
             onClick={onChangeLocation}
+            aria-label={`${t("setRecordLocation")} · ${record.factoryOrder}`}
           >
             <MapPin className="size-4" aria-hidden="true" />
             {t("setRecordLocation")}
           </Button>
         )}
         {locationName && locationName !== locationCode && (
-          <p className="hidden pl-7 text-sm text-muted lg:block">
-            {locationName}
-          </p>
+          <p className="pl-7 text-sm break-words text-muted">{locationName}</p>
         )}
         {record.buildingName && (
           <p className="text-sm text-muted">

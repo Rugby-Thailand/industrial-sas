@@ -1,0 +1,19 @@
+{
+  "exitCode": 0,
+  "log": "detector.log",
+  "output": "No findings printed; not a visual quality or gate score",
+  "scope": [
+    "src/features/finishedGoods/BarcodeCameraBox.tsx",
+    "src/features/finishedGoods/BarcodeImagePicker.tsx",
+    "src/features/finishedGoods/PackageScanScreen.tsx",
+    "src/features/finishedGoods/jobScan/AcquisitionModes.tsx",
+    "src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx",
+    "src/features/finishedGoods/jobScan/JobScanRecordRow.tsx",
+    "src/features/finishedGoods/jobScan/JobScanRecords.tsx",
+    "src/features/finishedGoods/jobScan/JobScanScreen.tsx",
+    "src/features/finishedGoods/jobScan/PhotoCapture.tsx",
+    "src/features/finishedGoods/jobScan/ScanProgress.tsx",
+    "src/features/finishedGoods/jobScan/StillPhotoCamera.tsx",
+    "src/features/finishedGoods/jobScan/TicketCard.tsx"
+  ]
+}

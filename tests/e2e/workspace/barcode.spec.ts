@@ -18,8 +18,13 @@ async function choose(page: Page, codes: string[], qr = false) {
   );
 }
 
-async function accept(page: Page, count: 1 | 2 = 1) {
-  const name = count === 1 ? "Use 1 code" : "Use 2 codes";
+async function accept(page: Page, count: 1 | 2 | "location" = 1) {
+  const name =
+    count === "location"
+      ? "Use location code"
+      : count === 1
+        ? "Use 1 code"
+        : "Use 2 codes";
   await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
   await page.getByRole("button", { name, exact: true }).click();
 }
@@ -66,11 +71,13 @@ test("camera denial still allows local location QR and paired ticket intake thro
   await page.getByRole("button", { name: "Scan code", exact: true }).click();
   await expect(page.getByText(/Camera access was denied/)).toBeVisible();
   await choose(page, ["F2-L28-18"], true);
-  await expect(page.getByRole("button", { name: "Use 1 code" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Use location code" }),
+  ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Scan job tickets" }),
   ).toHaveCount(0);
-  await accept(page);
+  await accept(page, "location");
   await page.getByRole("button", { name: "Scan code", exact: true }).click();
   await choose(page, ["FO12345678", "DEMO-PRODUCT"]);
   await page.getByRole("button", { name: "View full label image" }).click();
@@ -130,7 +137,7 @@ test("repeated image pairs retain two physical units and require duplicate revie
 }) => {
   await page.getByRole("button", { name: "Scan code", exact: true }).click();
   await choose(page, ["F2-L28-18"], true);
-  await accept(page);
+  await accept(page, "location");
   await page.getByRole("button", { name: "Scan code", exact: true }).click();
   for (let unit = 0; unit < 2; unit++) {
     await choose(page, ["FO12345678", "DEMO-PRODUCT"]);
@@ -199,7 +206,7 @@ test("pending image cancellation releases its worker and cannot resolve a locati
   ).toBe(0);
   expect(await page.evaluate(() => window.barcodePreview.calls)).toEqual([]);
   await choose(page, ["F2-L28-18"]);
-  await accept(page);
+  await accept(page, "location");
   await expect(
     page.getByRole("heading", { name: "Scan job tickets" }),
   ).toBeVisible();
@@ -248,7 +255,9 @@ test("image controls fit narrow screens in both languages and themes", async ({
   await page.setViewportSize({ width: 320, height: 900 });
   await page.getByRole("button", { name: "Scan code", exact: true }).click();
   await choose(page, ["F2-L28-18"]);
-  await expect(page.getByRole("button", { name: "Use 1 code" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Use location code" }),
+  ).toBeVisible();
   for (const locale of ["en", "th"]) {
     if (locale === "th")
       await page.getByRole("button", { name: "ไทย", exact: true }).click();
