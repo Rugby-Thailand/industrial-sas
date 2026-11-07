@@ -8,6 +8,7 @@ commands = {
     'checks': ['python3', 'scripts/ui-loop/s3/offline-checks.py'],
     'node': ['node', '--test', '--test-concurrency=1', *sorted(str(p) for p in pathlib.Path('scripts/ui-loop/s3').glob('*.test.mjs') if '.browser.' not in p.name)],
     'callers-browser': ['node', '--test', '--test-concurrency=1', 'scripts/ui-loop/s3/guard-footer.browser.test.mjs'],
+    'sdk-browser': ['node', '--test', '--test-concurrency=1', 'scripts/ui-loop/s3/sdk-capabilities.browser.test.mjs'],
     'adapters-browser': ['node', '--test', '--test-concurrency=1', 'scripts/ui-loop/s3/setup-boundary.browser.test.mjs', 'scripts/ui-loop/s3/auth-drain.browser.test.mjs'],
     'caller-unit': ['node', 'node_modules/vitest/vitest.mjs', 'run', '--maxWorkers=1', 'src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx', 'src/features/finishedGoods/ProductScreens.test.tsx', 'src/components/ui/ForegroundOrdering.test.tsx'],
     'navigation': ['pnpm', 'check:navigation'],

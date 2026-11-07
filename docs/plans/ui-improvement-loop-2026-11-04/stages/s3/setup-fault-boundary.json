@@ -18,8 +18,8 @@
     "clerk-asset.mjs": "4b80295491e65b2b02a1082ffe613745072d3a061aacd5370311c4ef53248f13",
     "clerk-cache-action.mjs": "652f14197a310cb96d74d2f19ffd9c562153cb0409777ab92bf4a75cd2a4fbd0",
     "context-drain.mjs": "a58658c3cf4fce935988a925b9f682845d77781c89c32a83b3fdc710c46663b8",
-    "document-budget.mjs": "a0cc65e81db43683abfddaa1c2006649e035301fe36a9a59e0d83fcfc0d5d709",
-    "document-diagnostics.mjs": "9f70266abf44e2aadc2f4aec6be4a1c2ba43f13eef98859a0213b787a1a616d1",
+    "document-budget.mjs": "ecce3b0b8563777f5ed0122c9280954424eef11c496a3e6a9b1fc5c0e42f0a3e",
+    "document-diagnostics.mjs": "2b1c103374ec9f9362f31b0b584aed51abd9dc2523259b605d8ad27bb49f3c8e",
     "focus-plan.mjs": "e962f667091a95a280d728ed53817e77b59049d14df7be9d8e9c6afca648a8a7",
     "guard-footer-plan.mjs": "02761e0721955bcbc25d909bf4a95cb56d609f69b484f4b9a0779ebecf05648f",
     "guard-pending.mjs": "881a92248c71e029f4ef9b400e758a1b063fba2e4a73cf58e0bb330d4ffa47e1",
@@ -55,5 +55,6 @@
     "guard-route-driver.mjs": "1a34f087693fa1ca7d3fcb7ee06fbd1415814220165aadac7f0733d57c413f3e",
     "guard-pending.mjs": "881a92248c71e029f4ef9b400e758a1b063fba2e4a73cf58e0bb330d4ffa47e1"
   },
-  "runtimePins": "runner preserves exact recorded build/cache/backend/env verification before/after; no live preflight executed in offline boundary"
+  "runtimePins": "runner preserves exact recorded build/cache/backend/env verification before/after; no live preflight executed in offline boundary",
+  "finalProofCorrectionCommit": "6a28f6600b52a4b306910f14d137889bec29b767"
 }

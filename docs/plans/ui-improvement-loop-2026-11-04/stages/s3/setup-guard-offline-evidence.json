@@ -11,7 +11,7 @@
   "consumersClosed": true,
   "historicalUnknownTickets": "unchanged; no new auth attempt or retroactive cleanup claim",
   "boundaryPath": "docs/plans/ui-improvement-loop-2026-11-04/stages/s3/setup-fault-boundary.json",
-  "boundarySha256": "cbc74aca63f02e7bea56e3d5166fbaece487c471eabd8435931d1873eca0e868",
+  "boundarySha256": "2d5d602243ecb6f8bcad40adfcfd9c3351e5c9f95d4c5fb3f05602ba0ddf2c22",
   "planSha256": "6b0a3f84680f5357bff6d5e937589b6fd4956487a7e19e4d50e03e563b008cbc",
   "guardPlanSha256": "49c4683c7992f8eb7ba23e1030ee8941318a60cd9923abd9a3b801018b4f8ceb",
   "runnerSha256": "ead676d0523bd3ad2c5ef60b1c4780945629f9d4370deb405d2e969efa7887f7",
@@ -28,8 +28,8 @@
     "clerk-asset.mjs": "4b80295491e65b2b02a1082ffe613745072d3a061aacd5370311c4ef53248f13",
     "clerk-cache-action.mjs": "652f14197a310cb96d74d2f19ffd9c562153cb0409777ab92bf4a75cd2a4fbd0",
     "context-drain.mjs": "a58658c3cf4fce935988a925b9f682845d77781c89c32a83b3fdc710c46663b8",
-    "document-budget.mjs": "a0cc65e81db43683abfddaa1c2006649e035301fe36a9a59e0d83fcfc0d5d709",
-    "document-diagnostics.mjs": "9f70266abf44e2aadc2f4aec6be4a1c2ba43f13eef98859a0213b787a1a616d1",
+    "document-budget.mjs": "ecce3b0b8563777f5ed0122c9280954424eef11c496a3e6a9b1fc5c0e42f0a3e",
+    "document-diagnostics.mjs": "2b1c103374ec9f9362f31b0b584aed51abd9dc2523259b605d8ad27bb49f3c8e",
     "focus-plan.mjs": "e962f667091a95a280d728ed53817e77b59049d14df7be9d8e9c6afca648a8a7",
     "guard-footer-plan.mjs": "02761e0721955bcbc25d909bf4a95cb56d609f69b484f4b9a0779ebecf05648f",
     "guard-pending.mjs": "881a92248c71e029f4ef9b400e758a1b063fba2e4a73cf58e0bb330d4ffa47e1",
@@ -64,7 +64,6 @@
       "calibration-plan.mjs",
       "clerk-asset.mjs",
       "clerk-cache-action.mjs",
-      "document-diagnostics.mjs",
       "focus-plan.mjs",
       "http-diagnostics.mjs",
       "initial-state-plan.mjs",
@@ -79,6 +78,7 @@
       "capture-read-faults.mjs",
       "context-drain.mjs",
       "document-budget.mjs",
+      "document-diagnostics.mjs",
       "runtime-guards.mjs",
       "session.mjs",
       "units-cards-core.mjs",
@@ -96,26 +96,6 @@
       "setup-series-ledger.mjs",
       "setup-series-plan.mjs"
     ]
-  },
-  "finalValidation": {
-    "nodeHelperCases": 253,
-    "nodeHelperCurrentHashesMatch": true,
-    "credentialFreeChromiumTests": 5,
-    "foregroundMatrixVariants": 17,
-    "callerVitestCases": 106,
-    "navigationFixtureCases": 68,
-    "navigationInventory": "61 route/error policies; 312 exact state/overlay owners; 26 navigation action intents",
-    "checksReceipt": "output/ui-loop/s3/offline-setup-boundary/phases/checks-1794029528474/receipt.json",
-    "checksReceiptOverallPassed": false,
-    "checksReceiptLimit": "passed commands used individually; preserved overall ESLint failure",
-    "finalFixtureReceipt": "output/ui-loop/s3/offline-setup-boundary/phases/fixture-checks-1794029890766/receipt.json",
-    "finalFixtureReceiptPassed": true,
-    "typecheck": "Pinned Bun1.4.3 / TS7.0.2; 1195 files; existing recorded generated types; no next typegen/build",
-    "actualCallerCases": 8,
-    "actualSetupCaptureCoreCases": 2,
-    "normalESLint": true,
-    "ownedFormatting": true,
-    "gitDiffCheck": true
   },
   "phaseReceipts": [
     {
@@ -198,6 +178,33 @@
       "passed": true,
       "inputsUnchanged": true,
       "logSha256": "11411d92586b489146294437c69c651d8fce49c329dfd633c1d3cd3107867d0d"
+    },
+    {
+      "path": "output/ui-loop/s3/offline-setup-boundary/phases/node-1794031867879/receipt.json",
+      "sha256": "b281288b592f01a30c409c5e76d0641be3fd71edcc036494ef541de426f66bea",
+      "phase": "node",
+      "exitCode": 1,
+      "passed": false,
+      "inputsUnchanged": true,
+      "logSha256": "f319a2897aacadb25183123df9899827dc16996e1d8f987fe6584b90f70aa66e"
+    },
+    {
+      "path": "output/ui-loop/s3/offline-setup-boundary/phases/checks-1794031919229/receipt.json",
+      "sha256": "7701e860e209e52d1e1c04d6f2b05f295d750dbde5de37f8249258e9766ef5b8",
+      "phase": "checks",
+      "exitCode": 0,
+      "passed": true,
+      "inputsUnchanged": true,
+      "logSha256": "7097a958063b06381ffb0bacf31975cd637cca31617732595542405c2756678e"
+    },
+    {
+      "path": "output/ui-loop/s3/offline-setup-boundary/phases/sdk-browser-1794032202440/receipt.json",
+      "sha256": "c3eb8ec09291360ac6d0bb16282448b3632d1a937b3f8ffedb55e2e61357f848",
+      "phase": "sdk-browser",
+      "exitCode": 0,
+      "passed": true,
+      "inputsUnchanged": true,
+      "logSha256": "a47a3c40012523d21e28af6e810dd8082d43f4ccc4ec6049a932e773cdd488da"
     }
   ],
   "originalLogs": {
@@ -255,6 +262,10 @@
     {
       "path": "output/ui-loop/s3/offline-setup-boundary/format-attempt1.json",
       "reason": "new plan/review formatting only; guard plan decoded-equal after formatting; hashes updated"
+    },
+    {
+      "path": "output/ui-loop/s3/offline-setup-boundary/phases/node-1794031867879/receipt.json",
+      "reason": "267 cases: 266 passed; all 14 new proof tests passed. Remaining historical capture-function hash expected pre-correction bytes. Exact two-argument removal still asserts original hash; corrected function separately pinned; rerun 267 passed."
     }
   ],
   "callerReceipt": {
@@ -321,11 +332,104 @@
         "setup-execution.mjs",
         "setup-error-evidence.mjs"
       ]
+    },
+    {
+      "path": "output/ui-loop/s3/offline-setup-boundary/correction-6a28f660/final-proof-correction.patch",
+      "sha256": "95f029947b21e03d5073d7183f569fa85c16109bd64aa96ed150fbb45d135ac7",
+      "files": ["document-budget.mjs", "document-diagnostics.mjs"],
+      "base": "66a494bc",
+      "head": "6a28f660"
     }
   ],
   "guardPlanFormatting": {
     "oldSha256": "8169d9d5d382f5f765bf6f65bf5bdadeabbb23345cee611866b5c2e9a6578f9a",
     "newSha256": "49c4683c7992f8eb7ba23e1030ee8941318a60cd9923abd9a3b801018b4f8ceb",
     "decodedEqual": true
+  },
+  "historical66aValidation": {
+    "nodeHelperCases": 253,
+    "nodeHelperCurrentHashesMatch": true,
+    "credentialFreeChromiumTests": 5,
+    "foregroundMatrixVariants": 17,
+    "callerVitestCases": 106,
+    "navigationFixtureCases": 68,
+    "navigationInventory": "61 route/error policies; 312 exact state/overlay owners; 26 navigation action intents",
+    "checksReceipt": "output/ui-loop/s3/offline-setup-boundary/phases/checks-1794029528474/receipt.json",
+    "checksReceiptOverallPassed": false,
+    "checksReceiptLimit": "passed commands used individually; preserved overall ESLint failure",
+    "finalFixtureReceipt": "output/ui-loop/s3/offline-setup-boundary/phases/fixture-checks-1794029890766/receipt.json",
+    "finalFixtureReceiptPassed": true,
+    "typecheck": "Pinned Bun1.4.3 / TS7.0.2; 1195 files; existing recorded generated types; no next typegen/build",
+    "actualCallerCases": 8,
+    "actualSetupCaptureCoreCases": 2,
+    "normalESLint": true,
+    "ownedFormatting": true,
+    "gitDiffCheck": true,
+    "appliesTo": "66a494bc only; does not validate 6a28f660 correction"
+  },
+  "finalValidation": {
+    "status": "passed current correction boundary",
+    "nodeHelperCases": 267,
+    "newActualPolicyObserverCases": 10,
+    "installedHandlerControlNegativePairs": 4,
+    "credentialFreeChromiumTests": 6,
+    "foregroundMatrixVariants": 17,
+    "callerVitestCases": 106,
+    "navigationFixtureCases": 68,
+    "checksReceipt": "output/ui-loop/s3/offline-setup-boundary/phases/checks-1794031919229/receipt.json",
+    "checksReceiptOverallPassed": true,
+    "normalESLint": true,
+    "ownedFormatting": true,
+    "gitDiffCheck": true,
+    "typecheck": "No new typecheck; production unchanged. Prior 66a 1195-file result preserved as historical only.",
+    "sdkChromiumReceipt": "output/ui-loop/s3/offline-setup-boundary/phases/sdk-browser-1794032202440/receipt.json",
+    "sdkChromiumRequests": 0,
+    "sdkChromiumValidControl": true,
+    "sdkChromiumReplacedSessionRejected": true
+  },
+  "finalProofCorrection": {
+    "commit": "6a28f6600b52a4b306910f14d137889bec29b767",
+    "original66aEvidence": {
+      "path": "output/ui-loop/s3/offline-setup-boundary/correction-6a28f660/original-66a/setup-guard-offline-evidence.json",
+      "sha256": "aa270969e8c158c7cead4a1383e6c065162298a7698c7200295225373deba558"
+    },
+    "preservation": {
+      "path": "output/ui-loop/s3/offline-setup-boundary/correction-6a28f660/preservation.json",
+      "sha256": "ca712d47a1499348d5370101389f1a058f7f628d18cb22c957725229c34da56f"
+    },
+    "rootRedReproduction": {
+      "path": "output/ui-loop/s3/offline-setup-boundary/correction-6a28f660/root-review/final-proof-repro.json",
+      "sha256": "39413db537e233579aa94140d40d81a2caff6337484660571b3359db19396d8b"
+    },
+    "rootSourceInspection": {
+      "path": "output/ui-loop/s3/offline-setup-boundary/correction-6a28f660/root-review/review-result.json",
+      "sha256": "b320f0618f12b28c43e3b88cd3a3185e20afa810be8f2abcf3609696492ae138"
+    },
+    "rootInputVerification": {
+      "path": "output/ui-loop/s3/offline-setup-boundary/correction-6a28f660/root-review/input-hash-verification.json",
+      "sha256": "d498fe4f63ef32eedb453c4985f412abbe9391f21e9459db560e6e01f5b4dccc"
+    },
+    "sourceChain": {
+      "path": "output/ui-loop/s3/offline-setup-boundary/correction-6a28f660/source-chain.json",
+      "sha256": "6d1a09bfa430642e844d15c17ceb66111eff80b797935cf27241776caa0b1fac"
+    },
+    "actualPolicyObserverAndHandlerTest": {
+      "path": "scripts/ui-loop/s3/setup-final-proof.test.mjs",
+      "sha256": "5a5cd4b97b9749f63171a2810d8f1aa0adeeb86cebe4aef4c67f5dcafb6ef548"
+    },
+    "runtimeHelperChanges": ["document-budget.mjs", "document-diagnostics.mjs"],
+    "unchangedFrom66aHelperCount": 34,
+    "liveImpactAsserted": false,
+    "currentProofVerification": {
+      "path": "output/ui-loop/s3/offline-setup-boundary/correction-6a28f660/current-proof-verification.json",
+      "sha256": "c00781905e89a5492650fcd6e22eec89701a266bd5a8e76bcde420f71452286b"
+    },
+    "regressionHashes": {
+      "scripts/ui-loop/s3/setup-final-proof.test.mjs": "5a5cd4b97b9749f63171a2810d8f1aa0adeeb86cebe4aef4c67f5dcafb6ef548",
+      "scripts/ui-loop/s3/path-diagnostics.test.mjs": "0f4e5ab6dbb6c19704955840e74d7d451bd6aa6dbfb57ab019abf038e6ad1571",
+      "scripts/ui-loop/s3/session-diagnostics.test.mjs": "54004509679992645ccc693c2ab8aa442e5aa6cb3316ebcf04dede67856eb8ea",
+      "scripts/ui-loop/s3/units-cards-plan.test.mjs": "464af88b532d435e8da190cf8c014ec49f7a706217b18083c84c28358374f6b0",
+      "scripts/ui-loop/s3/offline-phase.py": "2787cfa4660c3d5e89261bc109b78a7ec597f68e01d999bc82a251592b949772"
+    }
   }
 }

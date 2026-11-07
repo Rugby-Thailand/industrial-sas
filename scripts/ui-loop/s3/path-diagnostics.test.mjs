@@ -245,6 +245,19 @@ test("finite route policy functions and unchanged consumption remain pinned", as
         ? node.initializer.getText(sf)
         : node.getText(sf);
       actual[name] = createHash("sha256").update(text).digest("hex");
+      if (name === "capture") {
+        const correction =
+          "                setupRouteProof: record.setupRouteProof,\n" +
+          "                setupForegroundProof: record.foregroundProof,\n";
+        assert.equal(text.split(correction).length, 2);
+        assert.equal(
+          createHash("sha256")
+            .update(text.replace(correction, ""))
+            .digest("hex"),
+          "48b4ccadd45c9853b684f69d9a336aa8063805c874ecd2042103cc6ac3f1eb8e",
+          "historical capture function before exact root correction",
+        );
+      }
     }
     ts.forEachChild(node, walk);
   }
@@ -263,5 +276,9 @@ test("finite route policy functions and unchanged consumption remain pinned", as
     "capture",
     "live",
   ]);
-  assert.deepEqual(actual, { ...expected, ...focusChanges });
+  assert.deepEqual(actual, {
+    ...expected,
+    ...focusChanges,
+    capture: "b2a6918a16b10928d0049ce2fed1af203817851418482b9f724a4cb88d689fe8",
+  });
 });

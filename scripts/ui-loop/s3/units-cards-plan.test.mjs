@@ -305,7 +305,7 @@ test("exact raw query rejects missing, changed, duplicate, extra, reencoded, fra
   }
 });
 
-test("accepted units/cards archive retains its private core; current auth capture/final checks and unaffected helpers retain those bytes", () => {
+test("accepted units/cards archive retains its private core; current final checks add only exact setup proof arguments", () => {
   const old = readFileSync(
     "output/ui-loop/s3/frozen-loop-4-a77a0238/helpers/document-budget.mjs",
     "utf8",
@@ -324,10 +324,16 @@ test("accepted units/cards archive retains its private core; current auth captur
     "scripts/ui-loop/s3/document-budget.mjs",
     "utf8",
   );
-  // The new fg-error route mechanism is explicitly separate; do not claim its
-  // private core is unchanged. The auth capability/final delivery tail is.
+  // Root correction 6a28f660 deliberately adds both setup proofs to the atomic
+  // SDK observation. Assert the exact two-line addition; retain every other
+  // accepted capability/final-delivery byte and the original archived source.
+  const proofArguments =
+    "                setupRouteProof: record.setupRouteProof,\n" +
+    "                setupForegroundProof: record.foregroundProof,\n";
+  const tail = current.slice(current.indexOf("    async capture("));
+  assert.equal(tail.split(proofArguments).length, 2);
   assert.equal(
-    current.slice(current.indexOf("    async capture(")),
+    tail.replace(proofArguments, ""),
     accepted.slice(accepted.indexOf("    async capture(")),
   );
   const boundary = JSON.parse(
@@ -364,7 +370,11 @@ test("accepted units/cards archive retains its private core; current auth captur
       createHash("sha256")
         .update(
           readFileSync(
-            (["capture-read-faults.mjs", "runtime-guards.mjs"].includes(name)
+            ([
+              "capture-read-faults.mjs",
+              "runtime-guards.mjs",
+              "document-diagnostics.mjs",
+            ].includes(name)
               ? "output/ui-loop/s3/loop-5/accepted-initial-boundary/scripts/ui-loop/s3/"
               : "scripts/ui-loop/s3/") + name,
           ),
