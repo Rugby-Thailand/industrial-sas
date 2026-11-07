@@ -5349,7 +5349,7 @@
     {
       "id": "src/features/storageLayouts/StorageLayoutScreens.tsx#FloorForm:dimensionsOpen",
       "policy": "presentation",
-      "expectation": "The named Floor dimensions CollapsibleSection expands or collapses only its inline width, depth and height inputs. It initializes open for saved overrides, retains every draft value while collapsed and adds no history entry; Back still belongs to the floor editor and its dirty/pending draft guard. A keyed floor remount initializes from that floor's saved overrides.",
+      "expectation": "The named Floor dimensions CollapsibleSection expands or collapses only its inline width, depth and height inputs. It initializes open for saved overrides, retains every draft value while collapsed and adds no history entry; Back still belongs to the floor editor and its dirty/pending draft guard. A keyed floor remount initializes from that floor's saved overrides. Workspace edit mode adds the phone-only native Button named Floor controls/ตั้งค่าชั้น before the plan; it scrolls the owned controls wrapper and focuses the existing floor-dimensions-toggle Button with preventScroll. It never clicks, toggles, sets dimension state or changes history. Existing disclosure state, draft values and pending/permission owners remain unchanged.",
       "uses": ["open"],
       "render": [
         {
@@ -5367,6 +5367,10 @@
         {
           "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
           "name": "inherited floor dimensions open, retain typed overrides through collapse, and remain dirty for Back"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "scrolls and focuses existing floor controls without toggling or consuming dirty history (%s, reduced=%s, key=%s)"
         }
       ]
     },
@@ -5673,7 +5677,7 @@
       "id": "src/features/storageLayouts/StorageLayoutScreens.tsx#ReservedBlocks:dialogOpen",
       "policy": "overlay",
       "integration": "dialog",
-      "expectation": "Unavailable-area editing owns a separate dirty foreground scope. Applying settles only its own draft and consumes only its Dialog entry; the floor draft underneath stays guarded and canceled departure preserves its dimensions.",
+      "expectation": "Unavailable-area editing owns a separate dirty foreground scope. Applying settles only its own draft and consumes only its Dialog entry; the floor draft underneath stays guarded and canceled departure preserves its dimensions. The same Dialog now renders its existing form fields before StorageZoneDraftPreview in DOM and visual order; Tab/ShiftTab follow form then preview. Existing Close/Cancel, dirty Keep/Discard, focus restoration and next Back ownership are retained.",
       "tests": ["src/features/storageLayouts/StorageLayoutNavigation.test.tsx"],
       "cases": [
         {
@@ -5687,6 +5691,10 @@
         {
           "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
           "name": "applying an unavailable area consumes only its dialog and keeps the floor draft guarded"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "keeps unavailable-area form before preview in keyboard order and preserves owned dirty closure (%s)"
         }
       ]
     },
@@ -8716,7 +8724,7 @@
     {
       "id": "src/features/storageLayouts/StorageLayoutScreens.tsx#BuildingModelWorkspace:editStep",
       "policy": "workflow",
-      "expectation": "Named floor editing owns its actual open event and active rendering. Back/Find and view consume its entry, direct editing links close to the same building view, and dirty/pending floor work remains guarded. Model summary native Buttons call the same select({floor,view:storage}) owner: guard.requestTransition when editStep is inactive; editStep.complete when active; no raw route or extra history owner. The model is reachable only after existing dirty/pending departure protection. ReviewContent supplies no callback and keeps static dt labels.",
+      "expectation": "Named floor editing owns its actual open event and active rendering. Back/Find and view consume its entry, direct editing links close to the same building view, and dirty/pending floor work remains guarded. Model summary native Buttons call the same select({floor,view:storage}) owner: guard.requestTransition when editStep is inactive; editStep.complete when active; no raw route or extra history owner. The model is reachable only after existing dirty/pending departure protection. ReviewContent supplies no callback and keeps static dt labels. Its workspace edit presentation includes the phone-only Floor controls Button only while the existing controls are mounted. This action changes only scroll and focus, never the editStep entry or any draft; the existing next Back/query/hash contract remains.",
       "integration": "useWorkflowStep",
       "tests": ["src/features/storageLayouts/StorageLayoutNavigation.test.tsx"],
       "cases": [
@@ -8751,6 +8759,10 @@
         {
           "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
           "name": "a compact workspace spot create closes through its live owner without a draft prompt, keeps its receipt, and the next Back closes the floor editor (%s)"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "scrolls and focuses existing floor controls without toggling or consuming dirty history (%s, reduced=%s, key=%s)"
         }
       ]
     },

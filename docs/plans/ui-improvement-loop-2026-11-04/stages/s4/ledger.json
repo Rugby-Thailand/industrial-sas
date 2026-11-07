@@ -320,7 +320,7 @@
       "auditProgress": {
         "completeGroups": {
           "sol": [1, 2, 3, 4, 5, 6, 7, 8],
-          "opus": [1, 2, 3, 4, 5, 6, 7]
+          "opus": [1, 2, 3, 4, 5, 6, 7, 8]
         },
         "catalogueSol": 8,
         "catalogueOpusComplete": 8,
@@ -346,7 +346,9 @@
           "evidence/loop-3/audit-group-6-opus",
           "evidence/loop-3/audit-group-7-sol",
           "evidence/loop-3/audit-group-7-opus",
-          "evidence/loop-3/audit-group-8-sol"
+          "evidence/loop-3/audit-group-8-sol",
+          "evidence/loop-3/audit-group-8-opus-attempt-1",
+          "evidence/loop-3/audit-group-8-opus"
         ],
         "group2Opus": {
           "buildings-empty": 8,
@@ -372,7 +374,7 @@
         },
         "remainingGroups": {
           "sol": [9, 10, 11, 12, 13],
-          "opus": [8, 9, 10, 11, 12, 13]
+          "opus": [9, 10, 11, 12, 13]
         },
         "group5Sol": {
           "building-model": 8,
@@ -406,7 +408,13 @@
           "review-active": 8,
           "building-unavailable": 9,
           "locations": 8
-        }
+        },
+        "group8Opus": {
+          "review-active": 7,
+          "building-unavailable": 7,
+          "locations": 7
+        },
+        "group8OpusAttempt1": "Exit143 after recorded stream stall; no attestation/accepted score. Same-input/model fresh retry complete; original bytes retained."
       }
     },
     {

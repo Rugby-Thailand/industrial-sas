@@ -1,0 +1,83 @@
+{
+  "scope": "196 actual caller/component cases plus normal navigation/lint/types/format before byte-only non-owned inventory-format restoration; final static check follows.",
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-8/owned-group-tests.json",
+      "archive": "owned-group-tests.json.gz",
+      "sourceSha256": "b3375bb6c151813d13ac42273ef69099f47dcb25d81c12ec2c6530132c3f7306",
+      "archiveSha256": "e05dc0cea9287c534edf8160c3dba91be0d3427e731ee4b244c55f5fbeb6fc6b"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/owned-group-tests.log",
+      "archive": "owned-group-tests.log.gz",
+      "sourceSha256": "87ef7019e531f5f9a3ff5f908c368fdef56fec94b8e1557bdcf30ade751d1a1c",
+      "archiveSha256": "8aa7399b929b9dc09d16aa02cfe42be4d358a487be2ec02534e42fe1efb96234"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/owned-group-source.json",
+      "archive": "owned-group-source.json.gz",
+      "sourceSha256": "cae4da26f54afb97c92a2b9bda11d4daa4e3ddaf76c35df91bac68f9e092ebb0",
+      "archiveSha256": "81ea369ad64ebb6276329eb9a9dadebe87a0f8c1a1eb4320e3c1e959d80b6e11"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/owned-group-checks.json",
+      "archive": "owned-group-checks.json.gz",
+      "sourceSha256": "aa2daafcd685e4d221b3d238ba78c288513c49339d0e34306838fa42f2fe5c94",
+      "archiveSha256": "0e3cbf62e5f8c6ff1c1bd2d62a7e453e77b9b053ab5204bff7aeb517ef4774b6"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/verification-phase.log",
+      "archive": "verification-phase.log.gz",
+      "sourceSha256": "e6f9295e045eba2d8960518dab576339f35eb82467fba680e8dea55451f22074",
+      "archiveSha256": "8fca491e14abdf028ac33d9676e709dbad738660c5ca387b3baeea700f8ccd4a"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/check-owned-group.mjs",
+      "archive": "check-owned-group.mjs.gz",
+      "sourceSha256": "b3f25ff1112d81bd63e372b6d9444e8cad33c487b7aeb3b7420db5f7dfe6ef31",
+      "archiveSha256": "ff518c56e5ceb6fead32ac34dd5768b0143dc6abce616e926a39cc221ec74b1e"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/verify-owned-group.mjs",
+      "archive": "verify-owned-group.mjs.gz",
+      "sourceSha256": "7cbf0188ae8aba7bab40e5ca91f9fd9f72c67bab32a00b2246b12deec86e00f6",
+      "archiveSha256": "1d93ce1d3099b1fbd59df86faaa045288566758afd271f86c027d4ac78e5fecf"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/scoped-lint.log",
+      "archive": "scoped-lint.log.gz",
+      "sourceSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "archiveSha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/verification/navigation.log",
+      "archive": "verification-navigation.log.gz",
+      "sourceSha256": "eb5859d8233da19e1e53768231d768520e3c9f94bc3b22df7a44a2c49ab3dda5",
+      "archiveSha256": "cc12ebb1a3f243860c2a36913bb76f10d836d0c90f0814a6973764376ac8ecfc"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/verification/format.log",
+      "archive": "verification-format.log.gz",
+      "sourceSha256": "9f221c644bf0140a8cebbc1f1877d2a6eb075268d8e37fc9faf686b310a113c3",
+      "archiveSha256": "aca22b68041af520983934ddd63e0c0c81963caac03f26bc870f71781bb1d104"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/verification/lint.log",
+      "archive": "verification-lint.log.gz",
+      "sourceSha256": "3ede213c0623b76bf4c1a8e277927d221db416fb636c6b207735a6e236918113",
+      "archiveSha256": "945b074cad27b53af72092ec5a21c43935299e20e744c3f36ae502fc5de73fcd"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/verification/typecheck.log",
+      "archive": "verification-typecheck.log.gz",
+      "sourceSha256": "5dd766347d896f7a99e0354ce2e677eef51f5e96281ba82171743516bde3a2c5",
+      "archiveSha256": "200692506f83ceffb65ec1e8b2330c84b81b798a518eb6999ca53ba2c45d461c"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/verification/static-checks.json",
+      "archive": "verification-static-checks.json.gz",
+      "sourceSha256": "0208c005890b82acdf11f0f4639ab42e1fca8693b1f52bdaea2afdf3f8b43c17",
+      "archiveSha256": "99ca4fc80dd8617e4371cd09bad0fb30af5cb5c91db54ebe212e58a09dfcd966"
+    }
+  ]
+}

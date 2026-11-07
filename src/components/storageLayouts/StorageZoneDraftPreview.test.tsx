@@ -65,13 +65,21 @@ describe("reserved draft color preview", () => {
         container.querySelector('[data-area-color="#123456"] text'),
       ).toHaveTextContent("Office");
       expect(
-        container.querySelector('[data-area-color="#FFFFCC"] text'),
+        container.querySelector('[data-area-color="#FFFFCC"] title'),
       ).toHaveTextContent("Walkway");
       expect(container.querySelector("ul")).toHaveTextContent("Office");
       expect(container.querySelector("ul")).toHaveTextContent("Walkway");
     };
     expectColors();
+    // Context names stay in the tooltip and full visible legend; only the 3D
+    // floating copy is omitted so it cannot obscure the selected draft.
+    expect(
+      container.querySelector('[data-area-color="#FFFFCC"] text'),
+    ).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "planView" }));
     expectColors();
+    expect(
+      container.querySelector('[data-area-color="#FFFFCC"] text'),
+    ).toHaveTextContent("Walkway");
   });
 });

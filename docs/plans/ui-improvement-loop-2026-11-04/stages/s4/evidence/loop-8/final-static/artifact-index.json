@@ -1,0 +1,52 @@
+{
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-8/verification-final/navigation.log",
+      "archive": "navigation.log.gz",
+      "sourceSha256": "05dda44243040b5bb5f46fd23feb60bf5e84d0ac827def2ddeef354437a747d8",
+      "archiveSha256": "3e34c1c45ee4ce9cdce95fc8a2aadc565bae1284daab829d35cf09c2754e76e2"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/verification-final/format.log",
+      "archive": "format.log.gz",
+      "sourceSha256": "9f221c644bf0140a8cebbc1f1877d2a6eb075268d8e37fc9faf686b310a113c3",
+      "archiveSha256": "aca22b68041af520983934ddd63e0c0c81963caac03f26bc870f71781bb1d104"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/verification-final/lint.log",
+      "archive": "lint.log.gz",
+      "sourceSha256": "3ede213c0623b76bf4c1a8e277927d221db416fb636c6b207735a6e236918113",
+      "archiveSha256": "945b074cad27b53af72092ec5a21c43935299e20e744c3f36ae502fc5de73fcd"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/verification-final/typecheck.log",
+      "archive": "typecheck.log.gz",
+      "sourceSha256": "568e0a27c2621f53a79759966de7bd3b2521316700ea028e869cefe6204dd008",
+      "archiveSha256": "3319ad931cfc0657a62d317737be3f7501e337680c7239d7e30ca1e98c628450"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/verification-final/static-checks.json",
+      "archive": "static-checks.json.gz",
+      "sourceSha256": "06c0807e83ccc77227626c52312ee6773d6c6a177e7456f2504667b4243d0b30",
+      "archiveSha256": "b1a64771155d1cf2cae9b1c34027c6bddaa2e12ba5ebdbb8c28470d4ca943c63"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/verification-final-phase.log",
+      "archive": "verification-final-phase.log.gz",
+      "sourceSha256": "68f3d58c1a2602ebcbd3bdd79b5f053346e969e44558141fded9f886d61d78f0",
+      "archiveSha256": "dd5b0067992e523a93403ceec51787c596b4ccb5597acfe5046f07f5a1429dfe"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/loop2-binding-after-owned-changes.json",
+      "archive": "loop2-binding-after-owned-changes.json.gz",
+      "sourceSha256": "624cdd7bb52259e9c1cdd7e3a54e5978fbc99068c1dee1a7df4dd49b3520e96d",
+      "archiveSha256": "811becdc27c795c0dc84a8b421aeb13b7171e079ad09044a2123592f1e45a3bc"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/loop3-binding-after-owned-changes.json",
+      "archive": "loop3-binding-after-owned-changes.json.gz",
+      "sourceSha256": "6b3568fa26b76e1f5f4c3e03ae05299f1bb75609b78174d87e1ed889864225a5",
+      "archiveSha256": "0fb11012df575d7c03d8bb4449bad9d85780f57db75ef93678fcdddcef207849"
+    }
+  ]
+}

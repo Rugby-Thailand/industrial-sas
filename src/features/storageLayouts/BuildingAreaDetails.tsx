@@ -319,53 +319,21 @@ export function BuildingUsageContent({
                   th ? "สินค้า / พาเลต" : "Product / pallet",
                   th ? "จัดเก็บที่" : "Location",
                   th ? "วิธีวาง / สถานะ" : "Placement / status",
-                ].map((label) => (
-                  <th key={label} scope="col" className="p-3">
+                ].map((label, index) => (
+                  <th
+                    key={label}
+                    scope="col"
+                    className={index === 2 ? "hidden p-3 sm:table-cell" : "p-3"}
+                  >
                     {label}
                   </th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {visible.map(({ floor, zone, placement: p }) => (
-                <tr
-                  key={p.placementId}
-                  className="border-t border-border align-top"
-                >
-                  <td className="min-w-40 p-3">
-                    <Link
-                      className="text-link underline"
-                      href={palletPath(p.handlingUnitId)}
-                    >
-                      {p.lpn}
-                    </Link>
-                    <p className="mt-1">
-                      {p.productName ??
-                        (th ? "ไม่พบข้อมูลสินค้า" : "Product unavailable")}
-                    </p>
-                    <p className="text-xs text-muted">
-                      {p.productSku}
-                      {p.quantity !== undefined
-                        ? ` · ${format.format(p.quantity)} ${p.unit ?? ""}`
-                        : ""}
-                    </p>
-                  </td>
-                  <td className="min-w-40 p-3">
-                    <Link
-                      className="text-link underline"
-                      href={`/master-data/storage-layouts/${building.buildingId}/floors/${floor.floorNumber}`}
-                    >
-                      {th ? "ชั้น" : "Floor"} {floor.floorNumber} · {zone.label}
-                    </Link>
-                    <p className="mt-1 text-xs text-muted">
-                      {zone.code} · {p.positionCode ?? "—"}
-                    </p>
-                    <p className="text-xs text-muted">
-                      X {format.format((p.xMm ?? 0) / 1000)} · Y{" "}
-                      {format.format((p.yMm ?? 0) / 1000)} m
-                    </p>
-                  </td>
-                  <td className="min-w-36 p-3">
+              {visible.map(({ floor, zone, placement: p }) => {
+                const placementFacts = (
+                  <>
                     <PlacementStatusBadge
                       placement={p}
                       label={storageText(placementStatusKey(p))}
@@ -396,9 +364,62 @@ export function BuildingUsageContent({
                             : "Move destination"}
                       </p>
                     )}
-                  </td>
-                </tr>
-              ))}
+                  </>
+                );
+                return (
+                  <tr
+                    key={p.placementId}
+                    className="border-t border-border align-top"
+                  >
+                    <td className="w-1/2 p-3 [overflow-wrap:anywhere] sm:w-auto sm:min-w-40 sm:[overflow-wrap:normal]">
+                      <Link
+                        className="text-link underline"
+                        href={palletPath(p.handlingUnitId)}
+                      >
+                        {p.lpn}
+                      </Link>
+                      <p className="mt-1">
+                        {p.productName ??
+                          (th ? "ไม่พบข้อมูลสินค้า" : "Product unavailable")}
+                      </p>
+                      <p className="text-xs text-muted">
+                        {p.productSku}
+                        {p.quantity !== undefined
+                          ? ` · ${format.format(p.quantity)} ${p.unit ?? ""}`
+                          : ""}
+                      </p>
+                      <div
+                        className="mt-2 sm:hidden"
+                        data-inventory-placement="phone"
+                      >
+                        {placementFacts}
+                      </div>
+                    </td>
+                    <td className="w-1/2 p-3 [overflow-wrap:anywhere] sm:w-auto sm:min-w-40 sm:[overflow-wrap:normal]">
+                      <Link
+                        className="text-link underline"
+                        href={`/master-data/storage-layouts/${building.buildingId}/floors/${floor.floorNumber}`}
+                      >
+                        {th ? "ชั้น" : "Floor"} {floor.floorNumber} ·{" "}
+                        {zone.label}
+                      </Link>
+                      <p className="mt-1 text-xs text-muted">
+                        {zone.code} · {p.positionCode ?? "—"}
+                      </p>
+                      <p className="text-xs text-muted">
+                        X {format.format((p.xMm ?? 0) / 1000)} · Y{" "}
+                        {format.format((p.yMm ?? 0) / 1000)} m
+                      </p>
+                    </td>
+                    <td
+                      className="hidden min-w-36 p-3 sm:table-cell"
+                      data-inventory-placement="desktop"
+                    >
+                      {placementFacts}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

@@ -350,6 +350,96 @@ describe("building model floor summary navigation", () => {
   });
 });
 
+describe("floor controls shortcut", () => {
+  it.each([
+    ["en", false, "{Enter}"],
+    ["th", true, " "],
+  ] as const)(
+    "scrolls and focuses existing floor controls without toggling or consuming dirty history (%s, reduced=%s, key=%s)",
+    async (locale, reduced, key) => {
+      const originalMedia = window.matchMedia;
+      const media = vi
+        .spyOn(window, "matchMedia")
+        .mockImplementation((query) => ({
+          ...originalMedia(query),
+          matches:
+            query === "(prefers-reduced-motion: reduce)"
+              ? reduced
+              : originalMedia(query).matches,
+        }));
+      const scroll = vi
+        .spyOn(Element.prototype, "scrollIntoView")
+        .mockImplementation(() => {});
+      try {
+        const text = messagesFor(locale).StorageLayouts;
+        renderWithIntl(<DraftGuardProvider>{workspace()}</DraftGuardProvider>, {
+          locale,
+          workspace: false,
+          preserveProviders: true,
+        });
+        expect(
+          screen.queryByRole("button", { name: text.floorControls }),
+        ).toBeNull();
+        fireEvent.click(
+          screen.getByRole("button", {
+            name: text.editFloor.replace("{floor}", "1"),
+          }),
+        );
+        const toggle = screen.getByTestId("floor-dimensions-toggle");
+        expect(toggle).toHaveAttribute("aria-expanded", "false");
+        const shortcut = screen.getByRole("button", {
+          name: text.floorControls,
+        });
+        const editingUrl = href(),
+          historyLength = window.history.length;
+        shortcut.focus();
+        await userEvent.setup().keyboard(key);
+        expect(toggle).toHaveFocus();
+        expect(toggle).toHaveAttribute("aria-expanded", "false");
+        expect(scroll).toHaveBeenLastCalledWith({
+          block: "start",
+          behavior: reduced ? "instant" : "smooth",
+        });
+        expect(href()).toBe(editingUrl);
+        expect(window.history.length).toBe(historyLength);
+        fireEvent.click(toggle);
+        const width = screen.getByRole("spinbutton", { name: text.width });
+        fireEvent.change(width, { target: { value: "19.995" } });
+        fireEvent.click(toggle);
+        shortcut.focus();
+        await userEvent.setup().keyboard(key);
+        expect(toggle).toHaveFocus();
+        expect(toggle).toHaveAttribute("aria-expanded", "false");
+        await nativeBack();
+        let guard = await screen.findByRole("dialog");
+        fireEvent.click(
+          within(guard).getByRole("button", {
+            name: locale === "th" ? "แก้ไขต่อ" : "Keep editing",
+          }),
+        );
+        fireEvent.click(toggle);
+        expect(
+          screen.getByRole("spinbutton", { name: text.width }),
+        ).toHaveValue(19.995);
+        expect(href()).toBe(editingUrl);
+        await nativeBack();
+        guard = await screen.findByRole("dialog");
+        fireEvent.click(
+          within(guard).getByRole("button", {
+            name: locale === "th" ? "ละทิ้งการเปลี่ยนแปลง" : "Discard changes",
+          }),
+        );
+        await waitFor(() => expect(params().get("editing")).toBeNull());
+        await nativeBack();
+        await waitFor(() => expect(href()).toBe(ORIGIN));
+      } finally {
+        media.mockRestore();
+        scroll.mockRestore();
+      }
+    },
+  );
+});
+
 describe("floor editor workflow step", () => {
   it("native Back closes the floor editor before leaving the building, keeping floor, query and hash", async () => {
     guarded(workspace());
@@ -1420,6 +1510,72 @@ describe("layout task intent", () => {
 });
 
 describe("storage foreground caller regressions", () => {
+  it.each(["en", "th"] as const)(
+    "keeps unavailable-area form before preview in keyboard order and preserves owned dirty closure (%s)",
+    async (locale) => {
+      const text = messagesFor(locale).StorageLayouts;
+      renderWithIntl(<DraftGuardProvider>{workspace()}</DraftGuardProvider>, {
+        locale,
+        workspace: false,
+        preserveProviders: true,
+      });
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: text.editFloor.replace("{floor}", "1"),
+        }),
+      );
+      const opener = screen.getByRole("button", { name: text.addZone });
+      fireEvent.click(opener);
+      const area = await screen.findByRole("dialog", {
+        name: text.addReservedZoneTitle,
+      });
+      const name = within(area).getByRole("textbox", { name: text.zoneLabel });
+      const depth = within(area).getByRole("spinbutton", {
+        name: text.zoneDepth,
+      });
+      const plan = within(area).getByRole("button", { name: text.planView });
+      expect(
+        name.compareDocumentPosition(plan) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      depth.focus();
+      await userEvent.setup().tab();
+      expect(plan).toHaveFocus();
+      await userEvent.setup().tab({ shift: true });
+      expect(depth).toHaveFocus();
+      fireEvent.change(name, { target: { value: "Retained area draft" } });
+      fireEvent.click(within(area).getByRole("button", { name: text.cancel }));
+      let guard = await screen.findByRole("dialog", {
+        name: locale === "th" ? "ละทิ้งการเปลี่ยนแปลง?" : "Discard changes?",
+      });
+      fireEvent.click(
+        within(guard).getByRole("button", {
+          name: locale === "th" ? "แก้ไขต่อ" : "Keep editing",
+        }),
+      );
+      expect(name).toHaveValue("Retained area draft");
+      fireEvent.click(
+        within(area).getByRole("button", { name: text.closeDialog }),
+      );
+      guard = await screen.findByRole("dialog", {
+        name: locale === "th" ? "ละทิ้งการเปลี่ยนแปลง?" : "Discard changes?",
+      });
+      fireEvent.click(
+        within(guard).getByRole("button", {
+          name: locale === "th" ? "ละทิ้งการเปลี่ยนแปลง" : "Discard changes",
+        }),
+      );
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      await waitFor(() => expect(opener).toHaveFocus());
+      expect(params().get("editing")).toBe("1");
+      await nativeBack();
+      await waitFor(() => expect(params().get("editing")).toBeNull());
+      await nativeBack();
+      await waitFor(() => expect(href()).toBe(ORIGIN));
+      for (const mutation of mocks.mutations.values())
+        expect(mutation).not.toHaveBeenCalled();
+    },
+  );
+
   it("native Back dismisses the mobile location inspector before leaving the building", async () => {
     const original = window.matchMedia;
     const media = vi

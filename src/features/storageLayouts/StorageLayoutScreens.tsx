@@ -2049,6 +2049,7 @@ function FloorForm({
   };
 }) {
   const formRef = useRef<HTMLFormElement>(null);
+  const controlsRef = useRef<HTMLDivElement>(null);
   const { selectedZoneId, setSelectedZoneId } = useFloorSelection(
     `${warehouseId}:${detail.building.buildingId}:${savedFloor.floorId}`,
     savedFloor.storageZones,
@@ -2464,6 +2465,30 @@ function FloorForm({
   );
   return (
     <form ref={formRef} onSubmit={submit} className="space-y-4">
+      {workspace && showEditing ? (
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full sm:hidden"
+          onClick={() => {
+            const controls = controlsRef.current;
+            controls?.scrollIntoView({
+              block: "start",
+              behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+                .matches
+                ? "instant"
+                : "smooth",
+            });
+            controls
+              ?.querySelector<HTMLButtonElement>(
+                '[data-testid="floor-dimensions-toggle"]',
+              )
+              ?.focus({ preventScroll: true });
+          }}
+        >
+          {t("floorControls")}
+        </Button>
+      ) : null}
       <div
         className={
           showEditing && workspace
@@ -2546,7 +2571,10 @@ function FloorForm({
           />
         </div>
         {showEditing ? (
-          <div className="min-w-0 space-y-4">
+          <div
+            ref={controlsRef}
+            className="min-w-0 scroll-mt-20 scroll-mb-36 space-y-4"
+          >
             {!canManage && <Notice tone="muted" title={t("layoutViewOnly")} />}
 
             {/*
@@ -3784,29 +3812,7 @@ export function ReservedBlocks({
               </DialogDescription>
             </DialogHeader>
             <div className="grid gap-5 md:grid-cols-[minmax(0,1.05fr)_minmax(19rem,0.95fr)]">
-              <StorageZoneDraftPreview
-                floorWidthMm={floorWidthMm}
-                floorDepthMm={floorDepthMm}
-                floorHeightMm={floorHeightMm}
-                zoneX={draft.x}
-                zoneY={draft.y}
-                zoneWidth={draft.width}
-                zoneDepth={draft.depth}
-                stackHeight={String(metres(floorHeightMm))}
-                zones={zones}
-                reservedBlocks={otherBlocks}
-                variant="reserved"
-                selectedColor={draft.color}
-                selectedLabel={draft.label}
-                onPositionChange={({ xMm, yMm }) =>
-                  setDraft((current) => ({
-                    ...current,
-                    x: String(metres(xMm)),
-                    y: String(metres(yMm)),
-                  }))
-                }
-              />
-              <div className="order-first grid content-start gap-4 sm:grid-cols-2">
+              <div className="grid content-start gap-4 sm:grid-cols-2">
                 <div className="sm:col-span-2">
                   <Label htmlFor="reserved-zone-dialog-label">
                     {t("zoneLabel")}
@@ -3891,6 +3897,28 @@ export function ReservedBlocks({
                   </div>
                 ))}
               </div>
+              <StorageZoneDraftPreview
+                floorWidthMm={floorWidthMm}
+                floorDepthMm={floorDepthMm}
+                floorHeightMm={floorHeightMm}
+                zoneX={draft.x}
+                zoneY={draft.y}
+                zoneWidth={draft.width}
+                zoneDepth={draft.depth}
+                stackHeight={String(metres(floorHeightMm))}
+                zones={zones}
+                reservedBlocks={otherBlocks}
+                variant="reserved"
+                selectedColor={draft.color}
+                selectedLabel={draft.label}
+                onPositionChange={({ xMm, yMm }) =>
+                  setDraft((current) => ({
+                    ...current,
+                    x: String(metres(xMm)),
+                    y: String(metres(yMm)),
+                  }))
+                }
+              />
             </div>
             <DialogFooter className="sticky -bottom-4 -mx-4 -mb-4 border-t border-border bg-popover px-4 py-3 sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:px-6">
               <DialogClose asChild>

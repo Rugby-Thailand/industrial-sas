@@ -383,7 +383,7 @@ export function StorageZoneDraftPreview({
                 key={block.id}
                 points={shape}
                 color={block.color}
-                label={block.label}
+                tooltip={block.label}
                 fontSize={labelSize}
                 mode="3d"
               />

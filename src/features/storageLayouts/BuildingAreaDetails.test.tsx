@@ -169,6 +169,80 @@ describe("building space drilldown", () => {
       expect(within(table).getByText("P-002")).toBeVisible();
     },
   );
+  it.each(["th", "en"] as const)(
+    "retains full inventory identity and placement facts in mutually exclusive phone and desktop cells (%s)",
+    (locale) => {
+      const firstFloor = detail.floors[0]!;
+      const firstZone = firstFloor.storageZones[0]!;
+      const longName = "อะไหล่อุตสาหกรรม-กล่องบรรจุภัณฑ์-IDENTITY-UNCHANGED";
+      const view = render(
+        wrap(
+          <BuildingUsageContent
+            detail={{
+              ...detail,
+              floors: [
+                {
+                  ...firstFloor,
+                  storageZones: [
+                    {
+                      ...firstZone,
+                      label: longName,
+                      code: "FULL-LOCATION-CODE-UNCHANGED",
+                      placements: firstZone.placements.map((p, index) => ({
+                        ...p,
+                        productName: longName,
+                        moveRole: index === 0 ? "SOURCE" : "TARGET",
+                        zMm: 1250,
+                      })),
+                    },
+                  ],
+                },
+              ],
+            }}
+          />,
+          locale,
+        ),
+      );
+      const table = screen.getByRole("table");
+      expect(screen.getAllByRole("table")).toHaveLength(1);
+      for (const row of within(table).getAllByRole("row").slice(1)) {
+        const phone = row.querySelector('[data-inventory-placement="phone"]')!;
+        const desktop = row.querySelector(
+          '[data-inventory-placement="desktop"]',
+        )!;
+        expect(phone).toHaveClass("sm:hidden");
+        expect(desktop).toHaveClass("hidden", "sm:table-cell");
+        expect(phone.textContent).toBe(desktop.textContent);
+        expect(phone).toHaveTextContent(
+          locale === "th"
+            ? "พื้นที่จัดเก็บ · ระดับฐาน 1.25 m"
+            : "Floor storage · Base height 1.25 m",
+        );
+        expect(row).toHaveTextContent(longName);
+        expect(row).toHaveTextContent("FULL-LOCATION-CODE-UNCHANGED");
+      }
+      expect(
+        view.container.querySelectorAll(
+          '[data-inventory-placement="phone"]',
+        )[0],
+      ).toHaveTextContent(locale === "th" ? "ต้นทางการย้าย" : "Move source");
+      expect(
+        view.container.querySelectorAll(
+          '[data-inventory-placement="phone"]',
+        )[1],
+      ).toHaveTextContent(
+        locale === "th" ? "ปลายทางการย้าย" : "Move destination",
+      );
+      expect(
+        within(table).getByRole("link", { name: "P-001" }),
+      ).toHaveAttribute("href", "/finished-goods/pallets/pallet1");
+      expect(
+        within(table).getAllByRole("link", { name: new RegExp(longName) })[0],
+      ).toHaveAttribute("href", "/master-data/storage-layouts/b1/floors/1");
+      expect(table).toHaveTextContent("BOX · 10 PCS");
+    },
+  );
+
   it("handles buildings without inventory", () => {
     render(wrap(<BuildingUsageContent detail={{ ...detail, floors: [] }} />));
     expect(screen.getByText("No inventory in this status")).toBeVisible();

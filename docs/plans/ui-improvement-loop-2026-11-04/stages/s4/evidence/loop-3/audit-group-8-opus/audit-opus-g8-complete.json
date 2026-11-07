@@ -1,0 +1,207 @@
+{
+  "auditor": "opus-5.5",
+  "stage": 4,
+  "loop": "3",
+  "capturedAt": "2026-11-06T20:51:14.089Z",
+  "screens": [
+    {
+      "id": "review-active",
+      "dimensions": {
+        "taskFocus": 6,
+        "hierarchy": 7,
+        "feedback": 6,
+        "ergonomics": 7,
+        "language": 6,
+        "accessibility": 8,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P1",
+          "type": "ui",
+          "title": "Active building shows a 'Fix these before activation' blocker list, which contradicts its own active status",
+          "evidence": "All four review-active PNGs: a muted notice says 'This building is active. The checks below still apply to every later change.', then an amber/brown warning card titled 'Fix these before activation' / 'แก้ไขรายการนี้ก่อนเปิดใช้งาน' lists 9 blocking issues. ARIA: complementary 'Review and activate' > status 'Fix these before activation'. Source: StorageLayoutScreens.tsx:4099-4104 renders readinessActiveNotice for ACTIVE, then 4114-4121 reuses the draft-only readinessBlocked title unchanged; messages/en.json:763,765.",
+          "fix": "When building.status === 'ACTIVE', give the blocking Notice an active-state title that says what the issues block, e.g. 'These spots need exact positions before the next floor save' / 'จุดเหล่านี้ต้องมีตำแหน่งย่อยก่อนบันทึกชั้นครั้งถัดไป', and merge the muted notice into that Notice body. Keep 'Fix these before activation' for DRAFT only. If the active building really is out of compliance, state the consequence (what will be refused) in that same body.",
+          "benchmark": "",
+          "id": "S4-L3-opusg8-complete-01"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Nine issues repeat the same cause and the same 'Edit floor N' link, which pushes the model and floor table far below the fold on phones",
+          "evidence": "review-active__th-mobile-light.png and en-mobile-dark.png: each issue takes about 100 CSS px (sentence plus its own indented 'แก้ไขชั้น 1' / 'Edit floor 1' row), so only 5 of the 9 fit in the first screen and the isometric model and floor table are not reached. Desktop: 6 identical 'Edit floor 1' links in one column. ARIA: 9 listitems with the same text suffix 'This spot's mode needs exact positions. Add or generate them.'",
+          "fix": "In issueList (StorageLayoutScreens.tsx:4065-4080), group issues by floorNumber and reason. Show one row per floor with a count ('ชั้น 1 · 6 จุดยังไม่มีตำแหน่งย่อย'), the spot codes as a compact wrapped list, and a single 'แก้ไขชั้น 1' button per floor.",
+          "benchmark": "NetSuite bin errors state the count/numbers once rather than repeating a generic line",
+          "id": "S4-L3-opusg8-complete-02"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Two differently named actions open the same floor editor URL ('Edit floor 1' and 'Quick Change')",
+          "evidence": "ARIA review-active__en-desktop-dark.aria.yml: link 'Edit floor 1' and table link 'Quick Change' both go to ?floor=1&editing=1. Thai: 'แก้ไขชั้น 1' and 'แก้ไขด่วน'. Source StorageLayoutScreens.tsx:4072-4076 (fixFloor) and 4249-4260 (quickChange with a Zap icon). The design system removed the duplicate 'Quick Change' entry from building details.",
+          "fix": "Use one verb for this destination. Rename the table action to t('layoutActions.fixFloor', { floor }) / 'แก้ไขชั้น N' with the Pencil icon, or drop the table action column when the blocking list already links each floor.",
+          "benchmark": "",
+          "id": "S4-L3-opusg8-complete-03"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Per-issue 'Edit floor N' actions look like plain bold text, with no button or link affordance",
+          "evidence": "review-active__th-mobile-light.png: 'แก้ไขชั้น 1' sits on its own indented line in body-coloured bold text, with no border, underline, colour or icon. On desktop it is right-aligned bold text that reads like a label. Source StorageLayoutScreens.tsx:4073 uses Button size='sm' variant='ghost'.",
+          "fix": "Use variant='outline' with a Pencil icon (as the catalogue's edit action does), or text-link styling with underline. On mobile keep it inline after the issue text rather than on its own line.",
+          "benchmark": "",
+          "id": "S4-L3-opusg8-complete-04"
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Thai floor table mixes 'm' and 'ม.' units on the same page",
+          "evidence": "review-active__th-desktop-light.aria.yml: the figure says 'ความสูงรวม: 8 ม.' and '30 × 20 × 4 ม.', while the table cells say '30 × 20 m' and '524 m²'. Source StorageLayoutScreens.tsx:4199-4203 hardcodes 'm' and 'm²'.",
+          "fix": "Format table units through the same translated unit helper the IsometricBuilding figure uses, so Thai shows ม. / ตร.ม. consistently.",
+          "benchmark": "",
+          "id": "S4-L3-opusg8-complete-05"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The active-state copy stops saying 'before activation' and explains what the issues block, and the issue list is grouped per floor with one clearly styled fix action, so the model and floor table appear without long scrolling on a phone.",
+      "average": 6.7,
+      "cap": 7,
+      "score": 7
+    },
+    {
+      "id": "building-unavailable",
+      "dimensions": {
+        "taskFocus": 7,
+        "hierarchy": 8,
+        "feedback": 7,
+        "ergonomics": 7,
+        "language": 8,
+        "accessibility": 8,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Not-found notice tells the user to open Buildings & spots but has no button to do it",
+          "evidence": "All four building-unavailable PNGs: the notice body ends 'Open Buildings & spots to switch warehouse or find it.' / 'เปิดอาคารและจุดจัดเก็บเพื่อ…', but the only route there is the small breadcrumb link at the top or the bare back arrow. The rest of the canvas is empty. ARIA: main contains only breadcrumb, Back button, h1 and a status with two paragraphs, with no action. Source StorageLayoutScreens.tsx:271-282 renders the Notice with no action.",
+          "fix": "Add one primary Button asChild Link to ROUTES.storageLayouts under the Notice, labelled 'เปิดอาคารและจุดจัดเก็บ' / 'Open Buildings & spots', 48 px high and full width on mobile. This matches the 'ไปที่หน้าอาคารและจุดจัดเก็บ' action the page-failure state already offers.",
+          "benchmark": "",
+          "id": "S4-L3-opusg8-complete-06"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The same invalid building ID on the review route shows a 'temporary problem, try again' failure instead of 'Building not found'",
+          "evidence": "runtime-qa.json malformed[*] checks for route 'review' (direct-header and native-origin) failed in all 4 variants, with console 'ArgumentValidationError … Validator: v.id(\"storageBuildings\")' from storageLayouts/writes:layoutReadiness. Supplemental pixels malformed-failed-th-desktop-review-direct-header.png show 'เปิดหน้านี้ไม่ได้' / 'โหลดข้อมูลไม่สำเร็จ อาจเป็นปัญหาชั่วคราว' with a 'ลองใหม่' Retry that cannot succeed. The detail and floor routes render the not-found notice shown in images #5-#8.",
+          "fix": "Validate the buildingId format before running the layoutReadiness query on the review page (skip the query for a malformed ID). Then render the same not-found Notice and recovery button used by the detail route, so an invalid link never shows Retry.",
+          "benchmark": "",
+          "id": "S4-L3-opusg8-complete-07"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The notice carries a single named recovery button to Buildings & spots, and every storage route (detail, floor, review) shows this same not-found state for a malformed or foreign ID.",
+      "average": 7.4,
+      "cap": 9,
+      "score": 7
+    },
+    {
+      "id": "locations",
+      "dimensions": {
+        "taskFocus": 7,
+        "hierarchy": 7,
+        "feedback": 7,
+        "ergonomics": 7,
+        "language": 7,
+        "accessibility": 7,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Occupancy and empty state are hidden behind a '(— / —)' disclosure on every row",
+          "evidence": "locations__th-desktop-light.png and en-desktop-dark.png: every row shows '▶ ตำแหน่งย่อย / การจัดเก็บ (— / —)' / 'Sublocations / occupancy (— / —)'. The dashes read as unknown data, and no row shows whether the spot is empty or how many pallets it holds. ARIA: group 'Sublocations / occupancy (— / —)' on all 20 rows. Source StorageLocationCatalogue.tsx:722-747 skips the detail query until the <details> opens and prints '—' for both counts.",
+          "fix": "Show the stored/reserved pallet count and an empty badge in the row from authoritative summary data (StatusBadge 'ว่าง / Empty' versus 'มีสินค้า N พาเลท'), and keep the expandable details only for the position list. Until the counts load, label them 'ยังไม่โหลด / Not loaded' instead of bare dashes so they are not read as zero or unknown.",
+          "benchmark": "Odoo Inventory location list Is Empty column and Empty Locations filter; SAP EWM bin empty indicator",
+          "id": "S4-L3-opusg8-complete-08"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Building-status column repeats the same badge and hint on every row and makes rows about 150 px tall",
+          "evidence": "locations__en-desktop-dark.png: every row repeats 'Active · DEMO-ANNEX' plus 'Changed from the building, not per location', which already appears in the Building / floor column. Combined with the disclosure, each row is about 150 CSS px, so only 3.5 rows are visible at 1440×900 out of 20. Source StorageLocationCatalogue.tsx:579-594.",
+          "fix": "Drop the building code from the badge (keep 'ใช้งานอยู่ / Active'). Move the 'changed at building level' explanation into one StatusReason/Tooltip on the 'สถานะอาคาร' column header. Let the location cell hold only label, code and an inline occupancy summary, aiming for rows of 56-72 px.",
+          "benchmark": "Odoo Inventory location list: one compact row per location",
+          "id": "S4-L3-opusg8-complete-09"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Row actions for same-named spots have identical accessible names",
+          "evidence": "locations__th-mobile-light.aria.yml: five rows named 'ฝั่งซ้าย' (FG1-L01…L05) and six named 'ฝั่งขวา' (FG1-R01…R06) each expose link 'ดู ฝั่งซ้าย บนชั้น', link 'แก้ไข ฝั่งซ้าย' and button 'QR ฝั่งซ้าย', so a screen-reader link list cannot tell them apart. The code is visible but not in the name. Source StorageLocationCatalogue.tsx:597-650 builds the labels from row.label only.",
+          "fix": "Include the code in each action label, e.g. t('layoutActions.editLocation', { label: `${row.label} (${row.code})` }) and `QR ${row.label} ${row.code}`, and give the QR button a visible tooltip with the same text instead of title='QR'.",
+          "benchmark": "",
+          "id": "S4-L3-opusg8-complete-10"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Unclear status hint in English and mixed 'spots'/'locations' terms",
+          "evidence": "locations__en-mobile-dark.png: 'Changed from the building, not per location' reads as 'this value was changed by the building', while Thai 'เปลี่ยนได้ที่อาคาร ไม่ใช่รายจุด' means 'set on the building, not per spot'. The h1 says 'Buildings & spots' while the tab, count, search and table say 'locations'. In Thai, 'การจัดเก็บ' in 'ตำแหน่งย่อย / การจัดเก็บ' does not say 'occupancy'. messages/en.json:761.",
+          "fix": "EN: 'Set on the building, not per location'. Pick one English noun for จุดจัดเก็บ across the h1, tab, search and count ('locations' fits the table). Thai: use 'ตำแหน่งย่อย / สินค้าที่จัดเก็บ'.",
+          "benchmark": "",
+          "id": "S4-L3-opusg8-complete-11"
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Expanded occupancy details and an empty or filtered-to-nothing catalogue are not in this capture group",
+          "evidence": "Only the collapsed populated table at page 1 is captured (images #9-#12). The registered-locations region shows only its empty status 'ไม่มีจุดจัดเก็บที่รอบันทึกขนาด'.",
+          "fix": "Capture one row with LocationDetails expanded (loading and loaded), the filter panel open with an empty-only filter, and a search with no results, in th/en and both themes.",
+          "benchmark": "",
+          "id": "S4-L3-opusg8-complete-12"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Each row shows its occupancy or empty state directly with a matching filter, rows are compacted by moving the repeated building-status hint to the column header, and action names include the spot code.",
+      "average": 7,
+      "cap": 8,
+      "score": 7
+    }
+  ],
+  "missing": [
+    "buildings",
+    "buildings-empty",
+    "buildings-loading",
+    "buildings-error",
+    "building-new",
+    "building-new-dirty",
+    "building-map",
+    "building-table",
+    "building-model",
+    "building-settings",
+    "building-help",
+    "building-usage",
+    "floor-editor",
+    "floor-dimensions",
+    "floor-area-new",
+    "floor-location-new",
+    "locations-empty",
+    "floor-offset",
+    "floor-empty-search",
+    "building-loading",
+    "building-new-pending",
+    "floor-selection",
+    "floor-spot-edit",
+    "floor-positions",
+    "building-status-confirm",
+    "review-draft",
+    "building-vacant"
+  ],
+  "stageScore": 7,
+  "stageMedian": 7,
+  "notes": [
+    "Auditor: claude-opus-5.5 (Kiro CLI), stage 4 loop 3 group g8, source frozen at 639032f66cdf9b22687b91f8bac413e165f619cc. Image pixels: all 12 listed PNGs were opened with the image tool and inspected (4 review-active, 4 building-unavailable, 4 locations); one supplemental runtime PNG (malformed-failed-th-desktop-review-direct-header.png) was also viewed. Mandatory documents read to EOF in bounded chunks: rubric.md (full), decisions.md (full), PRODUCT.md (full), docs/plans/design-system.md (lines 1-182 and 183-274, full), runtime-qa.json (three chunks covering all 1893 lines), scripts/ui-loop/audit.schema.json (full). The benchmark section was the one supplied in the prompt. ARIA: the 12 snapshots all have distinct SHA-1 hashes, so none were deduplicated. Each was read in full: review-active ×4 (100/141 lines), building-unavailable ×4 (23/62 lines), and locations ×4 (424/463 lines, each read in two chunks with overlapping offsets so no lines were skipped). Frozen source was read by section under output/ui-loop/s4/loop-3/source only: StorageLayoutScreens.tsx 250-300 and 4071-4272, StorageLocationCatalogue.tsx 471-670 and 718-763, components/ui/buttonVariants.ts size rules (icon and sm are min-h-touch), messages/en.json keys via grep. No live src/messages/convex files, earlier scores, other auditor outputs, implementer notes, ledgers, git diffs or env files were read. No other agents or models were run. Cross-screen observations: (1) Not-found handling differs by route. Detail/floor show a 'Building not found' notice with no action, while review shows a generic retryable page failure that does have a named recovery button (filed under building-unavailable). (2) The same floor-edit destination has different labels across sibling surfaces: 'Edit floor N', 'Quick Change' and the catalogue's pencil 'Edit …' (filed under review-active). (3) Status and explanatory text are repeated per row or per issue instead of stated once (review issue list, catalogue status hint). (4) Thai line height and wrapping look correct in all captures. No clipped tone marks or mid-word breaks were seen in buttons, badges or table cells. All captures report 0 px page overflow and axe clean. Seeded names (DEMO-ANNEX, UI-B-REFERENCE, the truncated organisation name) were not scored per D8. INPUT_ATTESTATION: complete"
+  ]
+}

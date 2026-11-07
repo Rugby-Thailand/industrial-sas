@@ -1,0 +1,27 @@
+{
+  "accepted": false,
+  "exitCode": 143,
+  "reason": "Process exited143 without complete attestation; tool log records Model stream stalled: no data received for300000ms. Runner has existing30minute child deadline. No accepted score and no findings used.",
+  "files": [
+    {
+      "path": "opus-phase-g8-complete.log",
+      "sha256": "ee0e5584292d5e74275b9841f94470c6165ce1dbc20a76caee7497cd8df544ba"
+    },
+    {
+      "path": "kiro-opus-g8-complete.log",
+      "sha256": "a8c0b68f952452c123244a47aa6ff0fcd010d13bb3c63344ca92ed2414b9995e"
+    },
+    {
+      "path": "effective-opus-g8-complete.md",
+      "sha256": "e37ada81a7d22b9c8cdabcc816aa6b7a1720842d969109ef0fa24bc58100a23f"
+    },
+    {
+      "path": "opus-run-results-g8-complete.json",
+      "sha256": "823b0108f780e924848a94e354e605feda69d7455a9d19f4bb6eec7b17ffa851"
+    },
+    {
+      "path": "kiro-availability-g8.log",
+      "sha256": "976f501887360df7227db41548e6a5e11615349f3ccebbfd21e7f219448778be"
+    }
+  ]
+}

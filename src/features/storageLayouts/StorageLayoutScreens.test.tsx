@@ -4022,3 +4022,94 @@ it.each(["en", "th"] as const)(
     expect(change).toHaveBeenLastCalledWith({ xMm: 1_100, yMm: 1_000 });
   },
 );
+
+it.each(["en", "th"] as const)(
+  "renders plain SIMPLE mode guidance without changing the selected mode (%s)",
+  (locale) => {
+    const text = messagesFor(locale).StorageLayouts;
+    renderWithIntl(
+      <StorageZonesPanel
+        warehouseId="warehouse-a"
+        buildingId="building-a"
+        floorNumber={1}
+        floorWidthMm={10000}
+        floorDepthMm={10000}
+        floorHeightMm={3000}
+        zones={[]}
+        layoutStatus="ACTIVE"
+      />,
+      { locale, workspace: false },
+    );
+    fireEvent.click(screen.getByRole("button", { name: text.addStorageZone }));
+    const dialog = screen.getByRole("dialog", {
+      name: text.addStorageZoneTitle,
+    });
+    expect(
+      within(dialog).getByText(
+        locale === "en"
+          ? "One storage position · scanning this area selects it automatically · placed at floor level"
+          : "หนึ่งตำแหน่งจัดเก็บ · สแกนพื้นที่นี้แล้วเลือกตำแหน่งโดยอัตโนมัติ · วางบนพื้น",
+      ),
+    ).toBeVisible();
+    expect(
+      within(dialog).getByRole("combobox", { name: text.areaMode }),
+    ).toHaveTextContent(text.modeSimple);
+    expect(mutation).not.toHaveBeenCalled();
+  },
+);
+
+it.each(["en", "th"] as const)(
+  "keeps full context names in the draft preview legend and tooltip without floating 3D collisions (%s)",
+  (locale) => {
+    const text = messagesFor(locale).StorageLayouts;
+    const contextName =
+      locale === "th"
+        ? "ทางเดินหลักและพื้นที่ปลอดภัยครบชื่อ"
+        : "Complete main aisle and safety area";
+    const selectedName =
+      locale === "th" ? "พื้นที่ร่างที่เลือก" : "Selected draft area";
+    const { container } = renderWithIntl(
+      <StorageZoneDraftPreview
+        floorWidthMm={10000}
+        floorDepthMm={10000}
+        floorHeightMm={3000}
+        zoneX="2"
+        zoneY="2"
+        zoneWidth="1"
+        zoneDepth="1"
+        stackHeight="3"
+        zones={[]}
+        variant="reserved"
+        selectedColor="#123456"
+        selectedLabel={selectedName}
+        reservedBlocks={[
+          {
+            id: "context",
+            label: contextName,
+            color: "#FFFFCC",
+            xMm: 0,
+            yMm: 0,
+            widthMm: 1000,
+            depthMm: 1000,
+          },
+        ]}
+        onPositionChange={vi.fn()}
+      />,
+      { locale, workspace: false },
+    );
+    expect(
+      container.querySelector('[data-area-color="#FFFFCC"] text'),
+    ).toBeNull();
+    expect(
+      container.querySelector('[data-area-color="#FFFFCC"] title'),
+    ).toHaveTextContent(contextName);
+    expect(container.querySelector("ul")).toHaveTextContent(contextName);
+    expect(
+      container.querySelector('[data-area-color="#123456"] text'),
+    ).toHaveTextContent(selectedName);
+    fireEvent.click(screen.getByRole("button", { name: text.planView }));
+    expect(
+      container.querySelector('[data-area-color="#FFFFCC"] text'),
+    ).toHaveTextContent(contextName);
+  },
+);

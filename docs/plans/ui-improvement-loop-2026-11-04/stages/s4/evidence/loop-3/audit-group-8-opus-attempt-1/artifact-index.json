@@ -1,0 +1,43 @@
+{
+  "sourceCommit": "639032f66cdf9b22687b91f8bac413e165f619cc",
+  "partialGroupOnly": true,
+  "accepted": false,
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-3/opus-g8-attempt-1/kiro-availability-g8.log",
+      "archive": "kiro-availability-g8.log.gz",
+      "sourceSha256": "976f501887360df7227db41548e6a5e11615349f3ccebbfd21e7f219448778be",
+      "archiveSha256": "986b58801580ab5bd61211264d79b26dab9d14e1254dd3130038ac9705420d98"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/opus-g8-attempt-1/opus-phase-g8-complete.log",
+      "archive": "opus-phase-g8-complete.log.gz",
+      "sourceSha256": "ee0e5584292d5e74275b9841f94470c6165ce1dbc20a76caee7497cd8df544ba",
+      "archiveSha256": "0e96242a46c0c55751dfad04707e44de498ef863eecd88a66436335df8edbbb6"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/opus-g8-attempt-1/effective-opus-g8-complete.md",
+      "archive": "effective-opus-g8-complete.md.gz",
+      "sourceSha256": "e37ada81a7d22b9c8cdabcc816aa6b7a1720842d969109ef0fa24bc58100a23f",
+      "archiveSha256": "d3acf9bc8a4a84db8080a0ee470a0e3e290e3c93c53217f9d32c6376a4ad70e5"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/opus-g8-attempt-1/opus-run-results-g8-complete.json",
+      "archive": "opus-run-results-g8-complete.json",
+      "sourceSha256": "823b0108f780e924848a94e354e605feda69d7455a9d19f4bb6eec7b17ffa851",
+      "archiveSha256": "823b0108f780e924848a94e354e605feda69d7455a9d19f4bb6eec7b17ffa851"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/opus-g8-attempt-1/attempt.json",
+      "archive": "attempt.json",
+      "sourceSha256": "d5dea1d1742718e83a9985d7b75a83b1a5ea1d93db599499e8b6842dedfefcd6",
+      "archiveSha256": "d5dea1d1742718e83a9985d7b75a83b1a5ea1d93db599499e8b6842dedfefcd6"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/opus-g8-attempt-1/kiro-opus-g8-complete.log",
+      "archive": "kiro-opus-g8-complete.log.gz",
+      "sourceSha256": "a8c0b68f952452c123244a47aa6ff0fcd010d13bb3c63344ca92ed2414b9995e",
+      "archiveSha256": "e0526225f44c1ff70d472a6d510c1f3b816cef92d46d8ea7011c85c41da07e62"
+    }
+  ]
+}
