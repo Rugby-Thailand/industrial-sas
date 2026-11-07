@@ -1,0 +1,13 @@
+# Stage 3 setup series — stopped at operation 1
+
+Release metadata commit: `fc9fe5156f04fce370eb1d42ccd60e6e79891aba`. Exact released boundary: `c371d5aad459aa49670d9355e594290b043d92fb5b89f160f0bb9b4656c48739`. Production remains `bcdabcf3`, build `Y25a37TZriCUpCaMx-gY0`.
+
+Operation 1 exited 1 and stopped the entire fixed series. **0/72 accepted shots; operations 2–10 were not attempted.** The first Thai/light/phone Filters capture has a failure PNG only. Personal pixel inspection shows the ordinary catalogue and Filters button, not an open filter sheet. No ARIA pair or passing state evidence exists. No retry, reset, skip, helper change or further auth was performed.
+
+The original private capture error matches static `Unplanned setup foreground`; closure error matches `Scoped auth teardown unsafe`. Foreground entries remained zero. Recorded auth delivery 15 to the owned session token endpoint timed out during fetch, with no completed response or fulfillment. Accounting retains 14 responded deliveries, one forwarded delivery, two refusals, eight uncertainties and zero business deliveries. Later denied-token diagnostics already had sticky refusal and uncertainty; they are not evidence of a new schema or SDK-proof cause.
+
+Exact current-ticket consumption and the corresponding owned session revoke/readback are verified with no identity-cleanup failures. The final drain is frozen with zero pending handlers, but delivery completion is unsatisfied. Both reported cleanup failures are `AuthHandlerIncomplete`. The runner exited and no context/browser close error was reported, but `sessionsClosed`, `transportsClosed` and `safe` remain false. `consumersClosed` is therefore left unconfirmed, not inferred from successful identity cleanup. No new request was used to prove quiescence.
+
+The local-state lease closed with no entries or failures. All pre/post source/build/served/helper/cache/backend/env/fixture pins passed, and all36 helper bytes still match. The durable ledger is `failed`, `nextBatch=1`, with one failed attempt. Its lock is absent because the reviewed runner's `fail()` removed it; no manual ledger/lock action occurred. Original logs, receipt, private diagnostics and failure PNG are preserved. Historical unknown tickets and earlier pixel findings remain unchanged. All reserved fixtures and the guard auth bridge remain CLOSED/unavailable.
+
+Artifacts under `output/ui-loop/s3/loop-5/setup-series-1-1794032541594/`: `runtime-setup-series.json`, `inspection.json`, `gallery.html`, and the original failed PNG. Exact hashes and original ledger/log links are bound in `setup-series-result.json`. This is a failed finite operation, not stage coverage or dual-auditor acceptance.

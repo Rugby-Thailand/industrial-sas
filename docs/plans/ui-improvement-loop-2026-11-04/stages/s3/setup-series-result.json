@@ -1,0 +1,181 @@
+{
+  "kind": "Stopped finite setup series; failed first operation; no retry or continuation",
+  "releaseCommit": "fc9fe5156f04fce370eb1d42ccd60e6e79891aba",
+  "sourceCommit": "bcdabcf366ba52216fcc6dadf9048a4b260fbbe8",
+  "buildId": "Y25a37TZriCUpCaMx-gY0",
+  "boundary": {
+    "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s3/setup-fault-boundary.json",
+    "sha256": "c371d5aad459aa49670d9355e594290b043d92fb5b89f160f0bb9b4656c48739"
+  },
+  "rootRelease": {
+    "path": "output/ui-loop/s3/loop-5/setup-series-release/root-release.json",
+    "sha256": "06b17b613403d920d6afe29f7c42add8ec143bfa209b9adef61f4f63c6feb7ce"
+  },
+  "receipt": {
+    "path": "output/ui-loop/s3/loop-5/setup-series-1-1794032541594/runtime-setup-series.json",
+    "sha256": "1eb74d551dacf2f10b64a6d12dd1717fc16be3a83c5ec5d9960ff86ce2334f41"
+  },
+  "log": {
+    "path": "output/ui-loop/s3/loop-5/setup-series-release/operation-1.log",
+    "sha256": "efcce2261b2ace26e2334cd9605fb61f8e4bd7df461ec46d03abe814b515e05f"
+  },
+  "ledger": {
+    "path": "output/ui-loop/s3/loop-5/setup-series/state/series.json",
+    "sha256": "175adba189e1f31173150cb18293fd5c1d9588e756a8af95f42ef66b61969f31"
+  },
+  "ledgerStatus": "failed",
+  "nextBatch": 1,
+  "attempts": 1,
+  "lockExists": false,
+  "lockDisposition": "Reviewed runner fail() removed its own attempt lock; no manual reset/unlock",
+  "seriesStopped": true,
+  "unattemptedOperations": [2, 3, 4, 5, 6, 7, 8, 9, 10],
+  "plannedShots": 72,
+  "passedShots": 0,
+  "captureResults": 1,
+  "completePngAriaPairs": 0,
+  "failureScreenshot": {
+    "path": "output/ui-loop/s3/loop-5/setup-series-1-1794032541594/fg-filters__th-mobile-light.failed.png",
+    "sha256": "fffb19a84fd66f8e6a0be72efcaedfe3f345a9ced095a9e41cf7bafc1e0d71b1",
+    "personallyInspected": true,
+    "observed": "Thai light phone ordinary catalogue is visible, including Filters button. Filter sheet is not open. No saved ARIA pair; not accepted fg-filters state or gate evidence."
+  },
+  "foregroundEntries": 0,
+  "privateCaptureDiagnosticSha256": "18329b8f1663121a2279fe25bfd7bec554ee713b9a53db71c9264ce4f9205964",
+  "staticOriginalCaptureError": "Unplanned setup foreground",
+  "staticContextCloseError": "Scoped auth teardown unsafe",
+  "accounting": {
+    "authDeliveries": [
+      {
+        "status": "responded",
+        "httpStatus": 307
+      },
+      {
+        "status": "responded",
+        "httpStatus": 307
+      },
+      {
+        "status": "responded",
+        "httpStatus": 200
+      },
+      {
+        "status": "responded",
+        "httpStatus": 200
+      },
+      {
+        "status": "responded",
+        "httpStatus": 200
+      },
+      {
+        "status": "responded",
+        "httpStatus": 200
+      },
+      {
+        "status": "responded",
+        "httpStatus": 200
+      },
+      {
+        "status": "responded",
+        "httpStatus": 200
+      },
+      {
+        "status": "responded",
+        "httpStatus": 200
+      },
+      {
+        "status": "responded",
+        "httpStatus": 200
+      },
+      {
+        "status": "responded",
+        "httpStatus": 200
+      },
+      {
+        "status": "responded",
+        "httpStatus": 200
+      },
+      {
+        "status": "responded",
+        "httpStatus": 200
+      },
+      {
+        "status": "responded",
+        "httpStatus": 200
+      },
+      {
+        "status": "forwarded"
+      }
+    ],
+    "applicationMutationDeliveries": 0,
+    "refusals": 2,
+    "uncertainties": 8,
+    "sessionsClosed": false,
+    "transportsClosed": false,
+    "safe": false
+  },
+  "incompleteDelivery": [
+    {
+      "kind": "owned-http-handler-error",
+      "origin": "auth",
+      "method": "POST",
+      "path": "/v1/client/sessions/[redacted]/tokens",
+      "phase": "fetch",
+      "errorType": "TimeoutError",
+      "deliverySequence": 15,
+      "responseComplete": false,
+      "fulfilled": false
+    }
+  ],
+  "authDrain": {
+    "frozen": true,
+    "pendingHandlers": 0,
+    "responseCompletionSatisfied": false,
+    "reportedCleanupFailures": [
+      {
+        "resource": "auth-drain",
+        "name": "AuthHandlerIncomplete"
+      },
+      {
+        "resource": "auth-drain",
+        "name": "AuthHandlerIncomplete"
+      }
+    ]
+  },
+  "ownLocalState": {
+    "closed": true,
+    "failures": [],
+    "entries": []
+  },
+  "exactOwnedAuthCleanup": {
+    "ticketConsumptionConfirmed": true,
+    "consumedCleanupVerified": true,
+    "sessionRevoke": "responded",
+    "sessionReadbackVerified": true,
+    "failures": []
+  },
+  "consumersClosed": null,
+  "closureLimit": "Runner exited and bounded teardown reported only AuthHandlerIncomplete, no context/browser close error. Final sessionsClosed/transportsClosed accounting flags remain false; no safe closure claim is made. No new request was used to establish quiescence.",
+  "postflight": {
+    "verified": true,
+    "sourceBuild": true,
+    "servedAsset": true,
+    "helperPins": true,
+    "cacheIdentity": true,
+    "backendDeployment": true
+  },
+  "all36HelpersStillMatch": true,
+  "causeLimit": "Observed setup rejection and token fetch timeout are retained separately. Later token denial already had sticky refusal/uncertainty; it does not prove a new schema/proof cause. No live impact or root cause is inferred beyond receipt.",
+  "historicalUnknownTickets": "unchanged",
+  "fixtureWindows": "CLOSED",
+  "guardAuthBridge": "unavailable; not run",
+  "productionChanged": false,
+  "backendChanged": false,
+  "inspection": {
+    "path": "output/ui-loop/s3/loop-5/setup-series-1-1794032541594/inspection.json",
+    "sha256": "4646e24a6a9cc628738b8211a01a0e2f57572d9cf4b062da6468e57ec9ca7758"
+  },
+  "gallery": {
+    "path": "output/ui-loop/s3/loop-5/setup-series-1-1794032541594/gallery.html",
+    "sha256": "afbcdc8b13dccfacda7fadbe448ddb55ef8d6067e7ae7d0e6b25e3ad6ff7b33e"
+  }
+}
