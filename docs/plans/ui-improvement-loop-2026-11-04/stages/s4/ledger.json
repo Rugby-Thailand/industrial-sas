@@ -319,7 +319,7 @@
       "auditBinding": "evidence/loop-3/audit-freeze/audit-bundle-binding.json",
       "auditProgress": {
         "completeGroups": {
-          "sol": [1, 2, 3, 4, 5, 6],
+          "sol": [1, 2, 3, 4, 5, 6, 7],
           "opus": [1, 2, 3, 4, 5, 6]
         },
         "catalogueSol": 8,
@@ -343,7 +343,8 @@
           "evidence/loop-3/audit-group-5-sol",
           "evidence/loop-3/audit-group-6-sol",
           "evidence/loop-3/audit-group-5-opus",
-          "evidence/loop-3/audit-group-6-opus"
+          "evidence/loop-3/audit-group-6-opus",
+          "evidence/loop-3/audit-group-7-sol"
         ],
         "group2Opus": {
           "buildings-empty": 8,
@@ -368,7 +369,7 @@
           "building-table": 8
         },
         "remainingGroups": {
-          "sol": [7, 8, 9, 10, 11, 12, 13],
+          "sol": [8, 9, 10, 11, 12, 13],
           "opus": [7, 8, 9, 10, 11, 12, 13]
         },
         "group5Sol": {
@@ -388,6 +389,11 @@
         "group6Opus": {
           "building-usage": 8,
           "floor-editor": 8
+        },
+        "group7Sol": {
+          "floor-dimensions": 8,
+          "floor-area-new": 8,
+          "floor-location-new": 8
         }
       }
     },
@@ -533,7 +539,9 @@
         "Both desktop failures remain genuine. Initial sm:min-h-9 diagnosis corrected explicitly to actual dense:min-h-control source.",
         "Existing admin TEST2-floor data only; no physical/worker coverage or business writes. Fixture windows CLOSED.",
         "Synthetic20-case bounds/stability/axe results do not replace live caller validation."
-      ]
+      ],
+      "gallery": "annotated/loop-6-model/index.html",
+      "annotationEvidence": "evidence/loop-6/model-annotation/artifact-index.json"
     }
   ]
 }

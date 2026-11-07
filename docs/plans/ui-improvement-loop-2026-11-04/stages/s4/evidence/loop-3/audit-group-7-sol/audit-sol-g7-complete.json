@@ -1,0 +1,180 @@
+{
+  "auditor": "gpt-6.1-sol",
+  "stage": 4,
+  "loop": "3",
+  "capturedAt": "2026-11-06T20:51:14.089Z",
+  "screens": [
+    {
+      "id": "floor-dimensions",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Mobile editing controls follow the entire map",
+          "evidence": "floor-dimensions__th-mobile-light.png and floor-dimensions__en-mobile-dark.png: Edit floor is selected, but no editable dimensions appear within the viewport; the map occupies the remaining screen. The snapshots place Floor dimensions after the map. src/features/storageLayouts/StorageLayoutScreens.tsx:2437 and :2511 confirm this ordering.",
+          "fix": "Keep the shared CollapsibleSection below the map, but add a clearly labeled mobile shortcut beside the floor selector that scrolls and focuses the dimension controls. Preserve the current workflow ownership.",
+          "benchmark": "",
+          "id": "S4-L3-solg7-complete-01"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Floor-save completion and failure recovery remain unverified",
+          "evidence": "runtime-qa.json verifies dirty-floor Back and draft retention, but explicitly excludes successful backend writes and completion; the fixture window remains CLOSED.",
+          "fix": "Supply runtime evidence for successful dimension saving, failed-save draft retention, pending-write protection, and the next Back after completion.",
+          "benchmark": "",
+          "id": "S4-L3-solg7-complete-02"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Make dimension editing directly reachable on mobile without scrolling through the full map.",
+      "average": 8.4,
+      "cap": 9,
+      "score": 8
+    },
+    {
+      "id": "floor-area-new",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Color choices precede essential footprint controls",
+          "evidence": "floor-area-new__th-mobile-light.png and floor-area-new__en-mobile-dark.png: the nine-option color section occupies roughly 210 CSS px including its heading and selected-color text; width, depth, and the placement preview fall below the initial viewport while Add remains visible. src/features/storageLayouts/StorageLayoutScreens.tsx:3789 places AreaColorPicker before type and geometry fields.",
+          "fix": "Place area type and paired geometry fields before color. Use the existing AreaColorPicker in a collapsed appearance section with the selected swatch visible, retaining its 48px targets and the shared DialogFooter.",
+          "benchmark": "Fishbowl comparison: prioritize properties that change behavior and progressively disclose secondary setup.",
+          "id": "S4-L3-solg7-complete-03"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Adding the area to the floor draft lacks completion evidence",
+          "evidence": "runtime-qa.json localDraft.dialogs covers area focus and dirty Cancel/Close, but reports no save/add action exercised. The canonical captures show only the initial editor.",
+          "fix": "Capture Add to floor draft updating the intended floor, consuming the dialog entry, and retaining the area through a failed floor save before successful persistence.",
+          "benchmark": "",
+          "id": "S4-L3-solg7-complete-04"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Prioritize the footprint and placement controls ahead of appearance choices on mobile.",
+      "average": 8.4,
+      "cap": 9,
+      "score": 8
+    },
+    {
+      "id": "floor-location-new",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The destination floor is unnamed in the creation dialog",
+          "evidence": "All four floor-location-new images: the header says only Add storage spot and refers to “this floor”; the modal obscures the underlying floor selector. Neither locale's full ARIA snapshot identifies the destination building and floor. src/features/storageLayouts/StorageZonesPanel.tsx:729 renders identity only when editing an existing spot.",
+          "fix": "Show the actual building code/name › localized floor number beneath DialogTitle for creation and editing, using the existing text-sm text-muted identity treatment.",
+          "benchmark": "Odoo and Sortly: explicit hierarchical location context.",
+          "id": "S4-L3-solg7-complete-05"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Mobile placement verification follows optional configuration",
+          "evidence": "floor-location-new__th-mobile-light.png and floor-location-new__en-mobile-dark.png: coordinates and size are visible, but the placement preview is below storage mode, optional condition, and maximum height. src/features/storageLayouts/StorageZonesPanel.tsx:819, :876, :905 and :919 confirm the sequence.",
+          "fix": "Move StorageZoneDraftPreview immediately after the coordinate and size controls on mobile; keep optional condition settings in the existing CollapsibleSection pattern and retain the desktop two-column layout.",
+          "benchmark": "",
+          "id": "S4-L3-solg7-complete-06"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Context labels collide with geometry in the 3D preview",
+          "evidence": "floor-location-new__th-desktop-light.png and floor-location-new__en-desktop-dark.png: the central aisle labels overlap dense rack wireframes, making the placement context difficult to scan. src/components/storageLayouts/StorageZoneDraftPreview.tsx:382 supplies floating labels while :544 also renders ReservedAreaLegend.",
+          "fix": "Keep the draft highlight and existing ReservedAreaLegend, but suppress floating labels for unselected context areas or apply collision-aware label placement using the existing scene tokens.",
+          "benchmark": "",
+          "id": "S4-L3-solg7-complete-07"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "English storage-mode guidance exposes internal terminology",
+          "evidence": "floor-location-new__en-mobile-dark.png and floor-location-new__en-desktop-dark.png, beneath Simple stack: “1 automatic leaf · area scan selects it · fixed at floor Z = 0”. The same wording appears in the ARIA snapshot and messages/en.json:450.",
+          "fix": "Replace the guidance with operator language such as “One storage position · scanning selects it automatically · placed at floor level,” preserving the existing helper-text styling.",
+          "benchmark": "",
+          "id": "S4-L3-solg7-complete-08"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Storage-spot creation and recovery are not verified",
+          "evidence": "runtime-qa.json explicitly leaves successful backend writes and completion unestablished. Its held-pending checks exercise createStorageBuilding, and its dialog checks cover area and position editors rather than storage-spot creation.",
+          "fix": "Provide runtime evidence for spot creation, generated code/QR feedback, pending submission protection, failed-create draft retention, and Close/Cancel/completion followed by the next Back.",
+          "benchmark": "",
+          "id": "S4-L3-solg7-complete-09"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Identify the destination, bring mobile placement verification forward, declutter the preview, and replace internal English terminology.",
+      "average": 8.3,
+      "cap": 8,
+      "score": 8
+    }
+  ],
+  "missing": [
+    "buildings",
+    "buildings-empty",
+    "buildings-loading",
+    "buildings-error",
+    "building-new",
+    "building-new-dirty",
+    "building-map",
+    "building-table",
+    "building-model",
+    "building-settings",
+    "building-help",
+    "building-usage",
+    "floor-editor",
+    "review-active",
+    "building-unavailable",
+    "locations",
+    "locations-empty",
+    "floor-offset",
+    "floor-empty-search",
+    "building-loading",
+    "building-new-pending",
+    "floor-selection",
+    "floor-spot-edit",
+    "floor-positions",
+    "building-status-confirm",
+    "review-draft",
+    "building-vacant"
+  ],
+  "stageScore": 8,
+  "stageMedian": 8,
+  "notes": [
+    "INPUT_ATTESTATION: complete. Inspected all 12 listed PNGs as pixels, in order, through image viewing. Fully read rubric.md (91 lines), decisions.md (34), PRODUCT.md (35), design-system.md (274), runtime-qa.json (1893), and audit.schema.json to EOF; truncated document output was reread in bounded chunks. Read benchmark section 2, warehouse-desktop rubric anchors, and cross-cutting anchors completely. Fully read all eight distinct canonical ARIA snapshots (648 lines). Direct byte comparisons verified the four mobile/desktop equality pairs for floor-area-new and floor-location-new in each locale; those counterparts were deduplicated only after verification. Read relevant frozen source sections and imports for the findings, including StorageLayoutScreens, StorageZonesPanel, StorageZoneDraftPreview, AreaColorPicker, and the relevant frozen English message section. Application reads stayed under output/ui-loop/s4/loop-3/source; citations use original repository-relative paths. Runtime evidence identifies commit 639032f66cdf9b22687b91f8bac413e165f619cc and application hash a8899b86cad6f8151b0941905d6e5b6bd09350e4230042b8cf786b3e7500f5c6. No mandatory input was unavailable. No earlier scores, auditor reports, separate implementer notes, diffs, ledgers, secrets, or environment files were inspected; no agents or other models were run. Both creation dialogs omit explicit destination identity, filed on floor-location-new where it matters most. Both share crowded 3D context labels, also filed there. The captures show readable Thai, clear primary buttons, and consistent theme treatment; supplied checks report no overflow, console errors, or axe violations. Runtime navigation and local-draft checks are useful but do not establish successful writes, worker permissions, or physical-device interaction. Coverage gaps did not reduce dimension scores. Unrelated malformed review-route failures were not attributed to these screens."
+  ]
+}

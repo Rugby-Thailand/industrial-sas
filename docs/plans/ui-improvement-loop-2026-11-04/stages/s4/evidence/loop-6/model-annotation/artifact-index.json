@@ -1,0 +1,23 @@
+{
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-6/annotate-model.mjs",
+      "archive": "annotate-model.mjs.gz",
+      "sourceSha256": "daa0a9445548639ca40f67853819a7d26f9146ae5c7bf27fb3942e0171090846",
+      "archiveSha256": "9eca277eaa44377cba6aa1ed0b27e25ff2fa1d2d8190aff43f9650b5c3df6e37"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/annotation-model.json",
+      "archive": "annotation-model.json.gz",
+      "sourceSha256": "c0db3bc30864f5b6345bbf1b1bef491ae0432f47355b8cd8e173f882d0948c4f",
+      "archiveSha256": "ad0c75069ffed7def9de5728988344fa338d6c11d83e6e75e1c7a0eceb3ccba0"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/annotation-model-phase.log",
+      "archive": "annotation-model-phase.log.gz",
+      "sourceSha256": "0d6f0116ca13e0da6744b3ab75ed80e4c9a6156477e07dac15ba049801aa6401",
+      "archiveSha256": "c1011286bf1d5f421810fd3aeb689ba3f13f5f91d8dd631d2841c0c759e543fb"
+    }
+  ],
+  "scope": "Four real-pixel comparisons; exact source inputs unchanged. Both failed desktops explicitly identified; no accepted pair inferred."
+}

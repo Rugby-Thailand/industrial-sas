@@ -1,0 +1,33 @@
+{
+  "accepted": true,
+  "processExitCode": 0,
+  "mandatoryInputsAttested": true,
+  "basis": "Complete mandatory-input attestation; Codex command/image log, all35 provenance hashes and log hash checked. Four claimed duplicate ARIA pairs independently byte-compared; frozen source only.",
+  "duplicateChecks": [
+    {
+      "mobile": "output/ui-loop/s4/loop-3/floor-area-new__th-mobile-light.aria.yml",
+      "desktop": "output/ui-loop/s4/loop-3/floor-area-new__th-desktop-light.aria.yml",
+      "byteEqual": true,
+      "sha256": "43c1980f2538029004ad88909ecc9c91c1c339a87ab1ee1606c568b39e00ec04"
+    },
+    {
+      "mobile": "output/ui-loop/s4/loop-3/floor-area-new__en-mobile-dark.aria.yml",
+      "desktop": "output/ui-loop/s4/loop-3/floor-area-new__en-desktop-dark.aria.yml",
+      "byteEqual": true,
+      "sha256": "e1489bd1cfbee82080e1609b7b67a12d2443b832bbf79a896967fe3a281620f6"
+    },
+    {
+      "mobile": "output/ui-loop/s4/loop-3/floor-location-new__th-mobile-light.aria.yml",
+      "desktop": "output/ui-loop/s4/loop-3/floor-location-new__th-desktop-light.aria.yml",
+      "byteEqual": true,
+      "sha256": "aa49a6205526625871f5fa08ae3ff94b83ed1635c4d52a4644a4bb7aac5fb2e9"
+    },
+    {
+      "mobile": "output/ui-loop/s4/loop-3/floor-location-new__en-mobile-dark.aria.yml",
+      "desktop": "output/ui-loop/s4/loop-3/floor-location-new__en-desktop-dark.aria.yml",
+      "byteEqual": true,
+      "sha256": "3bf3733b891d2050df724899274da7935ad5ff1e99377cf50df3ab33b4517fd0"
+    }
+  ],
+  "notes": "INPUT_ATTESTATION: complete. Inspected all 12 listed PNGs as pixels, in order, through image viewing. Fully read rubric.md (91 lines), decisions.md (34), PRODUCT.md (35), design-system.md (274), runtime-qa.json (1893), and audit.schema.json to EOF; truncated document output was reread in bounded chunks. Read benchmark section 2, warehouse-desktop rubric anchors, and cross-cutting anchors completely. Fully read all eight distinct canonical ARIA snapshots (648 lines). Direct byte comparisons verified the four mobile/desktop equality pairs for floor-area-new and floor-location-new in each locale; those counterparts were deduplicated only after verification. Read relevant frozen source sections and imports for the findings, including StorageLayoutScreens, StorageZonesPanel, StorageZoneDraftPreview, AreaColorPicker, and the relevant frozen English message section. Application reads stayed under output/ui-loop/s4/loop-3/source; citations use original repository-relative paths. Runtime evidence identifies commit 639032f66cdf9b22687b91f8bac413e165f619cc and application hash a8899b86cad6f8151b0941905d6e5b6bd09350e4230042b8cf786b3e7500f5c6. No mandatory input was unavailable. No earlier scores, auditor reports, separate implementer notes, diffs, ledgers, secrets, or environment files were inspected; no agents or other models were run. Both creation dialogs omit explicit destination identity, filed on floor-location-new where it matters most. Both share crowded 3D context labels, also filed there. The captures show readable Thai, clear primary buttons, and consistent theme treatment; supplied checks report no overflow, console errors, or axe violations. Runtime navigation and local-draft checks are useful but do not establish successful writes, worker permissions, or physical-device interaction. Coverage gaps did not reduce dimension scores. Unrelated malformed review-route failures were not attributed to these screens."
+}

@@ -1,0 +1,726 @@
+{
+  "scope": "Pre-build exact-source component fixtures, real current component/CSS plus prior unchanged fonts. Tracked uncommitted source recorded; no new production-build/runtime claim. Numeric density-class attempt failed; inline existing touch token passed20/20 with12 targets48px.",
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/phase.log",
+      "archive": "density-class-attempt-1/phase.log.gz",
+      "sourceSha256": "07aa19fed0bb6f042c3b2a13dc1ee4645c91c10725026926e03eb558ef4eecba",
+      "archiveSha256": "99c7b159078faa74fe9e8a9e5a60cfdd0cbe1d0e4979f348fc220a7a90437188",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/model-density-tests.log",
+      "archive": "density-class-attempt-1/model-density-tests.log.gz",
+      "sourceSha256": "d9903214cc504653c45b912ed07c1a31c2586645d9284e82d203eff4cf104361",
+      "archiveSha256": "fb29df78d16549d772eac25b37d20f6366de7a3e556318789a1b1408fc0a5d8f",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/model-density-tests.json",
+      "archive": "density-class-attempt-1/model-density-tests.json.gz",
+      "sourceSha256": "3e44687a156663830be7805591ad27852f9ec57ecdb03f3794aa4e218ab6a107",
+      "archiveSha256": "f07546224ee0f66c5ce811a43ad55a84cd03572e42beb9e87bdaf7c19a4dec77",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/model-density-source.json",
+      "archive": "density-class-attempt-1/model-density-source.json.gz",
+      "sourceSha256": "1185ba2a1281579d0094217b1fb01ac5a8b33ec5daed5c3db22abbe55640b57e",
+      "archiveSha256": "276665498d225cd6e66ef0ffc72e9c55ab0e3869341508bbfed4caec9567d2ee",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/StorageLayoutScreens.tsx.gz",
+      "archive": "density-class-attempt-1/StorageLayoutScreens.tsx.gz",
+      "sourceSha256": "e7c93c46712a6526108be0f1f58bcd0ba71bd3710d37fb04ca7a5bd0583fe2c6",
+      "archiveSha256": "e7c93c46712a6526108be0f1f58bcd0ba71bd3710d37fb04ca7a5bd0583fe2c6",
+      "gzip": false
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/model-density-checks.json",
+      "archive": "density-class-attempt-1/model-density-checks.json.gz",
+      "sourceSha256": "efb0b2aa8510f258c3dfda5d94a211eb4234816b316464259d6de5738c5c9a73",
+      "archiveSha256": "9d4c92d17b8fcc5e5568071b7332bd661b28bbc469b74eb6628e1d0682d04d23",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/source.diff",
+      "archive": "density-class-attempt-1/source.diff.gz",
+      "sourceSha256": "f48107caf75903c84981a2376507fadf8e572ba0fc9a574578159de42ee2aad1",
+      "archiveSha256": "3a1a403683aff83468ceea2143f709ea86fc51a15ddd2962179f1f0f5990ba79",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/model-component/th-390-16-plain.png",
+      "archive": "density-class-attempt-1/model-component/th-390-16-plain.png",
+      "sourceSha256": "a84a74a97d1bf6df1cc935849ab44c3f97c03cc12d2fe26840ad3563a140c212",
+      "archiveSha256": "a84a74a97d1bf6df1cc935849ab44c3f97c03cc12d2fe26840ad3563a140c212",
+      "gzip": false
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/model-component/th-1440-1-plain.png",
+      "archive": "density-class-attempt-1/model-component/th-1440-1-plain.png",
+      "sourceSha256": "7e4a459abb85fb12e348cd88439e078cf37fa195e5d8fed7f93084d459804979",
+      "archiveSha256": "7e4a459abb85fb12e348cd88439e078cf37fa195e5d8fed7f93084d459804979",
+      "gzip": false
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/model-component/main.tsx",
+      "archive": "density-class-attempt-1/model-component/main.tsx.gz",
+      "sourceSha256": "283d21b00409c0ebd5cddf7a7728601a556c346366f4219c63097ddd44ddd759",
+      "archiveSha256": "70c86e04bf2f7c518e114e869cf5135ac893d1a38b406e1ca1da5ce2392e8611",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/model-component/source-binding.json",
+      "archive": "density-class-attempt-1/model-component/source-binding.json.gz",
+      "sourceSha256": "9e6a0f3a86713c10443b4f6e0031a07737001a56ee78d432fc1a22144a69e8ef",
+      "archiveSha256": "c0f09d6ff8acd90b3da8f4d86a07fc67624f1a701a2c786df559ce9fc069aa24",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/model-component/en-390-2-plain.png",
+      "archive": "density-class-attempt-1/model-component/en-390-2-plain.png",
+      "sourceSha256": "7bd9259a08cba1ee2be56b88006b6c210e4269dc710bcdefbadcb284b6ce5b86",
+      "archiveSha256": "7bd9259a08cba1ee2be56b88006b6c210e4269dc710bcdefbadcb284b6ce5b86",
+      "gzip": false
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/model-component/en-390-16-plain.png",
+      "archive": "density-class-attempt-1/model-component/en-390-16-plain.png",
+      "sourceSha256": "e3271b79a7d1fd814f646b872eaa78341266af3aa84175e963b782c405fd2c56",
+      "archiveSha256": "e3271b79a7d1fd814f646b872eaa78341266af3aa84175e963b782c405fd2c56",
+      "gzip": false
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/model-component/en-390-2-plain.aria.yml",
+      "archive": "density-class-attempt-1/model-component/en-390-2-plain.aria.yml.gz",
+      "sourceSha256": "c0137e1c37c9223fb564e1b3e3894c7aeae18dfb738281d6a3df81795439bd3c",
+      "archiveSha256": "fba03059838f170cd2420c607f2fec05d326b34fbf755b082b0561eec3ec1651",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/model-component/index.html",
+      "archive": "density-class-attempt-1/model-component/index.html.gz",
+      "sourceSha256": "ec1c125db39aea9deeaece8f81427a48b0b34213654656c4cb9ecb0f64e47207",
+      "archiveSha256": "1420fecce4b8890ff2ad2079e77d24cecfe1859508273a6785e9cf1c8cf7a3d8",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/model-component/vite.config.mjs",
+      "archive": "density-class-attempt-1/model-component/vite.config.mjs.gz",
+      "sourceSha256": "cdc29adc61bfa35297282ab80fe702ecd112358aec682455241151115a6530a8",
+      "archiveSha256": "8bfa42a0aacdc23bb599361e903b5b34b5ebe752fd1cd8ab9d31d4991314bf1d",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/model-component/th-1440-1-plain.aria.yml",
+      "archive": "density-class-attempt-1/model-component/th-1440-1-plain.aria.yml.gz",
+      "sourceSha256": "271e5a22be7fa0218d3785deae45e2948fd1b96b74aabe4268206818ddbdb9de",
+      "archiveSha256": "7f16fad3d705ff9eef51f5cb182506c1e0cd50300483a7806552388f3b85daaf",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/model-component/th-390-2-plain.png",
+      "archive": "density-class-attempt-1/model-component/th-390-2-plain.png",
+      "sourceSha256": "69b938549f09e8da5e771f836a19d8f7131ce9e64adf8558eb28df5c73224477",
+      "archiveSha256": "69b938549f09e8da5e771f836a19d8f7131ce9e64adf8558eb28df5c73224477",
+      "gzip": false
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/model-component/en-390-5-plain.aria.yml",
+      "archive": "density-class-attempt-1/model-component/en-390-5-plain.aria.yml.gz",
+      "sourceSha256": "2c549808f7d45a5410ac5e204f48fa3b774fbc4ad80b55320a0184778bd8e0af",
+      "archiveSha256": "c280e7d97f32e9590f63be62a9de4355dcf0a05b3ce9bfed936d84416d3d72b1",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/model-component/en-390-16-plain.aria.yml",
+      "archive": "density-class-attempt-1/model-component/en-390-16-plain.aria.yml.gz",
+      "sourceSha256": "a6bc84f24395c5191c12b49ea2b74f60eece53cd1f83e60709ec05cb16bfa5c2",
+      "archiveSha256": "b9035083b0d02ce36069d7842c2223f55a0d2efea4036fcda9c013eecc0bdc6e",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/model-component/th-390-5-plain.png",
+      "archive": "density-class-attempt-1/model-component/th-390-5-plain.png",
+      "sourceSha256": "b85ecffb06f0c7b33f8f0eb0a8238fdee8bcb4c68b12c7a0de07626c3b908c3d",
+      "archiveSha256": "b85ecffb06f0c7b33f8f0eb0a8238fdee8bcb4c68b12c7a0de07626c3b908c3d",
+      "gzip": false
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/model-component/results.json",
+      "archive": "density-class-attempt-1/model-component/results.json.gz",
+      "sourceSha256": "98030d2115a47a72502919c3eca60d1e5d2c12e3d7dd679c0334276c422f9db3",
+      "archiveSha256": "89f9535d077713eb157a206e4b262aa7aaa7133eed27ad68cd5239f5b7a1f95f",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/model-component/en-390-1-plain.aria.yml",
+      "archive": "density-class-attempt-1/model-component/en-390-1-plain.aria.yml.gz",
+      "sourceSha256": "c60b24d383c86d50747fc3a3125bdc832a92055867751e391da3e7764ed9d76d",
+      "archiveSha256": "38d79d52259df2446bab7d6945d70e6cfb4e5ec65e1ba54239e9abe756e2b350",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/model-component/en-390-5-plain.png",
+      "archive": "density-class-attempt-1/model-component/en-390-5-plain.png",
+      "sourceSha256": "ca987b8aa843e5a5c2c2a287b5791b01e9a07c05a0393a849eb2d4a625b4e494",
+      "archiveSha256": "ca987b8aa843e5a5c2c2a287b5791b01e9a07c05a0393a849eb2d4a625b4e494",
+      "gzip": false
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/model-component/en-390-5-offset.aria.yml",
+      "archive": "density-class-attempt-1/model-component/en-390-5-offset.aria.yml.gz",
+      "sourceSha256": "a2e458dc61c7aa956f871837a27224a9de3779e0a184c4d0551a6ee597115716",
+      "archiveSha256": "d8a98cedee3a1ec178a7d428aacfbbd061dcd892532dbf6ef84b71091e41baa5",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/model-component/verify.mjs",
+      "archive": "density-class-attempt-1/model-component/verify.mjs.gz",
+      "sourceSha256": "669ecae72eb780ae8e068eb3a5a0978a7ea109401b5e106dab4d5b3a13321b2c",
+      "archiveSha256": "32fc8f0b6afd2a031a6b8d6ef45fee1639c304bd67c459c9be7f856bce1825a2",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/model-component/en-390-5-offset.png",
+      "archive": "density-class-attempt-1/model-component/en-390-5-offset.png",
+      "sourceSha256": "00e385e752a9fdbd31896a2948b85135d7c1103d52150b3dea7d8ada1ed7a3fd",
+      "archiveSha256": "00e385e752a9fdbd31896a2948b85135d7c1103d52150b3dea7d8ada1ed7a3fd",
+      "gzip": false
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/model-component/th-390-1-plain.aria.yml",
+      "archive": "density-class-attempt-1/model-component/th-390-1-plain.aria.yml.gz",
+      "sourceSha256": "271e5a22be7fa0218d3785deae45e2948fd1b96b74aabe4268206818ddbdb9de",
+      "archiveSha256": "7f16fad3d705ff9eef51f5cb182506c1e0cd50300483a7806552388f3b85daaf",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/model-component/th-390-5-offset.png",
+      "archive": "density-class-attempt-1/model-component/th-390-5-offset.png",
+      "sourceSha256": "6aa9f08ac083307180ee29e95bf5ede444686f5862e2ca64e3ee857fb3b17a58",
+      "archiveSha256": "6aa9f08ac083307180ee29e95bf5ede444686f5862e2ca64e3ee857fb3b17a58",
+      "gzip": false
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/model-component/style.css",
+      "archive": "density-class-attempt-1/model-component/style.css.gz",
+      "sourceSha256": "3d9e0c46782a6cb934e5d670fe5eef60f5e14b870a37114b2ce69cc799316aa3",
+      "archiveSha256": "f0b65d69964f46a9d7561018512257aa20e297ebd87dac6701bfa465e5fa0b8a",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/model-component/component.tsx",
+      "archive": "density-class-attempt-1/model-component/component.tsx.gz",
+      "sourceSha256": "c1a871f988f36ad8d71bd261fb4ec520b931dd0bf87710b936c65058363ea83a",
+      "archiveSha256": "7dd94a0aa022769f2f097a43d08a39c50e9ce0261487e8f2c53baf7f72852abd",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/model-component/th-390-16-plain.aria.yml",
+      "archive": "density-class-attempt-1/model-component/th-390-16-plain.aria.yml.gz",
+      "sourceSha256": "4d36903711a1c394f21a1fd1cd46191f1fc7bfc04a95e0cfa972218e7ca1ef47",
+      "archiveSha256": "612b8b3f57c3f4ebc1e0037782099c6a0951147289d1b413808e4d5d36f5f698",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/model-component/th-390-5-plain.aria.yml",
+      "archive": "density-class-attempt-1/model-component/th-390-5-plain.aria.yml.gz",
+      "sourceSha256": "cef1f5272b10ba0ebee07d6cce9a2cf86e2131338e7ea0e50ff908ae71177ed1",
+      "archiveSha256": "e737eb707f1adaf513691fda57d7a143ad9aaff5d51bc678e2ac69055254f58d",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/model-component/en-390-1-plain.png",
+      "archive": "density-class-attempt-1/model-component/en-390-1-plain.png",
+      "sourceSha256": "a577a3e0060937cde83bccc3eac1ceb6e00ca759c1c5766ecdf115f624d0d1f8",
+      "archiveSha256": "a577a3e0060937cde83bccc3eac1ceb6e00ca759c1c5766ecdf115f624d0d1f8",
+      "gzip": false
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/model-component/fonts.css",
+      "archive": "density-class-attempt-1/model-component/fonts.css.gz",
+      "sourceSha256": "933627d90bfe66fccc370552c8ce86222ac59b7fb1a3cc042a4edd5d45e204e5",
+      "archiveSha256": "b77d7053e3da57caae77d9e24b343176972db8cf1c9ed3955c6fe9a6b8e7a085",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/model-component/th-390-2-plain.aria.yml",
+      "archive": "density-class-attempt-1/model-component/th-390-2-plain.aria.yml.gz",
+      "sourceSha256": "2d56995622a831f63d78b5130601fb413bf7f135839d8de2ec68f493b2014513",
+      "archiveSha256": "711df830253baeeb80ca26a67e5cdf4340a9e927a707d183578c9f7f189c6ce5",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/model-component/th-390-5-offset.aria.yml",
+      "archive": "density-class-attempt-1/model-component/th-390-5-offset.aria.yml.gz",
+      "sourceSha256": "1555f8a2be1c9a1e538440cac3fd84361317e3422772c9153815fe3fa1e51a9d",
+      "archiveSha256": "a9b70268f9d379db042f25b9eae2152e5b2c0ba0e74f6e09da67b09faab0ccd7",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/model-component/th-390-1-plain.png",
+      "archive": "density-class-attempt-1/model-component/th-390-1-plain.png",
+      "sourceSha256": "ca205672c3dcb889f9e9ddc89f2c161122f1ab02a92d5c4944130eb4cacacb3d",
+      "archiveSha256": "ca205672c3dcb889f9e9ddc89f2c161122f1ab02a92d5c4944130eb4cacacb3d",
+      "gzip": false
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/verification/navigation.log",
+      "archive": "density-class-attempt-1/verification/navigation.log.gz",
+      "sourceSha256": "7c12dc59f880b7da50535beb534e31313a3e1d41e74fa7a00dff1b59973c3ea8",
+      "archiveSha256": "b777463a0e1ed3dd5a6e33ddd83da32554f76daba4fbe4d25f7216629e16bf8d",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/verification/format.log",
+      "archive": "density-class-attempt-1/verification/format.log.gz",
+      "sourceSha256": "9f221c644bf0140a8cebbc1f1877d2a6eb075268d8e37fc9faf686b310a113c3",
+      "archiveSha256": "aca22b68041af520983934ddd63e0c0c81963caac03f26bc870f71781bb1d104",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/verification/lint.log",
+      "archive": "density-class-attempt-1/verification/lint.log.gz",
+      "sourceSha256": "3ede213c0623b76bf4c1a8e277927d221db416fb636c6b207735a6e236918113",
+      "archiveSha256": "945b074cad27b53af72092ec5a21c43935299e20e744c3f36ae502fc5de73fcd",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/verification/typecheck.log",
+      "archive": "density-class-attempt-1/verification/typecheck.log.gz",
+      "sourceSha256": "93a73b5d0178c738647970c3f09d7e1cf8cf1bc65778fb8e4d1ee71f44deb81f",
+      "archiveSha256": "7563e63593f091f394c5b981e1919852463f38bbf693311c90bfba9a7114094a",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/density-class-attempt-1/verification/static-checks.json",
+      "archive": "density-class-attempt-1/verification/static-checks.json.gz",
+      "sourceSha256": "68611419957dc1c522da2d1798977c195d5b3c4502090281cfdbfd0efd525b30",
+      "archiveSha256": "f8ce5be3e8552431bb4f7ed057c03ec65bfe221f82d387173172d4f7dede179f",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/en-1440-16-plain.aria.yml",
+      "archive": "model-component-token/en-1440-16-plain.aria.yml.gz",
+      "sourceSha256": "a6bc84f24395c5191c12b49ea2b74f60eece53cd1f83e60709ec05cb16bfa5c2",
+      "archiveSha256": "b9035083b0d02ce36069d7842c2223f55a0d2efea4036fcda9c013eecc0bdc6e",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/th-1440-16-plain.png",
+      "archive": "model-component-token/th-1440-16-plain.png",
+      "sourceSha256": "3d5263826b12b457a0eb40909778191509bddb5ae16245a7b12dfdcec92b72b6",
+      "archiveSha256": "3d5263826b12b457a0eb40909778191509bddb5ae16245a7b12dfdcec92b72b6",
+      "gzip": false
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/en-1440-16-plain.png",
+      "archive": "model-component-token/en-1440-16-plain.png",
+      "sourceSha256": "d7ba87a1c93185ff6dc88c77119e925c41c43a23fe31a2d97891bf82ba0461ea",
+      "archiveSha256": "d7ba87a1c93185ff6dc88c77119e925c41c43a23fe31a2d97891bf82ba0461ea",
+      "gzip": false
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/th-390-16-plain.png",
+      "archive": "model-component-token/th-390-16-plain.png",
+      "sourceSha256": "a84a74a97d1bf6df1cc935849ab44c3f97c03cc12d2fe26840ad3563a140c212",
+      "archiveSha256": "a84a74a97d1bf6df1cc935849ab44c3f97c03cc12d2fe26840ad3563a140c212",
+      "gzip": false
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/th-1440-1-plain.png",
+      "archive": "model-component-token/th-1440-1-plain.png",
+      "sourceSha256": "ca7b46fd3b20a41c9d888ffd1a6d54befa6fd51fc4aadfe13e60ea3d7e17fd9f",
+      "archiveSha256": "ca7b46fd3b20a41c9d888ffd1a6d54befa6fd51fc4aadfe13e60ea3d7e17fd9f",
+      "gzip": false
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/main.tsx",
+      "archive": "model-component-token/main.tsx.gz",
+      "sourceSha256": "283d21b00409c0ebd5cddf7a7728601a556c346366f4219c63097ddd44ddd759",
+      "archiveSha256": "70c86e04bf2f7c518e114e869cf5135ac893d1a38b406e1ca1da5ce2392e8611",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/source-binding.json",
+      "archive": "model-component-token/source-binding.json.gz",
+      "sourceSha256": "de9201fc35ab2acba09d171e04f51573f26fde5b130c36009def28cd3a4ff46f",
+      "archiveSha256": "152f4174e806fddc94c644c378830016ff8aea2ba51115ee2fc2dbce7ccf2b1c",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/en-390-2-plain.png",
+      "archive": "model-component-token/en-390-2-plain.png",
+      "sourceSha256": "7bd9259a08cba1ee2be56b88006b6c210e4269dc710bcdefbadcb284b6ce5b86",
+      "archiveSha256": "7bd9259a08cba1ee2be56b88006b6c210e4269dc710bcdefbadcb284b6ce5b86",
+      "gzip": false
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/en-390-16-plain.png",
+      "archive": "model-component-token/en-390-16-plain.png",
+      "sourceSha256": "e3271b79a7d1fd814f646b872eaa78341266af3aa84175e963b782c405fd2c56",
+      "archiveSha256": "e3271b79a7d1fd814f646b872eaa78341266af3aa84175e963b782c405fd2c56",
+      "gzip": false
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/en-390-2-plain.aria.yml",
+      "archive": "model-component-token/en-390-2-plain.aria.yml.gz",
+      "sourceSha256": "c0137e1c37c9223fb564e1b3e3894c7aeae18dfb738281d6a3df81795439bd3c",
+      "archiveSha256": "fba03059838f170cd2420c607f2fec05d326b34fbf755b082b0561eec3ec1651",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/index.html",
+      "archive": "model-component-token/index.html.gz",
+      "sourceSha256": "ec1c125db39aea9deeaece8f81427a48b0b34213654656c4cb9ecb0f64e47207",
+      "archiveSha256": "1420fecce4b8890ff2ad2079e77d24cecfe1859508273a6785e9cf1c8cf7a3d8",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/en-1440-5-offset.aria.yml",
+      "archive": "model-component-token/en-1440-5-offset.aria.yml.gz",
+      "sourceSha256": "a2e458dc61c7aa956f871837a27224a9de3779e0a184c4d0551a6ee597115716",
+      "archiveSha256": "d8a98cedee3a1ec178a7d428aacfbbd061dcd892532dbf6ef84b71091e41baa5",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/vite.config.mjs",
+      "archive": "model-component-token/vite.config.mjs.gz",
+      "sourceSha256": "bd8db949707346106e10e27140ee450a96cd3abb295e6e37fd799c1bcd8bc92d",
+      "archiveSha256": "f269052c179bf8535fa25efac20b324fb303cba9ba8891f20c1678be80c98368",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/th-1440-1-plain.aria.yml",
+      "archive": "model-component-token/th-1440-1-plain.aria.yml.gz",
+      "sourceSha256": "271e5a22be7fa0218d3785deae45e2948fd1b96b74aabe4268206818ddbdb9de",
+      "archiveSha256": "7f16fad3d705ff9eef51f5cb182506c1e0cd50300483a7806552388f3b85daaf",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/th-390-2-plain.png",
+      "archive": "model-component-token/th-390-2-plain.png",
+      "sourceSha256": "69b938549f09e8da5e771f836a19d8f7131ce9e64adf8558eb28df5c73224477",
+      "archiveSha256": "69b938549f09e8da5e771f836a19d8f7131ce9e64adf8558eb28df5c73224477",
+      "gzip": false
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/en-390-5-plain.aria.yml",
+      "archive": "model-component-token/en-390-5-plain.aria.yml.gz",
+      "sourceSha256": "2c549808f7d45a5410ac5e204f48fa3b774fbc4ad80b55320a0184778bd8e0af",
+      "archiveSha256": "c280e7d97f32e9590f63be62a9de4355dcf0a05b3ce9bfed936d84416d3d72b1",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/en-1440-1-plain.png",
+      "archive": "model-component-token/en-1440-1-plain.png",
+      "sourceSha256": "3816e472ee96896253b0a0b8575f3a7557e1f24a3afd647e20f62814e7647a1e",
+      "archiveSha256": "3816e472ee96896253b0a0b8575f3a7557e1f24a3afd647e20f62814e7647a1e",
+      "gzip": false
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/th-1440-5-offset.aria.yml",
+      "archive": "model-component-token/th-1440-5-offset.aria.yml.gz",
+      "sourceSha256": "1555f8a2be1c9a1e538440cac3fd84361317e3422772c9153815fe3fa1e51a9d",
+      "archiveSha256": "a9b70268f9d379db042f25b9eae2152e5b2c0ba0e74f6e09da67b09faab0ccd7",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/en-390-16-plain.aria.yml",
+      "archive": "model-component-token/en-390-16-plain.aria.yml.gz",
+      "sourceSha256": "a6bc84f24395c5191c12b49ea2b74f60eece53cd1f83e60709ec05cb16bfa5c2",
+      "archiveSha256": "b9035083b0d02ce36069d7842c2223f55a0d2efea4036fcda9c013eecc0bdc6e",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/th-390-5-plain.png",
+      "archive": "model-component-token/th-390-5-plain.png",
+      "sourceSha256": "b95090b39906b6e846458feb31cb037dbf879231563b785bf726f07037778d38",
+      "archiveSha256": "b95090b39906b6e846458feb31cb037dbf879231563b785bf726f07037778d38",
+      "gzip": false
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/results.json",
+      "archive": "model-component-token/results.json.gz",
+      "sourceSha256": "422c52bc529c2d5101f9810c99b77dc3935cdf67e9e9cf277d13e32537cb3258",
+      "archiveSha256": "8ea4b5c4bfdbdb10e57505814e0b627aee9daa15514b634312fc22240268e93d",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/en-390-1-plain.aria.yml",
+      "archive": "model-component-token/en-390-1-plain.aria.yml.gz",
+      "sourceSha256": "c60b24d383c86d50747fc3a3125bdc832a92055867751e391da3e7764ed9d76d",
+      "archiveSha256": "38d79d52259df2446bab7d6945d70e6cfb4e5ec65e1ba54239e9abe756e2b350",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/th-1440-5-plain.aria.yml",
+      "archive": "model-component-token/th-1440-5-plain.aria.yml.gz",
+      "sourceSha256": "cef1f5272b10ba0ebee07d6cce9a2cf86e2131338e7ea0e50ff908ae71177ed1",
+      "archiveSha256": "e737eb707f1adaf513691fda57d7a143ad9aaff5d51bc678e2ac69055254f58d",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/en-390-5-plain.png",
+      "archive": "model-component-token/en-390-5-plain.png",
+      "sourceSha256": "ca987b8aa843e5a5c2c2a287b5791b01e9a07c05a0393a849eb2d4a625b4e494",
+      "archiveSha256": "ca987b8aa843e5a5c2c2a287b5791b01e9a07c05a0393a849eb2d4a625b4e494",
+      "gzip": false
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/en-390-5-offset.aria.yml",
+      "archive": "model-component-token/en-390-5-offset.aria.yml.gz",
+      "sourceSha256": "a2e458dc61c7aa956f871837a27224a9de3779e0a184c4d0551a6ee597115716",
+      "archiveSha256": "d8a98cedee3a1ec178a7d428aacfbbd061dcd892532dbf6ef84b71091e41baa5",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/th-1440-16-plain.aria.yml",
+      "archive": "model-component-token/th-1440-16-plain.aria.yml.gz",
+      "sourceSha256": "4d36903711a1c394f21a1fd1cd46191f1fc7bfc04a95e0cfa972218e7ca1ef47",
+      "archiveSha256": "612b8b3f57c3f4ebc1e0037782099c6a0951147289d1b413808e4d5d36f5f698",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/th-1440-2-plain.aria.yml",
+      "archive": "model-component-token/th-1440-2-plain.aria.yml.gz",
+      "sourceSha256": "2d56995622a831f63d78b5130601fb413bf7f135839d8de2ec68f493b2014513",
+      "archiveSha256": "711df830253baeeb80ca26a67e5cdf4340a9e927a707d183578c9f7f189c6ce5",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/verify.mjs",
+      "archive": "model-component-token/verify.mjs.gz",
+      "sourceSha256": "96ac52738bf0d6288e4373fe7a3d1e80b730c726d2ae7363071f0e3f851e00a1",
+      "archiveSha256": "ef36704d23f4456f0568b49b29c1b86f5cdf19f6e0584ab0ba58b2ec970bdbe1",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/en-390-5-offset.png",
+      "archive": "model-component-token/en-390-5-offset.png",
+      "sourceSha256": "00e385e752a9fdbd31896a2948b85135d7c1103d52150b3dea7d8ada1ed7a3fd",
+      "archiveSha256": "00e385e752a9fdbd31896a2948b85135d7c1103d52150b3dea7d8ada1ed7a3fd",
+      "gzip": false
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/th-390-1-plain.aria.yml",
+      "archive": "model-component-token/th-390-1-plain.aria.yml.gz",
+      "sourceSha256": "271e5a22be7fa0218d3785deae45e2948fd1b96b74aabe4268206818ddbdb9de",
+      "archiveSha256": "7f16fad3d705ff9eef51f5cb182506c1e0cd50300483a7806552388f3b85daaf",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/en-1440-5-plain.png",
+      "archive": "model-component-token/en-1440-5-plain.png",
+      "sourceSha256": "f5b507ff724f0559c388a284b2aae90b0095c81ffe5f7986ac89b92f5daa8095",
+      "archiveSha256": "f5b507ff724f0559c388a284b2aae90b0095c81ffe5f7986ac89b92f5daa8095",
+      "gzip": false
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/en-1440-5-offset.png",
+      "archive": "model-component-token/en-1440-5-offset.png",
+      "sourceSha256": "168c175007636c250d3069f6f67aeac4d0c5c9fc70ee4a024bb24ec0c77e62dd",
+      "archiveSha256": "168c175007636c250d3069f6f67aeac4d0c5c9fc70ee4a024bb24ec0c77e62dd",
+      "gzip": false
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/th-1440-5-offset.png",
+      "archive": "model-component-token/th-1440-5-offset.png",
+      "sourceSha256": "d0214aa0510e3d2e11f18f57340a06b1da311d9e14a3df986ea5266ac8b96d81",
+      "archiveSha256": "d0214aa0510e3d2e11f18f57340a06b1da311d9e14a3df986ea5266ac8b96d81",
+      "gzip": false
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/th-390-5-offset.png",
+      "archive": "model-component-token/th-390-5-offset.png",
+      "sourceSha256": "6aa9f08ac083307180ee29e95bf5ede444686f5862e2ca64e3ee857fb3b17a58",
+      "archiveSha256": "6aa9f08ac083307180ee29e95bf5ede444686f5862e2ca64e3ee857fb3b17a58",
+      "gzip": false
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/en-1440-1-plain.aria.yml",
+      "archive": "model-component-token/en-1440-1-plain.aria.yml.gz",
+      "sourceSha256": "c60b24d383c86d50747fc3a3125bdc832a92055867751e391da3e7764ed9d76d",
+      "archiveSha256": "38d79d52259df2446bab7d6945d70e6cfb4e5ec65e1ba54239e9abe756e2b350",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/style.css",
+      "archive": "model-component-token/style.css.gz",
+      "sourceSha256": "3d9e0c46782a6cb934e5d670fe5eef60f5e14b870a37114b2ce69cc799316aa3",
+      "archiveSha256": "f0b65d69964f46a9d7561018512257aa20e297ebd87dac6701bfa465e5fa0b8a",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/th-1440-5-plain.png",
+      "archive": "model-component-token/th-1440-5-plain.png",
+      "sourceSha256": "8e152f2bee8ebb8ed868862bbccf0124d2d487fe0d21ee52633a12fd625a513e",
+      "archiveSha256": "8e152f2bee8ebb8ed868862bbccf0124d2d487fe0d21ee52633a12fd625a513e",
+      "gzip": false
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/component.tsx",
+      "archive": "model-component-token/component.tsx.gz",
+      "sourceSha256": "e75113a8c54e2946c98daec3d71f69a01b05192edf6878326c9c93f1d7914549",
+      "archiveSha256": "675fba048a5814cca3481a053a2ddee43a2f1240ea6b05938bf47d71e5c37dca",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/th-390-16-plain.aria.yml",
+      "archive": "model-component-token/th-390-16-plain.aria.yml.gz",
+      "sourceSha256": "4d36903711a1c394f21a1fd1cd46191f1fc7bfc04a95e0cfa972218e7ca1ef47",
+      "archiveSha256": "612b8b3f57c3f4ebc1e0037782099c6a0951147289d1b413808e4d5d36f5f698",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/th-390-5-plain.aria.yml",
+      "archive": "model-component-token/th-390-5-plain.aria.yml.gz",
+      "sourceSha256": "cef1f5272b10ba0ebee07d6cce9a2cf86e2131338e7ea0e50ff908ae71177ed1",
+      "archiveSha256": "e737eb707f1adaf513691fda57d7a143ad9aaff5d51bc678e2ac69055254f58d",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/en-390-1-plain.png",
+      "archive": "model-component-token/en-390-1-plain.png",
+      "sourceSha256": "a577a3e0060937cde83bccc3eac1ceb6e00ca759c1c5766ecdf115f624d0d1f8",
+      "archiveSha256": "a577a3e0060937cde83bccc3eac1ceb6e00ca759c1c5766ecdf115f624d0d1f8",
+      "gzip": false
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/fonts.css",
+      "archive": "model-component-token/fonts.css.gz",
+      "sourceSha256": "933627d90bfe66fccc370552c8ce86222ac59b7fb1a3cc042a4edd5d45e204e5",
+      "archiveSha256": "b77d7053e3da57caae77d9e24b343176972db8cf1c9ed3955c6fe9a6b8e7a085",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/th-1440-2-plain.png",
+      "archive": "model-component-token/th-1440-2-plain.png",
+      "sourceSha256": "77a51c66c5e870f5d440d1590a415b78b65913e3dbe4cb69fe1362b7c7114ed1",
+      "archiveSha256": "77a51c66c5e870f5d440d1590a415b78b65913e3dbe4cb69fe1362b7c7114ed1",
+      "gzip": false
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/th-390-2-plain.aria.yml",
+      "archive": "model-component-token/th-390-2-plain.aria.yml.gz",
+      "sourceSha256": "2d56995622a831f63d78b5130601fb413bf7f135839d8de2ec68f493b2014513",
+      "archiveSha256": "711df830253baeeb80ca26a67e5cdf4340a9e927a707d183578c9f7f189c6ce5",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/en-1440-2-plain.aria.yml",
+      "archive": "model-component-token/en-1440-2-plain.aria.yml.gz",
+      "sourceSha256": "c0137e1c37c9223fb564e1b3e3894c7aeae18dfb738281d6a3df81795439bd3c",
+      "archiveSha256": "fba03059838f170cd2420c607f2fec05d326b34fbf755b082b0561eec3ec1651",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/th-390-5-offset.aria.yml",
+      "archive": "model-component-token/th-390-5-offset.aria.yml.gz",
+      "sourceSha256": "1555f8a2be1c9a1e538440cac3fd84361317e3422772c9153815fe3fa1e51a9d",
+      "archiveSha256": "a9b70268f9d379db042f25b9eae2152e5b2c0ba0e74f6e09da67b09faab0ccd7",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/en-1440-5-plain.aria.yml",
+      "archive": "model-component-token/en-1440-5-plain.aria.yml.gz",
+      "sourceSha256": "2c549808f7d45a5410ac5e204f48fa3b774fbc4ad80b55320a0184778bd8e0af",
+      "archiveSha256": "c280e7d97f32e9590f63be62a9de4355dcf0a05b3ce9bfed936d84416d3d72b1",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/en-1440-2-plain.png",
+      "archive": "model-component-token/en-1440-2-plain.png",
+      "sourceSha256": "ba2b04e9d2825f1119fb144db86c6d9a16e064a9e7b4032f6fedde4760f0852b",
+      "archiveSha256": "ba2b04e9d2825f1119fb144db86c6d9a16e064a9e7b4032f6fedde4760f0852b",
+      "gzip": false
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token/th-390-1-plain.png",
+      "archive": "model-component-token/th-390-1-plain.png",
+      "sourceSha256": "ca205672c3dcb889f9e9ddc89f2c161122f1ab02a92d5c4944130eb4cacacb3d",
+      "archiveSha256": "ca205672c3dcb889f9e9ddc89f2c161122f1ab02a92d5c4944130eb4cacacb3d",
+      "gzip": false
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/verification-token/navigation.log",
+      "archive": "verification-token/navigation.log.gz",
+      "sourceSha256": "08b6a356b197684fbd2f86362e0d61a3c1588c88704dea12fedc07dd8e7c0368",
+      "archiveSha256": "1678986f91971fe1a883ed40df0cf1b58018b367ff33eaa887af7c3288e2ffa8",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/verification-token/format.log",
+      "archive": "verification-token/format.log.gz",
+      "sourceSha256": "9f221c644bf0140a8cebbc1f1877d2a6eb075268d8e37fc9faf686b310a113c3",
+      "archiveSha256": "aca22b68041af520983934ddd63e0c0c81963caac03f26bc870f71781bb1d104",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/verification-token/lint.log",
+      "archive": "verification-token/lint.log.gz",
+      "sourceSha256": "3ede213c0623b76bf4c1a8e277927d221db416fb636c6b207735a6e236918113",
+      "archiveSha256": "945b074cad27b53af72092ec5a21c43935299e20e744c3f36ae502fc5de73fcd",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/verification-token/typecheck.log",
+      "archive": "verification-token/typecheck.log.gz",
+      "sourceSha256": "a212119ca719d916e16ad886808f9193bc6399cc22c70beb5d9682ee17d42b80",
+      "archiveSha256": "ae6353c25d407f4f74af2710731c48ca7c6ef15fb90b944a1e82263e127b4c90",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/verification-token/static-checks.json",
+      "archive": "verification-token/static-checks.json.gz",
+      "sourceSha256": "8174afcf9696e15b9048a94f996b9628fce23597754400e093bea295d2eb168f",
+      "archiveSha256": "340a6483674be00f34aa7c37e357b853dd612d058903568a32e5cd262a71bf7c",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-token-checks.json",
+      "archive": "model-token-checks.json.gz",
+      "sourceSha256": "02e5005629d6831166bcad9fdc4503316e5d16f3c62c06f9112afc75cec09978",
+      "archiveSha256": "bfc519fc987f5720ec7a64ea5565b0aef264088a336fba19d9453c8c7405f5a4",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-token-source.json",
+      "archive": "model-token-source.json.gz",
+      "sourceSha256": "8a5c5fe9f47ed59e4aa4255b266feaa6205151224ccd8cc62feeefbd9efd0990",
+      "archiveSha256": "6d5cbec8ebc1e2f67e4611c538e7f2647a5e1a6ba9072a3301dae9944fa568ff",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-token-tests.json",
+      "archive": "model-token-tests.json.gz",
+      "sourceSha256": "a6f9a1a38b137c6c8174ee6eb14737ed1326cc4a6bba80506ff2aa6ce43cdde7",
+      "archiveSha256": "3154352a3630d47cb8d87c798293ea5473c4efe1e39f7f1d41abd0ac8de8f21d",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-token-tests.log",
+      "archive": "model-token-tests.log.gz",
+      "sourceSha256": "0bfd6382aa23fa4b05fd700172a62ba69681894d11f2bb94e46fb97a71f55729",
+      "archiveSha256": "5cf8e05c91ae425935659c7ecb0d93bca4dce1cd737a27dbf4be97cfc03b9de8",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/model-component-token-phase.log",
+      "archive": "model-component-token-phase.log.gz",
+      "sourceSha256": "e6e557b9e34c9540fe3ef2ffa3345799d2ab6175e7272e612dc694700c2ac6a0",
+      "archiveSha256": "ee92b4752310e99f7f81914d6e719e63bb988f42721912aad1dc9615b4ab3613",
+      "gzip": true
+    },
+    {
+      "source": "output/ui-loop/s4/loop-7/verification-token-phase.log",
+      "archive": "verification-token-phase.log.gz",
+      "sourceSha256": "f3bc2f1c61f2275ac30f565df5961a30746111d7d0d170972f6912458b5564db",
+      "archiveSha256": "3b9e589874fbc212e1def842aa430da3c23caab15bbe1501a1cbc01c3c0af0a8",
+      "gzip": true
+    }
+  ]
+}

@@ -1721,7 +1721,8 @@ export function IsometricBuilding({
                 <Button
                   type="button"
                   variant="ghost"
-                  className="min-h-12 max-w-full justify-start px-2 text-left whitespace-normal"
+                  className="max-w-full justify-start px-2 text-left whitespace-normal"
+                  style={{ minHeight: "var(--spacing-touch)" }}
                   aria-label={t("openFloorOnMap", { floor: floor.floorNumber })}
                   disabled={openFloorDisabled}
                   onClick={() => onOpenFloor(floor.floorNumber)}
