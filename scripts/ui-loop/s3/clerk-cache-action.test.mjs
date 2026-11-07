@@ -77,7 +77,7 @@ test("recorded manifest/export/filename/compiled cookie-only body are pinned wit
   assert.equal(loaded.matches("foreign"), false);
   assert.equal(
     loaded.proof.idHash,
-    "9d645bf4aa9550e793eb26139e11ca5e26b7a99b99b7e0d7e3975b97f272528c",
+    "d23f37a7d3b80a8c1d56e6fa450772477bd6b6d697306379b990011d0092b640",
   );
   assert.doesNotMatch(JSON.stringify(loaded), /encryptionKey|workers|moduleId/);
 });

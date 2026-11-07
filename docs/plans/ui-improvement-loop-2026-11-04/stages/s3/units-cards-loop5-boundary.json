@@ -1,0 +1,49 @@
+{
+  "kind": "Prepared eight-shot units/cards, metadata-only new source/build/cache binding; live NOT released",
+  "sourceCommit": "bcdabcf366ba52216fcc6dadf9048a4b260fbbe8",
+  "buildId": "Y25a37TZriCUpCaMx-gY0",
+  "buildFingerprint": "f5ca4cc342787f0ab93a6be9818cbfa9ad27d52f24d2db95b39d5bec499c94b6",
+  "runnerSha256": "bf1d2490c65dd3091079d0ce2f2b318c311518f2e72fc6da71a043eaeaf83692",
+  "helperHashes": {
+    "auth-capabilities.mjs": "84ae887dce8a310db984760415d5272e07b890d8e1719a666f7453e9fb69ca7f",
+    "auth-drain.mjs": "940ad71f3c9f67a2a6b28327e56209b55f23fc13399eecb1f92f3286f98ae957",
+    "auth-http.mjs": "ad463a807780674e3e28fbdac4648b2fed07f8dee8de1ad0bb68f6127ee80133",
+    "auth-lifecycle.mjs": "62b64129ff05a127c426160409cdf290491c0d643560f6791e30eb8b27cef8c6",
+    "auth-redirects.mjs": "792222f75af615202bc28a6c8ba683a647fe50ca3aa2418e613bbb5e4058c0f8",
+    "calibration-core.mjs": "30ecec38204f6d446828494a4d020967a40ac46fafecd0a55f1c3171b0569e7b",
+    "calibration-plan.mjs": "bfca3d1fcbd49712a0dfdc88f2e740b1cfc13a5052cbc7554ca049f4d160e0b5",
+    "capture-owned-core.mjs": "491ca5291e040c9e0929786562d25cb6014f706a8dfe9cfc023d68f4abdc4eb0",
+    "capture-read-faults.mjs": "e456782368ae6038c914bf6ca014a95b5e9680edcb5f33400ccd7a9afa645e6a",
+    "clerk-asset.mjs": "4b80295491e65b2b02a1082ffe613745072d3a061aacd5370311c4ef53248f13",
+    "clerk-cache-action.mjs": "652f14197a310cb96d74d2f19ffd9c562153cb0409777ab92bf4a75cd2a4fbd0",
+    "context-drain.mjs": "c23fdf947d37e40563a77b4e374806339bcc1b866b8f94ed5b134260bcb7c705",
+    "document-budget.mjs": "90992b604e4f6f54b8834270ce86a3a1765ee1e35206e71c1254190678305918",
+    "document-diagnostics.mjs": "9f70266abf44e2aadc2f4aec6be4a1c2ba43f13eef98859a0213b787a1a616d1",
+    "focus-plan.mjs": "e962f667091a95a280d728ed53817e77b59049d14df7be9d8e9c6afca648a8a7",
+    "http-diagnostics.mjs": "97610316229551edc363382d46758fcf8ef48fcaf2446036b5403e1ecf188125",
+    "local-network.mjs": "4a289bbd35a1d24928899733ca0bd3a652405aa3c600e9235a8ce62bcd374edd",
+    "recorded-build.mjs": "34a11f64f72ffe72ab6c14216ae54d8b2c2993062f2c6f89c77fcc62e7af2138",
+    "route-transition.mjs": "6a08d55f42738e435ac08758cab4a5e02095c36bae283fd6f3b02e8f12dd8e15",
+    "runtime-guards.mjs": "638a263ae1f535366b22df161bf16ce21f981743307962eacd83944a033560f5",
+    "session-diagnostics.mjs": "0e077b86c79d00dcf02d2662b0bd1846030b75245aa188d814e34037f3a269f4",
+    "session-teardown.mjs": "d15a6b3d26a546202273a05b7a0af7c6e89c41b9eaeeec48e1d995456e62c2fa",
+    "session.mjs": "d897dc902ced373b3595385bf01858bb27f3b5448fc4a8c7fecac33f7a6f6ebc",
+    "units-cards-core.mjs": "a15780bcfa9408b3526aaf3f179903d61a998268317433e0db7706545979250d",
+    "units-cards-plan.mjs": "fac051ecaff47a53755d923db658af02015db438099f5b181ec656f4ff57f841"
+  },
+  "authorizedBuildMetadataChanges": {
+    "clerk-cache-action.mjs": "652f14197a310cb96d74d2f19ffd9c562153cb0409777ab92bf4a75cd2a4fbd0"
+  },
+  "cacheIdentity": {
+    "manifestHash": "8e0a63187e19d89f0a8f0f5cd974e915fd84a46118ebd4bd528b45224320799c",
+    "chunk": "server/chunks/2318.js",
+    "chunkHash": "16f9a33def946bcc141eafcbbe0d9612d2df7a5ba2bede2cc75b207cd97f28c0",
+    "idHash": "d23f37a7d3b80a8c1d56e6fa450772477bd6b6d697306379b990011d0092b640",
+    "bodyHash": "c8bc0d513c32a3186a8d6f46033d038b6099ad348da904dd84f074b6185e86a5",
+    "permissionTailHash": "10f16a84c4521a4497862c947050a3af8e9fb2a67cbddcc59efc50ead5da2906"
+  },
+  "unchangedBackend": "4f35/c9; no backend lifecycle/deployment action",
+  "operation": "Only fg-units/fg-cards (phone cards supplemental mobile-list fallback) THlight/ENdark390DPR2/1440DPR1;8shots9contexts10docs10phases;one owned ticket/session;zero business writes;no retry",
+  "fixtureWindow": "CLOSED",
+  "liveRelease": "NOT RELEASED"
+}

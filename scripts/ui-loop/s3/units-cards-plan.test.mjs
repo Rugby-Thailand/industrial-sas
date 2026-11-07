@@ -326,12 +326,35 @@ test("private core and all auth/WS/worker/SDK/lifecycle permission helpers retai
       "utf8",
     ),
   );
+  const buildBoundary = JSON.parse(
+    readFileSync(
+      "docs/plans/ui-improvement-loop-2026-11-04/stages/s3/units-cards-loop5-boundary.json",
+      "utf8",
+    ),
+  );
+  assert.deepEqual(Object.keys(buildBoundary.authorizedBuildMetadataChanges), [
+    "clerk-cache-action.mjs",
+  ]);
+  // The separate build boundary may rebind only the compiled cache identity.
+  // Its actual permission code remains byte-identical to frozen loop 4.
+  const cache = readFileSync(
+    "scripts/ui-loop/s3/clerk-cache-action.mjs",
+    "utf8",
+  );
+  const oldCache = readFileSync(
+    "output/ui-loop/s3/frozen-loop-4-a77a0238/helpers/clerk-cache-action.mjs",
+    "utf8",
+  );
+  assert.equal(
+    cache.slice(cache.indexOf("const header =")),
+    oldCache.slice(oldCache.indexOf("const header =")),
+  );
   for (const [name, digest] of Object.entries(boundary.unchangedHelpers))
     assert.equal(
       createHash("sha256")
         .update(readFileSync("scripts/ui-loop/s3/" + name))
         .digest("hex"),
-      digest,
+      buildBoundary.authorizedBuildMetadataChanges[name] ?? digest,
       name,
     );
 });
