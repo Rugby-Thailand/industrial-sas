@@ -8590,15 +8590,151 @@
       ]
     },
     {
+      "id": "src/features/storageLayouts/StorageLayoutScreens.tsx#BuildingModelWorkspace:dirty",
+      "policy": "presentation",
+      "expectation": "Only the inferred IsometricBuilding onOpenFloor callback-presence branch is reviewed here: select captures dirty, but dirty/dialogOpen/pending/floorWritePending values do not choose presence of this branch: BuildingModelWorkspace always supplies that callback and ReviewContent omits it. The summary dt renders a native Button plus aria-hidden ChevronRight when supplied, otherwise the existing static localized floor text; dd facts and selected indication remain. This branch creates no predecessor. The actual editor, dirty/pending draft, nested foreground and completion still belong to the existing guard and editStep workflow; this declaration does not reclassify those owners. Pending explicitly disables the summary action.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": [
+            "lucide-react#ChevronRight",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/storageLayouts/StorageLayoutNavigation.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "opens the exact summary floor with %s %s and preserves origin, Forward and remount"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "keeps a dirty floor before model access, then discards through its owner and opens the chosen summary floor"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "keeps pending floor work ahead of model summary access until the original save settles"
+        }
+      ]
+    },
+    {
+      "id": "src/features/storageLayouts/StorageLayoutScreens.tsx#BuildingModelWorkspace:dialogOpen",
+      "policy": "presentation",
+      "expectation": "Only the inferred IsometricBuilding onOpenFloor callback-presence branch is reviewed here: select captures dialogOpen, but dirty/dialogOpen/pending/floorWritePending values do not choose presence of this branch: BuildingModelWorkspace always supplies that callback and ReviewContent omits it. The summary dt renders a native Button plus aria-hidden ChevronRight when supplied, otherwise the existing static localized floor text; dd facts and selected indication remain. This branch creates no predecessor. The actual editor, dirty/pending draft, nested foreground and completion still belong to the existing guard and editStep workflow; this declaration does not reclassify those owners. Pending explicitly disables the summary action.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": [
+            "lucide-react#ChevronRight",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/storageLayouts/StorageLayoutNavigation.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "opens the exact summary floor with %s %s and preserves origin, Forward and remount"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "keeps a dirty floor before model access, then discards through its owner and opens the chosen summary floor"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "keeps pending floor work ahead of model summary access until the original save settles"
+        }
+      ]
+    },
+    {
+      "id": "src/features/storageLayouts/StorageLayoutScreens.tsx#BuildingModelWorkspace:pending",
+      "policy": "presentation",
+      "expectation": "Only the inferred IsometricBuilding onOpenFloor callback-presence branch is reviewed here: select captures pending, but dirty/dialogOpen/pending/floorWritePending values do not choose presence of this branch: BuildingModelWorkspace always supplies that callback and ReviewContent omits it. The summary dt renders a native Button plus aria-hidden ChevronRight when supplied, otherwise the existing static localized floor text; dd facts and selected indication remain. This branch creates no predecessor. The actual editor, dirty/pending draft, nested foreground and completion still belong to the existing guard and editStep workflow; this declaration does not reclassify those owners. Pending explicitly disables the summary action.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": [
+            "lucide-react#ChevronRight",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/storageLayouts/StorageLayoutNavigation.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "opens the exact summary floor with %s %s and preserves origin, Forward and remount"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "keeps a dirty floor before model access, then discards through its owner and opens the chosen summary floor"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "keeps pending floor work ahead of model summary access until the original save settles"
+        }
+      ]
+    },
+    {
+      "id": "src/features/storageLayouts/StorageLayoutScreens.tsx#BuildingModelWorkspace:floorWritePending",
+      "policy": "presentation",
+      "expectation": "Only the inferred IsometricBuilding onOpenFloor callback-presence branch is reviewed here: select captures floorWritePending, but dirty/dialogOpen/pending/floorWritePending values do not choose presence of this branch: BuildingModelWorkspace always supplies that callback and ReviewContent omits it. The summary dt renders a native Button plus aria-hidden ChevronRight when supplied, otherwise the existing static localized floor text; dd facts and selected indication remain. This branch creates no predecessor. The actual editor, dirty/pending draft, nested foreground and completion still belong to the existing guard and editStep workflow; this declaration does not reclassify those owners. Pending explicitly disables the summary action.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": [
+            "lucide-react#ChevronRight",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/storageLayouts/StorageLayoutNavigation.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "opens the exact summary floor with %s %s and preserves origin, Forward and remount"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "keeps a dirty floor before model access, then discards through its owner and opens the chosen summary floor"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "keeps pending floor work ahead of model summary access until the original save settles"
+        }
+      ]
+    },
+    {
       "id": "src/features/storageLayouts/StorageLayoutScreens.tsx#BuildingModelWorkspace:editStep",
       "policy": "workflow",
-      "expectation": "Named floor editing owns its actual open event and active rendering. Back/Find and view consume its entry, direct editing links close to the same building view, and dirty/pending floor work remains guarded.",
+      "expectation": "Named floor editing owns its actual open event and active rendering. Back/Find and view consume its entry, direct editing links close to the same building view, and dirty/pending floor work remains guarded. Model summary native Buttons call the same select({floor,view:storage}) owner: guard.requestTransition when editStep is inactive; editStep.complete when active; no raw route or extra history owner. The model is reachable only after existing dirty/pending departure protection. ReviewContent supplies no callback and keeps static dt labels.",
       "integration": "useWorkflowStep",
       "tests": ["src/features/storageLayouts/StorageLayoutNavigation.test.tsx"],
       "cases": [
         {
           "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
           "name": "native Back closes the floor editor before leaving the building, keeping floor, query and hash"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "opens the exact summary floor with %s %s and preserves origin, Forward and remount"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "keeps a dirty floor before model access, then discards through its owner and opens the chosen summary floor"
+        },
+        {
+          "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+          "name": "keeps pending floor work ahead of model summary access until the original save settles"
         },
         {
           "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",

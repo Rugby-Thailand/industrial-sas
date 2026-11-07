@@ -1,0 +1,125 @@
+{
+  "screens": [
+    {
+      "id": "building-usage",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 7,
+        "language": 8,
+        "accessibility": 8,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "On phones the Placement / status column (Stored vs Reserved) is pushed off-screen inside the table",
+          "evidence": "building-usage__th-mobile-light.png and building-usage__en-mobile-dark.png, table region (y≈1000–1650 @2x): only 'สินค้า / พาเลต' and 'จัดเก็บที่' columns are visible; the 'วิธีวาง / สถานะ' badge column present in the ARIA rows ('จองแล้ว', 'จัดเก็บแล้ว') and on desktop (building-usage__th-desktop-light.png, right column) is not visible at 390 px and there is no scroll affordance. Source: BuildingAreaDetails.tsx:309 (overflow-auto wrapper), :335/:353/:368 (min-w-40 + min-w-40 + min-w-36 = 464 px of minimum cell width in a ~310 px card).",
+          "fix": "Below the sm breakpoint, render the PlacementStatusBadge inside the first cell under the pallet code (or stack the row as a card) and hide the third column with `hidden sm:table-cell`, so status is visible without horizontal scrolling; keep the three-column table at sm and up.",
+          "benchmark": "Odoo Inventory location report: Is Empty / status visible per row without scrolling"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Location link in the occupancy breakdown opens the floor editor instead of showing that location",
+          "evidence": "ARIA (building-usage__*.aria.yml) every 'จัดเก็บที่' link targets /master-data/storage-layouts/<id>/floors/1. Source: BuildingAreaDetails.tsx:356 builds the legacy floors/{n} URL; app/[locale]/(desktop)/master-data/storage-layouts/[buildingId]/floors/[floorNumber]/page.tsx:35-39 redirects it to storageFloorPath, which runtime-qa.json (malformed limits) records as '?floor=1&editing=1'. A supervisor checking where pallet DEMO-ANNEX-R26-0870 sits lands in Edit floor mode with no zone selected.",
+          "fix": "Link to the inspect workspace with the zone selected (the canonical building route with `?floor=N` plus the existing selected-location parameter used by FloorWorkspaceLocationList), not the legacy floors/{n} redirect; keep editing opt-in through the 'แก้ไขชั้น' task button.",
+          "benchmark": "SAP EWM GWL: clicking an object opens its detail pop-up in the plan without changing mode"
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Desktop legend separates labels from values by about 600 px, and the inventory table shows only three rows",
+          "evidence": "building-usage__th-desktop-light.png / building-usage__en-desktop-dark.png: legend labels at x≈537 and values at x≈1143 (y 200–345); the table body is capped at about 320 px (BuildingAreaDetails.tsx:309 max-h-80), so only rows 1–3 of 44 are visible inside an already scrolling dialog.",
+          "fix": "Cap the dl at max-w-sm (or use a two-column grid with values next to labels) and let the table use the dialog's own scroll (remove max-h-80, keep the sticky thead).",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Spot code repeats the zone code, and EN location links break 'ชั้น 1' across lines",
+          "evidence": "building-usage__en-mobile-dark.png, Location cells: 'Floor 1 · พื้นที่รับเข้า ชั้น' then '1' alone on the next line; secondary line 'DEMO-ANNEX-F01-Z01 · DEMO-ANNEX-F01-Z01-P-0870' repeats the zone prefix (BuildingAreaDetails.tsx:362).",
+          "fix": "Show the position code alone (or only its suffix after the zone code), and join the floor number to its word with a non-breaking space or a `whitespace-nowrap` span.",
+          "benchmark": "SAP EWM storage bin: one readable coordinate code with separate parts"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Only the populated dialog is captured",
+          "evidence": "Images #1–4 are all the populated 'ALL' filter. The filtered-to-nothing message (BuildingAreaDetails.tsx:307), the partial/unmeasured notice (:176-195), and loading or failed-query states of the dialog have no pixels.",
+          "fix": "Capture the Reserved filter, an empty filter result, the unmeasured-units notice and the dialog loading/error state in th/en and light/dark.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Status is visible on every row at 390 px and the location link opens the floor in inspect mode with that location selected, without leaving the user in the editor."
+    },
+    {
+      "id": "floor-editor",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "On phones, entering Edit floor shows no editing controls in the first viewport",
+          "evidence": "floor-editor__th-mobile-light.png and floor-editor__en-mobile-dark.png: apart from the pressed 'แก้ไขชั้น 1' tab and the one-line hint, the full 844 px viewport is the same map and toolbar as inspect mode. The dimension fields, area summary, 'พื้นที่ห้ามจัดเก็บ' list and 'แก้ไขระยะเยื้องของชั้น' button (present in floor-editor__th-mobile-light.aria.yml) all sit below the map, and nothing in view indicates them.",
+          "fix": "On narrow layouts, scroll the edit panel's first heading ('ขนาดชั้น') into view when editing starts, or add a compact 'ไปที่การแก้ไข / Go to editing tools' anchor button under the task hint, using the existing Button variant='outline'.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Unsaved-changes dialog does not say which floor or what changed",
+          "evidence": "floor-editor__th-mobile-light--dirty.png / floor-editor__th-desktop-light--dirty.png: 'บันทึกการเปลี่ยนแปลงก่อนออก?' with generic body 'มีการเปลี่ยนแปลงที่ยังไม่ได้บันทึก…'. The ARIA has no floor number or field. Source: NavigationGuardProvider.tsx:1177-1181 uses one shared sentence for every draft.",
+          "fix": "Let the floor draft owner pass a one-line summary to the guard, for example 'ชั้น 1: ความกว้าง 30 → 32 ม.' / 'Floor 1: width 30 → 32 m', shown under the title. Keep the three actions and the Keep editing default focus unchanged.",
+          "benchmark": "NetSuite bin errors state the numbers"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "'Store goods' sits inside the mode toggle group but navigates away to Finished goods",
+          "evidence": "floor-editor__en-desktop-dark.png, task group at y≈187: 'Find and view' and 'Edit floor 1' are aria-pressed toggles, while 'Store goods' between them is a link (ARIA group 'Task': link 'Store goods' → /en/finished-goods). Source: LayoutTaskBar.tsx:107-123. On phones (floor-editor__th-mobile-light.png y≈490) the three look identical, so a tap on 'จัดเก็บสินค้า' unexpectedly leaves the building.",
+          "fix": "Move Store goods out of the toggle group as a separate secondary link button with an external/arrow icon (ArrowUpRight) and its hint, leaving the group as a two-state View/Edit toggle.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Unavailable-area hatching is very faint in dark mode",
+          "evidence": "floor-editor__en-desktop-dark.png, main aisle band y≈652–697 and cross aisle x≈657–700: the hatch lines are barely distinguishable from the dark floor fill, while the same areas are clearly hatched in floor-editor__th-desktop-light.png. The dark hatch looks well under 3:1 against its fill (estimated from pixels, not measured).",
+          "fix": "Raise the dark-theme stroke of UnavailableAreaPattern/--plan unavailable token so the hatch reaches 3:1 against the floor fill, and add a token contrast test like the existing shared CSS token checks.",
+          "benchmark": "SAP EWM GWL: blocked/empty bins visually distinct in the plan"
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Unavailable-area list swatch is a solid dot while the map and legend use hatching",
+          "evidence": "floor-editor__th-desktop-light.png right panel: 'DEMO · ทางเดินหลัก · ชั้น 1' card shows a solid dark circle, while the map and the area summary ('ใช้งานไม่ได้') use the hatch pattern.",
+          "fix": "Use the existing UnavailableAreaSwatch in the reserved-area cards.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Save pending, save failure and saved states of the floor editor are not captured",
+          "evidence": "Images #5–12 show clean editing and the leave-guard dialog only. runtime-qa.json coverageGaps: 'No successful backend write/completion … established'; the visible dirty Save/Cancel bar and the occupied-layout impact error are not in pixels.",
+          "fix": "Capture the dirty Save/Cancel bar, a held pending save, a rejected save with the draft retained, and success in th/en, light/dark, phone/desktop.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Edit mode puts its controls in view on phones, the leave guard names the floor and the changed values, and Store goods sits outside the View/Edit toggle."
+    }
+  ],
+  "notes": "Auditor: claude-opus-5.5, read-only blind audit of image group 6 (building-usage, floor-editor) at frozen commit 639032f66cdf9b22687b91f8bac413e165f619cc. All 12 listed PNGs were opened and inspected as pixels with the image tool (#1–#12 in order). Full reads to EOF: rubric.md, decisions.md, PRODUCT.md, docs/plans/design-system.md (two chunks, lines 1–182 and 183–274), runtime-qa.json (three chunks: 1–699, 700–1530, 1531–EOF), audit.schema.json. Benchmark sections were the ones supplied in the prompt. ARIA: 8 distinct snapshots read in full (building-usage th: two chunks to EOF; building-usage en: three chunks to EOF; floor-editor th-desktop, th-mobile, en-desktop, en-mobile; dirty th-mobile; dirty en-mobile). Byte-identical counterparts were checked with shasum before deduplication: building-usage th-desktop = th-mobile (a6bf0ab4…), en-desktop = en-mobile (3800f66a…), floor-editor dirty th-desktop = th-mobile (f9e10f51…), en-desktop = en-mobile (0f4baabf…). Source was read by section under output/ui-loop/s4/loop-3/source only: BuildingAreaDetails.tsx 170–408, FloorWorkspaceToolbar.tsx in full plus its module CSS 1–180, LayoutTaskBar.tsx 85–165, AreaOverview.tsx 40–110, the legacy floors/[floorNumber]/page.tsx in full, and grep hits in NavigationGuardProvider.tsx. The other listed source files (StorageLayoutScreens, StorageZonesPanel, FloorMap, StoragePositionsDialog, BuildingStatusToggle, StorageLocationCatalogue, StorageZoneDraftPreview, FloorWorkspaceLocationList) were not needed for any finding and were not read. No earlier scores, other auditor files, implementer notes, ledger, git diff, live src/messages/convex or environment files were opened. No other agents or models were run. Cross-screen observations: (1) the breakdown dialog's location links route through the legacy floors/{n} redirect into editing=1, so the two screens in this group are joined by an unintended inspect-to-edit transition (filed on building-usage). (2) Phone map toolbar controls are 44 px (FloorWorkspaceToolbar.module.css container query ≤850 px), which meets the rubric's 44 px threshold but is below the design system's 48 px rule. They are secondary controls, so this is not filed. (3) The desktop map card's container is under 850 px wide at 1440, so the location count (role=status) is hidden on desktop as well as on phones. Strengths: status badges pair icon and text; map legend uses pattern as well as colour; visible zoom, fit and 2D/3D controls match the SAP GWL anchor; the leave guard defaults focus to Keep editing with a visible focus ring; there is no page overflow and axe is clean on all captures. INPUT_ATTESTATION: complete"
+}

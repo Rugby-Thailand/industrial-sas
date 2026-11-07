@@ -626,7 +626,7 @@ describe("BuildingModelWorkspace", () => {
     expect(edits[0]!.nextElementSibling).toHaveTextContent(building.code);
     fireEvent.click(edits[0]!);
     expect(
-      screen.getByRole("dialog", { name: "Building dimensions" }),
+      screen.getByRole("dialog", { name: "Building settings" }),
     ).toBeVisible();
   });
 
@@ -888,7 +888,7 @@ describe("BuildingSettingsDialog", () => {
     );
 
     expect(
-      screen.getByRole("dialog", { name: "Building dimensions" }),
+      screen.getByRole("dialog", { name: "Building settings" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Building name" })).toHaveValue(
       "Main storage",
@@ -897,7 +897,101 @@ describe("BuildingSettingsDialog", () => {
   });
 });
 
+it.each(["en", "th"] as const)(
+  "names the complete building settings dialog in %s while retaining the dimensions fieldset",
+  async (locale) => {
+    const t = messagesFor(locale).StorageLayouts;
+    renderWithIntl(
+      <BuildingSettingsDialog warehouseId="warehouse-a" building={building} />,
+      { locale, workspace: false },
+    );
+    fireEvent.click(screen.getByRole("button", { name: t.openSettings }));
+    const dialog = await screen.findByRole("dialog", { name: t.settingsTitle });
+    expect(dialog).toHaveAccessibleDescription(t.settingsDescription);
+    expect(
+      within(dialog).getByText(t.dimensions, { selector: "legend" }),
+    ).toBeVisible();
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: t.closeSettings }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(mutation).not.toHaveBeenCalled();
+  },
+);
+
 describe("IsometricBuilding", () => {
+  it.each([1, 2, 5, 16])(
+    "retains all %i floor labels and offset facts with a minimum that can exceed the mobile cap",
+    (count) => {
+      const rows = Array.from({ length: count }, (_, index) => ({
+        ...floors[0]!,
+        floorId: `floor-${index + 1}`,
+        floorNumber: index + 1,
+        ...(index > 0
+          ? {
+              widthMm: 10_000,
+              depthMm: 8_000,
+              offsetXMm: 1_000,
+              offsetYMm: 500,
+            }
+          : {}),
+      }));
+      const { container } = renderWithIntl(
+        <IsometricBuilding building={building} floors={rows} />,
+        { locale: "en", workspace: false },
+      );
+      const model = screen.getByRole("img", {
+        name: "Isometric building model",
+      });
+      expect(model.querySelectorAll("[data-model-floor]")).toHaveLength(count);
+      const labels = model.querySelectorAll("[data-model-labels] text");
+      expect(labels).toHaveLength(count);
+      expect(
+        Array.from(labels)
+          .map((label) => label.textContent)
+          .sort(),
+      ).toEqual(rows.map((row) => `Floor ${row.floorNumber}`).sort());
+      const svg = container.querySelector<SVGSVGElement>("svg[role=img]")!;
+      expect(svg.style.minHeight).toBe(`${count * 24 + 64}px`);
+      const box = svg.getAttribute("viewBox")!.split(" ").map(Number);
+      expect(svg.style.aspectRatio).toBe(`${box[2]} / ${box[3]}`);
+      expect(container.querySelectorAll("dl dt")).toHaveLength(count);
+      // Review callers omit the callback and keep a static definition list.
+      expect(container.querySelector("dl button")).toBeNull();
+    },
+  );
+
+  it.each(["en", "th"] as const)(
+    "keeps %s summary facts and selected indication while disabling pending floor buttons",
+    (locale) => {
+      const open = vi.fn();
+      const t = messagesFor(locale).StorageLayouts;
+      const { container } = renderWithIntl(
+        <IsometricBuilding
+          building={building}
+          floors={floors}
+          highlightedFloorNumber={2}
+          onOpenFloor={open}
+          openFloorDisabled
+        />,
+        { locale, workspace: false },
+      );
+      const list = container.querySelector("dl")!;
+      expect(list.querySelectorAll("dd")).toHaveLength(floors.length);
+      expect(within(list).getByText(t.selectedMode)).toBeVisible();
+      for (const row of floors) {
+        const name =
+          locale === "en"
+            ? `Open floor ${row.floorNumber} on the map`
+            : `เปิดชั้น ${row.floorNumber} ในแผนผัง`;
+        const button = within(list).getByRole("button", { name });
+        expect(button).toBeDisabled();
+        fireEvent.click(button);
+      }
+      expect(open).not.toHaveBeenCalled();
+    },
+  );
+
   it("paints lower floors before upper floors so the building remains stacked", () => {
     renderWithIntl(
       <IsometricBuilding

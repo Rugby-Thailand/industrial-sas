@@ -1922,5 +1922,36 @@
     ],
     "rowPresentation": "Same building identity Link and h2,48px minimum plus aria-hidden ChevronRight; one useBuildingRowState subscription and unchanged sharedControl/occupancy consumer. Mobile identity/status, metadata, occupancy; desktop two zero-minimum columns with occupancy spanning rows. No route/closure/permission/query/domain change.",
     "verification": "161 actual caller cases passed (151 across7 related files +10 focused catalogue cases), one worker and unchanged timeouts. Normal navigation fixtures/inventory, full ESLint, pinned Bun typecheck1201 and format passed. No actual navigation inventory state-target delta was reported; existing completed/completing entries remain unchanged. Fresh build/browser pixels still pending."
+  },
+  "loop6ModelSettingsReview": {
+    "summaryTargets": {
+      "withCallback": "IsometricBuilding > dl > div > dt > native Button + aria-hidden ChevronRight; existing dd facts and selected span",
+      "withoutCallback": "IsometricBuilding > dl > div > dt static localized floor text; unchanged dd facts and selected span"
+    },
+    "action": "Only BuildingModelWorkspace supplies floor => select({floor,view:storage}), through existing guard.requestTransition or editStep.complete; explicit pending disables native button. No new route/query/foreground owner. ReviewContent stays static.",
+    "inferredCaptureStates": [
+      "dirty",
+      "dialogOpen",
+      "pending",
+      "floorWritePending"
+    ],
+    "inferenceLimit": "Scanner follows captured select data into optional callback presence. Workspace supplies it unconditionally; actual dirty/pending states remain navigation-owned, not presentation exemptions.",
+    "settingsTarget": "BuildingSettingsDialog > DialogHeader > DialogTitle settingsTitle and existing DialogDescription settingsDescription; dimensions fieldset unchanged.",
+    "modelSizing": "SVG mobile aspect ratio from unchanged computed viewBox, nominal22rem max and floors.length*24+64 CSS minimum winning; desktop26rem retained. Projection, slab/offset inputs, gutter, label-collision algorithm untouched.",
+    "cases": [
+      {
+        "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+        "name": "opens the exact summary floor with %s %s and preserves origin, Forward and remount"
+      },
+      {
+        "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+        "name": "keeps a dirty floor before model access, then discards through its owner and opens the chosen summary floor"
+      },
+      {
+        "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+        "name": "keeps pending floor work ahead of model summary access until the original save settles"
+      }
+    ],
+    "browserStatus": "Pending fresh current-source build/capture/runtime. Unit counts1/2/5/16 with offsets do not establish real multi-floor fixture pixels."
   }
 }

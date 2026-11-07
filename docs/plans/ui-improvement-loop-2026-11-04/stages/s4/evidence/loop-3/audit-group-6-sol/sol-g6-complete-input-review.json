@@ -1,0 +1,34 @@
+{
+  "accepted": true,
+  "processExitCode": 0,
+  "mandatoryInputsAttested": true,
+  "basis": "Inspected command log for complete mandatory docs/runtime,12 PNG pixels and8 distinct ARIA. Four claimed duplicate pairs byte-verified independently; log and all provenance hashes match. Frozen source only.",
+  "duplicateChecks": [
+    {
+      "mobile": "output/ui-loop/s4/loop-3/building-usage__th-mobile-light.aria.yml",
+      "desktop": "output/ui-loop/s4/loop-3/building-usage__th-desktop-light.aria.yml",
+      "byteEqual": true,
+      "sha256": "2e205e3e9eb22189fc49844adf633d76e177bfd913c46330130642701a635d59"
+    },
+    {
+      "mobile": "output/ui-loop/s4/loop-3/building-usage__en-mobile-dark.aria.yml",
+      "desktop": "output/ui-loop/s4/loop-3/building-usage__en-desktop-dark.aria.yml",
+      "byteEqual": true,
+      "sha256": "fed1b1536f3e4828cd5596f43bc21e53c5cdb2abf507a166534406d1c334905b"
+    },
+    {
+      "mobile": "output/ui-loop/s4/loop-3/floor-editor__th-mobile-light--dirty.aria.yml",
+      "desktop": "output/ui-loop/s4/loop-3/floor-editor__th-desktop-light--dirty.aria.yml",
+      "byteEqual": true,
+      "sha256": "f8d56e0fc2891877cabfc0acc10a68e551fedaf259a70b9ae9f8f97c72fcae48"
+    },
+    {
+      "mobile": "output/ui-loop/s4/loop-3/floor-editor__en-mobile-dark--dirty.aria.yml",
+      "desktop": "output/ui-loop/s4/loop-3/floor-editor__en-desktop-dark--dirty.aria.yml",
+      "byteEqual": true,
+      "sha256": "4b6337d8c5f0f41c9c8aebc5597a2383dcba22743d3dc06264f9efb7dd4d876c"
+    }
+  ],
+  "notes": "INPUT_ATTESTATION: complete. Inspected all 12 declared PNGs as pixels in numbered order, accounting for the phone captures' 2\u00d7 density. Fully read rubric.md (91 lines), decisions.md (34), PRODUCT.md (35), design-system.md (274), runtime-qa.json (1\u20131893), and audit.schema.json (82). Truncated initial document output was reread in bounded, untruncated chunks through EOF. Read the supplied benchmark sections completely, including the repository's warehouse section (57\u201389), warehouse anchors (204\u2013213), and cross-cutting anchors (245\u2013257). Read all eight distinct ARIA snapshots in full (1,754 lines). Direct byte comparisons verified four identical pairs before deduplication: building-usage Thai mobile/desktop; building-usage English mobile/desktop; dirty floor-editor Thai mobile/desktop; dirty floor-editor English mobile/desktop. The four clean floor-editor snapshots were distinct and each read fully. Frozen-source inspection included BuildingAreaDetails.tsx in full, LayoutTaskBar.tsx in full, FloorWorkspaceToolbar.tsx in full, and StorageLayoutScreens.tsx sections 1810\u20131940 and 2400\u20132590; source citations use original repository-relative paths. Source was read only beneath the supplied frozen source directory. The runtime evidence identifies commit 639032f66cdf9b22687b91f8bac413e165f619cc and application hash a8899b86cad6f8151b0941905d6e5b6bd09350e4230042b8cf786b3e7500f5c6. No mandatory input was unavailable. Supplemental images referenced inside runtime evidence were not independently pixel-inspected and are not used as visual evidence here. Coverage findings do not reduce captured-state dimension scores. Shared strengths include readable Thai, English parity, semantic controls, visible dirty-dialog focus, distinguishable status treatments, and reported clean axe/console/overflow checks. The main responsive inconsistency is that desktop exposes operational facts and editing controls immediately while mobile requires additional discovery. Runtime evidence remains admin/emulation-only; physical-device and worker-role coverage is unestablished. No earlier scores, auditor outputs, separate implementer notes, changes files, ledger, git diff, secrets, environment files, live application source, other agents or models were inspected or used.",
+  "logVisibilityLimit": "Codex command log retains command paths and outputs; source/image/runtime provenance verified separately."
+}

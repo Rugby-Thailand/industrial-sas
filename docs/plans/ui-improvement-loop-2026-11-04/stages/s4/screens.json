@@ -368,6 +368,15 @@
             "name": "saved-name",
             "selector": "[role=dialog] input[name=name]",
             "min": 1
+          },
+          {
+            "name": "settings-title",
+            "selector": "[role=dialog] h2",
+            "text": {
+              "en": "Building settings",
+              "th": "ตั้งค่าอาคาร"
+            },
+            "max": 1
           }
         ],
         "forbidden": [

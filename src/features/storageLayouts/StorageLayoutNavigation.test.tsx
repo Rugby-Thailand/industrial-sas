@@ -1,3 +1,4 @@
+import userEvent from "@testing-library/user-event";
 import {
   act,
   cleanup,
@@ -205,6 +206,149 @@ async function openFloorDimensions() {
   );
   return screen.getByRole("spinbutton", { name: "Width (m)" });
 }
+
+describe("building model floor summary navigation", () => {
+  it("keeps pending floor work ahead of model summary access until the original save settles", async () => {
+    let finish!: (result: unknown) => void;
+    const save = mutationFor("storageLayouts/writes:saveStorageFloor");
+    save.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    guarded(workspace([floor(), floor({ floorId: "f2", floorNumber: 2 })]));
+    fireEvent.click(screen.getByRole("button", { name: "Edit floor 1" }));
+    const width = await openFloorDimensions();
+    fireEvent.change(width, { target: { value: "19.995" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save floor" }));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    const pendingUrl = href();
+    fireEvent.click(screen.getByRole("button", { name: "Building model" }));
+    // The active step's blocked completion refuses the transition before a
+    // consent dialog: pending work cannot be discarded through model access.
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(href()).toBe(pendingUrl);
+    expect(
+      screen.queryByRole("button", { name: "Open floor 2 on the map" }),
+    ).toBeNull();
+    await nativeBack();
+    await waitFor(() => expect(href()).toBe(pendingUrl));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await act(async () =>
+      finish({
+        ok: true,
+        value: { written: false, error: { code: "VERSION_CONFLICT" } },
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Save floor" })).toBeEnabled(),
+    );
+    expect(screen.getByRole("spinbutton", { name: "Width (m)" })).toHaveValue(
+      19.995,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Building model" }));
+    fireEvent.click(
+      within(await prompt()).getByRole("button", { name: "Discard changes" }),
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Open floor 2 on the map" }),
+    );
+    await waitFor(() =>
+      expect(href()).toBe(BUILDING_URL.replace("floor=1", "floor=2")),
+    );
+    await nativeBack();
+    await waitFor(() => expect(href()).toBe(ORIGIN));
+  });
+
+  it.each([
+    ["en", "{Enter}"],
+    ["en", " "],
+    ["th", "{Enter}"],
+    ["th", " "],
+  ] as const)(
+    "opens the exact summary floor with %s %s and preserves origin, Forward and remount",
+    async (locale, key) => {
+      const modelUrl = `/${locale}/master-data/storage-layouts/pd?floor=1&view=building&kept=yes#map`;
+      window.history.replaceState(window.history.state, "", modelUrl);
+      const rows = [floor(), floor({ floorId: "f2", floorNumber: 2 })];
+      const mount = () =>
+        renderWithIntl(
+          <DraftGuardProvider>{workspace(rows)}</DraftGuardProvider>,
+          {
+            locale,
+            workspace: false,
+            preserveProviders: true,
+          },
+        );
+      let view = mount();
+      const name =
+        locale === "en" ? "Open floor 2 on the map" : "เปิดชั้น 2 ในแผนผัง";
+      const button = screen.getByRole("button", { name });
+      expect(button).toHaveAttribute("type", "button");
+      button.focus();
+      await userEvent.setup().keyboard(key);
+      const target = modelUrl.replace(
+        "floor=1&view=building",
+        "floor=2&view=storage",
+      );
+      await waitFor(() => expect(href()).toBe(target));
+      expect(screen.queryByRole("button", { name })).toBeNull();
+      view.unmount();
+      view = mount();
+      expect(href()).toBe(target);
+      expect(
+        screen.getByRole("button", {
+          name: messagesFor(locale).StorageLayouts.storageFloorView,
+        }),
+      ).toHaveAttribute("aria-pressed", "true");
+      await nativeBack();
+      // beforeEach's actual preceding entry is English; locale is retained by the
+      // target, while Back restores the real origin instead of inventing one.
+      await waitFor(() => expect(href()).toBe(ORIGIN));
+      await nativeForward();
+      await waitFor(() => expect(href()).toBe(target));
+      expect(
+        screen.getByRole("button", {
+          name: messagesFor(locale).StorageLayouts.storageFloorView,
+        }),
+      ).toHaveAttribute("aria-pressed", "true");
+      view.unmount();
+    },
+  );
+
+  it("keeps a dirty floor before model access, then discards through its owner and opens the chosen summary floor", async () => {
+    guarded(workspace([floor(), floor({ floorId: "f2", floorNumber: 2 })]));
+    fireEvent.click(screen.getByRole("button", { name: "Edit floor 1" }));
+    const width = await openFloorDimensions();
+    fireEvent.change(width, { target: { value: "19.995" } });
+    fireEvent.click(screen.getByRole("button", { name: "Building model" }));
+    fireEvent.click(
+      within(await prompt()).getByRole("button", { name: "Keep editing" }),
+    );
+    expect(screen.getByRole("spinbutton", { name: "Width (m)" })).toHaveValue(
+      19.995,
+    );
+    expect(
+      screen.queryByRole("button", { name: "Open floor 2 on the map" }),
+    ).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Building model" }));
+    fireEvent.click(
+      within(await prompt()).getByRole("button", { name: "Discard changes" }),
+    );
+    await waitFor(() => expect(params().get("editing")).toBeNull());
+    const open = await screen.findByRole("button", {
+      name: "Open floor 2 on the map",
+    });
+    open.focus();
+    await userEvent.setup().keyboard("{Enter}");
+    await waitFor(() =>
+      expect(href()).toBe(BUILDING_URL.replace("floor=1", "floor=2")),
+    );
+    await nativeBack();
+    await waitFor(() => expect(href()).toBe(ORIGIN));
+  });
+});
 
 describe("floor editor workflow step", () => {
   it("native Back closes the floor editor before leaving the building, keeping floor, query and hash", async () => {
@@ -1064,7 +1208,7 @@ describe("building settings and creation", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Edit building settings" }),
     );
-    await screen.findByRole("dialog", { name: "Building dimensions" });
+    await screen.findByRole("dialog", { name: "Building settings" });
     await nativeBack();
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(href()).toBe(BUILDING_URL);
@@ -1112,7 +1256,7 @@ describe("building settings and creation", () => {
       ).toBeNull(),
     );
     expect(
-      screen.getByRole("dialog", { name: "Building dimensions" }),
+      screen.getByRole("dialog", { name: "Building settings" }),
     ).toBeVisible();
     expect(screen.getByText("Floor 2 removed.")).toBeVisible();
   });

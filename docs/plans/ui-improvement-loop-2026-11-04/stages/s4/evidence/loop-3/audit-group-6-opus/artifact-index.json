@@ -1,0 +1,42 @@
+{
+  "sourceCommit": "639032f66cdf9b22687b91f8bac413e165f619cc",
+  "partialGroupOnly": true,
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-3/raw-opus-g6-complete.json",
+      "archive": "raw-opus-g6-complete.json",
+      "sourceSha256": "eca5289b3afadc24e71ae90527d19520a5bca64cc9cae87b82de3ddd01a53e23",
+      "archiveSha256": "eca5289b3afadc24e71ae90527d19520a5bca64cc9cae87b82de3ddd01a53e23"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/opus-run-results-g6-complete.json",
+      "archive": "opus-run-results-g6-complete.json",
+      "sourceSha256": "4ce32f811d5b96790ba7a6767980359cf3ff597d73808eb849d00629ff7127f2",
+      "archiveSha256": "4ce32f811d5b96790ba7a6767980359cf3ff597d73808eb849d00629ff7127f2"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/audit-opus-g6-complete.json",
+      "archive": "audit-opus-g6-complete.json",
+      "sourceSha256": "d23d710215967a69d50958a3e6a0fca4d2185aa75037a194c03189ed8ee58ebc",
+      "archiveSha256": "d23d710215967a69d50958a3e6a0fca4d2185aa75037a194c03189ed8ee58ebc"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/kiro-opus-g6-complete.log",
+      "archive": "kiro-opus-g6-complete.log.gz",
+      "sourceSha256": "4c79a887363541e03baebb8733a0c90e51335006a7741022a674c688c154c503",
+      "archiveSha256": "9a56e1d178398bd0f940dd0144e84747d827305d0822fe9054e80ea64157a1a5"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/effective-opus-g6-complete.md",
+      "archive": "effective-opus-g6-complete.md.gz",
+      "sourceSha256": "cadb30a2d0d6ea60d5135fb981ec9da35c1e8e2330054014bbfdb4652849b805",
+      "archiveSha256": "ef9144a2964f9d142b0b88025bd885274aa71b3d18a36577077388aa9c939d74"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/opus-g6-complete-input-review.json",
+      "archive": "opus-g6-complete-input-review.json",
+      "sourceSha256": "775833dd79f3fa0bee26446eef514e20108c6a8330f169c1afcd550002cb64a8",
+      "archiveSha256": "775833dd79f3fa0bee26446eef514e20108c6a8330f169c1afcd550002cb64a8"
+    }
+  ]
+}

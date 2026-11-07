@@ -1,0 +1,93 @@
+{
+  "screens": [
+    {
+      "id": "building-model",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Mobile model reserves excessive vertical space",
+          "evidence": "building-model__th-mobile-light.png and building-model__en-mobile-dark.png: substantial blank space surrounds the slabs, pushing floor dimensions and location counts down to approximately CSS y=750. src/features/storageLayouts/StorageLayoutScreens.tsx:1617 fixes the mobile SVG height at 22rem.",
+          "fix": "Give IsometricBuilding a responsive aspect ratio and a smaller mobile height, retaining the label gutter and minimum height needed for additional floors. Keep the floor summary close beneath the drawing using existing spacing tokens.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Floor summaries provide no direct drill-down",
+          "evidence": "All four building-model PNGs show Floor 1 selected and a Floor 2 summary without a selection or opening affordance. Their ARIA snapshots expose these as terms and definitions. src/features/storageLayouts/StorageLayoutScreens.tsx:1696 renders static summary rows; the existing WorkspaceFloorSelector is supplied only to the storage view at line 1912.",
+          "fix": "Expose the existing floor selector in model view, or give summary rows clearly named controls that select the floor and open its map through the existing guarded select function. Preserve locale, query, hash and workflow ownership.",
+          "benchmark": "SAP EWM Graphical Warehouse Layout: visible objects provide direct access to their details."
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Compact the mobile model and provide direct, accessible access from each floor summary to its map."
+    },
+    {
+      "id": "building-settings",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The dialog title understates its settings scope",
+          "evidence": "All building-settings PNGs title the dialog “ขนาดอาคาร / Building dimensions”, although it also contains renaming, floor creation/removal and archiving. The lifecycle section is below the initial mobile viewport. The English description additionally uses “measured envelope”. src/features/storageLayouts/StorageLayoutScreens.tsx:935–956 confirms the title and broader contents.",
+          "fix": "Title the existing Dialog “ตั้งค่าอาคาร / Building settings”, retain “Building dimensions” for the measurement fieldset, and use plain description text such as “Change the building name, dimensions, floors or archive status.”",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Settings write and dismissal paths lack runtime evidence",
+          "evidence": "runtime-qa.json explicitly excludes successful writes. Its heldPending cases exercise createStorageBuilding, while navigation cases concern floor editing rather than this settings dialog. The supplied settings snapshots show an unchanged form only.",
+          "fix": "Provide verified BuildingSettingsDialog cases for save, add/remove floors, archive, rejected writes with retained drafts, and dirty/pending Close and Back handling, including the next Back and preserved origin.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Use a settings-wide title and plain description so the dialog’s full purpose is immediately clear."
+    },
+    {
+      "id": "building-help",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Help dismissal and focus return are not established",
+          "evidence": "The four building-help PNGs and ARIA snapshots establish readable content, checklist states and a named Close control. runtime-qa.json contains no case specifically exercising this help dialog’s Close, Escape, native Back or focus return.",
+          "fix": "Provide verified cases showing each dismissal method closes only the help dialog, restores focus to Layout help, and leaves the subsequent Back restoring the actual earlier workflow.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The captured presentation already meets 9; verify the dialog-specific dismissal and focus-return paths."
+    }
+  ],
+  "notes": "INPUT_ATTESTATION: complete. Fully read rubric.md lines 1–91, decisions.md 1–34, PRODUCT.md 1–35, design-system.md 1–274, runtime-qa.json 1–1893, and audit.schema.json. Truncated initial design-system output was replaced by complete bounded reads. Inspected the supplied benchmark sections and their authoritative local counterparts: section 2, Warehouse desktop audit anchors, and Cross-cutting anchors. Inspected all 12 listed PNGs as pixels in numbered order, accounting for 2× phone density; none was unavailable. Read every distinct listed ARIA snapshot to EOF: four model snapshots, two settings snapshots and two help snapshots. SHA-256 checks and direct byte comparisons verified four identical mobile/desktop pairs: settings Thai, settings English, help Thai and help English; only those counterparts were deduplicated. Source findings were checked solely in relevant frozen sections of src/features/storageLayouts/StorageLayoutScreens.tsx, src/features/storageLayouts/LayoutTaskBar.tsx and the imported src/components/ui/dialog.tsx under the supplied source directory. Runtime metadata matches the supplied commit and application hash. No live application source, earlier scores, auditor reports, change ledgers, secrets or environment files were inspected; no other agents or models were run. Shared shell controls and dialog presentation are consistent across this group, with no additional demonstrated shell defect. Supplied captures report no overflow, console errors or axe violations. Runtime evidence is admin-only emulation and explicitly lacks successful write/completion and physical-device coverage; these limitations did not reduce captured-state dimensions. The malformed review-route failures concern another screen and were not assigned to this group."
+}

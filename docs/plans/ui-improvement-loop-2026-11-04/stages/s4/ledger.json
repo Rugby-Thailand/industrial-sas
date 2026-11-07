@@ -319,8 +319,8 @@
       "auditBinding": "evidence/loop-3/audit-freeze/audit-bundle-binding.json",
       "auditProgress": {
         "completeGroups": {
-          "sol": [1, 2, 3, 4],
-          "opus": [1, 2, 3, 4]
+          "sol": [1, 2, 3, 4, 5, 6],
+          "opus": [1, 2, 3, 4, 5, 6]
         },
         "catalogueSol": 8,
         "catalogueOpusComplete": 8,
@@ -339,7 +339,11 @@
           "evidence/loop-3/audit-group-3-sol",
           "evidence/loop-3/audit-group-3-opus",
           "evidence/loop-3/audit-group-4-sol",
-          "evidence/loop-3/audit-group-4-opus"
+          "evidence/loop-3/audit-group-4-opus",
+          "evidence/loop-3/audit-group-5-sol",
+          "evidence/loop-3/audit-group-6-sol",
+          "evidence/loop-3/audit-group-5-opus",
+          "evidence/loop-3/audit-group-6-opus"
         ],
         "group2Opus": {
           "buildings-empty": 8,
@@ -364,8 +368,26 @@
           "building-table": 8
         },
         "remainingGroups": {
-          "sol": [5, 6, 7, 8, 9, 10, 11, 12, 13],
-          "opus": [5, 6, 7, 8, 9, 10, 11, 12, 13]
+          "sol": [7, 8, 9, 10, 11, 12, 13],
+          "opus": [7, 8, 9, 10, 11, 12, 13]
+        },
+        "group5Sol": {
+          "building-model": 8,
+          "building-settings": 9,
+          "building-help": 9
+        },
+        "group6Sol": {
+          "building-usage": 8,
+          "floor-editor": 8
+        },
+        "group5Opus": {
+          "building-model": 7,
+          "building-settings": 7,
+          "building-help": 8
+        },
+        "group6Opus": {
+          "building-usage": 8,
+          "floor-editor": 8
         }
       }
     },

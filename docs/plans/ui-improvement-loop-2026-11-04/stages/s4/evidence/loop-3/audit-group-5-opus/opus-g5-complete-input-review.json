@@ -1,0 +1,45 @@
+{
+  "accepted": true,
+  "processExitCode": 0,
+  "mandatoryInputsAttested": true,
+  "basis": "All mandatory documents/runtime read through EOF,12PNGpixels,all12 ARIA; four claimed duplicate pairs independently byte-verified. Log+all35 provenance hashes verified. Supplied benchmark sections read as required; full benchmark file not required.",
+  "duplicateChecks": [
+    {
+      "mobile": "output/ui-loop/s4/loop-3/building-settings__th-mobile-light.aria.yml",
+      "desktop": "output/ui-loop/s4/loop-3/building-settings__th-desktop-light.aria.yml",
+      "byteEqual": true,
+      "sha256": "b2fe9048e887cb128f5f4191bda95de80b8fa4b21185fbb66b32ae7c71ea7bb0"
+    },
+    {
+      "mobile": "output/ui-loop/s4/loop-3/building-settings__en-mobile-dark.aria.yml",
+      "desktop": "output/ui-loop/s4/loop-3/building-settings__en-desktop-dark.aria.yml",
+      "byteEqual": true,
+      "sha256": "755d827c45596150a8ecb46575a06f70ddcf58613d9bba8bf9003d08a50063fd"
+    },
+    {
+      "mobile": "output/ui-loop/s4/loop-3/building-help__th-mobile-light.aria.yml",
+      "desktop": "output/ui-loop/s4/loop-3/building-help__th-desktop-light.aria.yml",
+      "byteEqual": true,
+      "sha256": "65fdacbb464159a4c44ea82003034bce8d185a462a68f7fba4521eb2c60f5813"
+    },
+    {
+      "mobile": "output/ui-loop/s4/loop-3/building-help__en-mobile-dark.aria.yml",
+      "desktop": "output/ui-loop/s4/loop-3/building-help__en-desktop-dark.aria.yml",
+      "byteEqual": true,
+      "sha256": "522d1cc68a5e0a52506750c00e45cef4daf10e5f3428d691f476377cf3673e3e"
+    }
+  ],
+  "files": {
+    "raw-opus-g5-complete.json": "9df26644be493a7db7a893e259b73602625f8a47bb11a8c25c7b346540db9ac5",
+    "opus-run-results-g5-complete.json": "5f7fd49de254c1b6fd51a904b47277284e5ea82736e114458cbe57097b41f7ab",
+    "audit-opus-g5-complete.json": "594dc333122ad7e8459223111c1f0ffafcd405b8f63aebfda024b2df308be038",
+    "kiro-opus-g5-complete.log": "2d5476c8756acfc9c23de759053d649d09d22c038c7b19e61064ca30b66f5110",
+    "effective-opus-g5-complete.md": "e52a107cdafd9ddce3b370f06613ad73f4585337b95f4e5e142bde3bdae01dec"
+  },
+  "notes": "Auditor: claude-opus-5.5 through Kiro CLI, blind. Source frozen at 639032f66cdf9b22687b91f8bac413e165f619cc (app SHA-256 a8899b86…f5c6), read only under output/ui-loop/s4/loop-3/source; citations use repository-relative paths. Inputs inspected: rubric.md read in full; decisions.md read in full; PRODUCT.md read in full; docs/plans/design-system.md read to EOF in two bounded chunks (lines 1-183 hit the character limit inside line 183, and lines 183-274 were then read in full, including that line); runtime-qa.json read to EOF in three chunks (lines 1-860, 861-1560, 1561-1893). Benchmark: the module section and cross-cutting anchors supplied in the prompt were read; the benchmark file itself was not opened, because the supplied sections were the stated input. All 12 PNGs were inspected as pixels with the image tool. ARIA: every one of the 12 snapshots was read in full. md5 confirms that settings th-mobile = th-desktop, settings en-mobile = en-desktop, help th-mobile = th-desktop and help en-mobile = en-desktop are byte-identical, and all were still read. The four building-model snapshots are distinct and all were read. Source read by section for findings: StorageLayoutScreens.tsx lines 905-984, 1100-1469, 1525-1930; LayoutTaskBar.tsx in full; selected messages/th.json and en.json keys through grep. I did not read prior scores, other auditors, implementer notes, ledgers, diffs or env files. No input was unavailable. Cross-screen: the building header metadata line hard-codes ' m' in Thai (StorageLayoutScreens.tsx:1843-1844), which affects every building-workspace capture; it is filed on building-model. The page h1 uses text-xl (20/28) instead of the design-system 24/32 on the building workspace; it is filed on building-model. Help and settings dialog titles do not match their triggers ('วิธีใช้ผัง' → 'ตั้งค่าผังจัดเก็บ'; 'แก้ไขการตั้งค่าอาคาร' → 'ขนาดอาคาร'); filed per screen. Minor, not filed: the model term's accessible text concatenates 'ชั้น 1เลือกอยู่ / Floor 1Selected' without a separator (StorageLayoutScreens.tsx:1702-1708); the help path line 'Building › Floor › Storage spot › Exact position.' is styled like a heading but is a paragraph with a trailing period (LayoutTaskBar.tsx:240-242); the Thai help item breaks '(ถ้า' / 'มี)' across lines on phone. Positive: axe is clean, there is no page overflow, status is never shown by colour alone (icons plus Done/เสร็จแล้ว text), the disabled Active switch has a named reason button, mobile task buttons are 48px (LayoutTaskBar.tsx min-h-12), and the help dialog shows the full Building › Floor › Spot › Position path. Computed scores (min(rounded average, cap)): building-model average 7.29 → 7, cap 8 (5 P2 UI findings) → 7; building-settings average 7.29 → 7, cap 8 → 7; building-help average 7.71 → 8, cap 9 (2 P2 UI findings) → 8. INPUT_ATTESTATION: complete",
+  "limits": [
+    "Unsupported Kiro effort warning retained; no model substitution.",
+    "Findings do not authorize new occupancy queries, predicates, capacity or fixture changes.",
+    "Frozen scores only; no current-source inheritance."
+  ]
+}

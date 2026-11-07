@@ -1,0 +1,117 @@
+{
+  "auditor": "gpt-6.1-sol",
+  "stage": 4,
+  "loop": "3",
+  "capturedAt": "2026-11-06T20:51:14.089Z",
+  "screens": [
+    {
+      "id": "building-usage",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Mobile inventory rows put status outside the visible columns",
+          "evidence": "building-usage__th-mobile-light.png and building-usage__en-mobile-dark.png, inventory table: product and location fill the visible width; neither row's Reserved status is visible. Desktop counterparts show that status immediately. src/features/storageLayouts/BuildingAreaDetails.tsx:309, :335, :353 and :368 confirm three minimum-width columns inside the scroller.",
+          "fix": "On mobile, place the existing PlacementStatusBadge beside the pallet identity and stack location beneath it. Keep placement metadata secondary and retain the desktop table, semantic headers, and contained scrolling.",
+          "benchmark": "",
+          "id": "S4-L3-solg6-complete-01"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Breakdown loading, failure and filtered-empty states remain unverified",
+          "evidence": "All four building-usage captures show the populated dialog with Status set to All. Their full ARIA snapshots show the same state; runtime-qa.json supplies no breakdown-specific loading, failure or filtering checks.",
+          "fix": "Capture and verify loading, failed retrieval with recovery, and a status filter returning no rows in Thai and English. Include keyboard operation of SelectControl and dialog dismissal/focus return.",
+          "benchmark": "",
+          "id": "S4-L3-solg6-complete-02"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Keep each inventory row's status visible beside its identity on mobile, with location and placement metadata arranged beneath it.",
+      "average": 8.4,
+      "cap": 9,
+      "score": 8
+    },
+    {
+      "id": "floor-editor",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Mobile editing opens without a visible route to the editing fields",
+          "evidence": "floor-editor__th-mobile-light.png and floor-editor__en-mobile-dark.png: Edit floor 1 is selected, but the entire first viewport contains navigation, toolbars and the map; dimensions and unavailable-area controls are below it without a visible shortcut. Desktop counterparts expose those controls beside the map. Full mobile ARIA snapshots place Floor dimensions after the map. src/features/storageLayouts/StorageLayoutScreens.tsx:2433, :2438 and :2511 confirm the stacked order.",
+          "fix": "Add a visible mobile Button beside the editing hint that scrolls to and focuses the existing floor-controls section. Keep the shared CollapsibleSection and map, and preserve draft protection and workflow ownership.",
+          "benchmark": "",
+          "id": "S4-L3-solg6-complete-03"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Successful floor saves and save-failure recovery lack runtime evidence",
+          "evidence": "runtime-qa.json verifies dirty Back, Keep editing and Discard across all four variants, but explicitly states that no successful backend write/completion was established. Its held-pending checks exercise createStorageBuilding, not floor saving. The four dirty captures show the confirmation before an action.",
+          "fix": "Verify floor Save and continue through pending, successful completion and failed-save recovery. Confirm draft retention, duplicate-submit protection, and the next Back after completion in both locales and viewport classes.",
+          "benchmark": "",
+          "id": "S4-L3-solg6-complete-04"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Expose an obvious mobile shortcut to the floor-editing controls while retaining the strong desktop arrangement and clear dirty-change dialog.",
+      "average": 8.4,
+      "cap": 9,
+      "score": 8
+    }
+  ],
+  "missing": [
+    "buildings",
+    "buildings-empty",
+    "buildings-loading",
+    "buildings-error",
+    "building-new",
+    "building-new-dirty",
+    "building-map",
+    "building-table",
+    "building-model",
+    "building-settings",
+    "building-help",
+    "floor-dimensions",
+    "floor-area-new",
+    "floor-location-new",
+    "review-active",
+    "building-unavailable",
+    "locations",
+    "locations-empty",
+    "floor-offset",
+    "floor-empty-search",
+    "building-loading",
+    "building-new-pending",
+    "floor-selection",
+    "floor-spot-edit",
+    "floor-positions",
+    "building-status-confirm",
+    "review-draft",
+    "building-vacant"
+  ],
+  "stageScore": 8,
+  "stageMedian": 8,
+  "notes": [
+    "INPUT_ATTESTATION: complete. Inspected all 12 declared PNGs as pixels in numbered order, accounting for the phone captures' 2× density. Fully read rubric.md (91 lines), decisions.md (34), PRODUCT.md (35), design-system.md (274), runtime-qa.json (1–1893), and audit.schema.json (82). Truncated initial document output was reread in bounded, untruncated chunks through EOF. Read the supplied benchmark sections completely, including the repository's warehouse section (57–89), warehouse anchors (204–213), and cross-cutting anchors (245–257). Read all eight distinct ARIA snapshots in full (1,754 lines). Direct byte comparisons verified four identical pairs before deduplication: building-usage Thai mobile/desktop; building-usage English mobile/desktop; dirty floor-editor Thai mobile/desktop; dirty floor-editor English mobile/desktop. The four clean floor-editor snapshots were distinct and each read fully. Frozen-source inspection included BuildingAreaDetails.tsx in full, LayoutTaskBar.tsx in full, FloorWorkspaceToolbar.tsx in full, and StorageLayoutScreens.tsx sections 1810–1940 and 2400–2590; source citations use original repository-relative paths. Source was read only beneath the supplied frozen source directory. The runtime evidence identifies commit 639032f66cdf9b22687b91f8bac413e165f619cc and application hash a8899b86cad6f8151b0941905d6e5b6bd09350e4230042b8cf786b3e7500f5c6. No mandatory input was unavailable. Supplemental images referenced inside runtime evidence were not independently pixel-inspected and are not used as visual evidence here. Coverage findings do not reduce captured-state dimension scores. Shared strengths include readable Thai, English parity, semantic controls, visible dirty-dialog focus, distinguishable status treatments, and reported clean axe/console/overflow checks. The main responsive inconsistency is that desktop exposes operational facts and editing controls immediately while mobile requires additional discovery. Runtime evidence remains admin/emulation-only; physical-device and worker-role coverage is unestablished. No earlier scores, auditor outputs, separate implementer notes, changes files, ledger, git diff, secrets, environment files, live application source, other agents or models were inspected or used."
+  ]
+}

@@ -942,7 +942,7 @@ export function BuildingSettingsDialog({
         className="max-w-3xl gap-0 overflow-hidden p-0"
       >
         <DialogHeader className="border-b border-border px-6 py-5 pr-16">
-          <DialogTitle>{t("dimensions")}</DialogTitle>
+          <DialogTitle>{t("settingsTitle")}</DialogTitle>
           <DialogDescription>{t("settingsDescription")}</DialogDescription>
         </DialogHeader>
         <div className="max-h-[calc(100dvh-10rem)] space-y-6 overflow-y-auto p-6">
@@ -1543,11 +1543,15 @@ export function IsometricBuilding({
   floors,
   highlightedFloorNumber,
   action,
+  onOpenFloor,
+  openFloorDisabled = false,
 }: {
   readonly building: StorageBuildingRow;
   readonly floors: readonly StorageFloorRow[];
   readonly highlightedFloorNumber?: number;
   readonly action?: ReactNode;
+  readonly onOpenFloor?: (floor: number) => void;
+  readonly openFloorDisabled?: boolean;
 }) {
   const t = useTranslations("StorageLayouts");
   const th = useLocale() === "th";
@@ -1623,8 +1627,12 @@ export function IsometricBuilding({
         role="img"
         aria-label={t("modelLabel")}
         viewBox={`${geometry.viewBox.x - labelGutter} ${viewY} ${viewWidth} ${viewHeight}`}
-        className="h-[22rem] w-full sm:h-[26rem]"
-        style={{ minHeight: floors.length * 24 + 64 }}
+        className="h-auto max-h-[22rem] w-full sm:h-[26rem] sm:max-h-none"
+        style={{
+          aspectRatio: `${viewWidth} / ${viewHeight}`,
+          // CSS minimum wins over the nominal cap for many-floor label fit.
+          minHeight: floors.length * 24 + 64,
+        }}
       >
         <defs>
           <pattern
@@ -1709,7 +1717,24 @@ export function IsometricBuilding({
             className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3"
           >
             <dt className="font-semibold">
-              {t("floor", { floor: floor.floorNumber })}
+              {onOpenFloor ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="min-h-12 max-w-full justify-start px-2 text-left whitespace-normal"
+                  aria-label={t("openFloorOnMap", { floor: floor.floorNumber })}
+                  disabled={openFloorDisabled}
+                  onClick={() => onOpenFloor(floor.floorNumber)}
+                >
+                  {t("floor", { floor: floor.floorNumber })}
+                  <ChevronRight
+                    aria-hidden="true"
+                    className="size-4 shrink-0"
+                  />
+                </Button>
+              ) : (
+                t("floor", { floor: floor.floorNumber })
+              )}
               {highlightedFloorNumber === floor.floorNumber && (
                 <span className="ml-2 text-xs text-muted">
                   {t("selectedMode")}
@@ -1910,6 +1935,8 @@ export function BuildingModelWorkspace({
           building={building}
           floors={floors}
           highlightedFloorNumber={selectedFloorNumber}
+          onOpenFloor={(floor) => select({ floor, view: "storage" })}
+          openFloorDisabled={pending}
         />
       ) : selectedFloor ? (
         <>

@@ -1,0 +1,179 @@
+{
+  "scope": "177 actual caller cases plus normal navigation/full ESLint/typecheck pass; separate normal format retry passes with exact source hash unchanged. Original test/inventory/raw-prompt format failures retained. No build/browser pass implied.",
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-6/model-settings-checks.json",
+      "archive": "model-settings-checks.json.gz",
+      "sourceSha256": "d71ea80ddb98ac2b8a643b201a1a2ebddef9d642d110209b1a5f99fa0ae3b0a8",
+      "archiveSha256": "723e26f7afa79da606634696cd14d2ef51bc7ba9585e53cb013cd6a37b9fc0d8"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/model-settings-source.json",
+      "archive": "model-settings-source.json.gz",
+      "sourceSha256": "135c0b03cf36a52208246449cc232c24f8c4b03d9dccf4438e9116bd15eea670",
+      "archiveSha256": "70c51c93de98b2750ecdbea87ace7987b3d03c687f7e0d9e2a00c9c2e5d488e9"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/model-settings-tests.json",
+      "archive": "model-settings-tests.json.gz",
+      "sourceSha256": "343cfa1f468e7db8a20cd0f5ca98d9aa41a0b07b38ef4ea87adf49f7f666fe0e",
+      "archiveSha256": "9d73d08cdcbb964d6b7802075ecd9e346c58ea3751b65f00c987b2573736ac49"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/model-settings-tests.log",
+      "archive": "model-settings-tests.log.gz",
+      "sourceSha256": "e789d6450e47589f410167e32b198b0ad6d9ecfb4ef19ba224dff5abeedce074",
+      "archiveSha256": "a2fc19f6f40573c00c84f638f85f2ac9bd12fc3da896e34f32540f3eddb566bf"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/model-settings-final-checks.json",
+      "archive": "model-settings-final-checks.json.gz",
+      "sourceSha256": "23b2303a7e155749a92c2782bf18733458e03e54e606bdb41b9b9cbbebf90577",
+      "archiveSha256": "53f313f16f8eeea82c39bac2dd8e558bc7adb7e087d56e061702c99b3e13b0a4"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/model-settings-final-source.json",
+      "archive": "model-settings-final-source.json.gz",
+      "sourceSha256": "9c6e7a59d64c79f3d59bb604d32a4e4b0e6abb675cb9c7cfb1ee479bc939330d",
+      "archiveSha256": "de52dd6854ca9972549d775cfa46d26aaf595980fc91fd2a655fdcfee4ff028b"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/model-settings-final-tests.json",
+      "archive": "model-settings-final-tests.json.gz",
+      "sourceSha256": "9783cf7231c08cdf05dc2fbc1389d0350a9e6b499af983d4546e3d5c245194f7",
+      "archiveSha256": "c9001ad5459e8aba041728460cbedeb45637b45324d22d9fe18ef327879dfd01"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/model-settings-final-tests.log",
+      "archive": "model-settings-final-tests.log.gz",
+      "sourceSha256": "7b9f407fd61cf9ccbffaf3aafba9a348df0bd9c5ea505a681671f2d10019e2a4",
+      "archiveSha256": "ac2e58de6df936e4cf6c8d48eff8ef47d3848216f1b6f6503eb16dd680c3a86b"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/model-settings-pending-retry-checks.json",
+      "archive": "model-settings-pending-retry-checks.json.gz",
+      "sourceSha256": "14a865d0bef548783fee7dfc4a0636f799eb8e3d4a279d742e6f1191d4dfef68",
+      "archiveSha256": "e0bb7ad68d82a07272dabcd61c9419e1ddb1c44fa746cd669db0719e516862c0"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/model-settings-pending-retry-source.json",
+      "archive": "model-settings-pending-retry-source.json.gz",
+      "sourceSha256": "a9b82fd3440799be8c9527df538e64221c3d1f9d485fd67de7be00eef81f99f2",
+      "archiveSha256": "b639a58a92342cafb0851e8f58c71406af8a0db0bd29a2f4f7bdb05d6d148c97"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/model-settings-pending-retry-tests.json",
+      "archive": "model-settings-pending-retry-tests.json.gz",
+      "sourceSha256": "d125818848e5e8574f2ca1d6e0bff5f90e9b10b5d94bbb312c12453226273f95",
+      "archiveSha256": "11df7f6a24b94103b5e820827bc6ccabc1472700648b1b61fcdebd905156bcf4"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/model-settings-pending-retry-tests.log",
+      "archive": "model-settings-pending-retry-tests.log.gz",
+      "sourceSha256": "5b24ab07fbf9bcd9810a88ed93083e3371e8642ce2f51d9521641d842e8bb8e5",
+      "archiveSha256": "e5587c6cfaaa46f89cb08520ac3e08b6fac0861c7c5d85dca768424d7ba18ae5"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/model-navigation-facts.json",
+      "archive": "model-navigation-facts.json.gz",
+      "sourceSha256": "f9393dde004a3d1b9ded8fc7a1c2c18b965c590e6b9facf9a77d47d99be08158",
+      "archiveSha256": "9c92a749ee9a10a6bee92d335ab6ccfdecea8902eb16abe7cd52f6c6453b9072"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/model-navigation-attempt-1.log",
+      "archive": "model-navigation-attempt-1.log.gz",
+      "sourceSha256": "cd8fa1215279476b3879d1619955bdeafb0cd1c3db9faf5f47841b14586ea564",
+      "archiveSha256": "3459a71983eb91abbef6ef23e1a2f455b6f54294bc43dbba16f656314288ea4e"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/model-inventory-missing-tests-attempt.json.gz",
+      "archive": "model-inventory-missing-tests-attempt.json.gz.gz",
+      "sourceSha256": "e5cf7f7ed2e29ea396c95749a3bfb09cf894838b4baba0666db996913df78ff3",
+      "archiveSha256": "6f2d7aff32a4eff10c9f058bf60e267da484d116dc1f9d4aad7f0f24c40c5e20"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/model-pending-attempt-1/StorageLayoutNavigation.test.tsx.gz",
+      "archive": "model-pending-attempt-1--StorageLayoutNavigation.test.tsx.gz.gz",
+      "sourceSha256": "fe5295e27a9e1f0626e24ed00d832b4d8e40f0cb76067f79dc7f8dc55a2c788b",
+      "archiveSha256": "9a05356d83f258cf937e41e1878baa1b791d239953c52cf0950138a9a4b5be49"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/model-pending-attempt-1/source.diff",
+      "archive": "model-pending-attempt-1--source.diff.gz",
+      "sourceSha256": "9ed0c99ff34d107da979881138c22d80f9acb343683a469ffddf6570d8c07e6e",
+      "archiveSha256": "3aa397be10e9b530290928e2907a83d59939e27cfdf6985cd53146e2b581722c"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/model-pending-attempt-1/useWorkflowStep.ts.gz",
+      "archive": "model-pending-attempt-1--useWorkflowStep.ts.gz.gz",
+      "sourceSha256": "9ea9ecf08a0b72261dafc6f74668c93fa5930ef762ac8691777b6db3d90cac3b",
+      "archiveSha256": "8742d45410f2cd2e86eb4f11b76acaa3902782b1d508511800201212fccf4095"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/verification-model-settings-retry/navigation.log",
+      "archive": "verification-model-settings-retry--navigation.log.gz",
+      "sourceSha256": "61c54779b3d33e3fa04311821ee7bdba866125308d45381a8b663c21ae6cbbf8",
+      "archiveSha256": "3ef86dd66025f92302db6147e9ab88379d9439d7da4533a6c91479849e22ae56"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/verification-model-settings-retry/static-checks.json",
+      "archive": "verification-model-settings-retry--static-checks.json.gz",
+      "sourceSha256": "f51d0d94ca7143d26127f8c0058c671034328b325be95622ec60a13d3679c689",
+      "archiveSha256": "4356e502255dd8f94b77c3797333aaa8d9bd743eb00f09f519e7e3a30189c7bb"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/verification-model-final/navigation.log",
+      "archive": "verification-model-final--navigation.log.gz",
+      "sourceSha256": "adec2a77e14aa836d45604d17ca9e5561172389f3281363a6eaab778f7520a58",
+      "archiveSha256": "ed563a119b221e11b5d3cd15099f6efd27ea99be7dfdd32a7db08788fa2bcf61"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/verification-model-final/format.log",
+      "archive": "verification-model-final--format.log.gz",
+      "sourceSha256": "c45783bf19096f111b9bb30c19f98263c2e8538ff92ad6a7ece5f9802b3345a9",
+      "archiveSha256": "4492ac661d1e56c88b32ac70b7ccdda24660e48557db4c3d1290fc1248ea78bf"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/verification-model-final/lint.log",
+      "archive": "verification-model-final--lint.log.gz",
+      "sourceSha256": "3ede213c0623b76bf4c1a8e277927d221db416fb636c6b207735a6e236918113",
+      "archiveSha256": "945b074cad27b53af72092ec5a21c43935299e20e744c3f36ae502fc5de73fcd"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/verification-model-final/typecheck.log",
+      "archive": "verification-model-final--typecheck.log.gz",
+      "sourceSha256": "a70ba36531abd90f5f0b9471f3554ab29338c09d7ae40e32affc37cde9fb3443",
+      "archiveSha256": "9b451ec2c241b7d27da131f6c3fe7967a80a979b948f273b9060eafb99572b78"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/verification-model-final/static-checks.json",
+      "archive": "verification-model-final--static-checks.json.gz",
+      "sourceSha256": "d374e83965eaaa36189405d3f6b4d7f10abccb8f849698ac536ac92b9919b280",
+      "archiveSha256": "60aa500d6a3a5f2ce07f4fd9a9e425020cff2c44f517f3f9ffd018c34ec3678a"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/model-format-retry.log",
+      "archive": "model-format-retry.log.gz",
+      "sourceSha256": "2e0895e13f06d4bce80a44c3cd0c2ecc8cfe9e1e875339756384b9bda94fa291",
+      "archiveSha256": "0478c56f6734d1b47c3f76a2212dc7512a08334178fec0f275a0ac40c26bbbaf"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/model-verification-summary.json",
+      "archive": "model-verification-summary.json.gz",
+      "sourceSha256": "c70b6bf542461da95a6796ae18a0b7e0fe4cbc190d17bd6185249c7dc84c1faa",
+      "archiveSha256": "6ec6accd56f5cb2e968e8cc1966cb559a82bb5ba3f19c835685d405873b14881"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/loop2-binding-after-model-edits.json",
+      "archive": "loop2-binding-after-model-edits.json.gz",
+      "sourceSha256": "25ebc64cdac00edeec7c3fc085be54961536140fc311451ca06f1e4e8928e5b1",
+      "archiveSha256": "75d9753111d76f1a5e25ced69af600702e071588f5a01b00e11f11512095a575"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/loop3-binding-after-model-edits.json",
+      "archive": "loop3-binding-after-model-edits.json.gz",
+      "sourceSha256": "23c8c8774356981b7d92c486dbfb4b97b9dd33c45b1f866558bba21a815a7100",
+      "archiveSha256": "740541cd1b994cf8e2a79ab4b4cea28b71ddf832188aadcdb8a17a8b77b52975"
+    }
+  ]
+}

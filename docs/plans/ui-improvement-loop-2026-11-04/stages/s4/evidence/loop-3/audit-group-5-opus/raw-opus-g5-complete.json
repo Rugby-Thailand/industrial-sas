@@ -1,0 +1,165 @@
+{
+  "screens": [
+    {
+      "id": "building-model",
+      "dimensions": {
+        "taskFocus": 7,
+        "hierarchy": 7,
+        "feedback": 8,
+        "ergonomics": 7,
+        "language": 7,
+        "accessibility": 8,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Building model is a dead end: floors cannot be selected or opened from the model or its floor list",
+          "evidence": "building-model__th-desktop-light.png and building-model__en-mobile-dark.png, isometric figure and the ชั้น 2 / ชั้น 1 rows below it: the rows are plain text. ARIA (all four snapshots): figure contains only img, term and definition nodes, with no button or link per floor. Source: StorageLayoutScreens.tsx:1899-1904 renders IsometricBuilding with no floor selector (WorkspaceFloorSelector is passed only in the storage branch, :1911-1919), and the floor list at :1696-1717 is a non-interactive <dl>. 'ชั้น 1 เลือกอยู่ / Floor 1 Selected' is shown, but this view gives no way to change the selection.",
+          "fix": "Make each floor row (and its slab in the SVG) a button with an accessible name such as 'เปิดชั้น 2 ในแผนผัง / Open floor 2 on the map'. Wire it to the existing select({ floor, view: 'storage' }) so it goes through the same draft guard, and use the active Button variant plus the existing 'เลือกอยู่' text for the selected row.",
+          "benchmark": "SAP EWM Graphical Warehouse Layout: the plan drills down, so clicking an object opens its detail view"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Thai screen mixes 'm' and 'ม.' for the same measurements",
+          "evidence": "building-model__th-mobile-light.png and building-model__th-desktop-light.png: the header line reads 'ขนาดอาคาร: 30 × 20 m · ความสูงรวม: 8 m', while the model card directly below reads 'ความสูงรวม: 8 ม.' and '30 × 20 × 4 ม.'. Source: StorageLayoutScreens.tsx:1843-1844 hard-codes ' m' in every locale, whereas :1606-1607 and :1710 switch to 'ม.' for Thai.",
+          "fix": "Use the same locale unit as the model card in the header (th ? 'ม.' : 'm'), or move the unit into a message such as t('metresValue'), so every Storage Layouts measurement shares one formatter.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Floor summary shows no stock or empty-spot counts",
+          "evidence": "building-model__en-desktop-dark.png, floor rows: '30 × 20 × 4 m · 3 locations' and '· 6 locations' are the only per-floor facts. The building is occupied (the lock beside the Active switch explains why it cannot return to Draft), but no row says where the stock is or how many spots are empty. Source: StorageLayoutScreens.tsx:1708-1713 renders dimensions and floorLocationCount only.",
+          "fix": "Add the stored, reserved and empty spot counts the floor map already derives to each row, for example '6 จุด · มีสินค้า 4 · ว่าง 2'. Keep unmeasured or unknown stock explicitly marked rather than counted as empty, and show the counts with tabular-nums in text-muted.",
+          "benchmark": "Odoo Inventory locations: Is Empty column and Empty Locations filter; SAP EWM bin empty indicator"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Phone model leaves a large blank band and pushes the floor list to the fold; the h1 is below the design-system size",
+          "evidence": "building-model__th-mobile-light.png: about 100 CSS px of empty card above the isometric (y≈400-490 CSS px) and about 90 px below it. The 'ชั้น 1' row sits at the bottom edge of the 844 px viewport. Source: StorageLayoutScreens.tsx:1617 sets a fixed h-[22rem] on the SVG regardless of aspect ratio. Separately, the h1 at :1834 uses text-xl leading-7 (20/28), but design-system.md sets the page heading at 24px/32px semibold.",
+          "fix": "Let the SVG height follow the viewBox aspect ratio (h-auto with max-h-[22rem], or aspect-[viewWidth/viewHeight]) so the floor list follows the drawing. Use the shared PageHeader h1 scale (text-2xl leading-8) on the building workspace heading.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Model copy uses jargon and repeats the height",
+          "evidence": "All four images, card heading 'แบบจำลองอาคารไอโซเมตริก / Isometric building model' (messages th.json:580). The subtitle 'ความสูงรวม: 8 ม. / Total height: 8 m' repeats the same fact already in the page header line.",
+          "fix": "Rename it to plain language, such as 'ภาพรวมชั้นของอาคาร / Building floors at a glance'. Replace the repeated height with the floor count ('2 ชั้น · สูงรวม 8 ม.') or remove it.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Model view not captured with many floors, offset floors, a draft building or a read-only member",
+          "evidence": "Only the populated 2-floor occupied Active building is captured (images 1-4). The label-gutter logic at StorageLayoutScreens.tsx:1566-1588 and the label collision spacing for more floors are not shown in pixels.",
+          "fix": "Capture the model with 5 or more floors, an offset upper floor, a Draft building and a view-only persona in th/en and both themes.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Each floor in the model is selectable and opens on the map, carries stored and empty counts, and the Thai header uses the same 'ม.' units and 24px heading as the rest of the screen."
+    },
+    {
+      "id": "building-settings",
+      "dimensions": {
+        "taskFocus": 7,
+        "hierarchy": 7,
+        "feedback": 7,
+        "ergonomics": 8,
+        "language": 7,
+        "accessibility": 8,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "'Remove empty floor 2' is offered and claims emptiness while floor 2 has 3 storage spots",
+          "evidence": "building-settings__th-desktop-light.png, below the floor-count preview: 'ลบชั้น 2 ที่ว่าง' is enabled. The same building's model (building-model images) lists 'ชั้น 2 … 3 จุดจัดเก็บ', and the confirm copy (th.json:738) says removal requires no storage spots. The button is disabled only when floor <= 1 (StorageLayoutScreens.tsx:1336). The label is a fixed claim (:1356; en.json:736 'Remove empty floor {floor}'), so the user learns about the refusal only after confirming.",
+          "fix": "Pass the top floor's spot and position counts into RemoveTopFloor. When they are above zero, disable the button and attach the shared StatusReason with the numbers ('ชั้น 2 มี 3 จุดจัดเก็บ ลบได้เมื่อไม่มีจุด'). Label the enabled action 'ลบชั้น 2 / Remove floor 2' without asserting it is empty.",
+          "benchmark": "NetSuite bin management: mismatch errors state the numbers"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Dialog is titled 'Building dimensions' but holds name, floors and lifecycle, and the title repeats the inner section legend",
+          "evidence": "building-settings__en-mobile-dark.png: dialog title 'Building dimensions', followed by a second 'Building dimensions' legend above the width field. ARIA has dialog, form and group all named 'ขนาดอาคาร'. The trigger is named 'แก้ไขการตั้งค่าอาคาร / Edit building settings' (th.json:376). Source: StorageLayoutScreens.tsx:936 uses t('dimensions') as the DialogTitle.",
+          "fix": "Title the dialog with a settings key matching the trigger, 'ตั้งค่าอาคาร / Building settings', and keep 'ขนาดอาคาร' only as the fieldset legend so the form, group and dialog names are distinct.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Four independent commit actions in one scroll without clear grouping; the Save button sits between sections",
+          "evidence": "building-settings__th-mobile-light.png: 'บันทึกอาคาร' (disabled, full width) sits mid-dialog, followed by 'เพิ่มชั้น', 'ลบชั้น 2 ที่ว่าง' and, below the fold on phone, 'เก็บถาวรอาคาร' (visible in building-settings__th-desktop-light.png). Only the lifecycle part has a section heading (h3 'วงจรอาคาร'). The floors form has no heading. A user who edits the name and then adds floors cannot tell which button saves which change.",
+          "fix": "Give each block its own SectionHeader (ชื่อและขนาด / จำนวนชั้น / วงจรอาคาร) with its action aligned at the block end. Label the save button by scope ('บันทึกชื่อและขนาด / Save name and size'), or move dimension Save into a StickyActionBar shown only while that form is dirty.",
+          "benchmark": "Fishbowl location setup (pattern to avoid): ERP-density forms; keep the few behaviour-changing properties grouped"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Floor-count preview prints a degenerate range '(3–3)'",
+          "evidence": "building-settings__en-desktop-dark.png: '2 → 3: adds 1 floor (3–3), inheriting floor 2 dimensions (30 × 20 m).' Thai: '2 → 3: เพิ่ม 1 ชั้น (3–3) ใช้ขนาดของชั้น 2 (30 × 20 ม.)'. Source: messages en.json:732 / th.json:732 always render ({first}–{next}).",
+          "fix": "Use an ICU select or plural form so one added floor reads 'เพิ่มชั้น 3 ใช้ขนาดเดียวกับชั้น 2 (30 × 20 ม.) / Adds floor 3 with floor 2's size (30 × 20 m)', and keep the range only when two or more floors are added.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Dirty, saved, failed, height-impact and archive-confirm states of the settings dialog are not captured",
+          "evidence": "Images 5-8 show only the clean editor (Save disabled). BlockedImpact, OperationFailure, the 'buildingSaved' status and the reviewImpact label (StorageLayoutScreens.tsx:1122-1151), plus the archive and remove-floor ConfirmDialogs, have no pixels. runtime-qa.json coverageGaps reports that the fixture write window is CLOSED.",
+          "fix": "Capture a dirty dimension edit, a height change with stock (impact review), a failed save with retained draft, a successful save and both confirm dialogs in th/en and both themes.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The dialog is named for what it edits, each block has its own heading and scoped save, and unavailable floor removal is disabled with the blocking spot count instead of being offered as 'empty'."
+    },
+    {
+      "id": "building-help",
+      "dimensions": {
+        "taskFocus": 7,
+        "hierarchy": 8,
+        "feedback": 7,
+        "ergonomics": 9,
+        "language": 7,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Checklist 'To do' item does not say which spots need positions or link to fix them",
+          "evidence": "building-help__en-mobile-dark.png, fourth item: 'Exact positions added for rack, platform or grid spots (optional) · To do', with a dashed circle and no count or link. Source: LayoutTaskBar.tsx:43-52 computes the addressed zones lacking non-default positions but renders only the state text (:220-232).",
+          "fix": "Show the count and a destination: 'ยังไม่มีตำแหน่งย่อย 2 จาก 3 จุด / 2 of 3 rack spots have no positions'. Make the count a Link to the floor workspace filtered to those spots, or to the existing review page.",
+          "benchmark": "Odoo Inventory locations: smart buttons expose counts as links"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Help title and checklist wording contradict the trigger and the building's state",
+          "evidence": "Trigger 'วิธีใช้ผัง / Layout help' opens a dialog titled 'ตั้งค่าผังจัดเก็บ / Set up a storage layout' (building-help__th-desktop-light.png) on a building that is already Active. The same item reads '(optional) · To do' (EN) and '(ถ้ามี) · ยังไม่เสร็จ' (TH), so an optional step looks like unfinished required work. Source: LayoutTaskBar.tsx:192 and :225-231; en.json:927-939.",
+          "fix": "Title the dialog to match its trigger ('วิธีใช้ผัง / Layout help') and keep 'ตั้งค่า' only for Draft buildings. For optional steps, show a neutral 'ไม่บังคับ / Optional' state with the count instead of 'ยังไม่เสร็จ / To do'.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Help checklist not captured for a Draft or incomplete building",
+          "evidence": "Images 9-12 show four Done items on an Active building. The todo rendering for floors, spots and activation and the notNeeded state (LayoutTaskBar.tsx:39-53) have no pixels.",
+          "fix": "Capture the help dialog on a new Draft building with no spots and on one with no rack, platform or grid spots (notNeeded) in th/en and both themes.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Incomplete checklist items state their count and link to the spots that need work, and the dialog title and optional-step status match an already-active building."
+    }
+  ],
+  "notes": "Auditor: claude-opus-5.5 through Kiro CLI, blind. Source frozen at 639032f66cdf9b22687b91f8bac413e165f619cc (app SHA-256 a8899b86…f5c6), read only under output/ui-loop/s4/loop-3/source; citations use repository-relative paths. Inputs inspected: rubric.md read in full; decisions.md read in full; PRODUCT.md read in full; docs/plans/design-system.md read to EOF in two bounded chunks (lines 1-183 hit the character limit inside line 183, and lines 183-274 were then read in full, including that line); runtime-qa.json read to EOF in three chunks (lines 1-860, 861-1560, 1561-1893). Benchmark: the module section and cross-cutting anchors supplied in the prompt were read; the benchmark file itself was not opened, because the supplied sections were the stated input. All 12 PNGs were inspected as pixels with the image tool. ARIA: every one of the 12 snapshots was read in full. md5 confirms that settings th-mobile = th-desktop, settings en-mobile = en-desktop, help th-mobile = th-desktop and help en-mobile = en-desktop are byte-identical, and all were still read. The four building-model snapshots are distinct and all were read. Source read by section for findings: StorageLayoutScreens.tsx lines 905-984, 1100-1469, 1525-1930; LayoutTaskBar.tsx in full; selected messages/th.json and en.json keys through grep. I did not read prior scores, other auditors, implementer notes, ledgers, diffs or env files. No input was unavailable. Cross-screen: the building header metadata line hard-codes ' m' in Thai (StorageLayoutScreens.tsx:1843-1844), which affects every building-workspace capture; it is filed on building-model. The page h1 uses text-xl (20/28) instead of the design-system 24/32 on the building workspace; it is filed on building-model. Help and settings dialog titles do not match their triggers ('วิธีใช้ผัง' → 'ตั้งค่าผังจัดเก็บ'; 'แก้ไขการตั้งค่าอาคาร' → 'ขนาดอาคาร'); filed per screen. Minor, not filed: the model term's accessible text concatenates 'ชั้น 1เลือกอยู่ / Floor 1Selected' without a separator (StorageLayoutScreens.tsx:1702-1708); the help path line 'Building › Floor › Storage spot › Exact position.' is styled like a heading but is a paragraph with a trailing period (LayoutTaskBar.tsx:240-242); the Thai help item breaks '(ถ้า' / 'มี)' across lines on phone. Positive: axe is clean, there is no page overflow, status is never shown by colour alone (icons plus Done/เสร็จแล้ว text), the disabled Active switch has a named reason button, mobile task buttons are 48px (LayoutTaskBar.tsx min-h-12), and the help dialog shows the full Building › Floor › Spot › Position path. Computed scores (min(rounded average, cap)): building-model average 7.29 → 7, cap 8 (5 P2 UI findings) → 7; building-settings average 7.29 → 7, cap 8 → 7; building-help average 7.71 → 8, cap 9 (2 P2 UI findings) → 8. INPUT_ATTESTATION: complete"
+}

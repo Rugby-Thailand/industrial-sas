@@ -1,0 +1,125 @@
+{
+  "failedSource": "443f80b70f15c20520539abdadcc561e793e6552",
+  "retrySource": "2e469a8a856aa5703db288b048ff1b36c7554b3e",
+  "entries": [
+    {
+      "source": "output/ui-loop/s4/loop-6/static-attempt-1/navigation.log",
+      "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-6/static-boundary/static-attempt-1--navigation.log.gz",
+      "sha256": "953f60e9d1cb845b1adc46924d3f9df32a023587893f467635f91b0450491264",
+      "bytes": 5855,
+      "archiveSha256": "b2b1da5bf763f7f526946c3a931cc832897d3f740663dcdc50b1633dcdb7235e"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/static-attempt-1/lint.log",
+      "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-6/static-boundary/static-attempt-1--lint.log.gz",
+      "sha256": "3ede213c0623b76bf4c1a8e277927d221db416fb636c6b207735a6e236918113",
+      "bytes": 107,
+      "archiveSha256": "945b074cad27b53af72092ec5a21c43935299e20e744c3f36ae502fc5de73fcd"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/static-attempt-1/typecheck.log",
+      "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-6/static-boundary/static-attempt-1--typecheck.log.gz",
+      "sha256": "48f7aff228f140377567a67cd1b408b00bcbd0fdbd4456a013be78528c6e5ee5",
+      "bytes": 2421,
+      "archiveSha256": "b93cab475c2e56b4aed4b3e09346fce5eb22cf9cc028dd6a6c60cfc970411da9"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/static-attempt-1/static-checks.json",
+      "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-6/static-boundary/static-attempt-1--static-checks.json.gz",
+      "sha256": "120ac35d9bba8013eec0e16abb7f7ddc7fc6c3d3d5f891a18df5114edf1e7161",
+      "bytes": 564,
+      "archiveSha256": "f22880b0cbc75c41416d446326b230e7dcf955ec7c076840c3d8d81cd6b3d1bd"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/static-attempt-1/static-phase.log",
+      "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-6/static-boundary/static-attempt-1--static-phase.log.gz",
+      "sha256": "aadfbf5f1ee98cc6e00061fad9fe320032b41a79dc89e21f3e74aa493d508202",
+      "bytes": 121,
+      "archiveSha256": "aa7896c7dec26db7117856558ed240d20cf12a0db33d57c0b09e5900b4c9963d"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/verification-retry/navigation.log",
+      "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-6/static-boundary/verification-retry--navigation.log.gz",
+      "sha256": "590191e93a932e343021af6bc23b513ec0959a36cfc6c0bbdf1800cc9f000241",
+      "bytes": 5838,
+      "archiveSha256": "13bec768612f955c3b4b653a2af103230e8c74f162f3059d3b53aeee4295d6e2"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/verification-retry/format.log",
+      "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-6/static-boundary/verification-retry--format.log.gz",
+      "sha256": "9f221c644bf0140a8cebbc1f1877d2a6eb075268d8e37fc9faf686b310a113c3",
+      "bytes": 174,
+      "archiveSha256": "aca22b68041af520983934ddd63e0c0c81963caac03f26bc870f71781bb1d104"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/verification-retry/lint.log",
+      "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-6/static-boundary/verification-retry--lint.log.gz",
+      "sha256": "3ede213c0623b76bf4c1a8e277927d221db416fb636c6b207735a6e236918113",
+      "bytes": 107,
+      "archiveSha256": "945b074cad27b53af72092ec5a21c43935299e20e744c3f36ae502fc5de73fcd"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/verification-retry/typecheck.log",
+      "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-6/static-boundary/verification-retry--typecheck.log.gz",
+      "sha256": "e5b1af970fdef54f03dec49cf853136b08bf1507b0d2686077dd93f83f1ca6ea",
+      "bytes": 320,
+      "archiveSha256": "634db6935019daa8b6a5c8e8409cdb3c0a30ec282958be875760b3119093f794"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/verification-retry/static-checks.json",
+      "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-6/static-boundary/verification-retry--static-checks.json.gz",
+      "sha256": "200f49d571635d05f00ecb28f4154be051d754d9078eba4824dc48a16166fa43",
+      "bytes": 688,
+      "archiveSha256": "2f46280e9b5efdb7a421391bdd8b39c600ea7b86bcf1c5cddf52961836028637"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/type-fix-case-checks.json",
+      "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-6/static-boundary/type-fix-case-checks.json.gz",
+      "sha256": "edf84f4e7a03cbeb7eb11c0493986c9051472cbb6c13445028297e0b0b75f9b8",
+      "bytes": 535,
+      "archiveSha256": "e6f8e5e9a1ffa194b19c8506d7589a9229414578359bfc03533e525a483dd709"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/type-fix-case-tests.json",
+      "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-6/static-boundary/type-fix-case-tests.json.gz",
+      "sha256": "8293182f8782dc78e0737b44e1c8f44e92c780f1767960f518691e8628191054",
+      "bytes": 5245,
+      "archiveSha256": "36410bf5b17579fba051fc1e1e5d29316743da06d49eacd5b9a655d3739e5f7e"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/type-fix-case-tests.log",
+      "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-6/static-boundary/type-fix-case-tests.log.gz",
+      "sha256": "cddd1f34d51b2ed4f49f642f91b4ff599ca942967301c77a7f90838bfc7016cf",
+      "bytes": 560,
+      "archiveSha256": "8fb4a81bc2850f14730e3ab1d7829801bdf09e7b5ed68c24f5e91f24965f884d"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/type-fix-case-source.json",
+      "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-6/static-boundary/type-fix-case-source.json.gz",
+      "sha256": "165cf3be2f258cedc18449e850ac4d3f82d1a972b73cc1bf0b47d6dbd3e214fb",
+      "bytes": 82343,
+      "archiveSha256": "d619b9773ca0746537eee10ff4ac6d9367768cb2a90907b4026043ac13aa127f"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/check-type-fix-cases.mjs",
+      "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-6/static-boundary/check-type-fix-cases.mjs.gz",
+      "sha256": "2e915149fcf9cb190f0e859f6d675c74ce674a0a8694848040f534fe6ad2b9d7",
+      "bytes": 1535,
+      "archiveSha256": "15286b1dac3c68355bccea16ba29f32011ceca83e26d602c40335b083dc38159"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/verify-retry1.mjs",
+      "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-6/static-boundary/verify-retry1.mjs.gz",
+      "sha256": "b377003b32a93d36cec2aabd5b9dceb2af10ef38acc73d5045c305238db59bbb",
+      "bytes": 429,
+      "archiveSha256": "425db3d7fb57d31ce3a64ae1875cff23c8b608f181096b6c19fa403e8699d720"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-6/verification-retry-phase.log",
+      "archive": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-6/static-boundary/verification-retry-phase.log.gz",
+      "sha256": "2f6c3fab2e5aff728dbca8cc465dae9fc29f858dd6bba593c8491facdc3bc1d7",
+      "bytes": 675,
+      "archiveSha256": "08ef6d50941aa1953be9314d3da6e08c7901708e098694af36b76d0e808c4abf"
+    }
+  ]
+}

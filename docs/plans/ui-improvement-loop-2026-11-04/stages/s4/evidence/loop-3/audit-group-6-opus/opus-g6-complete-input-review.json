@@ -1,0 +1,34 @@
+{
+  "accepted": true,
+  "processExitCode": 0,
+  "mandatoryInputsAttested": true,
+  "basis": "Full mandatory-input attestation with bounded EOF reads in command log,12 actual pixel inspections,8 distinct ARIA;4 duplicate pairs independently byte-compared; exact log+35 provenance hashes verified. Unsupported effort warning remains.",
+  "duplicateChecks": [
+    {
+      "mobile": "output/ui-loop/s4/loop-3/building-usage__th-mobile-light.aria.yml",
+      "desktop": "output/ui-loop/s4/loop-3/building-usage__th-desktop-light.aria.yml",
+      "byteEqual": true,
+      "sha256": "2e205e3e9eb22189fc49844adf633d76e177bfd913c46330130642701a635d59"
+    },
+    {
+      "mobile": "output/ui-loop/s4/loop-3/building-usage__en-mobile-dark.aria.yml",
+      "desktop": "output/ui-loop/s4/loop-3/building-usage__en-desktop-dark.aria.yml",
+      "byteEqual": true,
+      "sha256": "fed1b1536f3e4828cd5596f43bc21e53c5cdb2abf507a166534406d1c334905b"
+    },
+    {
+      "mobile": "output/ui-loop/s4/loop-3/floor-editor__th-mobile-light--dirty.aria.yml",
+      "desktop": "output/ui-loop/s4/loop-3/floor-editor__th-desktop-light--dirty.aria.yml",
+      "byteEqual": true,
+      "sha256": "f8d56e0fc2891877cabfc0acc10a68e551fedaf259a70b9ae9f8f97c72fcae48"
+    },
+    {
+      "mobile": "output/ui-loop/s4/loop-3/floor-editor__en-mobile-dark--dirty.aria.yml",
+      "desktop": "output/ui-loop/s4/loop-3/floor-editor__en-desktop-dark--dirty.aria.yml",
+      "byteEqual": true,
+      "sha256": "4b6337d8c5f0f41c9c8aebc5597a2383dcba22743d3dc06264f9efb7dd4d876c"
+    }
+  ],
+  "notes": "Auditor: claude-opus-5.5, read-only blind audit of image group 6 (building-usage, floor-editor) at frozen commit 639032f66cdf9b22687b91f8bac413e165f619cc. All 12 listed PNGs were opened and inspected as pixels with the image tool (#1\u2013#12 in order). Full reads to EOF: rubric.md, decisions.md, PRODUCT.md, docs/plans/design-system.md (two chunks, lines 1\u2013182 and 183\u2013274), runtime-qa.json (three chunks: 1\u2013699, 700\u20131530, 1531\u2013EOF), audit.schema.json. Benchmark sections were the ones supplied in the prompt. ARIA: 8 distinct snapshots read in full (building-usage th: two chunks to EOF; building-usage en: three chunks to EOF; floor-editor th-desktop, th-mobile, en-desktop, en-mobile; dirty th-mobile; dirty en-mobile). Byte-identical counterparts were checked with shasum before deduplication: building-usage th-desktop = th-mobile (a6bf0ab4\u2026), en-desktop = en-mobile (3800f66a\u2026), floor-editor dirty th-desktop = th-mobile (f9e10f51\u2026), en-desktop = en-mobile (0f4baabf\u2026). Source was read by section under output/ui-loop/s4/loop-3/source only: BuildingAreaDetails.tsx 170\u2013408, FloorWorkspaceToolbar.tsx in full plus its module CSS 1\u2013180, LayoutTaskBar.tsx 85\u2013165, AreaOverview.tsx 40\u2013110, the legacy floors/[floorNumber]/page.tsx in full, and grep hits in NavigationGuardProvider.tsx. The other listed source files (StorageLayoutScreens, StorageZonesPanel, FloorMap, StoragePositionsDialog, BuildingStatusToggle, StorageLocationCatalogue, StorageZoneDraftPreview, FloorWorkspaceLocationList) were not needed for any finding and were not read. No earlier scores, other auditor files, implementer notes, ledger, git diff, live src/messages/convex or environment files were opened. No other agents or models were run. Cross-screen observations: (1) the breakdown dialog's location links route through the legacy floors/{n} redirect into editing=1, so the two screens in this group are joined by an unintended inspect-to-edit transition (filed on building-usage). (2) Phone map toolbar controls are 44 px (FloorWorkspaceToolbar.module.css container query \u2264850 px), which meets the rubric's 44 px threshold but is below the design system's 48 px rule. They are secondary controls, so this is not filed. (3) The desktop map card's container is under 850 px wide at 1440, so the location count (role=status) is hidden on desktop as well as on phones. Strengths: status badges pair icon and text; map legend uses pattern as well as colour; visible zoom, fit and 2D/3D controls match the SAP GWL anchor; the leave guard defaults focus to Keep editing with a visible focus ring; there is no page overflow and axe is clean on all captures. INPUT_ATTESTATION: complete",
+  "logVisibilityLimit": "CLI tool labels and completed statuses plus auditor full-input attestation; individual Kiro Read File arguments are not printed in the CLI log. Exact file/log hashes and claimed duplicate byte equality are independently checked."
+}

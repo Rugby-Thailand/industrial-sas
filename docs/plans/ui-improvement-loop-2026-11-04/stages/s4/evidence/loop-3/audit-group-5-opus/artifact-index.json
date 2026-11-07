@@ -1,0 +1,42 @@
+{
+  "sourceCommit": "639032f66cdf9b22687b91f8bac413e165f619cc",
+  "partialGroupOnly": true,
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-3/raw-opus-g5-complete.json",
+      "archive": "raw-opus-g5-complete.json",
+      "sourceSha256": "9df26644be493a7db7a893e259b73602625f8a47bb11a8c25c7b346540db9ac5",
+      "archiveSha256": "9df26644be493a7db7a893e259b73602625f8a47bb11a8c25c7b346540db9ac5"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/opus-run-results-g5-complete.json",
+      "archive": "opus-run-results-g5-complete.json",
+      "sourceSha256": "5f7fd49de254c1b6fd51a904b47277284e5ea82736e114458cbe57097b41f7ab",
+      "archiveSha256": "5f7fd49de254c1b6fd51a904b47277284e5ea82736e114458cbe57097b41f7ab"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/audit-opus-g5-complete.json",
+      "archive": "audit-opus-g5-complete.json",
+      "sourceSha256": "594dc333122ad7e8459223111c1f0ffafcd405b8f63aebfda024b2df308be038",
+      "archiveSha256": "594dc333122ad7e8459223111c1f0ffafcd405b8f63aebfda024b2df308be038"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/kiro-opus-g5-complete.log",
+      "archive": "kiro-opus-g5-complete.log.gz",
+      "sourceSha256": "2d5476c8756acfc9c23de759053d649d09d22c038c7b19e61064ca30b66f5110",
+      "archiveSha256": "5759ab0527709031de50dbb5832d488dd27ca8617026238b233224c66f48e264"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/effective-opus-g5-complete.md",
+      "archive": "effective-opus-g5-complete.md.gz",
+      "sourceSha256": "e52a107cdafd9ddce3b370f06613ad73f4585337b95f4e5e142bde3bdae01dec",
+      "archiveSha256": "f1d27684da2884556831ec6a2f01911697ba0b6a12300e90a14fc0d8d3d0389d"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/opus-g5-complete-input-review.json",
+      "archive": "opus-g5-complete-input-review.json",
+      "sourceSha256": "5af9ceb27812119d4d6c56ca5ef578459b53a2f45fb5fe67ba15c22efe8c8ead",
+      "archiveSha256": "5af9ceb27812119d4d6c56ca5ef578459b53a2f45fb5fe67ba15c22efe8c8ead"
+    }
+  ]
+}

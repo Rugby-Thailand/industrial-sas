@@ -1,0 +1,44 @@
+{
+  "accepted": true,
+  "processExitCode": 0,
+  "mandatoryInputsAttested": true,
+  "basis": "Full EOF mandatory documents/runtime,12PNGpixels and8distinct ARIA; four claimed mobile/desktop equal pairs independently verified. Exact log+all35 provenance files verified. Frozen source only; scorer unchanged.",
+  "duplicateChecks": [
+    {
+      "mobile": "output/ui-loop/s4/loop-3/building-settings__th-mobile-light.aria.yml",
+      "desktop": "output/ui-loop/s4/loop-3/building-settings__th-desktop-light.aria.yml",
+      "byteEqual": true,
+      "sha256": "b2fe9048e887cb128f5f4191bda95de80b8fa4b21185fbb66b32ae7c71ea7bb0"
+    },
+    {
+      "mobile": "output/ui-loop/s4/loop-3/building-settings__en-mobile-dark.aria.yml",
+      "desktop": "output/ui-loop/s4/loop-3/building-settings__en-desktop-dark.aria.yml",
+      "byteEqual": true,
+      "sha256": "755d827c45596150a8ecb46575a06f70ddcf58613d9bba8bf9003d08a50063fd"
+    },
+    {
+      "mobile": "output/ui-loop/s4/loop-3/building-help__th-mobile-light.aria.yml",
+      "desktop": "output/ui-loop/s4/loop-3/building-help__th-desktop-light.aria.yml",
+      "byteEqual": true,
+      "sha256": "65fdacbb464159a4c44ea82003034bce8d185a462a68f7fba4521eb2c60f5813"
+    },
+    {
+      "mobile": "output/ui-loop/s4/loop-3/building-help__en-mobile-dark.aria.yml",
+      "desktop": "output/ui-loop/s4/loop-3/building-help__en-desktop-dark.aria.yml",
+      "byteEqual": true,
+      "sha256": "522d1cc68a5e0a52506750c00e45cef4daf10e5f3428d691f476377cf3673e3e"
+    }
+  ],
+  "files": {
+    "raw-sol-g5-complete.json": "4fee4cb31f456f9fc3ca63b64d74aed761e01574107b32b6fa60344cce5d62c4",
+    "sol-run-results-g5-complete.json": "2980c7ff6895c5886816eecc09e752aac940b52caad273c794904de51b798646",
+    "audit-sol-g5-complete.json": "089a95423ddfebfd02faf3ab9ddd62171c0fe4511ffa9e62fdcd93061ce7f743",
+    "codex-sol-g5-complete.log": "7f02f2059474afc06fba08d1ab88194ec73377ca51bf8cb7479c4f194147d542",
+    "effective-sol-g5-complete.md": "69ba51549e7dc63bebc1fd79213bb31ad1b3ef1c518a8e048cde61d605e525ee"
+  },
+  "notes": "INPUT_ATTESTATION: complete. Fully read rubric.md lines 1–91, decisions.md 1–34, PRODUCT.md 1–35, design-system.md 1–274, runtime-qa.json 1–1893, and audit.schema.json. Truncated initial design-system output was replaced by complete bounded reads. Inspected the supplied benchmark sections and their authoritative local counterparts: section 2, Warehouse desktop audit anchors, and Cross-cutting anchors. Inspected all 12 listed PNGs as pixels in numbered order, accounting for 2× phone density; none was unavailable. Read every distinct listed ARIA snapshot to EOF: four model snapshots, two settings snapshots and two help snapshots. SHA-256 checks and direct byte comparisons verified four identical mobile/desktop pairs: settings Thai, settings English, help Thai and help English; only those counterparts were deduplicated. Source findings were checked solely in relevant frozen sections of src/features/storageLayouts/StorageLayoutScreens.tsx, src/features/storageLayouts/LayoutTaskBar.tsx and the imported src/components/ui/dialog.tsx under the supplied source directory. Runtime metadata matches the supplied commit and application hash. No live application source, earlier scores, auditor reports, change ledgers, secrets or environment files were inspected; no other agents or models were run. Shared shell controls and dialog presentation are consistent across this group, with no additional demonstrated shell defect. Supplied captures report no overflow, console errors or axe violations. Runtime evidence is admin-only emulation and explicitly lacks successful write/completion and physical-device coverage; these limitations did not reduce captured-state dimensions. The malformed review-route failures concern another screen and were not assigned to this group.",
+  "limits": [
+    "Unpaired findings remain pending independent Kiro group5. No later-source score inheritance.",
+    "Explicit coverage findings do not change UI scores; missing successful write/physical/worker coverage remains."
+  ]
+}
