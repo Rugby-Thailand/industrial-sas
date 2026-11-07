@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import {
   Layers3,
   Maximize,
@@ -49,6 +49,12 @@ function DisplayOption({
   );
 }
 
+export type FloorMapControlSlots = {
+  mode: ReactNode;
+  zoom: ReactNode;
+  display: ReactNode;
+};
+
 export function FloorMapCameraControls({
   camera,
   hasPdCells,
@@ -56,6 +62,8 @@ export function FloorMapCameraControls({
   showLocationLabels,
   onLocationLabelsChange,
   children,
+  modeInDisplay = false,
+  renderControls,
 }: {
   camera: ReturnType<typeof useFloorMapCamera>;
   hasPdCells: boolean;
@@ -63,17 +71,33 @@ export function FloorMapCameraControls({
   showLocationLabels: boolean;
   onLocationLabelsChange: (show: boolean) => void;
   children: ReactNode;
+  modeInDisplay?: boolean;
+  renderControls?: (controls: FloorMapControlSlots) => ReactNode;
 }) {
   const t = useTranslations("StorageLayouts");
-  return (
+  const displayTrigger = useRef<HTMLButtonElement>(null);
+  const previousModeInDisplay = useRef(modeInDisplay);
+  useLayoutEffect(() => {
+    // A breakpoint can move the focused mode control into or out of the portal.
+    // Keep focus at the persistent disclosure if its old node was removed.
+    if (
+      previousModeInDisplay.current !== modeInDisplay &&
+      document.activeElement === document.body
+    )
+      displayTrigger.current?.focus({ preventScroll: true });
+    previousModeInDisplay.current = modeInDisplay;
+  }, [modeInDisplay]);
+  const mode = (
+    <StorageViewModeToggle
+      value={camera.view}
+      onChange={camera.changeView}
+      label={t("viewMode")}
+      planLabel={t("planView")}
+      threeDLabel={t("threeDView")}
+    />
+  );
+  const zoom = (
     <>
-      <StorageViewModeToggle
-        value={camera.view}
-        onChange={camera.changeView}
-        label={t("viewMode")}
-        planLabel={t("planView")}
-        threeDLabel={t("threeDView")}
-      />
       <IconButton
         type="button"
         label={t("mapZoomOut")}
@@ -93,53 +117,70 @@ export function FloorMapCameraControls({
       <IconButton type="button" label={t("mapFit")} onClick={camera.fit}>
         <Maximize />
       </IconButton>
-      <Popover.Root>
-        <Popover.Trigger asChild>
-          <IconButton type="button" label={t("mapDisplayOptions")}>
-            <MoreHorizontal />
-          </IconButton>
-        </Popover.Trigger>
-        <Popover.Portal>
-          <Popover.Content
-            align="end"
-            sideOffset={8}
-            className={`${styles.theme} z-50 flex w-64 max-w-[calc(100vw-2rem)] flex-col gap-1 rounded-lg border border-border bg-surface p-2 shadow-lg`}
-          >
-            <DisplayOption
-              name={t("mapShowLocationLabels")}
-              icon={<Tags />}
-              onClick={() => onLocationLabelsChange(!showLocationLabels)}
-              disabled={camera.view === "3d" && hasPdCells}
-              pressed={showLocationLabels}
-            />
-            <DisplayOption
-              name={t("mapShowPackages")}
-              icon={<QrCode />}
-              onClick={camera.togglePackages}
-              disabled={camera.view === "3d"}
-              pressed={camera.showPackages}
-            />
-            <DisplayOption
-              name={t("mapRotate")}
-              icon={<RotateCw />}
-              onClick={camera.rotate}
-              disabled={camera.view === "plan"}
-            />
-            <DisplayOption
-              name={baseLabel}
-              icon={<Layers3 />}
-              onClick={camera.toggleReference}
-              pressed={camera.reference}
-            />
-            {showLocationLabels && hasPdCells && camera.zoom < 2 && (
-              <p className="px-3 py-2 text-xs text-muted">
-                {t("floorZoomForLabels")}
-              </p>
-            )}
-            {children}
-          </Popover.Content>
-        </Popover.Portal>
-      </Popover.Root>
+    </>
+  );
+  const display = (
+    <Popover.Root>
+      <Popover.Trigger asChild>
+        <IconButton
+          ref={displayTrigger}
+          type="button"
+          label={t("mapDisplayOptions")}
+        >
+          <MoreHorizontal />
+        </IconButton>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content
+          align="end"
+          sideOffset={8}
+          className={`${styles.theme} ${modeInDisplay ? styles.phoneDisplay : ""} z-50 flex w-64 max-w-[calc(100vw-2rem)] flex-col gap-1 rounded-lg border border-border bg-surface p-2 shadow-lg`}
+        >
+          {modeInDisplay && mode}
+          <DisplayOption
+            name={t("mapShowLocationLabels")}
+            icon={<Tags />}
+            onClick={() => onLocationLabelsChange(!showLocationLabels)}
+            disabled={camera.view === "3d" && hasPdCells}
+            pressed={showLocationLabels}
+          />
+          <DisplayOption
+            name={t("mapShowPackages")}
+            icon={<QrCode />}
+            onClick={camera.togglePackages}
+            disabled={camera.view === "3d"}
+            pressed={camera.showPackages}
+          />
+          <DisplayOption
+            name={t("mapRotate")}
+            icon={<RotateCw />}
+            onClick={camera.rotate}
+            disabled={camera.view === "plan"}
+          />
+          <DisplayOption
+            name={baseLabel}
+            icon={<Layers3 />}
+            onClick={camera.toggleReference}
+            pressed={camera.reference}
+          />
+          {showLocationLabels && hasPdCells && camera.zoom < 2 && (
+            <p className="px-3 py-2 text-xs text-muted">
+              {t("floorZoomForLabels")}
+            </p>
+          )}
+          {children}
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+  const controls = { mode: modeInDisplay ? null : mode, zoom, display };
+  return renderControls ? (
+    renderControls(controls)
+  ) : (
+    <>
+      {controls.mode}
+      {zoom}
+      {display}
     </>
   );
 }

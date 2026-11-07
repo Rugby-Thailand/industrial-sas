@@ -21,12 +21,26 @@ const show = () =>
   });
 describe("canvas first workspace", () => {
   it("defaults to map, preserves query context and uses keyboard view controls", () => {
-    show();
+    const rendered = show();
+    const toolbar = rendered.container.querySelector(
+      "[data-workspace-toolbar]",
+    );
+    const search = screen.getByRole("searchbox");
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
     const map = screen.getByRole("button", { name: "Map view" });
     fireEvent.keyDown(map, { key: "ArrowRight" });
     expect(screen.getByRole("table")).toBeVisible();
+    expect(rendered.container.querySelector("[data-workspace-toolbar]")).toBe(
+      toolbar,
+    );
+    expect(screen.getByRole("searchbox")).toBe(search);
+    expect(
+      rendered.container.querySelectorAll("[data-workspace-toolbar]"),
+    ).toHaveLength(1);
+    expect(
+      screen.queryByRole("button", { name: "Display options" }),
+    ).not.toBeInTheDocument();
     expect(window.location.search).toBe("?floor=2&view=storage&panel=list");
     expect(window.location.hash).toBe("#floor");
     expect(window.history.state.custom).toBe("retained");
@@ -35,10 +49,79 @@ describe("canvas first workspace", () => {
       screen.getByRole("group", { name: "Interactive floor map" }),
     ).toBeVisible();
     expect(screen.getByRole("table")).toBeVisible();
+    expect(screen.getByRole("searchbox")).toBe(search);
     fireEvent.click(map);
+    expect(screen.getByRole("searchbox")).toBe(search);
+    expect(
+      screen.getAllByRole("button", { name: "Display options" }),
+    ).toHaveLength(1);
     expect(new URLSearchParams(window.location.search).has("panel")).toBe(
       false,
     );
+  });
+  it("keeps one phone toolbar and the search node across map and list transitions", async () => {
+    const original = window.matchMedia;
+    const spy = vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+      ...original(query),
+      matches: /max-width: (\d+)px/.test(query)
+        ? Number(/max-width: (\d+)px/.exec(query)![1]) >= 390
+        : false,
+    }));
+    try {
+      const rendered = show();
+      const toolbar = rendered.container.querySelector(
+        "[data-workspace-toolbar]",
+      )!;
+      const search = screen.getByRole("searchbox");
+      expect(toolbar).toHaveAttribute("data-phone", "true");
+      expect(
+        screen.queryByRole("button", { name: "2D plan" }),
+      ).not.toBeInTheDocument();
+      const display = screen.getByRole("button", { name: "Display options" });
+      fireEvent.click(display);
+      fireEvent.click(screen.getByRole("button", { name: "3D view" }));
+      fireEvent.keyDown(screen.getByRole("button", { name: "3D view" }), {
+        key: "Escape",
+      });
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+      );
+      expect(display).toHaveFocus();
+      fireEvent.change(search, { target: { value: "FG" } });
+      fireEvent.keyDown(screen.getByRole("button", { name: "Map view" }), {
+        key: "ArrowRight",
+      });
+      expect(screen.getByRole("button", { name: "Table view" })).toHaveFocus();
+      expect(screen.getByRole("searchbox")).toBe(search);
+      expect(search).toHaveValue("FG");
+      expect(rendered.container.querySelector("[data-workspace-toolbar]")).toBe(
+        toolbar,
+      );
+      expect(
+        screen.queryByRole("button", { name: "Display options" }),
+      ).not.toBeInTheDocument();
+      fireEvent.keyDown(screen.getByRole("button", { name: "Table view" }), {
+        key: "ArrowLeft",
+      });
+      expect(screen.getByRole("searchbox")).toBe(search);
+      expect(
+        rendered.container.querySelectorAll("[data-workspace-toolbar]"),
+      ).toHaveLength(1);
+      fireEvent.click(screen.getByRole("button", { name: "Display options" }));
+      expect(screen.getAllByRole("button", { name: "3D view" })).toHaveLength(
+        1,
+      );
+      expect(screen.getByRole("button", { name: "3D view" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      expect(window.location.hash).toBe("#floor");
+      expect(new URLSearchParams(window.location.search).get("floor")).toBe(
+        "2",
+      );
+    } finally {
+      spy.mockRestore();
+    }
   });
   it("retains camera and selection between panels, and hides details without deselecting", () => {
     const view = show();

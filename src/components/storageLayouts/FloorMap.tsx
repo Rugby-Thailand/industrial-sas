@@ -43,7 +43,10 @@ import {
 import { FloorLocationTable } from "./FloorLocationTable";
 import { floorPositions, positionAisles } from "./floorPositionGeometry";
 import { ReservedAreaLegend } from "./StorageZoneVisualizer";
-import { FloorMapCameraControls } from "./FloorMapCameraControls";
+import {
+  FloorMapCameraControls,
+  type FloorMapControlSlots,
+} from "./FloorMapCameraControls";
 import { useFloorMapCamera } from "./useFloorMapCamera";
 
 import { Button } from "@/components/ui/button";
@@ -632,8 +635,55 @@ export function FloorMap(props: FloorMapProps) {
       </Popover.Portal>
     </Popover.Root>
   ) : null;
+  function renderWorkspaceToolbar(controls: FloorMapControlSlots) {
+    return (
+      <FloorWorkspaceToolbar
+        search={search}
+        onSearch={(value) => {
+          setSearch(value);
+          if (
+            !matchingFloorZones(props.zones, value).some(
+              (zone) => zone.zoneId === selectedId,
+            )
+          )
+            clearSelection();
+        }}
+        filters={filters}
+        onFilters={(value) => {
+          setFilters(value);
+          if (selected && value.length) {
+            const counts = locationInventory(selected);
+            if (
+              !value.some((filter) =>
+                filter === "empty"
+                  ? counts.units === 0 && !counts.incomplete
+                  : counts[filter] > 0,
+              )
+            )
+              clearSelection();
+          }
+        }}
+        view={workspaceView}
+        onView={setWorkspaceView}
+        canSplit={canSplit}
+        count={matches.length}
+        floorNumber={props.floorNumber}
+        floorControl={floorControls}
+        dimensions={`${m(props.widthMm)} × ${m(props.depthMm)} × ${m(props.heightMm)} m`}
+        cameraSlots={
+          workspaceView !== "list"
+            ? controls
+            : { mode: null, zoom: null, display: null }
+        }
+        phone={mobile}
+        actions={props.locationActions}
+      />
+    );
+  }
   const cameraControls = (
     <FloorMapCameraControls
+      renderControls={renderWorkspaceToolbar}
+      modeInDisplay={mobile}
       camera={camera}
       hasPdCells={pdZoneCount > 0}
       baseLabel={props.baseLabel}
@@ -786,44 +836,7 @@ export function FloorMap(props: FloorMapProps) {
     );
   return (
     <div ref={workspaceRef} className={`${styles.theme} ${styles.workspace}`}>
-      <div className={styles.workspaceToolbar}>
-        <FloorWorkspaceToolbar
-          search={search}
-          onSearch={(value) => {
-            setSearch(value);
-            if (
-              !matchingFloorZones(props.zones, value).some(
-                (zone) => zone.zoneId === selectedId,
-              )
-            )
-              clearSelection();
-          }}
-          filters={filters}
-          onFilters={(value) => {
-            setFilters(value);
-            if (selected && value.length) {
-              const counts = locationInventory(selected);
-              if (
-                !value.some((filter) =>
-                  filter === "empty"
-                    ? counts.units === 0 && !counts.incomplete
-                    : counts[filter] > 0,
-                )
-              )
-                clearSelection();
-            }
-          }}
-          view={workspaceView}
-          onView={setWorkspaceView}
-          canSplit={canSplit}
-          count={matches.length}
-          floorNumber={props.floorNumber}
-          floorControl={floorControls}
-          dimensions={`${m(props.widthMm)} × ${m(props.depthMm)} × ${m(props.heightMm)} m`}
-          cameraControls={workspaceView !== "list" ? cameraControls : undefined}
-          actions={props.locationActions}
-        />
-      </div>
+      <div className={styles.workspaceToolbar}>{cameraControls}</div>
       <section
         aria-label={t("mapTitle")}
         className={`${styles.workArea} @container min-w-0`}

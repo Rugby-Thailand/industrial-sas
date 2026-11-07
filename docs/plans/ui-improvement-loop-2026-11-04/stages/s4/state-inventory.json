@@ -1953,5 +1953,42 @@
       }
     ],
     "browserStatus": "Pending fresh current-source build/capture/runtime. Unit counts1/2/5/16 with offsets do not establish real multi-floor fixture pixels."
+  },
+  "toolbarComposition": {
+    "scope": "Presentation composition only. Existing workspace panel URL owner, camera state, selection/filter callbacks, pending/draft/Back owners and ResizeObserver unchanged. No new route or navigation action; normal navigation scanner reports no changed owner facts.",
+    "targets": {
+      "stable": "FloorMap > workspaceToolbar > FloorMapCameraControls > renderWorkspaceToolbar() > FloorWorkspaceToolbar; same ancestor for map/list/split",
+      "phone": "context/full dimensions, existing view group, filter Popover, Display Popover, search, zoom/fit, optional Add actions; sole StorageViewModeToggle inside Display Popover when existing useStorageLayoutMobile returns true",
+      "desktop": "context/search/filter/views/mode/zoom/Display/actions; sole mode group outside Display",
+      "list": "same toolbar/search owner, empty camera slots; no hidden duplicate controls"
+    },
+    "breakpoints": "Phone580 is passed explicitly; workspace850 remains an independent CSS/container behavior. Wrapping preserves DOM order, search>=140 and phone48px controls/8px groups. Pixel measurements pending.",
+    "cases": [
+      {
+        "file": "src/components/storageLayouts/FloorMap.workspace.test.tsx",
+        "name": "defaults to map, preserves query context and uses keyboard view controls"
+      },
+      {
+        "file": "src/components/storageLayouts/FloorMap.workspace.test.tsx",
+        "name": "keeps one phone toolbar and the search node across map and list transitions"
+      },
+      {
+        "file": "src/components/storageLayouts/FloorMap.workspace.test.tsx",
+        "name": "retains camera and selection between panels, and hides details without deselecting"
+      },
+      {
+        "file": "src/components/storageLayouts/FloorMapCameraControls.test.tsx",
+        "name": "keeps default controls and real camera limits without a composition callback"
+      },
+      {
+        "file": "src/components/storageLayouts/FloorMapCameraControls.test.tsx",
+        "name": "places one phone mode toggle in Display options and returns Escape focus ($locale)"
+      },
+      {
+        "file": "src/components/storageLayouts/FloorMapCameraControls.test.tsx",
+        "name": "keeps an open display disclosure and camera state while the phone presentation changes"
+      }
+    ],
+    "runtimeStatus": "Current-source component geometry, actual production pixels, native Tab, viewport/pan/ruler and existing-state caller checks remain pending; old evidence does not transfer."
   }
 }

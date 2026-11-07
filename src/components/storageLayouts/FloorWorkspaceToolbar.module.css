@@ -179,3 +179,53 @@
     display: none;
   }
 }
+
+/* Composed camera slots follow DOM order at every width. The legacy toolbar
+   keeps its original layout; the FloorMap caller opts in even in list view. */
+.toolbar.composed {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.composed .context,
+.composed .filter,
+.composed .views,
+.composed .camera,
+.composed .actions {
+  grid-area: auto;
+  flex-shrink: 0;
+}
+.composed .search {
+  grid-area: auto;
+  flex: 1 1 140px;
+  min-width: 140px;
+}
+.composed .camera {
+  justify-content: initial;
+  border-top: 0;
+  padding-top: 0;
+}
+.toolbar.composed[data-phone] .context {
+  flex: 1 0 auto;
+}
+.toolbar.composed[data-phone] :is(.views, .camera, .actions) {
+  gap: 8px;
+}
+.toolbar.composed[data-phone] button {
+  min-width: 48px;
+  min-height: 48px;
+  height: 48px;
+}
+.toolbar.composed[data-phone] :is(.icon, .camera > button, .actions button) {
+  width: 48px;
+  padding: 0;
+}
+.toolbar.composed[data-phone] .search {
+  /* 3×48px zoom/fit targets + their two gaps + the search-to-zoom gap.
+     Below 308px usable width, min-width keeps search on its own row. */
+  flex-basis: calc(100% - 168px);
+  height: 48px;
+}
+.toolbar.composed[data-phone] .zoom {
+  flex: 0 0 160px;
+}

@@ -505,3 +505,16 @@
 }
 /* Only geometry fills dim. Text, focus/selection strokes and callout text
    backplates remain opaque; ancestor opacity would fade them together. */
+
+/* This owned class travels with portalled Display options; toolbar descendant
+   selectors cannot size controls outside the toolbar subtree. */
+.phoneDisplay button {
+  min-width: 48px;
+  min-height: 48px;
+}
+.phoneDisplay [role="group"] {
+  gap: 8px;
+}
+.phoneDisplay {
+  gap: 8px;
+}
