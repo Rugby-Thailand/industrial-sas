@@ -1,0 +1,184 @@
+--- a/src/components/storageLayouts/FloorMapDrawing.tsx
++++ b/src/components/storageLayouts/FloorMapDrawing.tsx
+@@ -649,6 +649,7 @@
+               pdGroupCode(zone.code) || shortCodeCounts.get(suffix) !== 1
+                 ? zone.code
+                 : suffix;
++            const locationName = zone.label.trim();
+             const state = floorZoneState(zone);
+             const fill =
+               state === "unknown"
+@@ -718,7 +719,11 @@
+                     ? 0
+                     : -1
+                 }
+-                aria-label={t("mapSelectLocation", { name: zone.label })}
++                aria-label={t("mapSelectLocation", {
++                  name: locationName && locationName !== zone.code
++                    ? `${zone.code} · ${locationName}`
++                    : zone.code,
++                })}
+                 aria-describedby={descriptionId}
+                 aria-pressed={active}
+                 style={{ outline: "none" }}
+--- a/src/components/storageLayouts/FloorMap.labels.test.tsx
++++ b/src/components/storageLayouts/FloorMap.labels.test.tsx
+@@ -528,7 +528,7 @@
+     expect(first.container.querySelector("[data-floor-callout]")).toBeNull();
+     const map = screen.getByRole("group", { name: "Interactive floor map" });
+     const zone = within(map).getByRole("button", {
+-      name: /Select location FG-A/,
++      name: /Select location DEMO-Z01 · FG-A/,
+     });
+     fireEvent.keyDown(zone, { key: "Enter" });
+     expect(zone).toHaveAttribute("aria-pressed", "true");
+@@ -613,11 +613,11 @@
+     );
+     const map = screen.getByRole("group", { name: "Interactive floor map" });
+     const zone = within(map).getByRole("button", {
+-      name: /Select location FG-A/,
++      name: /Select location DEMO-Z01 · FG-A/,
+     });
+     expect(zone).toHaveAttribute("aria-pressed", "true");
+     fireEvent.keyDown(
+-      within(map).getByRole("button", { name: /Select location FG-B/ }),
++      within(map).getByRole("button", { name: /Select location DEMO-Z02 · FG-B/ }),
+       { key: "Enter" },
+     );
+     expect(change).toHaveBeenLastCalledWith("DEMO-Z02");
+--- a/src/components/storageLayouts/FloorMap.workspace.test.tsx
++++ b/src/components/storageLayouts/FloorMap.workspace.test.tsx
+@@ -160,7 +160,7 @@
+         name: /^(Hide details|Clear selection|Close dialog)$/,
+       });
+     const cell = screen.getByRole("button", {
+-      name: "Select location FG-A · Full footprint",
++      name: "Select location DEMO-Z01 · FG-A · Full footprint",
+     });
+     fireEvent.click(cell);
+     let aside = screen.getByRole("complementary", {
+@@ -196,7 +196,7 @@
+     try {
+       show();
+       const cell = screen.getByRole("button", {
+-        name: "Select location FG-B · Stored & reserved",
++        name: "Select location DEMO-Z02 · FG-B · Stored & reserved",
+       });
+       fireEvent.click(cell);
+       const sheet = screen.getByRole("dialog", { name: "Location details" });
+@@ -354,7 +354,7 @@
+       showPhone();
+       fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+       const cell = screen.getByRole("button", {
+-        name: "Select location FG-B · Stored & reserved",
++        name: "Select location DEMO-Z02 · FG-B · Stored & reserved",
+       });
+       fireEvent.click(cell);
+       await closeSheet();
+@@ -387,14 +387,14 @@
+   const copy = {
+     en: {
+       select: "Select location DEMO-Z01",
+-      distinct: "Select location FG-B · Stored & reserved",
++      distinct: "Select location DEMO-Z02 · FG-B · Stored & reserved",
+       region: "Selected location",
+       dialog: "Location details",
+       floor: "Floor 1",
+     },
+     th: {
+       select: "เลือกจุดจัดเก็บ DEMO-Z01",
+-      distinct: "เลือกจุดจัดเก็บ FG-B · จัดเก็บและจอง",
++      distinct: "เลือกจุดจัดเก็บ DEMO-Z02 · FG-B · จัดเก็บและจอง",
+       region: "จุดจัดเก็บที่เลือก",
+       dialog: "รายละเอียดจุดจัดเก็บ",
+       floor: "ชั้น 1",
+--- a/src/features/storageLayouts/StorageLayoutScreens.test.tsx
++++ b/src/features/storageLayouts/StorageLayoutScreens.test.tsx
+@@ -2858,7 +2858,7 @@
+   fireEvent.click(screen.getByRole("button", { name: "2D plan" }));
+   fireEvent.click(
+     screen.getByRole("button", {
+-      name: "Select location FG-A · Full footprint",
++      name: "Select location DEMO-Z01 · FG-A · Full footprint",
+     }),
+   );
+   expect(
+--- a/tests/e2e/navigation/storage-editor.spec.ts
++++ b/tests/e2e/navigation/storage-editor.spec.ts
+@@ -5,7 +5,7 @@
+   await page.goto("/en/previous");
+   await page.getByRole("link", { name: "Open storage workspace" }).click();
+   await page
+-    .getByRole("button", { name: "Select location FG-D · Empty", exact: true })
++    .getByRole("button", { name: "Select location DEMO-Z04 · FG-D · Empty", exact: true })
+     .click();
+   await page
+     .getByRole("dialog", { name: "Location details", exact: true })
+@@ -30,7 +30,7 @@
+   await expect(page.getByRole("dialog")).toHaveCount(0);
+   await expect(
+     page.getByRole("button", {
+-      name: "Select location FG-D · Empty",
++      name: "Select location DEMO-Z04 · FG-D · Empty",
+       exact: true,
+     }),
+   ).toHaveAttribute("aria-pressed", "true");
+--- /dev/null
++++ b/src/components/storageLayouts/FloorMap.accessibleIdentity.test.tsx
+@@ -0,0 +1,56 @@
++import { fireEvent, screen, within } from "@testing-library/react";
++import { beforeEach, expect, it, vi } from "vitest";
++import { renderWithIntl } from "@tests/fixtures/intl-render";
++import { FloorMap } from "./FloorMap";
++import { floorMapDemo } from "./storageFloorDemoData";
++
++vi.mock("@/hooks/useCanManage", () => ({ useCanManage: () => false }));
++vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
++beforeEach(() => {
++  localStorage.clear();
++  window.history.replaceState({}, "", "/planner?floor=1#retained");
++});
++
++it.each(["en", "th"] as const)(
++  "names full persisted codes for human, equal and empty names across full and suffix %s map labels without changing keyboard selection",
++  (locale) => {
++    const demo = floorMapDemo(false, locale === "th");
++    const prefix = locale === "th" ? "เลือกจุดจัดเก็บ " : "Select location ";
++    const human = locale === "th" ? "ช่องวัสดุ" : "Material bay";
++    const otherHuman = locale === "th" ? "ช่องด้านล่าง" : "Lower bay";
++    const codes = ["ANNEX-F01-Z11", "OTHER-F01-Z11", "ANNEX-F01-Z12", "ANNEX-F01-Z13"];
++    const labels = [human, codes[1]!, otherHuman, "   "];
++    const zones = codes.map((code, index) => ({
++      ...demo.zones[0]!, zoneId: code, locationId: code, code, label: labels[index]!,
++      xMm: index % 2 ? 5000 : 0, yMm: index < 2 ? 0 : 5000,
++      widthMm: 4000, depthMm: 4000, positions: [], placements: [],
++    }));
++    renderWithIntl(<FloorMap {...demo} widthMm={10000} depthMm={10000} baseWidthMm={10000} baseDepthMm={10000} blocks={[]} zones={zones} />, {locale, workspace: false});
++    const controls = [
++      screen.getByRole("button", {name: `${prefix}${codes[0]} · ${human}`, exact: true}),
++      screen.getByRole("button", {name: `${prefix}${codes[1]}`, exact: true}),
++      screen.getByRole("button", {name: `${prefix}${codes[2]} · ${otherHuman}`, exact: true}),
++      screen.getByRole("button", {name: `${prefix}${codes[3]}`, exact: true}),
++    ];
++    // Duplicate suffixes retain complete visible codes; the unique suffix stays short.
++    expect(within(controls[0]!).getByText(codes[0]!, {selector: "text", exact: true})).toBeVisible();
++    expect(within(controls[1]!).getByText(codes[1]!, {selector: "text", exact: true})).toBeVisible();
++    expect(within(controls[2]!).getByText("F01-Z12", {selector: "text", exact: true})).toBeVisible();
++    expect(controls[0]!.querySelector("title")).toHaveTextContent(`${human} · ${codes[0]}`);
++    expect(controls[0]).toHaveAccessibleDescription(new RegExp(`^${codes[0]} · `));
++    expect(screen.queryByRole("button", {name: `${prefix}${human}`, exact: true})).toBeNull();
++    expect(controls[0]).toHaveAttribute("tabindex", "0");
++    expect(controls[1]).toHaveAttribute("tabindex", "-1");
++    fireEvent.keyDown(controls[0]!, {key: "Enter"});
++    expect(controls[0]).toHaveAttribute("aria-pressed", "true");
++    fireEvent.keyDown(controls[0]!, {key: "ArrowRight"});
++    expect(controls[1]).toHaveAttribute("aria-pressed", "true");
++    expect(controls[1]).toHaveFocus();
++    controls[2]!.focus();
++    fireEvent.keyDown(controls[2]!, {key: " "});
++    expect(controls[2]).toHaveAttribute("aria-pressed", "true");
++    fireEvent.click(controls[3]!);
++    expect(controls[3]).toHaveAttribute("aria-pressed", "true");
++    expect(window.location.search + window.location.hash).toBe("?floor=1#retained");
++  },
++);

@@ -1,0 +1,102 @@
+{
+  "attempt": 1,
+  "before": {
+    "name": "confirmation",
+    "ready": true,
+    "checks": [
+      {
+        "name": "status-dialog",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "เปลี่ยน PAGINATION-0001 กลับเป็นฉบับร่างหรือไม่มีผลทั้งอาคาร ทุกจุดและตำแหน่งย่อยในอาคารจะเลือกจัดเก็บหรือสแกนไม่ได้จนกว่าจะเปิดใช้งานอีกครั้งจุดจัดเก็บ 3 จุด · ตำแหน่งย่อย 0 ตำแหน่ง · ตำแหน่งที่ลงทะเบียน 0 รายการยกเลิกเปลี่ยนอาคารเป็นฉบับร่าง",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "impact",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "จุดจัดเก็บ 3 จุด · ตำแหน่งย่อย 0 ตำแหน่ง · ตำแหน่งที่ลงทะเบียน 0 รายการ",
+            "attributes": {}
+          }
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main [data-testid=panel-LOADING]",
+        "count": 0
+      },
+      {
+        "selector": "main [aria-busy=true]",
+        "count": 0
+      },
+      {
+        "selector": "main [data-testid=workspace-query-error]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/th/master-data/storage-layouts/mn72ns56rr6kyd5b7nf2xh4yxd8eqtb8?overlay_r_9c_=1",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "after": {
+    "name": "confirmation",
+    "ready": true,
+    "checks": [
+      {
+        "name": "status-dialog",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "เปลี่ยน PAGINATION-0001 กลับเป็นฉบับร่างหรือไม่มีผลทั้งอาคาร ทุกจุดและตำแหน่งย่อยในอาคารจะเลือกจัดเก็บหรือสแกนไม่ได้จนกว่าจะเปิดใช้งานอีกครั้งจุดจัดเก็บ 3 จุด · ตำแหน่งย่อย 0 ตำแหน่ง · ตำแหน่งที่ลงทะเบียน 0 รายการยกเลิกเปลี่ยนอาคารเป็นฉบับร่าง",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "impact",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "จุดจัดเก็บ 3 จุด · ตำแหน่งย่อย 0 ตำแหน่ง · ตำแหน่งที่ลงทะเบียน 0 รายการ",
+            "attributes": {}
+          }
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main [data-testid=panel-LOADING]",
+        "count": 0
+      },
+      {
+        "selector": "main [aria-busy=true]",
+        "count": 0
+      },
+      {
+        "selector": "main [data-testid=workspace-query-error]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/th/master-data/storage-layouts/mn72ns56rr6kyd5b7nf2xh4yxd8eqtb8?overlay_r_9c_=1",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "observation": {
+    "pendingSeen": false,
+    "textChanged": false
+  },
+  "accepted": true
+}

@@ -1,0 +1,52 @@
+// One bounded variant, local unsaved edits only; no mutation may be delivered.
+import {readFileSync,writeFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {createRequire} from 'node:module';
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {expect} from '@playwright/test';
+const load=p=>import(pathToFileURL(resolve(p)).href);
+const {buildEvidence}=await load('scripts/ui-loop/s4/build-evidence.mjs');
+const {capturePair}=await load('scripts/ui-loop/s4/capture-pair.mjs');
+const dir='output/ui-loop/s4/loop-5',variant=process.argv[2];if(!/^(th|en)-(mobile|desktop)$/.test(variant??''))throw Error('One variant required');
+const build=buildEvidence(dir),helper=readFileSync(new URL(import.meta.url));
+const[locale,viewport]=variant.split('-'),theme=locale==='th'?'light':'dark';const messages=JSON.parse(readFileSync(`messages/${locale}.json`)),t=messages.StorageLayouts;
+const axeSource=readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'),'utf8');
+const checks=[],cases=[];let failure,blockedMutations=0;
+const{withLocalSession,fixture,base}=await load('scripts/ui-loop/s4/local-session.mjs');
+await withLocalSession(async({browser,storageState})=>{
+ for(const kind of ['area','position']){
+ const context=await browser.newContext({storageState,viewport:viewport==='mobile'?{width:390,height:844}:{width:1440,height:900},deviceScaleFactor:viewport==='mobile'?2:1,colorScheme:theme,locale:locale==='th'?'th-TH':'en-US',reducedMotion:'reduce'});
+ await context.route('**/api/mutation',r=>{blockedMutations++;return r.abort()});
+ await context.routeWebSocket(/127\.0\.0\.1:3370|localhost:3370/,ws=>{const server=ws.connectToServer();ws.onMessage(message=>{let m;try{m=JSON.parse(message)}catch{server.send(message);return}if(m.type==='Mutation'){blockedMutations++;return}server.send(message)});server.onMessage(m=>ws.send(m))});
+ const record={kind,passed:false};const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,1000))});
+ try{
+ const path=`${base}/${locale}/master-data/storage-layouts/${fixture.buildingId}?floor=1&${kind==='area'?'editing=1':'panel=list'}#focus-origin`;
+ await page.goto(path,{timeout:120000});
+ if(kind==='area')await page.getByRole('button',{name:t.addZone,exact:true}).click();
+ else {await page.locator('[data-location-row] button[aria-label*="DEMO-ANNEX-F01-Z03"],button[data-location-row][aria-label*="DEMO-ANNEX-F01-Z03"]').click();await page.locator(`#storage-zone-${fixture.stage4.unoccupiedZoneId}`).getByText(t.canvasLocationActions,{exact:true}).click();await page.getByRole('button',{name:locale==='th'?'ตำแหน่งย่อย':'Exact positions',exact:true}).click()}
+ const dialog=page.getByRole('dialog');await expect(dialog).toHaveCount(1);
+ const prefix=kind==='area'?'reserved-zone-dialog':'position';
+ const footer=kind==='area'?dialog.getByRole('button',{name:t.addReservedZoneAction,exact:true}).locator('..'):dialog.locator('form > div.sticky');
+ const fields=kind==='area'?['label','x','y','width','depth']:['code','label','x','y','width','depth'];
+ const positions=[];
+ for(const key of fields){const field=dialog.locator(`#${prefix}-${key}`);await field.focus();await page.keyboard.press('Tab');await page.keyboard.press('Shift+Tab');await expect(field).toBeFocused();const b=await field.boundingBox(),f=await footer.boundingBox();expect(b.y).toBeGreaterThanOrEqual(0);expect(b.y+b.height).toBeLessThanOrEqual(Math.min(f.y,viewport==='mobile'?844:900)+1);positions.push({key,field:b,footer:f})}
+ checks.push({name:`${kind}: Tab/ShiftTab focus returns to every input above sticky actions without scripted scrolling`,passed:true,positions});
+ if(kind==='position'){
+  await dialog.locator('#position-code').fill('S4-LOCAL-ONLY');await dialog.locator('#position-width').fill('99');await dialog.locator('#position-depth').fill('1');
+  const error=dialog.locator('form [role=status]');await expect(error).toHaveText(t.layoutActions.error.POSITION_OUT_OF_AREA);await error.scrollIntoViewIfNeeded();const box=await error.boundingBox(),f=await footer.boundingBox();expect(box.y+box.height).toBeLessThanOrEqual(f.y+1);await expect(dialog.locator('form button[type=submit]')).toBeDisabled();
+ }else await dialog.locator('#reserved-zone-dialog-label').fill('S4 local unsaved area');
+ const name=`${kind==='area'?'floor-area-new':'floor-positions'}__${locale}-${viewport}-${theme}--focus-runtime`;
+ const screen={id:kind==='area'?'floor-area-new':'floor-positions',state:`${kind}-focus`,captureState:{name:`${kind}-focus`,checks:[{name:'one-editor',selector:'[role=dialog]',max:1},{name:'actual-draft',selector:kind==='area'?'#reserved-zone-dialog-label':'#position-code',value:kind==='area'?'S4 local unsaved area':'S4-LOCAL-ONLY',max:1}],forbidden:['main [aria-busy=true]','main [data-testid=workspace-query-error]']}};
+ const pair=await capturePair({page,screen,locale,name,out:dir,screenshotOptions:{path:`${dir}/${name}.png`,fullPage:false,animations:'disabled'}});expect(pair.measurements.overflowPx).toBe(0);
+ await page.addScriptTag({content:axeSource});const axe=await page.evaluate(()=>window.axe.run(document,{runOnly:['wcag2a','wcag2aa','wcag21aa','wcag22aa','best-practice']}));expect(axe.violations.filter(v=>['serious','critical'].includes(v.impact))).toEqual([]);
+ const close=()=>dialog.getByRole('button',{name:kind==='area'?t.cancel:t.closeDialog,exact:true}).click();await close();
+ const keep=page.getByRole('button',{name:locale==='th'?'แก้ไขต่อ':'Keep editing',exact:true});await expect(keep).toBeVisible();await keep.click();await expect(page.locator(kind==='area'?'#reserved-zone-dialog-label':'#position-code')).toHaveValue(kind==='area'?'S4 local unsaved area':'S4-LOCAL-ONLY');
+ await close();await page.getByRole('button',{name:locale==='th'?'ละทิ้งการเปลี่ยนแปลง':'Discard changes',exact:true}).click();await expect(page.getByRole('dialog')).toHaveCount(0);await expect(page).toHaveURL(path);expect(errors).toEqual([]);checks.push({name:`${kind}: dirty Cancel/Close Keep retains draft and Discard consumes dialog back to exact query/hash`,passed:true,pair,axe:axe.violations});
+ record.passed=true;
+ }catch(e){record.error=String(e.message).slice(0,2000);record.consoleErrors=errors;process.exitCode=1;await page.screenshot({path:`${dir}/dialog-focus-failed-${variant}-${kind}.png`}).catch(()=>{})}finally{await context.close();cases.push(record)}
+ }
+ expect(blockedMutations).toBe(0);
+}).catch(e=>{failure=String(e.message).slice(0,2000);process.exitCode=1});
+expect(buildEvidence(dir)).toEqual(build);expect(readFileSync(new URL(import.meta.url))).toEqual(helper);
+writeFileSync(`${dir}/dialog-focus-runtime-${variant}.json`,JSON.stringify({build,helperSha256:createHash('sha256').update(helper).digest('hex'),checks,cases,failure,passed:!failure&&cases.length===2&&cases.every(c=>c.passed),blockedMutations,limits:['No backend save/add action exercised; only local unsaved values and discard.','Viewport emulation and browser focus only, not physical keyboard or mobile keyboard.']},null,2)+'\n');console.log(`${failure||cases.some(c=>!c.passed)?'FAIL':'PASS'} ${variant} dialog focus ${checks.length}${failure?' '+failure:''}`);for(const c of cases)console.log(`${c.passed?'PASS':'FAIL'} ${c.kind}${c.error?' '+c.error:''}`);

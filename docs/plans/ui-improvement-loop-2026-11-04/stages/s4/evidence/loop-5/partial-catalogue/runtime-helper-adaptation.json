@@ -1,0 +1,58 @@
+[
+  {
+    "source": "output/ui-loop/s4/loop-4/malformed-runtime.mjs",
+    "sourceSha256": "6a53e7fbe62d109241a6d70c62c262aa78158373bce29391c82b574430f288d2",
+    "target": "output/ui-loop/s4/loop-5/malformed-runtime.mjs",
+    "targetSha256": "546e3ca6d84bc96e1019cb81010154ce3a39119694a1345022c095176f76cb77",
+    "change": "Only output directory loop-4 to loop-5; old frozen helper unchanged"
+  },
+  {
+    "source": "output/ui-loop/s4/loop-4/dirty-no-save-runtime.mjs",
+    "sourceSha256": "188c47a0270ccbc0b3ef716bcf79ad4ee128589dfb8285e67501ef0e26d2406e",
+    "target": "output/ui-loop/s4/loop-5/dirty-no-save-runtime.mjs",
+    "targetSha256": "d6fd1e9ec6b015cb830fbf49f1d9ae5eed4647675e5a3035480da48991f57669",
+    "change": "Only output directory loop-4 to loop-5; old frozen helper unchanged"
+  },
+  {
+    "source": "output/ui-loop/s4/loop-4/pending-runtime.mjs",
+    "sourceSha256": "eb480f8d0d0b9819504ee429f9e9316a4106f8a60dfc7fd38d62e863b63aa011",
+    "target": "output/ui-loop/s4/loop-5/pending-runtime.mjs",
+    "targetSha256": "69bc4f8af26b1045d2c447e30cad79380ed01b374e1e2b9428c367f385a70ca3",
+    "change": "Only output directory loop-4 to loop-5; old frozen helper unchanged"
+  },
+  {
+    "source": "output/ui-loop/s4/loop-4/guards-runtime.mjs",
+    "sourceSha256": "2c78552bb643b4de567ebcca9cd19b8cea8281ec7afa127c9fe741baa1d6b080",
+    "target": "output/ui-loop/s4/loop-5/guards-runtime.mjs",
+    "targetSha256": "a3ca2ae52df85be5012fd56c91c050f9c20a44640eb7a7b121bdb5b627c5e1ce",
+    "change": "Only output directory loop-4 to loop-5; old frozen helper unchanged"
+  },
+  {
+    "source": "output/ui-loop/s4/loop-3/geometry-runtime.mjs",
+    "sourceSha256": "9d5443bfc048ed39c37f62f33ee7340a75d65e915de582a03431998391da1c03",
+    "target": "output/ui-loop/s4/loop-5/geometry-runtime.mjs",
+    "targetSha256": "d2608ba18381fd373d71f2ebe526587c335b81e58ba2dec95c837f8bae5d1b54",
+    "change": "Only output directory loop-3 to loop-5; frozen helper unchanged"
+  },
+  {
+    "source": "output/ui-loop/s4/loop-3/local-draft-variant.mjs",
+    "sourceSha256": "eccb604fd13dac793dabf00b12ddc954ed7c464e8341ca2920fe1fe10466b8ad",
+    "target": "output/ui-loop/s4/loop-5/local-draft-variant.mjs",
+    "targetSha256": "a2ac9d56b4c3eb084962536acadec77e921466e32219122539dc52dd8e4f7123",
+    "change": "Only output directory loop-3 to loop-5; frozen helper unchanged"
+  },
+  {
+    "source": "output/ui-loop/s4/loop-3/offset-runtime.mjs",
+    "sourceSha256": "6e46a7626e4f52f9a7033ad9985e0ad695dc46be9a8224a7925df4712dc3e8ba",
+    "target": "output/ui-loop/s4/loop-5/offset-runtime.mjs",
+    "targetSha256": "5fd5285bb41bfafcea9e6aaf1ef7ccb20a0d58f799b88c088e24ef916601ddcc",
+    "change": "Only output directory loop-3 to loop-5; frozen helper unchanged"
+  },
+  {
+    "source": "output/ui-loop/s4/loop-3/dialog-focus-runtime.mjs",
+    "sourceSha256": "068b0f18f6231a35176f202e7cffa99b100b09154d969436362cc1d556a4658c",
+    "target": "output/ui-loop/s4/loop-5/dialog-focus-runtime.mjs",
+    "targetSha256": "ffa7d7ce90665d97d63bb126e8f647412bf077d20f3c89b14aca3ef96296d462",
+    "change": "Only output directory loop-3 to loop-5; frozen helper unchanged"
+  }
+]

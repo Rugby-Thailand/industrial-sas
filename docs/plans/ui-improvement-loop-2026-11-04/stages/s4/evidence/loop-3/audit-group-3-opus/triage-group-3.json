@@ -1,0 +1,42 @@
+{
+  "source": "639032f66cdf9b22687b91f8bac413e165f619cc",
+  "scores": {
+    "sol": {
+      "buildings-error": 9,
+      "building-new": 9
+    },
+    "opus": {
+      "buildings-error": 8,
+      "building-new": 8
+    }
+  },
+  "paired": [
+    "Generic catalogue read failure does not name task; both support contextual wording.",
+    "Recovery/creation browser evidence incomplete; preserve actual scope limits."
+  ],
+  "nextBoundaryProposal": {
+    "scope": "Owned CatalogueQueryFailure copy only, same Notice/reload handler/disabled controls/resolved preferences/owner",
+    "namespace": "StorageLayouts",
+    "th": {
+      "title": "โหลดรายการอาคารและจุดจัดเก็บไม่สำเร็จ",
+      "hint": "โหลดหน้านี้ใหม่เพื่อลองอีกครั้ง",
+      "retry": "โหลดหน้าใหม่"
+    },
+    "en": {
+      "title": "Couldn't load buildings and storage locations",
+      "hint": "Reload this page to try again.",
+      "retry": "Reload page"
+    }
+  },
+  "notAuthorizedByAudit": [
+    "No asserted cause, no blanket no-data-changed claim.",
+    "No in-place retry, enabled outage view switch, or new action: existing recovery contract retained unless root changes disposition.",
+    "Building-new code/metre hints unpaired with Sol; domain validation facts must be inspected before any copy proposal.",
+    "No view-only role claim or successful business writes; fixture window CLOSED."
+  ],
+  "limits": [
+    "Both auditors findings/scores preserved, not inherited by3079.",
+    "Opus claims no held-pending pixels in its group; broader supplied pending evidence belongs separate screens/runtime and is not silently replaced.",
+    "New-source copy not implemented during current capture."
+  ]
+}

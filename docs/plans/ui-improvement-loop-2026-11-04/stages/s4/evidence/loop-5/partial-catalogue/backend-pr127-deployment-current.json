@@ -1,0 +1,43 @@
+{
+  "status": "deployed and verified",
+  "targetMerge": "4f35f6f77d936177648210c8406f36bfd6938019",
+  "codeSource": "c9f71cff5a48577d04e832b869f9ff7c5a10a9e8",
+  "priorSource": "435651050dedb02cde4a00505da8bc1dfe248d25",
+  "backendDiff": "convex/storageLayouts/catalogue.ts only:4 insertions2 deletions",
+  "schemaChanges": false,
+  "mutationChanges": false,
+  "fixtureWindow": "CLOSED",
+  "requestedAt": "2026-11-06T19:28:54.296427+00:00",
+  "holdEvidence": {
+    "s2": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-4/backend-deployment-hold-receipt.json",
+    "s4": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-3/deployment-consumer-hold.json",
+    "s3": "/Users/macbook/.t3/worktrees/industrial-sas/t3-3a50627e/output/ui-loop/s3/loop-1/auth-compatibility-1793996577449.json"
+  },
+  "admittedAt": "2026-11-06T20:24:29.969845+00:00",
+  "startedAt": "2026-11-06T20:24:37.489263+00:00",
+  "backendIdentityBefore": "Fri Nov  6 20:20:48 2026     /Users/macbook/.cache/convex/binaries/precompiled-2026-10-22-1447815/convex-local-backend",
+  "consumersHeld": true,
+  "changedValidators": [
+    "storageLayouts/catalogue.js:getStorageBuilding",
+    "storageLayouts/catalogue.js:getStorageBuildingInventory",
+    "storageLayouts/catalogue.js:getStorageBuildingLayout",
+    "storageLayouts/catalogue.js:getStorageBuildingReview"
+  ],
+  "fixtureConfigSha256": "aadf12db33f23dd2003827033c2c12454a38213fb50dcc39908e99618ac1daa2",
+  "cliPid": 41567,
+  "cliExit": 0,
+  "apiFunctions": 295,
+  "exactFourValidatorChanges": true,
+  "backendIdentityUnchanged": true,
+  "fixtureConfigUnchanged": true,
+  "explicitBusinessWrites": 0,
+  "verifiedAt": "2026-11-06T20:24:39.241014+00:00",
+  "limits": [
+    "Code deployment and API readback only; no global data quiescence or physical business-flow validation claimed."
+  ],
+  "consumerHoldReleased": true,
+  "fixtureWindows": "CLOSED",
+  "prePushAttempt": "Read-only API sorting failed for HTTP action without identifier; no deployment CLI started. Corrected total canonical sort and retained four-query exact comparison.",
+  "environmentSideEffect": "CLI blanked CONVEX_DEPLOYMENT; exact prior bytes restored after Stage3 startup refusal",
+  "environmentRestoration": "output/ui-loop/coordination/env-pr127-restoration.json"
+}

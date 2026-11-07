@@ -1,0 +1,122 @@
+{
+  "attempt": 1,
+  "before": {
+    "name": "editor",
+    "ready": true,
+    "checks": [
+      {
+        "name": "expanded-dimensions",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "Floor dimensions",
+            "attributes": {
+              "aria-expanded": "true"
+            }
+          }
+        ]
+      },
+      {
+        "name": "dimension-fields",
+        "ready": true,
+        "count": 3,
+        "observations": [
+          {
+            "text": "",
+            "attributes": {}
+          },
+          {
+            "text": "",
+            "attributes": {}
+          },
+          {
+            "text": "",
+            "attributes": {}
+          }
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main [data-testid=panel-LOADING]",
+        "count": 0
+      },
+      {
+        "selector": "main [aria-busy=true]",
+        "count": 0
+      },
+      {
+        "selector": "main [data-testid=workspace-query-error]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?editing=1&floor=1",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "after": {
+    "name": "editor",
+    "ready": true,
+    "checks": [
+      {
+        "name": "expanded-dimensions",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "Floor dimensions",
+            "attributes": {
+              "aria-expanded": "true"
+            }
+          }
+        ]
+      },
+      {
+        "name": "dimension-fields",
+        "ready": true,
+        "count": 3,
+        "observations": [
+          {
+            "text": "",
+            "attributes": {}
+          },
+          {
+            "text": "",
+            "attributes": {}
+          },
+          {
+            "text": "",
+            "attributes": {}
+          }
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main [data-testid=panel-LOADING]",
+        "count": 0
+      },
+      {
+        "selector": "main [aria-busy=true]",
+        "count": 0
+      },
+      {
+        "selector": "main [data-testid=workspace-query-error]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?editing=1&floor=1",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "observation": {
+    "pendingSeen": false,
+    "textChanged": false
+  },
+  "accepted": true
+}

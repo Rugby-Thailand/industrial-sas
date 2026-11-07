@@ -1,0 +1,65 @@
+{
+  "source": "3079f06547827f9f62e1e8cb835d0f7f1470478e",
+  "inspections": [
+    {
+      "name": "buildings__th-mobile-light",
+      "pngSha256": "4bd028f056a5a7db9992be8a97f4359909e25626421ca9cffd81ea69e3eab2be",
+      "observation": "Actual PNG inspected: full DEMO-ANNEX identity wraps across lines; status adjacent; metadata precedes full-width occupancy. Long approved search placeholder clips inside input; full scope not wholly visible in placeholder."
+    },
+    {
+      "name": "buildings__th-desktop-light",
+      "pngSha256": "2f2c0107a357eaca309234c874a05eceaacafa30f7a4f83998a3302d1d340ae0",
+      "observation": "Actual PNG inspected: identity/status left and occupancy right across row; metadata below identity. Search scope visible. Existing fixture rows only."
+    },
+    {
+      "name": "buildings__en-mobile-dark",
+      "pngSha256": "f9b3b6a502a6cee64e85817ac5a0c40de25e0d516d56de9ca5a800e94dacdba1",
+      "observation": "Actual PNG inspected: wrapped full Thai fixture name/code retained under EN UI; full-width occupancy and compact metadata. Approved English placeholder also clips inside phone input."
+    },
+    {
+      "name": "buildings-empty__en-mobile-dark",
+      "pngSha256": "53f5a81d16bfc80c44b7513de433a92425020f446ec775ea514b0a9b35be0d84",
+      "observation": "Actual PNG inspected: primary building filtered EmptyState retained; Registered locations heading/description followed by compact status text. Settled empty result visibly present, not inferred from ARIA."
+    },
+    {
+      "name": "building-new-dirty__th-mobile-light",
+      "pngSha256": "9f35e06b3b056f3389a8cacb63d632f49acddbf5a67dd24727ff21e0072de574",
+      "observation": "Actual current3079 PNG inspected: no-save generic copy; phone visual stack Discard above Keep editing. Shared bec129e7 is queued for next application boundary; current pixels remain prior-footer evidence. No Tab order inferred from PNG."
+    },
+    {
+      "name": "building-new-dirty__en-mobile-dark",
+      "pngSha256": "85c8b767699cb87fbde439caf0a6ee31f9024eb570b8db1f8fbbbd8eb0eb5539",
+      "observation": "Actual current3079 PNG inspected: no-save generic copy; phone visual stack Discard above Keep editing. Shared bec129e7 is queued for next application boundary; current pixels remain prior-footer evidence. No Tab order inferred from PNG."
+    },
+    {
+      "name": "building-help__th-mobile-light",
+      "pngSha256": "2a24d0f057a5a7002980f8bbaff249d96d2158f6798d5362b614d97147a231e1",
+      "observation": "Actual current3079 THphone PNG inspected: persisted-record help wording, checklist and QR explanation visible; no obvious Thai tone mark clipping. Shared footer fix unrelated to this Close-only dialog. Implementer observation only."
+    },
+    {
+      "name": "buildings__th-mobile-light--registered",
+      "pngSha256": "55d420a1ca0f120994acb483131fc9db3d54f8c7c0f5d4ca7ca0621479324ee1",
+      "observation": "Actual registered section visibly unfiltered first-use EmptyState, unchanged title/description, full card. No populated registered fixture inferred."
+    },
+    {
+      "name": "buildings-empty__th-mobile-light--registered",
+      "pngSha256": "aa9f238ba8aa01b2a38f673b52379b126a0d9024296fcfbb3960143b8ea9164c",
+      "observation": "Actual registered section visibly settled filtered status paragraph below unchanged heading/description; primary building EmptyState remains. No later ARIA used to infer earlier pixels."
+    },
+    {
+      "name": "building-status-confirm__th-mobile-light--runtime",
+      "pngSha256": "7ae642b789aff21528dc54698f3fe0eb3d65f543d9396cbbd93db3bd64b1af1e",
+      "observation": "Actual PNG inspected: Return-to-draft action visually above focused Cancel; both visible. This confirms the current old-footer visual/Tab mismatch, not fixed by behavioral pass."
+    },
+    {
+      "name": "building-new-pending__en-mobile-dark--guard",
+      "pngSha256": "7b5a73256e46f9ebec9aae8b7186485465ea1e8aedc98dea1c860b22f7a34c3c",
+      "observation": "Actual PNG inspected: pending notice visible, Discard disabled, focused Keep editing visible below it. Original3079 footer order retained for comparison; no successful command completion."
+    }
+  ],
+  "limits": [
+    "Implementer observations only, not independent scores; exclude from blind prompts.",
+    "These four PNGs do not establish all current screenshots or runtime.",
+    "Phone search placeholder clipping retained as unresolved observation; no frozen source edit."
+  ]
+}

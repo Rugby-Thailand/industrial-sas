@@ -1,0 +1,118 @@
+{
+  "attempt": 1,
+  "before": {
+    "name": "no-save-dirty-dialog",
+    "ready": true,
+    "checks": [
+      {
+        "name": "one-guard",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "ละทิ้งการเปลี่ยนแปลง?มีการเปลี่ยนแปลงที่ยังไม่ได้บันทึก เลือกละทิ้งเพื่อไปต่อ หรือกลับไปแก้ไขต่อแก้ไขต่อละทิ้งการเปลี่ยนแปลงปิดหน้าต่าง",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "generic-unsaved-copy",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "มีการเปลี่ยนแปลงที่ยังไม่ได้บันทึก เลือกละทิ้งเพื่อไปต่อ หรือกลับไปแก้ไขต่อ",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "retained-local-code",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "",
+            "value": "S4-LOCAL-GUARD",
+            "attributes": {}
+          }
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main [aria-busy=true]",
+        "count": 0
+      },
+      {
+        "selector": "[data-testid=navigation-guard-pending]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/th/master-data/storage-layouts/new",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "after": {
+    "name": "no-save-dirty-dialog",
+    "ready": true,
+    "checks": [
+      {
+        "name": "one-guard",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "ละทิ้งการเปลี่ยนแปลง?มีการเปลี่ยนแปลงที่ยังไม่ได้บันทึก เลือกละทิ้งเพื่อไปต่อ หรือกลับไปแก้ไขต่อแก้ไขต่อละทิ้งการเปลี่ยนแปลงปิดหน้าต่าง",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "generic-unsaved-copy",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "มีการเปลี่ยนแปลงที่ยังไม่ได้บันทึก เลือกละทิ้งเพื่อไปต่อ หรือกลับไปแก้ไขต่อ",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "retained-local-code",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "",
+            "value": "S4-LOCAL-GUARD",
+            "attributes": {}
+          }
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main [aria-busy=true]",
+        "count": 0
+      },
+      {
+        "selector": "[data-testid=navigation-guard-pending]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/th/master-data/storage-layouts/new",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "observation": {
+    "pendingSeen": false,
+    "textChanged": false
+  },
+  "accepted": true
+}

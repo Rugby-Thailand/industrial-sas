@@ -1,0 +1,471 @@
+{
+  "build": {
+    "sourceCommit": "3079f06547827f9f62e1e8cb835d0f7f1470478e",
+    "appHash": "5e1afa2e9efb7c44c3b2be673a34cfd9f9980b2da57e26576db4bcf7efcce112",
+    "buildId": "f-MSDGx4wEqXo5y0r9mZE",
+    "serverPid": 97081,
+    "serverStartedAt": "2026-11-06T23:49:54.215Z"
+  },
+  "manifestHash": "71a19928c41be2779b457b2c1232aa95a421a13b19a64151671dddd1200f4016",
+  "helperHash": "29a2ec2deec727799b4d9332e7001febc4a2b0ba87e3b531ed9098702bc72359",
+  "pairHelperHash": "3221ff0576bab9046765843a66f96cd03211af58ca3e907d88fca85a27543d97",
+  "sourceUnchanged": true,
+  "expected": 8,
+  "recorded": 8,
+  "workflowWriteActionsExercised": 0,
+  "results": [
+    {
+      "name": "buildings__th-mobile-light--registered",
+      "screen": "buildings",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "view": "registered",
+      "consoleErrors": [],
+      "sectionBox": {
+        "x": 12,
+        "y": 522,
+        "width": 366,
+        "height": 244
+      },
+      "url": "/th/master-data/storage-layouts",
+      "overflowPx": 0,
+      "boxes": [
+        {
+          "locator": "main section",
+          "box": {
+            "x": 12,
+            "y": 522,
+            "width": 366,
+            "height": 244
+          }
+        }
+      ],
+      "attemptDirectory": "output/ui-loop/s4/loop-5/capture-attempts/buildings__th-mobile-light--registered/874b3fac-c4c0-4321-8ca6-863ee7c84fe9",
+      "stateAttempts": [
+        {
+          "attempt": 1,
+          "before": {
+            "building": "data",
+            "registered": "empty",
+            "pending": 0,
+            "rows": 20,
+            "search": "",
+            "registeredInView": true
+          },
+          "after": {
+            "building": "data",
+            "registered": "empty",
+            "pending": 0,
+            "rows": 20,
+            "search": "",
+            "registeredInView": true
+          },
+          "observation": {
+            "pendingSeen": false,
+            "textChanged": false
+          },
+          "accepted": true
+        }
+      ],
+      "axe": []
+    },
+    {
+      "name": "buildings__th-desktop-light--registered",
+      "screen": "buildings",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "desktop",
+      "view": "registered",
+      "consoleErrors": [],
+      "sectionBox": {
+        "x": 312,
+        "y": 594,
+        "width": 1104,
+        "height": 224
+      },
+      "url": "/th/master-data/storage-layouts",
+      "overflowPx": 0,
+      "boxes": [
+        {
+          "locator": "main section",
+          "box": {
+            "x": 312,
+            "y": 594,
+            "width": 1104,
+            "height": 224
+          }
+        }
+      ],
+      "attemptDirectory": "output/ui-loop/s4/loop-5/capture-attempts/buildings__th-desktop-light--registered/ca7f77aa-a534-43df-8a87-ea99e5ebcdb9",
+      "stateAttempts": [
+        {
+          "attempt": 1,
+          "before": {
+            "building": "data",
+            "registered": "empty",
+            "pending": 0,
+            "rows": 20,
+            "search": "",
+            "registeredInView": true
+          },
+          "after": {
+            "building": "data",
+            "registered": "empty",
+            "pending": 0,
+            "rows": 20,
+            "search": "",
+            "registeredInView": true
+          },
+          "observation": {
+            "pendingSeen": false,
+            "textChanged": false
+          },
+          "accepted": true
+        }
+      ],
+      "axe": []
+    },
+    {
+      "name": "buildings__en-mobile-dark--registered",
+      "screen": "buildings",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "view": "registered",
+      "consoleErrors": [],
+      "sectionBox": {
+        "x": 12,
+        "y": 522,
+        "width": 366,
+        "height": 244
+      },
+      "url": "/en/master-data/storage-layouts",
+      "overflowPx": 0,
+      "boxes": [
+        {
+          "locator": "main section",
+          "box": {
+            "x": 12,
+            "y": 522,
+            "width": 366,
+            "height": 244
+          }
+        }
+      ],
+      "attemptDirectory": "output/ui-loop/s4/loop-5/capture-attempts/buildings__en-mobile-dark--registered/6ad776f0-fc77-4ebc-a125-7c8cbd753583",
+      "stateAttempts": [
+        {
+          "attempt": 1,
+          "before": {
+            "building": "data",
+            "registered": "empty",
+            "pending": 0,
+            "rows": 20,
+            "search": "",
+            "registeredInView": true
+          },
+          "after": {
+            "building": "data",
+            "registered": "empty",
+            "pending": 0,
+            "rows": 20,
+            "search": "",
+            "registeredInView": true
+          },
+          "observation": {
+            "pendingSeen": false,
+            "textChanged": false
+          },
+          "accepted": true
+        }
+      ],
+      "axe": []
+    },
+    {
+      "name": "buildings__en-desktop-dark--registered",
+      "screen": "buildings",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "desktop",
+      "view": "registered",
+      "consoleErrors": [],
+      "sectionBox": {
+        "x": 312,
+        "y": 594,
+        "width": 1104,
+        "height": 224
+      },
+      "url": "/en/master-data/storage-layouts",
+      "overflowPx": 0,
+      "boxes": [
+        {
+          "locator": "main section",
+          "box": {
+            "x": 312,
+            "y": 594,
+            "width": 1104,
+            "height": 224
+          }
+        }
+      ],
+      "attemptDirectory": "output/ui-loop/s4/loop-5/capture-attempts/buildings__en-desktop-dark--registered/9007ae4a-93f7-4668-8f61-5f123030cc9a",
+      "stateAttempts": [
+        {
+          "attempt": 1,
+          "before": {
+            "building": "data",
+            "registered": "empty",
+            "pending": 0,
+            "rows": 20,
+            "search": "",
+            "registeredInView": true
+          },
+          "after": {
+            "building": "data",
+            "registered": "empty",
+            "pending": 0,
+            "rows": 20,
+            "search": "",
+            "registeredInView": true
+          },
+          "observation": {
+            "pendingSeen": false,
+            "textChanged": false
+          },
+          "accepted": true
+        }
+      ],
+      "axe": []
+    },
+    {
+      "name": "buildings-empty__th-mobile-light--registered",
+      "screen": "buildings-empty",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "view": "registered",
+      "consoleErrors": [],
+      "sectionBox": {
+        "x": 12,
+        "y": 586.5,
+        "width": 366,
+        "height": 120
+      },
+      "url": "/th/master-data/storage-layouts?locations=%7B%22view%22%3A%22cards%22%2C%22status%22%3A%22ALL%22%2C%22search%22%3A%22S4-no-matching-building%22%2C%22building%22%3A%22ALL%22%2C%22floor%22%3A%22ALL%22%7D",
+      "overflowPx": 0,
+      "boxes": [
+        {
+          "locator": "main section",
+          "box": {
+            "x": 12,
+            "y": 586.5,
+            "width": 366,
+            "height": 120
+          }
+        }
+      ],
+      "attemptDirectory": "output/ui-loop/s4/loop-5/capture-attempts/buildings-empty__th-mobile-light--registered/dd238f1b-b4de-4742-b892-a8dd06cf4a7c",
+      "stateAttempts": [
+        {
+          "attempt": 1,
+          "before": {
+            "building": "empty",
+            "registered": "empty",
+            "pending": 0,
+            "rows": 0,
+            "search": "S4-no-matching-building",
+            "registeredInView": true
+          },
+          "after": {
+            "building": "empty",
+            "registered": "empty",
+            "pending": 0,
+            "rows": 0,
+            "search": "S4-no-matching-building",
+            "registeredInView": true
+          },
+          "observation": {
+            "pendingSeen": false,
+            "textChanged": false
+          },
+          "accepted": true
+        }
+      ],
+      "axe": []
+    },
+    {
+      "name": "buildings-empty__th-desktop-light--registered",
+      "screen": "buildings-empty",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "desktop",
+      "view": "registered",
+      "consoleErrors": [],
+      "sectionBox": {
+        "x": 312,
+        "y": 439.75,
+        "width": 1104,
+        "height": 100
+      },
+      "url": "/th/master-data/storage-layouts?locations=%7B%22view%22%3A%22cards%22%2C%22status%22%3A%22ALL%22%2C%22search%22%3A%22S4-no-matching-building%22%2C%22building%22%3A%22ALL%22%2C%22floor%22%3A%22ALL%22%7D",
+      "overflowPx": 0,
+      "boxes": [
+        {
+          "locator": "main section",
+          "box": {
+            "x": 312,
+            "y": 439.75,
+            "width": 1104,
+            "height": 100
+          }
+        }
+      ],
+      "attemptDirectory": "output/ui-loop/s4/loop-5/capture-attempts/buildings-empty__th-desktop-light--registered/aa21b28c-f097-4315-b8a6-aff986551512",
+      "stateAttempts": [
+        {
+          "attempt": 1,
+          "before": {
+            "building": "empty",
+            "registered": "empty",
+            "pending": 0,
+            "rows": 0,
+            "search": "S4-no-matching-building",
+            "registeredInView": true
+          },
+          "after": {
+            "building": "empty",
+            "registered": "empty",
+            "pending": 0,
+            "rows": 0,
+            "search": "S4-no-matching-building",
+            "registeredInView": true
+          },
+          "observation": {
+            "pendingSeen": false,
+            "textChanged": false
+          },
+          "accepted": true
+        }
+      ],
+      "axe": []
+    },
+    {
+      "name": "buildings-empty__en-mobile-dark--registered",
+      "screen": "buildings-empty",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "view": "registered",
+      "consoleErrors": [],
+      "sectionBox": {
+        "x": 12,
+        "y": 586.5,
+        "width": 366,
+        "height": 120
+      },
+      "url": "/en/master-data/storage-layouts?locations=%7B%22view%22%3A%22cards%22%2C%22status%22%3A%22ALL%22%2C%22search%22%3A%22S4-no-matching-building%22%2C%22building%22%3A%22ALL%22%2C%22floor%22%3A%22ALL%22%7D",
+      "overflowPx": 0,
+      "boxes": [
+        {
+          "locator": "main section",
+          "box": {
+            "x": 12,
+            "y": 586.5,
+            "width": 366,
+            "height": 120
+          }
+        }
+      ],
+      "attemptDirectory": "output/ui-loop/s4/loop-5/capture-attempts/buildings-empty__en-mobile-dark--registered/a29b8700-4b9e-41e5-82d1-8029d01e0d2e",
+      "stateAttempts": [
+        {
+          "attempt": 1,
+          "before": {
+            "building": "empty",
+            "registered": "empty",
+            "pending": 0,
+            "rows": 0,
+            "search": "S4-no-matching-building",
+            "registeredInView": true
+          },
+          "after": {
+            "building": "empty",
+            "registered": "empty",
+            "pending": 0,
+            "rows": 0,
+            "search": "S4-no-matching-building",
+            "registeredInView": true
+          },
+          "observation": {
+            "pendingSeen": false,
+            "textChanged": false
+          },
+          "accepted": true
+        }
+      ],
+      "axe": []
+    },
+    {
+      "name": "buildings-empty__en-desktop-dark--registered",
+      "screen": "buildings-empty",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "desktop",
+      "view": "registered",
+      "consoleErrors": [],
+      "sectionBox": {
+        "x": 312,
+        "y": 462.5,
+        "width": 1104,
+        "height": 100
+      },
+      "url": "/en/master-data/storage-layouts?locations=%7B%22view%22%3A%22cards%22%2C%22status%22%3A%22ALL%22%2C%22search%22%3A%22S4-no-matching-building%22%2C%22building%22%3A%22ALL%22%2C%22floor%22%3A%22ALL%22%7D",
+      "overflowPx": 0,
+      "boxes": [
+        {
+          "locator": "main section",
+          "box": {
+            "x": 312,
+            "y": 462.5,
+            "width": 1104,
+            "height": 100
+          }
+        }
+      ],
+      "attemptDirectory": "output/ui-loop/s4/loop-5/capture-attempts/buildings-empty__en-desktop-dark--registered/b24ccd8f-92f1-469c-aad6-a4b4e8a20ec7",
+      "stateAttempts": [
+        {
+          "attempt": 1,
+          "before": {
+            "building": "empty",
+            "registered": "empty",
+            "pending": 0,
+            "rows": 0,
+            "search": "S4-no-matching-building",
+            "registeredInView": true
+          },
+          "after": {
+            "building": "empty",
+            "registered": "empty",
+            "pending": 0,
+            "rows": 0,
+            "search": "S4-no-matching-building",
+            "registeredInView": true
+          },
+          "observation": {
+            "pendingSeen": false,
+            "textChanged": false
+          },
+          "accepted": true
+        }
+      ],
+      "axe": []
+    }
+  ],
+  "limits": [
+    "Scrolls existing real catalogue content without creating fixture data.",
+    "Admin persona and Chromium emulation only; not physical-device evidence.",
+    "Does not measure all transport mutations or backend scheduled writes."
+  ]
+}

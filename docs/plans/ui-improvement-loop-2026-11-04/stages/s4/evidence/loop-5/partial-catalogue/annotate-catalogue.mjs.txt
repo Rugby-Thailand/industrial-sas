@@ -1,0 +1,74 @@
+// Bounded sixteen-pair actual-pixel comparison, file-based renderer, no app/auth.
+import { readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { spawnSync } from "node:child_process";
+const dir = "output/ui-loop/s4/loop-5",
+  before = "output/ui-loop/s4/loop-3";
+const captures = readFileSync(`${dir}/captures.json`),
+  renderer = readFileSync("scripts/ui-loop/annotate.mjs");
+const hash = (b) => createHash("sha256").update(b).digest("hex");
+const names = JSON.parse(captures)
+  .results.filter((r) => ["buildings", "buildings-empty"].includes(r.screen))
+  .map((r) => r.name);
+if (names.length !== 16 || new Set(names).size !== 16)
+  throw Error("Need exact sixteen catalogue pairs");
+const sources = names.map((name) => ({
+  name,
+  beforeSha256: hash(readFileSync(`${before}/${name}.png`)),
+  afterSha256: hash(readFileSync(`${dir}/${name}.png`)),
+}));
+const result = spawnSync(
+  "node",
+  [
+    "scripts/ui-loop/annotate.mjs",
+    "--stage",
+    "4",
+    "--loop",
+    "5",
+    "--before",
+    "3",
+    "--only",
+    names.join(","),
+    "--title",
+    "Catalogue hierarchy: full-width phone occupancy, 48px identity links, compact filtered registered status. Before639 / after3079; partial evidence, no score inheritance.",
+  ],
+  { stdio: "inherit" },
+);
+if (
+  !captures.equals(readFileSync(`${dir}/captures.json`)) ||
+  !renderer.equals(readFileSync("scripts/ui-loop/annotate.mjs"))
+)
+  throw Error("Renderer/capture inputs changed");
+const outputs = sources.map((r) => {
+  if (
+    hash(readFileSync(`${before}/${r.name}.png`)) !== r.beforeSha256 ||
+    hash(readFileSync(`${dir}/${r.name}.png`)) !== r.afterSha256
+  )
+    throw Error("Source pixels changed");
+  const path = `docs/plans/ui-improvement-loop-2026-11-04/stages/s4/annotated/loop-5-${r.name}.jpg`;
+  return {
+    ...r,
+    path,
+    sha256: result.status === 0 ? hash(readFileSync(path)) : null,
+  };
+});
+writeFileSync(
+  `${dir}/annotation-catalogue.json`,
+  JSON.stringify(
+    {
+      exitCode: result.status,
+      rendererSha256: hash(renderer),
+      capturesSha256: hash(captures),
+      outputs,
+      limits: [
+        "Real paired PNGs only; no synthetic or inferred state.",
+        "Current3079 is a partial catalogue checkpoint, not final gate. No current-source independent score is inherited from639.",
+        "Text annotations identify scoped changes; no new pixel marker/box measurement is claimed.",
+      ],
+    },
+    null,
+    2,
+  ) + "\n",
+  { flag: "wx" },
+);
+process.exitCode = result.status ?? 1;

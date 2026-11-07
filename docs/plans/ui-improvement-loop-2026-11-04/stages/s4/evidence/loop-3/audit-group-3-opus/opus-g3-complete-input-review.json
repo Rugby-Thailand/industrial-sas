@@ -1,0 +1,31 @@
+{
+  "accepted": true,
+  "processExitCode": 0,
+  "mandatoryInputsAttested": true,
+  "basis": "Auditor attests mandatory docs/runtime EOF,10PNGpixels and8distinct fullARIA; byte-equal footer claims independently verified. Runner validates schema fields and unchanged source/runtime/images; frozen scorer succeeds. Kiro progress log does not expose all read payloads; this manual review relies on explicit auditor full-read attestation plus retained CLI/tool log and provenance.",
+  "duplicateChecks": [
+    {
+      "first": "output/ui-loop/s4/loop-3/building-new__th-mobile-light.aria.yml",
+      "footer": "output/ui-loop/s4/loop-3/building-new__th-mobile-light--footer.aria.yml",
+      "byteEqual": true,
+      "md5": "6cf5f275bb60ea06311e9bd7779968e4",
+      "sha256": "5159df9c8e3b16a3fe4b98654cfb5a28d7f27bce421767bab0508c3c70f25d67"
+    },
+    {
+      "first": "output/ui-loop/s4/loop-3/building-new__en-mobile-dark.aria.yml",
+      "footer": "output/ui-loop/s4/loop-3/building-new__en-mobile-dark--footer.aria.yml",
+      "byteEqual": true,
+      "md5": "f284687483d0744fa907c33274e47733",
+      "sha256": "9c115960c53ef33827b4053e7c881eef11da259de2be2498e1244a6a6c2c31d2"
+    }
+  ],
+  "files": {
+    "raw-opus-g3-complete.json": "840bdaa68197834d64ea86c9eb579a1510a9ff73940222a461db792d0448cda5",
+    "opus-run-results-g3-complete.json": "d5ba7132866c2c524a0d98371fea99adee0d14ec3c417b66f7b2556e40b2df5e",
+    "audit-opus-g3-complete.json": "c8a94b38de489c4dfb2bc4f1bc9e267c178d8ab50ff72322f1ab2b4ca0ac77dd",
+    "kiro-opus-g3-complete.log": "17ddbc6b582830e1f6f98221f82ada8021b9586a736dd11057b3c698239d3bfb",
+    "effective-opus-g3-complete.md": "addc84b5af46d7dfa04304ba9e48a27894b772513880747bb321f5d3e6a2c964"
+  },
+  "notes": "Auditor: claude-opus-5.5, blind, read-only. Inputs inspected: rubric.md, decisions.md and PRODUCT.md read to EOF; docs/plans/design-system.md (274 lines) read to EOF in two chunks; runtime-qa.json (1893 lines) read to EOF in four chunks (0-40, 40-750, 750-1573, 1574-EOF). Benchmark: the supplied Section 2 excerpt and cross-cutting anchors in the prompt; no [S] pattern used as the sole basis of a finding. ARIA: all 8 distinct snapshots read in full; building-new__th-mobile-light--footer.aria.yml and building-new__en-mobile-dark--footer.aria.yml were verified byte-identical (MD5 6cf5f275… and f2846874…) to their non-footer counterparts and deduplicated. All 10 PNGs were viewed as pixels (phone 780x1688 at 2x, desktop 1440x900). Frozen source read only under output/ui-loop/s4/loop-3/source: StorageLayoutScreens.tsx lines 150-790 (catalogue, filters, new-building form), StorageLocationCatalogue.tsx lines 60-360, StorageCataloguePending.tsx in full, src/app/[locale]/(desktop)/master-data/storage-layouts/new/page.tsx in full, PageBackLink.tsx excerpt, and messages/th.json and en.json excerpts. The other listed source files (StorageZonesPanel, LayoutTaskBar, BuildingAreaDetails, FloorMap, FloorWorkspaceToolbar, StoragePositionsDialog, BuildingStatusToggle, StorageZoneDraftPreview, FloorWorkspaceLocationList) do not render these two screens and were not needed for any finding. No live src/, messages/ or convex/ files, earlier scores, other auditors' outputs, implementer notes, ledger, git diff or env files were read; no other agents or models were run. Cross-screen: (1) shared shell and page header are consistent across both screens; no Thai clipping, tone-mark cut-off or mid-word wrapping seen in any capture; no page overflow; axe clean. (2) Retry wording is inconsistent app-wide ('ลองใหม่' here vs 'ลองอีกครั้ง' in other list failures), filed on buildings-error. (3) The generic Panel error copy ('The read did not complete.') is a shared string and probably appears on other screens too; filed on buildings-error where it is the whole state. Rationale for sub-9 dimensions not tied to a filed finding: building-new taskFocus/ergonomics 8 because at 390x844 the primary 'สร้างอาคาร' is below the first viewport (it appears only in the --footer scroll capture) and the page summary reuses the module description ('วางแผนอาคาร ชั้น และจุดจัดเก็บพร้อมรหัส QR', new/page.tsx:22, messages/en.json:352) rather than saying what happens after create; the form also offers three exits (header arrow, breadcrumb, 'กลับไปอาคารทั้งหมด'), a P3 nit not filed. buildings-error accessibility 8 because the error title is an h2 outside the role=alert notice, so the alert announces only 'อ่านข้อมูลไม่สำเร็จ'. Screen scores per rubric: buildings-error average 7.57 → 8, cap 8 (three or more P2) → 8; building-new average 8.29 → 8, cap 8 → 8. INPUT_ATTESTATION: complete",
+  "scoringLimit": "Auditor prose says building-new cap8; authoritative frozen scorer computes cap9, average8.3/final8. Raw prose retained unchanged."
+}

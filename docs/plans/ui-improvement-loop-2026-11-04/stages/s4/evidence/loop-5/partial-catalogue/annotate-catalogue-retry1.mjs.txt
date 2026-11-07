@@ -1,0 +1,125 @@
+// Bounded, auth-free annotation: unchanged real before/after pixels, 16 pairs; retry of wrapper output-count assumption, not a capture retry.
+import { chromium } from "@playwright/test";
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { createHash } from "node:crypto";
+const old = "output/ui-loop/s4/loop-3",
+  current = "output/ui-loop/s4/loop-5";
+const out =
+  "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/annotated/loop-5-catalogue";
+mkdirSync(out, { recursive: true });
+const hash = (b) => createHash("sha256").update(b).digest("hex");
+const esc = (s) =>
+  String(s).replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        c
+      ],
+  );
+const capturesBytes = readFileSync(`${current}/captures.json`);
+const entries = JSON.parse(capturesBytes).results.filter((r) =>
+  ["buildings", "buildings-empty"].includes(r.screen),
+);
+if (entries.length !== 16 || new Set(entries.map((r) => r.name)).size !== 16)
+  throw Error("Need exact16 catalogue pairs");
+const pairs = entries.map((r) => ({
+  id: r.name,
+  title: `${r.screen === "buildings" ? "Building catalogue" : "Filtered catalogue"} · ${r.locale}/${r.viewport}/${r.theme}${r.view === "registered" ? " · registered section" : ""}`,
+  before: `${old}/${r.name}.png`,
+  after: `${current}/${r.name}.png`,
+  beforeNote:
+    r.screen === "buildings-empty"
+      ? "1. Frozen639 filtered result. The registered section used a second large empty-state card."
+      : r.view === "registered"
+        ? "1. Frozen639 unfiltered first-use guidance for registered locations."
+        : "1. Frozen639 building rows before the owned identity/occupancy layout changes.",
+  afterNote:
+    r.screen === "buildings-empty"
+      ? "2. The same settled filtered result uses a compact registered status; heading, description and primary building result remain."
+      : r.view === "registered"
+        ? "2. Unfiltered first-use guidance remains a card. No registered business fixture or completion is inferred."
+        : "2. Phone: identity/status, compact metadata, full-width occupancy. Desktop: two columns. The same full identity link has a measured48px minimum height.",
+}));
+const browser = await chromium.launch();
+let requests = 0;
+const records = [];
+try {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 1100 },
+    deviceScaleFactor: 1,
+  });
+  await context.route("**/*", (route) => {
+    requests++;
+    return route.abort();
+  });
+  const page = await context.newPage();
+  for (const p of pairs) {
+    const before = readFileSync(p.before),
+      after = readFileSync(p.after),
+      mobile = p.id.includes("mobile"),
+      width = mobile ? 390 : 640;
+    const image = (bytes) =>
+      `data:image/png;base64,${bytes.toString("base64")}`;
+    await page.setContent(
+      `<!doctype html><meta charset="utf-8"><style>*{box-sizing:border-box}body{margin:0;background:#f4f5f7;color:#17202e;font:15px/1.5 -apple-system,"Sukhumvit Set",sans-serif}.sheet{width:max-content;padding:24px}h1{font-size:22px;margin:0 0 4px}.meta{color:#5b6473;margin:0 0 16px}.cols{display:flex;gap:24px}.col{width:${width}px}h2{font-size:15px;margin:0 0 8px}img{display:block;width:${width}px;height:auto;border:1px solid #c9ced6}p.note{font-size:14px;max-width:${width}px;margin:10px 0 0}.limit{max-width:${width * 2 + 24}px;font-size:13px;color:#5b6473;margin-bottom:0}</style><main class="sheet"><h1>${esc(p.title)}</h1><p class="meta">Actual captured pixels · before639032f6 → after3079f065 · ${mobile ? "390×844 phone emulation (density normalized for comparison)" : "1440×900 desktop captures displayed at640px wide"}</p><div class="cols"><section class="col"><h2>Before · frozen Loop3</h2><img src="${image(before)}"><p class="note">${esc(p.beforeNote)}</p></section><section class="col"><h2>After · targeted Loop5</h2><img src="${image(after)}"><p class="note">${esc(p.afterNote)}</p></section></div><p class="limit">Admin TEST persona; no physical-device or full-stage gate claim. Registered fixture windows remain closed. Source3079 is partial evidence, not a final gate. No old audit scores are inherited; no marker boxes are invented.</p></main>`,
+    );
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      await Promise.all([...document.images].map((i) => i.decode()));
+    });
+    const output = `${out}/${p.id}.jpg`;
+    await page
+      .locator(".sheet")
+      .screenshot({
+        path: output,
+        type: "jpeg",
+        quality: 90,
+        animations: "disabled",
+      });
+    records.push({
+      ...p,
+      output,
+      beforeSha256: hash(before),
+      afterSha256: hash(after),
+      outputSha256: hash(readFileSync(output)),
+      displayWidth: width,
+    });
+    if (
+      !before.equals(readFileSync(p.before)) ||
+      !after.equals(readFileSync(p.after))
+    )
+      throw Error("Annotation input changed");
+    console.log(p.id);
+  }
+  await context.close();
+} finally {
+  await browser.close();
+}
+if (requests !== 0) throw Error("Unexpected annotation network request");
+if (!capturesBytes.equals(readFileSync(`${current}/captures.json`)))
+  throw Error("Capture metadata changed");
+writeFileSync(
+  `${out}/index.html`,
+  `<!doctype html><meta charset="utf-8"><title>Stage4 catalogue · Loop5</title><style>body{margin:24px;font:16px/1.5 system-ui;background:#f4f5f7;color:#17202e}img{width:100%;max-width:1400px;height:auto}section{margin:24px 0}p{max-width:80ch}</style><h1>Stage4 · catalogue hierarchy</h1><p>Source639032f6 →3079f065. These16 comparisons use actual captured pixels with text annotations. Current catalogue geometry and targeted caller checks are separate receipts. Full-stage capture/runtime/audit gates remain incomplete; phone placeholder clipping and old footer order remain recorded.</p>${records.map((r) => `<section><h2>${esc(r.title)}</h2><a href="${r.id}.jpg"><img loading="lazy" alt="${esc(r.title)} before and after" src="${r.id}.jpg"></a></section>`).join("")}`,
+);
+writeFileSync(
+  `${current}/annotation-catalogue-retry1.json`,
+  JSON.stringify(
+    {
+      beforeSource: "639032f66cdf9b22687b91f8bac413e165f619cc",
+      afterSource: "3079f06547827f9f62e1e8cb835d0f7f1470478e",
+      requests,
+      helperSha256: hash(readFileSync(new URL(import.meta.url))),
+      capturesSha256: hash(capturesBytes),
+      records,
+      limits: [
+        "Actual PNGs and text annotations only; no marker-box evidence fabricated.",
+        "Original eight shared-renderer outputs, failed wrapper and log retained unchanged.",
+        "Partial source3079 checkpoint, no inherited scores or full-stage pass.",
+      ],
+    },
+    null,
+    2,
+  ) + "\n",
+  { flag: "wx" },
+);

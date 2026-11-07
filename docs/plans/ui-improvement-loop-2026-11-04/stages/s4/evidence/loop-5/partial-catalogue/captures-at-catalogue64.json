@@ -1,0 +1,2183 @@
+{
+  "stage": 4,
+  "loop": 5,
+  "capturedAt": "2026-11-07T00:40:07.334Z",
+  "screens": [
+    {
+      "id": "buildings",
+      "title": "Building catalogue",
+      "state": "populated"
+    },
+    {
+      "id": "buildings-empty",
+      "title": "Building catalogue with no search matches",
+      "state": "empty-filter"
+    },
+    {
+      "id": "buildings-loading",
+      "title": "Building catalogue during backend outage",
+      "state": "loading/offline"
+    },
+    {
+      "id": "buildings-error",
+      "title": "Building catalogue query failure",
+      "state": "error"
+    },
+    {
+      "id": "building-new",
+      "title": "New building form",
+      "state": "empty-editor"
+    },
+    {
+      "id": "building-new-dirty",
+      "title": "New building unsaved-exit confirmation",
+      "state": "dirty-dialog"
+    },
+    {
+      "id": "building-map",
+      "title": "Building floor workspace",
+      "state": "populated"
+    },
+    {
+      "id": "building-table",
+      "title": "Building floor table",
+      "state": "populated"
+    },
+    {
+      "id": "building-model",
+      "title": "Building model and floor summary",
+      "state": "populated"
+    },
+    {
+      "id": "building-settings",
+      "title": "Building measurement and lifecycle settings",
+      "state": "editor"
+    },
+    {
+      "id": "building-help",
+      "title": "Building setup checklist and QR help",
+      "state": "dialog"
+    },
+    {
+      "id": "building-usage",
+      "title": "Building occupancy breakdown",
+      "state": "populated-dialog"
+    },
+    {
+      "id": "floor-editor",
+      "title": "Floor editor from bookmarked floor route",
+      "state": "editor"
+    },
+    {
+      "id": "floor-dimensions",
+      "title": "Floor dimension overrides",
+      "state": "editor"
+    },
+    {
+      "id": "floor-area-new",
+      "title": "Unavailable area editor",
+      "state": "editor"
+    },
+    {
+      "id": "floor-location-new",
+      "title": "Storage spot creation",
+      "state": "editor"
+    },
+    {
+      "id": "review-active",
+      "title": "Active building readiness review",
+      "state": "populated"
+    },
+    {
+      "id": "building-unavailable",
+      "title": "Invalid building link recovery",
+      "state": "invalid-id-error"
+    },
+    {
+      "id": "locations",
+      "title": "All locations catalogue with registered locations",
+      "state": "populated"
+    },
+    {
+      "id": "locations-empty",
+      "title": "All locations catalogue with no matches",
+      "state": "empty-filter"
+    },
+    {
+      "id": "floor-offset",
+      "title": "Floor offset editor",
+      "state": "editor"
+    },
+    {
+      "id": "floor-empty-search",
+      "title": "Floor workspace no matching spots",
+      "state": "empty-filter"
+    },
+    {
+      "id": "building-loading",
+      "title": "Building workspace while layout query is pending",
+      "state": "loading"
+    },
+    {
+      "id": "building-new-pending",
+      "title": "New building create awaiting response",
+      "state": "pending"
+    },
+    {
+      "id": "floor-selection",
+      "title": "Selected storage spot and its inventory in the floor list",
+      "state": "populated-detail"
+    },
+    {
+      "id": "floor-spot-edit",
+      "title": "Edit an unoccupied storage spot",
+      "state": "editor"
+    },
+    {
+      "id": "floor-positions",
+      "title": "Exact position manager for an unoccupied spot",
+      "state": "empty-editor"
+    },
+    {
+      "id": "building-status-confirm",
+      "title": "Return an empty active building to draft confirmation",
+      "state": "confirmation"
+    },
+    {
+      "id": "review-draft",
+      "title": "Draft building readiness and activation",
+      "state": "ready"
+    },
+    {
+      "id": "building-vacant",
+      "title": "Floor with defined storage spots and no stored stock",
+      "state": "empty-stock"
+    }
+  ],
+  "results": [
+    {
+      "name": "buildings__th-mobile-light",
+      "screen": "buildings",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "url": "/th/master-data/storage-layouts",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "populated",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/buildings__th-mobile-light-b9db1c9e-a19b-48de-8532-5f1a2c2d953e",
+        "measurements": {
+          "url": "/th/master-data/storage-layouts",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/th/master-data/storage-layouts",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "buildings__th-desktop-light",
+      "screen": "buildings",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "desktop",
+      "url": "/th/master-data/storage-layouts",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "populated",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/buildings__th-desktop-light-5a969113-42ab-48a4-a070-9ae025cb1282",
+        "measurements": {
+          "url": "/th/master-data/storage-layouts",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/th/master-data/storage-layouts",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "buildings__en-mobile-dark",
+      "screen": "buildings",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "url": "/en/master-data/storage-layouts",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "populated",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/buildings__en-mobile-dark-247b08c6-d1db-465e-ab95-942cf22ce1ab",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/en/master-data/storage-layouts",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "buildings__en-desktop-dark",
+      "screen": "buildings",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "desktop",
+      "url": "/en/master-data/storage-layouts",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "populated",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/buildings__en-desktop-dark-674129c0-afac-4679-929b-8f60e2dadbd5",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/en/master-data/storage-layouts",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "buildings-empty__th-mobile-light",
+      "screen": "buildings-empty",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "url": "/th/master-data/storage-layouts?locations=%7B%22view%22%3A%22cards%22%2C%22status%22%3A%22ALL%22%2C%22search%22%3A%22S4-no-matching-building%22%2C%22building%22%3A%22ALL%22%2C%22floor%22%3A%22ALL%22%7D",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "empty-filter",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/buildings-empty__th-mobile-light-cd2657c2-09a3-4014-a34f-4febee60ee05",
+        "measurements": {
+          "url": "/th/master-data/storage-layouts?locations=%7B%22view%22%3A%22cards%22%2C%22status%22%3A%22ALL%22%2C%22search%22%3A%22S4-no-matching-building%22%2C%22building%22%3A%22ALL%22%2C%22floor%22%3A%22ALL%22%7D",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/th/master-data/storage-layouts?locations=%7B%22view%22%3A%22cards%22%2C%22status%22%3A%22ALL%22%2C%22search%22%3A%22S4-no-matching-building%22%2C%22building%22%3A%22ALL%22%2C%22floor%22%3A%22ALL%22%7D",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "buildings-empty__th-desktop-light",
+      "screen": "buildings-empty",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "desktop",
+      "url": "/th/master-data/storage-layouts?locations=%7B%22view%22%3A%22cards%22%2C%22status%22%3A%22ALL%22%2C%22search%22%3A%22S4-no-matching-building%22%2C%22building%22%3A%22ALL%22%2C%22floor%22%3A%22ALL%22%7D",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "empty-filter",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/buildings-empty__th-desktop-light-3745ca47-1607-46e9-88d1-3007659e1245",
+        "measurements": {
+          "url": "/th/master-data/storage-layouts?locations=%7B%22view%22%3A%22cards%22%2C%22status%22%3A%22ALL%22%2C%22search%22%3A%22S4-no-matching-building%22%2C%22building%22%3A%22ALL%22%2C%22floor%22%3A%22ALL%22%7D",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/th/master-data/storage-layouts?locations=%7B%22view%22%3A%22cards%22%2C%22status%22%3A%22ALL%22%2C%22search%22%3A%22S4-no-matching-building%22%2C%22building%22%3A%22ALL%22%2C%22floor%22%3A%22ALL%22%7D",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "buildings-empty__en-mobile-dark",
+      "screen": "buildings-empty",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "url": "/en/master-data/storage-layouts?locations=%7B%22view%22%3A%22cards%22%2C%22status%22%3A%22ALL%22%2C%22search%22%3A%22S4-no-matching-building%22%2C%22building%22%3A%22ALL%22%2C%22floor%22%3A%22ALL%22%7D",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "empty-filter",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/buildings-empty__en-mobile-dark-e182472d-4b6d-49f5-999d-8c063eaea0be",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts?locations=%7B%22view%22%3A%22cards%22%2C%22status%22%3A%22ALL%22%2C%22search%22%3A%22S4-no-matching-building%22%2C%22building%22%3A%22ALL%22%2C%22floor%22%3A%22ALL%22%7D",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/en/master-data/storage-layouts?locations=%7B%22view%22%3A%22cards%22%2C%22status%22%3A%22ALL%22%2C%22search%22%3A%22S4-no-matching-building%22%2C%22building%22%3A%22ALL%22%2C%22floor%22%3A%22ALL%22%7D",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "buildings-empty__en-desktop-dark",
+      "screen": "buildings-empty",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "desktop",
+      "url": "/en/master-data/storage-layouts?locations=%7B%22view%22%3A%22cards%22%2C%22status%22%3A%22ALL%22%2C%22search%22%3A%22S4-no-matching-building%22%2C%22building%22%3A%22ALL%22%2C%22floor%22%3A%22ALL%22%7D",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "empty-filter",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/buildings-empty__en-desktop-dark-60e79655-7834-4321-a8ee-de581add9b42",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts?locations=%7B%22view%22%3A%22cards%22%2C%22status%22%3A%22ALL%22%2C%22search%22%3A%22S4-no-matching-building%22%2C%22building%22%3A%22ALL%22%2C%22floor%22%3A%22ALL%22%7D",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/en/master-data/storage-layouts?locations=%7B%22view%22%3A%22cards%22%2C%22status%22%3A%22ALL%22%2C%22search%22%3A%22S4-no-matching-building%22%2C%22building%22%3A%22ALL%22%2C%22floor%22%3A%22ALL%22%7D",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "buildings-loading__th-mobile-light",
+      "screen": "buildings-loading",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "url": "/th/master-data/storage-layouts",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "loading/offline",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/buildings-loading__th-mobile-light-4d739070-056d-4071-8d50-bad8029efee3",
+        "measurements": {
+          "url": "/th/master-data/storage-layouts",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/th/master-data/storage-layouts",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "buildings-loading__th-desktop-light",
+      "screen": "buildings-loading",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "desktop",
+      "url": "/th/master-data/storage-layouts",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "loading/offline",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/buildings-loading__th-desktop-light-33d20f99-28a2-4a5e-a9b9-05822e30cb59",
+        "measurements": {
+          "url": "/th/master-data/storage-layouts",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/th/master-data/storage-layouts",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "buildings-loading__en-mobile-dark",
+      "screen": "buildings-loading",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "url": "/en/master-data/storage-layouts",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "loading/offline",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/buildings-loading__en-mobile-dark-1494cb97-5f65-4c41-87a0-80731350b406",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/en/master-data/storage-layouts",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "buildings-loading__en-desktop-dark",
+      "screen": "buildings-loading",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "desktop",
+      "url": "/en/master-data/storage-layouts",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "loading/offline",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/buildings-loading__en-desktop-dark-e514923e-c8b2-49bd-bf7c-ebb1c5d47086",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/en/master-data/storage-layouts",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "buildings-error__th-mobile-light",
+      "screen": "buildings-error",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "url": "/th/master-data/storage-layouts",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "error",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/buildings-error__th-mobile-light-92968a23-4d5e-4e0d-ba33-cd5f997f285c",
+        "measurements": {
+          "url": "/th/master-data/storage-layouts",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [
+        "Error: [CONVEX Q(storageLayouts/catalogue:listStorageBuildingsPage)] capture: simulated temporary read failure\n  Called by client\n    at k.queryResult (http://127.0.0.1:3174/_next/static/chunks/8633-f280956776e6f2ac.js:2:10096)\n    at B.localQueryResult (http://127.0.0.1:3174/_next/static/chunks/8633-f280956776e6f2ac.js:2:40734)\n    at Object.localQueryResult (http://127.0.0.1:3174/_next/static/ch"
+      ],
+      "prePairMeasurements": {
+        "url": "/th/master-data/storage-layouts",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "buildings-error__th-desktop-light",
+      "screen": "buildings-error",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "desktop",
+      "url": "/th/master-data/storage-layouts",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "error",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/buildings-error__th-desktop-light-1770ffd9-c89a-4ff8-a8ff-959b4c165201",
+        "measurements": {
+          "url": "/th/master-data/storage-layouts",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [
+        "Error: [CONVEX Q(storageLayouts/catalogue:listStorageBuildingsPage)] capture: simulated temporary read failure\n  Called by client\n    at k.queryResult (http://127.0.0.1:3174/_next/static/chunks/8633-f280956776e6f2ac.js:2:10096)\n    at B.localQueryResult (http://127.0.0.1:3174/_next/static/chunks/8633-f280956776e6f2ac.js:2:40734)\n    at Object.localQueryResult (http://127.0.0.1:3174/_next/static/ch"
+      ],
+      "prePairMeasurements": {
+        "url": "/th/master-data/storage-layouts",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "buildings-error__en-mobile-dark",
+      "screen": "buildings-error",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "url": "/en/master-data/storage-layouts",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "error",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/buildings-error__en-mobile-dark-5d0a3805-8f34-49d5-8b22-74674438f45a",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [
+        "Error: [CONVEX Q(storageLayouts/catalogue:listStorageBuildingsPage)] capture: simulated temporary read failure\n  Called by client\n    at k.queryResult (http://127.0.0.1:3174/_next/static/chunks/8633-f280956776e6f2ac.js:2:10096)\n    at B.localQueryResult (http://127.0.0.1:3174/_next/static/chunks/8633-f280956776e6f2ac.js:2:40734)\n    at Object.localQueryResult (http://127.0.0.1:3174/_next/static/ch"
+      ],
+      "prePairMeasurements": {
+        "url": "/en/master-data/storage-layouts",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "buildings-error__en-desktop-dark",
+      "screen": "buildings-error",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "desktop",
+      "url": "/en/master-data/storage-layouts",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "error",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/buildings-error__en-desktop-dark-aae0c1aa-ff29-4bb9-82b6-94cab8fea9d3",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [
+        "Error: [CONVEX Q(storageLayouts/catalogue:listStorageBuildingsPage)] capture: simulated temporary read failure\n  Called by client\n    at k.queryResult (http://127.0.0.1:3174/_next/static/chunks/8633-f280956776e6f2ac.js:2:10096)\n    at B.localQueryResult (http://127.0.0.1:3174/_next/static/chunks/8633-f280956776e6f2ac.js:2:40734)\n    at Object.localQueryResult (http://127.0.0.1:3174/_next/static/ch"
+      ],
+      "prePairMeasurements": {
+        "url": "/en/master-data/storage-layouts",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "building-new__th-mobile-light",
+      "screen": "building-new",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "url": "/th/master-data/storage-layouts/new",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "empty-editor",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/building-new__th-mobile-light-ee66c24e-422e-4c9a-a119-e194c51084a5",
+        "measurements": {
+          "url": "/th/master-data/storage-layouts/new",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/th/master-data/storage-layouts/new",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "building-new__th-desktop-light",
+      "screen": "building-new",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "desktop",
+      "url": "/th/master-data/storage-layouts/new",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "empty-editor",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/building-new__th-desktop-light-324064c5-18d0-4894-a59d-4c3e421d91b5",
+        "measurements": {
+          "url": "/th/master-data/storage-layouts/new",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/th/master-data/storage-layouts/new",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "building-new__en-mobile-dark",
+      "screen": "building-new",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "url": "/en/master-data/storage-layouts/new",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "empty-editor",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/building-new__en-mobile-dark-f97a636d-4413-4323-8527-94e1c47d7a13",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts/new",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/en/master-data/storage-layouts/new",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "building-new__en-desktop-dark",
+      "screen": "building-new",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "desktop",
+      "url": "/en/master-data/storage-layouts/new",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "empty-editor",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/building-new__en-desktop-dark-2fd4f555-c47e-4503-bf9c-1c170276eb63",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts/new",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/en/master-data/storage-layouts/new",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "building-new-dirty__th-mobile-light",
+      "screen": "building-new-dirty",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "url": "/th/master-data/storage-layouts/new",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "dirty-dialog",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/building-new-dirty__th-mobile-light-158a4443-483a-4480-8ca4-2e22bae184b7",
+        "measurements": {
+          "url": "/th/master-data/storage-layouts/new",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/th/master-data/storage-layouts/new",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "building-new-dirty__th-desktop-light",
+      "screen": "building-new-dirty",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "desktop",
+      "url": "/th/master-data/storage-layouts/new",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "dirty-dialog",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/building-new-dirty__th-desktop-light-eeef3802-0a47-4f08-a22a-8a703e496abc",
+        "measurements": {
+          "url": "/th/master-data/storage-layouts/new",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/th/master-data/storage-layouts/new",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "building-new-dirty__en-mobile-dark",
+      "screen": "building-new-dirty",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "url": "/en/master-data/storage-layouts/new",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "dirty-dialog",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/building-new-dirty__en-mobile-dark-8bf8a555-8ead-40ff-b8d3-7847ecb72082",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts/new",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/en/master-data/storage-layouts/new",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "building-new-dirty__en-desktop-dark",
+      "screen": "building-new-dirty",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "desktop",
+      "url": "/en/master-data/storage-layouts/new",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "dirty-dialog",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/building-new-dirty__en-desktop-dark-69059dd6-dd26-4fe0-a3f1-fa76e03388e2",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts/new",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/en/master-data/storage-layouts/new",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "building-map__th-mobile-light",
+      "screen": "building-map",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "populated",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/building-map__th-mobile-light-446625a7-17b5-4c43-9be7-6ea49dd83052",
+        "measurements": {
+          "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "building-map__th-desktop-light",
+      "screen": "building-map",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "desktop",
+      "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "populated",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/building-map__th-desktop-light-7548587d-c32f-4676-ac4a-8bdedf0a8af4",
+        "measurements": {
+          "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "building-map__en-mobile-dark",
+      "screen": "building-map",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "populated",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/building-map__en-mobile-dark-414c6b6a-edce-424b-a819-d073bf5e7fa4",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "building-map__en-desktop-dark",
+      "screen": "building-map",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "desktop",
+      "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "populated",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/building-map__en-desktop-dark-828156f5-157f-4e88-ae19-e866dda2dc6a",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "building-table__th-mobile-light",
+      "screen": "building-table",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?panel=list",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "populated",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/building-table__th-mobile-light-5b642a26-8784-47b6-b7ca-eea2b5a48f2f",
+        "measurements": {
+          "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?panel=list",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?panel=list",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "building-table__th-desktop-light",
+      "screen": "building-table",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "desktop",
+      "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?panel=list",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "populated",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/building-table__th-desktop-light-92fc6dff-a6f2-499a-94b3-05de295c08cb",
+        "measurements": {
+          "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?panel=list",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?panel=list",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "building-table__en-mobile-dark",
+      "screen": "building-table",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?panel=list",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "populated",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/building-table__en-mobile-dark-5e97fb8d-0fcb-427c-b09d-6ef24bf0c428",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?panel=list",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?panel=list",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "building-table__en-desktop-dark",
+      "screen": "building-table",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "desktop",
+      "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?panel=list",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "populated",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/building-table__en-desktop-dark-7230b6e5-a748-478b-83c2-7e71b6fdec9a",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?panel=list",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?panel=list",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "building-model__th-mobile-light",
+      "screen": "building-model",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?view=building",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "populated",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/building-model__th-mobile-light-612bb712-d57b-4a51-bb8f-200feb0c699f",
+        "measurements": {
+          "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?view=building",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?view=building",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "building-model__th-desktop-light",
+      "screen": "building-model",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "desktop",
+      "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?view=building",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "populated",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/building-model__th-desktop-light-0d03b420-92fb-4d3f-aa40-9c16d080bd49",
+        "measurements": {
+          "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?view=building",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?view=building",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "building-model__en-mobile-dark",
+      "screen": "building-model",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?view=building",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "populated",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/building-model__en-mobile-dark-05150bbc-5d99-41d4-8691-68d6bcc903c8",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?view=building",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?view=building",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "building-model__en-desktop-dark",
+      "screen": "building-model",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "desktop",
+      "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?view=building",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "populated",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/building-model__en-desktop-dark-522e9001-a48a-426f-8ab9-7f0d19669179",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?view=building",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?view=building",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "building-settings__th-mobile-light",
+      "screen": "building-settings",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?overlay_r_f_=1",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "editor",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/building-settings__th-mobile-light-241dd1b6-7cf3-4162-92f8-752d0b0a8ec5",
+        "measurements": {
+          "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?overlay_r_f_=1",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?overlay_r_f_=1",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "building-settings__th-desktop-light",
+      "screen": "building-settings",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "desktop",
+      "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?overlay_r_v_=1",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "editor",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/building-settings__th-desktop-light-21dda6fa-ee98-4cd0-a170-b48be0c22a0d",
+        "measurements": {
+          "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?overlay_r_v_=1",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?overlay_r_v_=1",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "building-settings__en-mobile-dark",
+      "screen": "building-settings",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?overlay_r_f_=1",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "editor",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/building-settings__en-mobile-dark-371fcec7-f927-4ec9-a55b-6ca6d9410287",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?overlay_r_f_=1",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?overlay_r_f_=1",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "building-settings__en-desktop-dark",
+      "screen": "building-settings",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "desktop",
+      "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?overlay_r_v_=1",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "editor",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/building-settings__en-desktop-dark-261041c7-44b8-4a21-9ee4-1129190724bc",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?overlay_r_v_=1",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?overlay_r_v_=1",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "building-help__th-mobile-light",
+      "screen": "building-help",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?overlay_r_p_=1",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "dialog",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/building-help__th-mobile-light-45734897-8fd8-4568-be1e-156d15dc51b5",
+        "measurements": {
+          "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?overlay_r_p_=1",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?overlay_r_p_=1",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "building-help__th-desktop-light",
+      "screen": "building-help",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "desktop",
+      "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?overlay_r_19_=1",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "dialog",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/building-help__th-desktop-light-56053834-1a51-49ec-8094-d9ef24380333",
+        "measurements": {
+          "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?overlay_r_19_=1",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?overlay_r_19_=1",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "building-help__en-mobile-dark",
+      "screen": "building-help",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?overlay_r_p_=1",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "dialog",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/building-help__en-mobile-dark-3d7f32c4-2214-49a6-b7c5-812365566a65",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?overlay_r_p_=1",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?overlay_r_p_=1",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "building-help__en-desktop-dark",
+      "screen": "building-help",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "desktop",
+      "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?overlay_r_19_=1",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "dialog",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/building-help__en-desktop-dark-186b7bf3-1c3e-4ce8-87d8-96690a9bf308",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?overlay_r_19_=1",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?overlay_r_19_=1",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "building-usage__th-mobile-light",
+      "screen": "building-usage",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "url": "/th/master-data/storage-layouts?overlay_r_50_=1",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "populated-dialog",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/building-usage__th-mobile-light-d7a46dec-1194-4879-b4de-6fadaf44ceec",
+        "measurements": {
+          "url": "/th/master-data/storage-layouts?overlay_r_50_=1",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/th/master-data/storage-layouts?overlay_r_50_=1",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "building-usage__th-desktop-light",
+      "screen": "building-usage",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "desktop",
+      "url": "/th/master-data/storage-layouts?overlay_r_5c_=1",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "populated-dialog",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/building-usage__th-desktop-light-78124960-05f4-4eae-b952-9c4f3f2f8f69",
+        "measurements": {
+          "url": "/th/master-data/storage-layouts?overlay_r_5c_=1",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/th/master-data/storage-layouts?overlay_r_5c_=1",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "building-usage__en-mobile-dark",
+      "screen": "building-usage",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "url": "/en/master-data/storage-layouts?overlay_r_50_=1",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "populated-dialog",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/building-usage__en-mobile-dark-5346ebbb-e55d-4833-8096-7c3cd87cd5f3",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts?overlay_r_50_=1",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/en/master-data/storage-layouts?overlay_r_50_=1",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "building-usage__en-desktop-dark",
+      "screen": "building-usage",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "desktop",
+      "url": "/en/master-data/storage-layouts?overlay_r_5c_=1",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "populated-dialog",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/building-usage__en-desktop-dark-532dfd59-f413-4885-b483-ef79473d32c3",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts?overlay_r_5c_=1",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/en/master-data/storage-layouts?overlay_r_5c_=1",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "floor-editor__th-mobile-light",
+      "screen": "floor-editor",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?floor=1&editing=1",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "editor",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/floor-editor__th-mobile-light-839ebfc3-8141-40d7-8076-d68c7a0c6cce",
+        "measurements": {
+          "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?floor=1&editing=1",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?floor=1&editing=1",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "floor-editor__th-desktop-light",
+      "screen": "floor-editor",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "desktop",
+      "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?floor=1&editing=1",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "editor",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/floor-editor__th-desktop-light-6a181f91-5cea-442b-b1f5-5ed823024a0a",
+        "measurements": {
+          "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?floor=1&editing=1",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?floor=1&editing=1",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "floor-editor__en-mobile-dark",
+      "screen": "floor-editor",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?floor=1&editing=1",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "editor",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/floor-editor__en-mobile-dark-ad45f13d-c763-4962-a5c3-6a83dca776b9",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?floor=1&editing=1",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?floor=1&editing=1",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "floor-editor__en-desktop-dark",
+      "screen": "floor-editor",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "desktop",
+      "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?floor=1&editing=1",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "editor",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/floor-editor__en-desktop-dark-24500b6a-1eb6-469c-9205-b6ff64077d3f",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?floor=1&editing=1",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?floor=1&editing=1",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "floor-dimensions__th-mobile-light",
+      "screen": "floor-dimensions",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?editing=1&floor=1",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "editor",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/floor-dimensions__th-mobile-light-336c5048-c98f-4744-ada3-0c8e957aadb7",
+        "measurements": {
+          "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?editing=1&floor=1",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?editing=1&floor=1",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "floor-dimensions__th-desktop-light",
+      "screen": "floor-dimensions",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "desktop",
+      "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?editing=1&floor=1",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "editor",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/floor-dimensions__th-desktop-light-4bad732b-1cab-4306-a1b3-5db3abb2b952",
+        "measurements": {
+          "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?editing=1&floor=1",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?editing=1&floor=1",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "floor-dimensions__en-mobile-dark",
+      "screen": "floor-dimensions",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?editing=1&floor=1",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "editor",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/floor-dimensions__en-mobile-dark-86a3cd46-884e-450e-abaa-c544e973e137",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?editing=1&floor=1",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?editing=1&floor=1",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "floor-dimensions__en-desktop-dark",
+      "screen": "floor-dimensions",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "desktop",
+      "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?editing=1&floor=1",
+      "overflowPx": 0,
+      "capturePair": {
+        "name": "editor",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-37168e3d/output/ui-loop/s4/loop-5/pair-attempts/floor-dimensions__en-desktop-dark-274f421f-c372-447f-906f-0b9c8bc6431c",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?editing=1&floor=1",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "axe": [],
+      "consoleErrors": [],
+      "prePairMeasurements": {
+        "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?editing=1&floor=1",
+        "overflowPx": 0
+      },
+      "boxes": []
+    },
+    {
+      "name": "buildings__th-mobile-light--registered",
+      "screen": "buildings",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "view": "registered",
+      "consoleErrors": [],
+      "sectionBox": {
+        "x": 12,
+        "y": 522,
+        "width": 366,
+        "height": 244
+      },
+      "url": "/th/master-data/storage-layouts",
+      "overflowPx": 0,
+      "boxes": [
+        {
+          "locator": "main section",
+          "box": {
+            "x": 12,
+            "y": 522,
+            "width": 366,
+            "height": 244
+          }
+        }
+      ],
+      "attemptDirectory": "output/ui-loop/s4/loop-5/capture-attempts/buildings__th-mobile-light--registered/874b3fac-c4c0-4321-8ca6-863ee7c84fe9",
+      "stateAttempts": [
+        {
+          "attempt": 1,
+          "before": {
+            "building": "data",
+            "registered": "empty",
+            "pending": 0,
+            "rows": 20,
+            "search": "",
+            "registeredInView": true
+          },
+          "after": {
+            "building": "data",
+            "registered": "empty",
+            "pending": 0,
+            "rows": 20,
+            "search": "",
+            "registeredInView": true
+          },
+          "observation": {
+            "pendingSeen": false,
+            "textChanged": false
+          },
+          "accepted": true
+        }
+      ],
+      "axe": []
+    },
+    {
+      "name": "buildings__th-desktop-light--registered",
+      "screen": "buildings",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "desktop",
+      "view": "registered",
+      "consoleErrors": [],
+      "sectionBox": {
+        "x": 312,
+        "y": 594,
+        "width": 1104,
+        "height": 224
+      },
+      "url": "/th/master-data/storage-layouts",
+      "overflowPx": 0,
+      "boxes": [
+        {
+          "locator": "main section",
+          "box": {
+            "x": 312,
+            "y": 594,
+            "width": 1104,
+            "height": 224
+          }
+        }
+      ],
+      "attemptDirectory": "output/ui-loop/s4/loop-5/capture-attempts/buildings__th-desktop-light--registered/ca7f77aa-a534-43df-8a87-ea99e5ebcdb9",
+      "stateAttempts": [
+        {
+          "attempt": 1,
+          "before": {
+            "building": "data",
+            "registered": "empty",
+            "pending": 0,
+            "rows": 20,
+            "search": "",
+            "registeredInView": true
+          },
+          "after": {
+            "building": "data",
+            "registered": "empty",
+            "pending": 0,
+            "rows": 20,
+            "search": "",
+            "registeredInView": true
+          },
+          "observation": {
+            "pendingSeen": false,
+            "textChanged": false
+          },
+          "accepted": true
+        }
+      ],
+      "axe": []
+    },
+    {
+      "name": "buildings__en-mobile-dark--registered",
+      "screen": "buildings",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "view": "registered",
+      "consoleErrors": [],
+      "sectionBox": {
+        "x": 12,
+        "y": 522,
+        "width": 366,
+        "height": 244
+      },
+      "url": "/en/master-data/storage-layouts",
+      "overflowPx": 0,
+      "boxes": [
+        {
+          "locator": "main section",
+          "box": {
+            "x": 12,
+            "y": 522,
+            "width": 366,
+            "height": 244
+          }
+        }
+      ],
+      "attemptDirectory": "output/ui-loop/s4/loop-5/capture-attempts/buildings__en-mobile-dark--registered/6ad776f0-fc77-4ebc-a125-7c8cbd753583",
+      "stateAttempts": [
+        {
+          "attempt": 1,
+          "before": {
+            "building": "data",
+            "registered": "empty",
+            "pending": 0,
+            "rows": 20,
+            "search": "",
+            "registeredInView": true
+          },
+          "after": {
+            "building": "data",
+            "registered": "empty",
+            "pending": 0,
+            "rows": 20,
+            "search": "",
+            "registeredInView": true
+          },
+          "observation": {
+            "pendingSeen": false,
+            "textChanged": false
+          },
+          "accepted": true
+        }
+      ],
+      "axe": []
+    },
+    {
+      "name": "buildings__en-desktop-dark--registered",
+      "screen": "buildings",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "desktop",
+      "view": "registered",
+      "consoleErrors": [],
+      "sectionBox": {
+        "x": 312,
+        "y": 594,
+        "width": 1104,
+        "height": 224
+      },
+      "url": "/en/master-data/storage-layouts",
+      "overflowPx": 0,
+      "boxes": [
+        {
+          "locator": "main section",
+          "box": {
+            "x": 312,
+            "y": 594,
+            "width": 1104,
+            "height": 224
+          }
+        }
+      ],
+      "attemptDirectory": "output/ui-loop/s4/loop-5/capture-attempts/buildings__en-desktop-dark--registered/9007ae4a-93f7-4668-8f61-5f123030cc9a",
+      "stateAttempts": [
+        {
+          "attempt": 1,
+          "before": {
+            "building": "data",
+            "registered": "empty",
+            "pending": 0,
+            "rows": 20,
+            "search": "",
+            "registeredInView": true
+          },
+          "after": {
+            "building": "data",
+            "registered": "empty",
+            "pending": 0,
+            "rows": 20,
+            "search": "",
+            "registeredInView": true
+          },
+          "observation": {
+            "pendingSeen": false,
+            "textChanged": false
+          },
+          "accepted": true
+        }
+      ],
+      "axe": []
+    },
+    {
+      "name": "buildings-empty__th-mobile-light--registered",
+      "screen": "buildings-empty",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "view": "registered",
+      "consoleErrors": [],
+      "sectionBox": {
+        "x": 12,
+        "y": 586.5,
+        "width": 366,
+        "height": 120
+      },
+      "url": "/th/master-data/storage-layouts?locations=%7B%22view%22%3A%22cards%22%2C%22status%22%3A%22ALL%22%2C%22search%22%3A%22S4-no-matching-building%22%2C%22building%22%3A%22ALL%22%2C%22floor%22%3A%22ALL%22%7D",
+      "overflowPx": 0,
+      "boxes": [
+        {
+          "locator": "main section",
+          "box": {
+            "x": 12,
+            "y": 586.5,
+            "width": 366,
+            "height": 120
+          }
+        }
+      ],
+      "attemptDirectory": "output/ui-loop/s4/loop-5/capture-attempts/buildings-empty__th-mobile-light--registered/dd238f1b-b4de-4742-b892-a8dd06cf4a7c",
+      "stateAttempts": [
+        {
+          "attempt": 1,
+          "before": {
+            "building": "empty",
+            "registered": "empty",
+            "pending": 0,
+            "rows": 0,
+            "search": "S4-no-matching-building",
+            "registeredInView": true
+          },
+          "after": {
+            "building": "empty",
+            "registered": "empty",
+            "pending": 0,
+            "rows": 0,
+            "search": "S4-no-matching-building",
+            "registeredInView": true
+          },
+          "observation": {
+            "pendingSeen": false,
+            "textChanged": false
+          },
+          "accepted": true
+        }
+      ],
+      "axe": []
+    },
+    {
+      "name": "buildings-empty__th-desktop-light--registered",
+      "screen": "buildings-empty",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "desktop",
+      "view": "registered",
+      "consoleErrors": [],
+      "sectionBox": {
+        "x": 312,
+        "y": 439.75,
+        "width": 1104,
+        "height": 100
+      },
+      "url": "/th/master-data/storage-layouts?locations=%7B%22view%22%3A%22cards%22%2C%22status%22%3A%22ALL%22%2C%22search%22%3A%22S4-no-matching-building%22%2C%22building%22%3A%22ALL%22%2C%22floor%22%3A%22ALL%22%7D",
+      "overflowPx": 0,
+      "boxes": [
+        {
+          "locator": "main section",
+          "box": {
+            "x": 312,
+            "y": 439.75,
+            "width": 1104,
+            "height": 100
+          }
+        }
+      ],
+      "attemptDirectory": "output/ui-loop/s4/loop-5/capture-attempts/buildings-empty__th-desktop-light--registered/aa21b28c-f097-4315-b8a6-aff986551512",
+      "stateAttempts": [
+        {
+          "attempt": 1,
+          "before": {
+            "building": "empty",
+            "registered": "empty",
+            "pending": 0,
+            "rows": 0,
+            "search": "S4-no-matching-building",
+            "registeredInView": true
+          },
+          "after": {
+            "building": "empty",
+            "registered": "empty",
+            "pending": 0,
+            "rows": 0,
+            "search": "S4-no-matching-building",
+            "registeredInView": true
+          },
+          "observation": {
+            "pendingSeen": false,
+            "textChanged": false
+          },
+          "accepted": true
+        }
+      ],
+      "axe": []
+    },
+    {
+      "name": "buildings-empty__en-mobile-dark--registered",
+      "screen": "buildings-empty",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "view": "registered",
+      "consoleErrors": [],
+      "sectionBox": {
+        "x": 12,
+        "y": 586.5,
+        "width": 366,
+        "height": 120
+      },
+      "url": "/en/master-data/storage-layouts?locations=%7B%22view%22%3A%22cards%22%2C%22status%22%3A%22ALL%22%2C%22search%22%3A%22S4-no-matching-building%22%2C%22building%22%3A%22ALL%22%2C%22floor%22%3A%22ALL%22%7D",
+      "overflowPx": 0,
+      "boxes": [
+        {
+          "locator": "main section",
+          "box": {
+            "x": 12,
+            "y": 586.5,
+            "width": 366,
+            "height": 120
+          }
+        }
+      ],
+      "attemptDirectory": "output/ui-loop/s4/loop-5/capture-attempts/buildings-empty__en-mobile-dark--registered/a29b8700-4b9e-41e5-82d1-8029d01e0d2e",
+      "stateAttempts": [
+        {
+          "attempt": 1,
+          "before": {
+            "building": "empty",
+            "registered": "empty",
+            "pending": 0,
+            "rows": 0,
+            "search": "S4-no-matching-building",
+            "registeredInView": true
+          },
+          "after": {
+            "building": "empty",
+            "registered": "empty",
+            "pending": 0,
+            "rows": 0,
+            "search": "S4-no-matching-building",
+            "registeredInView": true
+          },
+          "observation": {
+            "pendingSeen": false,
+            "textChanged": false
+          },
+          "accepted": true
+        }
+      ],
+      "axe": []
+    },
+    {
+      "name": "buildings-empty__en-desktop-dark--registered",
+      "screen": "buildings-empty",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "desktop",
+      "view": "registered",
+      "consoleErrors": [],
+      "sectionBox": {
+        "x": 312,
+        "y": 462.5,
+        "width": 1104,
+        "height": 100
+      },
+      "url": "/en/master-data/storage-layouts?locations=%7B%22view%22%3A%22cards%22%2C%22status%22%3A%22ALL%22%2C%22search%22%3A%22S4-no-matching-building%22%2C%22building%22%3A%22ALL%22%2C%22floor%22%3A%22ALL%22%7D",
+      "overflowPx": 0,
+      "boxes": [
+        {
+          "locator": "main section",
+          "box": {
+            "x": 312,
+            "y": 462.5,
+            "width": 1104,
+            "height": 100
+          }
+        }
+      ],
+      "attemptDirectory": "output/ui-loop/s4/loop-5/capture-attempts/buildings-empty__en-desktop-dark--registered/b24ccd8f-92f1-469c-aad6-a4b4e8a20ec7",
+      "stateAttempts": [
+        {
+          "attempt": 1,
+          "before": {
+            "building": "empty",
+            "registered": "empty",
+            "pending": 0,
+            "rows": 0,
+            "search": "S4-no-matching-building",
+            "registeredInView": true
+          },
+          "after": {
+            "building": "empty",
+            "registered": "empty",
+            "pending": 0,
+            "rows": 0,
+            "search": "S4-no-matching-building",
+            "registeredInView": true
+          },
+          "observation": {
+            "pendingSeen": false,
+            "textChanged": false
+          },
+          "accepted": true
+        }
+      ],
+      "axe": []
+    }
+  ]
+}

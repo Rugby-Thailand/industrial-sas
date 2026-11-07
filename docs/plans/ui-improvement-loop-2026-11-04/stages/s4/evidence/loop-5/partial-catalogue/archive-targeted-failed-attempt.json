@@ -1,0 +1,8 @@
+{
+  "exitCode": 1,
+  "helper": "output/ui-loop/s4/loop-5/archive-targeted.py",
+  "helperSha256": "6ddedf4eea6a2655846a1581cf5c53b0ce83d01158ccdbfb5482213c5ba26ee1",
+  "failure": "AssertionError: partial-catalogue/catalogue-geometry.mjs.txt",
+  "cause": "Frozen root helper and external production helper share basename but differ. Existing archive was not overwritten.",
+  "correction": "Place external helper bytes under external-helpers/ in a separate retry; preserve original helper and partial files."
+}

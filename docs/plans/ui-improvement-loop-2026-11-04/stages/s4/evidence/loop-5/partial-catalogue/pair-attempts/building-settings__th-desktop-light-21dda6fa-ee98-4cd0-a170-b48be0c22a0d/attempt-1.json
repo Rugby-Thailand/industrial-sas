@@ -1,0 +1,102 @@
+{
+  "attempt": 1,
+  "before": {
+    "name": "editor",
+    "ready": true,
+    "checks": [
+      {
+        "name": "settings-dialog",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "ขนาดอาคารเปลี่ยนชื่ออาคาร แก้ขนาดที่วัดจริง หรือเปลี่ยนจำนวนชั้นชื่ออาคาร *ขนาดอาคารละเอียดถึงมิลลิเมตร ปุ่มลูกศรเปลี่ยนครั้งละ 0.1 ม.ความกว้าง (ม.) *ความลึก (ม.) *ความสูงต่อชั้น (ม.) *บันทึกอาคารจำนวนชั้นรวมใหม่เพิ่มชั้น2 → 3: เพิ่ม 1 ชั้น (3–3) ใช้ขนาดของชั้น 2 (30 × 20 ม.)ลบชั้น 2 ที่ว่างวงจรอาคารเก็บถาวรอาคารปิดตัวแก้ไขอาคาร",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "saved-name",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "",
+            "attributes": {}
+          }
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main [data-testid=panel-LOADING]",
+        "count": 0
+      },
+      {
+        "selector": "main [aria-busy=true]",
+        "count": 0
+      },
+      {
+        "selector": "main [data-testid=workspace-query-error]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?overlay_r_v_=1",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "after": {
+    "name": "editor",
+    "ready": true,
+    "checks": [
+      {
+        "name": "settings-dialog",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "ขนาดอาคารเปลี่ยนชื่ออาคาร แก้ขนาดที่วัดจริง หรือเปลี่ยนจำนวนชั้นชื่ออาคาร *ขนาดอาคารละเอียดถึงมิลลิเมตร ปุ่มลูกศรเปลี่ยนครั้งละ 0.1 ม.ความกว้าง (ม.) *ความลึก (ม.) *ความสูงต่อชั้น (ม.) *บันทึกอาคารจำนวนชั้นรวมใหม่เพิ่มชั้น2 → 3: เพิ่ม 1 ชั้น (3–3) ใช้ขนาดของชั้น 2 (30 × 20 ม.)ลบชั้น 2 ที่ว่างวงจรอาคารเก็บถาวรอาคารปิดตัวแก้ไขอาคาร",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "saved-name",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "",
+            "attributes": {}
+          }
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main [data-testid=panel-LOADING]",
+        "count": 0
+      },
+      {
+        "selector": "main [aria-busy=true]",
+        "count": 0
+      },
+      {
+        "selector": "main [data-testid=workspace-query-error]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?overlay_r_v_=1",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "observation": {
+    "pendingSeen": false,
+    "textChanged": false
+  },
+  "accepted": true
+}

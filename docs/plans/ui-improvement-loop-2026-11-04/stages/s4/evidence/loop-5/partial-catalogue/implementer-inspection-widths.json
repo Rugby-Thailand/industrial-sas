@@ -1,0 +1,25 @@
+{
+  "source": "3079f06547827f9f62e1e8cb835d0f7f1470478e",
+  "inspections": [
+    {
+      "name": "buildings__th-desktop-light--row-width1024",
+      "pngSha256": "ee0d2b3ce55e366cda424f8951181fde3120410d9a3b3d7e83ee92e3a0710cec",
+      "observation": "Actual PNG inspected; full existing fixture identity remains visible and wraps where required. Occupancy stays distinct from identity/status. No visible text collision at this viewport. This is an implementer observation, not independent score."
+    },
+    {
+      "name": "buildings__en-desktop-dark--row-width768",
+      "pngSha256": "cacf6e357f170abc9e03bfff531d3f6084ebe2c250f98cef30b4124f98283063",
+      "observation": "Actual PNG inspected; full existing fixture identity remains visible and wraps where required. Occupancy stays distinct from identity/status. No visible text collision at this viewport. This is an implementer observation, not independent score."
+    },
+    {
+      "name": "buildings__en-desktop-dark--row-width1024",
+      "pngSha256": "3130bbe15713eaea89656649a6534f770a159c5ce4f1e8e37f2f25af6994c223",
+      "observation": "Actual PNG inspected; full existing fixture identity remains visible and wraps where required. Occupancy stays distinct from identity/status. No visible text collision at this viewport. This is an implementer observation, not independent score."
+    }
+  ],
+  "limits": [
+    "Max-length identity only caller-test coverage, existing fixture pixels here.",
+    "DOM measurements include20rows per state; screenshots show viewport subset.",
+    "Exclude implementer notes from blind audit inputs."
+  ]
+}

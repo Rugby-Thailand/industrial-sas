@@ -1,0 +1,118 @@
+{
+  "attempt": 1,
+  "before": {
+    "name": "no-save-dirty-dialog",
+    "ready": true,
+    "checks": [
+      {
+        "name": "one-guard",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "Discard changes?You have unsaved changes. Discard them to continue, or keep editing.Keep editingDiscard changesClose dialog",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "generic-unsaved-copy",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "You have unsaved changes. Discard them to continue, or keep editing.",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "retained-local-code",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "",
+            "value": "S4-LOCAL-GUARD",
+            "attributes": {}
+          }
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main [aria-busy=true]",
+        "count": 0
+      },
+      {
+        "selector": "[data-testid=navigation-guard-pending]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/en/master-data/storage-layouts/new",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "after": {
+    "name": "no-save-dirty-dialog",
+    "ready": true,
+    "checks": [
+      {
+        "name": "one-guard",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "Discard changes?You have unsaved changes. Discard them to continue, or keep editing.Keep editingDiscard changesClose dialog",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "generic-unsaved-copy",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "You have unsaved changes. Discard them to continue, or keep editing.",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "retained-local-code",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "",
+            "value": "S4-LOCAL-GUARD",
+            "attributes": {}
+          }
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main [aria-busy=true]",
+        "count": 0
+      },
+      {
+        "selector": "[data-testid=navigation-guard-pending]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/en/master-data/storage-layouts/new",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "observation": {
+    "pendingSeen": false,
+    "textChanged": false
+  },
+  "accepted": true
+}

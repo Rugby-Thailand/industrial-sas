@@ -1,0 +1,20 @@
+{
+  "build": {
+    "sourceCommit": "3079f06547827f9f62e1e8cb835d0f7f1470478e",
+    "appHash": "5e1afa2e9efb7c44c3b2be673a34cfd9f9980b2da57e26576db4bcf7efcce112",
+    "buildId": "f-MSDGx4wEqXo5y0r9mZE",
+    "serverPid": 97081,
+    "serverStartedAt": "2026-11-06T23:49:54.215Z"
+  },
+  "backendSource": "4f35f6f77d936177648210c8406f36bfd6938019",
+  "codeSource": "c9f71cff5a48577d04e832b869f9ff7c5a10a9e8",
+  "receiptPath": "output/ui-loop/s4/loop-5/backend-pr127-deployment-current.json",
+  "receiptSha256": "45db94ece72374f06bf835a14870b0020f28973f885f164f604ba8f2d5beb731",
+  "envReceiptPath": "output/ui-loop/s4/loop-5/env-pr127-restoration.json",
+  "envReceiptSha256": "ba48db7f9935b6b0afe54cfefc212ece1f759bf6342fe39aece8f13185c9f08c",
+  "currentEnvSha256": "05bf8f4dac991ee2ec287aad1cfe0625d55405453111dbbd1f3d9d4801c29d88",
+  "envHashMeasuredAt": "2026-11-06T23:50:05.430Z",
+  "fixtureWindow": "CLOSED",
+  "coordinatorReceiptPath": "/Users/macbook/Development/industrial-sas-ui-loop/output/ui-loop/coordination/backend-pr127-deployment.json",
+  "limits": "Filesystem receipt binding only; no claim of global data quiescence or business completion. Current env bytes verified; prior build/capture env claims remain unchanged."
+}

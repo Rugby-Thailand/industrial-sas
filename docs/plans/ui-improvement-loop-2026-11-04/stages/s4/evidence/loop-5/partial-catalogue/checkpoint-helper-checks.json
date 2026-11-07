@@ -1,0 +1,34 @@
+{
+  "source": "3079f06547827f9f62e1e8cb835d0f7f1470478e",
+  "preparedOnly": true,
+  "syntaxPassed": [
+    "confirmation-runtime.mjs",
+    "collect-runtime.mjs",
+    "catalogue-guards-runtime.mjs",
+    "freeze-catalogue.mjs",
+    "archive-targeted.py",
+    "annotate-catalogue.mjs"
+  ],
+  "scopedEslintPassed": [
+    "confirmation-runtime.mjs",
+    "collect-runtime.mjs",
+    "catalogue-guards-runtime.mjs",
+    "freeze-catalogue.mjs",
+    "annotate-catalogue.mjs"
+  ],
+  "files": {
+    "confirmation-runtime.mjs": "212702456a7797c5be2250fa25851e734809b2f2fce80a35d8a867b1c76571bd",
+    "collect-runtime.mjs": "463f79de11326f11a7f1646d789db4f6841ec20129dbac987c6ba0e606b07bc9",
+    "catalogue-guards-runtime.mjs": "2fc4ce9c8ab22774991da998413d42cf84084a453f66eca889cece5b6b4edca1",
+    "freeze-catalogue.mjs": "922626a8867301598540c8177f51ab7766c5e2e4d268ce4079e1e2f40da5476a",
+    "archive-targeted.py": "6ddedf4eea6a2655846a1581cf5c53b0ce83d01158ccdbfb5482213c5ba26ee1",
+    "next-catalogue-failure-copy.patch": "09b1326a19ba1d20188317c08c72e23879ec4e3f66f612c291fbdb728d192f80",
+    "annotate-catalogue.mjs": "1ac992863afff07e9be15f3b33f543b824db9a47828a3cd09b4cbf0d4c4de13b",
+    "next-map-accessible-name.patch": "c3dedb5aa3532437aef31033a8c3910897de3ce49181b19d6bd47bb70745025c"
+  },
+  "unappliedPatchCheck": "Both next-catalogue-failure-copy.patch and next-map-accessible-name.patch: git apply --check0; no production/test source modified.",
+  "limits": [
+    "No helper execution or runtime outcome inferred from syntax/lint.",
+    "Full collector prepared but not used for partial checkpoint."
+  ]
+}

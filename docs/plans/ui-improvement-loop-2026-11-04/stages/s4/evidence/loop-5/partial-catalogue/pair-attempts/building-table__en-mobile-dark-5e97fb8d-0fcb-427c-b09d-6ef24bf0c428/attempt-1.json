@@ -1,0 +1,142 @@
+{
+  "attempt": 1,
+  "before": {
+    "name": "populated",
+    "ready": true,
+    "checks": [
+      {
+        "name": "workspace-toolbar",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "Floor 16 locations30 × 20 × 4 m",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "location-rows",
+        "ready": true,
+        "count": 6,
+        "observations": [
+          {
+            "text": "DEMO-ANNEX-F01-Z01พื้นที่รับเข้า ชั้น 14 × 8 × 3 mUnits: 4Stored: 2Reserved: 2",
+            "attributes": {}
+          },
+          {
+            "text": "DEMO-ANNEX-F01-Z03พื้นที่จ่ายสินค้า ชั้น 16 × 2 × 3 mUnits: 0Stored: 0Reserved: 0Empty",
+            "attributes": {}
+          },
+          {
+            "text": "DEMO-ANNEX-F01-Z10คลังสำรอง A · สินค้าหมุนเวียนเร็ว2 × 8 × 3 mUnits: 16Stored: 16Reserved: 0",
+            "attributes": {}
+          },
+          {
+            "text": "DEMO-ANNEX-F01-Z11คลังสำรอง B · สินค้าเต็มพาเลท14 × 8 × 3 mUnits: 24Stored: 24Reserved: 0",
+            "attributes": {}
+          },
+          {
+            "text": "DEMO-ANNEX-F01-Z12พื้นที่จัดส่ง · เตรียมจ่ายสินค้า24 × 10 × 3 mUnits: 0Stored: 0Reserved: 0Empty",
+            "attributes": {}
+          },
+          {
+            "text": "DEMO-ANNEX-F01-Z13คลังย่อย · อะไหล่และบรรจุภัณฑ์6 × 6 × 3 mUnits: 0Stored: 0Reserved: 0Empty",
+            "attributes": {}
+          }
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main [data-testid=panel-LOADING]",
+        "count": 0
+      },
+      {
+        "selector": "main [aria-busy=true]",
+        "count": 0
+      },
+      {
+        "selector": "main [data-testid=workspace-query-error]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?panel=list",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "after": {
+    "name": "populated",
+    "ready": true,
+    "checks": [
+      {
+        "name": "workspace-toolbar",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "Floor 16 locations30 × 20 × 4 m",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "location-rows",
+        "ready": true,
+        "count": 6,
+        "observations": [
+          {
+            "text": "DEMO-ANNEX-F01-Z01พื้นที่รับเข้า ชั้น 14 × 8 × 3 mUnits: 4Stored: 2Reserved: 2",
+            "attributes": {}
+          },
+          {
+            "text": "DEMO-ANNEX-F01-Z03พื้นที่จ่ายสินค้า ชั้น 16 × 2 × 3 mUnits: 0Stored: 0Reserved: 0Empty",
+            "attributes": {}
+          },
+          {
+            "text": "DEMO-ANNEX-F01-Z10คลังสำรอง A · สินค้าหมุนเวียนเร็ว2 × 8 × 3 mUnits: 16Stored: 16Reserved: 0",
+            "attributes": {}
+          },
+          {
+            "text": "DEMO-ANNEX-F01-Z11คลังสำรอง B · สินค้าเต็มพาเลท14 × 8 × 3 mUnits: 24Stored: 24Reserved: 0",
+            "attributes": {}
+          },
+          {
+            "text": "DEMO-ANNEX-F01-Z12พื้นที่จัดส่ง · เตรียมจ่ายสินค้า24 × 10 × 3 mUnits: 0Stored: 0Reserved: 0Empty",
+            "attributes": {}
+          },
+          {
+            "text": "DEMO-ANNEX-F01-Z13คลังย่อย · อะไหล่และบรรจุภัณฑ์6 × 6 × 3 mUnits: 0Stored: 0Reserved: 0Empty",
+            "attributes": {}
+          }
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main [data-testid=panel-LOADING]",
+        "count": 0
+      },
+      {
+        "selector": "main [aria-busy=true]",
+        "count": 0
+      },
+      {
+        "selector": "main [data-testid=workspace-query-error]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?panel=list",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "observation": {
+    "pendingSeen": false,
+    "textChanged": false
+  },
+  "accepted": true
+}

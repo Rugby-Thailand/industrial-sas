@@ -1,0 +1,17 @@
+import { spawnSync } from 'node:child_process';
+import { readFileSync,writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { applicationHash } from '../../../../scripts/ui-loop/s4/build-evidence.mjs';
+const files=['NamedLocationCataloguePresentation','BuildingCatalogueIdentity','BuildingStatusToggle','StorageCataloguePending','StorageCatalogueFailure','StorageLayoutActions','StorageLayoutNavigation'].map(n=>`src/features/storageLayouts/${n}.test.tsx`);
+const before=applicationHash(),results=[];
+for(const args of [
+ ['exec','vitest','run',...files,'--maxWorkers=1'],
+ ['exec','vitest','run','src/features/storageLayouts/StorageLayoutScreens.test.tsx','-t','StorageCatalogueFilters|StorageBuildingCatalogue empty states','--maxWorkers=1'],
+]) {
+ const result=spawnSync('pnpm',args,{stdio:'inherit',env:{...process.env,VITEST_MAX_WORKERS:'1'}});
+ results.push({command:['pnpm',...args],exitCode:result.status,error:result.error?.message});
+ if(result.status!==0) break;
+}
+const unchanged=applicationHash()===before;
+writeFileSync('output/ui-loop/s4/loop-5/catalogue-checks.json',JSON.stringify({checks:results,appHash:before,sourceUnchanged:unchanged,workers:1,timeout:'unchanged repository default',sourceSnapshot:'output/ui-loop/s4/loop-5/check-attempt-1/source-identity.json',helperSha256:createHash('sha256').update(readFileSync(new URL(import.meta.url))).digest('hex')},null,2)+'\n');
+process.exitCode=unchanged&&results.every(r=>r.exitCode===0)?0:1;

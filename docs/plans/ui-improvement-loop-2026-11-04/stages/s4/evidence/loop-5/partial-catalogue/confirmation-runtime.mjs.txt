@@ -1,0 +1,255 @@
+// Existing active-empty-building confirmation; never submit its business command.
+import { readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { createRequire } from "node:module";
+import { expect } from "@playwright/test";
+import { buildEvidence } from "../../../../scripts/ui-loop/s4/build-evidence.mjs";
+import { capturePair } from "../../../../scripts/ui-loop/s4/capture-pair.mjs";
+import {
+  withLocalSession,
+  base,
+  fixture,
+} from "../../../../scripts/ui-loop/s4/local-session.mjs";
+const loop = Number(process.argv[2]);
+if (!Number.isSafeInteger(loop) || loop < 5)
+  throw Error("Pass a new loop from5");
+const requireAligned = process.argv[3] === "--require-aligned-footer";
+if (process.argv[3] && !requireAligned) throw Error("Unknown option");
+const dir = `output/ui-loop/s4/loop-${loop}`,
+  build = buildEvidence(dir);
+const helper = readFileSync(new URL(import.meta.url));
+const manifestPath =
+  "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/screens.json";
+const manifest = readFileSync(manifestPath);
+const screen = JSON.parse(manifest).screens.find(
+  (s) => s.id === "building-status-confirm",
+);
+const axeSource = readFileSync(
+  createRequire(import.meta.url).resolve("axe-core/axe.min.js"),
+  "utf8",
+);
+const checks = [];
+let failure,
+  blocked = 0,
+  persistedLayoutUnchanged = false;
+await withLocalSession(
+  async ({ browser, storageState, convex, refreshAuth }) => {
+    const query = () =>
+      convex.query("storageLayouts/catalogue:getStorageBuildingLayout", {
+        warehouseId: fixture.warehouseId,
+        buildingId: fixture.stage4.emptyBuildingId,
+      });
+    const before = await query();
+    expect(before.ok).toBe(true);
+    const building = before.value.building;
+    expect(building.code).toBe("PAGINATION-0001");
+    expect(building.status).toBe("ACTIVE");
+    for (const variant of [
+      "th-mobile",
+      "th-desktop",
+      "en-mobile",
+      "en-desktop",
+    ]) {
+      const [locale, viewport] = variant.split("-"),
+        theme = locale === "th" ? "light" : "dark";
+      const t = JSON.parse(
+        readFileSync(`messages/${locale}.json`),
+      ).StorageLayouts;
+      const context = await browser.newContext({
+        storageState,
+        viewport:
+          viewport === "mobile"
+            ? { width: 390, height: 844 }
+            : { width: 1440, height: 900 },
+        deviceScaleFactor: viewport === "mobile" ? 2 : 1,
+        colorScheme: theme,
+        locale: locale === "th" ? "th-TH" : "en-US",
+        reducedMotion: "reduce",
+      });
+      await context.route(/\/api\/(mutation|action)(\?|$)/, (r) => {
+        blocked++;
+        return r.abort();
+      });
+      await context.routeWebSocket(/127\.0\.0\.1:3370|localhost:3370/, (ws) => {
+        const server = ws.connectToServer();
+        ws.onMessage((message) => {
+          let m;
+          try {
+            m = JSON.parse(message);
+          } catch {
+            server.send(message);
+            return;
+          }
+          if (["Mutation", "Action"].includes(m.type)) {
+            blocked++;
+            return;
+          }
+          server.send(message);
+        });
+        server.onMessage((m) => ws.send(m));
+      });
+      const page = await context.newPage(),
+        errors = [],
+        record = { variant, locale, viewport, theme, passed: false };
+      page.on("pageerror", (e) => errors.push(e.message));
+      page.on("console", (m) => {
+        if (m.type() === "error") errors.push(m.text().slice(0, 1000));
+      });
+      try {
+        const origin = `${base}/${locale}/master-data/storage-layouts?s4-confirm-origin=1#retained`;
+        const buildingPath = `/${locale}/master-data/storage-layouts/${fixture.stage4.emptyBuildingId}`;
+        const toggle = page.getByRole("switch", {
+          name: t.statusToggleLabel.replace("{code}", building.code),
+          exact: true,
+        });
+        const dialog = page.getByRole("dialog", {
+          name: t.layoutActions.statusConfirmDraftTitle.replace(
+            "{code}",
+            building.code,
+          ),
+          exact: true,
+        });
+        const cancel = dialog.getByRole("button", {
+          name: t.cancel,
+          exact: true,
+        });
+        const confirm = dialog.getByRole("button", {
+          name: t.layoutActions.statusConfirmDraft,
+          exact: true,
+        });
+        const open = async () => {
+          await page.locator(`main a[href="${buildingPath}"]`).first().click();
+          await expect(toggle).toBeEnabled();
+          await expect(toggle).toHaveAttribute("aria-checked", "true");
+          await toggle.focus();
+          await page.keyboard.press("Space");
+          await expect(dialog).toBeVisible();
+          await expect(dialog.getByTestId("status-impact")).toBeVisible();
+          await expect(confirm).toBeEnabled();
+        };
+        await page.goto(origin, { timeout: 120000 });
+        await open();
+        await cancel.focus();
+        await page.keyboard.press("Tab");
+        await expect(confirm).toBeFocused();
+        await page.keyboard.press("Shift+Tab");
+        await expect(cancel).toBeFocused();
+        expect(await cancel.evaluate((e) => e.matches(":focus-visible"))).toBe(
+          true,
+        );
+        record.tabOrder = [t.cancel, t.layoutActions.statusConfirmDraft];
+        record.cancelBox = await cancel.boundingBox();
+        record.confirmBox = await confirm.boundingBox();
+        expect(record.cancelBox.height).toBeGreaterThanOrEqual(
+          viewport === "mobile" ? 48 : 36,
+        );
+        expect(record.confirmBox.height).toBeGreaterThanOrEqual(
+          viewport === "mobile" ? 48 : 36,
+        );
+        record.visualOrderMatchesTabOrder =
+          viewport === "mobile"
+            ? record.cancelBox.y + record.cancelBox.height <=
+              record.confirmBox.y + 1
+            : record.cancelBox.x + record.cancelBox.width <=
+              record.confirmBox.x + 1;
+        if (requireAligned)
+          expect(record.visualOrderMatchesTabOrder).toBe(true);
+        const name = `building-status-confirm__${variant}-${theme}--runtime`;
+        record.pair = await capturePair({
+          page,
+          screen,
+          locale,
+          name,
+          out: dir,
+          screenshotOptions: {
+            path: `${dir}/${name}.png`,
+            fullPage: false,
+            animations: "disabled",
+          },
+        });
+        record.image = `${dir}/${name}.png`;
+        expect(record.pair.measurements.overflowPx).toBe(0);
+        await page.addScriptTag({ content: axeSource });
+        record.axe = (
+          await page.evaluate(() =>
+            window.axe.run(document, {
+              runOnly: [
+                "wcag2a",
+                "wcag2aa",
+                "wcag21aa",
+                "wcag22aa",
+                "best-practice",
+              ],
+            }),
+          )
+        ).violations;
+        expect(
+          record.axe.filter((v) => ["serious", "critical"].includes(v.impact)),
+        ).toEqual([]);
+        await page.keyboard.press("Enter");
+        await expect(dialog).toHaveCount(0);
+        await expect(page).toHaveURL(base + buildingPath);
+        await expect(toggle).toHaveAttribute("aria-checked", "true");
+        await page.goBack();
+        await expect(page).toHaveURL(origin);
+        record.cancelThenNextBack = true;
+        await open();
+        await page.goBack();
+        await expect(dialog).toHaveCount(0);
+        await expect(page).toHaveURL(base + buildingPath);
+        await page.goBack();
+        await expect(page).toHaveURL(origin);
+        record.nativeCloseThenNextBack = true;
+        expect(errors).toEqual([]);
+        record.passed = true;
+      } catch (e) {
+        record.error = String(e.message).slice(0, 2000);
+        record.consoleErrors = errors;
+        process.exitCode = 1;
+        await page
+          .screenshot({ path: `${dir}/confirmation-failed-${variant}.png` })
+          .catch(() => {});
+      } finally {
+        await context.close();
+        checks.push(record);
+      }
+      console.log(
+        `${record.passed ? "PASS" : "FAIL"} ${variant}${record.error ? " " + record.error : ""}`,
+      );
+    }
+    expect(blocked).toBe(0);
+    await refreshAuth();
+    expect(await query()).toEqual(before);
+    persistedLayoutUnchanged = true;
+  },
+).catch((e) => {
+  failure = String(e.message).slice(0, 2000);
+  process.exitCode = 1;
+});
+expect(buildEvidence(dir)).toEqual(build);
+expect(readFileSync(new URL(import.meta.url))).toEqual(helper);
+expect(readFileSync(manifestPath)).toEqual(manifest);
+writeFileSync(
+  `${dir}/confirmation-runtime.json`,
+  JSON.stringify(
+    {
+      build,
+      helperSha256: createHash("sha256").update(helper).digest("hex"),
+      manifestSha256: createHash("sha256").update(manifest).digest("hex"),
+      requireAligned,
+      checks,
+      failure,
+      passed: !failure && checks.length === 4 && checks.every((c) => c.passed),
+      persistedLayoutUnchanged,
+      observedMutationOrActionAttemptsRefused: blocked,
+      limits: [
+        "No confirmation command submitted. Cancel/native closure and exact next Back only; successful write/completion remains unproven.",
+        "Visual order is recorded separately; when requireAligned=false, behavioural pass does not establish visual/Tab alignment.",
+        "Existing fixture/admin TEST/emulation only. Query equality and transport counters do not establish global write quiescence.",
+      ],
+    },
+    null,
+    2,
+  ) + "\n",
+  { flag: "wx" },
+);

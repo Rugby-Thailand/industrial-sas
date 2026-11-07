@@ -1,0 +1,142 @@
+{
+  "attempt": 1,
+  "before": {
+    "name": "populated",
+    "ready": true,
+    "checks": [
+      {
+        "name": "workspace-toolbar",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "ชั้น 16 จุดจัดเก็บ30 × 20 × 4 m",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "location-rows",
+        "ready": true,
+        "count": 6,
+        "observations": [
+          {
+            "text": "DEMO-ANNEX-F01-Z01พื้นที่รับเข้า ชั้น 14 × 8 × 3 mหน่วยทั้งหมด: 4จัดเก็บแล้ว: 2จองแล้ว: 2",
+            "attributes": {}
+          },
+          {
+            "text": "DEMO-ANNEX-F01-Z03พื้นที่จ่ายสินค้า ชั้น 16 × 2 × 3 mหน่วยทั้งหมด: 0จัดเก็บแล้ว: 0จองแล้ว: 0ว่าง",
+            "attributes": {}
+          },
+          {
+            "text": "DEMO-ANNEX-F01-Z10คลังสำรอง A · สินค้าหมุนเวียนเร็ว2 × 8 × 3 mหน่วยทั้งหมด: 16จัดเก็บแล้ว: 16จองแล้ว: 0",
+            "attributes": {}
+          },
+          {
+            "text": "DEMO-ANNEX-F01-Z11คลังสำรอง B · สินค้าเต็มพาเลท14 × 8 × 3 mหน่วยทั้งหมด: 24จัดเก็บแล้ว: 24จองแล้ว: 0",
+            "attributes": {}
+          },
+          {
+            "text": "DEMO-ANNEX-F01-Z12พื้นที่จัดส่ง · เตรียมจ่ายสินค้า24 × 10 × 3 mหน่วยทั้งหมด: 0จัดเก็บแล้ว: 0จองแล้ว: 0ว่าง",
+            "attributes": {}
+          },
+          {
+            "text": "DEMO-ANNEX-F01-Z13คลังย่อย · อะไหล่และบรรจุภัณฑ์6 × 6 × 3 mหน่วยทั้งหมด: 0จัดเก็บแล้ว: 0จองแล้ว: 0ว่าง",
+            "attributes": {}
+          }
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main [data-testid=panel-LOADING]",
+        "count": 0
+      },
+      {
+        "selector": "main [aria-busy=true]",
+        "count": 0
+      },
+      {
+        "selector": "main [data-testid=workspace-query-error]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?panel=list",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "after": {
+    "name": "populated",
+    "ready": true,
+    "checks": [
+      {
+        "name": "workspace-toolbar",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "ชั้น 16 จุดจัดเก็บ30 × 20 × 4 m",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "location-rows",
+        "ready": true,
+        "count": 6,
+        "observations": [
+          {
+            "text": "DEMO-ANNEX-F01-Z01พื้นที่รับเข้า ชั้น 14 × 8 × 3 mหน่วยทั้งหมด: 4จัดเก็บแล้ว: 2จองแล้ว: 2",
+            "attributes": {}
+          },
+          {
+            "text": "DEMO-ANNEX-F01-Z03พื้นที่จ่ายสินค้า ชั้น 16 × 2 × 3 mหน่วยทั้งหมด: 0จัดเก็บแล้ว: 0จองแล้ว: 0ว่าง",
+            "attributes": {}
+          },
+          {
+            "text": "DEMO-ANNEX-F01-Z10คลังสำรอง A · สินค้าหมุนเวียนเร็ว2 × 8 × 3 mหน่วยทั้งหมด: 16จัดเก็บแล้ว: 16จองแล้ว: 0",
+            "attributes": {}
+          },
+          {
+            "text": "DEMO-ANNEX-F01-Z11คลังสำรอง B · สินค้าเต็มพาเลท14 × 8 × 3 mหน่วยทั้งหมด: 24จัดเก็บแล้ว: 24จองแล้ว: 0",
+            "attributes": {}
+          },
+          {
+            "text": "DEMO-ANNEX-F01-Z12พื้นที่จัดส่ง · เตรียมจ่ายสินค้า24 × 10 × 3 mหน่วยทั้งหมด: 0จัดเก็บแล้ว: 0จองแล้ว: 0ว่าง",
+            "attributes": {}
+          },
+          {
+            "text": "DEMO-ANNEX-F01-Z13คลังย่อย · อะไหล่และบรรจุภัณฑ์6 × 6 × 3 mหน่วยทั้งหมด: 0จัดเก็บแล้ว: 0จองแล้ว: 0ว่าง",
+            "attributes": {}
+          }
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main [data-testid=panel-LOADING]",
+        "count": 0
+      },
+      {
+        "selector": "main [aria-busy=true]",
+        "count": 0
+      },
+      {
+        "selector": "main [data-testid=workspace-query-error]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?panel=list",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "observation": {
+    "pendingSeen": false,
+    "textChanged": false
+  },
+  "accepted": true
+}

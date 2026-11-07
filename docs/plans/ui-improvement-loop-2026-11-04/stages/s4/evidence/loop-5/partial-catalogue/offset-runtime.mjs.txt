@@ -1,0 +1,71 @@
+// Real local-draft interactions only. Every business mutation is refused.
+import { readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { createRequire } from 'node:module';
+import { expect } from '@playwright/test';
+const rootImport = p => import(pathToFileURL(resolve(p)).href);
+const { buildEvidence } = await rootImport('scripts/ui-loop/s4/build-evidence.mjs');
+const { capturePair } = await rootImport('scripts/ui-loop/s4/capture-pair.mjs');
+const dir='output/ui-loop/s4/loop-5', variant=process.argv[2];
+if(!/^(th|en)-(mobile|desktop)$/.test(variant??'')) throw Error('Pass one variant');
+const build=buildEvidence(dir), helperBytes=readFileSync(new URL(import.meta.url));
+const [locale,viewport]=variant.split('-'),theme=locale==='th'?'light':'dark';
+const messages=JSON.parse(readFileSync(`messages/${locale}.json`)),t=messages.StorageLayouts;
+const axeSource=readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'),'utf8');
+const checks=[];let failure,blockedMutations=0,unchanged=false;
+const {withLocalSession,fixture,base}=await rootImport('scripts/ui-loop/s4/local-session.mjs');
+await withLocalSession(async({browser,storageState,convex,refreshAuth})=>{
+ const query=()=>convex.query('storageLayouts/catalogue:getStorageBuildingLayout',{warehouseId:fixture.warehouseId,buildingId:fixture.stage4.draftBuildingId});
+ const baseline=await query(), data=baseline.value, floor=data?.floors.find(f=>f.floorNumber===1);
+ if(!baseline.ok||data.building.code!=='LOCAL-DRAFT'||!floor||floor.widthMm!==10000||floor.depthMm!==10000||floor.offsetXMm!==0||floor.offsetYMm!==0||floor.reservedBlocks.length||floor.storageZones.some(z=>z.placements.length||z.xMm+z.widthMm>8500||z.yMm+z.depthMm>8500))throw Error('Fresh existing draft fixture does not support local-only probe');
+ const context=await browser.newContext({storageState,viewport:viewport==='mobile'?{width:390,height:844}:{width:1440,height:900},deviceScaleFactor:viewport==='mobile'?2:1,colorScheme:theme,locale:locale==='th'?'th-TH':'en-US',reducedMotion:'reduce'});
+ await context.route('**/api/mutation',r=>{blockedMutations++;return r.abort()});
+ await context.routeWebSocket(/127\.0\.0\.1:3370|localhost:3370/,ws=>{const server=ws.connectToServer();ws.onMessage(message=>{let m;try{m=JSON.parse(message)}catch{server.send(message);return}if(m.type==='Mutation'){blockedMutations++;return}server.send(message)});server.onMessage(m=>ws.send(m))});
+ const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,1000))});
+ try{
+ const origin=`${base}/${locale}/master-data/storage-layouts?s4-offset-origin=1#retained`,building=`/${locale}/master-data/storage-layouts/${fixture.stage4.draftBuildingId}`;
+ await page.goto(origin,{timeout:120000});await page.locator(`main a[href="${building}"]`).first().click();
+ const button=key=>page.getByRole('button',{name:key.split('.').reduce((v,k)=>v[k],t),exact:true});
+ await page.getByRole('button',{name:t.editFloor.replace('{floor}','1'),exact:true}).click();
+ const disclosure=page.getByTestId('floor-dimensions-toggle');if(await disclosure.getAttribute('aria-expanded')!=='true')await disclosure.click();
+ const width=page.getByRole('spinbutton',{name:t.width,exact:true}),depth=page.getByRole('spinbutton',{name:t.depth,exact:true}),height=page.getByRole('spinbutton',{name:t.height,exact:true});
+ const heightValue=await height.inputValue();await expect(width).toHaveValue('10');await expect(depth).toHaveValue('10');
+ await disclosure.click();await expect(width).not.toBeVisible();await disclosure.click();await expect(width).toHaveValue('10');await expect(depth).toHaveValue('10');await expect(height).toHaveValue(heightValue);checks.push({name:'Saved override collapse-expand retains all dimension values',passed:true});
+ await button('mapEditFloorOffset').click();
+ const position=page.locator('figure span[aria-live=polite]');await expect(position).toHaveText('X 0 m · Y 0 m');
+ const directions=['offsetXDecrease','offsetXIncrease','offsetYDecrease','offsetYIncrease'];
+ if(viewport==='mobile')for(const key of directions)await expect(button(key)).toBeDisabled();
+ else for(const key of directions)await expect(button(key)).not.toBeVisible();
+ checks.push({name:'Full-footprint phone controls disabled; desktop phone controls hidden',passed:true});
+ await width.fill('8.5');await depth.fill('8.5');await disclosure.click();await disclosure.click();await expect(width).toHaveValue('8.5');await expect(depth).toHaveValue('8.5');
+ const drag=page.getByRole('button',{name:t.dragFloor.replace('{floor}','1'),exact:true});
+ async function key(k){await drag.focus();await page.keyboard.press(k)}
+ for(const [axis,positive,negative,up,down] of [['X','offsetXIncrease','offsetXDecrease','ArrowRight','ArrowLeft'],['Y','offsetYIncrease','offsetYDecrease','ArrowDown','ArrowUp']]){
+ const expected=n=>axis==='X'?`X ${n} m · Y 0 m`:`X 0 m · Y ${n} m`;
+ await key(up);await expect(position).toHaveText(expected(1));await key(up);await expect(position).toHaveText(expected(1.5));await key(up);await expect(position).toHaveText(expected(1.5));
+ await key(down);await expect(position).toHaveText(expected(.5));await key(down);await expect(position).toHaveText(expected(0));
+ if(viewport==='mobile'){
+ await button(positive).click();await expect(position).toHaveText(expected(1));await button(positive).click();await expect(position).toHaveText(expected(1.5));await expect(button(positive)).toBeDisabled();await button(negative).click();await expect(position).toHaveText(expected(.5));await button(negative).click();await expect(position).toHaveText(expected(0));await expect(button(negative)).toBeDisabled();
+ const b=await button(positive).boundingBox();expect(b.height).toBeGreaterThanOrEqual(48);
+ }
+ checks.push({name:`${axis} Arrow steps clamp at 1.5m and zero${viewport==='mobile'?'; phone buttons give identical positions':''}`,passed:true});
+ }
+ await key('ArrowRight');await key('ArrowDown');
+ if(viewport==='mobile'){await button('offsetXIncrease').focus();await page.keyboard.press('Tab');await page.keyboard.press('Shift+Tab');await expect(button('offsetXIncrease')).toBeFocused();expect(await button('offsetXIncrease').evaluate(e=>e.matches(':focus-visible'))).toBe(true)}
+ await position.scrollIntoViewIfNeeded();
+ const name=`floor-offset__${locale}-${viewport}-${theme}--local-draft`;
+ const pair=await capturePair({page,locale,name,out:dir,screen:{id:'floor-offset',state:'offset-local-draft',captureState:{name:'offset-local-draft',checks:[{name:'exact-local-offset',selector:'figure span[aria-live=polite]',text:'X 1 m · Y 1 m',exactText:true,max:1},{name:'width-draft',selector:'[data-testid=floor-dimensions-toggle] + div > div:first-child input',value:'8.5',max:1}],forbidden:['main [aria-busy=true]','[role=dialog]']}},screenshotOptions:{path:`${dir}/${name}.png`,fullPage:false,animations:'disabled'}});
+ await page.addScriptTag({content:axeSource});const axe=await page.evaluate(()=>window.axe.run(document,{runOnly:['wcag2a','wcag2aa','wcag21aa','wcag22aa']}));expect(axe.violations.filter(v=>['serious','critical'].includes(v.impact))).toEqual([]);expect(pair.measurements.overflowPx).toBe(0);checks.push({name:'Actual draft offset keyboard focus/pixels/axe',passed:true,pair,axe:axe.violations});
+ await page.locator('main').getByRole('button',{name:messages.App.back,exact:true}).first().click();await expect(position).toHaveCount(0);await expect(width).toHaveValue('8.5');
+ await button('layoutActions.task.view').click();
+ const guard=page.getByRole('dialog');await guard.getByRole('button',{name:locale==='th'?'แก้ไขต่อ':'Keep editing',exact:true}).click();await expect(width).toHaveValue('8.5');
+ await button('layoutActions.task.view').click();await page.getByRole('dialog').getByRole('button',{name:locale==='th'?'ละทิ้งการเปลี่ยนแปลง':'Discard changes',exact:true}).click();await expect.poll(()=>new URL(page.url()).searchParams.get('editing')).toBeNull();
+ await page.goBack();await expect(page).toHaveURL(origin);checks.push({name:'Offset header Close retains local floor draft; Keep retains then Discard consumes editor before next exact-origin Back',passed:true});
+ }catch(e){await page.screenshot({path:`${dir}/offset-failed-${variant}.png`}).catch(()=>{});throw e}finally{await context.close()}
+ await refreshAuth();expect(await query()).toEqual(baseline);unchanged=true;expect(blockedMutations).toBe(0);expect(errors).toEqual([]);
+}).catch(e=>{failure=String(e.message).slice(0,2000);process.exitCode=1});
+expect(buildEvidence(dir)).toEqual(build);expect(readFileSync(new URL(import.meta.url))).toEqual(helperBytes);
+writeFileSync(`${dir}/offset-runtime-${variant}.json`,JSON.stringify({build,helperSha256:createHash('sha256').update(helperBytes).digest('hex'),checks,failure,passed:!failure,blockedMutations,persistedLayoutUnchanged:unchanged,limits:['Local unsaved draft only; no business writes or completion coverage.','Admin TEST emulation only; no physical touch/keyboard coverage.','Pending/no-callback protection covered by caller tests, not this browser probe.']},null,2)+'\n');
+console.log(`${failure?'FAIL':'PASS'} ${variant} offset ${checks.length} checks${failure?' '+failure:''}`);

@@ -1,0 +1,102 @@
+{
+  "attempt": 1,
+  "before": {
+    "name": "confirmation",
+    "ready": true,
+    "checks": [
+      {
+        "name": "status-dialog",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "Return PAGINATION-0001 to Draft?This applies to the whole building. Every spot and exact position in it stops being selectable for storage and scanning until the building is active again.3 storage spots · 0 exact positions · 0 registered locationsCancelReturn building to Draft",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "impact",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "3 storage spots · 0 exact positions · 0 registered locations",
+            "attributes": {}
+          }
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main [data-testid=panel-LOADING]",
+        "count": 0
+      },
+      {
+        "selector": "main [aria-busy=true]",
+        "count": 0
+      },
+      {
+        "selector": "main [data-testid=workspace-query-error]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/en/master-data/storage-layouts/mn72ns56rr6kyd5b7nf2xh4yxd8eqtb8?overlay_r_90_=1",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "after": {
+    "name": "confirmation",
+    "ready": true,
+    "checks": [
+      {
+        "name": "status-dialog",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "Return PAGINATION-0001 to Draft?This applies to the whole building. Every spot and exact position in it stops being selectable for storage and scanning until the building is active again.3 storage spots · 0 exact positions · 0 registered locationsCancelReturn building to Draft",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "impact",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "3 storage spots · 0 exact positions · 0 registered locations",
+            "attributes": {}
+          }
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main [data-testid=panel-LOADING]",
+        "count": 0
+      },
+      {
+        "selector": "main [aria-busy=true]",
+        "count": 0
+      },
+      {
+        "selector": "main [data-testid=workspace-query-error]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/en/master-data/storage-layouts/mn72ns56rr6kyd5b7nf2xh4yxd8eqtb8?overlay_r_90_=1",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "observation": {
+    "pendingSeen": false,
+    "textChanged": false
+  },
+  "accepted": true
+}

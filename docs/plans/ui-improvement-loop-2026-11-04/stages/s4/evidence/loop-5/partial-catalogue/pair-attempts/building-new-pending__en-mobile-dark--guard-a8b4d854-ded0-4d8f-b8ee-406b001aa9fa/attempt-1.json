@@ -1,0 +1,114 @@
+{
+  "attempt": 1,
+  "before": {
+    "name": "pending-guard",
+    "ready": true,
+    "checks": [
+      {
+        "name": "pending-guard",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "A change is still being sent. Wait for it to finish before leaving, or keep editing.",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "busy-underlying-form",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "Creating in warehouse LOCAL-DEMO · คลังทดสอบ Local DemoBuilding code *Building name *Building dimensionsMeasured to the millimetre. Arrow keys change by 0.1 m.Width (m) *Depth (m) *Floor height (m) *Floors *1 floor will be created (floor 1). You can add floors later; only an empty top floor can be removed.Creating…Back to buildings",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "retained-marker",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "",
+            "value": "S4-NEVER-SENT",
+            "attributes": {
+              "disabled": ""
+            }
+          }
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main [data-testid=workspace-query-error]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/en/master-data/storage-layouts/new",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "after": {
+    "name": "pending-guard",
+    "ready": true,
+    "checks": [
+      {
+        "name": "pending-guard",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "A change is still being sent. Wait for it to finish before leaving, or keep editing.",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "busy-underlying-form",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "Creating in warehouse LOCAL-DEMO · คลังทดสอบ Local DemoBuilding code *Building name *Building dimensionsMeasured to the millimetre. Arrow keys change by 0.1 m.Width (m) *Depth (m) *Floor height (m) *Floors *1 floor will be created (floor 1). You can add floors later; only an empty top floor can be removed.Creating…Back to buildings",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "retained-marker",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "",
+            "value": "S4-NEVER-SENT",
+            "attributes": {
+              "disabled": ""
+            }
+          }
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main [data-testid=workspace-query-error]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/en/master-data/storage-layouts/new",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "observation": {
+    "pendingSeen": false,
+    "textChanged": false
+  },
+  "accepted": true
+}

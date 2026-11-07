@@ -1,0 +1,142 @@
+{
+  "attempt": 1,
+  "before": {
+    "name": "populated",
+    "ready": true,
+    "checks": [
+      {
+        "name": "workspace-toolbar",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "ชั้น 16 จุดจัดเก็บ30 × 20 × 4 m2D3D",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "storage-spots",
+        "ready": true,
+        "count": 6,
+        "observations": [
+          {
+            "text": "",
+            "attributes": {}
+          },
+          {
+            "text": "",
+            "attributes": {}
+          },
+          {
+            "text": "",
+            "attributes": {}
+          },
+          {
+            "text": "ANNEX-F01-Z11",
+            "attributes": {}
+          },
+          {
+            "text": "ANNEX-F01-Z12",
+            "attributes": {}
+          },
+          {
+            "text": "",
+            "attributes": {}
+          }
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main [data-testid=panel-LOADING]",
+        "count": 0
+      },
+      {
+        "selector": "main [aria-busy=true]",
+        "count": 0
+      },
+      {
+        "selector": "main [data-testid=workspace-query-error]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "after": {
+    "name": "populated",
+    "ready": true,
+    "checks": [
+      {
+        "name": "workspace-toolbar",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "ชั้น 16 จุดจัดเก็บ30 × 20 × 4 m2D3D",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "storage-spots",
+        "ready": true,
+        "count": 6,
+        "observations": [
+          {
+            "text": "",
+            "attributes": {}
+          },
+          {
+            "text": "",
+            "attributes": {}
+          },
+          {
+            "text": "",
+            "attributes": {}
+          },
+          {
+            "text": "ANNEX-F01-Z11",
+            "attributes": {}
+          },
+          {
+            "text": "ANNEX-F01-Z12",
+            "attributes": {}
+          },
+          {
+            "text": "",
+            "attributes": {}
+          }
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main [data-testid=panel-LOADING]",
+        "count": 0
+      },
+      {
+        "selector": "main [aria-busy=true]",
+        "count": 0
+      },
+      {
+        "selector": "main [data-testid=workspace-query-error]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "observation": {
+    "pendingSeen": false,
+    "textChanged": false
+  },
+  "accepted": true
+}

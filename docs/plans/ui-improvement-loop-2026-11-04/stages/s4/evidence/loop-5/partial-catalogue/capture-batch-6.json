@@ -1,0 +1,32 @@
+{
+  "build": {
+    "sourceCommit": "3079f06547827f9f62e1e8cb835d0f7f1470478e",
+    "appHash": "5e1afa2e9efb7c44c3b2be673a34cfd9f9980b2da57e26576db4bcf7efcce112",
+    "buildId": "f-MSDGx4wEqXo5y0r9mZE",
+    "serverPid": 97081,
+    "serverStartedAt": "2026-11-06T23:49:54.215Z"
+  },
+  "sourceCommit": "3079f06547827f9f62e1e8cb835d0f7f1470478e",
+  "appHash": "5e1afa2e9efb7c44c3b2be673a34cfd9f9980b2da57e26576db4bcf7efcce112",
+  "sourceUnchanged": true,
+  "manifestHash": "71a19928c41be2779b457b2c1232aa95a421a13b19a64151671dddd1200f4016",
+  "manifestUnchanged": true,
+  "helpers": {
+    "scripts/ui-loop/capture.mjs": "682aa456d03c0883e296cd97548d495c38be3874543885da583f5d3e575cff27",
+    "scripts/ui-loop/s4/capture-batch.mjs": "a969e798b03fadeab1a94402c68b646a48d9204fefff7e925deeb57a331ed732",
+    "scripts/ui-loop/s4/capture-pair.mjs": "83f5338daf07d419901ee302d965c7b2d7b35b9cfa92140628ce6c6902f67547",
+    "scripts/ui-loop/s4/capture-consistent-pair.mjs": "3221ff0576bab9046765843a66f96cd03211af58ca3e907d88fca85a27543d97"
+  },
+  "helpersUnchanged": true,
+  "screens": [
+    "building-map",
+    "building-table",
+    "building-model",
+    "building-settings",
+    "building-help",
+    "building-usage",
+    "floor-editor",
+    "floor-dimensions"
+  ],
+  "exitCode": 0
+}

@@ -1,0 +1,102 @@
+{
+  "attempt": 1,
+  "before": {
+    "name": "editor",
+    "ready": true,
+    "checks": [
+      {
+        "name": "settings-dialog",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "Building dimensionsRename the building, correct its measured envelope, or change its floors.Building name *Building dimensionsMeasured to the millimetre. Arrow keys change by 0.1 m.Width (m) *Depth (m) *Floor height (m) *Save buildingNew total floorsAdd floors2 → 3: adds 1 floor (3–3), inheriting floor 2 dimensions (30 × 20 m).Remove empty floor 2Building lifecycleArchive buildingClose building editor",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "saved-name",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "",
+            "attributes": {}
+          }
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main [data-testid=panel-LOADING]",
+        "count": 0
+      },
+      {
+        "selector": "main [aria-busy=true]",
+        "count": 0
+      },
+      {
+        "selector": "main [data-testid=workspace-query-error]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?overlay_r_f_=1",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "after": {
+    "name": "editor",
+    "ready": true,
+    "checks": [
+      {
+        "name": "settings-dialog",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "Building dimensionsRename the building, correct its measured envelope, or change its floors.Building name *Building dimensionsMeasured to the millimetre. Arrow keys change by 0.1 m.Width (m) *Depth (m) *Floor height (m) *Save buildingNew total floorsAdd floors2 → 3: adds 1 floor (3–3), inheriting floor 2 dimensions (30 × 20 m).Remove empty floor 2Building lifecycleArchive buildingClose building editor",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "saved-name",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "",
+            "attributes": {}
+          }
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main [data-testid=panel-LOADING]",
+        "count": 0
+      },
+      {
+        "selector": "main [aria-busy=true]",
+        "count": 0
+      },
+      {
+        "selector": "main [data-testid=workspace-query-error]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?overlay_r_f_=1",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "observation": {
+    "pendingSeen": false,
+    "textChanged": false
+  },
+  "accepted": true
+}

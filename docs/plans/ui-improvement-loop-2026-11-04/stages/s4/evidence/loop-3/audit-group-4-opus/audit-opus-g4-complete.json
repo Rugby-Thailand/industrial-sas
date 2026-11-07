@@ -1,0 +1,171 @@
+{
+  "auditor": "opus-5.5",
+  "stage": 4,
+  "loop": "3",
+  "capturedAt": "2026-11-06T20:51:14.089Z",
+  "screens": [
+    {
+      "id": "building-new-dirty",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 7,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Unsaved-exit copy says details were 'not sent' and does not name what will be lost",
+          "evidence": "building-new-dirty__th-mobile-light.png and __th-desktop-light.png, dialog body: 'มีข้อมูลที่กรอกไว้แต่ยังไม่ได้ส่ง เลือกละทิ้งเพื่อไปต่อ หรือกลับไปแก้ไขต่อ'; __en-*-dark.png: 'You have entered details that were not sent.' Same text in all four ARIA snapshots (dialog paragraph). Source: src/components/navigation/NavigationGuardProvider.tsx:1182-1184 (shared generic descriptionNoSave). On the New building form the user never 'sends' anything. The action is Create building, so 'not sent' is transport wording, and the dialog does not say that the new building draft (code, name, dimensions) is what gets discarded. On the phone the Thai body also wraps between 'ไป' and 'ต่อ', which splits the phrase 'ไปต่อ' across lines.",
+          "fix": "Let the guard owner supply a task-specific description through the existing registration summary, e.g. 'อาคารใหม่ยังไม่ถูกสร้าง ข้อมูลที่กรอกไว้จะหายไปหากละทิ้ง' / 'This building has not been created yet. Discarding clears what you entered.' Keep the generic text as the fallback for owners that do not supply one. Keep the 'แก้ไขต่อ / ละทิ้งการเปลี่ยนแปลง' buttons unchanged.",
+          "benchmark": "",
+          "id": "S4-L3-opusg4-complete-01"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The dialog names the actual draft (the new building that has not been created) in plain create/save wording instead of 'not sent', in both languages.",
+      "average": 8,
+      "cap": 9,
+      "score": 8
+    },
+    {
+      "id": "building-map",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 7,
+        "language": 8,
+        "accessibility": 7,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Map cell labels use a shortened code that differs from the table and inspector code",
+          "evidence": "building-map__th-desktop-light.png and __en-desktop-dark.png, map cells: 'ANNEX-F01-Z03', 'ANNEX-F01-Z11', 'ANNEX-F01-Z12', 'ANNEX-F01-Z13'. building-table__*.png and the table ARIA rows show the same spots as 'DEMO-ANNEX-F01-Z11' and so on. Source: src/components/storageLayouts/FloorMapDrawing.tsx:645-651 (cellLabel = shortZoneCode(zone.code) whenever the suffix is unique). A supervisor comparing a floor tag or the table with the plan sees two different strings for one spot, and the dropped 'DEMO-' prefix is not obviously an abbreviation.",
+          "fix": "Show one code shape everywhere. Either render the full zone.code when it fits, or, when it does not, render the trailing segment only (e.g. 'Z11') as an obvious short form and show the full code in the hover/inspector. Do not show a middle form that looks like a complete code.",
+          "benchmark": "SAP EWM storage bins: one consistent, readable coordinate code (01-02-03) per bin",
+          "id": "S4-L3-opusg4-complete-02"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Several spots, including the only mixed Stored/Reserved spot, have no visible label on the plan",
+          "evidence": "building-map__th-mobile-light.png and __en-mobile-dark.png: only Z11 and Z12 are labelled. The dashed, dotted top-left receiving spot (Z01, 2 stored + 2 reserved per the table), the narrow stored Z10 column and the Z03/Z13 blocks are unlabelled. Desktop (__th-desktop-light.png, __en-desktop-dark.png) still leaves Z01 and Z10 unlabelled. The ARIA snapshot shows no text content on those buttons. The hatched aisle bands ('DEMO · ทางเดินหลัก', 'ทางเดินขวาง') are also absent from the legend 'ว่าง / จัดเก็บแล้ว / จองแล้ว / จัดเก็บแล้ว / จองแล้ว'. Source: FloorMapDrawing.tsx:677-695 drops the label whenever planCellLabelLayout cannot fit the code.",
+          "fix": "When the full code does not fit, fall back to the trailing segment ('Z01'), then to a rotated label, then to a small numbered callout, before dropping the label. Add the hatched pattern for areas/aisles to the existing legend row.",
+          "benchmark": "SAP EWM Graphical Warehouse Layout: every displayed bin and object is identifiable on the 2D plan",
+          "id": "S4-L3-opusg4-complete-03"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Map/List/Split selection is shown only by icon colour",
+          "evidence": "building-map__th-mobile-light.png toolbar (map icon blue, list icon black, same transparent surround) and building-table__th-mobile-light.png (colours swapped). Same on desktop (__th-desktop-light.png at x≈1063–1139, y≈256). Sibling segmented controls on the same screen ('2D/3D', 'ค้นหาและดู', 'แผนผัง/โมเดล') use a filled pressed surface. Source: src/components/storageLayouts/FloorWorkspaceToolbar.tsx:177-193 renders icon-only IconButtons, with no visible pressed surface in the capture. aria-pressed is correct, but the visual state relies on hue (WCAG 1.4.1).",
+          "fix": "Render the view group with the same bordered segmented-control styling as the 2D/3D group (pressed fill plus border), so the selected view has a non-colour cue. Text labels at ≥851px container width would also help.",
+          "benchmark": "",
+          "id": "S4-L3-opusg4-complete-04"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Phone floor toolbar uses 44px targets, and page chrome leaves little room for the map",
+          "evidence": "building-map__th-mobile-light.png: the zoom-out, zoom-in, fit and more buttons and the map/list icons measure about 43–44 CSS px (FloorWorkspaceToolbar.module.css:144-170 sets 44px), against the design-system 48px touch rule. The map canvas starts at about y≈515 of 844 CSS px, below the header, status/view row, three task tabs, hint row, floor selector, search and camera row, so the visible plan is about 330px tall and the legend sits at the bottom edge.",
+          "fix": "Raise the container-query sizes to the shared min-h-touch (48px). Merge the floor selector and the map/list switch into the search row, or collapse the camera row into the existing '…' display menu on phones, so the plan gets at least half the viewport.",
+          "benchmark": "",
+          "id": "S4-L3-opusg4-complete-05"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Every spot on the plan is identifiable with the same code shape as the table, the view switch has a non-colour selected state, and the phone toolbar uses 48px targets with more height left for the map.",
+      "average": 7.6,
+      "cap": 8,
+      "score": 8
+    },
+    {
+      "id": "building-table",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 7,
+        "language": 8,
+        "accessibility": 8,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Desktop table has no Empty indicator, and the phone shows Empty as loose text",
+          "evidence": "building-table__th-desktop-light.png and __en-desktop-dark.png: rows Z03, Z12 and Z13 show only '0 0 0 0', with no 'ว่าง/Empty' marker. The desktop table ARIA rows have no empty cell. building-table__th-mobile-light.png and __en-mobile-dark.png show 'ว่าง' / 'Empty' as a fourth plain muted line under the counts, which makes that card taller than its neighbours. Source: src/components/storageLayouts/FloorWorkspaceLocationList.tsx:211-213 (mobile only) versus 221-277 (table, no vacant output).",
+          "fix": "Use the existing StatusBadge for 'ว่าง / Empty' (only when units === 0 and the counts are complete) next to the code in both layouts, or add a status column in the desktop table. On the phone, place it inline with the code instead of as a separate count line.",
+          "benchmark": "Odoo Inventory location report: Is Empty column and Empty Locations filter",
+          "id": "S4-L3-opusg4-complete-06"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Phone location cards stack every count on its own line, so only about 3.5 spots fit on screen",
+          "evidence": "building-table__th-mobile-light.png and __en-mobile-dark.png: each card puts 'หน่วยทั้งหมด / จัดเก็บแล้ว / จองแล้ว' (and 'ว่าง') in a right-aligned stack about 85–95 CSS px tall. The list starts at y≈490 CSS px, so only Z01, Z03, Z10 and part of Z11 are visible. Source: FloorWorkspaceLocationList.tsx:193-214.",
+          "fix": "Show one facts line under the name, e.g. '4 หน่วย · เก็บ 2 · จอง 2' with the Empty badge inline, and keep the total units as the prominent number. This halves the card height without losing data.",
+          "benchmark": "",
+          "id": "S4-L3-opusg4-complete-07"
+        },
+        {
+          "severity": "P2",
+          "type": "behaviour",
+          "title": "Location rows show unit counts but no capacity or mixing rule",
+          "evidence": "building-table__th-desktop-light.png columns: รหัส, ชื่อจุดจัดเก็บ, ขนาด (ม.), หน่วยทั้งหมด, จัดเก็บแล้ว, จองแล้ว, ยังไม่วัดขนาด. There is no maximum, available capacity or product-mixing policy, so a supervisor cannot see whether Z11 (24 units) is full.",
+          "fix": "Product owner decision: if a capacity or mixing policy exists or is added to the location model, show 'used / max' and the policy as columns on desktop and as one line on phone cards.",
+          "benchmark": "Odoo storage categories (capacity, Allow New Product) and SAP EWM bin total vs available capacity",
+          "id": "S4-L3-opusg4-complete-08"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Empty spots are marked the same way at a glance in both table and phone list, phone cards are compact enough to scan, and the shared view switch gains a non-colour selected state.",
+      "average": 7.7,
+      "cap": 9,
+      "score": 8
+    }
+  ],
+  "missing": [
+    "buildings",
+    "buildings-empty",
+    "buildings-loading",
+    "buildings-error",
+    "building-new",
+    "building-model",
+    "building-settings",
+    "building-help",
+    "building-usage",
+    "floor-editor",
+    "floor-dimensions",
+    "floor-area-new",
+    "floor-location-new",
+    "review-active",
+    "building-unavailable",
+    "locations",
+    "locations-empty",
+    "floor-offset",
+    "floor-empty-search",
+    "building-loading",
+    "building-new-pending",
+    "floor-selection",
+    "floor-spot-edit",
+    "floor-positions",
+    "building-status-confirm",
+    "review-draft",
+    "building-vacant"
+  ],
+  "stageScore": 8,
+  "stageMedian": 8,
+  "notes": [
+    "Inputs inspected: rubric.md, decisions.md and PRODUCT.md read in full. docs/plans/design-system.md read to EOF (274 lines, two chunks: 0-182 and 183-274). runtime-qa.json read to EOF (1893 lines, three chunks). The benchmark section and cross-cutting anchors supplied in the prompt were used. All 12 listed PNGs were inspected as pixels with the image tool. ARIA snapshots: all four building-new-dirty snapshots read in full; sha256 confirms the th-mobile/th-desktop pair is byte-identical (95c038c2…) and the en-mobile/en-desktop pair is byte-identical (5754b761…). All eight building-map and building-table snapshots read in full; each has a distinct hash. Frozen source under output/ui-loop/s4/loop-3/source was read by section to confirm findings: FloorWorkspaceToolbar.tsx (full), FloorWorkspaceToolbar.module.css:1-175, FloorWorkspaceLocationList.tsx:160-290, FloorMapDrawing.tsx:120-160 and 630-750, buttonVariants.ts:1-40, NavigationGuardProvider.tsx:150-220 and 1160-1194. Not read in full: StorageLayoutScreens.tsx, StorageZonesPanel.tsx, LayoutTaskBar.tsx, BuildingAreaDetails.tsx, StoragePositionsDialog.tsx, BuildingStatusToggle.tsx, StorageLocationCatalogue.tsx, StorageZoneDraftPreview.tsx. They are relevant source and may be read by section, and no finding depends on them. No earlier scores, other auditor outputs, implementer notes, ledger, git diff or environment files were opened. INPUT_ATTESTATION: complete.\n\nCross-screen observations: (1) The Map/List/Split view switch shows its selected state only by icon colour on both building-map and building-table, while the 2D/3D, task and Map/Model segmented controls on the same page use a filled pressed state. Filed on building-map. (2) Spot codes appear in two shapes: shortened 'ANNEX-F01-Z11' on the plan and 'DEMO-ANNEX-F01-Z11' in the table and ARIA names. Filed on building-map. (3) Phone toolbar controls on both workspace screens are 44px, not the design-system 48px. (4) No Thai clipping of tone marks or above/below vowels was seen in buttons, tabs, table cells, legend or dialog text in any image. Page overflow is 0, and axe reports no violations on all 12 captures. (5) Runtime evidence: all 32 navigation checks passed, including dirty-floor Back consent and New form Cancel, and held-pending create checks passed. Review-route malformed-ID cases failed with a Convex ArgumentValidationError timeout. That belongs to the review screen, not this image group, and is not scored here. Per D9, the dirty-dialog Keep/Discard/Back behaviour is taken from runtime-qa, not inferred from pixels."
+  ]
+}

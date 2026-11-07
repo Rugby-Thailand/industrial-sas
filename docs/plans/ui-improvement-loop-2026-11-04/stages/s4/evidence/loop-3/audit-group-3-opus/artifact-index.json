@@ -1,0 +1,48 @@
+{
+  "sourceCommit": "639032f66cdf9b22687b91f8bac413e165f619cc",
+  "partialGroupOnly": true,
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-3/raw-opus-g3-complete.json",
+      "archive": "raw-opus-g3-complete.json",
+      "sourceSha256": "840bdaa68197834d64ea86c9eb579a1510a9ff73940222a461db792d0448cda5",
+      "archiveSha256": "840bdaa68197834d64ea86c9eb579a1510a9ff73940222a461db792d0448cda5"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/opus-run-results-g3-complete.json",
+      "archive": "opus-run-results-g3-complete.json",
+      "sourceSha256": "d5ba7132866c2c524a0d98371fea99adee0d14ec3c417b66f7b2556e40b2df5e",
+      "archiveSha256": "d5ba7132866c2c524a0d98371fea99adee0d14ec3c417b66f7b2556e40b2df5e"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/audit-opus-g3-complete.json",
+      "archive": "audit-opus-g3-complete.json",
+      "sourceSha256": "c8a94b38de489c4dfb2bc4f1bc9e267c178d8ab50ff72322f1ab2b4ca0ac77dd",
+      "archiveSha256": "c8a94b38de489c4dfb2bc4f1bc9e267c178d8ab50ff72322f1ab2b4ca0ac77dd"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/kiro-opus-g3-complete.log",
+      "archive": "kiro-opus-g3-complete.log.gz",
+      "sourceSha256": "17ddbc6b582830e1f6f98221f82ada8021b9586a736dd11057b3c698239d3bfb",
+      "archiveSha256": "151ba27c5479c6aa4a93958244770fd44b2f4f51b7f5d4873d1f192b6493335a"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/effective-opus-g3-complete.md",
+      "archive": "effective-opus-g3-complete.md.gz",
+      "sourceSha256": "addc84b5af46d7dfa04304ba9e48a27894b772513880747bb321f5d3e6a2c964",
+      "archiveSha256": "d28ed621916d7d82be5689fd2eb83c31cfde3a61074cb30f19cf458bb037c228"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/opus-g3-complete-input-review.json",
+      "archive": "opus-g3-complete-input-review.json",
+      "sourceSha256": "0a1afc68adbdb019a4f27b48dc82fb6c2ec19ed219e60d10283fd4f5a49a5708",
+      "archiveSha256": "0a1afc68adbdb019a4f27b48dc82fb6c2ec19ed219e60d10283fd4f5a49a5708"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/triage-group-3.json",
+      "archive": "triage-group-3.json",
+      "sourceSha256": "fb47a0431366a1b4699d0a6e95a965de78e80ed478b4d24d295ca2e36c8dc4cd",
+      "archiveSha256": "fb47a0431366a1b4699d0a6e95a965de78e80ed478b4d24d295ca2e36c8dc4cd"
+    }
+  ]
+}

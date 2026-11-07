@@ -1,0 +1,93 @@
+{
+  "screens": [
+    {
+      "id": "buildings-error",
+      "dimensions": {
+        "taskFocus": 7,
+        "hierarchy": 8,
+        "feedback": 7,
+        "ergonomics": 9,
+        "language": 7,
+        "accessibility": 8,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Catalogue read failure uses generic panel copy that names neither the failed list, the likely cause, nor that nothing changed",
+          "evidence": "buildings-error__th-mobile-light.png and buildings-error__th-desktop-light.png, error block below the filters: h2 'เกิดข้อผิดพลาด' + red notice 'อ่านข้อมูลไม่สำเร็จ'; buildings-error__en-mobile-dark.png / __en-desktop-dark.png: 'Something went wrong' / 'The read did not complete.' (unnatural English, 'the read' is developer wording). ARIA: alert > paragraph 'อ่านข้อมูลไม่สำเร็จ'. Source: src/features/storageLayouts/StorageLocationCatalogue.tsx:181-190 uses Panel.error/errorHint (messages/th.json:173-174, messages/en.json:173-174) instead of a catalogue-specific message; the module already has its own load-error strings (messages/en.json:572,576).",
+          "fix": "Give CatalogueQueryFailure its own StorageLayouts strings and put the title inside the Notice title with a body: e.g. 'โหลดรายการอาคารไม่สำเร็จ' / 'Couldn't load buildings', body 'การเชื่อมต่อหรือเซิร์ฟเวอร์ขัดข้องชั่วคราว ข้อมูลอาคารไม่ได้ถูกเปลี่ยน ลองโหลดอีกครั้ง' / 'The connection or server had a temporary problem. No building data was changed. Try loading again.' Drop the separate generic h2 so the alert announces the title and the reason together.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Failure frame removes the New building action and freezes the view switch, though neither depends on the failed query",
+          "evidence": "All four buildings-error images: the toolbar has search + status only; the New building button that sits right of the filters in the loaded state is absent, and the 'อาคาร / จุดจัดเก็บทั้งหมด' toggle is inert. ARIA: button 'จุดจัดเก็บทั้งหมด' [disabled], textbox 'ค้นหาอาคาร' [disabled]. Source: StorageLocationCatalogue.tsx:179 renders StorageCataloguePendingFrame (StorageCataloguePending.tsx:47-53 disables both view buttons; no action slot), whereas the loaded catalogue passes action={<NewBuildingAction />} (StorageLayoutScreens.tsx:355-361).",
+          "fix": "In CatalogueQueryFailure, render NewBuildingAction in the same toolbar slot as the loaded state (it is a link to /new and already permission-gated) and keep the view toggle enabled, resetting the QueryErrorBoundary when the view changes, so a manager can still create a building or try the All locations table during a building-list outage.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Try again reloads the whole document instead of retrying the query in place, and its label differs from other retry buttons",
+          "evidence": "Source: StorageLocationCatalogue.tsx:188 onClick={() => window.location.reload()} — the sidebar, header and page are torn down and re-rendered blank rather than keeping the layout while the read is retried; there is no 'retrying' state on the button. Label 'ลองใหม่' (messages/th.json:175) while other list/search failures use 'ลองอีกครั้ง' (messages/th.json:1598, 1828). Visible as the only action in all four buildings-error images.",
+          "fix": "Use the QueryErrorBoundary reset (bump its resetKey or call its reset) so only the catalogue resubscribes; show the existing 'กำลังลองใหม่…' / retrying string (messages/th.json:209) with a Spinner while pending, and use one retry label across list failures.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Only the Buildings-view failure is captured",
+          "evidence": "Captures cover buildings-error in cards view only. No pixels for the All-locations table-view failure, a failure with active search/status filters (are the retained filter values visible?), the retry-in-progress state, or a view-only member's failure frame. runtime-qa.json coverageGaps lists Admin TEST persona only.",
+          "fix": "Add captures: table-view read failure, failure with a retained search term and status filter, the pending retry, and a view-only persona, in th light and en dark at 390 and 1440 px.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The failure says in plain Thai/English that the building list could not load and no data changed, retries in place with a visible pending state, and keeps New building and the view switch usable."
+    },
+    {
+      "id": "building-new",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 9,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Building code field states no format or uniqueness rule before submit",
+          "evidence": "building-new__th-mobile-light.png and building-new__th-desktop-light.png, 'รหัสอาคาร *' field: only placeholder 'เช่น PD', no hint. ARIA: textbox 'รหัสอาคาร' with /placeholder only, no description. Source: StorageLayoutScreens.tsx:646-653 (Field without hint); the duplicate rule surfaces only as a post-submit refusal 'That code is already used in this warehouse.' (messages/en.json:908). Sibling code fields state their rule up front (messages/en.json:2519 'Use up to 32 letters, digits, dots, dashes or underscores').",
+          "fix": "Pass a hint to the code Field (FormField hint, already wired to aria-describedby) that states the server's allowed characters/length and 'ต้องไม่ซ้ำกับอาคารอื่นในคลังนี้ / Must be unique in this warehouse', matching the createStorageBuilding validation.",
+          "benchmark": "SAP EWM storage bins: one consistent, readable code scheme that operators can read from the floor"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Dimension guidance is vague and keyboard-centric on a phone form",
+          "evidence": "building-new__th-mobile-light.png and building-new__en-mobile-dark.png, 'ขนาดอาคาร' group: the same placeholder 'ค่าที่วัดจริง' / 'Measured value' repeats in all three inputs and gives no example or format; the only hint, 'ละเอียดถึงมิลลิเมตร ปุ่มลูกศรเปลี่ยนครั้งละ 0.1 ม.' / 'Arrow keys change by 0.1 m.', describes keyboard arrow keys that a phone user does not have. Source: messages/th.json:723,726; StorageLayoutScreens.tsx:664-685. The input rule ('Enter metres with up to 3 decimal places', messages/en.json:722) only appears as an error.",
+          "fix": "Use an example placeholder per field (e.g. 'เช่น 24.5' / 'e.g. 24.5') and make the shared hint state the input rule: 'ใส่เป็นเมตร ทศนิยมได้ไม่เกิน 3 ตำแหน่ง (ละเอียด 1 มม.)' / 'Enter metres, up to 3 decimals (1 mm).' Keep the arrow-key tip out of the visible hint on touch layouts.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Validation, pending, refusal and view-only states of the create form are not captured",
+          "evidence": "Only the empty editor is captured (building-new__* images and --footer scroll captures). runtime-qa.json heldPending confirms a held createStorageBuilding mutation on /new in all four variants but records no pixels; no captures of measureInvalid inline errors, duplicate-code refusal via OperationFailure (StorageLayoutScreens.tsx:703-709), transport failure with retained draft, the 'กำลังสร้าง…' pending button, or the newBuildingDenied view-only notice (StorageLayoutScreens.tsx:616-628).",
+          "fix": "Capture th light and en dark at 390/1440 px for: empty submit with inline errors, invalid measure, duplicate code refusal, held pending create, transport failure with the draft kept, and the view-only notice.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The form states the code rule and metre input format before submit, its summary says what this form creates and that zones and spots are added next, and the error, pending and refusal states are captured."
+    }
+  ],
+  "notes": "Auditor: claude-opus-5.5, blind, read-only. Inputs inspected: rubric.md, decisions.md and PRODUCT.md read to EOF; docs/plans/design-system.md (274 lines) read to EOF in two chunks; runtime-qa.json (1893 lines) read to EOF in four chunks (0-40, 40-750, 750-1573, 1574-EOF). Benchmark: the supplied Section 2 excerpt and cross-cutting anchors in the prompt; no [S] pattern used as the sole basis of a finding. ARIA: all 8 distinct snapshots read in full; building-new__th-mobile-light--footer.aria.yml and building-new__en-mobile-dark--footer.aria.yml were verified byte-identical (MD5 6cf5f275… and f2846874…) to their non-footer counterparts and deduplicated. All 10 PNGs were viewed as pixels (phone 780x1688 at 2x, desktop 1440x900). Frozen source read only under output/ui-loop/s4/loop-3/source: StorageLayoutScreens.tsx lines 150-790 (catalogue, filters, new-building form), StorageLocationCatalogue.tsx lines 60-360, StorageCataloguePending.tsx in full, src/app/[locale]/(desktop)/master-data/storage-layouts/new/page.tsx in full, PageBackLink.tsx excerpt, and messages/th.json and en.json excerpts. The other listed source files (StorageZonesPanel, LayoutTaskBar, BuildingAreaDetails, FloorMap, FloorWorkspaceToolbar, StoragePositionsDialog, BuildingStatusToggle, StorageZoneDraftPreview, FloorWorkspaceLocationList) do not render these two screens and were not needed for any finding. No live src/, messages/ or convex/ files, earlier scores, other auditors' outputs, implementer notes, ledger, git diff or env files were read; no other agents or models were run. Cross-screen: (1) shared shell and page header are consistent across both screens; no Thai clipping, tone-mark cut-off or mid-word wrapping seen in any capture; no page overflow; axe clean. (2) Retry wording is inconsistent app-wide ('ลองใหม่' here vs 'ลองอีกครั้ง' in other list failures), filed on buildings-error. (3) The generic Panel error copy ('The read did not complete.') is a shared string and probably appears on other screens too; filed on buildings-error where it is the whole state. Rationale for sub-9 dimensions not tied to a filed finding: building-new taskFocus/ergonomics 8 because at 390x844 the primary 'สร้างอาคาร' is below the first viewport (it appears only in the --footer scroll capture) and the page summary reuses the module description ('วางแผนอาคาร ชั้น และจุดจัดเก็บพร้อมรหัส QR', new/page.tsx:22, messages/en.json:352) rather than saying what happens after create; the form also offers three exits (header arrow, breadcrumb, 'กลับไปอาคารทั้งหมด'), a P3 nit not filed. buildings-error accessibility 8 because the error title is an h2 outside the role=alert notice, so the alert announces only 'อ่านข้อมูลไม่สำเร็จ'. Screen scores per rubric: buildings-error average 7.57 → 8, cap 8 (three or more P2) → 8; building-new average 8.29 → 8, cap 8 → 8. INPUT_ATTESTATION: complete"
+}

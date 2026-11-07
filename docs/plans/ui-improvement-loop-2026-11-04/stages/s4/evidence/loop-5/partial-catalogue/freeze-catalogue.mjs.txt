@@ -1,0 +1,119 @@
+// Partial catalogue implementation checkpoint. Never a full visual/runtime gate.
+import {
+  readFileSync,
+  writeFileSync,
+  readdirSync,
+  existsSync,
+  chmodSync,
+} from "node:fs";
+import { createHash } from "node:crypto";
+import { buildEvidence } from "../../../../scripts/ui-loop/s4/build-evidence.mjs";
+const dir = "output/ui-loop/s4/loop-5";
+if (existsSync(`${dir}/targeted-checkpoint.json`))
+  throw Error("Checkpoint already frozen");
+const hash = (b) => createHash("sha256").update(b).digest("hex");
+const read = (n) => JSON.parse(readFileSync(`${dir}/${n}`));
+const build = buildEvidence(dir),
+  source = read("source-identity.json");
+if (
+  source.sourceCommit !== build.sourceCommit ||
+  source.appHash !== build.appHash ||
+  source.trackedChanges.length
+)
+  throw Error("Source snapshot differs");
+for (const f of source.files)
+  if (hash(readFileSync(`${dir}/source/${f.path}`)) !== f.sha256)
+    throw Error(`Source snapshot changed: ${f.path}`);
+const catalogue = read("catalogue-geometry.json"),
+  noSave = read("dirty-no-save-runtime.json"),
+  pending = read("pending-runtime.json"),
+  confirmation = read("confirmation-runtime.json");
+for (const report of [catalogue, noSave, pending, confirmation])
+  if (JSON.stringify(report.build) !== JSON.stringify(build))
+    throw Error("Runtime build differs");
+if (
+  catalogue.checks.length !== 10 ||
+  [noSave, pending, confirmation].some((r) => r.checks.length !== 4)
+)
+  throw Error("Targeted variants incomplete");
+const health = read("capture-health.json"),
+  captures = read("captures.json");
+const assetsHealthy = health.records.every(
+  (r) => r.acceptedPair && !r.problems.length,
+);
+if (!assetsHealthy) throw Error("Unhealthy canonical capture");
+if (captures.results.length !== 68)
+  throw Error(
+    "Expected56standard+8registeredfooter+4pendingguard canonical pairs",
+  );
+const server = readFileSync(`${dir}/server-build.json`);
+writeFileSync(`${dir}/server-build-at-freeze.json`, server, { flag: "wx" });
+const inputs = readdirSync(dir)
+  .filter(
+    (n) =>
+      /\.(json|png|yml|mjs|py|log|patch|txt|html)$/.test(n) &&
+      !["server-build.json", "continuation.json"].includes(n),
+  )
+  .sort()
+  .map((n) => ({
+    path: `${dir}/${n}`,
+    sha256: hash(readFileSync(`${dir}/${n}`)),
+  }));
+const record = {
+  kind: "partial-catalogue-implementation-checkpoint",
+  build,
+  sourceFiles: source.files.length,
+  catalogueGeometry: {
+    total: 10,
+    passed: catalogue.checks.filter((c) => c.passed).length,
+    identityEnterHeaderBack: catalogue.checks.filter(
+      (c) => c.identityEnterAndHeaderBack,
+    ).length,
+  },
+  noSave: { total: 4, passed: noSave.checks.filter((c) => c.passed).length },
+  pending: { total: 4, passed: pending.checks.filter((c) => c.passed).length },
+  confirmation: {
+    total: 4,
+    passed: confirmation.checks.filter((c) => c.passed).length,
+    visualOrderMatchesTabOrder: confirmation.checks.map((c) => ({
+      variant: c.variant,
+      matches: c.visualOrderMatchesTabOrder,
+    })),
+  },
+  captureHealth: health,
+  assetsHealthy,
+  targetedChecksPassed:
+    assetsHealthy &&
+    [catalogue, noSave, pending, confirmation].every((r) => r.passed),
+  completeStageCaptureMatrix: false,
+  completeStageRuntime: false,
+  overallPassed: false,
+  inputs,
+  limits: [
+    "Partial3079 catalogue checkpoint only. Missing canonical states, remaining full runtime and current-source independent scores are not replaced.",
+    "Current phone placeholder clips inside the input. Current shared footer visual order differs from Tab order; approved fixes are reserved for next application boundary.",
+    "Frozen639 scores and all8 malformed review failures remain unchanged; no scores inherited. Prior9efe recovery is separate source evidence.",
+    "No confirmation business command is submitted. Pending create is held; scoped transport counters and query equality are not proof of global write quiescence.",
+    "Registered fixture/business mutation windows CLOSED; no successful business completion or missing registered completion pixels established.",
+    "Admin TEST/emulation only. Maximum-length identity caller tests are separate from existing-fixture browser pixels.",
+    "Mutable lifecycle/journal files excluded; exact server identity copied at freeze. Future prepared patch/helper files are artifacts, not changes present in this application source.",
+  ],
+};
+writeFileSync(
+  `${dir}/targeted-checkpoint.json`,
+  JSON.stringify(record, null, 2) + "\n",
+  { flag: "wx", mode: 0o444 },
+);
+for (const entry of inputs) chmodSync(entry.path, 0o444);
+console.log(
+  JSON.stringify({
+    kind: record.kind,
+    source: build.sourceCommit,
+    sourceFiles: source.files.length,
+    canonical: health.actual,
+    missing: health.missing.length,
+    targetedChecksPassed: record.targetedChecksPassed,
+    overallPassed: false,
+    inputs: inputs.length,
+  }),
+);

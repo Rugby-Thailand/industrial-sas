@@ -1,0 +1,102 @@
+{
+  "attempt": 1,
+  "before": {
+    "name": "dialog",
+    "ready": true,
+    "checks": [
+      {
+        "name": "help-dialog",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "Set up a storage layoutChecklist based on this building’s saved layout, plus how its QRs work.ChecklistBuilding record saved · DoneAt least one floor saved · DoneAt least one storage spot saved · DoneExact positions added for rack, platform or grid spots (optional) · To doBuilding activated · DoneSpot QR and exact position QRA simple spot has one QR; scanning it selects the spot. A spot with exact positions keeps its own QR, but scanning it asks which position. Each exact position has its own QR for the slot or marker.Building › Floor › Storage spot › Exact position.A storage spot is one QR-addressed place on a floor.Racks, platforms and marked floor grids add exact positions inside a spot.Unavailable areas are floor space where nothing can be stored.Close dialog",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "help-description",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "Set up a storage layoutChecklist based on this building’s saved layout, plus how its QRs work.ChecklistBuilding record saved · DoneAt least one floor saved · DoneAt least one storage spot saved · DoneExact positions added for rack, platform or grid spots (optional) · To doBuilding activated · DoneSpot QR and exact position QRA simple spot has one QR; scanning it selects the spot. A spot with exact positions keeps its own QR, but scanning it asks which position. Each exact position has its own QR for the slot or marker.Building › Floor › Storage spot › Exact position.A storage spot is one QR-addressed place on a floor.Racks, platforms and marked floor grids add exact positions inside a spot.Unavailable areas are floor space where nothing can be stored.Close dialog",
+            "attributes": {}
+          }
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main [data-testid=panel-LOADING]",
+        "count": 0
+      },
+      {
+        "selector": "main [aria-busy=true]",
+        "count": 0
+      },
+      {
+        "selector": "main [data-testid=workspace-query-error]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?overlay_r_19_=1",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "after": {
+    "name": "dialog",
+    "ready": true,
+    "checks": [
+      {
+        "name": "help-dialog",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "Set up a storage layoutChecklist based on this building’s saved layout, plus how its QRs work.ChecklistBuilding record saved · DoneAt least one floor saved · DoneAt least one storage spot saved · DoneExact positions added for rack, platform or grid spots (optional) · To doBuilding activated · DoneSpot QR and exact position QRA simple spot has one QR; scanning it selects the spot. A spot with exact positions keeps its own QR, but scanning it asks which position. Each exact position has its own QR for the slot or marker.Building › Floor › Storage spot › Exact position.A storage spot is one QR-addressed place on a floor.Racks, platforms and marked floor grids add exact positions inside a spot.Unavailable areas are floor space where nothing can be stored.Close dialog",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "help-description",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "Set up a storage layoutChecklist based on this building’s saved layout, plus how its QRs work.ChecklistBuilding record saved · DoneAt least one floor saved · DoneAt least one storage spot saved · DoneExact positions added for rack, platform or grid spots (optional) · To doBuilding activated · DoneSpot QR and exact position QRA simple spot has one QR; scanning it selects the spot. A spot with exact positions keeps its own QR, but scanning it asks which position. Each exact position has its own QR for the slot or marker.Building › Floor › Storage spot › Exact position.A storage spot is one QR-addressed place on a floor.Racks, platforms and marked floor grids add exact positions inside a spot.Unavailable areas are floor space where nothing can be stored.Close dialog",
+            "attributes": {}
+          }
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main [data-testid=panel-LOADING]",
+        "count": 0
+      },
+      {
+        "selector": "main [aria-busy=true]",
+        "count": 0
+      },
+      {
+        "selector": "main [data-testid=workspace-query-error]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/en/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?overlay_r_19_=1",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "observation": {
+    "pendingSeen": false,
+    "textChanged": false
+  },
+  "accepted": true
+}

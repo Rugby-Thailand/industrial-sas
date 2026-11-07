@@ -1,0 +1,9 @@
+{
+  "checkedCanonicalPairs": 68,
+  "allUnchanged": true,
+  "capturesSha256": "ec6c4645114fe6b447acafaf5d6f717db40f40f35730abb6d7d64f8b1924aeb9",
+  "rendererSha256": "6d7c5dc64dc44f66c67a6e4ecf8c0a9a034bb01c2e72da1ae754cce49821072a",
+  "retryHelperSha256": "f4e7e82a96837fe182e8bbea5593fd9c5dc3eb2c08bae593588fd75109773dfc",
+  "retrySyntaxAndScopedLintExitCode": 0,
+  "retryExecuted": false
+}

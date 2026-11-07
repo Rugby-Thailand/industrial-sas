@@ -1,0 +1,182 @@
+{
+  "build": {
+    "sourceCommit": "3079f06547827f9f62e1e8cb835d0f7f1470478e",
+    "appHash": "5e1afa2e9efb7c44c3b2be673a34cfd9f9980b2da57e26576db4bcf7efcce112",
+    "buildId": "f-MSDGx4wEqXo5y0r9mZE",
+    "serverPid": 97081,
+    "serverStartedAt": "2026-11-06T23:49:54.215Z"
+  },
+  "helperSha256": "212702456a7797c5be2250fa25851e734809b2f2fce80a35d8a867b1c76571bd",
+  "manifestSha256": "71a19928c41be2779b457b2c1232aa95a421a13b19a64151671dddd1200f4016",
+  "requireAligned": false,
+  "checks": [
+    {
+      "variant": "th-mobile",
+      "locale": "th",
+      "viewport": "mobile",
+      "theme": "light",
+      "passed": true,
+      "tabOrder": [
+        "ยกเลิก",
+        "เปลี่ยนอาคารเป็นฉบับร่าง"
+      ],
+      "cancelBox": {
+        "x": 33,
+        "y": 530.5,
+        "width": 324,
+        "height": 48
+      },
+      "confirmBox": {
+        "x": 33,
+        "y": 474.5,
+        "width": 324,
+        "height": 48
+      },
+      "visualOrderMatchesTabOrder": false,
+      "pair": {
+        "name": "confirmation",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "output/ui-loop/s4/loop-5/pair-attempts/building-status-confirm__th-mobile-light--runtime-7ffca78a-09b6-4ff4-8dc8-78a85ac023e9",
+        "measurements": {
+          "url": "/th/master-data/storage-layouts/mn72ns56rr6kyd5b7nf2xh4yxd8eqtb8?overlay_r_90_=1",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "image": "output/ui-loop/s4/loop-5/building-status-confirm__th-mobile-light--runtime.png",
+      "axe": [],
+      "cancelThenNextBack": true,
+      "nativeCloseThenNextBack": true
+    },
+    {
+      "variant": "th-desktop",
+      "locale": "th",
+      "viewport": "desktop",
+      "theme": "light",
+      "passed": true,
+      "tabOrder": [
+        "ยกเลิก",
+        "เปลี่ยนอาคารเป็นฉบับร่าง"
+      ],
+      "cancelBox": {
+        "x": 708.75,
+        "y": 512.5,
+        "width": 64.46875,
+        "height": 36
+      },
+      "confirmBox": {
+        "x": 781.21875,
+        "y": 512.5,
+        "width": 169.78125,
+        "height": 36
+      },
+      "visualOrderMatchesTabOrder": true,
+      "pair": {
+        "name": "confirmation",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "output/ui-loop/s4/loop-5/pair-attempts/building-status-confirm__th-desktop-light--runtime-ca48910c-b75e-48bd-963e-d563815cd646",
+        "measurements": {
+          "url": "/th/master-data/storage-layouts/mn72ns56rr6kyd5b7nf2xh4yxd8eqtb8?overlay_r_9c_=1",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "image": "output/ui-loop/s4/loop-5/building-status-confirm__th-desktop-light--runtime.png",
+      "axe": [],
+      "cancelThenNextBack": true,
+      "nativeCloseThenNextBack": true
+    },
+    {
+      "variant": "en-mobile",
+      "locale": "en",
+      "viewport": "mobile",
+      "theme": "dark",
+      "passed": true,
+      "tabOrder": [
+        "Cancel",
+        "Return building to Draft"
+      ],
+      "cancelBox": {
+        "x": 33,
+        "y": 536.5,
+        "width": 324,
+        "height": 48
+      },
+      "confirmBox": {
+        "x": 33,
+        "y": 480.5,
+        "width": 324,
+        "height": 48
+      },
+      "visualOrderMatchesTabOrder": false,
+      "pair": {
+        "name": "confirmation",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "output/ui-loop/s4/loop-5/pair-attempts/building-status-confirm__en-mobile-dark--runtime-698392a5-57d5-4f6e-b4f2-7599de445eb1",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts/mn72ns56rr6kyd5b7nf2xh4yxd8eqtb8?overlay_r_90_=1",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "image": "output/ui-loop/s4/loop-5/building-status-confirm__en-mobile-dark--runtime.png",
+      "axe": [],
+      "cancelThenNextBack": true,
+      "nativeCloseThenNextBack": true
+    },
+    {
+      "variant": "en-desktop",
+      "locale": "en",
+      "viewport": "desktop",
+      "theme": "dark",
+      "passed": true,
+      "tabOrder": [
+        "Cancel",
+        "Return building to Draft"
+      ],
+      "cancelBox": {
+        "x": 686.515625,
+        "y": 522.5,
+        "width": 72.71875,
+        "height": 36
+      },
+      "confirmBox": {
+        "x": 767.234375,
+        "y": 522.5,
+        "width": 183.765625,
+        "height": 36
+      },
+      "visualOrderMatchesTabOrder": true,
+      "pair": {
+        "name": "confirmation",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "output/ui-loop/s4/loop-5/pair-attempts/building-status-confirm__en-desktop-dark--runtime-959d6922-4ad3-43b7-a403-fc5e591f6748",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts/mn72ns56rr6kyd5b7nf2xh4yxd8eqtb8?overlay_r_9c_=1",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "image": "output/ui-loop/s4/loop-5/building-status-confirm__en-desktop-dark--runtime.png",
+      "axe": [],
+      "cancelThenNextBack": true,
+      "nativeCloseThenNextBack": true
+    }
+  ],
+  "passed": true,
+  "persistedLayoutUnchanged": true,
+  "observedMutationOrActionAttemptsRefused": 0,
+  "limits": [
+    "No confirmation command submitted. Cancel/native closure and exact next Back only; successful write/completion remains unproven.",
+    "Visual order is recorded separately; when requireAligned=false, behavioural pass does not establish visual/Tab alignment.",
+    "Existing fixture/admin TEST/emulation only. Query equality and transport counters do not establish global write quiescence."
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "accepted": true,
+  "processExitCode": 0,
+  "mandatoryInputsAttested": true,
+  "basis": "Full mandatory docs/runtime EOF, all12 PNG pixels, all12 ARIA including independently verified equal dirty-dialog pairs; output log and every provenance file hash verified. Frozen source only. Scorer unchanged.",
+  "duplicateChecks": [
+    {
+      "mobile": "output/ui-loop/s4/loop-3/building-new-dirty__th-mobile-light.aria.yml",
+      "desktop": "output/ui-loop/s4/loop-3/building-new-dirty__th-desktop-light.aria.yml",
+      "byteEqual": true,
+      "sha256": "95c038c2c47cb34088498b7aad718aa896e24eeed3c3435a4a81d8a74e673a15"
+    },
+    {
+      "mobile": "output/ui-loop/s4/loop-3/building-new-dirty__en-mobile-dark.aria.yml",
+      "desktop": "output/ui-loop/s4/loop-3/building-new-dirty__en-desktop-dark.aria.yml",
+      "byteEqual": true,
+      "sha256": "5754b761f148906135590c2200f94ebd55cec8c9f00b9f2d9a6484c923152a20"
+    }
+  ],
+  "files": {
+    "raw-opus-g4-complete.json": "50b6fd6a693e3d852cf49f2f6ada3a0c54fe7551cdba51cc3eff7fb7a42fa5b4",
+    "opus-run-results-g4-complete.json": "8c0030fdeb60993375cd8cab140af2aef5cb3c4e0aa50505a9560fbda4ec5559",
+    "audit-opus-g4-complete.json": "3ef34c0464707e153d20237757d4ecec7547066353fa6187704a2b711400852a",
+    "kiro-opus-g4-complete.log": "10f3eab06f868f7ab156185a540280af78a6e68745c1e9c7bd7d3eda2635c2c3",
+    "effective-opus-g4-complete.md": "fc29c9c37d910795f5e73f3a457eb717729313c338d2ba786401d92127ce0eb2"
+  },
+  "notes": "Inputs inspected: rubric.md, decisions.md and PRODUCT.md read in full. docs/plans/design-system.md read to EOF (274 lines, two chunks: 0-182 and 183-274). runtime-qa.json read to EOF (1893 lines, three chunks). The benchmark section and cross-cutting anchors supplied in the prompt were used. All 12 listed PNGs were inspected as pixels with the image tool. ARIA snapshots: all four building-new-dirty snapshots read in full; sha256 confirms the th-mobile/th-desktop pair is byte-identical (95c038c2…) and the en-mobile/en-desktop pair is byte-identical (5754b761…). All eight building-map and building-table snapshots read in full; each has a distinct hash. Frozen source under output/ui-loop/s4/loop-3/source was read by section to confirm findings: FloorWorkspaceToolbar.tsx (full), FloorWorkspaceToolbar.module.css:1-175, FloorWorkspaceLocationList.tsx:160-290, FloorMapDrawing.tsx:120-160 and 630-750, buttonVariants.ts:1-40, NavigationGuardProvider.tsx:150-220 and 1160-1194. Not read in full: StorageLayoutScreens.tsx, StorageZonesPanel.tsx, LayoutTaskBar.tsx, BuildingAreaDetails.tsx, StoragePositionsDialog.tsx, BuildingStatusToggle.tsx, StorageLocationCatalogue.tsx, StorageZoneDraftPreview.tsx. They are relevant source and may be read by section, and no finding depends on them. No earlier scores, other auditor outputs, implementer notes, ledger, git diff or environment files were opened. INPUT_ATTESTATION: complete.\n\nCross-screen observations: (1) The Map/List/Split view switch shows its selected state only by icon colour on both building-map and building-table, while the 2D/3D, task and Map/Model segmented controls on the same page use a filled pressed state. Filed on building-map. (2) Spot codes appear in two shapes: shortened 'ANNEX-F01-Z11' on the plan and 'DEMO-ANNEX-F01-Z11' in the table and ARIA names. Filed on building-map. (3) Phone toolbar controls on both workspace screens are 44px, not the design-system 48px. (4) No Thai clipping of tone marks or above/below vowels was seen in buttons, tabs, table cells, legend or dialog text in any image. Page overflow is 0, and axe reports no violations on all 12 captures. (5) Runtime evidence: all 32 navigation checks passed, including dirty-floor Back consent and New form Cancel, and held-pending create checks passed. Review-route malformed-ID cases failed with a Convex ArgumentValidationError timeout. That belongs to the review screen, not this image group, and is not scored here. Per D9, the dirty-dialog Keep/Discard/Back behaviour is taken from runtime-qa, not inferred from pixels.",
+  "limitations": [
+    "Kiro unsupported effort warning retained; no model substitution.",
+    "Auditor suggestions are findings, not implementation authorization. No scores inherited by later application sources."
+  ]
+}

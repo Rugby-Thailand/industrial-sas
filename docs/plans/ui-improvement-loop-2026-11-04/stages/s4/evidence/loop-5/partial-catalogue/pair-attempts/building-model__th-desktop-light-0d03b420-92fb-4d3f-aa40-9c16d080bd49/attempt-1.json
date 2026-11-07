@@ -1,0 +1,84 @@
+{
+  "attempt": 1,
+  "before": {
+    "name": "populated",
+    "ready": true,
+    "checks": [
+      {
+        "name": "building-model",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "ชั้น 2ชั้น 1",
+            "attributes": {
+              "aria-label": "แบบจำลองอาคารไอโซเมตริก"
+            }
+          }
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main [data-testid=panel-LOADING]",
+        "count": 0
+      },
+      {
+        "selector": "main [aria-busy=true]",
+        "count": 0
+      },
+      {
+        "selector": "main [data-testid=workspace-query-error]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?view=building",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "after": {
+    "name": "populated",
+    "ready": true,
+    "checks": [
+      {
+        "name": "building-model",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "ชั้น 2ชั้น 1",
+            "attributes": {
+              "aria-label": "แบบจำลองอาคารไอโซเมตริก"
+            }
+          }
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main [data-testid=panel-LOADING]",
+        "count": 0
+      },
+      {
+        "selector": "main [aria-busy=true]",
+        "count": 0
+      },
+      {
+        "selector": "main [data-testid=workspace-query-error]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?view=building",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "observation": {
+    "pendingSeen": false,
+    "textChanged": false
+  },
+  "accepted": true
+}

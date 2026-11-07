@@ -1,0 +1,224 @@
+{
+  "attempt": 1,
+  "before": {
+    "name": "editor",
+    "ready": true,
+    "checks": [
+      {
+        "name": "workspace-toolbar",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "ชั้น 16 จุดจัดเก็บ30 × 20 × 4 m2D3D",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "active-floor-editor",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "แก้ไขชั้น 1",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "saved-dimensions-disclosure",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "ขนาดชั้น",
+            "attributes": {
+              "aria-expanded": "true"
+            }
+          }
+        ]
+      },
+      {
+        "name": "saved-width",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "",
+            "value": "30",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "saved-depth",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "",
+            "value": "20",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "saved-height",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "",
+            "value": "4",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "no-unsaved-floor-status",
+        "ready": true,
+        "count": 0,
+        "observations": []
+      },
+      {
+        "name": "no-save-action-for-clean-floor",
+        "ready": true,
+        "count": 0,
+        "observations": []
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main [data-testid=panel-LOADING]",
+        "count": 0
+      },
+      {
+        "selector": "main [aria-busy=true]",
+        "count": 0
+      },
+      {
+        "selector": "main [data-testid=workspace-query-error]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?floor=1&editing=1",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "after": {
+    "name": "editor",
+    "ready": true,
+    "checks": [
+      {
+        "name": "workspace-toolbar",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "ชั้น 16 จุดจัดเก็บ30 × 20 × 4 m2D3D",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "active-floor-editor",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "แก้ไขชั้น 1",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "saved-dimensions-disclosure",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "ขนาดชั้น",
+            "attributes": {
+              "aria-expanded": "true"
+            }
+          }
+        ]
+      },
+      {
+        "name": "saved-width",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "",
+            "value": "30",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "saved-depth",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "",
+            "value": "20",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "saved-height",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "",
+            "value": "4",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "no-unsaved-floor-status",
+        "ready": true,
+        "count": 0,
+        "observations": []
+      },
+      {
+        "name": "no-save-action-for-clean-floor",
+        "ready": true,
+        "count": 0,
+        "observations": []
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main [data-testid=panel-LOADING]",
+        "count": 0
+      },
+      {
+        "selector": "main [aria-busy=true]",
+        "count": 0
+      },
+      {
+        "selector": "main [data-testid=workspace-query-error]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/th/master-data/storage-layouts/mn77m8h2m29gwd6v527wm3d5w58epm43?floor=1&editing=1",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "observation": {
+    "pendingSeen": false,
+    "textChanged": false
+  },
+  "accepted": true
+}

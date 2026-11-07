@@ -1,0 +1,91 @@
+{
+  "build": {
+    "sourceCommit": "3079f06547827f9f62e1e8cb835d0f7f1470478e",
+    "appHash": "5e1afa2e9efb7c44c3b2be673a34cfd9f9980b2da57e26576db4bcf7efcce112",
+    "buildId": "f-MSDGx4wEqXo5y0r9mZE",
+    "serverPid": 97081,
+    "serverStartedAt": "2026-11-06T23:49:54.215Z"
+  },
+  "helperSha256": "d6fd1e9ec6b015cb830fbf49f1d9ae5eed4647675e5a3035480da48991f57669",
+  "checks": [
+    {
+      "variant": "th-mobile",
+      "passed": true,
+      "pair": {
+        "name": "no-save-dirty-dialog",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "output/ui-loop/s4/loop-5/pair-attempts/building-new-dirty__th-mobile-light--runtime-aea362a8-ed49-4866-9a60-2e40658c7d26",
+        "measurements": {
+          "url": "/th/master-data/storage-layouts/new",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "image": "output/ui-loop/s4/loop-5/building-new-dirty__th-mobile-light--runtime.png",
+      "axe": []
+    },
+    {
+      "variant": "th-desktop",
+      "passed": true,
+      "pair": {
+        "name": "no-save-dirty-dialog",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "output/ui-loop/s4/loop-5/pair-attempts/building-new-dirty__th-desktop-light--runtime-798d7163-e700-4811-b2da-4d58e9e6701b",
+        "measurements": {
+          "url": "/th/master-data/storage-layouts/new",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "image": "output/ui-loop/s4/loop-5/building-new-dirty__th-desktop-light--runtime.png",
+      "axe": []
+    },
+    {
+      "variant": "en-mobile",
+      "passed": true,
+      "pair": {
+        "name": "no-save-dirty-dialog",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "output/ui-loop/s4/loop-5/pair-attempts/building-new-dirty__en-mobile-dark--runtime-aedaa80a-f944-4332-83ba-e5b5867fcfe5",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts/new",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "image": "output/ui-loop/s4/loop-5/building-new-dirty__en-mobile-dark--runtime.png",
+      "axe": []
+    },
+    {
+      "variant": "en-desktop",
+      "passed": true,
+      "pair": {
+        "name": "no-save-dirty-dialog",
+        "accepted": true,
+        "attempts": 1,
+        "attemptDir": "output/ui-loop/s4/loop-5/pair-attempts/building-new-dirty__en-desktop-dark--runtime-6c855486-40a7-43a7-9f81-edae84d8a00a",
+        "measurements": {
+          "url": "/en/master-data/storage-layouts/new",
+          "overflowPx": 0,
+          "boxes": []
+        },
+        "measurementBinding": "Measurements matched immediately before PNG and after ARIA; shared pre-hook measurements are historical only."
+      },
+      "image": "output/ui-loop/s4/loop-5/building-new-dirty__en-desktop-dark--runtime.png",
+      "axe": []
+    }
+  ],
+  "passed": true,
+  "observedMutationOrActionAttemptsRefused": 0,
+  "limits": [
+    "Local unsaved form only; no submit or business completion.",
+    "Only instrumented HTTP/WebSocket transports are counted; no global write/quiescence claim.",
+    "Admin TEST persona and viewport/keyboard emulation only."
+  ]
+}

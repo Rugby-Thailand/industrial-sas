@@ -1,0 +1,18 @@
+{
+  "verifiedPairs": 16,
+  "networkRequests": 0,
+  "inputOutputHashesVerified": true,
+  "pixelInspected": [
+    "buildings__th-mobile-light.jpg",
+    "buildings-empty__en-desktop-dark--registered.jpg"
+  ],
+  "observations": [
+    "Actual before/after screenshots and source labels are visible, without invented marker boxes.",
+    "Phone row identity/metadata/occupancy hierarchy is visible; search-placeholder clipping remains visible and explicitly unresolved.",
+    "Desktop registered filtered status is compact; heading and description retained."
+  ],
+  "limits": [
+    "Representative annotation pixel inspection, not a visual pass for all16 or all stage screens.",
+    "Original wrapper failure and8 outputs retained."
+  ]
+}

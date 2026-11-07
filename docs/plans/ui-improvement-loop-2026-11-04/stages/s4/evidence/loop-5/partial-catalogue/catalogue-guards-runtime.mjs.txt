@@ -1,0 +1,44 @@
+// One bounded twelve-case caller phase, three screen definitions, no delivered writes.
+import { spawnSync } from "node:child_process";
+import { openSync, closeSync, writeFileSync } from "node:fs";
+const dir = "output/ui-loop/s4/loop-5",
+  results = [];
+for (const [name, args] of [
+  ["guards-runtime", []],
+  ["confirmation-runtime", ["5"]],
+]) {
+  const fd = openSync(`${dir}/${name}-phase.log`, "wx");
+  let result;
+  try {
+    result = spawnSync("node", [`${dir}/${name}.mjs`, ...args], {
+      stdio: ["ignore", fd, fd],
+    });
+  } finally {
+    closeSync(fd);
+  }
+  results.push({
+    name,
+    exitCode: result.status,
+    signal: result.signal,
+    error: result.error?.message,
+  });
+  console.log(`${name}: exit ${result.status}`);
+}
+writeFileSync(
+  `${dir}/catalogue-guards-phase.json`,
+  JSON.stringify(
+    {
+      casesExpected: 12,
+      pairedShotsExpected: 12,
+      results,
+      limits: [
+        "No business command is allowed to complete; confirmation never submitted. Pending create is held by the unchanged scoped transport helper.",
+        "Current3079 footer visual order is recorded separately from behavioral pass; shared fix applies at next boundary.",
+      ],
+    },
+    null,
+    2,
+  ) + "\n",
+  { flag: "wx" },
+);
+if (results.some((r) => r.exitCode !== 0)) process.exitCode = 1;

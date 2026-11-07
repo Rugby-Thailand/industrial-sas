@@ -1,0 +1,49 @@
+{
+  "wrapperExitCode": 1,
+  "rendererExitCode": 0,
+  "rendererOutputs": 8,
+  "expectedByWrapper": 16,
+  "cause": "Shared renderer intentionally selects only records with nonempty boxes; top catalogue captures have empty paired box arrays. Wrapper incorrectly expected all sixteen outputs and threw ENOENT.",
+  "capturedPixelsChanged": false,
+  "sharedRendererChanged": false,
+  "files": {
+    "annotate-catalogue.mjs": "1ac992863afff07e9be15f3b33f543b824db9a47828a3cd09b4cbf0d4c4de13b",
+    "annotation-catalogue.log": "6214ba1e1f581e3462bd1397383f4d143a933c231cad9b6328ba54128a7f1774",
+    "captures.json": "ec6c4645114fe6b447acafaf5d6f717db40f40f35730abb6d7d64f8b1924aeb9"
+  },
+  "outputs": [
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/annotated/loop-5-buildings-empty__en-desktop-dark--registered.jpg",
+      "sha256": "d12f67111d331bf33fa2cd5006b503bc78e92954b6f91df63458847edb85f57b"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/annotated/loop-5-buildings-empty__en-mobile-dark--registered.jpg",
+      "sha256": "74d3ae915248b0fe0349961c46be85a06e18ea3a25eb2ccc285e37616d3658d8"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/annotated/loop-5-buildings-empty__th-desktop-light--registered.jpg",
+      "sha256": "c339b8e48bf0f9d837276080710d76d11397ede0aabd3ad14d1f8a0a62b474a4"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/annotated/loop-5-buildings-empty__th-mobile-light--registered.jpg",
+      "sha256": "8d2ac1ead16e29f2706c4530887e76024be7aaa925732e679c65a9e1fae94b87"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/annotated/loop-5-buildings__en-desktop-dark--registered.jpg",
+      "sha256": "31cf26db52383ec254abf3a427410dc041cdbaab782d3ff7e83c85253dfadd70"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/annotated/loop-5-buildings__en-mobile-dark--registered.jpg",
+      "sha256": "8c2e1dd75f21440f9ab240a6f3034ad7e6e959f32fcc5f6b0dc73fd89429c4eb"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/annotated/loop-5-buildings__th-desktop-light--registered.jpg",
+      "sha256": "72f15ad5bc0eae3ef6229386407abbf21e7150af6ca32e01d33c0fb0e756b5eb"
+    },
+    {
+      "path": "docs/plans/ui-improvement-loop-2026-11-04/stages/s4/annotated/loop-5-buildings__th-mobile-light--registered.jpg",
+      "sha256": "29e8a7e10772ab1af6b34817f90523ce4944db863de1e2e6995c3fa3abf9219a"
+    }
+  ],
+  "disposition": "Keep8 original outputs and failed helper/log. New owned auth-free before/after renderer will use same actual16pairs and text annotations; no fabricated boxes or capture rerun."
+}

@@ -1,0 +1,102 @@
+{
+  "attempt": 1,
+  "before": {
+    "name": "populated-dialog",
+    "ready": true,
+    "checks": [
+      {
+        "name": "area-dialog",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "Space breakdown · อาคารสาธิต DEMO-ANNEXFloor space and inventory by floor and storage areaFree1,013 m² · 84.42%Stored41 m² · 3.42%Reserved2 m² · 0.17%Unavailable144 m² · 12%Total area1,200 m²Calculated from floor footprints; stacked pallets count once. Pending moves hold space at both source and destination.Inventory and locations (44)StatusAllInventory by floor and storage areaProduct / palletLocationPlacement / statusDEMO-ANNEX-R26-0870ขนมขบเคี้ยวคละรส 24 ซองDEMO-SNACK · 60 CARTONFloor 1 · พื้นที่รับเข้า ชั้น 1DEMO-ANNEX-F01-Z01 · DEMO-ANNEX-F01-Z01-P-0870X 1 · Y 5 m▲ReservedFloor storage · Base height 0 mDEMO-ANNEX-R26-0871กล่องสินค้าอุปโภคบริโภคDEMO-CARTON · 80 CARTONFloor 1 · พื้นที่รับเข้า ชั้น 1DEMO-ANNEX-F01-Z01 · DEMO-ANNEX-F01-Z01-P-0871X 2 · Y 5 m▲ReservedFloor storage · Base height 0 mDEMO-R26-STACK-LOWกล่องสินค้าอุปโภคบริโภคDEMO-CARTON · 24 CARTONFloor 1 · พื้นที่รับเข้า ชั้น 1DEMO-ANNEX-F01-Z01 · DEMO-ANNEX-F01-Z01-STACK-LOWX 0 · Y 0 m●StoredFloor storage · Base height 0 mDEMO-R26-STACK-UPกล่องสินค้าอุปโภคบริโภคDEMO-CARTON · 24 CARTONFloor 1 · พื้นที่รับเข้า ชั้น 1DEMO-ANNEX-F01-Z01 · DEMO-ANNEX-F01-Z01-STACK-UPX 0 · Y 0 m●StoredFloor storage · Base height 1 mDEMO-ANNEX-R26-0001กล่องสินค้าอุปโภคบริโภคDEMO-CARTON · 40 CARTONFloor 1 · คลังสำรอง A · สินค้าหมุนเวียนเร็วDEMO-ANNEX-F01-Z10 · DEMO-ANNEX-F01-Z10-P-0001X 0 · Y 0 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0002เครื่องดื่มบรรจุขวดDEMO-DRINK · 60 BOTTLEFloor 1 · คลังสำรอง A · สินค้าหมุนเวียนเร็วDEMO-ANNEX-F01-Z10 · DEMO-ANNEX-F01-Z10-P-0002X 1 · Y 0 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0003อะไหล่เครื่องจักรDEMO-SPARE-PARTS · 80 PIECEFloor 1 · คลังสำรอง A · สินค้าหมุนเวียนเร็วDEMO-ANNEX-F01-Z10 · DEMO-ANNEX-F01-Z10-P-0003X 0 · Y 1 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0004กระดาษทิชชูม้วน 12 แพ็กDEMO-HOMECARE · 100 PACKFloor 1 · คลังสำรอง A · สินค้าหมุนเวียนเร็วDEMO-ANNEX-F01-Z10 · DEMO-ANNEX-F01-Z10-P-0004X 1 · Y 1 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0005ขนมขบเคี้ยวคละรส 24 ซองDEMO-SNACK · 40 CARTONFloor 1 · คลังสำรอง A · สินค้าหมุนเวียนเร็วDEMO-ANNEX-F01-Z10 · DEMO-ANNEX-F01-Z10-P-0005X 0 · Y 2 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0006กล่องสินค้าอุปโภคบริโภคDEMO-CARTON · 60 CARTONFloor 1 · คลังสำรอง A · สินค้าหมุนเวียนเร็วDEMO-ANNEX-F01-Z10 · DEMO-ANNEX-F01-Z10-P-0006X 1 · Y 2 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0007เครื่องดื่มบรรจุขวดDEMO-DRINK · 80 BOTTLEFloor 1 · คลังสำรอง A · สินค้าหมุนเวียนเร็วDEMO-ANNEX-F01-Z10 · DEMO-ANNEX-F01-Z10-P-0007X 0 · Y 3 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0008อะไหล่เครื่องจักรDEMO-SPARE-PARTS · 100 PIECEFloor 1 · คลังสำรอง A · สินค้าหมุนเวียนเร็วDEMO-ANNEX-F01-Z10 · DEMO-ANNEX-F01-Z10-P-0008X 1 · Y 3 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0009กระดาษทิชชูม้วน 12 แพ็กDEMO-HOMECARE · 40 PACKFloor 1 · คลังสำรอง A · สินค้าหมุนเวียนเร็วDEMO-ANNEX-F01-Z10 · DEMO-ANNEX-F01-Z10-P-0009X 0 · Y 4 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0010ขนมขบเคี้ยวคละรส 24 ซองDEMO-SNACK · 60 CARTONFloor 1 · คลังสำรอง A · สินค้าหมุนเวียนเร็วDEMO-ANNEX-F01-Z10 · DEMO-ANNEX-F01-Z10-P-0010X 1 · Y 4 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0011กล่องสินค้าอุปโภคบริโภคDEMO-CARTON · 80 CARTONFloor 1 · คลังสำรอง A · สินค้าหมุนเวียนเร็วDEMO-ANNEX-F01-Z10 · DEMO-ANNEX-F01-Z10-P-0011X 0 · Y 5 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0012เครื่องดื่มบรรจุขวดDEMO-DRINK · 100 BOTTLEFloor 1 · คลังสำรอง A · สินค้าหมุนเวียนเร็วDEMO-ANNEX-F01-Z10 · DEMO-ANNEX-F01-Z10-P-0012X 1 · Y 5 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0013อะไหล่เครื่องจักรDEMO-SPARE-PARTS · 40 PIECEFloor 1 · คลังสำรอง A · สินค้าหมุนเวียนเร็วDEMO-ANNEX-F01-Z10 · DEMO-ANNEX-F01-Z10-P-0013X 0 · Y 6 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0014กระดาษทิชชูม้วน 12 แพ็กDEMO-HOMECARE · 60 PACKFloor 1 · คลังสำรอง A · สินค้าหมุนเวียนเร็วDEMO-ANNEX-F01-Z10 · DEMO-ANNEX-F01-Z10-P-0014X 1 · Y 6 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0015ขนมขบเคี้ยวคละรส 24 ซองDEMO-SNACK · 80 CARTONFloor 1 · คลังสำรอง A · สินค้าหมุนเวียนเร็วDEMO-ANNEX-F01-Z10 · DEMO-ANNEX-F01-Z10-P-0015X 0 · Y 7 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0016กล่องสินค้าอุปโภคบริโภคDEMO-CARTON · 100 CARTONFloor 1 · คลังสำรอง A · สินค้าหมุนเวียนเร็วDEMO-ANNEX-F01-Z10 · DEMO-ANNEX-F01-Z10-P-0016X 1 · Y 7 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0017เครื่องดื่มบรรจุขวดDEMO-DRINK · 40 BOTTLEFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0017X 0 · Y 0 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0018อะไหล่เครื่องจักรDEMO-SPARE-PARTS · 60 PIECEFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0018X 1 · Y 0 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0019กระดาษทิชชูม้วน 12 แพ็กDEMO-HOMECARE · 80 PACKFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0019X 2 · Y 0 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0020ขนมขบเคี้ยวคละรส 24 ซองDEMO-SNACK · 100 CARTONFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0020X 3 · Y 0 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0021กล่องสินค้าอุปโภคบริโภคDEMO-CARTON · 40 CARTONFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0021X 4 · Y 0 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0022เครื่องดื่มบรรจุขวดDEMO-DRINK · 60 BOTTLEFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0022X 5 · Y 0 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0023อะไหล่เครื่องจักรDEMO-SPARE-PARTS · 80 PIECEFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0023X 6 · Y 0 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0024กระดาษทิชชูม้วน 12 แพ็กDEMO-HOMECARE · 100 PACKFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0024X 7 · Y 0 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0025ขนมขบเคี้ยวคละรส 24 ซองDEMO-SNACK · 40 CARTONFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0025X 8 · Y 0 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0026กล่องสินค้าอุปโภคบริโภคDEMO-CARTON · 60 CARTONFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0026X 9 · Y 0 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0027เครื่องดื่มบรรจุขวดDEMO-DRINK · 80 BOTTLEFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0027X 10 · Y 0 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0028อะไหล่เครื่องจักรDEMO-SPARE-PARTS · 100 PIECEFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0028X 11 · Y 0 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0029กระดาษทิชชูม้วน 12 แพ็กDEMO-HOMECARE · 40 PACKFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0029X 12 · Y 0 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0030ขนมขบเคี้ยวคละรส 24 ซองDEMO-SNACK · 60 CARTONFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0030X 13 · Y 0 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0031กล่องสินค้าอุปโภคบริโภคDEMO-CARTON · 80 CARTONFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0031X 0 · Y 1 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0032เครื่องดื่มบรรจุขวดDEMO-DRINK · 100 BOTTLEFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0032X 1 · Y 1 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0033อะไหล่เครื่องจักรDEMO-SPARE-PARTS · 40 PIECEFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0033X 2 · Y 1 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0034กระดาษทิชชูม้วน 12 แพ็กDEMO-HOMECARE · 60 PACKFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0034X 3 · Y 1 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0035ขนมขบเคี้ยวคละรส 24 ซองDEMO-SNACK · 80 CARTONFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0035X 4 · Y 1 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0036กล่องสินค้าอุปโภคบริโภคDEMO-CARTON · 100 CARTONFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0036X 5 · Y 1 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0037เครื่องดื่มบรรจุขวดDEMO-DRINK · 40 BOTTLEFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0037X 6 · Y 1 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0038อะไหล่เครื่องจักรDEMO-SPARE-PARTS · 60 PIECEFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0038X 7 · Y 1 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0039กระดาษทิชชูม้วน 12 แพ็กDEMO-HOMECARE · 80 PACKFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0039X 8 · Y 1 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0040ขนมขบเคี้ยวคละรส 24 ซองDEMO-SNACK · 100 CARTONFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0040X 9 · Y 1 m●StoredFloor storage · Base height 0 mClose",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "area-chart",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "",
+            "attributes": {}
+          }
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main [data-testid=panel-LOADING]",
+        "count": 0
+      },
+      {
+        "selector": "main [aria-busy=true]",
+        "count": 0
+      },
+      {
+        "selector": "main [data-testid=workspace-query-error]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/en/master-data/storage-layouts?overlay_r_5c_=1",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "after": {
+    "name": "populated-dialog",
+    "ready": true,
+    "checks": [
+      {
+        "name": "area-dialog",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "Space breakdown · อาคารสาธิต DEMO-ANNEXFloor space and inventory by floor and storage areaFree1,013 m² · 84.42%Stored41 m² · 3.42%Reserved2 m² · 0.17%Unavailable144 m² · 12%Total area1,200 m²Calculated from floor footprints; stacked pallets count once. Pending moves hold space at both source and destination.Inventory and locations (44)StatusAllInventory by floor and storage areaProduct / palletLocationPlacement / statusDEMO-ANNEX-R26-0870ขนมขบเคี้ยวคละรส 24 ซองDEMO-SNACK · 60 CARTONFloor 1 · พื้นที่รับเข้า ชั้น 1DEMO-ANNEX-F01-Z01 · DEMO-ANNEX-F01-Z01-P-0870X 1 · Y 5 m▲ReservedFloor storage · Base height 0 mDEMO-ANNEX-R26-0871กล่องสินค้าอุปโภคบริโภคDEMO-CARTON · 80 CARTONFloor 1 · พื้นที่รับเข้า ชั้น 1DEMO-ANNEX-F01-Z01 · DEMO-ANNEX-F01-Z01-P-0871X 2 · Y 5 m▲ReservedFloor storage · Base height 0 mDEMO-R26-STACK-LOWกล่องสินค้าอุปโภคบริโภคDEMO-CARTON · 24 CARTONFloor 1 · พื้นที่รับเข้า ชั้น 1DEMO-ANNEX-F01-Z01 · DEMO-ANNEX-F01-Z01-STACK-LOWX 0 · Y 0 m●StoredFloor storage · Base height 0 mDEMO-R26-STACK-UPกล่องสินค้าอุปโภคบริโภคDEMO-CARTON · 24 CARTONFloor 1 · พื้นที่รับเข้า ชั้น 1DEMO-ANNEX-F01-Z01 · DEMO-ANNEX-F01-Z01-STACK-UPX 0 · Y 0 m●StoredFloor storage · Base height 1 mDEMO-ANNEX-R26-0001กล่องสินค้าอุปโภคบริโภคDEMO-CARTON · 40 CARTONFloor 1 · คลังสำรอง A · สินค้าหมุนเวียนเร็วDEMO-ANNEX-F01-Z10 · DEMO-ANNEX-F01-Z10-P-0001X 0 · Y 0 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0002เครื่องดื่มบรรจุขวดDEMO-DRINK · 60 BOTTLEFloor 1 · คลังสำรอง A · สินค้าหมุนเวียนเร็วDEMO-ANNEX-F01-Z10 · DEMO-ANNEX-F01-Z10-P-0002X 1 · Y 0 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0003อะไหล่เครื่องจักรDEMO-SPARE-PARTS · 80 PIECEFloor 1 · คลังสำรอง A · สินค้าหมุนเวียนเร็วDEMO-ANNEX-F01-Z10 · DEMO-ANNEX-F01-Z10-P-0003X 0 · Y 1 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0004กระดาษทิชชูม้วน 12 แพ็กDEMO-HOMECARE · 100 PACKFloor 1 · คลังสำรอง A · สินค้าหมุนเวียนเร็วDEMO-ANNEX-F01-Z10 · DEMO-ANNEX-F01-Z10-P-0004X 1 · Y 1 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0005ขนมขบเคี้ยวคละรส 24 ซองDEMO-SNACK · 40 CARTONFloor 1 · คลังสำรอง A · สินค้าหมุนเวียนเร็วDEMO-ANNEX-F01-Z10 · DEMO-ANNEX-F01-Z10-P-0005X 0 · Y 2 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0006กล่องสินค้าอุปโภคบริโภคDEMO-CARTON · 60 CARTONFloor 1 · คลังสำรอง A · สินค้าหมุนเวียนเร็วDEMO-ANNEX-F01-Z10 · DEMO-ANNEX-F01-Z10-P-0006X 1 · Y 2 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0007เครื่องดื่มบรรจุขวดDEMO-DRINK · 80 BOTTLEFloor 1 · คลังสำรอง A · สินค้าหมุนเวียนเร็วDEMO-ANNEX-F01-Z10 · DEMO-ANNEX-F01-Z10-P-0007X 0 · Y 3 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0008อะไหล่เครื่องจักรDEMO-SPARE-PARTS · 100 PIECEFloor 1 · คลังสำรอง A · สินค้าหมุนเวียนเร็วDEMO-ANNEX-F01-Z10 · DEMO-ANNEX-F01-Z10-P-0008X 1 · Y 3 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0009กระดาษทิชชูม้วน 12 แพ็กDEMO-HOMECARE · 40 PACKFloor 1 · คลังสำรอง A · สินค้าหมุนเวียนเร็วDEMO-ANNEX-F01-Z10 · DEMO-ANNEX-F01-Z10-P-0009X 0 · Y 4 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0010ขนมขบเคี้ยวคละรส 24 ซองDEMO-SNACK · 60 CARTONFloor 1 · คลังสำรอง A · สินค้าหมุนเวียนเร็วDEMO-ANNEX-F01-Z10 · DEMO-ANNEX-F01-Z10-P-0010X 1 · Y 4 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0011กล่องสินค้าอุปโภคบริโภคDEMO-CARTON · 80 CARTONFloor 1 · คลังสำรอง A · สินค้าหมุนเวียนเร็วDEMO-ANNEX-F01-Z10 · DEMO-ANNEX-F01-Z10-P-0011X 0 · Y 5 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0012เครื่องดื่มบรรจุขวดDEMO-DRINK · 100 BOTTLEFloor 1 · คลังสำรอง A · สินค้าหมุนเวียนเร็วDEMO-ANNEX-F01-Z10 · DEMO-ANNEX-F01-Z10-P-0012X 1 · Y 5 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0013อะไหล่เครื่องจักรDEMO-SPARE-PARTS · 40 PIECEFloor 1 · คลังสำรอง A · สินค้าหมุนเวียนเร็วDEMO-ANNEX-F01-Z10 · DEMO-ANNEX-F01-Z10-P-0013X 0 · Y 6 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0014กระดาษทิชชูม้วน 12 แพ็กDEMO-HOMECARE · 60 PACKFloor 1 · คลังสำรอง A · สินค้าหมุนเวียนเร็วDEMO-ANNEX-F01-Z10 · DEMO-ANNEX-F01-Z10-P-0014X 1 · Y 6 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0015ขนมขบเคี้ยวคละรส 24 ซองDEMO-SNACK · 80 CARTONFloor 1 · คลังสำรอง A · สินค้าหมุนเวียนเร็วDEMO-ANNEX-F01-Z10 · DEMO-ANNEX-F01-Z10-P-0015X 0 · Y 7 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0016กล่องสินค้าอุปโภคบริโภคDEMO-CARTON · 100 CARTONFloor 1 · คลังสำรอง A · สินค้าหมุนเวียนเร็วDEMO-ANNEX-F01-Z10 · DEMO-ANNEX-F01-Z10-P-0016X 1 · Y 7 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0017เครื่องดื่มบรรจุขวดDEMO-DRINK · 40 BOTTLEFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0017X 0 · Y 0 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0018อะไหล่เครื่องจักรDEMO-SPARE-PARTS · 60 PIECEFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0018X 1 · Y 0 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0019กระดาษทิชชูม้วน 12 แพ็กDEMO-HOMECARE · 80 PACKFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0019X 2 · Y 0 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0020ขนมขบเคี้ยวคละรส 24 ซองDEMO-SNACK · 100 CARTONFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0020X 3 · Y 0 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0021กล่องสินค้าอุปโภคบริโภคDEMO-CARTON · 40 CARTONFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0021X 4 · Y 0 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0022เครื่องดื่มบรรจุขวดDEMO-DRINK · 60 BOTTLEFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0022X 5 · Y 0 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0023อะไหล่เครื่องจักรDEMO-SPARE-PARTS · 80 PIECEFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0023X 6 · Y 0 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0024กระดาษทิชชูม้วน 12 แพ็กDEMO-HOMECARE · 100 PACKFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0024X 7 · Y 0 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0025ขนมขบเคี้ยวคละรส 24 ซองDEMO-SNACK · 40 CARTONFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0025X 8 · Y 0 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0026กล่องสินค้าอุปโภคบริโภคDEMO-CARTON · 60 CARTONFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0026X 9 · Y 0 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0027เครื่องดื่มบรรจุขวดDEMO-DRINK · 80 BOTTLEFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0027X 10 · Y 0 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0028อะไหล่เครื่องจักรDEMO-SPARE-PARTS · 100 PIECEFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0028X 11 · Y 0 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0029กระดาษทิชชูม้วน 12 แพ็กDEMO-HOMECARE · 40 PACKFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0029X 12 · Y 0 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0030ขนมขบเคี้ยวคละรส 24 ซองDEMO-SNACK · 60 CARTONFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0030X 13 · Y 0 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0031กล่องสินค้าอุปโภคบริโภคDEMO-CARTON · 80 CARTONFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0031X 0 · Y 1 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0032เครื่องดื่มบรรจุขวดDEMO-DRINK · 100 BOTTLEFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0032X 1 · Y 1 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0033อะไหล่เครื่องจักรDEMO-SPARE-PARTS · 40 PIECEFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0033X 2 · Y 1 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0034กระดาษทิชชูม้วน 12 แพ็กDEMO-HOMECARE · 60 PACKFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0034X 3 · Y 1 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0035ขนมขบเคี้ยวคละรส 24 ซองDEMO-SNACK · 80 CARTONFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0035X 4 · Y 1 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0036กล่องสินค้าอุปโภคบริโภคDEMO-CARTON · 100 CARTONFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0036X 5 · Y 1 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0037เครื่องดื่มบรรจุขวดDEMO-DRINK · 40 BOTTLEFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0037X 6 · Y 1 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0038อะไหล่เครื่องจักรDEMO-SPARE-PARTS · 60 PIECEFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0038X 7 · Y 1 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0039กระดาษทิชชูม้วน 12 แพ็กDEMO-HOMECARE · 80 PACKFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0039X 8 · Y 1 m●StoredFloor storage · Base height 0 mDEMO-ANNEX-R26-0040ขนมขบเคี้ยวคละรส 24 ซองDEMO-SNACK · 100 CARTONFloor 1 · คลังสำรอง B · สินค้าเต็มพาเลทDEMO-ANNEX-F01-Z11 · DEMO-ANNEX-F01-Z11-P-0040X 9 · Y 1 m●StoredFloor storage · Base height 0 mClose",
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "name": "area-chart",
+        "ready": true,
+        "count": 1,
+        "observations": [
+          {
+            "text": "",
+            "attributes": {}
+          }
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "selector": "main [data-testid=panel-LOADING]",
+        "count": 0
+      },
+      {
+        "selector": "main [aria-busy=true]",
+        "count": 0
+      },
+      {
+        "selector": "main [data-testid=workspace-query-error]",
+        "count": 0
+      }
+    ],
+    "measurements": {
+      "url": "/en/master-data/storage-layouts?overlay_r_5c_=1",
+      "overflowPx": 0,
+      "boxes": []
+    }
+  },
+  "observation": {
+    "pendingSeen": false,
+    "textChanged": false
+  },
+  "accepted": true
+}

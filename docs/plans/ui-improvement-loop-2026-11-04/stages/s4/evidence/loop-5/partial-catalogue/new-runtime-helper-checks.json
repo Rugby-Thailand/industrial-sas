@@ -1,0 +1,14 @@
+{
+  "executedLive": false,
+  "nodeSyntaxExitCode": 0,
+  "scopedEslintExitCode": 0,
+  "eslintCommand": "node node_modules/eslint/bin/eslint.js --no-ignore output/ui-loop/s4/loop-5/confirmation-runtime.mjs output/ui-loop/s4/loop-5/collect-runtime.mjs --max-warnings=0",
+  "files": {
+    "confirmation-runtime.mjs": "212702456a7797c5be2250fa25851e734809b2f2fce80a35d8a867b1c76571bd",
+    "collect-runtime.mjs": "463f79de11326f11a7f1646d789db4f6841ec20129dbac987c6ba0e606b07bc9"
+  },
+  "limits": [
+    "Syntax/scoped lint only; no runtime or collector output claimed.",
+    "Confirmation explicitly never submits command; paired runtime and transport receipts required after execution."
+  ]
+}

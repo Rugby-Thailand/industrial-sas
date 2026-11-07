@@ -1,0 +1,28 @@
+{
+  "accepted": true,
+  "processExitCode": 0,
+  "mandatoryInputsAttested": true,
+  "basis": "Full EOF docs/runtime and all12PNGpixels;12ARIAs read despite10distinct files, two dirty-dialog equality claims independently verified. Frozen source/runtime/image provenance unchanged; runner and frozen scorer passed.",
+  "duplicateChecks": [
+    {
+      "mobile": "output/ui-loop/s4/loop-3/building-new-dirty__th-mobile-light.aria.yml",
+      "desktop": "output/ui-loop/s4/loop-3/building-new-dirty__th-desktop-light.aria.yml",
+      "byteEqual": true,
+      "sha256": "95c038c2c47cb34088498b7aad718aa896e24eeed3c3435a4a81d8a74e673a15"
+    },
+    {
+      "mobile": "output/ui-loop/s4/loop-3/building-new-dirty__en-mobile-dark.aria.yml",
+      "desktop": "output/ui-loop/s4/loop-3/building-new-dirty__en-desktop-dark.aria.yml",
+      "byteEqual": true,
+      "sha256": "5754b761f148906135590c2200f94ebd55cec8c9f00b9f2d9a6484c923152a20"
+    }
+  ],
+  "files": {
+    "raw-sol-g4-complete.json": "134669aca4b19fde2acf2979661e038dc843ba6109e42ba9c1aae8b4637f21a4",
+    "sol-run-results-g4-complete.json": "521cf4d1fea534a9d3190586ddee0943342f8237576750e4392aceee3528f497",
+    "audit-sol-g4-complete.json": "e0bf3e8326c505317f04affda5d1b19dbc9fb0b8599644cfa013621366411678",
+    "codex-sol-g4-complete.log": "04e609eedd865cf8d07c7d41a10a53cabd73c067f3794b1aa874a6ac67d32375",
+    "effective-sol-g4-complete.md": "14596feaf74947071b7aea0b5a9b4c2e30316b85da57f3696cb7ff328636858a"
+  },
+  "notes": "INPUT_ATTESTATION: complete. Inspected all 12 canonical PNGs as pixels, in the supplied order, including the 2× phone captures. Fully read rubric.md (91 lines), decisions.md (34), PRODUCT.md (35), design-system.md (274), runtime-qa.json (1893), and audit.schema.json (82). Fully read the supplied warehouse benchmark section, warehouse audit anchors, and cross-cutting anchors, also checked against repository lines 57–89, 204–213, and 245–257. Read all 12 listed ARIA snapshots in full (804 lines). SHA-256 checks found 10 distinct snapshots; direct byte comparisons confirmed that the Thai dirty-dialog mobile/desktop pair is identical and the English dirty-dialog pair is identical. Both counterparts were nevertheless read. Relevant source and import sections were inspected exclusively under the frozen source directory, including StorageLayoutScreens, LayoutTaskBar, FloorMap, FloorWorkspaceToolbar and its CSS, FloorWorkspaceLocationList, FloorMapDrawing, and planCellLabelLayout; citations use original repository-relative paths. No mandatory input was unavailable. No earlier scores, auditor reports, implementer notes, changes files, ledger, git diff, secrets, or environment files were read, and no other agents or models were used. The mobile control stack is shared by map and table and is filed on both affected screens. Thai text remains readable without observed clipping; seeded Thai record names in English captures were not penalized. Supplied capture checks report no overflow, console errors, or axe violations; manual label-in-name inspection identifies a gap those checks did not catch. Runtime evidence is explicitly incomplete: admin emulation and held create requests do not establish physical-device behavior or successful backend completion. Missing interaction coverage did not reduce captured-state dimensions. Other stage screens and supplemental runtime images were not treated as absent or scored in this group."
+}

@@ -1,0 +1,20 @@
+{
+  "casesExpected": 12,
+  "pairedShotsExpected": 12,
+  "results": [
+    {
+      "name": "guards-runtime",
+      "exitCode": 0,
+      "signal": null
+    },
+    {
+      "name": "confirmation-runtime",
+      "exitCode": 0,
+      "signal": null
+    }
+  ],
+  "limits": [
+    "No business command is allowed to complete; confirmation never submitted. Pending create is held by the unchanged scoped transport helper.",
+    "Current3079 footer visual order is recorded separately from behavioral pass; shared fix applies at next boundary."
+  ]
+}

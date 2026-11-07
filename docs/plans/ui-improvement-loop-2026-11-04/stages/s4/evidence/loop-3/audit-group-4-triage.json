@@ -1,0 +1,49 @@
+{
+  "sourceCommit": "639032f66cdf9b22687b91f8bac413e165f619cc",
+  "partialGroupOnly": true,
+  "group": 4,
+  "scores": {
+    "sol": {
+      "building-new-dirty": 9,
+      "building-map": 7,
+      "building-table": 8
+    },
+    "opus": {
+      "building-new-dirty": 8,
+      "building-map": 8,
+      "building-table": 8
+    }
+  },
+  "dispositions": [
+    {
+      "finding": "Full code missing from map accessible name when human label differs",
+      "basis": "Sol P1 and independently confirmed source defect; root explicitly approved narrow next-boundary fix",
+      "action": "Full persisted code plus distinct trimmed name; unchanged visible labels/handlers. Prepared only on3079."
+    },
+    {
+      "finding": "Phone toolbar height and unlabeled fit cells",
+      "basis": "Both auditors independently observe; recommendations differ",
+      "action": "Deferred pending exact scoped source proposal; no code shortening/geometry/toolbar changes."
+    },
+    {
+      "finding": "Dirty dialog not-sent wording",
+      "basis": "Opus8 on frozen639; later3079 includes approved generic unsaved wording",
+      "action": "Frozen score unchanged; later current-source audit still needed. Task-specific copy not applied."
+    },
+    {
+      "finding": "Map view selection hue,44px controls, table empty/count density, active sort indication",
+      "basis": "Unpaired findings; no automatic acceptance",
+      "action": "Retained for scoped triage. No changes."
+    },
+    {
+      "finding": "Capacity/mixing columns",
+      "basis": "Opus behavioural/product proposal",
+      "action": "Outside owned presentation authorization; no capacity inference or backend/query expansion."
+    }
+  ],
+  "limits": [
+    "Both auditors blind to each other and later source dispositions.",
+    "Original frozen runtime overallPassed=false and8 malformed-review failures retained.",
+    "No current-source gate or score inheritance."
+  ]
+}

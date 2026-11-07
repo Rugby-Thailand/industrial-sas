@@ -1,0 +1,236 @@
+// Current-source, local-only new-form guard: four variants, no submit.
+import { readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { createRequire } from "node:module";
+import { expect } from "@playwright/test";
+import { buildEvidence } from "../../../../scripts/ui-loop/s4/build-evidence.mjs";
+import { capturePair } from "../../../../scripts/ui-loop/s4/capture-pair.mjs";
+import {
+  withLocalSession,
+  base,
+} from "../../../../scripts/ui-loop/s4/local-session.mjs";
+const dir = "output/ui-loop/s4/loop-5",
+  build = buildEvidence(dir),
+  helper = readFileSync(new URL(import.meta.url));
+const axeSource = readFileSync(
+  createRequire(import.meta.url).resolve("axe-core/axe.min.js"),
+  "utf8",
+);
+const checks = [];
+let failure,
+  blocked = 0;
+await withLocalSession(async ({ browser, storageState }) => {
+  for (const variant of [
+    "th-mobile",
+    "th-desktop",
+    "en-mobile",
+    "en-desktop",
+  ]) {
+    const [locale, viewport] = variant.split("-"),
+      theme = locale === "th" ? "light" : "dark";
+    const t = JSON.parse(
+      readFileSync(`messages/${locale}.json`),
+    ).StorageLayouts;
+    const keepText = locale === "th" ? "แก้ไขต่อ" : "Keep editing",
+      discardText =
+        locale === "th" ? "ละทิ้งการเปลี่ยนแปลง" : "Discard changes";
+    const description =
+      locale === "th"
+        ? "มีการเปลี่ยนแปลงที่ยังไม่ได้บันทึก เลือกละทิ้งเพื่อไปต่อ หรือกลับไปแก้ไขต่อ"
+        : "You have unsaved changes. Discard them to continue, or keep editing.";
+    const context = await browser.newContext({
+      storageState,
+      viewport:
+        viewport === "mobile"
+          ? { width: 390, height: 844 }
+          : { width: 1440, height: 900 },
+      deviceScaleFactor: viewport === "mobile" ? 2 : 1,
+      colorScheme: theme,
+      locale: locale === "th" ? "th-TH" : "en-US",
+      reducedMotion: "reduce",
+    });
+    await context.route(/\/api\/(mutation|action)(\?|$)/, (r) => {
+      blocked++;
+      return r.abort();
+    });
+    await context.routeWebSocket(/127\.0\.0\.1:3370|localhost:3370/, (ws) => {
+      const server = ws.connectToServer();
+      ws.onMessage((message) => {
+        let m;
+        try {
+          m = JSON.parse(message);
+        } catch {
+          server.send(message);
+          return;
+        }
+        if (m.type === "Mutation" || m.type === "Action") {
+          blocked++;
+          return;
+        }
+        server.send(message);
+      });
+      server.onMessage((m) => ws.send(m));
+    });
+    const page = await context.newPage(),
+      errors = [],
+      record = { variant, passed: false };
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (m) => {
+      if (m.type() === "error") errors.push(m.text().slice(0, 1000));
+    });
+    try {
+      const catalogue = `${base}/${locale}/master-data/storage-layouts`,
+        earlier = `${catalogue}?guard-earlier=1#earlier`,
+        origin = `${catalogue}?guard-origin=1#catalogue`,
+        formUrl = `${catalogue}/new`;
+      await page.goto(earlier, { timeout: 120000 });
+      await page.locator("main article").first().waitFor();
+      await page.goto(origin, { timeout: 120000 });
+      await page
+        .locator(`main a[href="/${locale}/master-data/storage-layouts/new"]`)
+        .click();
+      await expect(page).toHaveURL(formUrl);
+      const code = page.locator("form input[name=code]");
+      await code.fill("S4-LOCAL-GUARD");
+      await page.goBack();
+      const guard = page.getByRole("dialog", {
+        name: locale === "th" ? "ละทิ้งการเปลี่ยนแปลง?" : "Discard changes?",
+        exact: true,
+      });
+      await expect(guard).toBeVisible();
+      await expect(page).toHaveURL(formUrl);
+      await expect(guard.getByText(description, { exact: true })).toBeVisible();
+      await expect(
+        guard.getByRole("button", {
+          name: locale === "th" ? "บันทึกและดำเนินการต่อ" : "Save and continue",
+          exact: true,
+        }),
+      ).toHaveCount(0);
+      const keep = guard.getByRole("button", { name: keepText, exact: true }),
+        discard = guard.getByRole("button", { name: discardText, exact: true });
+      await keep.focus();
+      await page.keyboard.press("Tab");
+      await expect(discard).toBeFocused();
+      await page.keyboard.press("Shift+Tab");
+      await expect(keep).toBeFocused();
+      expect(await keep.evaluate((e) => e.matches(":focus-visible"))).toBe(
+        true,
+      );
+      const name = `building-new-dirty__${variant}-${theme}--runtime`;
+      const screen = {
+        id: "building-new-dirty",
+        state: "no-save-dirty-dialog",
+        captureState: {
+          name: "no-save-dirty-dialog",
+          checks: [
+            { name: "one-guard", selector: "[role=dialog]", max: 1 },
+            {
+              name: "generic-unsaved-copy",
+              selector: "[role=dialog] p",
+              text: description,
+              exactText: true,
+              max: 1,
+            },
+            {
+              name: "retained-local-code",
+              selector: "form input[name=code]",
+              value: "S4-LOCAL-GUARD",
+              max: 1,
+            },
+          ],
+          forbidden: [
+            "main [aria-busy=true]",
+            "[data-testid=navigation-guard-pending]",
+          ],
+        },
+      };
+      record.pair = await capturePair({
+        page,
+        screen,
+        locale,
+        name,
+        out: dir,
+        screenshotOptions: {
+          path: `${dir}/${name}.png`,
+          fullPage: false,
+          animations: "disabled",
+        },
+      });
+      expect(record.pair.measurements.overflowPx).toBe(0);
+      record.image = `${dir}/${name}.png`;
+      await page.addScriptTag({ content: axeSource });
+      const axe = await page.evaluate(() =>
+        window.axe.run(document, {
+          runOnly: [
+            "wcag2a",
+            "wcag2aa",
+            "wcag21aa",
+            "wcag22aa",
+            "best-practice",
+          ],
+        }),
+      );
+      record.axe = axe.violations;
+      expect(
+        record.axe.filter((v) => ["serious", "critical"].includes(v.impact)),
+      ).toEqual([]);
+      await page.keyboard.press("Enter");
+      await expect(guard).toHaveCount(0);
+      await expect(code).toHaveValue("S4-LOCAL-GUARD");
+      await expect(page).toHaveURL(formUrl);
+      await page
+        .locator("form")
+        .getByRole("button", { name: t.back, exact: true })
+        .click();
+      await expect(guard).toBeVisible();
+      await expect(discard).toBeEnabled();
+      await discard.focus();
+      await page.keyboard.press("Enter");
+      await expect(guard).toHaveCount(0);
+      await expect(page).toHaveURL(origin);
+      await page.goBack();
+      await expect(page).toHaveURL(earlier);
+      expect(errors).toEqual([]);
+      record.passed = true;
+    } catch (e) {
+      record.error = String(e.message).slice(0, 2000);
+      record.consoleErrors = errors;
+      process.exitCode = 1;
+      await page
+        .screenshot({ path: `${dir}/dirty-no-save-failed-${variant}.png` })
+        .catch(() => {});
+    } finally {
+      await context.close();
+      checks.push(record);
+    }
+    console.log(
+      `${record.passed ? "PASS" : "FAIL"} ${variant}${record.error ? " " + record.error : ""}`,
+    );
+  }
+  expect(blocked).toBe(0);
+}).catch((e) => {
+  failure = String(e.message).slice(0, 2000);
+  process.exitCode = 1;
+});
+expect(buildEvidence(dir)).toEqual(build);
+expect(readFileSync(new URL(import.meta.url))).toEqual(helper);
+writeFileSync(
+  `${dir}/dirty-no-save-runtime.json`,
+  JSON.stringify(
+    {
+      build,
+      helperSha256: createHash("sha256").update(helper).digest("hex"),
+      checks,
+      failure,
+      passed: !failure && checks.length === 4 && checks.every((c) => c.passed),
+      observedMutationOrActionAttemptsRefused: blocked,
+      limits: [
+        "Local unsaved form only; no submit or business completion.",
+        "Only instrumented HTTP/WebSocket transports are counted; no global write/quiescence claim.",
+        "Admin TEST persona and viewport/keyboard emulation only.",
+      ],
+    },
+    null,
+    2,
+  ) + "\n",
+);

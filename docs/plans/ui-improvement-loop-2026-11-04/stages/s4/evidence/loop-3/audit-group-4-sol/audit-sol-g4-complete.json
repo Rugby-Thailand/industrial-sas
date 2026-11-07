@@ -1,0 +1,152 @@
+{
+  "auditor": "gpt-6.1-sol",
+  "stage": 4,
+  "loop": "3",
+  "capturedAt": "2026-11-06T20:51:14.089Z",
+  "screens": [
+    {
+      "id": "building-new-dirty",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "",
+      "reachesNineIf": "The captured confirmation already meets 9: the consequence, destructive action, and safe return are clear across all four variants.",
+      "average": 9,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "building-map",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 7,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P1",
+          "type": "ui",
+          "title": "Map controls omit their visible codes from accessible names",
+          "evidence": "building-map__en-mobile-dark.png and building-map__en-desktop-dark.png show ANNEX-F01-Z11 and ANNEX-F01-Z12 as control labels, but their ARIA names contain only the location names. Frozen src/components/storageLayouts/FloorMapDrawing.tsx:721 sets aria-label from zone.label; :802–815 renders cellLabel. The code in aria-describedby does not become the accessible name.",
+          "fix": "Include the displayed code and location name in the existing mapSelectLocation translation argument, preserving the occupancy description separately. This makes spoken targeting match the visible identifier.",
+          "benchmark": "",
+          "id": "S4-L3-solg4-complete-01"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Several locations lose all visible identity at fit scale",
+          "evidence": "building-map__th-mobile-light.png and building-map__en-mobile-dark.png: four of six location rectangles have no visible code. Desktop counterparts leave the upper-left and narrow upper-middle locations unidentified. Frozen src/components/storageLayouts/FloorMapDrawing.tsx:685–703 and :802 suppress labels that do not fit; src/components/storageLayouts/planCellLabelLayout.ts:41–52 provides no fallback.",
+          "fix": "Add collision-aware full-code callouts for locations whose in-cell labels cannot fit, using the existing plan text, border, and surface tokens. Keep zoom and selection details available.",
+          "benchmark": "SAP EWM storage bins: readable location identifiers; Graphical Warehouse Layout: identifiable objects with detail drill-down.",
+          "id": "S4-L3-solg4-complete-02"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Mobile controls crowd the operational plan",
+          "evidence": "building-map__th-mobile-light.png and building-map__en-mobile-dark.png: the canvas starts around CSS y=514 and the floor geometry around y=590. Building view, task selection, explanatory copy, floor context, search, presentation, and camera controls occupy successive bands. Frozen src/features/storageLayouts/StorageLayoutScreens.tsx:1821–1898, src/features/storageLayouts/LayoutTaskBar.tsx:85–171, and src/components/storageLayouts/FloorWorkspaceToolbar.module.css:112–160 establish this stack.",
+          "fix": "Condense the shared mobile header and toolbar: place secondary dimensions and the persistent viewing explanation in the existing Layout help dialog, combine floor and presentation controls, and reduce section gaps with existing spacing tokens while preserving touch targets and visible zoom controls.",
+          "benchmark": "",
+          "id": "S4-L3-solg4-complete-03"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Worker-role and physical touch operation remain unverified",
+          "evidence": "runtime-qa.json explicitly limits navigation and geometry checks to the admin TEST persona and browser emulation; its coverageGaps state that worker permissions and physical touch behavior are not established.",
+          "fix": "Verify this populated workspace with a worker account and touch input, covering pan, zoom, location selection, and opening and dismissing details; retain evidence tied to the frozen build.",
+          "benchmark": "",
+          "id": "S4-L3-solg4-complete-04"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Match accessible names to visible codes, identify every location at fit scale, and give the mobile plan more space by condensing its controls.",
+      "average": 8.1,
+      "cap": 7,
+      "score": 7
+    },
+    {
+      "id": "building-table",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Mobile setup controls push location rows below half the viewport",
+          "evidence": "building-table__th-mobile-light.png and building-table__en-mobile-dark.png: the first location row starts around CSS y=491. The shared status/view row, task bar, viewing explanation, floor context, search, and sorting header precede the actual records. Frozen src/features/storageLayouts/StorageLayoutScreens.tsx:1821–1898 and src/features/storageLayouts/LayoutTaskBar.tsx:85–171 confirm the shared structure.",
+          "fix": "Apply the shared mobile workspace condensation described for the map: move secondary explanatory content into Layout help and tighten header and toolbar spacing while keeping search, floor selection, and location rows prominent.",
+          "benchmark": "",
+          "id": "S4-L3-solg4-complete-05"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Mobile sorting hides the active direction and accessible sort key",
+          "evidence": "building-table__th-mobile-light.png and building-table__en-mobile-dark.png show a bidirectional arrow beside รหัส/Code, whereas desktop shows an ascending arrow. Mobile snapshots name the control only เรียงตาม/Sort by. Frozen src/components/storageLayouts/FloorWorkspaceLocationList.tsx:123–132 uses a static ArrowUpDown and aria-label={labels.sort}; :71–89 exposes direction for desktop.",
+          "fix": "Use the existing ArrowUp/ArrowDown icons to show the current direction on the mobile trigger, and give that Button a localized accessible name containing the visible sort key and direction.",
+          "benchmark": "",
+          "id": "S4-L3-solg4-complete-06"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Bring mobile records higher in the viewport and expose the current sort key and direction consistently in pixels and accessible names.",
+      "average": 8.1,
+      "cap": 9,
+      "score": 8
+    }
+  ],
+  "missing": [
+    "buildings",
+    "buildings-empty",
+    "buildings-loading",
+    "buildings-error",
+    "building-new",
+    "building-model",
+    "building-settings",
+    "building-help",
+    "building-usage",
+    "floor-editor",
+    "floor-dimensions",
+    "floor-area-new",
+    "floor-location-new",
+    "review-active",
+    "building-unavailable",
+    "locations",
+    "locations-empty",
+    "floor-offset",
+    "floor-empty-search",
+    "building-loading",
+    "building-new-pending",
+    "floor-selection",
+    "floor-spot-edit",
+    "floor-positions",
+    "building-status-confirm",
+    "review-draft",
+    "building-vacant"
+  ],
+  "stageScore": 7,
+  "stageMedian": 8,
+  "notes": [
+    "INPUT_ATTESTATION: complete. Inspected all 12 canonical PNGs as pixels, in the supplied order, including the 2× phone captures. Fully read rubric.md (91 lines), decisions.md (34), PRODUCT.md (35), design-system.md (274), runtime-qa.json (1893), and audit.schema.json (82). Fully read the supplied warehouse benchmark section, warehouse audit anchors, and cross-cutting anchors, also checked against repository lines 57–89, 204–213, and 245–257. Read all 12 listed ARIA snapshots in full (804 lines). SHA-256 checks found 10 distinct snapshots; direct byte comparisons confirmed that the Thai dirty-dialog mobile/desktop pair is identical and the English dirty-dialog pair is identical. Both counterparts were nevertheless read. Relevant source and import sections were inspected exclusively under the frozen source directory, including StorageLayoutScreens, LayoutTaskBar, FloorMap, FloorWorkspaceToolbar and its CSS, FloorWorkspaceLocationList, FloorMapDrawing, and planCellLabelLayout; citations use original repository-relative paths. No mandatory input was unavailable. No earlier scores, auditor reports, implementer notes, changes files, ledger, git diff, secrets, or environment files were read, and no other agents or models were used. The mobile control stack is shared by map and table and is filed on both affected screens. Thai text remains readable without observed clipping; seeded Thai record names in English captures were not penalized. Supplied capture checks report no overflow, console errors, or axe violations; manual label-in-name inspection identifies a gap those checks did not catch. Runtime evidence is explicitly incomplete: admin emulation and held create requests do not establish physical-device behavior or successful backend completion. Missing interaction coverage did not reduce captured-state dimensions. Other stage screens and supplemental runtime images were not treated as absent or scored in this group."
+  ]
+}

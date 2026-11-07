@@ -1,0 +1,42 @@
+from pathlib import Path
+import gzip, hashlib, json
+src=Path('output/ui-loop/s4/loop-5')
+dst=Path('docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-5/partial-catalogue')
+checkpoint=json.loads((src/'targeted-checkpoint.json').read_text())
+dst.mkdir(parents=True,exist_ok=True)
+index=[]
+for entry in checkpoint['inputs']+[{'path':str(src/'targeted-checkpoint.json'),'sha256':hashlib.sha256((src/'targeted-checkpoint.json').read_bytes()).hexdigest()}]:
+ p=Path(entry['path']);b=p.read_bytes()
+ assert hashlib.sha256(b).hexdigest()==entry['sha256'],p
+ if p.suffix in ['.mjs','.py','.patch']: name=p.name+'.txt'; payload=b
+ elif p.suffix in ['.log','.yml','.html']: name=p.name+'.gz'; payload=gzip.compress(b,mtime=0)
+ else: name=p.name; payload=b
+ target=dst/name
+ if target.exists():assert target.read_bytes()==payload,target
+ else:target.write_bytes(payload)
+ index.append({'source':str(p),'archive':name,'sourceSha256':entry['sha256'],'archiveSha256':hashlib.sha256(payload).hexdigest()})
+# Preserve every unsuccessful capture-only attempt as well as canonical pairs.
+canonical_pngs={entry['sourceSha256']:entry['archive'] for entry in index if entry['archive'].endswith('.png')}
+for p in sorted((src/'pair-attempts').rglob('*')):
+ if not p.is_file():continue
+ b=p.read_bytes();sha=hashlib.sha256(b).hexdigest();rel=p.relative_to(src)
+ if p.suffix=='.png' and sha in canonical_pngs:
+  index.append({'source':str(p),'archive':canonical_pngs[sha],'sourceSha256':sha,'archiveSha256':sha,'deduplicatedByteIdenticalPng':True})
+  continue
+ if p.suffix=='.yml':rel=Path(str(rel)+'.gz');payload=gzip.compress(b,mtime=0)
+ else:payload=b
+ target=dst/rel;target.parent.mkdir(parents=True,exist_ok=True)
+ if target.exists():assert target.read_bytes()==payload,target
+ else:target.write_bytes(payload)
+ index.append({'source':str(p),'archive':str(rel),'sourceSha256':sha,'archiveSha256':hashlib.sha256(payload).hexdigest()})
+# External helpers are copied as exact source bytes, never executable audit inputs.
+for name in ['runtime.mjs','capture-batch.mjs','capture-catalogue-footer.mjs','catalogue-geometry.mjs','capture-pair.mjs','capture-consistent-pair.mjs','local-session.mjs','build-evidence.mjs']:
+ p=Path('scripts/ui-loop/s4')/name;b=p.read_bytes();target=dst/'external-helpers'/(name+'.txt');target.parent.mkdir(exist_ok=True)
+ if target.exists():assert target.read_bytes()==b,target
+ else:target.write_bytes(b)
+ index.append({'source':str(p),'archive':str(target.relative_to(dst)),'sourceSha256':hashlib.sha256(b).hexdigest(),'archiveSha256':hashlib.sha256(b).hexdigest()})
+result={'build':checkpoint['build'],'kind':checkpoint['kind'],'limits':checkpoint['limits'],'files':index}
+p=dst/'artifact-index.json';payload=json.dumps(result,indent=2,ensure_ascii=False)+'\n'
+if p.exists():assert p.read_text()==payload
+else:p.write_text(payload)
+print(json.dumps({'archive':str(dst),'files':len(index),'source':checkpoint['build']['sourceCommit']}))

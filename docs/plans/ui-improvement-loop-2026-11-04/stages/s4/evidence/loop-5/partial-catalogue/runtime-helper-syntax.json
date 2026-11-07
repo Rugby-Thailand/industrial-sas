@@ -1,0 +1,50 @@
+[
+  {
+    "path": "output/ui-loop/s4/loop-5/malformed-runtime.mjs",
+    "exitCode": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "path": "output/ui-loop/s4/loop-5/dirty-no-save-runtime.mjs",
+    "exitCode": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "path": "output/ui-loop/s4/loop-5/pending-runtime.mjs",
+    "exitCode": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "path": "output/ui-loop/s4/loop-5/guards-runtime.mjs",
+    "exitCode": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "path": "output/ui-loop/s4/loop-5/geometry-runtime.mjs",
+    "exitCode": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "path": "output/ui-loop/s4/loop-5/local-draft-variant.mjs",
+    "exitCode": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "path": "output/ui-loop/s4/loop-5/offset-runtime.mjs",
+    "exitCode": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "path": "output/ui-loop/s4/loop-5/dialog-focus-runtime.mjs",
+    "exitCode": 0,
+    "stdout": "",
+    "stderr": ""
+  }
+]

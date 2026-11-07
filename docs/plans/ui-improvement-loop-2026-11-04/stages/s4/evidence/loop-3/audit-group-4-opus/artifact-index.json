@@ -1,0 +1,42 @@
+{
+  "sourceCommit": "639032f66cdf9b22687b91f8bac413e165f619cc",
+  "partialGroupOnly": true,
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-3/raw-opus-g4-complete.json",
+      "archive": "raw-opus-g4-complete.json",
+      "sourceSha256": "50b6fd6a693e3d852cf49f2f6ada3a0c54fe7551cdba51cc3eff7fb7a42fa5b4",
+      "archiveSha256": "50b6fd6a693e3d852cf49f2f6ada3a0c54fe7551cdba51cc3eff7fb7a42fa5b4"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/opus-run-results-g4-complete.json",
+      "archive": "opus-run-results-g4-complete.json",
+      "sourceSha256": "8c0030fdeb60993375cd8cab140af2aef5cb3c4e0aa50505a9560fbda4ec5559",
+      "archiveSha256": "8c0030fdeb60993375cd8cab140af2aef5cb3c4e0aa50505a9560fbda4ec5559"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/audit-opus-g4-complete.json",
+      "archive": "audit-opus-g4-complete.json",
+      "sourceSha256": "3ef34c0464707e153d20237757d4ecec7547066353fa6187704a2b711400852a",
+      "archiveSha256": "3ef34c0464707e153d20237757d4ecec7547066353fa6187704a2b711400852a"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/kiro-opus-g4-complete.log",
+      "archive": "kiro-opus-g4-complete.log.gz",
+      "sourceSha256": "10f3eab06f868f7ab156185a540280af78a6e68745c1e9c7bd7d3eda2635c2c3",
+      "archiveSha256": "90546e522bf32c6cc156024ffe90a1d136f7bb8cb1cca7ae5048ac45aea90e5f"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/effective-opus-g4-complete.md",
+      "archive": "effective-opus-g4-complete.md.gz",
+      "sourceSha256": "fc29c9c37d910795f5e73f3a457eb717729313c338d2ba786401d92127ce0eb2",
+      "archiveSha256": "5cfd3cc732e89fa4a8864b5a2dc7d2f767daf2eeca9afaaea1ab822846b6e81e"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/opus-g4-complete-input-review.json",
+      "archive": "opus-g4-complete-input-review.json",
+      "sourceSha256": "4af9cc6810ddf14b9fb4a72e2b039da72a109f1b2a2c2b968068cdaee6b041a4",
+      "archiveSha256": "4af9cc6810ddf14b9fb4a72e2b039da72a109f1b2a2c2b968068cdaee6b041a4"
+    }
+  ]
+}

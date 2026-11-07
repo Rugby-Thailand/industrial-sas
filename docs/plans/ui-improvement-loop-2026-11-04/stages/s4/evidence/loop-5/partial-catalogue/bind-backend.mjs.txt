@@ -1,0 +1,19 @@
+// Local receipts only; no backend request, auth or business mutation.
+import { readFileSync,writeFileSync } from 'node:fs';
+import {createHash} from 'node:crypto';
+import {buildEvidence} from '../../../../scripts/ui-loop/s4/build-evidence.mjs';
+const dir='output/ui-loop/s4/loop-5';const build=buildEvidence(dir);
+const prior=JSON.parse(readFileSync('output/ui-loop/s4/loop-3/backend-binding-after-env-restoration.json'));
+const ready=JSON.parse(readFileSync('/tmp/industrial-sas-ui-backend-ready.json'));
+if(ready.sourceCommit!==prior.backendSource||ready.codeSource!==prior.codeSource)throw Error('Coordinator backend code changed; inspect before capture');
+const receipt=readFileSync(prior.coordinatorReceiptPath);
+const envReceipt=readFileSync('output/ui-loop/s4/loop-3/env-pr127-restoration.json');
+const hash=data=>createHash('sha256').update(data).digest('hex');
+if(hash(receipt)!==prior.receiptSha256||hash(envReceipt)!==prior.envReceiptSha256)throw Error('Coordinator receipts changed; inspect before capture');
+const envHash=hash(readFileSync('.env.local'));
+if(envHash!==prior.currentEnvSha256)throw Error('Local env bytes changed; inspect privately before capture');
+const receiptPath=`${dir}/backend-pr127-deployment-current.json`,envReceiptPath=`${dir}/env-pr127-restoration.json`;
+writeFileSync(receiptPath,receipt,{flag:'wx'});writeFileSync(envReceiptPath,envReceipt,{flag:'wx'});
+const binding={build,backendSource:ready.sourceCommit,codeSource:ready.codeSource,receiptPath,receiptSha256:hash(receipt),envReceiptPath,envReceiptSha256:hash(envReceipt),currentEnvSha256:envHash,envHashMeasuredAt:new Date().toISOString(),fixtureWindow:'CLOSED',coordinatorReceiptPath:prior.coordinatorReceiptPath,limits:'Filesystem receipt binding only; no claim of global data quiescence or business completion. Current env bytes verified; prior build/capture env claims remain unchanged.'};
+writeFileSync(`${dir}/backend-binding-after-env-restoration.json`,JSON.stringify(binding,null,2)+'\n',{flag:'wx'});
+console.log(JSON.stringify({source:binding.backendSource,code:binding.codeSource,build:build.buildId,fixtureWindow:'CLOSED'}));
