@@ -719,11 +719,11 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
       <Panel
         padding="compact"
         aria-label={t("location")}
-        className="-mt-1 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 p-3"
+        className="relative -mt-1 p-3"
       >
         {place.length > 0 ? (
           <details
-            className="group col-span-2 row-start-1 grid min-w-0 grid-cols-subgrid"
+            className="group min-w-0"
             open={locationDetailsOpen}
             onToggle={(event) =>
               setLocationDetailsOpen(event.currentTarget.open)
@@ -731,25 +731,27 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
           >
             <summary
               aria-label={t("locationDetails", { code: locationCode })}
-              className="col-start-1 flex min-h-12 cursor-pointer list-none items-center gap-2 rounded focus-ring [&::-webkit-details-marker]:hidden"
+              className="flex min-h-12 cursor-pointer list-none items-center gap-2 rounded pr-20 focus-ring [&::-webkit-details-marker]:hidden"
             >
               {locationSummary}
-              <span className="ml-auto text-sm text-muted">{t("details")}</span>
+              <span className="ml-auto hidden text-sm text-muted sm:inline">
+                {t("details")}
+              </span>
               <ChevronDown
                 aria-hidden="true"
                 className="size-4 shrink-0 text-muted group-open:rotate-180"
               />
             </summary>
-            <p className="col-span-2 pt-1 text-sm leading-relaxed text-pretty break-words text-muted">
+            <p className="pt-1 text-sm leading-relaxed text-pretty break-words text-muted">
               {place.join(" · ")}
             </p>
           </details>
         ) : (
-          <div className="min-w-0 flex-1">{locationSummary}</div>
+          <div className="min-w-0 pr-20">{locationSummary}</div>
         )}
         <Button
           variant="ghost"
-          className="col-start-2 row-start-1 min-h-12 shrink-0 px-2 text-link"
+          className="absolute top-3 right-3 min-h-12 shrink-0 px-2 text-link"
           disabled={saving}
           onClick={locationStep.back}
         >

@@ -1,0 +1,29 @@
+[
+  {
+    "check": "caller",
+    "command": [
+      "node",
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx",
+      "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
+      "src/features/finishedGoods/jobScan/JobScanScreen.capacity.test.tsx",
+      "--reporter=json",
+      "--outputFile=output/ui-loop/s2/loop-7/focused-attempt-4.json"
+    ],
+    "exitCode": 0,
+    "seconds": 46.12359670799924
+  },
+  {
+    "check": "navigation",
+    "command": ["pnpm", "check:navigation"],
+    "exitCode": 0,
+    "seconds": 4.70717650000006
+  },
+  {
+    "check": "lint",
+    "command": ["pnpm", "lint"],
+    "exitCode": 0,
+    "seconds": 34.313085249988944
+  }
+]
