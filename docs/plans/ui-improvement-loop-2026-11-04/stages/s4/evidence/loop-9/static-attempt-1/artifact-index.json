@@ -1,0 +1,54 @@
+{
+  "scope": "Static attempt1: fallback15/navigation/full ESLint passed; pinned types failed on widened locationTable message shape. Format not run. Before moving new copy to flat owned keys.",
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-9/verification/catalogue-fallback.log",
+      "archive": "catalogue-fallback.log.gz",
+      "sourceSha256": "f8a468b0c0f6ca1d44696386a788703d3a1c93dc0069ca87fedcac0bb5b99085",
+      "archiveSha256": "2ec149dbbd85906dd391ddf0eeca55faf045940ae069de8b40fd6f8ec4dcb118"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/verification/navigation.log",
+      "archive": "navigation.log.gz",
+      "sourceSha256": "8d533ac907c70b8d50cb7c6db6cdc25e9a685e4916fb04e201c4e6a035789fd3",
+      "archiveSha256": "9fd71a408c98fda095e11f22eb373cde8bb60afc911aa2897ab9ffaea3ae0f5b"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/verification/lint.log",
+      "archive": "lint.log.gz",
+      "sourceSha256": "3ede213c0623b76bf4c1a8e277927d221db416fb636c6b207735a6e236918113",
+      "archiveSha256": "945b074cad27b53af72092ec5a21c43935299e20e744c3f36ae502fc5de73fcd"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/verification/typecheck.log",
+      "archive": "typecheck.log.gz",
+      "sourceSha256": "a9f0555f7656dfa2e69a359968f1cbaf0cc19347364fbee430a3b5e75f3c065d",
+      "archiveSha256": "35b0cfb81ad372e52c04787f9dbc4138f55ec32447cf6e2b8e2a4d7a30e12261"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/verification/static-checks.json",
+      "archive": "static-checks.json.gz",
+      "sourceSha256": "2089b676e9740c8f5a551dd44eb19411cba7d0e4255290164f3542870b75d286",
+      "archiveSha256": "0c5bd9f16c50f76e60113194736362d9fb10b5c66d7b4da10bb87dd3e7809d78"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/verify-static-phase.log",
+      "archive": "verify-static-phase.log.gz",
+      "sourceSha256": "12523180a3459383c9109da7fc92fde5c76da5ddceaaadcfd7524072e8f083e4",
+      "archiveSha256": "a0fbed0d7391c9e9ae529b368fcbc1ceef93efc3ffe971944b134be1cd8b8243"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/verify-static.mjs",
+      "archive": "verify-static.mjs.gz",
+      "sourceSha256": "71b4dcfdc5ca32661d95b44259cc2c2f85c641693f215dce95fabeeaccf706c2",
+      "archiveSha256": "3ef3531ab14eb5f6b2d6c36a06cf67b555ccf7a35174e104d16a7b5c0cca0b27"
+    },
+    {
+      "source": "Exact source verified against corrected279-case source binding",
+      "archive": "source.tar.gz",
+      "sourceTarSha256": "d73c4a396d433080d43ed1ec6d9e7c8153d77322ae643d6ea211e53928df5dd1",
+      "archiveSha256": "a2681a19f80c72dabc21208a390250f556df21cc8ad930487b3e1439d1f14d5f",
+      "sourceFiles": 705
+    }
+  ]
+}

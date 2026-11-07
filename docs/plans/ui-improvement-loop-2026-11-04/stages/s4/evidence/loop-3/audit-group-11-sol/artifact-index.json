@@ -1,0 +1,47 @@
+{
+  "scope": "Complete-input blind Sol group11 on frozen639 only; no new-source scores.",
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-3/raw-sol-g11-complete.json",
+      "archive": "raw-sol-g11-complete.json.gz",
+      "sourceSha256": "82966a0200a7d45a2fe62ec41794bed85cc208095804758e91711aac18f4e608",
+      "archiveSha256": "041f373ac1e9c30f664208b3bbb560834f45a5fbcc1471b57ef42a8fea62150c"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/audit-sol-g11-complete.json",
+      "archive": "audit-sol-g11-complete.json.gz",
+      "sourceSha256": "ae58dd962f23a206c1f30967548e6d5c224ef3f2a468dba2865ade0b73b023ba",
+      "archiveSha256": "5f4b20ff39bbfa1cf1b5a026b7c6f47a8586830e8d0f6cf4f5bc7c5d2ea14088"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/sol-run-results-g11-complete.json",
+      "archive": "sol-run-results-g11-complete.json.gz",
+      "sourceSha256": "9f14ee62d74fa51856bfd78e39b1cfaa639ad3badf7827337953b4a53c4551ea",
+      "archiveSha256": "58a9cc8d79ce989d7d25e9f979679bae4ae909fe20369f438e60c56eb1c345bc"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/effective-sol-g11-complete.md",
+      "archive": "effective-sol-g11-complete.md.gz",
+      "sourceSha256": "db4aa30233e756b3647383c102032a6d83924221c5e1bd76e23354b538f48783",
+      "archiveSha256": "9cd2b07b58e06c11e39f4beea084f3dcb92b0e1629810082cc986e7c305bda6a"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/codex-sol-g11-complete.log",
+      "archive": "codex-sol-g11-complete.log.gz",
+      "sourceSha256": "50f65927cbe47a0713acf7e1d01e58c0728af7ae5f862933ccc64e83ba91f79e",
+      "archiveSha256": "e120b2bdb7d84ca3aaad14237f0bdd427b22cc6ae985a56128e3dac4967396cb"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/sol-g11-complete-phase.log",
+      "archive": "sol-g11-complete-phase.log.gz",
+      "sourceSha256": "3935d8d3aef3a5ac2078b9f6cc1a80655c6fe0fa76aa94b082ea2c120af95cd6",
+      "archiveSha256": "c5a5d9c49523b09f721d2121ebcc8ebe7874ad49eca561fe64cb88b66f54a53c"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/sol-g11-complete-input-review.json",
+      "archive": "sol-g11-complete-input-review.json.gz",
+      "sourceSha256": "c410023e53e01e92c1e066e53b2e9c1a48998c69b0e2c390ac829e6771f768c0",
+      "archiveSha256": "fc247c67186c0a0388e80788e8b6dc0dbea87af27ad069727b12226d4741958f"
+    }
+  ]
+}

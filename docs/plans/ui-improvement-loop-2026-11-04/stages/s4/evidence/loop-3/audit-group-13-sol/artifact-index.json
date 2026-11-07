@@ -1,0 +1,47 @@
+{
+  "scope": "Blind complete-input Sol group13 frozen639 only; no new-source score.",
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-3/raw-sol-g13-complete.json",
+      "archive": "raw-sol-g13-complete.json.gz",
+      "sourceSha256": "a3947e2f4a90921d8a362769e12a985994f3fa274ee27576c03c009e4b4a64d2",
+      "archiveSha256": "570d65cca8dfb47cea7455e3b158cc9b0f10317364941b83d9c83074ada4b869"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/audit-sol-g13-complete.json",
+      "archive": "audit-sol-g13-complete.json.gz",
+      "sourceSha256": "66f167efd209d12179615c5bd1ecd9f43ced1e4facc8f9bdf7d7d8ebf46c1be1",
+      "archiveSha256": "4f88693bda858c1a50f030de5de4960f5021dfca1b4ed3f56f3d22c7bd591258"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/sol-run-results-g13-complete.json",
+      "archive": "sol-run-results-g13-complete.json.gz",
+      "sourceSha256": "599ab033f9a440c883ff0f2b44cc31f8aa6d4fe0d120b251c2e954c1c6c70f94",
+      "archiveSha256": "b5681dad9704098135e7c9aa850af9ebaebd8374efed4c9f9cfa4e7123e747e3"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/effective-sol-g13-complete.md",
+      "archive": "effective-sol-g13-complete.md.gz",
+      "sourceSha256": "9ab22df2ae2e79332b7034512599e4a9070230a913012369c87f2a1a667f65f8",
+      "archiveSha256": "0f11d72d872661fc1d279134cc75c0ca0c57598ee4d53b33dfcf586b4236c40f"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/codex-sol-g13-complete.log",
+      "archive": "codex-sol-g13-complete.log.gz",
+      "sourceSha256": "769ecfce804a763ebd28856f6e01da16970b75064080f3943565b59e73b3bde6",
+      "archiveSha256": "ee9c6cc1592af9eac68821b987e3289b35f07d8d689f14ef2a0a3e040796ccb7"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/sol-g13-complete-input-review.json",
+      "archive": "sol-g13-complete-input-review.json.gz",
+      "sourceSha256": "3f0c1b8bed8621dc3fc81f2059f4073c12c7e71b1e25f3606d0b90bddc2d9b38",
+      "archiveSha256": "a15c81375f03a9e641a006b55fce178c2a6bcfa19185c926a8eed86da59d8b17"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/sol-g13-complete-phase.log",
+      "archive": "sol-g13-complete-phase.log.gz",
+      "sourceSha256": "269b3977dfb5b87cefd2cec47d3e6c03253518b2a8b9974438e99f784fca9d97",
+      "archiveSha256": "42df34d36b70469153322e0172f9cd616cf64c1028f187f169ba5f8ed13fcbfc"
+    }
+  ]
+}

@@ -1,0 +1,191 @@
+{
+  "scope": "Four failed runtime variants: helper read undefined flat buildingStatusRowHint; actual key is layoutActions.buildingStatusRowHint. First named capture accepted; no later flow claimed. Zero observed mutation/action attempts; queried values equal before/after, not global quiescence.",
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-9/catalogue-recovery-failed-en-desktop.png",
+      "archive": "catalogue-recovery-failed-en-desktop.png",
+      "sourceSha256": "05085a032a53e106b3f16d40f425024f512e6f3012d961fa74ff981c9306fd84",
+      "archiveSha256": "05085a032a53e106b3f16d40f425024f512e6f3012d961fa74ff981c9306fd84"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/catalogue-recovery-failed-en-mobile.png",
+      "archive": "catalogue-recovery-failed-en-mobile.png",
+      "sourceSha256": "ebdcc3450310805cf68829884c919a2e1783f90a4edc19fd47cb88133cb4a7c1",
+      "archiveSha256": "ebdcc3450310805cf68829884c919a2e1783f90a4edc19fd47cb88133cb4a7c1"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/catalogue-recovery-failed-th-desktop.png",
+      "archive": "catalogue-recovery-failed-th-desktop.png",
+      "sourceSha256": "fcf368b38b2ba73af699478585536dfdf41b8105e7c16651ab8f8bf588ce7c8f",
+      "archiveSha256": "fcf368b38b2ba73af699478585536dfdf41b8105e7c16651ab8f8bf588ce7c8f"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/catalogue-recovery-failed-th-mobile.png",
+      "archive": "catalogue-recovery-failed-th-mobile.png",
+      "sourceSha256": "f88039a54b0d3148e47cb7cfe2e87203c4a1fd487c163c207f38d90933be7c12",
+      "archiveSha256": "f88039a54b0d3148e47cb7cfe2e87203c4a1fd487c163c207f38d90933be7c12"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/catalogue-recovery-runtime-phase.log",
+      "archive": "catalogue-recovery-runtime-phase.log.gz",
+      "sourceSha256": "35b182ac2de4e00f4db6fc5b94e30d6e23a5b8ea9e32416de9c9aa30c4a5dd24",
+      "archiveSha256": "b1e57f8f465fbe6a7ad28aa0269b4d9a934c9e7714a2f0f7bf2d6ade0c57dba1"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/catalogue-recovery-runtime.json",
+      "archive": "catalogue-recovery-runtime.json.gz",
+      "sourceSha256": "e48a3dc01f808cbfec3839282843aaf01455416bfb7ef501eb3ca9613780f480",
+      "archiveSha256": "788565d23516a0c775e33493ff3d1bfd57d2f8097cebfc71d733989a497b2b3f"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/catalogue-recovery-runtime.mjs",
+      "archive": "catalogue-recovery-runtime.mjs.gz",
+      "sourceSha256": "a4719a25625bfb9801b09dc92faea0a43979697ee9b8757355c2994a0beaa390",
+      "archiveSha256": "c0e368707d6ba58d6afb317de4848be75faa5267b18e7f0aea9440fc16ad8691"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/locations-empty__en-desktop-dark--clear-focused.aria.yml",
+      "archive": "locations-empty__en-desktop-dark--clear-focused.aria.yml.gz",
+      "sourceSha256": "1ade35ebadf9f5836af081b6972b388c4e23aa22b0c79b8466ab707be36c811a",
+      "archiveSha256": "7ab16a2502d2cdb69b59bc4628538d2eedf83da624bbbdb635d044a17f394846"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/locations-empty__en-desktop-dark--clear-focused.png",
+      "archive": "locations-empty__en-desktop-dark--clear-focused.png",
+      "sourceSha256": "6ac813c8642b6376aa7a4f51fefedee386b8eef7d828ae13fa496a21d9ab92c8",
+      "archiveSha256": "6ac813c8642b6376aa7a4f51fefedee386b8eef7d828ae13fa496a21d9ab92c8"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/locations-empty__en-mobile-dark--clear-focused.aria.yml",
+      "archive": "locations-empty__en-mobile-dark--clear-focused.aria.yml.gz",
+      "sourceSha256": "a22fee12d049c71d561fb8fbca29958a8098269efdc212c632c703820c405d1c",
+      "archiveSha256": "084f4a1be005833dfed8973dd089a361b6fec176325e4b3278dc168c23281de4"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/locations-empty__en-mobile-dark--clear-focused.png",
+      "archive": "locations-empty__en-mobile-dark--clear-focused.png",
+      "sourceSha256": "574169be94cff4891fdd53693e959713ba81c9c55da472d5dd821da6acf53bce",
+      "archiveSha256": "574169be94cff4891fdd53693e959713ba81c9c55da472d5dd821da6acf53bce"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/locations-empty__th-desktop-light--clear-focused.aria.yml",
+      "archive": "locations-empty__th-desktop-light--clear-focused.aria.yml.gz",
+      "sourceSha256": "c9f91d216c47c3e43c6e81494f25eca1e518899dbb9447b68818ff3e97d7d785",
+      "archiveSha256": "189dec191d857b30cb6c93293e408467eb1e3b2e56a5a66852158c6cf6de6de1"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/locations-empty__th-desktop-light--clear-focused.png",
+      "archive": "locations-empty__th-desktop-light--clear-focused.png",
+      "sourceSha256": "d51e4576f41f6c477d44557f5a4b3f92bdff530ea9577d5c9ec75b7a0c21d163",
+      "archiveSha256": "d51e4576f41f6c477d44557f5a4b3f92bdff530ea9577d5c9ec75b7a0c21d163"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/locations-empty__th-mobile-light--clear-focused.aria.yml",
+      "archive": "locations-empty__th-mobile-light--clear-focused.aria.yml.gz",
+      "sourceSha256": "9da0907be4ca7a0d7a3ee29fc6473134d6256e14ac1bec97e4a33c04b0c686d4",
+      "archiveSha256": "0f59ceebdab28bca9ed6076d61aa6f5203e858d51b083747e4b88e5c18536829"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/locations-empty__th-mobile-light--clear-focused.png",
+      "archive": "locations-empty__th-mobile-light--clear-focused.png",
+      "sourceSha256": "5164e76ff4629f0e397ac4b04c2958c85ccd04a5b451bc272db64533a5c0320c",
+      "archiveSha256": "5164e76ff4629f0e397ac4b04c2958c85ccd04a5b451bc272db64533a5c0320c"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/pair-attempts/locations-empty__en-desktop-dark--clear-focused-56d64c3b-efdc-4143-a937-416acd841ecb/attempt-1.after.aria.yml",
+      "archive": "pair-attempts/locations-empty__en-desktop-dark--clear-focused-56d64c3b-efdc-4143-a937-416acd841ecb/attempt-1.after.aria.yml.gz",
+      "sourceSha256": "1ade35ebadf9f5836af081b6972b388c4e23aa22b0c79b8466ab707be36c811a",
+      "archiveSha256": "7ab16a2502d2cdb69b59bc4628538d2eedf83da624bbbdb635d044a17f394846"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/pair-attempts/locations-empty__en-desktop-dark--clear-focused-56d64c3b-efdc-4143-a937-416acd841ecb/attempt-1.before.aria.yml",
+      "archive": "pair-attempts/locations-empty__en-desktop-dark--clear-focused-56d64c3b-efdc-4143-a937-416acd841ecb/attempt-1.before.aria.yml.gz",
+      "sourceSha256": "1ade35ebadf9f5836af081b6972b388c4e23aa22b0c79b8466ab707be36c811a",
+      "archiveSha256": "7ab16a2502d2cdb69b59bc4628538d2eedf83da624bbbdb635d044a17f394846"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/pair-attempts/locations-empty__en-desktop-dark--clear-focused-56d64c3b-efdc-4143-a937-416acd841ecb/attempt-1.json",
+      "archive": "pair-attempts/locations-empty__en-desktop-dark--clear-focused-56d64c3b-efdc-4143-a937-416acd841ecb/attempt-1.json.gz",
+      "sourceSha256": "a5cc1636cc645c488785a8a8a1e7e427db4e5dab278733395456b8db5a2ec12c",
+      "archiveSha256": "6f6dfa14a8075d0c9070eb00a7e5e93e64cb4b5536ea2983b270ae72caf1a11c"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/pair-attempts/locations-empty__en-desktop-dark--clear-focused-56d64c3b-efdc-4143-a937-416acd841ecb/attempt-1.png",
+      "archive": "pair-attempts/locations-empty__en-desktop-dark--clear-focused-56d64c3b-efdc-4143-a937-416acd841ecb/attempt-1.png",
+      "sourceSha256": "6ac813c8642b6376aa7a4f51fefedee386b8eef7d828ae13fa496a21d9ab92c8",
+      "archiveSha256": "6ac813c8642b6376aa7a4f51fefedee386b8eef7d828ae13fa496a21d9ab92c8"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/pair-attempts/locations-empty__en-mobile-dark--clear-focused-91f5823d-e4e3-4915-9ec2-90ad2b3b987f/attempt-1.after.aria.yml",
+      "archive": "pair-attempts/locations-empty__en-mobile-dark--clear-focused-91f5823d-e4e3-4915-9ec2-90ad2b3b987f/attempt-1.after.aria.yml.gz",
+      "sourceSha256": "a22fee12d049c71d561fb8fbca29958a8098269efdc212c632c703820c405d1c",
+      "archiveSha256": "084f4a1be005833dfed8973dd089a361b6fec176325e4b3278dc168c23281de4"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/pair-attempts/locations-empty__en-mobile-dark--clear-focused-91f5823d-e4e3-4915-9ec2-90ad2b3b987f/attempt-1.before.aria.yml",
+      "archive": "pair-attempts/locations-empty__en-mobile-dark--clear-focused-91f5823d-e4e3-4915-9ec2-90ad2b3b987f/attempt-1.before.aria.yml.gz",
+      "sourceSha256": "a22fee12d049c71d561fb8fbca29958a8098269efdc212c632c703820c405d1c",
+      "archiveSha256": "084f4a1be005833dfed8973dd089a361b6fec176325e4b3278dc168c23281de4"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/pair-attempts/locations-empty__en-mobile-dark--clear-focused-91f5823d-e4e3-4915-9ec2-90ad2b3b987f/attempt-1.json",
+      "archive": "pair-attempts/locations-empty__en-mobile-dark--clear-focused-91f5823d-e4e3-4915-9ec2-90ad2b3b987f/attempt-1.json.gz",
+      "sourceSha256": "a5cc1636cc645c488785a8a8a1e7e427db4e5dab278733395456b8db5a2ec12c",
+      "archiveSha256": "6f6dfa14a8075d0c9070eb00a7e5e93e64cb4b5536ea2983b270ae72caf1a11c"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/pair-attempts/locations-empty__en-mobile-dark--clear-focused-91f5823d-e4e3-4915-9ec2-90ad2b3b987f/attempt-1.png",
+      "archive": "pair-attempts/locations-empty__en-mobile-dark--clear-focused-91f5823d-e4e3-4915-9ec2-90ad2b3b987f/attempt-1.png",
+      "sourceSha256": "574169be94cff4891fdd53693e959713ba81c9c55da472d5dd821da6acf53bce",
+      "archiveSha256": "574169be94cff4891fdd53693e959713ba81c9c55da472d5dd821da6acf53bce"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/pair-attempts/locations-empty__th-desktop-light--clear-focused-272785b7-9e9d-448c-81bb-7c86a4301ac0/attempt-1.after.aria.yml",
+      "archive": "pair-attempts/locations-empty__th-desktop-light--clear-focused-272785b7-9e9d-448c-81bb-7c86a4301ac0/attempt-1.after.aria.yml.gz",
+      "sourceSha256": "c9f91d216c47c3e43c6e81494f25eca1e518899dbb9447b68818ff3e97d7d785",
+      "archiveSha256": "189dec191d857b30cb6c93293e408467eb1e3b2e56a5a66852158c6cf6de6de1"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/pair-attempts/locations-empty__th-desktop-light--clear-focused-272785b7-9e9d-448c-81bb-7c86a4301ac0/attempt-1.before.aria.yml",
+      "archive": "pair-attempts/locations-empty__th-desktop-light--clear-focused-272785b7-9e9d-448c-81bb-7c86a4301ac0/attempt-1.before.aria.yml.gz",
+      "sourceSha256": "c9f91d216c47c3e43c6e81494f25eca1e518899dbb9447b68818ff3e97d7d785",
+      "archiveSha256": "189dec191d857b30cb6c93293e408467eb1e3b2e56a5a66852158c6cf6de6de1"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/pair-attempts/locations-empty__th-desktop-light--clear-focused-272785b7-9e9d-448c-81bb-7c86a4301ac0/attempt-1.json",
+      "archive": "pair-attempts/locations-empty__th-desktop-light--clear-focused-272785b7-9e9d-448c-81bb-7c86a4301ac0/attempt-1.json.gz",
+      "sourceSha256": "a014025629423f6ee698ec3d6621bc8be9e2152c5afc2be09e563e123e1aa201",
+      "archiveSha256": "9a420678a446569d3ec33062fc7211b10c5c13062a869e1ca036a248bbaff105"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/pair-attempts/locations-empty__th-desktop-light--clear-focused-272785b7-9e9d-448c-81bb-7c86a4301ac0/attempt-1.png",
+      "archive": "pair-attempts/locations-empty__th-desktop-light--clear-focused-272785b7-9e9d-448c-81bb-7c86a4301ac0/attempt-1.png",
+      "sourceSha256": "d51e4576f41f6c477d44557f5a4b3f92bdff530ea9577d5c9ec75b7a0c21d163",
+      "archiveSha256": "d51e4576f41f6c477d44557f5a4b3f92bdff530ea9577d5c9ec75b7a0c21d163"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/pair-attempts/locations-empty__th-mobile-light--clear-focused-7e8e0c5e-1a02-4793-aabc-6b553b1195d9/attempt-1.after.aria.yml",
+      "archive": "pair-attempts/locations-empty__th-mobile-light--clear-focused-7e8e0c5e-1a02-4793-aabc-6b553b1195d9/attempt-1.after.aria.yml.gz",
+      "sourceSha256": "9da0907be4ca7a0d7a3ee29fc6473134d6256e14ac1bec97e4a33c04b0c686d4",
+      "archiveSha256": "0f59ceebdab28bca9ed6076d61aa6f5203e858d51b083747e4b88e5c18536829"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/pair-attempts/locations-empty__th-mobile-light--clear-focused-7e8e0c5e-1a02-4793-aabc-6b553b1195d9/attempt-1.before.aria.yml",
+      "archive": "pair-attempts/locations-empty__th-mobile-light--clear-focused-7e8e0c5e-1a02-4793-aabc-6b553b1195d9/attempt-1.before.aria.yml.gz",
+      "sourceSha256": "9da0907be4ca7a0d7a3ee29fc6473134d6256e14ac1bec97e4a33c04b0c686d4",
+      "archiveSha256": "0f59ceebdab28bca9ed6076d61aa6f5203e858d51b083747e4b88e5c18536829"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/pair-attempts/locations-empty__th-mobile-light--clear-focused-7e8e0c5e-1a02-4793-aabc-6b553b1195d9/attempt-1.json",
+      "archive": "pair-attempts/locations-empty__th-mobile-light--clear-focused-7e8e0c5e-1a02-4793-aabc-6b553b1195d9/attempt-1.json.gz",
+      "sourceSha256": "a014025629423f6ee698ec3d6621bc8be9e2152c5afc2be09e563e123e1aa201",
+      "archiveSha256": "9a420678a446569d3ec33062fc7211b10c5c13062a869e1ca036a248bbaff105"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/pair-attempts/locations-empty__th-mobile-light--clear-focused-7e8e0c5e-1a02-4793-aabc-6b553b1195d9/attempt-1.png",
+      "archive": "pair-attempts/locations-empty__th-mobile-light--clear-focused-7e8e0c5e-1a02-4793-aabc-6b553b1195d9/attempt-1.png",
+      "sourceSha256": "5164e76ff4629f0e397ac4b04c2958c85ccd04a5b451bc272db64533a5c0320c",
+      "archiveSha256": "5164e76ff4629f0e397ac4b04c2958c85ccd04a5b451bc272db64533a5c0320c"
+    }
+  ]
+}

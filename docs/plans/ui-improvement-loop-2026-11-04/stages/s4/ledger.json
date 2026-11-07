@@ -90,28 +90,28 @@
       "appHash": "041bbeb02b5bafe99b169d9e6df119a92c491b21ff553ffef9d31111f1895328",
       "captureAttempts": [
         {
-          "batch": "0–7",
+          "batch": "0\u20137",
           "exitCode": 1,
           "images": 0,
           "evidence": "evidence/loop-1/capture-auth-failure.json"
         },
         {
-          "batch": "0–7 retry",
+          "batch": "0\u20137 retry",
           "exitCode": 0,
           "images": 32
         },
         {
-          "batch": "8–15",
+          "batch": "8\u201315",
           "exitCode": 0,
           "images": 32
         },
         {
-          "batch": "16–23",
+          "batch": "16\u201323",
           "exitCode": 0,
           "images": 32
         },
         {
-          "batch": "24–27",
+          "batch": "24\u201327",
           "exitCode": 0,
           "images": 16
         },
@@ -236,7 +236,72 @@
       "appHash": "a8899b86cad6f8151b0941905d6e5b6bd09350e4230042b8cf786b3e7500f5c6",
       "buildId": "G7VTenJd9bqHEKC2q4QhB",
       "status": "frozen-auditing",
-      "scores": {},
+      "scores": {
+        "sol": {
+          "buildings": 8,
+          "buildings-empty": 8,
+          "buildings-loading": 9,
+          "buildings-error": 9,
+          "building-new": 9,
+          "building-new-dirty": 9,
+          "building-map": 7,
+          "building-table": 8,
+          "building-model": 8,
+          "building-settings": 9,
+          "building-help": 9,
+          "building-usage": 8,
+          "floor-editor": 8,
+          "floor-dimensions": 8,
+          "floor-area-new": 8,
+          "floor-location-new": 8,
+          "review-active": 8,
+          "building-unavailable": 9,
+          "locations": 8,
+          "locations-empty": 8,
+          "floor-offset": 8,
+          "floor-empty-search": 8,
+          "building-loading": 9,
+          "building-new-pending": 8,
+          "floor-selection": 7,
+          "floor-spot-edit": 8,
+          "floor-positions": 9,
+          "building-status-confirm": 9,
+          "review-draft": 8,
+          "building-vacant": 8
+        },
+        "opus": {
+          "buildings": 8,
+          "buildings-empty": 8,
+          "buildings-loading": 9,
+          "buildings-error": 8,
+          "building-new": 8,
+          "building-new-dirty": 8,
+          "building-map": 8,
+          "building-table": 8,
+          "building-model": 7,
+          "building-settings": 7,
+          "building-help": 8,
+          "building-usage": 8,
+          "floor-editor": 8,
+          "floor-dimensions": 8,
+          "floor-area-new": 8,
+          "floor-location-new": 7,
+          "review-active": 7,
+          "building-unavailable": 7,
+          "locations": 7,
+          "locations-empty": 8,
+          "floor-offset": 7,
+          "floor-empty-search": 8,
+          "building-loading": 9,
+          "building-new-pending": 8,
+          "floor-selection": 8,
+          "floor-spot-edit": 8,
+          "floor-positions": 8,
+          "building-status-confirm": 8,
+          "review-draft": 7,
+          "building-vacant": 8
+        }
+      },
       "gatePassed": false,
       "note": "Frozen 639032f6 source900 files, runtime86 artifacts and146 healthy canonical PNG/ARIA pairs. Independent Loop3 audits queued, no scores inherited. Eight malformed-review readiness failures remain genuine; overallPassed=false. New app boundary fixes are separate.",
       "checks": {
@@ -319,8 +384,8 @@
       "auditBinding": "evidence/loop-3/audit-freeze/audit-bundle-binding.json",
       "auditProgress": {
         "completeGroups": {
-          "sol": [1, 2, 3, 4, 5, 6, 7, 8, 9],
-          "opus": [1, 2, 3, 4, 5, 6, 7, 8, 9]
+          "sol": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
+          "opus": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
         },
         "catalogueSol": 8,
         "catalogueOpusComplete": 8,
@@ -350,7 +415,15 @@
           "evidence/loop-3/audit-group-8-opus-attempt-1",
           "evidence/loop-3/audit-group-8-opus",
           "evidence/loop-3/audit-group-9-sol",
-          "evidence/loop-3/audit-group-9-opus"
+          "evidence/loop-3/audit-group-9-opus",
+          "evidence/loop-3/audit-group-10-sol",
+          "evidence/loop-3/audit-group-10-opus",
+          "evidence/loop-3/audit-group-11-sol",
+          "evidence/loop-3/audit-group-11-opus",
+          "evidence/loop-3/audit-group-12-sol",
+          "evidence/loop-3/audit-group-12-opus",
+          "evidence/loop-3/audit-group-13-sol",
+          "evidence/loop-3/audit-group-13-opus"
         ],
         "group2Opus": {
           "buildings-empty": 8,
@@ -375,8 +448,8 @@
           "building-table": 8
         },
         "remainingGroups": {
-          "sol": [10, 11, 12, 13],
-          "opus": [10, 11, 12, 13]
+          "sol": [],
+          "opus": []
         },
         "group5Sol": {
           "building-model": 8,
@@ -426,7 +499,41 @@
           "locations-empty": 8,
           "floor-offset": 7,
           "floor-empty-search": 8
-        }
+        },
+        "group10Sol": {
+          "building-loading": 9,
+          "building-new-pending": 8
+        },
+        "group10Opus": {
+          "building-loading": 9,
+          "building-new-pending": 8
+        },
+        "group11Sol": {
+          "floor-selection": 7,
+          "floor-spot-edit": 8,
+          "floor-positions": 9
+        },
+        "group11Opus": {
+          "floor-selection": 8,
+          "floor-spot-edit": 8,
+          "floor-positions": 8
+        },
+        "group12Sol": {
+          "building-status-confirm": 9,
+          "review-draft": 8
+        },
+        "group12Opus": {
+          "building-status-confirm": 8,
+          "review-draft": 7
+        },
+        "group13Sol": {
+          "building-vacant": 8
+        },
+        "group13Opus": {
+          "building-vacant": 8
+        },
+        "summary": "evidence/loop-3/dual-audit-summary/artifact-index.json",
+        "allScreensAtLeastNineBoth": false
       }
     },
     {
@@ -658,6 +765,34 @@
         "No business completion, registered fixture, worker permission or physical-device coverage; fixture windows CLOSED.",
         "Zero observed mutation attempts and query equality remain scoped evidence, not global write-quiescence proof."
       ]
+    },
+    {
+      "loop": 9,
+      "commit": "86bf9b0ff991455210ecc02b607543113edd77ba",
+      "appHash": "f02709774c944e14ab0f35cd00bf4a028bded6331a562725285d0ec82df55d4f",
+      "scores": {},
+      "gatePassed": false,
+      "checks": {
+        "callerInitial": "276/279; three test fixture/selector failures preserved",
+        "callerCorrected": "279/279 before flat translation-key correction",
+        "callerAfterKeyCorrection": "34/34 affected catalogue/fallback cases",
+        "navigation": "passed",
+        "lint": "passed",
+        "typecheck": "passed pinnedBun1.4.3",
+        "format": "passed",
+        "build": "passed source unchanged tsconfig restored",
+        "standardCaptures": {
+          "healthy": 48,
+          "expected": 146,
+          "complete": false
+        },
+        "catalogueRecoveryRuntime": "4/4 passed;12 accepted pairs",
+        "mapReviewOffsetRuntime": "4/4 passed;16 accepted pairs",
+        "selectionReachabilityRuntime": "0/4 overall; native flows4/4, reachability0/4;20 semantic pairs do not establish unobscured pixels"
+      },
+      "note": "Targeted checkpoint. Sticky inline footer obscures functional native disclosures; original red retained. Next approved fixes: scoped inline footer/phone duplicate suppression and table-before-static-model. No current-source independent scores or full-stage pass.",
+      "evidence": "evidence/loop-9/targeted-current/artifact-index.json",
+      "report": "loop-9-checkpoint.md"
     }
   ]
 }

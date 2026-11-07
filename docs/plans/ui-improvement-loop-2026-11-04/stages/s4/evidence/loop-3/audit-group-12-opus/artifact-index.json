@@ -1,0 +1,53 @@
+{
+  "scope": "Complete-input blind Kiro Opus group12 on frozen639 only; no new-source scores.",
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-3/raw-opus-g12-complete.json",
+      "archive": "raw-opus-g12-complete.json.gz",
+      "sourceSha256": "9b7eaba945934555c6bf6dcbd2694a6ac54b28fd903c041132fd9557f70291ef",
+      "archiveSha256": "b4ed8b5d819c261eec228ef2e9ff8e05ccca55c5a5f9664d92513d202be511ed"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/audit-opus-g12-complete.json",
+      "archive": "audit-opus-g12-complete.json.gz",
+      "sourceSha256": "717c34ec8ee9012410514dd94e70c97ccf9e7fe3b44592ed7b88b19462b29540",
+      "archiveSha256": "37b833e450a91fc76ad7cfdc00297df34508ca4d9a6f3ec91a0e65b8b606a523"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/opus-run-results-g12-complete.json",
+      "archive": "opus-run-results-g12-complete.json.gz",
+      "sourceSha256": "f88429aaaa42588ed2eb3f4ab25a6d54c527968251706a6fe21719ce7f5e0eb1",
+      "archiveSha256": "700510fe07d7ab4c1e6a7e4824b2c20f41bab8f1173e7d28b0db1020777f0c37"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/effective-opus-g12-complete.md",
+      "archive": "effective-opus-g12-complete.md.gz",
+      "sourceSha256": "d172c89d18caad8be6258d6ef2b745ca2e9a48609e0932d19094e8df11d44341",
+      "archiveSha256": "7e327092d1a913f264b344df859ca0e75b313005039e8c26803699bba457086b"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/kiro-opus-g12-complete.log",
+      "archive": "kiro-opus-g12-complete.log.gz",
+      "sourceSha256": "c29486b066ad198f98a0a9410a45c6f936ba13b2d11046ac9ed24192239ab476",
+      "archiveSha256": "2b02b21e0cae0f412cacfb3a2d822c906d6165d1b091adbacec24fb008a9468a"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/opus-g12-complete-input-review.json",
+      "archive": "opus-g12-complete-input-review.json.gz",
+      "sourceSha256": "3d1f5b808c0d2c29aadf2ef7203188c9b4ec602319c3e683c91b4c32a8945677",
+      "archiveSha256": "f469ea57d78e0d45492772acf4cc2f046e3b7702d74863514f69c569cecefb61"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/opus-g12-complete-phase.log",
+      "archive": "opus-g12-complete-phase.log.gz",
+      "sourceSha256": "3fa367bab96dd327712dd67c8eb5b5ba6b57e1b46710f2fd198db9269703c3b0",
+      "archiveSha256": "679ba27910fb995772fae304b19e46253d310cf4e1eadae501ab0fb26e020502"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/kiro-models-g12-complete.json",
+      "archive": "kiro-models-g12-complete.json.gz",
+      "sourceSha256": "976f501887360df7227db41548e6a5e11615349f3ccebbfd21e7f219448778be",
+      "archiveSha256": "986b58801580ab5bd61211264d79b26dab9d14e1254dd3130038ac9705420d98"
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "scope": "Original failed279-case batch276pass3failure; exact failed source and logs preserved before test-only correction. No visual or stage gate.",
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-9/attempt-1/check-owned-group.mjs",
+      "archive": "check-owned-group.mjs.gz",
+      "sourceSha256": "7bbc57b94d328c88b68b25e258a3476ef083273136da99bfc886c6771a05384a",
+      "archiveSha256": "b09a8ba778fec1b56284e9620aa7670792acf7ef14d5f5bda60574c62601cff0"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/attempt-1/owned-group-checks.json",
+      "archive": "owned-group-checks.json.gz",
+      "sourceSha256": "d29073bfc912749e838b4ac2c67849ac53b701383dcd4d813aaded2e465829ea",
+      "archiveSha256": "e0e74e06cfb3e09a707796c879fc179f9159872cebab6027a053da6c075700a4"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/attempt-1/owned-group-phase.log",
+      "archive": "owned-group-phase.log.gz",
+      "sourceSha256": "03c742e88aa511a6a4ff041346ddce3d3e9bdf540c517f90b3da64499b91d480",
+      "archiveSha256": "f8c9643efe1e3a73cd98e7b619f1bb70080a6708746bacb8a6626adccab3d4e2"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/attempt-1/owned-group-source.json",
+      "archive": "owned-group-source.json.gz",
+      "sourceSha256": "d598d53e7eafc6253650ce76672df286c27790ed0aab1742a83d30eacf66763c",
+      "archiveSha256": "ab9b197a953dd7e4d60ada23ecec09c2b431731744038c5c80fee81757135e59"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/attempt-1/owned-group-tests.json",
+      "archive": "owned-group-tests.json.gz",
+      "sourceSha256": "dda17f73f955c4ca6c78e2819a1c5400af65ad69d45a32c88e57e97f49bbabf8",
+      "archiveSha256": "b19b09c9dd732ca59e329a82976f9ac3fb3c8521233b42a3a80682b5dcbd3ff1"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/attempt-1/owned-group-tests.log",
+      "archive": "owned-group-tests.log.gz",
+      "sourceSha256": "ec06e28d1a4a9e13b1371ac52464faa8c06fc887baafaa689ef84064e78b30e6",
+      "archiveSha256": "894da68f24c52aea2691c7691ebfbbe7ac6a4006ef44c6448891d1246aa52bee"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/attempt-1/source",
+      "archive": "source.tar.gz",
+      "sourceTarSha256": "bbeb468771db0406711a19d0919a61c14f0db12eab6c9d69180f07fcbe7ebb82",
+      "archiveSha256": "5945cc228fecf396f5ce78c15427f82a4e381c8c1039965a1e34bb77f33fb60b",
+      "sourceFiles": 705
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/attempt-1-diagnosis.json",
+      "archive": "attempt-1-diagnosis.json.gz",
+      "sourceSha256": "1727cb61484e2a0589fa164b7acb389e3601533a8bc571e333d388e1db80db37",
+      "archiveSha256": "4adb7ce30a75c2f2190b76e7d36c10769f60529fde7bd23ffb5610eb0bd78f38"
+    }
+  ]
+}

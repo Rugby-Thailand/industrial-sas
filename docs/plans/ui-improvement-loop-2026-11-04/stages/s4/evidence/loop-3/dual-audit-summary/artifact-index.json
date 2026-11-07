@@ -1,0 +1,23 @@
+{
+  "scope": "Completed26 blind historical groups; gate false and runtime failures retained.",
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-3/dual-audit-summary.json",
+      "archive": "dual-audit-summary.json.gz",
+      "sourceSha256": "f3a02b379b69fda5b473f1e64805e58b6defb4fe080f605a2a9c04899a142efa",
+      "archiveSha256": "7e5dc598dbf974cedfe26507b95ef1d50355ae49fc085132bef7f3dbfd19d1e3"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/dual-audit-summary.md",
+      "archive": "dual-audit-summary.md.gz",
+      "sourceSha256": "39d1f62fb5fcf0f64873da11f43f0abdbc5e849357316a6cbecbad3b6fa5b20c",
+      "archiveSha256": "8e75b634539226849c1a4b9cd04746f598f2ac963532a4da79d70c25baa50d62"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/loop3-binding-after-all-audits.json",
+      "archive": "loop3-binding-after-all-audits.json.gz",
+      "sourceSha256": "42992aa3e61f6efd544c81dbd9da8e7e340168b82ce2cc52e4ad74552bd6e07d",
+      "archiveSha256": "e564d52526e35a6b306b5e8a3e3be64ffe579c75a693bf5a937279dbcc33c304"
+    }
+  ]
+}

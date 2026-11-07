@@ -1,0 +1,47 @@
+{
+  "scope": "Complete-input blind Sol group12 on frozen639 only; no new-source scores.",
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-3/raw-sol-g12-complete.json",
+      "archive": "raw-sol-g12-complete.json.gz",
+      "sourceSha256": "3d02f45b91d88283945abe313729b9303beb4947185c3fe2607c25734bff88df",
+      "archiveSha256": "977169e056136d1e43b3d0829e66b869aade8bec6ceaa45e7652a47c248c0c2d"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/audit-sol-g12-complete.json",
+      "archive": "audit-sol-g12-complete.json.gz",
+      "sourceSha256": "c8ecab127bb2226faa85d5b39c9d1f39ede161e135f320237f039c5ab2bd08dd",
+      "archiveSha256": "85700f728d97288a9424b6ea61cadf726341f1455e39263c4ae5df5ac9bf2c23"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/sol-run-results-g12-complete.json",
+      "archive": "sol-run-results-g12-complete.json.gz",
+      "sourceSha256": "1ea6b290effc29d4d5973f32224d43a69fc74015ca84e146ba87b446e09e4dff",
+      "archiveSha256": "cc272439a335f698a227b88097709f31ae503004e5c994c32cad7f167b65cdab"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/effective-sol-g12-complete.md",
+      "archive": "effective-sol-g12-complete.md.gz",
+      "sourceSha256": "c7f305f9c6bba009f6f23b5e26285871e3a94c85e0d16465cffeb3d34ee7f654",
+      "archiveSha256": "df91201db8478c1499c4e80f807b9ea411891f0a4d55e4f0a48c81e737ec07e4"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/codex-sol-g12-complete.log",
+      "archive": "codex-sol-g12-complete.log.gz",
+      "sourceSha256": "ed51affd28882938be869f41cd307c7625bda191a03c673405d854d23fa5e242",
+      "archiveSha256": "cad0cbf0a6a108cb52635b179203086bc3df31a9ece88f85610945a33e11bc1d"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/sol-g12-complete-input-review.json",
+      "archive": "sol-g12-complete-input-review.json.gz",
+      "sourceSha256": "0cb3881809564f406486a9c1751ae133ebad8121d64cf7f66a62ef7746a6691e",
+      "archiveSha256": "79f27e8bbf2d37ca9373993974024f9d22018340304bd301aac383558efcf20b"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-3/sol-g12-complete-phase.log",
+      "archive": "sol-g12-complete-phase.log.gz",
+      "sourceSha256": "f7c25d331d0f5fc654f4cb1342afde48663974023be5a71930db1603b03c8e4d",
+      "archiveSha256": "1aba8c1cef094142da1e39d696c48fc35193307cf45b4edadf6e6a28f14ddbf0"
+    }
+  ]
+}

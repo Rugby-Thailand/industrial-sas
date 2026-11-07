@@ -1,0 +1,23 @@
+{
+  "scope": "Pre-browser validation failed: layout-only response intentionally omits placements; no stage browser variants started. No source change.",
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-9/selection-reachability-runtime.mjs",
+      "archive": "selection-reachability-runtime.mjs.gz",
+      "sourceSha256": "3f3d53157fc0146bc78f62e8f9d65f93bbc8f06dd29f78ff912d348d8a7af674",
+      "archiveSha256": "eacfb6c9e99a76b11a7eeb61244d7b1cc834f3206bd938dfd77c6623163107c6"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/selection-reachability-runtime.json",
+      "archive": "selection-reachability-runtime.json.gz",
+      "sourceSha256": "4e5dd4096ea7fb073b418a55f0f404a57686ad41aa365fc3ae943d144935010b",
+      "archiveSha256": "a980bce93bc18325e4c105d65a21c1161d67cb232c34132a5654071a1f1fb45e"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-9/selection-reachability-runtime-phase.log",
+      "archive": "selection-reachability-runtime-phase.log.gz",
+      "sourceSha256": "e8315ae105558d5301f2b97d91e14f66652a932d9e02e431702e88f419a5a855",
+      "archiveSha256": "ab94d6efedff0431dc8820a9cd793943663cef4aa7558b819b2f0ddea24f2c1b"
+    }
+  ]
+}

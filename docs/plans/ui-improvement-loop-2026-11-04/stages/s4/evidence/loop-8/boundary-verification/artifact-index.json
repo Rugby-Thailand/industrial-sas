@@ -1,0 +1,18 @@
+{
+  "evidenceCommit": "646ac557ac39ab506f75af2b6a95badd6f83e3fc",
+  "scope": "All24 Loop2 and26 Loop3 provenance bindings verified after immutable targeted evidence commit; no original input changed.",
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-8/loop2-binding-after-freeze.json",
+      "archive": "loop2-binding-after-freeze.json.gz",
+      "sourceSha256": "774cb6fd0a3f58411a3defcf71a49caafbf45929f933041966b61964977ba4e4",
+      "archiveSha256": "cd365da92cf344e9e91d868e8ff17f2d8b261311433a3a6635ee77115333ff92"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-8/loop3-binding-after-freeze.json",
+      "archive": "loop3-binding-after-freeze.json.gz",
+      "sourceSha256": "0dd9fab70a8e040f4a8c33c6dca17df7e75eb8ad3d1ec9c3c1f87059b05a07ac",
+      "archiveSha256": "ad3c7faacb455c6461bf582f748a540fc41704ac3e3cb2cb9a5eaa48d179ea05"
+    }
+  ]
+}
