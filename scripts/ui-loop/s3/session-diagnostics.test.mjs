@@ -464,7 +464,7 @@ test("reviewed helper hashes retain only explicit refresh, drain, scoped focus a
   const build = JSON.parse(
     readFileSync(
       new URL(
-        "../../../docs/plans/ui-improvement-loop-2026-11-04/stages/s3/focus-loop3-boundary.json",
+        "../../../docs/plans/ui-improvement-loop-2026-11-04/stages/s3/calibration-loop4-boundary.json",
         import.meta.url,
       ),
       "utf8",
