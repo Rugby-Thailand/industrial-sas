@@ -80,7 +80,7 @@
       "scope": "Condense repeated existing scope prose and heading focus styling; evaluate touch quantity controls only if blank/zero/decimal editing and validation stay exactly equivalent. Preserve current autofocus, all fields and save/cancel history.",
       "findingIds": ["S2-L6-sol-11", "S2-L6-sol-12", "S2-L6-opus-46"],
       "status": "selected; not implemented or verified",
-      "implementationStatus": "Implemented single existing scope paragraph in DialogDescription, title-sized focus outline and optional quantity touch controls. Blank/invalid stays disabled, no synthesized default; native decimal/zero typing retained. New caller regression covers blank/zero/decimal and exact save payload."
+      "implementationStatus": "Single scope paragraph and title-sized focus outline retained. Optional steppers removed after actual1.1 decrement regression exposed binary decimal artifact. Original direct Field render block and whole ticketDraft module byte-equal to25fa boundary; no rounding or increment rule. Exact blank/zero/0.1/1.1 payload and invalid-notation caller regressions added."
     },
     {
       "group": 6,

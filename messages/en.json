@@ -1948,9 +1948,7 @@
     "recordsShown": "{count, plural, one {# record shown} other {# records shown}}",
     "barcodeImageUseLocation": "Use location code",
     "barcodeImageClear": "Read another image",
-    "readSelectedImageAi": "Read this image with AI",
-    "increaseTicketValue": "Increase {field}",
-    "decreaseTicketValue": "Decrease {field}"
+    "readSelectedImageAi": "Read this image with AI"
   },
   "Hr": {
     "duration": "{hours} h {minutes} min",

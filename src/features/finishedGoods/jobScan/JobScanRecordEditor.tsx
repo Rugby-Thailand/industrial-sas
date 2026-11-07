@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, Minus, Plus } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useContentBelow } from "@/components/shell/useContentBelow";
 import { useMutation, useQuery } from "convex/react";
 import { useFormatter, useTranslations } from "next-intl";
@@ -9,7 +9,6 @@ import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { Button } from "@/components/ui/button";
 import { SelectControl } from "@/components/ui/SelectControl";
 import { FormField } from "@/components/ui/FormField";
-import { Input } from "@/components/ui/input";
 import {
   Dialog,
   type DialogCompletionHandle,
@@ -29,7 +28,6 @@ import {
   TICKET_CODE_LIMITS,
   newTicket,
   hasInvalidQuantity,
-  parseTicketQuantity,
   isComplete,
   toPayload,
   type TicketDraft,
@@ -133,43 +131,32 @@ export function JobScanRecordEditor({
       },
     );
   }
-  const renderField = (field: TicketField) =>
-    NUMBER_FIELDS.has(field) ? (
-      <TicketQuantityField
-        key={field}
-        label={t(field)}
-        value={ticket.values[field] ?? ""}
-        onChange={(value) =>
-          setTicket((current) => ({
-            ...current,
-            values: { ...current.values, [field]: value },
-          }))
-        }
-      />
-    ) : (
-      <Field
-        key={field}
-        label={t(field)}
-        value={ticket.values[field] ?? ""}
-        required={REQUIRED_FIELDS.includes(
-          field as (typeof REQUIRED_FIELDS)[number],
-        )}
-        maxLength={
-          field in TICKET_CODE_LIMITS
-            ? TICKET_CODE_LIMITS[field as keyof typeof TICKET_CODE_LIMITS]
-            : 500
-        }
-        {...(field === "deliveryDate" || field === "manufacturingDate"
-          ? { hint: t("dateAsPrintedHint") }
-          : {})}
-        onChange={(value) =>
-          setTicket((current) => ({
-            ...current,
-            values: { ...current.values, [field]: value },
-          }))
-        }
-      />
-    );
+  const renderField = (field: TicketField) => (
+    <Field
+      key={field}
+      label={t(field)}
+      value={ticket.values[field] ?? ""}
+      required={REQUIRED_FIELDS.includes(
+        field as (typeof REQUIRED_FIELDS)[number],
+      )}
+      maxLength={
+        field in TICKET_CODE_LIMITS
+          ? TICKET_CODE_LIMITS[field as keyof typeof TICKET_CODE_LIMITS]
+          : 500
+      }
+      type={NUMBER_FIELDS.has(field) ? "number" : "text"}
+      {...(field === "deliveryDate" || field === "manufacturingDate"
+        ? { hint: t("dateAsPrintedHint") }
+        : {})}
+      {...(NUMBER_FIELDS.has(field) ? { min: 0, step: "any" } : {})}
+      onChange={(value) =>
+        setTicket((current) => ({
+          ...current,
+          values: { ...current.values, [field]: value },
+        }))
+      }
+    />
+  );
   return (
     <Dialog
       draftScope={draftScope}
@@ -383,67 +370,5 @@ function EditorScroll({
         {footer}
       </div>
     </>
-  );
-}
-
-/** Existing optional decimal input, with touch equivalents for one-unit changes. */
-function TicketQuantityField({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  const id = useId();
-  const t = useTranslations("JobScan");
-  const number = parseTicketQuantity(value.trim());
-  const lower =
-    number === undefined ? undefined : parseTicketQuantity(String(number - 1));
-  const higher =
-    number === undefined ? undefined : parseTicketQuantity(String(number + 1));
-  return (
-    <FormField id={id} label={label}>
-      {(field) => (
-        <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-12 w-12 shrink-0 px-0"
-            aria-label={t("decreaseTicketValue", { field: label })}
-            disabled={lower === undefined || lower === number}
-            onClick={() => {
-              if (lower !== undefined) onChange(String(lower));
-            }}
-          >
-            <Minus aria-hidden="true" className="size-4" />
-          </Button>
-          <Input
-            {...field}
-            type="number"
-            inputMode="decimal"
-            min={0}
-            step="any"
-            maxLength={500}
-            className="min-w-0 flex-1 text-center tabular-nums"
-            value={value}
-            onChange={(event) => onChange(event.target.value)}
-          />
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-12 w-12 shrink-0 px-0"
-            aria-label={t("increaseTicketValue", { field: label })}
-            disabled={higher === undefined || higher === number}
-            onClick={() => {
-              if (higher !== undefined) onChange(String(higher));
-            }}
-          >
-            <Plus aria-hidden="true" className="size-4" />
-          </Button>
-        </div>
-      )}
-    </FormField>
   );
 }

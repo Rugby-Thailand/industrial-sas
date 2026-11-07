@@ -1,0 +1,15 @@
+{
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "src/features/finishedGoods/jobScan/JobScanRecordEditor.test.tsx",
+    "--reporter=json",
+    "--outputFile=output/ui-loop/s2/loop-7/quantity-red.json"
+  ],
+  "exitCode": 1,
+  "sourceCommit": "6af82fd39543a7bce94b8b271faea7ef55efb5b1",
+  "dirtyTestSha256": "20cab40f079e6d4063e6d8b3e2710612db061eeac7b326b53978d6f4cf0b7fcc",
+  "productionSourceUnchanged": true,
+  "copyClarification": "Raw productionSourceUnchanged refers to application implementation while the test was deliberately dirty (exact SHA above); it does not mean equality of the full tracked-source fingerprint, which includes tests. Canonical raw receipt is preserved in output/ui-loop/s2/loop-7/quantity-red-exit.json."
+}

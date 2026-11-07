@@ -1,0 +1,9 @@
+{
+  "baseline": "25fa1e5e3825535e479944f39b2a2e1c318d0d5c",
+  "numericAndTextFieldRenderBlockByteEqual": true,
+  "renderBlockSha256": "e360010ae7500d5ddfc68a3abee3cd3be8026a9cc6f12b37a2dafcf7dbc9dfba",
+  "entireTicketDraftModuleByteEqual": true,
+  "ticketDraftSha256": "0f9e3b8cf616d6c9eccf22e4a8a53014f2fe1b027a1d0f32d8c3af7f48398c8a",
+  "scope": "Removed new optional steppers; restored existing number type/min0/step-any Field props and private unchanged parser. Remaining editor changes are scope/title presentation only.",
+  "newRoundingOrIncrementRules": false
+}

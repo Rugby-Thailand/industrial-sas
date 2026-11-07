@@ -1948,9 +1948,7 @@
     "recordsShown": "แสดง {count} รายการ",
     "barcodeImageUseLocation": "ใช้รหัสตำแหน่งนี้",
     "barcodeImageClear": "อ่านรูปอื่น",
-    "readSelectedImageAi": "อ่านรูปนี้ด้วย AI",
-    "increaseTicketValue": "เพิ่ม{field}",
-    "decreaseTicketValue": "ลด{field}"
+    "readSelectedImageAi": "อ่านรูปนี้ด้วย AI"
   },
   "Hr": {
     "duration": "{hours} ชม. {minutes} น.",
