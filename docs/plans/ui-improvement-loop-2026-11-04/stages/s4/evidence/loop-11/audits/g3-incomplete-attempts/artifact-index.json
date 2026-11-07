@@ -1,0 +1,120 @@
+{
+  "sourceCommit": "4aafa5040649f7aca0e9aeabcfd925c837402604",
+  "group": 3,
+  "model": "opus",
+  "completeAudit": false,
+  "scoreAccepted": false,
+  "attempts": [
+    {
+      "attempt": 1,
+      "childExitCode": 0,
+      "wrapperExitCode": 1,
+      "failure": "Only first30000 characters of mandatory design system inspected"
+    },
+    {
+      "attempt": 2,
+      "childExitCode": 0,
+      "wrapperExitCode": 1,
+      "failure": "Full design system inspected; only selected runtime reports inspected under overbroad complete-document instruction"
+    }
+  ],
+  "scope": "Exact incomplete results and proposed protocol clarification; original scores are retained as raw output only. No gate claim. Proposal is not an accepted audit input.",
+  "files": [
+    {
+      "source": "output/ui-loop/s4/loop-11/opus-g3-attempt-1/audit-loop3.mjs",
+      "archive": "attempt-1__audit-loop3.mjs.gz",
+      "sourceSha256": "26ba5bf45bbbe814018709e805cb5279acc2f01194b20fb4740b0ce42f4f5717",
+      "archiveSha256": "5443e0fe3b3f812130696e8ade37a25621af237dbdaf5680ff28b84fd7750bfb"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/opus-g3-attempt-1/audit-opus-g3-wrapper.log",
+      "archive": "attempt-1__audit-opus-g3-wrapper.log.gz",
+      "sourceSha256": "5d44526521ad9d30edd5ec535572db760dce3efa350eb3ccdeec6d3a005ce15f",
+      "archiveSha256": "c83504da7eb96a067820d5a2e9b69926ba354d84be247fd1bf609c797e874e71"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/opus-g3-attempt-1/effective-opus-g3.md",
+      "archive": "attempt-1__effective-opus-g3.md.gz",
+      "sourceSha256": "a1bb7e07bf668488089151832e2c3b46f5823994c1ac85219b722c4be893651c",
+      "archiveSha256": "409fd090b14a0bc7654623c7636b486bed46c2d97a6f84458d66e1c9c74b3695"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/opus-g3-attempt-1/index.json",
+      "archive": "attempt-1__index.json.gz",
+      "sourceSha256": "e28627af8966fbc7e01af757f94571cdcd90b88b4fb64743ee8b2e811629d01e",
+      "archiveSha256": "c95f1019ef44ab00e2dbfa371472a69921dad01d8c2a7d2030a2524758acbbee"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/opus-g3-attempt-1/kiro-opus-g3.log",
+      "archive": "attempt-1__kiro-opus-g3.log.gz",
+      "sourceSha256": "88107015255701825c6b0a82d5de1754ff243831bce196b9210ea10cdecc1413",
+      "archiveSha256": "2d091d8c5c13d5b43590bfac3ad2af5ca9e4e1b982c8a0504e69b1b14642b5c8"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/opus-g3-attempt-1/opus-run-results-g3.json",
+      "archive": "attempt-1__opus-run-results-g3.json.gz",
+      "sourceSha256": "4f8018e207bf973b846303b10ce5031c6b0a33c002fb38bb64d8eaa7bea27b2d",
+      "archiveSha256": "6d98f3fcd08955f561555a7bb8646df28afb99d8244965a1ed4276003abfa87d"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/opus-g3-attempt-1/raw-opus-g3.json",
+      "archive": "attempt-1__raw-opus-g3.json.gz",
+      "sourceSha256": "02442acb5cde92e6c105d885bf71e4e22385476e88d8b60c0900d1e75663b099",
+      "archiveSha256": "66b55c09a169d3a9450999031f3aebf47932d283bbdd41496a89966c87d8dae7"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/opus-g3-attempt-2/audit-complete-inputs.mjs",
+      "archive": "attempt-2__audit-complete-inputs.mjs.gz",
+      "sourceSha256": "7ff637d98e8fd8b96cb15886341c437fd4b2eb3f894781cd511e62246dcfc18a",
+      "archiveSha256": "c7ac38d623c2a33ae970ba720ddfb83d03efa229673a0f7e8674e2d88a0936fa"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/opus-g3-attempt-2/audit-opus-g3-wrapper.log",
+      "archive": "attempt-2__audit-opus-g3-wrapper.log.gz",
+      "sourceSha256": "5d44526521ad9d30edd5ec535572db760dce3efa350eb3ccdeec6d3a005ce15f",
+      "archiveSha256": "c83504da7eb96a067820d5a2e9b69926ba354d84be247fd1bf609c797e874e71"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/opus-g3-attempt-2/effective-opus-g3.md",
+      "archive": "attempt-2__effective-opus-g3.md.gz",
+      "sourceSha256": "021f72bf35e4d59d823f66fc12c9528ae8b258358cf052846c299cf4bf83b85f",
+      "archiveSha256": "f76d1539f55e14b9577adad8a3668bc4bb5ebbd6e00db44043a65964124269aa"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/opus-g3-attempt-2/index.json",
+      "archive": "attempt-2__index.json.gz",
+      "sourceSha256": "6a225f745ce3162217bc8beab8059fd3bb734cc7986750d1b8bf2f7a1cbbbcad",
+      "archiveSha256": "3e7bf87e38e7e8e78b3745f517634641f09cd4972650ffcc290c7f99a7b5cb62"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/opus-g3-attempt-2/kiro-opus-g3.log",
+      "archive": "attempt-2__kiro-opus-g3.log.gz",
+      "sourceSha256": "ef7c806c799cd665b9bc9e060910200e8305a2cfb4e4c75b9a24b829dfe464b3",
+      "archiveSha256": "2b96f3b324c07f430209dbd2d6452614f7423051cffd8c1dd9fe0c1aa373eb50"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/opus-g3-attempt-2/opus-g3-protocol-correction.json",
+      "archive": "attempt-2__opus-g3-protocol-correction.json.gz",
+      "sourceSha256": "7bbf671f00f6703b97dbe39c7809fdf9889d6f39c546c84a13f4d3f3b98c861c",
+      "archiveSha256": "d84cc9505c2d7f975ce62d8b1708ce9d05f8fbef863b0553f9702ca2a767b892"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/opus-g3-attempt-2/opus-run-results-g3.json",
+      "archive": "attempt-2__opus-run-results-g3.json.gz",
+      "sourceSha256": "4953d61188b8753b5226b8b53765b6e5ad05a2c7bdcbe2fbe0bdae0e08c7378f",
+      "archiveSha256": "69eb27f0785c7eb2eb3cb2833801bc4740dd1534b89320421bb907dd2105357e"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/opus-g3-attempt-2/raw-opus-g3.json",
+      "archive": "attempt-2__raw-opus-g3.json.gz",
+      "sourceSha256": "38022fec5a995281e3ce49cca14cdafb936cd1c006f73480386b43e86105ad5c",
+      "archiveSha256": "179b4105fd83e009de000dc2c6e02f808b5e51f9b96bcd7cdb9733ae7cd94b95"
+    },
+    {
+      "source": "output/ui-loop/s4/loop-11/runtime-reading-contract-proposal.md",
+      "archive": "runtime-reading-contract-proposal.md.gz",
+      "sourceSha256": "2c2a2fca1bfef8f765fa4b300f6a596c28f72272fc9a74dd361f64a0f8f2a8a2",
+      "archiveSha256": "d07080ab2b350bff2721eec69094679b742d3f9555af2973b4362d29e8f72a92"
+    }
+  ]
+}
