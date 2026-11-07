@@ -1,0 +1,24 @@
+{
+  "stoppedPid": 89501,
+  "identity": "89501 33942 Sat Nov  7 06:25:41 2026     next-server (v16.4.1)",
+  "cwdVerified": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+  "listeners": "COMMAND   PID    USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME\nnode    89501 macbook   12u  IPv4 0x27d2cd95ab13dfdc      0t0  TCP 127.0.0.1:3172 (LISTEN)\n",
+  "reason": "ticket-free TH/ENsign-in GET timeout on forcedIPv4; existing Next locale localhost proxy reset",
+  "signal": "SIGTERM",
+  "parentNotSignalled": 33942,
+  "sourceCommit": "3dd17b1a655c330ebea6de1722393160e8664367",
+  "buildId": "aw3lkQxLmrqrfoGBJnhWG",
+  "envSha256": "05bf8f4dac991ee2ec287aad1cfe0625d55405453111dbbd1f3d9d4801c29d88",
+  "backendLifecycleTouched": false,
+  "newFrontend": {
+    "pid": 92015,
+    "startIdentity": "Sat Nov  7 06:34:57 2026     next-server (v16.4.1)",
+    "port": 3172,
+    "sourceCommit": "3dd17b1a655c330ebea6de1722393160e8664367",
+    "buildId": "aw3lkQxLmrqrfoGBJnhWG",
+    "sessionId": 19177,
+    "binding": "Next default, no --hostname override",
+    "listeningAddresses": "COMMAND   PID    USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME\nnode    92015 macbook   12u  IPv6 0xb5089a69e55e5f62      0t0  TCP *:3172 (LISTEN)\n"
+  },
+  "envBytesUnchanged": true
+}

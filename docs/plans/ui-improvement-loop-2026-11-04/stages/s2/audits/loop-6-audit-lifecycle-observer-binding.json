@@ -1,0 +1,11 @@
+{
+  "sourceCommit": "3dd17b1a655c330ebea6de1722393160e8664367",
+  "authorization": "Coordinator approved per-phase guard for remaining already plannedSol/Kirogroups only; no retries/groups/budget increase",
+  "frozenRunnerHashesUnchanged": true,
+  "helpers": {
+    "audit-keep-awake.py": "62c0d419b5905f7afa3b6284409537690f25bc74a71d9ea5140dd2c0fc04e1ee",
+    "sol-group-phase.py": "4b99ac1c7ec5de5b784a93e8e3fffe9e72fea3a8917b4067d7a8d0889d8689f1"
+  },
+  "solObserver": "External process launched inside existing heavy slot; observes nativeCodexchild PID/startidentity,parent,cwd without changing frozenNode runner. ChildObservedAt is not claimed spawn time.",
+  "powerScope": "One temporary /usr/bin/caffeinate -i -s -w verifiedownchild afterslot acquired, uniqueattemptreceipt; no globalsettings,displayassertions,sharedwrapper or model/prompt/input/deadline changes."
+}

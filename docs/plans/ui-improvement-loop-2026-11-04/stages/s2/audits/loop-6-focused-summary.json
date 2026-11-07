@@ -1,0 +1,74 @@
+{
+  "currentSource": "3dd17b1a655c330ebea6de1722393160e8664367",
+  "currentSourceAll388Pass": true,
+  "attempts": [
+    {
+      "file": "guard-focused-attempt-1.json",
+      "sha256": "0b68963820bef34cf83f86806da62477a1cfcbdbd20cd13c9cb91e226ecea4bc",
+      "total": 44,
+      "passed": 43,
+      "failed": 1,
+      "failedCases": [
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanRecordEditor.test.tsx",
+          "case": "describes only the unsaved Thai correction before keeping or discarding it"
+        }
+      ]
+    },
+    {
+      "file": "focused-attempt-2.json",
+      "sha256": "9684ab15dd1dcbeea66cc1f02331f5e92308626452dc3c1634e7ad67b51d2acf",
+      "total": 387,
+      "passed": 382,
+      "failed": 5,
+      "failedCases": [
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanScreen.capacity.test.tsx",
+          "case": "INV-09 rejects the 51st ticket before save and persists the accepted 50 through the actual backend"
+        },
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanScreen.capacity.test.tsx",
+          "case": "caps manual additions and permits completing an existing 50th ticket with a single barcode"
+        },
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx",
+          "case": "location details preserve the ticket and add no history entry before Back to the location question"
+        },
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
+          "case": "the location strip after Choose location named by its code names the code once and keeps distinct details"
+        },
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
+          "case": "the location strip after Choose named location names the code once and keeps distinct details"
+        }
+      ]
+    },
+    {
+      "file": "focused-attempt-3.json",
+      "sha256": "637720624c869c5dcefc9b37dc1da7260f19d2a581fdcfa51dea7f739adb9c3a",
+      "total": 63,
+      "passed": 63,
+      "failed": 0,
+      "failedCases": []
+    },
+    {
+      "file": "editor-caller-attempt-1.json",
+      "sha256": "39dc219c6bb56b9b2a5374836a0bfc9a8c1c6a0740c1d1873c731189359c5805",
+      "total": 11,
+      "passed": 11,
+      "failed": 0,
+      "failedCases": []
+    },
+    {
+      "file": "focused-attempt-4.json",
+      "sha256": "95df3a2819ca1514c5a3fd201935a4b5be6d654abc9611472fd8b04f50c07e3b",
+      "total": 388,
+      "passed": 388,
+      "failed": 0,
+      "failedCases": []
+    }
+  ],
+  "sourceLimitation": "Earlier attempts preceded the final source/PR128 merge; no earlier failure relabeled as passing. The complete final388-case run was on exact3dd17b1a.",
+  "typeFailures": "Unsupported StatusBadge className and Testing Library exact option preserved in static attempt1; corrected and final pinned typecheck passed."
+}

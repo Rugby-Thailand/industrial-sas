@@ -1,0 +1,13 @@
+{
+  "recordedAt": "2026-11-07T00:35:09.107498+00:00",
+  "command": ["pmset", "-g", "assertions"],
+  "ownedAssertionLines": [
+    "pid 4013(caffeinate): [0x0001411900019b10] 00:03:44 PreventUserIdleSystemSleep named: \"caffeinate command-line tool\"",
+    "Details: caffeinate asserting on behalf of Process ID 3883",
+    "pid 4013(caffeinate): [0x0001411900079b11] 00:03:44 PreventSystemSleep named: \"caffeinate command-line tool\"",
+    "Details: caffeinate asserting on behalf of Process ID 3883"
+  ],
+  "caffeinatePid": 4013,
+  "childPid": 3883,
+  "scope": "Observed onlyPID-boundtemporaryidle/systemsleepassertions; no active-model-time or sleep-history inference."
+}

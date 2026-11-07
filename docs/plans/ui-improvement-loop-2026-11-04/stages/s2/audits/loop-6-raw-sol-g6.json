@@ -1,0 +1,83 @@
+{
+  "screens": [
+    {
+      "id": "scan-ticket-dirty-guard",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "",
+      "reachesNineIf": "The captured state already reaches 9: it names the affected draft, clearly separates discard from preservation, and provides readable, accessible controls."
+    },
+    {
+      "id": "scan-editor-dirty-guard",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "",
+      "reachesNineIf": "The captured state already reaches 9: its consequence is specific to unsaved corrections, and the safe continuation action is clear."
+    },
+    {
+      "id": "package-scan-camera-accepted",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The scanner hides the required package scan order",
+          "evidence": "package-scan-camera-accepted__th-mobile-light.png and package-scan-camera-accepted__en-mobile-dark.png, dialog subtitle: only “Use the existing inventory label” is shown. PackageScanScreen.tsx:701–705 supplies this generic instruction, while its obscured page header uses packageScan.instructions at line 401. messages/th.json:1603 and messages/en.json:1603 explicitly require scanning from top to bottom; PackageScanScreen.tsx:279–282 appends packages in acquisition order.",
+          "fix": "Use the existing DialogDescription and localized packageScan instruction to tell workers to scan packages from top to bottom inside the package scanner, keeping the accepted count and identity visible.",
+          "benchmark": "Odoo 18 Barcode: a task-specific instruction tells the worker what to scan next."
+        }
+      ],
+      "bestReference": "Odoo 18 Barcode",
+      "reachesNineIf": "Task focus and benchmark consistency reach 9 when the scanner itself exposes the existing top-to-bottom instruction."
+    },
+    {
+      "id": "package-scan-camera-error",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Recovery does not remind workers of the required scan order",
+          "evidence": "package-scan-camera-error__th-mobile-light.png and package-scan-camera-error__en-mobile-dark.png, dialog header and recovery controls: the rejected code and retry guidance are clear, but the subtitle still says only to use an existing label. PackageScanScreen.tsx:701–705 omits the top-to-bottom instruction present in messages/th.json:1603 and messages/en.json:1603; accepted packages are appended in acquisition order at PackageScanScreen.tsx:279–282.",
+          "fix": "Show the existing localized top-to-bottom instruction in DialogDescription so workers retain the ordering rule while retrying; preserve the Notice, rejected code, accepted count, and manual-entry action.",
+          "benchmark": "Odoo 18 Barcode: keep the next scan instruction visible in the active workflow."
+        }
+      ],
+      "bestReference": "Odoo 18 Barcode",
+      "reachesNineIf": "Task focus and benchmark consistency reach 9 when recovery retains the package-order instruction inside the scanner."
+    }
+  ],
+  "notes": "Cross-screen assessment: both guards use consistent destructive-action treatment, readable Thai/English text, and appropriately sized mobile controls. Package success and rejection use text as well as color; the rejection preserves accepted identity and offers camera and manual recovery. The shared package instruction omission is recorded on both affected states. No dimension was reduced for an unshown interaction or state. Odoo is named only for the captured count/success and actionable-rejection patterns, not as a claim of whole-module parity.\n\nRequired frozen-document access:\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/PRODUCT.md — READ FULL, shell cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/design-system.md — READ FULL, bounded shell sed covering lines 1–274; an earlier truncated output was replaced by complete bounded reads.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/rubric.md — READ FULL, shell cat, lines 1–91; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/decisions.md — READ FULL, shell cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/ui-competitive-benchmark-2026-11-04.md — READ FULL, bounded shell sed covering lines 1–264, including other modules and source limitations; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/audit.schema.json — READ FULL, shell cat; no unread portion. Frozen document copies were used; their unfrozen counterparts were not read.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/runtime-qa-compact.json — READ FULL, consecutive bounded shell sed reads covering lines 1–7258, including every caller case, browser check, URL sequence, historyTrace event, limits, and compactEvidence metadata; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/runtime-compaction-verification.json — READ FULL, shell cat; receipt inspected, verification not independently rerun.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/runtime-independent-verification.json — READ FULL, shell cat; receipt inspected, verification not independently rerun.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/runtime-qa.json — UNREAD, optional original deliberately not opened; reading its companion is not represented as reading this original. The receipts report original SHA-256 b32e06e0a8dc0989055b9ba7377402cefe96d0c528758f447288bc4db221d2d8, one title replacement at caller-case index 150, and recursive equality after reversal. I did not independently recalculate file hashes.\n\nRequired PNG access, inspected directly in numerical order using view_image at original detail, without crops or derivatives:\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-ticket-dirty-guard__th-mobile-light.png — READ, full actual pixels; phone dimensions interpreted at 2× density.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-ticket-dirty-guard__th-desktop-light.png — READ, full actual pixels.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-ticket-dirty-guard__en-mobile-dark.png — READ, full actual pixels; phone dimensions interpreted at 2× density.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-ticket-dirty-guard__en-desktop-dark.png — READ, full actual pixels.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-editor-dirty-guard__th-mobile-light.png — READ, full actual pixels; phone dimensions interpreted at 2× density.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-editor-dirty-guard__th-desktop-light.png — READ, full actual pixels.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-editor-dirty-guard__en-mobile-dark.png — READ, full actual pixels; phone dimensions interpreted at 2× density.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-editor-dirty-guard__en-desktop-dark.png — READ, full actual pixels.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/package-scan-camera-accepted__th-mobile-light.png — READ, full actual pixels; phone dimensions interpreted at 2× density.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/package-scan-camera-accepted__en-mobile-dark.png — READ, full actual pixels; phone dimensions interpreted at 2× density.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/package-scan-camera-error__th-mobile-light.png — READ, full actual pixels; phone dimensions interpreted at 2× density.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/package-scan-camera-error__en-mobile-dark.png — READ, full actual pixels; phone dimensions interpreted at 2× density.\n\nAdditional evidence: all twelve corresponding .aria.yml files at the same exact directory and filename stems as these PNGs were READ FULL using shell cat. They expose named dialogs and buttons, a package status region, and a rejected-code alert. Source was inspected partially using rg and numbered bounded reads: src/features/finishedGoods/PackageScanScreen.tsx lines 250–380, 395–443, 450–535, 678–778; src/features/finishedGoods/BarcodeCameraBox.tsx lines 1–230; src/features/finishedGoods/BarcodeImagePicker.tsx lines 160–200 plus matching source lines; src/features/finishedGoods/jobScan/JobScanScreen.tsx lines 205–248 plus matching source lines; src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx lines 1–105 plus matching source lines; src/components/ui/dialog.tsx lines 100–234 plus matching source lines; src/components/ui/button.tsx and buttonVariants.ts in full; src/components/navigation/NavigationGuardProvider.tsx lines 126–230 plus matching source lines; src/components/navigation/navigationDraft.ts matching lines only; messages/th.json and messages/en.json lines 1590–1648 plus targeted matching lines. These are workspace source reads, not an independently verified checkout of the supplied frozen commit. Other proposed source files and routes were not inspected.\n\nRuntime limits: the companion reports 388 passing tests and 29 passing browser checks, but hardware dependencies are mocked or use Chromium fake camera, the persona is admin, and physical worker/device behavior is not established. Real package-assignment pending/completion was not executed in the browser; its caller-test evidence does not establish that browser flow. Those limits do not reduce captured-state dimensions. I did not run tests, a live browser session, scripts, other agents, or models, and did not inspect prior audits, implementer notes, changes files, ledger, git diff, secrets, or environment files. Impeccable skill instructions were consulted; the user's frozen-evidence and output requirements governed this audit. No files were written."
+}

@@ -1,0 +1,13 @@
+{
+  "attempt": 2,
+  "previousAttempt": "kiro-g1-attempt-1/",
+  "runnerSha256": "56d46c176826eed1a0d1c5abed61a6466209611b5f16eb5cc951ac58ce3ec92c",
+  "promptSha256": "66b1c849cc536fcea2dddcff4c0f3c1ec93791696631e7417fc80d749857c888",
+  "mandatoryManifestSha256": "2b6b461ba1e84a8efa5d2438dded5e4f8c4a89da597d8253d0e3e5f7aaf810ef",
+  "deadlineMs": 1200000,
+  "sameModel": "claude-opus-5.5",
+  "samePromptAndInputs": true,
+  "failedFindingsSupplied": false,
+  "retryLimit": 1,
+  "protection": "Only verified own child-PID-bound temporary caffeinate; no global settings or shared wrapper change"
+}

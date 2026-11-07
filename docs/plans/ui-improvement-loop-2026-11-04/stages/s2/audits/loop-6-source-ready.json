@@ -1,0 +1,8 @@
+{
+  "sourceCommit": "3dd17b1a655c330ebea6de1722393160e8664367",
+  "sourceSha256": "4ee981b5960a24d2d00a6dd0f041844079309aae67564b8e0d5bbe66b2925009",
+  "main": "17de256e8dd5aa72cafaa44700f056ea3bb6e656",
+  "status": "388/388 focused including22 DestinationScanner, normal full lint/navigation/pinned type,20a11y, production build,68clean captures,29/29 actual runtime and28/28 credential-free barcode browser cases passed. Independent dual-model audits pending; realpackageassignment CLOSED/unexecuted.",
+  "packageAssignment": "CLOSED",
+  "scope": "Same source hash includes tracked src/messages/convex including tests plus package/dependency/config files as provenance helper"
+}

@@ -1,0 +1,8 @@
+{
+  "beforeSha256": "141e1fb20e75d8a404716cd24a476b75f4b0885e4e36db0fef939d9427b150f5",
+  "afterSha256": "3a6d1fa3789f3ca78724d7cd37f69a83ae18171ca984e25e3872f7653359babf",
+  "failure": "Initial new helper wrongly required raw.commit; frozen raw schema only has screens/notes and scores are computed later by frozen scorer.",
+  "correction": "Validate source using unchanged frozen provenance/source-ready, preserve raw report/schema/prompts.",
+  "rawSolG1Sha256": "91a134a889043cbf5e4132e3d17dc8bbf51d473b5c716cad2984bcc786928fe5",
+  "auditRerun": false
+}

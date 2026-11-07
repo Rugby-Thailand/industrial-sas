@@ -1,0 +1,7 @@
+{
+  "sourceCommit": "3dd17b1a655c330ebea6de1722393160e8664367",
+  "beforeSha256": "03f3f1d4e5b84c6ccdc2c67aa73f55976055204b73186dd19c6eb5e088dd6dc4",
+  "afterSha256": "b32e06e0a8dc0989055b9ba7377402cefe96d0c528758f447288bc4db221d2d8",
+  "change": "Removed solely stale current-source pending-browser limit after29/29 actual checks; added68current capture facts and explicitly UNKNOWN failedcaptureauthcleanup limit. Raw browser attempts unchanged.",
+  "packageAssignment": "CLOSED/unexecuted"
+}

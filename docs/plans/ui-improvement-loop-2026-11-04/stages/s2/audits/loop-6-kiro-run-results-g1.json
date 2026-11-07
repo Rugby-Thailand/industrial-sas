@@ -1,0 +1,19 @@
+[
+  {
+    "status": "fulfilled",
+    "value": {
+      "group": 1,
+      "startedAt": "2026-11-07T00:31:14.097Z",
+      "finishedAt": "2026-11-07T00:37:08.886Z",
+      "exitCode": 0,
+      "runtimeCompanion": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/runtime-qa-compact.json",
+      "screens": [
+        "scan-location",
+        "scan-location-camera",
+        "scan-location-camera-denied",
+        "scan-location-image-read",
+        "scan-tickets-empty"
+      ]
+    }
+  }
+]

@@ -1,0 +1,66 @@
+{
+  "sourceCommit": "3dd17b1a655c330ebea6de1722393160e8664367",
+  "results": [
+    {
+      "check": "focused",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "src/features/finishedGoods/jobScan",
+        "src/features/finishedGoods/PackageScanScreen.test.tsx",
+        "src/features/finishedGoods/BarcodeCameraBox.test.tsx",
+        "src/features/finishedGoods/BarcodeImagePicker.test.tsx",
+        "src/features/finishedGoods/BarcodeCropControls.test.tsx",
+        "src/features/finishedGoods/BarcodeLocationImage.test.tsx",
+        "src/features/finishedGoods/useBarcodeCamera.test.tsx",
+        "src/features/finishedGoods/DestinationScanner.test.tsx",
+        "--reporter=json",
+        "--outputFile=output/ui-loop/s2/loop-6/focused-attempt-4.json"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 85.49
+    },
+    {
+      "check": "navigation",
+      "command": ["pnpm", "check:navigation"],
+      "exitCode": 0,
+      "durationSeconds": 4.54
+    },
+    {
+      "check": "lint",
+      "command": ["pnpm", "lint"],
+      "exitCode": 0,
+      "durationSeconds": 33.45
+    },
+    {
+      "check": "typegen",
+      "command": ["node", "node_modules/next/dist/bin/next", "typegen"],
+      "exitCode": 0,
+      "durationSeconds": 0.42
+    },
+    {
+      "check": "typecheck",
+      "command": [
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/.cache/bun-checker/bun-v1.4.3-bun-darwin-aarch64/bun",
+        "--check",
+        "--no-pretty"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 1.46
+    },
+    {
+      "check": "a11y",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--project",
+        "a11y"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 8.94
+    }
+  ],
+  "tsconfigSha256": "152abf174d3c86c4cbb0ea24999dac98d3cd5647496ee70fc23c13d1c4300239"
+}

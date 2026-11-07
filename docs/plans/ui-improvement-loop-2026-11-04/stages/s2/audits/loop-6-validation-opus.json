@@ -1,0 +1,87 @@
+{
+  "auditor": "opus",
+  "schemaSha256": "e5fc7e40e9087c61a3b72f81173ef1c5f7d56a1fa9c74c2052c2ab9eb79910df",
+  "groups": [
+    {
+      "group": 1,
+      "exitCode": 0,
+      "screens": [
+        "scan-location",
+        "scan-location-camera",
+        "scan-location-camera-denied",
+        "scan-location-image-read",
+        "scan-tickets-empty"
+      ],
+      "promptSha256": "66b1c849cc536fcea2dddcff4c0f3c1ec93791696631e7417fc80d749857c888",
+      "rawSha256": "e48bc4600224a76478f33a6c28a1f46e1a3f83cd66be1d320cb2395b55b8d2ca",
+      "resultSha256": "39e35d978addd6e3121ba637eab0791e851991df212e5ed4dd445cdc8e509a78"
+    },
+    {
+      "group": 2,
+      "exitCode": 0,
+      "screens": [
+        "scan-ticket-incomplete",
+        "scan-ticket-complete",
+        "scan-save-blocked",
+        "scan-records",
+        "scan-records-all"
+      ],
+      "promptSha256": "cc6d76604cdb52cf49d1750a78f31ebd028724376ba0687e0534ca8c70439ddc",
+      "rawSha256": "92efa929a9d029852c73ff452730f69f8d9cf7b5031817d708b46f70c1192651",
+      "resultSha256": "7ca4da260466b5eb79b3b789ecbb02c6cb1b2ed73f32182b158567a0d1d456b0"
+    },
+    {
+      "group": 3,
+      "exitCode": 0,
+      "screens": [
+        "scan-records-no-match",
+        "scan-saved",
+        "scan-records-delete-confirm",
+        "package-scan",
+        "package-scan-progress"
+      ],
+      "promptSha256": "0f98f3680d86dcff0a0c585f2695d17da9855b639b91b46bb87c2a73ab48b6c1",
+      "rawSha256": "7dfc1ef5ab08f537cf7dba4aae81f7d312f5084163516d01fd237ad641d7a329",
+      "resultSha256": "f7f6ddf6b78bebf9d44a0757689bf105f86a42492ee4bb55d71bae59aa47e5b9"
+    },
+    {
+      "group": 4,
+      "exitCode": 0,
+      "screens": [
+        "package-scan-camera",
+        "scan-ticket-manual",
+        "scan-ticket-photo",
+        "scan-image-crop"
+      ],
+      "promptSha256": "2b5c8e36906178eef1b5ac7960fb5161d3990b1372bc622b393daf0165b34acc",
+      "rawSha256": "4527169559be06281e2e8e7b6ab16a8294ea4422f0c9c9d0c0f28739e8d5da0a",
+      "resultSha256": "70ca599600f111e5d660ceceeee6d010c89d94f196b1782a230c1628b8221a23"
+    },
+    {
+      "group": 5,
+      "exitCode": 0,
+      "screens": [
+        "scan-record-editor",
+        "scan-records-loading",
+        "package-scan-review"
+      ],
+      "promptSha256": "3befab60fdeabe304b2284e4fd886129ab0990c715ab9bdec213b4f3fcca0982",
+      "rawSha256": "c363ae4cc932afd0db05fe828093c8b749d39c1bcdd4b8a89b61c1ebc4c3e7d1",
+      "resultSha256": "ac6ff509fcc157e814de497f919a82340bcf3a22c00fd0f18cc5791a92997da9"
+    },
+    {
+      "group": 6,
+      "exitCode": 0,
+      "screens": [
+        "scan-ticket-dirty-guard",
+        "scan-editor-dirty-guard",
+        "package-scan-camera-accepted",
+        "package-scan-camera-error"
+      ],
+      "promptSha256": "f708815925fba8cf98eff966e817b6156970919e42bf936b3ce0ede177ac2509",
+      "rawSha256": "dcbc648bccb927c52b30196a825b04e31d738f9576f67f7135db9a118f253e96",
+      "resultSha256": "a3667f8706eb48baf87b17953feb46b5cff805ef69418c926f2c78d38cf06578"
+    }
+  ],
+  "screens": 26
+}

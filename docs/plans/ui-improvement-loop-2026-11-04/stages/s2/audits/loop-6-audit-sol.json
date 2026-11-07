@@ -1,0 +1,646 @@
+{
+  "auditor": "gpt-6.1-sol",
+  "stage": 2,
+  "loop": "6",
+  "capturedAt": "2026-11-06T23:44:03.387Z",
+  "screens": [
+    {
+      "id": "scan-location",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "NetSuite WMS mobile",
+      "reachesNineIf": "The captured state already reaches 9: scanning is prominent, typed lookup remains available, and location choices show readable codes and paths.",
+      "average": 9,
+      "cap": 10,
+      "score": 9
+    },
+    {
+      "id": "scan-location-camera",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Physical scanning conditions remain unverified",
+          "evidence": "scan-location-camera__th-mobile-light.png and scan-location-camera__en-mobile-dark.png show the emulated preview. runtime-qa-compact.json explicitly limits browser evidence to a Chromium fake camera and excludes physical camera and worker field verification.",
+          "fix": "Verify the existing CameraFrame and useBarcodeCamera on representative warehouse phones with real location labels, glare and low light; record acquisition, successful decoding, repeated frames, closure and media release.",
+          "benchmark": "Google ML Kit Material showcase: camera framing and live scanning guidance.",
+          "id": "S2-L6-sol-01"
+        }
+      ],
+      "bestReference": "Google ML Kit Material showcase",
+      "reachesNineIf": "The captured UI already reaches 9; physical camera verification remains separate coverage work and does not reduce these dimensions.",
+      "average": 9,
+      "cap": 10,
+      "score": 9
+    },
+    {
+      "id": "scan-location-camera-denied",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "SAP Fiori",
+      "reachesNineIf": "The captured state already reaches 9: it explains the denial, promotes a working image alternative, and retains retry and typed lookup.",
+      "average": 9,
+      "cap": 10,
+      "score": 9
+    },
+    {
+      "id": "scan-location-image-read",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Confirmation names a code count instead of the location action",
+          "evidence": "scan-location-image-read__th-mobile-light.png and scan-location-image-read__en-mobile-dark.png, primary button below the decoded location: “ใช้ 1 รหัสที่อ่านได้” / “Use 1 code”. src/features/finishedGoods/BarcodeImagePicker.tsx:344–355 uses the generic confirmation string despite the LOCATION target.",
+          "fix": "For a single LOCATION result, give the existing Button a task-specific label such as “ใช้รหัสตำแหน่งนี้” / “Use this location code”; retain the current lookup, validation and completion ownership.",
+          "benchmark": "",
+          "id": "S2-L6-sol-02"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Name the location-selection outcome on the confirmation button so workers need not translate a decoder count into the next workflow step.",
+      "average": 8.7,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "scan-tickets-empty",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "SAP Fiori",
+      "reachesNineIf": "The captured state already reaches 9: the verified location, ticket capacity, dominant scan action and manual alternative make starting the batch clear.",
+      "average": 9,
+      "cap": 10,
+      "score": 9
+    },
+    {
+      "id": "scan-ticket-incomplete",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Intake controls crowd the missing field below the save bar",
+          "evidence": "scan-ticket-incomplete__th-mobile-light.png and scan-ticket-incomplete__en-mobile-dark.png: expanded location, acquisition modes, scan feedback and file guidance precede ticket #1; the missing Job No. input is partly covered by the sticky footer. JobScanScreen.tsx:135 initializes location details open; lines 709–848 render the content before TicketCard.",
+          "fix": "Initially collapse the existing location details while retaining its code and status. Compact ScanProgress around the next missing code and place file-format guidance in the existing disclosure pattern. Preserve 48px acquisition controls and the blocker link.",
+          "benchmark": "Odoo 18 Barcode: a concise next-scan instruction beside per-line progress; SAP Fiori: readily reachable scan and manual entry.",
+          "id": "S2-L6-sol-03"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Compact the intake summary so the missing field and its scan control remain fully visible above the save bar.",
+      "average": 8.6,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "scan-ticket-complete",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Completed code values occupy two large review areas",
+          "evidence": "scan-ticket-complete__th-mobile-light.png and scan-ticket-complete__en-mobile-dark.png: the latest-result area repeats both labeled code values above the same values in editable ticket #1. Acquisition controls and guidance separate the two representations, leaving Unit type at the footer boundary. ScanProgress.tsx:63–88 gives each completed value a full-width line; JobScanScreen.tsx:820–888 places this above TicketCard.",
+          "fix": "Keep ScanProgress as a compact completion announcement with ticket identity and Undo. Use TicketCard as the full labeled code review, retaining the 2/2 badge and prominent Save action.",
+          "benchmark": "Odoo 18 Barcode: compact completion feedback with progress on the operational line.",
+          "id": "S2-L6-sol-04"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Remove the oversized duplicate code review so the completed ticket’s remaining controls are easier to inspect.",
+      "average": 8.7,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "scan-save-blocked",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "Odoo 18 Barcode",
+      "reachesNineIf": "The captured blocked state already meets nine: ticket progress, the missing field, inline recovery guidance and the persistent blocker agree.",
+      "average": 9,
+      "cap": 10,
+      "score": 9
+    },
+    {
+      "id": "scan-records",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The mobile list toolbar delays the records",
+          "evidence": "scan-records__th-mobile-light.png and scan-records__en-mobile-dark.png: the first record starts around 395 CSS px down the 844px viewport. Heading, explanation, filters, search, count and selection occupy separate vertical bands; only two complete records are visible. JobScanRecords.tsx:338–387 renders filters/search separately from the count and selection rows at lines 435–479.",
+          "fix": "Use CollectionToolbar for the search/filter grouping and combine the record count with the existing CheckboxControl selection row. Tighten related mobile gaps to the existing 8px/16px spacing tokens while preserving the storage explanation and touch targets.",
+          "benchmark": "",
+          "id": "S2-L6-sol-05"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Consolidate the mobile toolbar so more records are visible without reducing row readability or touch targets.",
+      "average": 8.7,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "scan-records-all",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The All view repeats the tall mobile toolbar",
+          "evidence": "scan-records-all__th-mobile-light.png and scan-records-all__en-mobile-dark.png: the first record begins around 395 CSS px down the viewport, after separate explanation, filter, search, count and selection bands. JobScanRecords.tsx:338–387 and 435–479 use the same toolbar structure for this filter.",
+          "fix": "Apply the shared CollectionToolbar consolidation to every status filter, placing count and selection together and using 8px/16px gaps for related controls.",
+          "benchmark": "",
+          "id": "S2-L6-sol-06"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Reduce toolbar overhead so the All view exposes more of its mixed-status records in the initial phone viewport.",
+      "average": 8.7,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "scan-records-no-match",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "Shopify Polaris",
+      "reachesNineIf": "Already reaches 9 for this captured state: the query, zero-result explanation, search scope and clear action are readable and coherent.",
+      "average": 9,
+      "cap": 10,
+      "score": 9
+    },
+    {
+      "id": "scan-saved",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "NetSuite WMS mobile",
+      "reachesNineIf": "Already reaches 9 for this captured state: the receipt identifies the saved ticket and location, explains the storage boundary and prioritizes continued scanning.",
+      "average": 9,
+      "cap": 10,
+      "score": 9
+    },
+    {
+      "id": "scan-records-delete-confirm",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "",
+      "reachesNineIf": "Already reaches 9 for this captured state: the irreversible consequence, selected identity and distinct Delete and Cancel actions are clear in both themes.",
+      "average": 9,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "package-scan",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "SAP Fiori",
+      "reachesNineIf": "Already reaches 9 for this captured state: scanning is dominant, manual entry remains available and the disabled review action explains the next requirement.",
+      "average": 9,
+      "cap": 10,
+      "score": 9
+    },
+    {
+      "id": "package-scan-progress",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Real package-assignment pending and completion remain unverified",
+          "evidence": "output/ui-loop/s2/loop-6/runtime-qa-compact.json, limits: real package assignment pending/completion was not executed because the fixture window remained closed. The passing PackageScanScreen caller tests cover mocked pending/completion behavior; the browser review case returns to editing without submitting the assignment.",
+          "fix": "When an authorized fixture window is available, exercise the existing review Dialog and assignment action against the real backend; verify pending protection, receipt contents, consumed draft ownership and subsequent Back/refresh behavior.",
+          "benchmark": "",
+          "id": "S2-L6-sol-07"
+        }
+      ],
+      "bestReference": "Odoo 18 Barcode",
+      "reachesNineIf": "Already reaches 9 for the captured editing state; the separate real-write coverage gap does not reduce its dimensions.",
+      "average": 9,
+      "cap": 10,
+      "score": 9
+    },
+    {
+      "id": "package-scan-camera",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Physical-phone camera usability remains unverified",
+          "evidence": "runtime-qa-compact.json explicitly limits browser evidence to Chromium's fake camera and emulated viewports, without physical camera or worker field verification. Images #1–2 establish layout, not acquisition under warehouse conditions.",
+          "fix": "Exercise the existing camera, image fallback, supported flashlight, and Close controls on representative physical phones under warehouse lighting and one-handed use; record results separately from emulated-browser checks.",
+          "benchmark": "Google ML Kit Material showcase: camera framing, acquisition prompts, and supported hardware controls.",
+          "id": "S2-L6-sol-08"
+        }
+      ],
+      "bestReference": "Google ML Kit Material showcase",
+      "reachesNineIf": "The captured camera state meets 9; physical-device validation remains a separate coverage item.",
+      "average": 9,
+      "cap": 10,
+      "score": 9
+    },
+    {
+      "id": "scan-ticket-manual",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Expanded context crowds the mobile ticket editor",
+          "evidence": "scan-ticket-manual__th-mobile-light.png and scan-ticket-manual__en-mobile-dark.png: the location panel and acquisition tiles precede the first input, which starts around 501–521 CSS px; Unit type reaches the sticky footer boundary. src/features/finishedGoods/jobScan/JobScanScreen.tsx:135 initializes location details open; lines 709–748 render that expanded panel.",
+          "fix": "Use the existing location details disclosure in a compact mobile presentation, keeping the code, Location set badge, and Change action visible while initially collapsing the expanded path on narrow screens. Preserve the full path through Details and retain the current workflow ownership.",
+          "benchmark": "",
+          "id": "S2-L6-sol-09"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Reduce the mobile context height so the ticket fields receive more of the initial viewport while location identity stays visible.",
+      "average": 8.6,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "scan-ticket-photo",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Photo review pushes submission beyond the initial mobile viewport",
+          "evidence": "scan-ticket-photo__en-mobile-dark.png: Choose photos and Read 1 photo with AI begin around 815 CSS px and are cut by the 844 px viewport. The Thai action row sits close to the bottom edge. Expanded location context and acquisition tiles occupy substantial space above the camera. src/features/finishedGoods/jobScan/PhotoCapture.tsx:81–149 places thumbnails, count, and submission in normal flow; JobScanScreen.tsx:925–950 uses StickyActionBar for ticket saving, but photo submission has no equivalent.",
+          "fix": "Place the collected-photo count and existing submission Button in the shared responsive StickyActionBar, reserving space with PageContainer's action inset and coordinating with the ticket-save bar so only one task footer appears. Compact the location disclosure during mobile capture and keep thumbnails scrollable above the footer.",
+          "benchmark": "",
+          "id": "S2-L6-sol-10"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Keep the photo count and AI submission fully visible in a consistent mobile task footer without obscuring the camera or collected photos.",
+      "average": 8.4,
+      "cap": 9,
+      "score": 8
+    },
+    {
+      "id": "scan-image-crop",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "",
+      "reachesNineIf": "The captured crop state meets 9 with a clear selection, visible read action, and accessible adjustment alternatives.",
+      "average": 9,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "scan-record-editor",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Repeated introductory copy consumes scarce mobile editing space",
+          "evidence": "scan-record-editor__th-mobile-light.png and scan-record-editor__en-mobile-dark.png, title through first input: the subtitle and scope paragraph both explain correction history. The first input begins approximately 249 CSS px down in Thai and 289 CSS px down in English, while later fields require internal scrolling. Confirmed at src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx:184 and :262; messages/th.json:1909–1910 and messages/en.json:1909–1910.",
+          "fix": "Use one concise DialogDescription covering correction history and unchanged inventory/location. Retain the original-record identity block, remove the repeated paragraph, and use the existing gap-4 spacing so editable fields start higher without reducing touch targets.",
+          "benchmark": "",
+          "id": "S2-L6-sol-11"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Quantity correction fields lack visible touch adjustment controls",
+          "evidence": "scan-record-editor__th-mobile-light.png and scan-record-editor__en-mobile-dark.png, Quantity and both quantity-per-pallet fields: only bare inputs are presented. JobScanRecordEditor.tsx:134–158 renders number Fields; src/features/finishedGoods/shared.tsx:196–208 supplies an Input without separate adjustment controls. This falls short of the module's keyboard-free quantity-editing anchor.",
+          "fix": "Compose FormField/Input with labelled 48px outline Minus/Plus Buttons, following the existing pattern at PackageScanScreen.tsx:500–544. Enable small adjustments for populated valid values while retaining direct entry, optional blanks, decimals, non-negative validation, and pending-write locking.",
+          "benchmark": "Odoo 18 Barcode: visible +1/-1 controls and an on-screen number pad for quantity editing.",
+          "id": "S2-L6-sol-12"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Condense the repeated introduction and provide touch adjustments for quantity corrections while preserving the existing validation and guarded dismissal.",
+      "average": 8.4,
+      "cap": 9,
+      "score": 8
+    },
+    {
+      "id": "scan-records-loading",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Outage recovery is not demonstrated by the supplied runtime checks",
+          "evidence": "scan-records-loading__th-mobile-light.png, scan-records-loading__th-desktop-light.png, scan-records-loading__en-mobile-dark.png and scan-records-loading__en-desktop-dark.png establish the unavailable state. The complete runtime-qa-compact.json browser checks do not exercise connection restoration or this screen's Reload page action.",
+          "fix": "Add a browser recovery check that interrupts and restores the backend connection, verifies automatic recovery and Reload page separately, and confirms that locale, URL state and accessible status messaging remain correct.",
+          "benchmark": "",
+          "id": "S2-L6-sol-13"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The captured unavailable state already meets 9; the remaining recovery verification is a coverage requirement rather than a captured UI defect.",
+      "average": 9,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "package-scan-review",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Real package confirmation pending and completion remain unverified",
+          "evidence": "runtime-qa-compact.json limits explicitly state that real package assignment pending/completion was not executed because the fixture window remained closed. Browser evidence covers Back to edit and draft retention; PackageScanScreen.test.tsx caller cases cover mocked pending/completion behavior. package-scan-review__th-mobile-light.png and package-scan-review__en-mobile-dark.png show only the unchecked, disabled-confirm state.",
+          "fix": "In an authorized disposable fixture, check the physical confirmation, submit once, hold and release the real assignment request, and verify pending protection, saved receipt, consumed review history, and a fresh draft on revisit.",
+          "benchmark": "",
+          "id": "S2-L6-sol-14"
+        }
+      ],
+      "bestReference": "NetSuite WMS mobile",
+      "reachesNineIf": "The captured review already meets 9 through clear destination identity, ordered packages and explicit physical confirmation; real assignment execution remains a separate coverage gap.",
+      "average": 9,
+      "cap": 10,
+      "score": 9
+    },
+    {
+      "id": "scan-ticket-dirty-guard",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "",
+      "reachesNineIf": "The captured state already reaches 9: it names the affected draft, clearly separates discard from preservation, and provides readable, accessible controls.",
+      "average": 9,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "scan-editor-dirty-guard",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "",
+      "reachesNineIf": "The captured state already reaches 9: its consequence is specific to unsaved corrections, and the safe continuation action is clear.",
+      "average": 9,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "package-scan-camera-accepted",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The scanner hides the required package scan order",
+          "evidence": "package-scan-camera-accepted__th-mobile-light.png and package-scan-camera-accepted__en-mobile-dark.png, dialog subtitle: only “Use the existing inventory label” is shown. PackageScanScreen.tsx:701–705 supplies this generic instruction, while its obscured page header uses packageScan.instructions at line 401. messages/th.json:1603 and messages/en.json:1603 explicitly require scanning from top to bottom; PackageScanScreen.tsx:279–282 appends packages in acquisition order.",
+          "fix": "Use the existing DialogDescription and localized packageScan instruction to tell workers to scan packages from top to bottom inside the package scanner, keeping the accepted count and identity visible.",
+          "benchmark": "Odoo 18 Barcode: a task-specific instruction tells the worker what to scan next.",
+          "id": "S2-L6-sol-15"
+        }
+      ],
+      "bestReference": "Odoo 18 Barcode",
+      "reachesNineIf": "Task focus and benchmark consistency reach 9 when the scanner itself exposes the existing top-to-bottom instruction.",
+      "average": 8.7,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "package-scan-camera-error",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Recovery does not remind workers of the required scan order",
+          "evidence": "package-scan-camera-error__th-mobile-light.png and package-scan-camera-error__en-mobile-dark.png, dialog header and recovery controls: the rejected code and retry guidance are clear, but the subtitle still says only to use an existing label. PackageScanScreen.tsx:701–705 omits the top-to-bottom instruction present in messages/th.json:1603 and messages/en.json:1603; accepted packages are appended in acquisition order at PackageScanScreen.tsx:279–282.",
+          "fix": "Show the existing localized top-to-bottom instruction in DialogDescription so workers retain the ordering rule while retrying; preserve the Notice, rejected code, accepted count, and manual-entry action.",
+          "benchmark": "Odoo 18 Barcode: keep the next scan instruction visible in the active workflow.",
+          "id": "S2-L6-sol-16"
+        }
+      ],
+      "bestReference": "Odoo 18 Barcode",
+      "reachesNineIf": "Task focus and benchmark consistency reach 9 when recovery retains the package-order instruction inside the scanner.",
+      "average": 8.7,
+      "cap": 9,
+      "score": 9
+    }
+  ],
+  "missing": [],
+  "stageScore": 8,
+  "stageMedian": 9,
+  "notes": [
+    "Independent read-only audit of this image group. No other agents or models were used. No prior audits, ledgers, changes files, git diff, secrets or environment files were read. No files, derivatives, crops or temporary scripts were created. Frozen source/build identifiers are reported by the supplied evidence as 3dd17b1a655c330ebea6de1722393160e8664367 / aw3lkQxLmrqrfoGBJnhWG; I did not independently rebuild or verify the source checkout.\n\nCross-screen observations: the shell, acquisition controls, code typography and semantic warning/success treatments remain consistent across these captures. No shared-shell defect warranted a finding. English screens retaining Thai record names are not a localization defect under D8. Desktop density is explicitly gated to wide, fine-pointer devices in src/app/globals.css:9, so desktop compact controls were not treated as undersized mobile targets. Missing physical-device evidence is coverage only under D9. Other image groups were not presumed absent.\n\nRuntime access: I read every line of the 7,258-line compact companion, including all supplied caller cases, all 29 browser checks and their complete URL/historyTrace arrays, limits and compactEvidence metadata. It reports 388 passing tests and 29 passing browser checks; I did not execute those tests or independently reproduce those browser checks. Both verification receipts were read fully. They document recursive equality after reversing the sole title replacement at callerCaseIndices[150], with original title hash a8255b754f17018bd03e5dc9bcf35633c8baba22404bf77affeec97b66fb4297 and literal source prepareJobTicketPhoto.test.tsx:118. Those receipts verify compaction, not independent runtime truth. The optional original runtime report was not read. All 21 required input SHA-256 values were checked with shasum and matched the supplied manifest.\n\nRequired input access attestation, with exact paths:\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/PRODUCT.md — READ FULL; cat through exec_command; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/design-system.md — READ FULL; bounded sed reads covering lines 1–274; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/rubric.md — READ FULL; cat through exec_command, reread independently after an earlier combined output truncated; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/decisions.md — READ FULL; cat through exec_command; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/ui-competitive-benchmark-2026-11-04.md — READ FULL; bounded sed reads covering lines 1–264, including all modules and cross-cutting anchors; no unread portion; external benchmark products were not independently browsed.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/audit.schema.json — READ FULL; standalone cat through exec_command; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/runtime-qa-compact.json — READ FULL; consecutive bounded sed reads covering lines 1–7258 without truncation; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/runtime-compaction-verification.json — READ FULL; cat through exec_command; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/runtime-independent-verification.json — READ FULL; cat through exec_command; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-location__th-mobile-light.png — READ; actual PNG pixels inspected directly with view_image, first in order; static screenshot only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-location__th-desktop-light.png — READ; actual PNG pixels inspected directly with view_image, second in order; static screenshot only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-location__en-mobile-dark.png — READ; actual PNG pixels inspected directly with view_image, third in order; static screenshot only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-location__en-desktop-dark.png — READ; actual PNG pixels inspected directly with view_image, fourth in order; static screenshot only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-location-camera__th-mobile-light.png — READ; actual PNG pixels inspected directly with view_image, fifth in order; static screenshot only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-location-camera__en-mobile-dark.png — READ; actual PNG pixels inspected directly with view_image, sixth in order; static screenshot only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-location-camera-denied__th-mobile-light.png — READ; actual PNG pixels inspected directly with view_image, seventh in order; static screenshot only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-location-camera-denied__en-mobile-dark.png — READ; actual PNG pixels inspected directly with view_image, eighth in order; static screenshot only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-location-image-read__th-mobile-light.png — READ; actual PNG pixels inspected directly with view_image, ninth in order; static screenshot only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-location-image-read__en-mobile-dark.png — READ; actual PNG pixels inspected directly with view_image, tenth in order; static screenshot only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-tickets-empty__th-mobile-light.png — READ; actual PNG pixels inspected directly with view_image, eleventh in order; static screenshot only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-tickets-empty__en-mobile-dark.png — READ; actual PNG pixels inspected directly with view_image, twelfth in order; static screenshot only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/runtime-qa.json — UNREAD; optional original, neither opened nor independently hashed; its hash is documented by the read receipts and companion.\n\nAdditional inspected evidence: full accessibility snapshots scan-location__th-mobile-light.aria.yml, scan-location-camera__th-mobile-light.aria.yml, scan-location-camera-denied__th-mobile-light.aria.yml, scan-location-image-read__en-mobile-dark.aria.yml and scan-tickets-empty__en-mobile-dark.aria.yml under /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/, using cat. Other accessibility snapshots were not read. The supplied capture diagnostics report no overflow or accessibility violations; I did not run axe.\n\nSource inspected through numbered bounded reads: full src/features/finishedGoods/BarcodeCameraBox.tsx, CameraFrame.tsx and jobScan/AcquisitionModes.tsx; partial src/features/finishedGoods/BarcodeImagePicker.tsx, jobScan/LocationPicker.tsx and jobScan/JobScanScreen.tsx. Targeted rg excerpts inspected relevant JobScan strings in messages/th.json and messages/en.json and the density variant in src/app/globals.css. Other listed application source was not inspected. Source was used to confirm captured presentation, not to score uncaptured states. Skill access: .agents/skills/impeccable/SKILL.md and reference/audit.md were read fully; reference/critique.md was only partially read because combined output truncated. The requested frozen rubric, evidence restrictions and JSON format governed this audit; no skill launcher, detector or delegation was run.",
+    "Blind audit of the five supplied states across all twelve images. No prior scores, other auditors’ outputs, ledger, changes files, git diff, secrets or environment files were inspected; no agents or other models were run. No files, derivatives, crops, scripts or temporary files were created. The impeccable skill and its audit reference were read; its context launcher was not run because the frozen-input restrictions take precedence.\n\nCross-screen observations: mobile vertical overhead recurs in intake and both records filters; findings are attached to the affected screens. The blocked state has coherent inline errors, progress and recovery. Both themes use readable text plus non-colour status cues, and the inspected accessibility snapshots expose named controls and validation. No additional shared-shell defect is established by these captures. Every dimension below nine is tied to the visible layout findings, not missing interaction evidence.\n\nRequired frozen-input access attestation (each exact path):\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/PRODUCT.md — READ FULL via cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/design-system.md — READ FULL via bounded sed reads, including the final section; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/rubric.md — READ FULL via cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/decisions.md — READ FULL via cat; accepted decisions were not scored down.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/ui-competitive-benchmark-2026-11-04.md — READ FULL via bounded sed reads covering lines 1–264; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/audit.schema.json — READ FULL via cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/runtime-qa-compact.json — READ FULL via consecutive bounded sed reads covering lines 1–7258, including every caller case, browser check, historyTrace event, limit and compactEvidence field. An initially truncated combined output was superseded by untruncated bounded reads.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/runtime-compaction-verification.json — READ FULL via cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/runtime-independent-verification.json — READ FULL via cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-ticket-incomplete__th-mobile-light.png — READ actual PNG pixels through view_image, first in image order; no crop or derivative.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-ticket-incomplete__en-mobile-dark.png — READ actual PNG pixels through view_image, second; no crop or derivative.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-ticket-complete__th-mobile-light.png — READ actual PNG pixels through view_image, third; no crop or derivative.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-ticket-complete__en-mobile-dark.png — READ actual PNG pixels through view_image, fourth; no crop or derivative.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-save-blocked__th-mobile-light.png — READ actual PNG pixels through view_image, fifth; no crop or derivative.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-save-blocked__en-mobile-dark.png — READ actual PNG pixels through view_image, sixth; no crop or derivative.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-records__th-mobile-light.png — READ actual PNG pixels through view_image, seventh; no crop or derivative.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-records__th-desktop-light.png — READ actual PNG pixels through view_image, eighth; no crop or derivative.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-records__en-mobile-dark.png — READ actual PNG pixels through view_image, ninth; no crop or derivative.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-records__en-desktop-dark.png — READ actual PNG pixels through view_image, tenth; no crop or derivative.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-records-all__th-mobile-light.png — READ actual PNG pixels through view_image, eleventh; no crop or derivative.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-records-all__en-mobile-dark.png — READ actual PNG pixels through view_image, twelfth; no crop or derivative.\n\nAll 21 required inputs’ SHA-256 values were checked with shasum and matched the manifest. The image hash wildcard additionally hashed other scan-ticket PNG files; those additional images were not visually inspected or used for scoring.\n\nOptional original /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/runtime-qa.json — UNREAD. Reading its compact companion is not reading this original. The inspected receipts attest recursive equality after reversing the sole callerCases[150] title replacement and metadata additions; I did not independently repeat that reversal against the original. The recorded original SHA-256 is b32e06e0a8dc0989055b9ba7377402cefe96d0c528758f447288bc4db221d2d8. The companion preserves the literal title, source location and expanded-title hash.\n\nRuntime evidence was read, not rerun: it reports 388 passing tests and 29 passing browser checks for source 3dd17b1a655c330ebea6de1722393160e8664367 and build aw3lkQxLmrqrfoGBJnhWG. It explicitly limits browser evidence to an admin persona and Chromium fake camera/emulated viewport; physical camera, software-keyboard and worker-field behaviour are not established. Package assignment pending/completion was not executed. Session cleanup limitations remain as recorded. These limits did not lower captured-state dimensions. Other image groups were not assumed absent.\n\nAdditional evidence inspected: all twelve corresponding .aria.yml files listed in the prompt were read in full with cat. Source was inspected read-only with numbered sed/cat output: src/features/finishedGoods/jobScan/TicketCard.tsx, AcquisitionModes.tsx, ScanProgress.tsx and JobScanRecordRow.tsx in full; JobScanScreen.tsx lines 580–954 plus targeted rg matches including line 135; JobScanRecords.tsx lines 40–95 and 336–520 plus targeted rg matches; src/features/finishedGoods/BarcodeCameraBox.tsx lines 1–200; src/features/finishedGoods/shared.tsx lines 1–150; src/components/ui/ScanCodeInput.tsx, PageContainer.tsx and PageHeader.tsx in full; src/app/[locale]/(desktop)/finished-goods/scan/records/page.tsx in full. messages/th.json and messages/en.json were inspected only through targeted JobScan rg matches, not read in full. Other listed application source files and the live versions of the frozen documents/schema were not inspected.",
+    "Independent, single-context audit; no other agents or models used. No concrete UI defect warrants a finding in these five captured states. Shared shell controls remain consistent. Thai marks and mixed code strings are readable, mobile actions have generous targets, and success/danger/verified states use text or icons alongside color. The progress images show a scrolled viewport; the first row crossing the header boundary is not treated as intrinsic text clipping. Compact desktop controls follow the inspected fine-pointer density implementation. D9 was applied: absent physical-device or interaction evidence did not reduce captured-state dimensions.\n\nRuntime evidence: the compact report records 388/388 passing tests and 29 passing browser checks. I read every caller-case entry, browser check and historyTrace event in the companion. These are supplied execution records, not tests I reran. The report limits its browser persona to admin and uses an emulated camera; physical worker, camera and software-keyboard behavior are not established. I read both verification receipts; their recursive-equality claims verify compaction provenance, not independent truth of runtime outcomes. I independently computed SHA-256 for all 21 mandatory inputs; every hash matched the manifest. I did not perform the original-report reversal myself.\n\nMandatory input access, with exact paths:\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/PRODUCT.md — READ FULL; shell cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/design-system.md — READ FULL; bounded shell sed ranges 1–140 and 141–274; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/rubric.md — READ FULL; shell cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/decisions.md — READ FULL; shell cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/ui-competitive-benchmark-2026-11-04.md — READ FULL; bounded shell sed ranges 1–90, 91–180 and 181–264, including every module and cross-cutting anchor; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/audit.schema.json — READ FULL; shell cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/runtime-qa-compact.json — READ FULL; consecutive, untruncated shell sed ranges covering all 7,258 lines, including compactEvidence, all caller cases, browser checks, URLs, historyTrace events and limits; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/runtime-compaction-verification.json — READ FULL; shell cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/runtime-independent-verification.json — READ FULL; shell cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-records-no-match__th-mobile-light.png — READ; actual pixels inspected using view_image at original detail, first in sequence; static-image limitation only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-records-no-match__en-mobile-dark.png — READ; actual pixels inspected using view_image at original detail, second in sequence; static-image limitation only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-saved__th-mobile-light.png — READ; actual pixels inspected using view_image at original detail, third in sequence; static-image limitation only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-saved__en-mobile-dark.png — READ; actual pixels inspected using view_image at original detail, fourth in sequence; static-image limitation only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-records-delete-confirm__th-mobile-light.png — READ; actual pixels inspected using view_image at original detail, fifth in sequence; static-image limitation only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-records-delete-confirm__en-mobile-dark.png — READ; actual pixels inspected using view_image at original detail, sixth in sequence; static-image limitation only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/package-scan__th-mobile-light.png — READ; actual pixels inspected using view_image at original detail, seventh in sequence; static-image limitation only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/package-scan__th-desktop-light.png — READ; actual pixels inspected using view_image at original detail, eighth in sequence; static-image limitation only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/package-scan__en-mobile-dark.png — READ; actual pixels inspected using view_image at original detail, ninth in sequence; static-image limitation only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/package-scan__en-desktop-dark.png — READ; actual pixels inspected using view_image at original detail, tenth in sequence; static-image limitation only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/package-scan-progress__th-mobile-light.png — READ; actual pixels inspected using view_image at original detail, eleventh in sequence; static scrolled viewport only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/package-scan-progress__en-mobile-dark.png — READ; actual pixels inspected using view_image at original detail, twelfth in sequence; static scrolled viewport only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/runtime-qa.json — UNREAD; optional original was neither opened nor represented as read. Its SHA and exact title-replacement provenance were read from the companion and receipts. An early combined tool response was truncated; required documents affected by that response were subsequently reread completely with bounded output.\n\nAdditional evidence inspected: all 12 supplied .aria.yml snapshots were read in full with shell cat. Source inspection was PARTIAL and limited to src/features/finishedGoods/PackageScanScreen.tsx:391–680; src/features/finishedGoods/jobScan/JobScanScreen.tsx:499–568; src/features/finishedGoods/jobScan/JobScanRecords.tsx:350–398,429–440,491–524,747–816; targeted rg matches in those files, src/features/finishedGoods/shared.tsx, messages/th.json, messages/en.json and src/app/globals.css. Full reads covered src/components/ui/Button.tsx, Input.tsx, StickyActionBar.tsx, PageContainer.tsx, FormField.tsx and buttonVariants.ts, plus scripts/ui-loop/audit.schema.json. Route wrappers and camera/acquisition implementations were not read, and no unpictured UI was inferred from them. The impeccable skill was consulted; its automatic context loader, detector, persistence and delegation workflows were not run because of this task's blind, read-only restrictions. No previous audit outputs, implementer notes, ledger, changes files, git diff, secrets or environment files were read. No files, derivatives, crops, scripts or temporary artifacts were created.",
+    "Cross-screen observations: Thai text remains readable without visible clipping, and both themes preserve explicit status text. The expanded location context creates space pressure in manual entry and Photo AI; findings are recorded on both affected screens. Photo submission also lacks the persistent action treatment used by manual ticket saving. Small visible crop and photo-removal icons are not treated as small hit targets: inspected source gives their enclosing buttons 48 CSS px targets. D9 applied: missing physical-device and software-keyboard evidence did not lower captured-state dimensions. No P0/P1 defect was established.\n\nRuntime evidence: the complete compact companion was read, including every callerCases entry, browser check, historyTrace event, limit, and compactEvidence record. It reports 388/388 tests and 29 passing browser checks. The receipts report preservation of 426 history events and recursive equality after reversing the sole title replacement. I read those receipts; I did not independently rerun their equality/hash verification or execute application tests. Runtime limitations include an admin-only persona, fake camera, no physical-phone keyboard validation, and no executed real package-assignment pending/completion flow. This is a screen-group audit, not a complete stage gate. Frozen source commit 3dd17b1a655c330ebea6de1722393160e8664367 and build aw3lkQxLmrqrfoGBJnhWG are supplied provenance, not independently checked through git.\n\nRequired-input access attestations:\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/PRODUCT.md — READ FULL via cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/design-system.md — READ FULL via bounded sed reads; an initially truncated passage was reread, leaving no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/rubric.md — READ FULL via cat; binding seven dimensions and severities retained.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/decisions.md — READ FULL via cat, including the final loading-resolution and English keyword-parity sections; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/ui-competitive-benchmark-2026-11-04.md — READ FULL via bounded sed reads; the initially truncated patterns section was reread, leaving no unread portion. External benchmark links were not independently browsed.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/audit.schema.json — READ FULL via cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/runtime-qa-compact.json — READ FULL through consecutive bounded sed ranges covering lines 1–7258; no projection or unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/runtime-compaction-verification.json — READ FULL via cat; receipt assertions inspected, not independently recomputed.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/runtime-independent-verification.json — READ FULL via cat; its stated verification scope and limitations inspected, not independently recomputed.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/package-scan-camera__th-mobile-light.png — READ as actual PNG pixels using view_image, first in image order; static capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/package-scan-camera__en-mobile-dark.png — READ as actual PNG pixels using view_image, second; static capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-ticket-manual__th-mobile-light.png — READ as actual PNG pixels using view_image, third; static capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-ticket-manual__th-desktop-light.png — READ as actual PNG pixels using view_image, fourth; static capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-ticket-manual__en-mobile-dark.png — READ as actual PNG pixels using view_image, fifth; static capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-ticket-manual__en-desktop-dark.png — READ as actual PNG pixels using view_image, sixth; static capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-ticket-photo__th-mobile-light.png — READ as actual PNG pixels using view_image, seventh; static capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-ticket-photo__en-mobile-dark.png — READ as actual PNG pixels using view_image, eighth; static capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-image-crop__th-mobile-light.png — READ as actual PNG pixels using view_image, ninth; static capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-image-crop__en-mobile-dark.png — READ as actual PNG pixels using view_image, tenth; static capture only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/runtime-qa.json — UNREAD, intentionally using the permitted compact companion instead; reading the companion is not claimed as reading the original.\n\nAdditional evidence access: all ten corresponding .aria.yml files beside these PNGs were read in full through cat, with the truncated Thai crop snapshot reread separately. Source inspected using numbered bounded reads: src/features/finishedGoods/jobScan/PhotoCapture.tsx in full; AcquisitionModes.tsx in full; TicketCard.tsx lines 1–240; JobScanScreen.tsx lines 1–55, 90–145, 685–870, and 885–955; StillPhotoCamera.tsx in full; src/features/finishedGoods/CameraFrame.tsx in full; PackageScanScreen.tsx lines 678–778 plus targeted rg matches; BarcodeImagePicker.tsx lines 1–275 and 290–465; BarcodeCropControls.tsx targeted rg matches and lines 115–151. Other application source, route contents, and translation files were not inspected. The impeccable SKILL.md and audit reference were read; a combined critique-reference read was partial and was not used as scoring authority. No context loader, detector, agents, other models, git diff, audit outputs, implementer notes, ledger, secrets, or environment files were read or run. No files, derivatives, crops, or temporary scripts were created.",
+    "Blind, read-only audit of these three captured states. All ten PNGs were inspected directly in the supplied order; phone measurements were interpreted at 2× pixel density. No prior audits, implementer notes, changes files, ledger, git diff, secrets or environment files were read. No agents or other models were run, no application interactions or tests were executed, and no files or derivatives were created. The binding seven-dimension rubric governs the scores. All required manifest file hashes were checked with shasum -a 256 and matched the supplied values.\n\nCross-screen observations: light/dark status treatments remain readable and include text or icons. The package review has a clickable 48px checkbox label row despite its smaller checkbox glyph, confirmed in CheckboxControl.tsx. Both dialogs use clear paired actions. The outage presentation follows the accepted loading-resolution decision: one explanatory banner and short local unavailable labels. The editor's repeated explanation is the main hierarchy weakness and is filed on that screen. Coverage findings do not lower captured-state dimensions.\n\nRequired input access attestations, each using its exact path:\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/PRODUCT.md — READ IN FULL using shell cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/design-system.md — READ IN FULL using bounded sed reads covering lines 1–274; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/rubric.md — READ IN FULL using shell cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/decisions.md — READ IN FULL using shell cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/ui-competitive-benchmark-2026-11-04.md — READ IN FULL using bounded sed reads covering lines 1–264, including all modules, anchors and source limitations; no unread portion. External benchmark links were not independently opened.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/audit.schema.json — READ IN FULL using shell cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/runtime-qa-compact.json — READ IN FULL using consecutive bounded sed reads covering lines 1–7258, including every listed caller case, browser check, URL, historyTrace event, command, limit and compactEvidence entry; no unread portion or projection. It reports 388 passing tests and 29 passing browser checks; these were read as supplied evidence, not independently rerun.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/runtime-compaction-verification.json — READ IN FULL using shell cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/runtime-independent-verification.json — READ IN FULL using shell cat; no unread portion. This receipt verifies compaction equality, not independent runtime correctness.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-record-editor__th-mobile-light.png — READ as actual pixels using view_image; entire image inspected.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-record-editor__th-desktop-light.png — READ as actual pixels using view_image; entire image inspected.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-record-editor__en-mobile-dark.png — READ as actual pixels using view_image; entire image inspected.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-record-editor__en-desktop-dark.png — READ as actual pixels using view_image; entire image inspected.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-records-loading__th-mobile-light.png — READ as actual pixels using view_image; entire image inspected.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-records-loading__th-desktop-light.png — READ as actual pixels using view_image; entire image inspected.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-records-loading__en-mobile-dark.png — READ as actual pixels using view_image; entire image inspected.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-records-loading__en-desktop-dark.png — READ as actual pixels using view_image; entire image inspected.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/package-scan-review__th-mobile-light.png — READ as actual pixels using view_image; entire image inspected.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/package-scan-review__en-mobile-dark.png — READ as actual pixels using view_image; entire image inspected.\n\nInitial combined text output was truncated; subsequent bounded rereads completed every required document. Optional original /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/runtime-qa.json — UNREAD. The companion was not treated as reading the original. Its compactEvidence and both receipts identify the sole replacement at callerCaseIndices[150], the exact source literal and original title hash; the original report hash recorded there is b32e06e0a8dc0989055b9ba7377402cefe96d0c528758f447288bc4db221d2d8. I did not independently reverse that replacement or inspect the original bytes.\n\nAdditional accessibility evidence: READ IN FULL by cat all ten snapshots at /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-record-editor__th-mobile-light.aria.yml; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-record-editor__th-desktop-light.aria.yml; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-record-editor__en-mobile-dark.aria.yml; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-record-editor__en-desktop-dark.aria.yml; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-records-loading__th-mobile-light.aria.yml; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-records-loading__th-desktop-light.aria.yml; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-records-loading__en-mobile-dark.aria.yml; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-records-loading__en-desktop-dark.aria.yml; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/package-scan-review__th-mobile-light.aria.yml; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/package-scan-review__en-mobile-dark.aria.yml. Supplied clean axe/console/overflow results were considered; axe was not rerun.\n\nSource access, relative to /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9: src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx read in full with numbered shell output; src/features/finishedGoods/PackageScanScreen.tsx read partially at lines 1–60, 500–590 and 779–871 plus relevant rg matches; src/features/finishedGoods/shared.tsx read partially at lines 1–150 and 157–220 plus rg matches; src/features/finishedGoods/jobScan/JobScanRecords.tsx read partially at lines 45–84 and 467–510 plus rg matches; src/features/finishedGoods/jobScan/TicketCard.tsx and ticketDraft.ts inspected only through targeted rg matches; messages/th.json and messages/en.json inspected only through targeted rg matches, including the correction copy. src/components/ui/input.tsx, src/components/ui/CheckboxControl.tsx and src/app/[locale]/(desktop)/finished-goods/scan/records/page.tsx read in full. Other listed application sources were not inspected. The impeccable skill and its audit reference were read; project context/detector launchers were not run because the user constrained this to a blind, read-only evidence audit. Physical devices, software-keyboard layout, glare/glove operation, non-admin personas and real package assignment settlement remain outside the supplied verified browser evidence.",
+    "Cross-screen assessment: both guards use consistent destructive-action treatment, readable Thai/English text, and appropriately sized mobile controls. Package success and rejection use text as well as color; the rejection preserves accepted identity and offers camera and manual recovery. The shared package instruction omission is recorded on both affected states. No dimension was reduced for an unshown interaction or state. Odoo is named only for the captured count/success and actionable-rejection patterns, not as a claim of whole-module parity.\n\nRequired frozen-document access:\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/PRODUCT.md — READ FULL, shell cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/design-system.md — READ FULL, bounded shell sed covering lines 1–274; an earlier truncated output was replaced by complete bounded reads.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/rubric.md — READ FULL, shell cat, lines 1–91; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/decisions.md — READ FULL, shell cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/ui-competitive-benchmark-2026-11-04.md — READ FULL, bounded shell sed covering lines 1–264, including other modules and source limitations; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/audit.schema.json — READ FULL, shell cat; no unread portion. Frozen document copies were used; their unfrozen counterparts were not read.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/runtime-qa-compact.json — READ FULL, consecutive bounded shell sed reads covering lines 1–7258, including every caller case, browser check, URL sequence, historyTrace event, limits, and compactEvidence metadata; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/runtime-compaction-verification.json — READ FULL, shell cat; receipt inspected, verification not independently rerun.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/runtime-independent-verification.json — READ FULL, shell cat; receipt inspected, verification not independently rerun.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/runtime-qa.json — UNREAD, optional original deliberately not opened; reading its companion is not represented as reading this original. The receipts report original SHA-256 b32e06e0a8dc0989055b9ba7377402cefe96d0c528758f447288bc4db221d2d8, one title replacement at caller-case index 150, and recursive equality after reversal. I did not independently recalculate file hashes.\n\nRequired PNG access, inspected directly in numerical order using view_image at original detail, without crops or derivatives:\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-ticket-dirty-guard__th-mobile-light.png — READ, full actual pixels; phone dimensions interpreted at 2× density.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-ticket-dirty-guard__th-desktop-light.png — READ, full actual pixels.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-ticket-dirty-guard__en-mobile-dark.png — READ, full actual pixels; phone dimensions interpreted at 2× density.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-ticket-dirty-guard__en-desktop-dark.png — READ, full actual pixels.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-editor-dirty-guard__th-mobile-light.png — READ, full actual pixels; phone dimensions interpreted at 2× density.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-editor-dirty-guard__th-desktop-light.png — READ, full actual pixels.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-editor-dirty-guard__en-mobile-dark.png — READ, full actual pixels; phone dimensions interpreted at 2× density.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-editor-dirty-guard__en-desktop-dark.png — READ, full actual pixels.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/package-scan-camera-accepted__th-mobile-light.png — READ, full actual pixels; phone dimensions interpreted at 2× density.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/package-scan-camera-accepted__en-mobile-dark.png — READ, full actual pixels; phone dimensions interpreted at 2× density.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/package-scan-camera-error__th-mobile-light.png — READ, full actual pixels; phone dimensions interpreted at 2× density.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/package-scan-camera-error__en-mobile-dark.png — READ, full actual pixels; phone dimensions interpreted at 2× density.\n\nAdditional evidence: all twelve corresponding .aria.yml files at the same exact directory and filename stems as these PNGs were READ FULL using shell cat. They expose named dialogs and buttons, a package status region, and a rejected-code alert. Source was inspected partially using rg and numbered bounded reads: src/features/finishedGoods/PackageScanScreen.tsx lines 250–380, 395–443, 450–535, 678–778; src/features/finishedGoods/BarcodeCameraBox.tsx lines 1–230; src/features/finishedGoods/BarcodeImagePicker.tsx lines 160–200 plus matching source lines; src/features/finishedGoods/jobScan/JobScanScreen.tsx lines 205–248 plus matching source lines; src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx lines 1–105 plus matching source lines; src/components/ui/dialog.tsx lines 100–234 plus matching source lines; src/components/ui/button.tsx and buttonVariants.ts in full; src/components/navigation/NavigationGuardProvider.tsx lines 126–230 plus matching source lines; src/components/navigation/navigationDraft.ts matching lines only; messages/th.json and messages/en.json lines 1590–1648 plus targeted matching lines. These are workspace source reads, not an independently verified checkout of the supplied frozen commit. Other proposed source files and routes were not inspected.\n\nRuntime limits: the companion reports 388 passing tests and 29 passing browser checks, but hardware dependencies are mocked or use Chromium fake camera, the persona is admin, and physical worker/device behavior is not established. Real package-assignment pending/completion was not executed in the browser; its caller-test evidence does not establish that browser flow. Those limits do not reduce captured-state dimensions. I did not run tests, a live browser session, scripts, other agents, or models, and did not inspect prior audits, implementer notes, changes files, ledger, git diff, secrets, or environment files. Impeccable skill instructions were consulted; the user's frozen-evidence and output requirements governed this audit. No files were written."
+  ]
+}

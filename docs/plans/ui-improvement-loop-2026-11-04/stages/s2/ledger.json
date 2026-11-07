@@ -1182,6 +1182,223 @@
       ],
       "gatePassed": false,
       "note": "Sol23/26≥9;Opus7/26≥9. Raw90findings retained;22coverage limits. All238 frozenartifacthashes andinputbindings unchanged. Shared renderer d9 applied as1374a1ae after scoring; no app/capture/score change. Actual package completion, physical camera/keyboard, worker permission and remote Clerk readback limits remain."
+    },
+    {
+      "loop": 6,
+      "commit": "3dd17b1a655c330ebea6de1722393160e8664367",
+      "sourceCommit": "3dd17b1a655c330ebea6de1722393160e8664367",
+      "phase": "Both blind audits complete; below gate; frozen checkpoint",
+      "scores": {
+        "sol": {
+          "min": 8,
+          "median": 9,
+          "screens": {
+            "scan-location": 9,
+            "scan-location-camera": 9,
+            "scan-location-camera-denied": 9,
+            "scan-location-image-read": 9,
+            "scan-tickets-empty": 9,
+            "scan-ticket-incomplete": 9,
+            "scan-ticket-complete": 9,
+            "scan-save-blocked": 9,
+            "scan-records": 9,
+            "scan-records-all": 9,
+            "scan-records-no-match": 9,
+            "scan-saved": 9,
+            "scan-records-delete-confirm": 9,
+            "package-scan": 9,
+            "package-scan-progress": 9,
+            "package-scan-camera": 9,
+            "scan-ticket-manual": 9,
+            "scan-ticket-photo": 8,
+            "scan-image-crop": 9,
+            "scan-record-editor": 8,
+            "scan-records-loading": 9,
+            "package-scan-review": 9,
+            "scan-ticket-dirty-guard": 9,
+            "scan-editor-dirty-guard": 9,
+            "package-scan-camera-accepted": 9,
+            "package-scan-camera-error": 9
+          }
+        },
+        "opus": {
+          "min": 8,
+          "median": 8,
+          "screens": {
+            "scan-location": 9,
+            "scan-location-camera": 8,
+            "scan-location-camera-denied": 9,
+            "scan-location-image-read": 8,
+            "scan-tickets-empty": 9,
+            "scan-ticket-incomplete": 8,
+            "scan-ticket-complete": 8,
+            "scan-save-blocked": 8,
+            "scan-records": 8,
+            "scan-records-all": 8,
+            "scan-records-no-match": 9,
+            "scan-saved": 8,
+            "scan-records-delete-confirm": 9,
+            "package-scan": 8,
+            "package-scan-progress": 8,
+            "package-scan-camera": 9,
+            "scan-ticket-manual": 9,
+            "scan-ticket-photo": 8,
+            "scan-image-crop": 8,
+            "scan-record-editor": 8,
+            "scan-records-loading": 9,
+            "package-scan-review": 9,
+            "scan-ticket-dirty-guard": 9,
+            "scan-editor-dirty-guard": 9,
+            "package-scan-camera-accepted": 8,
+            "package-scan-camera-error": 9
+          }
+        }
+      },
+      "checks": {
+        "focused": "388/388 across27files; DestinationScanner22/22",
+        "static": "normal ESLint/navigation/pinned Bun type/a11y20 passed",
+        "build": "aw3lkQxLmrqrfoGBJnhWG; tsconfig restored",
+        "captures": "68/68; zero overflow/serious-critical axe/console errors",
+        "runtime": "29/29;426history entries; reserved FO cleanup verified",
+        "barcodeBrowser": "28/28;0retries; credential-free synthetic adapter",
+        "fullRepositoryCheck": "not locally run",
+        "packageAssignment": "not executed; CLOSED"
+      },
+      "audits": {
+        "sol": "audits/loop-6-audit-sol.json",
+        "opus": "audits/loop-6-audit-opus.json",
+        "protocolLimit": "Kirog1 retry did not read full mandatory runtime companion; ineligible final gate, raw scores/findings retained; no third attempt.",
+        "access": "Per-group access/lifecycle receipts preserve observed versus attested reads and Kiro generic-log/image-access limits. No effective high-effort or absent-temporary-write claim."
+      },
+      "triage": "audits/loop-6-triage.json",
+      "nextGroups": [
+        {
+          "group": 1,
+          "name": "Intake review density and missing-field focus",
+          "rawIndices": [2, 3, 8, 26, 29, 31, 32, 33, 34, 57],
+          "scope": "Compact existing location/progress context; retain full code review in ticket cards; use neutral expected-incomplete status and focus the actual missing field after blocked Save. No readiness/validation change.",
+          "findingIds": [
+            "S2-L6-sol-03",
+            "S2-L6-sol-04",
+            "S2-L6-sol-09",
+            "S2-L6-opus-11",
+            "S2-L6-opus-14",
+            "S2-L6-opus-16",
+            "S2-L6-opus-17",
+            "S2-L6-opus-18",
+            "S2-L6-opus-19",
+            "S2-L6-opus-42"
+          ],
+          "status": "selected; not implemented or verified"
+        },
+        {
+          "group": 2,
+          "name": "Photo and selected-image action hierarchy",
+          "rawIndices": [9, 58, 59, 60],
+          "scope": "Keep existing photo read action/count reachable, use a decorative ticket frame and separate shutter from preview, clarify selected-image AI action. Preserve crop payload, lifecycle, manual tickets and AI model.",
+          "findingIds": [
+            "S2-L6-sol-10",
+            "S2-L6-opus-43",
+            "S2-L6-opus-44",
+            "S2-L6-opus-45"
+          ],
+          "status": "selected; not implemented or verified"
+        },
+        {
+          "group": 3,
+          "name": "Camera framing and recovery labels",
+          "rawIndices": [1, 17, 20, 21, 22, 23, 25, 27, 28, 56],
+          "scope": "Fit the decorative full-frame guide to supported QR and barcode shapes; improve existing source selection, disclosure/acceptance labels and recovery layout without decoder ROI/state/API changes. Rerun DestinationScanner.",
+          "findingIds": [
+            "S2-L6-sol-02",
+            "S2-L6-opus-02",
+            "S2-L6-opus-05",
+            "S2-L6-opus-06",
+            "S2-L6-opus-07",
+            "S2-L6-opus-08",
+            "S2-L6-opus-10",
+            "S2-L6-opus-12",
+            "S2-L6-opus-13",
+            "S2-L6-opus-41"
+          ],
+          "status": "selected; not implemented or verified"
+        },
+        {
+          "group": 4,
+          "name": "Records toolbar and row structure",
+          "rawIndices": [4, 5, 35, 36, 39, 40, 41, 42],
+          "scope": "Use existing CollectionToolbar, compact count/selection and consistent row columns, expose actual location path and unique existing action labels. Preserve busy restrictions, filters, pagination and selection.",
+          "findingIds": [
+            "S2-L6-sol-05",
+            "S2-L6-sol-06",
+            "S2-L6-opus-20",
+            "S2-L6-opus-21",
+            "S2-L6-opus-24",
+            "S2-L6-opus-25",
+            "S2-L6-opus-26",
+            "S2-L6-opus-27"
+          ],
+          "status": "selected; not implemented or verified"
+        },
+        {
+          "group": 5,
+          "name": "Correction editor hierarchy",
+          "rawIndices": [10, 11, 61],
+          "scope": "Condense repeated existing scope prose and heading focus styling; evaluate touch quantity controls only if blank/zero/decimal editing and validation stay exactly equivalent. Preserve current autofocus, all fields and save/cancel history.",
+          "findingIds": ["S2-L6-sol-11", "S2-L6-sol-12", "S2-L6-opus-46"],
+          "status": "selected; not implemented or verified"
+        },
+        {
+          "group": 6,
+          "name": "Package form hierarchy",
+          "rawIndices": [47, 48, 49, 51, 54],
+          "scope": "Give existing package/location/fullness groups headings; improve primary scan placement and Thai review grammar. Any sameSize explanation must describe actual persisted declaration only; no geometric reservation or assignment behavior change.",
+          "findingIds": [
+            "S2-L6-opus-32",
+            "S2-L6-opus-33",
+            "S2-L6-opus-34",
+            "S2-L6-opus-36",
+            "S2-L6-opus-39"
+          ],
+          "status": "selected; not implemented or verified"
+        },
+        {
+          "group": 7,
+          "name": "Package scanner feedback and next action",
+          "rawIndices": [14, 15, 55, 72, 73, 76, 77],
+          "scope": "Show existing scan-order/next-action instruction inside dialog, neutral zero count, visible error icon and reachable phone dialog placement. Preserve units/op.error, resolve/dedup/limits, footer DOM order and Close/Done/Back draft retention.",
+          "findingIds": [
+            "S2-L6-sol-15",
+            "S2-L6-sol-16",
+            "S2-L6-opus-40",
+            "S2-L6-opus-57",
+            "S2-L6-opus-58",
+            "S2-L6-opus-61",
+            "S2-L6-opus-62"
+          ],
+          "status": "selected; not implemented or verified"
+        },
+        {
+          "group": 8,
+          "name": "Receipt and integrated caller proof",
+          "rawIndices": [43, 44, 45, 46, 63, 65, 68, 69, 70],
+          "scope": "Refine owned receipt hierarchy/announcement using existing facts; integrate exact main786 guard/delete footer bytes. Fresh real caller Tab/rectangles, focus, pending and Cancel/Keep/Discard/next Back checks; no live deletion just for footer order. Guard copy/styles remain root-owned.",
+          "findingIds": [
+            "S2-L6-opus-28",
+            "S2-L6-opus-29",
+            "S2-L6-opus-30",
+            "S2-L6-opus-31",
+            "S2-L6-opus-48",
+            "S2-L6-opus-50",
+            "S2-L6-opus-53",
+            "S2-L6-opus-54",
+            "S2-L6-opus-55"
+          ],
+          "status": "selected; not implemented or verified"
+        }
+      ],
+      "gatePassed": false,
+      "note": "All251 frozen artifacts and897source files verified unchanged. Failed bind/auth cleanup unknown; physical camera/keyboard/worker permission and remote Clerk revocation-readback limits retained."
     }
   ]
 }

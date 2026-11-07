@@ -1,0 +1,27 @@
+{
+  "sourceCommit": "3dd17b1a655c330ebea6de1722393160e8664367",
+  "method": "Implementation agent inspected original PNG pixels through view_image",
+  "scope": "Narrow observations only, not independent audit scores, full accessibility or runtime pass",
+  "frames": [
+    {
+      "path": "scan-image-crop__th-mobile-light.png",
+      "sha256": "ad32d4736c1f902866e9a5b4c7f9229f6d6ff7af840d3b3fa29c9990c22fd5a5",
+      "observation": "Margin instruction visible above image. Crop outline/Read primary actions above collapsed fine adjustment; original image pixels retained."
+    },
+    {
+      "path": "scan-image-crop__en-mobile-dark.png",
+      "sha256": "10602cd19204bacf86deb7703f685513d8efaf502818304eb9a17050bea5e36d",
+      "observation": "Same selected-image hierarchy with English wrapping; bottom AI fallback extends below viewport and is not claimed fully visible."
+    },
+    {
+      "path": "scan-record-editor__th-desktop-light.png",
+      "sha256": "9d436698de91bf935bd7351fc8283fb919101f205140ecdb09eff873877d18fd",
+      "observation": "Existing correction scope visible above fields; title focus ring and Cancel/Save row visible."
+    },
+    {
+      "path": "scan-records__th-mobile-light.png",
+      "sha256": "8fae663e8c9f5294f190379e5657247fc2b2af48251775fbe7de312858bcaa7a",
+      "observation": "First absent quantity explicitly not entered while next numeric quantity visible; product identifiers rendered monospace."
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+from pathlib import Path
+import hashlib,json,re,shutil,subprocess
+out=Path('output/ui-loop/s2/loop-6').resolve()
+def sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+source=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+assert source==json.loads((out/'source-ready.json').read_text())['sourceCommit']
+runtime=json.loads((out/'runtime-qa.json').read_text())
+assert runtime['browser']['checks'] and all(x['pass'] for x in runtime['browser']['checks'])
+assert json.loads((out/'barcode-browser-attempt-1-exit.json').read_text())['exitCode']==0
+assert not list(out.glob('prompt-*-g*.md')),'Refuse to replace existing frozen prompts'
+subprocess.run(['python3',str(out/'compact-runtime.py')],check=True)
+frozen=out/'frozen-inputs';frozen.mkdir(exist_ok=False)
+docs=['PRODUCT.md','docs/plans/design-system.md','docs/plans/ui-improvement-loop-2026-11-04/rubric.md','docs/plans/ui-improvement-loop-2026-11-04/decisions.md','docs/research/ui-competitive-benchmark-2026-11-04.md','scripts/ui-loop/audit.schema.json']
+required=[]
+for sourcepath in docs:
+ target=frozen/Path(sourcepath).name;shutil.copyfile(sourcepath,target);required.append((target,sourcepath))
+for name in ['runtime-qa-compact.json','runtime-compaction-verification.json','runtime-independent-verification.json']:required.append((out/name,name))
+for model in ['sol','opus']:
+ subprocess.run(['node','scripts/ui-loop/audit.mjs','--stage','2','--loop','6','--auditor',model,'--prompt-only'],check=True)
+header='''## Mandatory frozen input manifest
+
+This manifest is neutral evidence provenance. It supplies no prior scores, findings or implementer intent.
+
+Read each listed document in full and inspect every listed PNG directly as image pixels. The benchmark excerpt in the original prompt does not replace the full benchmark. Read full PRODUCT.md and design-system.md, not only excerpts. The complete compact runtime includes all caller cases and every browser check and historyTrace event; a projection or truncated tool output is not a full read. Use bounded reads as needed and report any unread portion honestly. Do not create derivatives, crops, scripts or temporary files. The only permitted write is your assigned raw audit JSON.
+
+In the schema's existing notes string, explicitly attest for EACH listed input: exact path, read or unread (partial counts as partial, not read), method and any limitation. Never infer reading from availability or a filename. If any required input cannot be read, report that honestly; do not imply complete gate evidence. Preserve the supplied rubric and dimensions without adding a new scoring rule.
+
+The original runtime report is optional because its sole oversized title expansion has a verified compact companion. Disclose whether the original was read; reading the companion must not be described as reading the original. The equality receipt and compactEvidence record the exact replacement and original hash.
+
+'''
+for prompt in sorted(out.glob('prompt-sol-g*.md')):
+ group=re.search(r'g(\d+)\.md$',prompt.name)[1]
+ peer=out/f'prompt-opus-g{group}.md';assert prompt.read_bytes()==peer.read_bytes()
+ images=[Path(p) for p in re.findall(r'^\d+\. (.+\.png)$',prompt.read_text(),re.M)]
+ entries=required+[(p,'actual PNG pixels') for p in images]
+ body=header+f'Frozen application source: {source}; production build: {Path(".next-build/BUILD_ID").read_text().strip()}.\n\nOptional original: {out/"runtime-qa.json"} (SHA-256 {sha(out/"runtime-qa.json")})\n\n'
+ body+='| Required input (full document or actual pixels) | SHA-256 | Kind/source |\n| --- | --- | --- |\n'
+ body+=''.join(f'| `{p}` | `{sha(p)}` | {kind} |\n' for p,kind in entries)
+ body+='\nRelevant source and accessibility snapshots remain available at the exact paths in the original prompt; use them to confirm concrete findings, and disclose which were inspected. No other auditor outputs, ledger, changes notes or prior scores may be read.\n'
+ (out/f'mandatory-inputs-g{group}.md').write_text(body)
+runners=['scripts/ui-loop/stage2/audit-sol.mjs','scripts/ui-loop/stage2/audit-kiro.mjs','scripts/ui-loop/stage2/audit-kiro-phase.py','scripts/ui-loop/audit.mjs','scripts/ui-loop/audit.schema.json']
+for f in runners:shutil.copyfile(f,frozen/Path(f).name)
+receipt={'sourceCommit':source,'allGroupsReceiveFullManifest':True,'promptsFromFrozenSharedHarness':True,'noPriorScoresOrFindings':True,'runnerHashes':{f:sha(f) for f in runners},'frozenInputs':{str(p.relative_to(out)):sha(p) for p in frozen.iterdir()},'promptsAndManifests':{p.name:sha(p) for p in out.glob('*.md') if p.name.startswith(('prompt-','mandatory-inputs-'))}}
+(out/'blind-input-binding.json').write_text(json.dumps(receipt,indent=2)+'\n')
+subprocess.run(['node','scripts/ui-loop/stage2/provenance.mjs','6'],check=True)
+provenance=json.loads((out/'provenance.json').read_text());ready=json.loads((out/'source-ready.json').read_text());assert provenance['productionSourceSha256']==ready['sourceSha256'];assert provenance['productionDiff']==[]
+print('Frozen same-source inputs ready; no audits started')

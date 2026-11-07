@@ -1,0 +1,18 @@
+{
+  "at": "2026-11-07T01:08:42.576194+00:00",
+  "source": "3dd17b1a655c330ebea6de1722393160e8664367",
+  "method": "Viewed existing original PNGs; no derivatives or capture reruns",
+  "images": {
+    "package-scan__th-mobile-light.png": "18a968d35424ad9059d73e51b28b07fb0a4930fcf7ae3f774b434d553cfd4371",
+    "scan-saved__th-mobile-light.png": "ef3c2dc41d73336e83762679bb965c96d7a18b11574b4828d790036f06b92ab3",
+    "scan-image-crop__th-mobile-light.png": "ad32d4736c1f902866e9a5b4c7f9229f6d6ff7af840d3b3fa29c9990c22fd5a5",
+    "scan-ticket-manual__en-mobile-dark.png": "3c26640969711a54148d1949100f8c37e5c09baccb06e050d21e2c6f31e09bdc"
+  },
+  "observations": [
+    "Empty package capture shows top scan action, manual package and location inputs, similar-size checkbox, recording-help disclosure, bottom zero-count plus next-step hint and disabled review.",
+    "Saved capture shows actual location code, Job and product identities, boundary disclaimer and two full-width actions.",
+    "Crop capture shows margin guidance above selected barcode image, two visible crop/read actions and fine-adjustment disclosure.",
+    "Manual ticket capture shows expanded location summary, acquisition tiles and two empty required code fields; later fields continue below fixed footer."
+  ],
+  "limits": "Narrow implementer inspection only, no scoring/accessibility/physical keyboard claim and never supplied to blind auditors. Next priorities await all paired groups."
+}

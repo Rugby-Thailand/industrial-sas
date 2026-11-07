@@ -1,0 +1,53 @@
+{
+  "sourceCommit": "3dd17b1a655c330ebea6de1722393160e8664367",
+  "buildId": "aw3lkQxLmrqrfoGBJnhWG",
+  "checks": 29,
+  "passed": 29,
+  "packageFooter": {
+    "390": {
+      "path": "runtime-a1-package-footer-390.json",
+      "sha256": "66dbcf38c38fac6e4ec59d64a989ab7805eec3cb7cd0cea749f25db0f6bd88a8",
+      "rectangles": [
+        {
+          "label": "Type the code instead",
+          "x": 33,
+          "y": 475,
+          "width": 324,
+          "height": 48
+        },
+        {
+          "label": "Done scanning",
+          "x": 33,
+          "y": 531,
+          "width": 324,
+          "height": 48
+        }
+      ],
+      "tabOrder": ["Type the code instead", "Done scanning", "Close scanner"],
+      "scope": "Explicit first-footer focus then actual Tab; alignment is not an overall accessibility pass"
+    },
+    "1440": {
+      "path": "runtime-a1-package-footer-1440.json",
+      "sha256": "d5916fee7c5b3d71695f8676a7c12528f1b148d609a31eb92025fef0ed5f577e",
+      "rectangles": [
+        {
+          "label": "Type the code instead",
+          "x": 724.140625,
+          "y": 617,
+          "width": 173.609375,
+          "height": 36
+        },
+        {
+          "label": "Done scanning",
+          "x": 905.75,
+          "y": 617,
+          "width": 125.25,
+          "height": 36
+        }
+      ],
+      "tabOrder": ["Type the code instead", "Done scanning", "Close scanner"],
+      "scope": "Explicit first-footer focus then actual Tab; alignment is not an overall accessibility pass"
+    }
+  },
+  "scope": "Matching visual/DOM/Tab order with real Tab after explicit first-footer focus, not an overall accessibility pass. Full caller flow checks include focus return, Close/Done/manual nextBack and retained draft. Package assignment remains unexecuted."
+}

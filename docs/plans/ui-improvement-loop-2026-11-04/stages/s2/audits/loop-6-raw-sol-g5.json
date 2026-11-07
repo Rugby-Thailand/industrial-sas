@@ -1,0 +1,85 @@
+{
+  "screens": [
+    {
+      "id": "scan-record-editor",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Repeated introductory copy consumes scarce mobile editing space",
+          "evidence": "scan-record-editor__th-mobile-light.png and scan-record-editor__en-mobile-dark.png, title through first input: the subtitle and scope paragraph both explain correction history. The first input begins approximately 249 CSS px down in Thai and 289 CSS px down in English, while later fields require internal scrolling. Confirmed at src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx:184 and :262; messages/th.json:1909–1910 and messages/en.json:1909–1910.",
+          "fix": "Use one concise DialogDescription covering correction history and unchanged inventory/location. Retain the original-record identity block, remove the repeated paragraph, and use the existing gap-4 spacing so editable fields start higher without reducing touch targets.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Quantity correction fields lack visible touch adjustment controls",
+          "evidence": "scan-record-editor__th-mobile-light.png and scan-record-editor__en-mobile-dark.png, Quantity and both quantity-per-pallet fields: only bare inputs are presented. JobScanRecordEditor.tsx:134–158 renders number Fields; src/features/finishedGoods/shared.tsx:196–208 supplies an Input without separate adjustment controls. This falls short of the module's keyboard-free quantity-editing anchor.",
+          "fix": "Compose FormField/Input with labelled 48px outline Minus/Plus Buttons, following the existing pattern at PackageScanScreen.tsx:500–544. Enable small adjustments for populated valid values while retaining direct entry, optional blanks, decimals, non-negative validation, and pending-write locking.",
+          "benchmark": "Odoo 18 Barcode: visible +1/-1 controls and an on-screen number pad for quantity editing."
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Condense the repeated introduction and provide touch adjustments for quantity corrections while preserving the existing validation and guarded dismissal."
+    },
+    {
+      "id": "scan-records-loading",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Outage recovery is not demonstrated by the supplied runtime checks",
+          "evidence": "scan-records-loading__th-mobile-light.png, scan-records-loading__th-desktop-light.png, scan-records-loading__en-mobile-dark.png and scan-records-loading__en-desktop-dark.png establish the unavailable state. The complete runtime-qa-compact.json browser checks do not exercise connection restoration or this screen's Reload page action.",
+          "fix": "Add a browser recovery check that interrupts and restores the backend connection, verifies automatic recovery and Reload page separately, and confirms that locale, URL state and accessible status messaging remain correct.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The captured unavailable state already meets 9; the remaining recovery verification is a coverage requirement rather than a captured UI defect."
+    },
+    {
+      "id": "package-scan-review",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Real package confirmation pending and completion remain unverified",
+          "evidence": "runtime-qa-compact.json limits explicitly state that real package assignment pending/completion was not executed because the fixture window remained closed. Browser evidence covers Back to edit and draft retention; PackageScanScreen.test.tsx caller cases cover mocked pending/completion behavior. package-scan-review__th-mobile-light.png and package-scan-review__en-mobile-dark.png show only the unchecked, disabled-confirm state.",
+          "fix": "In an authorized disposable fixture, check the physical confirmation, submit once, hold and release the real assignment request, and verify pending protection, saved receipt, consumed review history, and a fresh draft on revisit.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "NetSuite WMS mobile",
+      "reachesNineIf": "The captured review already meets 9 through clear destination identity, ordered packages and explicit physical confirmation; real assignment execution remains a separate coverage gap."
+    }
+  ],
+  "notes": "Blind, read-only audit of these three captured states. All ten PNGs were inspected directly in the supplied order; phone measurements were interpreted at 2× pixel density. No prior audits, implementer notes, changes files, ledger, git diff, secrets or environment files were read. No agents or other models were run, no application interactions or tests were executed, and no files or derivatives were created. The binding seven-dimension rubric governs the scores. All required manifest file hashes were checked with shasum -a 256 and matched the supplied values.\n\nCross-screen observations: light/dark status treatments remain readable and include text or icons. The package review has a clickable 48px checkbox label row despite its smaller checkbox glyph, confirmed in CheckboxControl.tsx. Both dialogs use clear paired actions. The outage presentation follows the accepted loading-resolution decision: one explanatory banner and short local unavailable labels. The editor's repeated explanation is the main hierarchy weakness and is filed on that screen. Coverage findings do not lower captured-state dimensions.\n\nRequired input access attestations, each using its exact path:\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/PRODUCT.md — READ IN FULL using shell cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/design-system.md — READ IN FULL using bounded sed reads covering lines 1–274; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/rubric.md — READ IN FULL using shell cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/decisions.md — READ IN FULL using shell cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/ui-competitive-benchmark-2026-11-04.md — READ IN FULL using bounded sed reads covering lines 1–264, including all modules, anchors and source limitations; no unread portion. External benchmark links were not independently opened.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/audit.schema.json — READ IN FULL using shell cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/runtime-qa-compact.json — READ IN FULL using consecutive bounded sed reads covering lines 1–7258, including every listed caller case, browser check, URL, historyTrace event, command, limit and compactEvidence entry; no unread portion or projection. It reports 388 passing tests and 29 passing browser checks; these were read as supplied evidence, not independently rerun.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/runtime-compaction-verification.json — READ IN FULL using shell cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/runtime-independent-verification.json — READ IN FULL using shell cat; no unread portion. This receipt verifies compaction equality, not independent runtime correctness.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-record-editor__th-mobile-light.png — READ as actual pixels using view_image; entire image inspected.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-record-editor__th-desktop-light.png — READ as actual pixels using view_image; entire image inspected.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-record-editor__en-mobile-dark.png — READ as actual pixels using view_image; entire image inspected.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-record-editor__en-desktop-dark.png — READ as actual pixels using view_image; entire image inspected.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-records-loading__th-mobile-light.png — READ as actual pixels using view_image; entire image inspected.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-records-loading__th-desktop-light.png — READ as actual pixels using view_image; entire image inspected.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-records-loading__en-mobile-dark.png — READ as actual pixels using view_image; entire image inspected.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-records-loading__en-desktop-dark.png — READ as actual pixels using view_image; entire image inspected.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/package-scan-review__th-mobile-light.png — READ as actual pixels using view_image; entire image inspected.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/package-scan-review__en-mobile-dark.png — READ as actual pixels using view_image; entire image inspected.\n\nInitial combined text output was truncated; subsequent bounded rereads completed every required document. Optional original /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/runtime-qa.json — UNREAD. The companion was not treated as reading the original. Its compactEvidence and both receipts identify the sole replacement at callerCaseIndices[150], the exact source literal and original title hash; the original report hash recorded there is b32e06e0a8dc0989055b9ba7377402cefe96d0c528758f447288bc4db221d2d8. I did not independently reverse that replacement or inspect the original bytes.\n\nAdditional accessibility evidence: READ IN FULL by cat all ten snapshots at /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-record-editor__th-mobile-light.aria.yml; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-record-editor__th-desktop-light.aria.yml; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-record-editor__en-mobile-dark.aria.yml; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-record-editor__en-desktop-dark.aria.yml; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-records-loading__th-mobile-light.aria.yml; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-records-loading__th-desktop-light.aria.yml; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-records-loading__en-mobile-dark.aria.yml; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/scan-records-loading__en-desktop-dark.aria.yml; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/package-scan-review__th-mobile-light.aria.yml; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/package-scan-review__en-mobile-dark.aria.yml. Supplied clean axe/console/overflow results were considered; axe was not rerun.\n\nSource access, relative to /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9: src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx read in full with numbered shell output; src/features/finishedGoods/PackageScanScreen.tsx read partially at lines 1–60, 500–590 and 779–871 plus relevant rg matches; src/features/finishedGoods/shared.tsx read partially at lines 1–150 and 157–220 plus rg matches; src/features/finishedGoods/jobScan/JobScanRecords.tsx read partially at lines 45–84 and 467–510 plus rg matches; src/features/finishedGoods/jobScan/TicketCard.tsx and ticketDraft.ts inspected only through targeted rg matches; messages/th.json and messages/en.json inspected only through targeted rg matches, including the correction copy. src/components/ui/input.tsx, src/components/ui/CheckboxControl.tsx and src/app/[locale]/(desktop)/finished-goods/scan/records/page.tsx read in full. Other listed application sources were not inspected. The impeccable skill and its audit reference were read; project context/detector launchers were not run because the user constrained this to a blind, read-only evidence audit. Physical devices, software-keyboard layout, glare/glove operation, non-admin personas and real package assignment settlement remain outside the supplied verified browser evidence."
+}

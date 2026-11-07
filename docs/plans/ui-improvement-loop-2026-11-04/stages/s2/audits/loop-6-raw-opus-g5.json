@@ -1,0 +1,109 @@
+{
+  "screens": [
+    {
+      "id": "scan-record-editor",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The focused dialog title is drawn as a blue rounded box that looks like an editable text input",
+          "evidence": "scan-record-editor__th-mobile-light.png and scan-record-editor__en-mobile-dark.png, top band: 'แก้ใบ Job ที่บันทึกแล้ว' / 'Correct saved job ticket' sits inside a full-width 2px blue rounded rectangle with the same shape and width as the Job No. and Product barcode inputs directly below. The desktop captures show the same box spanning the title row. Source: JobScanRecordEditor.tsx:175-183 moves focus to DialogTitle (tabIndex=-1) on open, with className 'rounded focus-ring'.",
+          "fix": "Keep the programmatic focus on the heading for screen readers, but don't draw the input-shaped ring for it. Either style the heading's focus with a slim underline or left accent bar instead of the shared focus-ring box, or apply focus-ring only under :focus-visible after keyboard navigation. Then the first visible box in the form is a real field.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "In English, the Thai location name in the identity line switches to a loopless fallback font that reads like Latin letters",
+          "evidence": "scan-record-editor__en-mobile-dark.png, identity line under 'Original record': 'ประตู 5' renders as loopless glyphs that look like 'Us:ดู 5'. scan-record-editor__en-desktop-dark.png shows the same thing. In the th captures the same string uses the app's looped Thai face, and package-scan-review__en-mobile-dark.png renders its Thai location name 'พื้นที่จ่ายสินค้า ชั้น 1' in the looped face. The line comes from JobScanRecordEditor.tsx:~228 (baseline.locationCode ?? baseline.locationText).",
+          "fix": "Make the en font stack name the same Thai face used in the th locale (as the package review already appears to resolve it), or mark Thai data spans with lang=\"th\". Thai location names should look the same in both locales.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Dirty, stale-conflict, pending-save and failed-save states of the correction editor are not in this image group",
+          "evidence": "All four images show the clean editor with Save correction disabled. JobScanRecordEditor.tsx defines recordConflict/reloadRecord, saving, retryCorrection and correctionRecovery states. The runtime companion lists passing caller cases ('retains a stale correction draft until the user explicitly loads the current ticket', 'keeps the contextual correction protected during a pending write and retains edits after refusal') but no pixels.",
+          "fix": "Capture the editor with an edited field (Save enabled), the stale-record alert with Reload, the pending 'Saving' footer, and a refused save showing the retained edits, in th light and en dark.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Draw the heading focus so it no longer looks like an input, and render Thai location names in the same Thai face in both locales."
+    },
+    {
+      "id": "scan-records-loading",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "The banner says the app keeps retrying, but nothing on screen shows that a retry is happening",
+          "evidence": "scan-records-loading__en-mobile-dark.png banner: 'The app keeps retrying automatically.' with only a static Reload page button. The th captures show the same ('ระบบกำลังลองเชื่อมต่อใหม่ให้อัตโนมัติ'). The local card reads 'Data not loaded' / 'ยังโหลดข้อมูลไม่ได้' with a static icon.",
+          "fix": "Add a quiet secondary line inside the existing banner Notice, such as 'Last tried 10 s ago' / 'ลองล่าสุดเมื่อ 10 วินาทีก่อน', announced once through the existing status region. Keep the single Reload action and the loop-13 rule that hides stalled placeholders.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "The initial short-loading phase and the recovery back to the record list are not captured",
+          "evidence": "Images 5-8 show only the sustained-outage state. decisions.md (loop 12/13) describes an initial animated placeholder before the outage presentation, and none of the images shows it or the list after the connection returns.",
+          "fix": "Capture the first-second loading placeholder and the populated list after reconnection, both at 390 px th light and 1440 px en dark.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "It already meets 9 on the captured state. Showing retry progress would make the automatic retry visible instead of only stated."
+    },
+    {
+      "id": "package-scan-review",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "behaviour",
+          "title": "The review dialog adds an attestation checkbox before the Confirm button, so confirming storage takes two taps inside a step that is already a review",
+          "evidence": "package-scan-review__th-mobile-light.png and package-scan-review__en-mobile-dark.png, lower half: the checkbox 'ฉันจัดเก็บบรรจุภัณฑ์ในตำแหน่งและลำดับนี้แล้ว' / 'I placed these packages at this location in the listed order.' must be ticked before 'ยืนยันจัดเก็บแล้ว' / 'Confirm stored' becomes enabled. Source: PackageScanScreen.tsx:834-866 (disabled={op.busy || !physical || !valid}). The dialog title and description already ask for the same physical confirmation.",
+          "fix": "Product owner decision. Either keep the checkbox as a deliberate physical attestation, or let the 'Confirm stored' label carry the attestation (for example 'I placed them, confirm' / 'จัดเก็บแล้ว ยืนยัน') and drop the checkbox. The location is already verified by scan.",
+          "benchmark": "Sortly Quick Actions: confirmation steps are optional, not stacked by default (benchmark 'patterns to avoid': confirmation after every step doubles taps)"
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "The pending, confirmed, failed and uncertain-result states of the package assignment are not captured",
+          "evidence": "Both images show the unconfirmed review with the checkbox unticked. PackageScanScreen.tsx:850-858 defines an uncertain-result status line and an ErrorNotice. runtime-qa-compact.json limits state: 'Real package assignment pending/completion is NOT executed: the root fixture window remains CLOSED.'",
+          "fix": "Capture the checkbox ticked with Confirm enabled, the pending write, a failure ErrorNotice, the uncertain/retry message and the completion receipt, in th light and en dark.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "SAP EWM RF",
+      "reachesNineIf": "It already meets 9 on the captured state. A product-owner ruling on the stacked attestation checkbox and captures of the pending and completion states would close the remaining gaps."
+    }
+  ],
+  "notes": "Evidence access attestation (Opus 5.5 via Kiro CLI). Before reading, I recomputed SHA-256 for every frozen input; all matched the manifest. PRODUCT.md (frozen-inputs/PRODUCT.md): read in full, one read_file call. design-system.md (frozen-inputs/design-system.md): read in full, two bounded read_file calls (lines 1-182 and 183-274). rubric.md (frozen-inputs): read in full. decisions.md (frozen-inputs): read in full. ui-competitive-benchmark-2026-11-04.md (frozen-inputs): read in full, three bounded reads covering lines 1-264 (very long table lines truncated the first read at line 85; the second read resumed there). audit.schema.json (frozen-inputs): read in full. runtime-qa-compact.json: read in full, 12 bounded read_file calls covering lines 1-7258, including all callerCases (including index 150 with literalSource/originalTitleSha256), every one of the 29 browser checks with their urls and historyTrace arrays, limits, captureEvidence and compactEvidence. runtime-compaction-verification.json: read in full. runtime-independent-verification.json: read in full. Optional original runtime-qa.json (22 MB): NOT read. I only hashed it (b32e06e0..., matches). All my runtime evidence comes from the compact companion, which, per the two receipts, replaces exactly one parameter-expanded test title. Images: I read all 10 PNGs listed in the manifest directly as image pixels with the read_file image tool. I made no crops or derivatives. Reading limitation: in the tool output, images #9 and #10 displayed with the en-dark capture first, so I identified each package-review image by its visible locale and theme rather than by display order. Pixel measurements are approximate visual estimates from 2x captures, not ruler measurements. Accessibility snapshots read: scan-record-editor__en-mobile-dark.aria.yml, package-scan-review__th-mobile-light.aria.yml and scan-records-loading__th-mobile-light.aria.yml, each in full. The other seven listed snapshots were not read. Source inspected (read-only): src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx lines 160-279; src/features/finishedGoods/PackageScanScreen.tsx lines 780-869 plus a grep for CheckboxField; src/components/ui/CheckboxControl.tsx in full (it confirms the whole checkbox label is a min-h-touch 48px target, so the 16px glyph is not a touch-target defect); and a grep of jobScan for inputMode. The editor's quantity fields appear as spinbuttons in its aria snapshot, so they open a numeric keypad. messages/th.json, messages/en.json, the route folders and the other listed source files were not opened. I read no prior scores, other auditor outputs, implementer notes, ledgers, diffs or env files. The only file written is this one. Cross-screen observations: (1) Both dialogs put the primary action above the outlined secondary in a full-width 48px stacked footer on phones and side by side on the right on desktop, which is consistent. (2) Both dialogs keep a top-right X whose accessible name duplicates the secondary footer button ('Cancel' twice in the editor, 'กลับไปแก้ไข' twice in the package review). This is harmless but adds a redundant tab stop. It is not filed. (3) Thai data in the en locale renders in the looped face in the package review but in a loopless fallback in the record editor. Filed on scan-record-editor. (4) The loading-unavailable presentation follows the loop 12/13 decision (one banner owns the explanation and Reload, a quiet dash for the unknown organization, stalled placeholders hidden), so I did not score it down. Coverage findings are marked P3 so they do not act as defect caps."
+}

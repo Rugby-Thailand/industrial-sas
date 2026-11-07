@@ -1,0 +1,14 @@
+{
+  "model": "sol",
+  "group": 5,
+  "source": "3dd17b1a655c330ebea6de1722393160e8664367",
+  "exitCode": 0,
+  "schemaValid": true,
+  "exactScreenIds": [
+    "scan-record-editor",
+    "scan-records-loading",
+    "package-scan-review"
+  ],
+  "rawSha256": "4211065925a2bba054f85e5e739f59eca7903cfb9afd7f55d255a16271fe3764",
+  "mandatoryInputAccess": "Separate evidence-access review required; schema/process validation alone is not gate eligibility."
+}

@@ -1,0 +1,21 @@
+{
+  "sourceCommit": "3dd17b1a655c330ebea6de1722393160e8664367",
+  "buildId": "aw3lkQxLmrqrfoGBJnhWG",
+  "command": [
+    "node",
+    "scripts/ui-loop/stage2/capture.mjs",
+    "--loop",
+    "6",
+    "--only",
+    "scan-saved,scan-records-delete-confirm",
+    "--changes-from",
+    "5"
+  ],
+  "definitions": ["scan-saved", "scan-records-delete-confirm"],
+  "startedAt": "2026-11-06T23:43:19.961954+00:00",
+  "finishedAt": "2026-11-06T23:44:07.726364+00:00",
+  "exitCode": 0,
+  "backendBeforeSha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+  "backendAfterSha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+  "packageAssignment": "CLOSED/unexecuted"
+}

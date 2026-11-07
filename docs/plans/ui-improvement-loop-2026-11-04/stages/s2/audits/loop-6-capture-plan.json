@@ -1,0 +1,99 @@
+{
+  "source": "3dd17b1a655c330ebea6de1722393160e8664367",
+  "batches": [
+    {
+      "definitions": [
+        "scan-location",
+        "scan-location-camera",
+        "scan-location-camera-denied",
+        "scan-location-image-read",
+        "scan-tickets-empty",
+        "scan-ticket-incomplete",
+        "scan-ticket-complete",
+        "scan-save-blocked"
+      ],
+      "plannedShots": 18,
+      "command": [
+        "python3",
+        "/tmp/industrial-ui-heavy.py",
+        "node",
+        "scripts/ui-loop/stage2/capture.mjs",
+        "--loop",
+        "6",
+        "--only",
+        "scan-location,scan-location-camera,scan-location-camera-denied,scan-location-image-read,scan-tickets-empty,scan-ticket-incomplete,scan-ticket-complete,scan-save-blocked",
+        "--changes-from",
+        "5"
+      ]
+    },
+    {
+      "definitions": [
+        "scan-ticket-manual",
+        "scan-ticket-photo",
+        "scan-image-crop",
+        "scan-record-editor",
+        "scan-records",
+        "scan-records-all",
+        "scan-records-no-match",
+        "scan-records-loading"
+      ],
+      "plannedShots": 24,
+      "command": [
+        "python3",
+        "/tmp/industrial-ui-heavy.py",
+        "node",
+        "scripts/ui-loop/stage2/capture.mjs",
+        "--loop",
+        "6",
+        "--only",
+        "scan-ticket-manual,scan-ticket-photo,scan-image-crop,scan-record-editor,scan-records,scan-records-all,scan-records-no-match,scan-records-loading",
+        "--changes-from",
+        "5"
+      ]
+    },
+    {
+      "definitions": [
+        "package-scan",
+        "package-scan-progress",
+        "package-scan-camera",
+        "package-scan-review",
+        "package-scan-camera-accepted",
+        "package-scan-camera-error",
+        "scan-ticket-dirty-guard",
+        "scan-editor-dirty-guard"
+      ],
+      "plannedShots": 22,
+      "command": [
+        "python3",
+        "/tmp/industrial-ui-heavy.py",
+        "node",
+        "scripts/ui-loop/stage2/capture.mjs",
+        "--loop",
+        "6",
+        "--only",
+        "package-scan,package-scan-progress,package-scan-camera,package-scan-review,package-scan-camera-accepted,package-scan-camera-error,scan-ticket-dirty-guard,scan-editor-dirty-guard",
+        "--changes-from",
+        "5"
+      ]
+    },
+    {
+      "definitions": ["scan-saved", "scan-records-delete-confirm"],
+      "plannedShots": 4,
+      "command": [
+        "python3",
+        "/tmp/industrial-ui-heavy.py",
+        "node",
+        "scripts/ui-loop/stage2/capture.mjs",
+        "--loop",
+        "6",
+        "--only",
+        "scan-saved,scan-records-delete-confirm",
+        "--changes-from",
+        "5"
+      ]
+    }
+  ],
+  "oneAtATime": true,
+  "fixtureWindow": "Only reserved job-scan save/delete authorized; no package assignment",
+  "annotation": "Loop3\u21925 checkpoint includes Loop4 and Loop5 changes; preserve both explanations/IDs. Original captured bytes remain unchanged."
+}

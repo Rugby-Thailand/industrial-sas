@@ -1,0 +1,197 @@
+{
+  "screens": [
+    {
+      "id": "scan-records-no-match",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Records search is a hand-built field without the shared inline clear control",
+          "evidence": "scan-records-no-match__th-mobile-light.png and __en-mobile-dark.png, search field band (y≈475–570 at 2x): the typed query 'ไม่มีรายการนี้' has no inline clear (×) button, so clearing needs the empty-state button or the soft keyboard. JobScanRecords.tsx:369-386 renders a custom <label>+<Input> with a placeholder-only visible label. The design system says CollectionToolbar owns search layout and the search-clear control (src/components/system/CollectionToolbar.tsx:14,48).",
+          "fix": "Replace the custom label/Input in JobScanRecords.tsx:369-386 with CollectionToolbar (search value, onChange, clearLabel 'ล้างการค้นหา / Clear search'). Keep the existing disabled rule (operation.busy || editing !== null) and clearSelection() on clear.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Result count is cramped against the empty-state card, and Thai/English hint wording differs",
+          "evidence": "scan-records-no-match__th-mobile-light.png, 'แสดง 0 รายการ' at y≈638 with about 8 CSS px above the dashed card at y≈660, against the 16–24 px section rhythm. messages/th.json:1869 says 'ชื่อสินค้า' (product name) where messages/en.json:1869 says 'part'.",
+          "fix": "Add mb-2/space-y-3 between the recordsShown status (JobScanRecords.tsx:438) and the EmptyState. Use one term in both locales, e.g. English 'product name' to match the Thai.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Move the records search onto the shared CollectionToolbar with an inline clear, so this filtered-empty state matches the sibling collection pages. The empty state itself is already at 9 quality: it names the query, explains the search scope and offers one Clear search action."
+    },
+    {
+      "id": "scan-saved",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The 'not pallet storage' disclaimer names what saving does not do but gives no next step",
+          "evidence": "scan-saved__th-mobile-light.png, card body y≈780–850: 'การบันทึกใบ Job หรือระบุจุดจัดเก็บ ไม่ใช่การยืนยันว่าจัดเก็บพาเลทแล้ว'. scan-saved__en-mobile-dark.png has the same sentence. The card's only actions are Keep scanning and View records, so the worker is not told where storage is confirmed. Source: JobScanScreen.tsx:540, messages/th.json:1747.",
+          "fix": "Make the success copy end with the next step. For example: 'ยืนยันการจัดเก็บพาเลทได้ที่หน้าพาเลท / Confirm pallet storage on the pallet page.' Render it in the existing Notice (tone info) inside the Panel, not as muted body text.",
+          "benchmark": "Odoo 18 Barcode: after a count is applied, a confirmation banner states the outcome and the next scan prompt"
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Decorative success icon outweighs the location code the worker must check",
+          "evidence": "scan-saved__th-mobile-light.png, card top: the CheckCircle2 is 48 CSS px (size-12, JobScanScreen.tsx:507), while 'ที่ DEMO-ANNEX-F01-Z01', the saved location, is 16 px body text and the Thai preposition is set in the monospace face (JobScanScreen.tsx:508-512).",
+          "fix": "Reduce the icon to size-8 placed inline with the location. Set the code at text-lg font-semibold, and render the Thai/English prefix ('ที่ / at') in the sans face, outside the font-mono span.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Announcement and focus on arrival at the saved state are not evidenced",
+          "evidence": "scan-saved__th-mobile-light.aria.yml: the global 'status' and 'alert' regions are empty, and the saved Panel (JobScanScreen.tsx:506) has no role=status. The sibling package receipt uses role=status (PackageScanScreen.tsx:415). A static capture cannot show whether focus moves to the h1 after save.",
+          "fix": "Add a runtime caller case that asserts the 'บันทึกแล้ว 1 ใบ' outcome is announced (role=status on the Panel or focus to the h1) after a real save. If neither happens, add role=status to match the package receipt.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Say where pallet storage is confirmed in the success card, and make the saved location code, not the icon, the visual anchor of the card."
+    },
+    {
+      "id": "scan-records-delete-confirm",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Pending and failed delete states are not captured",
+          "evidence": "Only the confirm state is captured (images #5, #6). Pending protection is covered by runtime caller cases 'prevents repeated confirmation and dismissal while deletion is pending' and 'successful deletion consumes confirmation before the next native Back without a stale pending prompt' (runtime-qa-compact.json callerCases, JobScanRecords.test.tsx). No pixels show the in-dialog pending or failure presentation.",
+          "fix": "Capture the dialog with deletion held pending, and with a forced failure, in th-light and en-dark at 390 px.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "It is at 9. Delete names the record (Job number and location), states that it is permanent in both locales, keeps Cancel as the 48 px button nearest the thumb, and uses icon plus text on the destructive action. Only the uncaptured pending/failure states remain."
+    },
+    {
+      "id": "package-scan",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 7,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 8,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The two steps (packages, then location) run together as one flat form with no step headings",
+          "evidence": "package-scan__th-mobile-light.png y≈330–1075 and package-scan__en-mobile-dark.png: Scan packages, package code, an order hint, a checkbox, location code, Verify and Scan location are stacked at one level. Only the subtitle states the order. On desktop (package-scan__th-desktop-light.png, package-scan__en-desktop-dark.png) the 'What this records' disclosure lands below the Review action, because it sits outside the fieldset after StickyActionBar (PackageScanScreen.tsx:427-661).",
+          "fix": "Split the fieldset into two <section>s with the design-system h2 (18/28 semibold): '1 · บรรจุภัณฑ์ / Packages' and '2 · ตำแหน่งจัดเก็บ / Storage location', with 24 px between sections. Move the <details> (line 656) above the StickyActionBar so the action is last on every width.",
+          "benchmark": "Odoo 18 Barcode: one instruction line says what to scan next ('Scan the source location')"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "'Packages are a similar size' checkbox gives no hint of what ticking it changes",
+          "evidence": "package-scan__th-mobile-light.png y≈745 'บรรจุภัณฑ์มีขนาดใกล้เคียงกัน' and package-scan__en-mobile-dark.png y≈826. Nothing on screen explains the consequence. PackageScanScreen.tsx:569-575 uses CheckboxField without its description prop.",
+          "fix": "Pass CheckboxField's existing description prop with one muted line in both locales that states what the system does with the answer, using the product owner's wording of the rule.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "On phones the primary scan action sits at the top while the thumb-zone bar holds only a disabled button",
+          "evidence": "package-scan__th-mobile-light.png: 'สแกนบรรจุภัณฑ์' at y≈330–425 (≈165–212 CSS px from the top of an 844 px viewport). The fixed bottom bar (y≈1415–1655) shows only the disabled 'ตรวจรายการจัดเก็บ'. PackageScanScreen.tsx:428-435 and :624-652.",
+          "fix": "In StickyActionBar, render the current next primary (Scan packages while units.length===0, Scan location while !location, otherwise Review), reusing the variant logic already in lines 431 and 607. Keep the in-page buttons as outline.",
+          "benchmark": "SAP Fiori barcode guideline: when scanning is the main interaction, the scan button is the highlighted main action"
+        },
+        {
+          "severity": "P2",
+          "type": "behaviour",
+          "title": "Package and location labels need separate scanner modes rather than one scan that routes the code",
+          "evidence": "Separate 'Scan packages' and 'Scan location' entry points (images #7–#10). resolve(code, \"PACKAGES\") at PackageScanScreen.tsx:440 and resolve(locationCode, \"LOCATION\") at :581 bind each scan to one mode.",
+          "fix": "Product owner decision: allow the open package scanner to accept a location label and fill the location step, keeping the existing verification. Not a UI-only change.",
+          "benchmark": "Katana Warehouse app: 'Scan in any order without tapping a field first'; codes are classified and routed"
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Thai title and empty summary read differently from English",
+          "evidence": "messages/th.json:1594 'จัดเก็บบรรจุภัณฑ์ตามฉลาก' (store packages by label) vs messages/en.json:1594 'Record package storage'. Footer shows 'บรรจุภัณฑ์ 0 รายการที่ต้องตรวจ' directly above 'เพิ่มบรรจุภัณฑ์เพื่อเริ่มต้น', two lines with one meaning (package-scan__th-mobile-light.png y≈1468–1525).",
+          "fix": "Align the titles (e.g. 'บันทึกการจัดเก็บบรรจุภัณฑ์'), and hide the zero-count summary line when the next-step hint is shown.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Label the two steps, explain the similar-size checkbox, and put the current next scan action in the bottom bar where a one-handed worker's thumb rests."
+    },
+    {
+      "id": "package-scan-progress",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Fullness changes only in 1% steps, so a realistic value needs dozens of taps or the soft keyboard",
+          "evidence": "package-scan-progress__th-mobile-light.png and __en-mobile-dark.png, per-package row: − / 100 / + / 100%. The stepper moves by 1 (PackageScanScreen.tsx:522 step=\"1\"; onClick ±1 at the decrease/increase buttons). Going from 100 to 50 takes 50 taps or typing.",
+          "fix": "Add preset buttons (25% / 50% / 75% / 100%) using the existing outline Button min-h-12 next to the existing 100% reset, or step by 5 on −/+. Keep the number input for exact values and keep the 1–100 validation.",
+          "benchmark": "Odoo 18 Barcode: line editor offers +1/-1, a number pad and a fill-to-expected button"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Remove deletes a package immediately with no undo, although order can only be restored by rescanning",
+          "evidence": "package-scan-progress__th-mobile-light.png 'ลบ' ghost buttons at y≈188 and y≈511, beside the package identity. PackageScanScreen.tsx:482-486 filters the unit out immediately. The hint 'ลำดับจากบนลงล่าง หากต้องการเปลี่ยนลำดับให้ลบแล้วสแกนใหม่' means an accidental gloved tap loses the stack position. The sibling job-ticket scan offers undo for the latest scan (runtime caller case 'undoes the latest scan with the camera still open…').",
+          "fix": "After Remove, show an inline role=status row 'นำ P-000006 ออกแล้ว · เลิกทำ / Removed P-000006 · Undo' that restores the unit at its index. Add a Trash2 icon to the Remove button to separate it from the identity text.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Thai review summary is unnatural",
+          "evidence": "package-scan-progress__th-mobile-light.png footer y≈1525: 'บรรจุภัณฑ์ 2 รายการที่ต้องตรวจ · DEMO-ANNEX-F01-Z03' (messages/th.json:1597). This is a word-for-word rendering of the English '2 packages to review'.",
+          "fix": "Use 'พร้อมตรวจ {count} บรรจุภัณฑ์' or 'บรรจุภัณฑ์ {count} ชิ้น พร้อมตรวจ' in messages/th.json:1597, and keep the location after the separator.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Add coarse fullness presets, make Remove recoverable, and fix the Thai summary. The verified-location chip (icon plus text), the numbered stack and the enabled Review action are already at reference quality."
+    }
+  ],
+  "notes": "EVIDENCE ACCESS (actual). Required inputs, each read in full unless stated: (1) /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/frozen-inputs/PRODUCT.md: read, full, read_file. (2) .../frozen-inputs/design-system.md: read, full, two bounded read_file calls (start, then from offset 182 to end, 274 lines). (3) .../frozen-inputs/rubric.md: read, full. (4) .../frozen-inputs/decisions.md: read, full. (5) .../frozen-inputs/ui-competitive-benchmark-2026-11-04.md: read, full, three bounded reads (lines 1–84, 85–174, 175–264). (6) .../frozen-inputs/audit.schema.json: read, full. (7) .../runtime-qa-compact.json: read, full, eleven bounded read_file calls covering lines 1–7258: commands, every callerCases entry including index 150 with literalSource/parameterExpansionOmitted/originalTitleSha256, limits, all 29 browser checks with every urls list and historyTrace event, browserAttempts, captureEvidence and compactEvidence. (8) .../runtime-compaction-verification.json: read, full. (9) .../runtime-independent-verification.json: read, full. (10–21) All 12 listed PNGs: read as image pixels with the image tool, at original resolution (780×1688 phone, 1440×900 desktop). No crops or derivatives were made. Limitation: at 2x I could not tell whether the Job code renders with a slashed zero, so no finding relies on it. SHA-256 of every required input was computed with shasum and matches the manifest. That shasum run also listed hashes of other files in the loop-6 and frozen-inputs directories, including audit scripts, other screens' PNGs and runtime JSONs. I opened none of them. OPTIONAL ORIGINAL /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/runtime-qa.json: NOT read. Only its size (22289680 bytes) and SHA-256 (b32e06e0…d2d8, matching) were checked. Everything I describe as runtime evidence comes from the compact companion. SOURCE (read-only, partial): PackageScanScreen.tsx lines 391–720 plus grep; JobScanScreen.tsx lines 470–559; JobScanRecords.tsx lines 360–439 and 480–530 plus grep; StickyActionBar.tsx full; CheckboxControl.tsx lines 1–40; grep only for PageContainer.tsx, CollectionToolbar.tsx, ui/dialog.tsx, and messages/th.json and en.json keys. Not opened: BarcodeCameraBox, BarcodeImagePicker, BarcodeCropControls, CameraFrame, useBarcodeCamera, shared.tsx, and the route files. ACCESSIBILITY SNAPSHOTS read: scan-saved__th-mobile-light, scan-records-no-match__th-mobile-light, scan-records-delete-confirm__th-mobile-light, package-scan-progress__th-mobile-light, package-scan__th-mobile-light. Not read: the en-mobile-dark and desktop .aria.yml files. I did not read prior audits, other auditors' outputs, the ledger, changes notes, git diff or env files. CROSS-SCREEN: (a) The records search is the one collection search in this group not on the shared CollectionToolbar (filed on scan-records-no-match). (b) Thai copy in the package flow reads as translated from English (title parity, review summary), whereas the job-scan screens read naturally (filed on package-scan and package-scan-progress). (c) Success/receipt announcement differs: the package receipt uses role=status and the job-scan saved Panel does not (coverage on scan-saved). (d) All screens keep 48 px primary targets on phone, report 0 px overflow, and pair status colour with icon plus text in both themes. D9 applied: missing interaction states are filed as coverage, not deducted. Items in decisions.md were not scored down: seeded DEMO/QA names (D8), drawer navigation (D12), and the Back contract (D5)."
+}

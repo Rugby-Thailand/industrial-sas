@@ -1,0 +1,40 @@
+{
+  "group": 1,
+  "attempt": 1,
+  "sourceCommit": "3dd17b1a655c330ebea6de1722393160e8664367",
+  "cause": "Owned runner20minute deadline fired; explicit lifecycle SIGTERM accepted. No output JSON produced.",
+  "childElapsedMs": 1249142,
+  "deadlineMs": 1200000,
+  "timerFiredAt": "2026-11-07T00:18:05.000Z",
+  "exitCode": 143,
+  "exitSignal": null,
+  "rawOutputPresent": false,
+  "lastToolLogEvent": "Write File without completion event; intended path/contents not visible in generic log. No output result claimed.",
+  "cleanup": "Owned runner98865/child98866/wrapper98440 no longer present; no processes signalled by cleanup.",
+  "attemptFiles": [
+    {
+      "path": "kiro-lifecycle-g1.json",
+      "sha256": "f47c68d8c8763dd89dbf7716054aed5cdab9447f3a0ad30e15d4df5e2768bd39"
+    },
+    {
+      "path": "kiro-phase-g1.json",
+      "sha256": "8eadbbc8c91bcdae41e5e94fad78134671abf7e1652512b4328e47ac7b9a964e"
+    },
+    {
+      "path": "kiro-opus-g1.log",
+      "sha256": "d8faa78d500a6cf57228194c2fc2cfa553808d3bddc75ed512692bcfb2158d00"
+    },
+    {
+      "path": "kiro-run-results-g1.json",
+      "sha256": "225ba4a8232ef9d5b98e43b1840c0c2b00815533b187eb2b88356fd27bda4180"
+    },
+    {
+      "path": "audit-opus-g1-phase.log",
+      "sha256": "c9a62e93c3d897a327438d22a38ca9f74ae4066290f00c8845579b3bb96cd889"
+    }
+  ],
+  "runnerSha256": "56d46c176826eed1a0d1c5abed61a6466209611b5f16eb5cc951ac58ce3ec92c",
+  "promptSha256": "66b1c849cc536fcea2dddcff4c0f3c1ec93791696631e7417fc80d749857c888",
+  "mandatoryManifestSha256": "2b6b461ba1e84a8efa5d2438dded5e4f8c4a89da597d8253d0e3e5f7aaf810ef",
+  "budgetPolicy": "No model/prompt/input change or timeout extension proposed; at most one bounded identical retry before further diagnosis."
+}

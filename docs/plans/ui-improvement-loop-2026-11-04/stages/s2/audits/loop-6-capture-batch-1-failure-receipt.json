@@ -1,0 +1,36 @@
+{
+  "sourceCommit": "3dd17b1a655c330ebea6de1722393160e8664367",
+  "buildId": "aw3lkQxLmrqrfoGBJnhWG",
+  "captureAttempt": 1,
+  "result": "Sign-in waitForURL timed out after180000ms before any captures",
+  "observedServerError": "localhost sign-in proxy ECONNRESET; ticket redacted from public receipts",
+  "ownedConsumerPidsExited": [89559, 89566, 89570, 89571, 89572],
+  "ticketSessionCleanup": "UNKNOWN: shared signIn did not persist ticket ID before navigation; no successful session return; process exit/expiry are not revocation evidence. No unrelated session revocation attempted.",
+  "packageAssignment": "CLOSED",
+  "files": [
+    {
+      "path": "output/ui-loop/s2/loop-6/capture-batch-1-attempt-1/capture-batch-1.log",
+      "sha256": "830f3eda055cc0563173006b591ebb5f28d3d5bc430c8af49e4636a68e023027"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-6/capture-batch-1-attempt-1/capture-batch-1-wrapper.log",
+      "sha256": "dec0349e5ae943df9adb9d3aeb20531b640f2c5705abed0830d1c3afd8eae20f"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-6/capture-batch-1-attempt-1/capture-batch-1-complete.json",
+      "sha256": "3efe2ca9e268322f2bddae9429f8f376646d9660f58ffb6f35c1f34f62e7c80d"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-6/capture-batch-1-attempt-1/capture-runs-scan-location.json",
+      "sha256": "0d9a44c707f47d10b55f8200104239a42e7aadf0f53fbad93b07b89b680584a2"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-6/capture-batch-1-attempt-1/frontend-receipt.json",
+      "sha256": "fff58a01416cc8d3cf6a3300f2bf7229bdd2194145bfb9e38650363977b880de"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-6/capture-batch-1-attempt-1/server.log",
+      "sha256": "3fd4983d39a04a0f5ed41c468ed1a895e1a5a4224aa4d0331639072c5dd816e9"
+    }
+  ]
+}

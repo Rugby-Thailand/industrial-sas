@@ -1,0 +1,29 @@
+{
+  "verifiedAt": "2026-11-07T01:54:54.172706+00:00",
+  "sourceCommit": "3dd17b1a655c330ebea6de1722393160e8664367",
+  "sourceSha256": "4ee981b5960a24d2d00a6dd0f041844079309aae67564b8e0d5bbe66b2925009",
+  "sourceFiles": 897,
+  "checks": {
+    "artifacts": {
+      "checked": 251,
+      "changed": []
+    },
+    "harness": {
+      "checked": 15,
+      "changed": []
+    },
+    "runnerHashes": {
+      "checked": 5,
+      "changed": []
+    },
+    "frozenInputs": {
+      "checked": 10,
+      "changed": []
+    },
+    "promptsAndManifests": {
+      "checked": 18,
+      "changed": []
+    }
+  },
+  "claim": "Frozen bytes/source unchanged; not a score or protocol gate pass."
+}

@@ -1,0 +1,20 @@
+{
+  "authorization": "Coordinator per-phase approval for remaining already-planned Loop6Sol/Kiro auditgroups; no retry/group increase",
+  "childPid": 20943,
+  "childStartIdentity": "Sat Nov  7 08:34:12 2026     codex",
+  "runnerPid": 20939,
+  "childCwd": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+  "command": ["/usr/bin/caffeinate", "-i", "-s", "-w", "20943"],
+  "startedAt": "2026-11-07T01:34:29.841146+00:00",
+  "globalPowerSettingsChanged": false,
+  "auditDeadlineMsUnchanged": 1800000,
+  "activeModelTimeClaim": false,
+  "caffeinatePid": 21278,
+  "caffeinateStartIdentity": "Sat Nov  7 08:34:29 2026     /usr/bin/caffeinate",
+  "caffeinateExitCode": 0,
+  "closedAt": "2026-11-07T01:38:23.553879+00:00",
+  "childIdentityAfter": null,
+  "caffeinateIdentityAfter": null,
+  "ownedChildGone": true,
+  "ownedCaffeinateGone": true
+}

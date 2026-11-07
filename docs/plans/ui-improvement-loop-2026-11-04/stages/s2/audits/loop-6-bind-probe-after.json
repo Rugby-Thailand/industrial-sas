@@ -1,0 +1,38 @@
+{
+  "ticketFree": true,
+  "authMinted": 0,
+  "results": [
+    {
+      "host": "localhost",
+      "path": "/th/sign-in",
+      "status": 200,
+      "bytes": 29912,
+      "asset": "/_next/static/chunks/ca46dad7-4ef08e6639e10285.js",
+      "elapsedMs": 181
+    },
+    {
+      "host": "localhost",
+      "path": "/en/sign-in",
+      "status": 200,
+      "bytes": 30928,
+      "asset": "/_next/static/chunks/ca46dad7-4ef08e6639e10285.js",
+      "elapsedMs": 15
+    },
+    {
+      "host": "127.0.0.1",
+      "path": "/th/sign-in",
+      "status": 200,
+      "bytes": 29912,
+      "asset": "/_next/static/chunks/ca46dad7-4ef08e6639e10285.js",
+      "elapsedMs": 12
+    },
+    {
+      "host": "127.0.0.1",
+      "path": "/en/sign-in",
+      "status": 200,
+      "bytes": 30928,
+      "asset": "/_next/static/chunks/ca46dad7-4ef08e6639e10285.js",
+      "elapsedMs": 10
+    }
+  ]
+}

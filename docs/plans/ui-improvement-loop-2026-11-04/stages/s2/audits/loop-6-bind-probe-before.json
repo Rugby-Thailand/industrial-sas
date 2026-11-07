@@ -1,0 +1,30 @@
+{
+  "ticketFree": true,
+  "authMinted": 0,
+  "results": [
+    {
+      "host": "localhost",
+      "path": "/th/sign-in",
+      "error": "TimeoutError",
+      "elapsedMs": 12010
+    },
+    {
+      "host": "localhost",
+      "path": "/en/sign-in",
+      "error": "TimeoutError",
+      "elapsedMs": 12001
+    },
+    {
+      "host": "127.0.0.1",
+      "path": "/th/sign-in",
+      "error": "TimeoutError",
+      "elapsedMs": 12005
+    },
+    {
+      "host": "127.0.0.1",
+      "path": "/en/sign-in",
+      "error": "TimeoutError",
+      "elapsedMs": 12003
+    }
+  ]
+}

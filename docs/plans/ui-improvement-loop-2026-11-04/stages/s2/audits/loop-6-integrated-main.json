@@ -1,0 +1,14 @@
+{
+  "sourceCommit": "3dd17b1a655c330ebea6de1722393160e8664367",
+  "ownedImplementation": "ef0726a2",
+  "main": "17de256e8dd5aa72cafaa44700f056ea3bb6e656",
+  "conflicts": [],
+  "mergeChangedFiles": [
+    ".prettierignore",
+    "src/components/providers/DraftGuardProvider.test.tsx",
+    "src/features/hr/HrReviewCompletion.test.tsx",
+    "src/features/hr/HrSimplification.test.tsx"
+  ],
+  "applicationChangeFromMerge": "None beyond already integrated bb530/d73 equivalents",
+  "backendLifecycleTouched": false
+}

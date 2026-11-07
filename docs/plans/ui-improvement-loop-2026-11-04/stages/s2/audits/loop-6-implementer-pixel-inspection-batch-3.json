@@ -1,0 +1,22 @@
+{
+  "sourceCommit": "3dd17b1a655c330ebea6de1722393160e8664367",
+  "method": "Implementation agent inspected original PNG pixels through view_image",
+  "scope": "Narrow observations only, not independent audit scores, full accessibility or runtime pass",
+  "frames": [
+    {
+      "path": "package-scan-camera-error__th-mobile-light.png",
+      "sha256": "bb9de7e858825e3f145fd3714c8c399dd6d07f0118e49adf4f2c8accec64906f",
+      "observation": "Accepted count1/P-000006 identity and rejected UILOOP-NOT-A-PACKAGE/error visible together. Footer visual order Type then Done, matching intended DOM order; runtime Tab proof pending."
+    },
+    {
+      "path": "scan-ticket-dirty-guard__th-mobile-light.png",
+      "sha256": "c89f42d9bab34b5a5ad4329a9b7bcd408595c5a4aa6d93d129317d5a2caa807c",
+      "observation": "Actual one-ticket description omits photos, includes explicit discard-or-keep instruction. Outline Keep/text-danger Discard visible; shared phone reversal retained."
+    },
+    {
+      "path": "scan-editor-dirty-guard__en-desktop-dark.png",
+      "sha256": "5b677173f13499190ff6761ab359d6fb50cbfb7b071cf5167728bd3b5574b857",
+      "observation": "Exact approved unsaved-job-ticket description visible; outline Keep before text-danger Discard."
+    }
+  ]
+}

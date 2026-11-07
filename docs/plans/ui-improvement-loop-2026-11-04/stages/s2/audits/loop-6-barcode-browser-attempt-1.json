@@ -1,0 +1,1073 @@
+{
+  "config": {
+    "argv": [
+      "/opt/homebrew/Cellar/node@24/24.19.0/bin/node",
+      "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/@playwright/test/cli.js",
+      "test",
+      "--config",
+      "playwright.workspace.config.ts",
+      "tests/e2e/workspace/barcode.spec.ts",
+      "tests/e2e/workspace/barcode-scanning.spec.ts",
+      "--workers=1",
+      "--retries=0"
+    ],
+    "configFile": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/playwright.workspace.config.ts",
+    "rootDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/tests/e2e/workspace",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": true,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 900000,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "failures-only",
+    "projects": [
+      {
+        "outputDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/test-results/workspace",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "workspace-desktop",
+        "name": "workspace-desktop",
+        "testDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/tests/e2e/workspace",
+        "testIgnore": [],
+        "testMatch": ["/.*\\.spec\\.ts$/"],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/test-results/workspace",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "workspace-mobile",
+        "name": "workspace-mobile",
+        "testDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/tests/e2e/workspace",
+        "testIgnore": [],
+        "testMatch": ["/.*\\.spec\\.ts$/"],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      ["list", null],
+      [
+        "junit",
+        {
+          "outputFile": "test-results/workspace-junit.xml"
+        }
+      ],
+      [
+        "json",
+        {
+          "outputFile": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-6/barcode-browser-attempt-1.json"
+        }
+      ],
+      [
+        "html",
+        {
+          "open": "never",
+          "outputFolder": "playwright-report/workspace"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.62.1",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "barcode-scanning.spec.ts",
+      "file": "barcode-scanning.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "reads the original Code 128 photos without camera permission (en)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-desktop",
+              "projectName": "workspace-desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 8220,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-06T23:45:40.664Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "068732d2fa9243c9ca94-2934edae73541973bc55",
+          "file": "barcode-scanning.spec.ts",
+          "line": 15,
+          "column": 7
+        },
+        {
+          "title": "reads the original Code 128 photos without camera permission (th)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-desktop",
+              "projectName": "workspace-desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 7341,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-06T23:45:49.024Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "068732d2fa9243c9ca94-76b87e19bb2fafc47143",
+          "file": "barcode-scanning.spec.ts",
+          "line": 15,
+          "column": 7
+        },
+        {
+          "title": "the production photo decoder returns exactly the expected payloads",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-desktop",
+              "projectName": "workspace-desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3230,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-06T23:45:56.373Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "068732d2fa9243c9ca94-f16b8010e6ffee2f95ce",
+          "file": "barcode-scanning.spec.ts",
+          "line": 70,
+          "column": 5
+        },
+        {
+          "title": "QR images still decode through the shared file picker",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-desktop",
+              "projectName": "workspace-desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 900,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-06T23:45:59.611Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "068732d2fa9243c9ca94-d19b5c7023e437a4e88d",
+          "file": "barcode-scanning.spec.ts",
+          "line": 88,
+          "column": 5
+        },
+        {
+          "title": "two distinct barcodes require a choice before applying a value",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-desktop",
+              "projectName": "workspace-desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2519,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-06T23:46:00.518Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "068732d2fa9243c9ca94-f27db617d9da8276d26e",
+          "file": "barcode-scanning.spec.ts",
+          "line": 101,
+          "column": 5
+        },
+        {
+          "title": "two distinct QR locations retain the explicit choice",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-desktop",
+              "projectName": "workspace-desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 933,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-06T23:46:03.044Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "068732d2fa9243c9ca94-1b6fc1e7a1e51fa97a98",
+          "file": "barcode-scanning.spec.ts",
+          "line": 121,
+          "column": 5
+        },
+        {
+          "title": "the real camera decoder reads a skewed label and stops its owned track",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-desktop",
+              "projectName": "workspace-desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1180,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-06T23:46:03.983Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "068732d2fa9243c9ca94-419fb521871923ae20e4",
+          "file": "barcode-scanning.spec.ts",
+          "line": 140,
+          "column": 5
+        },
+        {
+          "title": "camera preview and scan guide follow the actual feed through orientation and viewport changes",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-desktop",
+              "projectName": "workspace-desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1131,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-06T23:46:05.170Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "068732d2fa9243c9ca94-f7e0afcfccf7e7222cf8",
+          "file": "barcode-scanning.spec.ts",
+          "line": 154,
+          "column": 5
+        },
+        {
+          "title": "reads the original Code 128 photos without camera permission (en)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-mobile",
+              "projectName": "workspace-mobile",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 7543,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-06T23:46:29.417Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "068732d2fa9243c9ca94-d37d93c62cd9017c8e67",
+          "file": "barcode-scanning.spec.ts",
+          "line": 15,
+          "column": 7
+        },
+        {
+          "title": "reads the original Code 128 photos without camera permission (th)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-mobile",
+              "projectName": "workspace-mobile",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 6572,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-06T23:46:37.088Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "068732d2fa9243c9ca94-434a8a3eb138501f4399",
+          "file": "barcode-scanning.spec.ts",
+          "line": 15,
+          "column": 7
+        },
+        {
+          "title": "the production photo decoder returns exactly the expected payloads",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-mobile",
+              "projectName": "workspace-mobile",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3254,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-06T23:46:43.668Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "068732d2fa9243c9ca94-af33d44111ae73a3498f",
+          "file": "barcode-scanning.spec.ts",
+          "line": 70,
+          "column": 5
+        },
+        {
+          "title": "QR images still decode through the shared file picker",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-mobile",
+              "projectName": "workspace-mobile",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 928,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-06T23:46:46.931Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "068732d2fa9243c9ca94-0a7c47b7f0f0ccf63f50",
+          "file": "barcode-scanning.spec.ts",
+          "line": 88,
+          "column": 5
+        },
+        {
+          "title": "two distinct barcodes require a choice before applying a value",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-mobile",
+              "projectName": "workspace-mobile",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2536,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-06T23:46:47.865Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "068732d2fa9243c9ca94-f8d122920354952e2012",
+          "file": "barcode-scanning.spec.ts",
+          "line": 101,
+          "column": 5
+        },
+        {
+          "title": "two distinct QR locations retain the explicit choice",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-mobile",
+              "projectName": "workspace-mobile",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 984,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-06T23:46:50.408Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "068732d2fa9243c9ca94-3fbec2fd96334f5b3776",
+          "file": "barcode-scanning.spec.ts",
+          "line": 121,
+          "column": 5
+        },
+        {
+          "title": "the real camera decoder reads a skewed label and stops its owned track",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-mobile",
+              "projectName": "workspace-mobile",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1226,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-06T23:46:51.400Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "068732d2fa9243c9ca94-b70b7913e6d32f123698",
+          "file": "barcode-scanning.spec.ts",
+          "line": 140,
+          "column": 5
+        },
+        {
+          "title": "camera preview and scan guide follow the actual feed through orientation and viewport changes",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-mobile",
+              "projectName": "workspace-mobile",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1164,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-06T23:46:52.633Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "068732d2fa9243c9ca94-7a8b3fbe9351c9ee350f",
+          "file": "barcode-scanning.spec.ts",
+          "line": 154,
+          "column": 5
+        }
+      ]
+    },
+    {
+      "title": "barcode.spec.ts",
+      "file": "barcode.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "real image worker decodes barcode pixels, QR, rotation and negatives",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-desktop",
+              "projectName": "workspace-desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10283,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-06T23:46:06.313Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "8153c3d9eafa36d3c026-0061431974f5872d1b2b",
+          "file": "barcode.spec.ts",
+          "line": 40,
+          "column": 5
+        },
+        {
+          "title": "camera denial still allows local location QR and paired ticket intake through save",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-desktop",
+              "projectName": "workspace-desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2991,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-06T23:46:16.604Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "8153c3d9eafa36d3c026-4f5ce56d9177191a8d7f",
+          "file": "barcode.spec.ts",
+          "line": 59,
+          "column": 5
+        },
+        {
+          "title": "repeated image pairs retain two physical units and require duplicate review",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-desktop",
+              "projectName": "workspace-desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2201,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-06T23:46:19.604Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "8153c3d9eafa36d3c026-321ade1d7a7e6b55c764",
+          "file": "barcode.spec.ts",
+          "line": 128,
+          "column": 5
+        },
+        {
+          "title": "pending image cancellation releases its worker and cannot resolve a location",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-desktop",
+              "projectName": "workspace-desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1831,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-06T23:46:21.814Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "8153c3d9eafa36d3c026-483a90ab5af8f2621d59",
+          "file": "barcode.spec.ts",
+          "line": 175,
+          "column": 5
+        },
+        {
+          "title": "field image replacement requires confirmation and Escape preserves the prior value",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-desktop",
+              "projectName": "workspace-desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1866,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-06T23:46:23.652Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "8153c3d9eafa36d3c026-4ee4c6cf3cb93b9f7bc0",
+          "file": "barcode.spec.ts",
+          "line": 208,
+          "column": 5
+        },
+        {
+          "title": "image controls fit narrow screens in both languages and themes",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-desktop",
+              "projectName": "workspace-desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3478,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-06T23:46:25.525Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "8153c3d9eafa36d3c026-d68c4c582e977ca49cbe",
+          "file": "barcode.spec.ts",
+          "line": 245,
+          "column": 5
+        },
+        {
+          "title": "real image worker decodes barcode pixels, QR, rotation and negatives",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-mobile",
+              "projectName": "workspace-mobile",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10203,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-06T23:46:53.809Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "8153c3d9eafa36d3c026-54d35930d7d69f871278",
+          "file": "barcode.spec.ts",
+          "line": 40,
+          "column": 5
+        },
+        {
+          "title": "camera denial still allows local location QR and paired ticket intake through save",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-mobile",
+              "projectName": "workspace-mobile",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2885,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-06T23:47:04.018Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "8153c3d9eafa36d3c026-d3fbe21830b4aa1ac0c7",
+          "file": "barcode.spec.ts",
+          "line": 59,
+          "column": 5
+        },
+        {
+          "title": "repeated image pairs retain two physical units and require duplicate review",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-mobile",
+              "projectName": "workspace-mobile",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2270,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-06T23:47:06.911Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "8153c3d9eafa36d3c026-9c7e49408ffe4f3d69b3",
+          "file": "barcode.spec.ts",
+          "line": 128,
+          "column": 5
+        },
+        {
+          "title": "pending image cancellation releases its worker and cannot resolve a location",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-mobile",
+              "projectName": "workspace-mobile",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1848,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-06T23:47:09.189Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "8153c3d9eafa36d3c026-68c7dc792c323cd5b0bb",
+          "file": "barcode.spec.ts",
+          "line": 175,
+          "column": 5
+        },
+        {
+          "title": "field image replacement requires confirmation and Escape preserves the prior value",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-mobile",
+              "projectName": "workspace-mobile",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1650,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-06T23:47:11.044Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "8153c3d9eafa36d3c026-ae039fa98e3c45ca81c1",
+          "file": "barcode.spec.ts",
+          "line": 208,
+          "column": 5
+        },
+        {
+          "title": "image controls fit narrow screens in both languages and themes",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-mobile",
+              "projectName": "workspace-mobile",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3484,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-06T23:47:12.702Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "8153c3d9eafa36d3c026-b0f4dbcc39d50cb44203",
+          "file": "barcode.spec.ts",
+          "line": 245,
+          "column": 5
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-06T23:45:37.585Z",
+    "duration": 98746.25,
+    "expected": 28,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

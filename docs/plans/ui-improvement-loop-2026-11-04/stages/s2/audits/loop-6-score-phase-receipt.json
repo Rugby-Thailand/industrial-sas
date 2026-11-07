@@ -1,0 +1,86 @@
+{
+  "sourceCommit": "3dd17b1a655c330ebea6de1722393160e8664367",
+  "commands": [
+    ["python3", "output/ui-loop/s2/loop-6/verify-final-freeze.py"],
+    ["node", "scripts/ui-loop/stage2/validate-audit.mjs", "6", "sol"],
+    [
+      "node",
+      "scripts/ui-loop/audit.mjs",
+      "--stage",
+      "2",
+      "--loop",
+      "6",
+      "--auditor",
+      "sol",
+      "--score",
+      "output/ui-loop/s2/loop-6/raw-sol-g1.json",
+      "--score",
+      "output/ui-loop/s2/loop-6/raw-sol-g2.json",
+      "--score",
+      "output/ui-loop/s2/loop-6/raw-sol-g3.json",
+      "--score",
+      "output/ui-loop/s2/loop-6/raw-sol-g4.json",
+      "--score",
+      "output/ui-loop/s2/loop-6/raw-sol-g5.json",
+      "--score",
+      "output/ui-loop/s2/loop-6/raw-sol-g6.json"
+    ],
+    ["node", "scripts/ui-loop/stage2/validate-audit.mjs", "6", "opus"],
+    [
+      "node",
+      "scripts/ui-loop/audit.mjs",
+      "--stage",
+      "2",
+      "--loop",
+      "6",
+      "--auditor",
+      "opus",
+      "--score",
+      "output/ui-loop/s2/loop-6/raw-opus-g1.json",
+      "--score",
+      "output/ui-loop/s2/loop-6/raw-opus-g2.json",
+      "--score",
+      "output/ui-loop/s2/loop-6/raw-opus-g3.json",
+      "--score",
+      "output/ui-loop/s2/loop-6/raw-opus-g4.json",
+      "--score",
+      "output/ui-loop/s2/loop-6/raw-opus-g5.json",
+      "--score",
+      "output/ui-loop/s2/loop-6/raw-opus-g6.json"
+    ]
+  ],
+  "exitCode": 0,
+  "completedAt": "2026-11-07T01:54:54.486215+00:00",
+  "results": {
+    "sol": {
+      "stageScore": 8,
+      "stageMedian": 9,
+      "screens": 26,
+      "atLeastNine": 24,
+      "belowNine": ["scan-ticket-photo", "scan-record-editor"]
+    },
+    "opus": {
+      "stageScore": 8,
+      "stageMedian": 8,
+      "screens": 26,
+      "atLeastNine": 12,
+      "belowNine": [
+        "scan-location-camera",
+        "scan-location-image-read",
+        "scan-ticket-incomplete",
+        "scan-ticket-complete",
+        "scan-save-blocked",
+        "scan-records",
+        "scan-records-all",
+        "scan-saved",
+        "package-scan",
+        "package-scan-progress",
+        "scan-ticket-photo",
+        "scan-image-crop",
+        "scan-record-editor",
+        "package-scan-camera-accepted"
+      ]
+    }
+  },
+  "gate": "NOT PASSED: Kirog1 mandatory runtime read incomplete; assess actual scores and remaining protocol; real package completion remains unexecuted"
+}

@@ -1,0 +1,1801 @@
+{
+  "files": [
+    {
+      "source": "output/ui-loop/s2/loop-6/audit-keep-awake-v1.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-audit-keep-awake-v1.py",
+      "sha256": "62c0d419b5905f7afa3b6284409537690f25bc74a71d9ea5140dd2c0fc04e1ee",
+      "bytes": 2459,
+      "exactBytes": true,
+      "copySha256": "62c0d419b5905f7afa3b6284409537690f25bc74a71d9ea5140dd2c0fc04e1ee"
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/audit-keep-awake.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-audit-keep-awake.py",
+      "sha256": "4944d59f0baa082b0458fbc826c3f87a82eda383a7b57ed04a39ae4196524a17",
+      "bytes": 2586,
+      "exactBytes": true,
+      "copySha256": "4944d59f0baa082b0458fbc826c3f87a82eda383a7b57ed04a39ae4196524a17"
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/audit-lifecycle-observer-binding-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-audit-lifecycle-observer-binding-v2.json",
+      "sha256": "d5d79630d01f47e40796de0c00c5cf0af91804d98cb056e38f27898fcf5644f5",
+      "bytes": 853,
+      "exactBytes": true,
+      "copySha256": "d5d79630d01f47e40796de0c00c5cf0af91804d98cb056e38f27898fcf5644f5",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/audit-lifecycle-observer-binding.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-audit-lifecycle-observer-binding.json",
+      "sha256": "00e1c69e4491afff34c112e0feadf2a4ff75b80062e860daddb1ca082c30af76",
+      "bytes": 874,
+      "exactBytes": true,
+      "copySha256": "00e1c69e4491afff34c112e0feadf2a4ff75b80062e860daddb1ca082c30af76",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/audit-opus.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-audit-opus.json",
+      "sha256": "d7b90ec23322e92b4213ff2f660b56e91ff09dbe00503c4b2607def9060580f9",
+      "bytes": 94706,
+      "exactBytes": true,
+      "copySha256": "d7b90ec23322e92b4213ff2f660b56e91ff09dbe00503c4b2607def9060580f9",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/audit-sol.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-audit-sol.json",
+      "sha256": "02a77cc6f11ec8f4c98f12f84e8c2bc1d96bea4bba1bc23a2ef83daafcc54af3",
+      "bytes": 74534,
+      "exactBytes": true,
+      "copySha256": "02a77cc6f11ec8f4c98f12f84e8c2bc1d96bea4bba1bc23a2ef83daafcc54af3",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/barcode-browser-attempt-1-exit.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-barcode-browser-attempt-1-exit.json",
+      "sha256": "7c68b15eb1a3dcfcc0a52006ffbcf8e898dee1250be8051b69f9cbca4b3e5c4b",
+      "bytes": 668,
+      "exactBytes": false,
+      "copySha256": "789914c73a1aee2de6bef6f7e7012f264bd96b9992261ddf81d41ab2c1e3cdc2",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/barcode-browser-attempt-1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-barcode-browser-attempt-1.json",
+      "sha256": "256f85fb781d93c1f2c13709b084322eac2229ca2eb9dae7b252e7ec0afbbfff",
+      "bytes": 33825,
+      "exactBytes": false,
+      "copySha256": "045054ba8d5c4164ae2d74b0902a90893cc0a40fdaeba9cec0fe623d2a109242",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/barcode-browser-log-review.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-barcode-browser-log-review.json",
+      "sha256": "57825ee7d967ab0e5638d3e620537ad321f55ddb7101839a99504ddbfbe7174f",
+      "bytes": 1278,
+      "exactBytes": true,
+      "copySha256": "57825ee7d967ab0e5638d3e620537ad321f55ddb7101839a99504ddbfbe7174f",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/barcode-browser-phase.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-barcode-browser-phase.py",
+      "sha256": "a32f59de7f52fa114ec074d1f0c669c7459bfadbd4d07f851cd2f978824c8fc1",
+      "bytes": 1368,
+      "exactBytes": true,
+      "copySha256": "a32f59de7f52fa114ec074d1f0c669c7459bfadbd4d07f851cd2f978824c8fc1"
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/bind-probe-after.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-bind-probe-after.json",
+      "sha256": "85e1bf89724858fbb41ccacb35893e147f6133e060458d9a9a71d8e09ca21575",
+      "bytes": 872,
+      "exactBytes": true,
+      "copySha256": "85e1bf89724858fbb41ccacb35893e147f6133e060458d9a9a71d8e09ca21575",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/bind-probe-before.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-bind-probe-before.json",
+      "sha256": "35ea884cda817b210ba06b5c39461c8dcc5f30949fe1a6dfad4deeae216ba68b",
+      "bytes": 563,
+      "exactBytes": true,
+      "copySha256": "35ea884cda817b210ba06b5c39461c8dcc5f30949fe1a6dfad4deeae216ba68b",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/bind-probe.mjs",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-bind-probe.mjs",
+      "sha256": "097946c990651afece91fbec185033a24d45546c4ea4ef7c1cc1ea8141ea295b",
+      "bytes": 793,
+      "exactBytes": false,
+      "copySha256": "99516f9cd4a8c7bfba0198034e5ada9724c8ae1bf302325259f5629e7d42e4e5"
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/blind-input-binding.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-blind-input-binding.json",
+      "sha256": "3032d14104bb080ffe073fdf16b56c142e3007fb6005f11b759d80767645f963",
+      "bytes": 3569,
+      "exactBytes": true,
+      "copySha256": "3032d14104bb080ffe073fdf16b56c142e3007fb6005f11b759d80767645f963",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/browser-runtime-attempt-1-backend-after.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-browser-runtime-attempt-1-backend-after.json",
+      "sha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "bytes": 751,
+      "exactBytes": true,
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/browser-runtime-attempt-1-backend-before.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-browser-runtime-attempt-1-backend-before.json",
+      "sha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "bytes": 751,
+      "exactBytes": true,
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/browser-runtime-attempt-1-exit.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-browser-runtime-attempt-1-exit.json",
+      "sha256": "6215b5571eadd35da4352d504b3372fc74f2394cc4ed986f80769b2484fdde33",
+      "bytes": 859,
+      "exactBytes": false,
+      "copySha256": "ce6e8e4de6263a2019f38660e6c3778928d226c58a323966cee21cf853452691",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/browser-runtime-attempt-1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-browser-runtime-attempt-1.json",
+      "sha256": "94cd31936a04c6f583915a6e6ebe8b979b49275a5bc09f17bd0fa44edc258974",
+      "bytes": 219704,
+      "exactBytes": false,
+      "copySha256": "f3f3c172ff54ad5a0841c8d1e35bcde15a1667f49a5df548b2ee724984dbbd7c",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/browser-runtime.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-browser-runtime.json",
+      "sha256": "a96ea49c44ee241ad0793a5564048933048b068ac547d017dff884b11d265a55",
+      "bytes": 219821,
+      "exactBytes": false,
+      "copySha256": "4fc98e1c49c17276bc7d1872bf949d166a8803a1867d7755e844ef91e07c7e02",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/build-phase.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-build-phase.py",
+      "sha256": "38ab504cdc92f2b038458c118f8aa0f827abcb0a5b7301ad20481518542e5e90",
+      "bytes": 2463,
+      "exactBytes": true,
+      "copySha256": "38ab504cdc92f2b038458c118f8aa0f827abcb0a5b7301ad20481518542e5e90"
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/build-provenance.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-build-provenance.json",
+      "sha256": "03ec02c2558163c7e2443dcb4807c864bc97cd4639e8e97310a8b98e04f1882d",
+      "bytes": 381,
+      "exactBytes": false,
+      "copySha256": "2dc3298b033fcd1134e150d4bee4fc7264f8da26f7582954af00a9548a64a924",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/capture-batch-1-attempt-2-asset-verification.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-capture-batch-1-attempt-2-asset-verification.json",
+      "sha256": "7129981d781263ac5c1d97c1a10f307cc69a9a3f1977cbb66248edd715ce5a64",
+      "bytes": 315,
+      "exactBytes": true,
+      "copySha256": "7129981d781263ac5c1d97c1a10f307cc69a9a3f1977cbb66248edd715ce5a64",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/capture-batch-1-attempt-2-backend-after.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-capture-batch-1-attempt-2-backend-after.json",
+      "sha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "bytes": 751,
+      "exactBytes": true,
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/capture-batch-1-attempt-2-backend-before.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-capture-batch-1-attempt-2-backend-before.json",
+      "sha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "bytes": 751,
+      "exactBytes": true,
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/capture-batch-1-attempt-2-complete.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-capture-batch-1-attempt-2-complete.json",
+      "sha256": "83869938e28a51402b84a6668ade6eaee1d0fe60b4c7493115f7f4c7ffda7871",
+      "bytes": 1017,
+      "exactBytes": true,
+      "copySha256": "83869938e28a51402b84a6668ade6eaee1d0fe60b4c7493115f7f4c7ffda7871",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/capture-batch-1-backend-after.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-capture-batch-1-backend-after.json",
+      "sha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "bytes": 751,
+      "exactBytes": true,
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/capture-batch-1-backend-before.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-capture-batch-1-backend-before.json",
+      "sha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "bytes": 751,
+      "exactBytes": true,
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/capture-batch-1-complete.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-capture-batch-1-complete.json",
+      "sha256": "3efe2ca9e268322f2bddae9429f8f376646d9660f58ffb6f35c1f34f62e7c80d",
+      "bytes": 1017,
+      "exactBytes": true,
+      "copySha256": "3efe2ca9e268322f2bddae9429f8f376646d9660f58ffb6f35c1f34f62e7c80d",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/capture-batch-1-failure-receipt.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-capture-batch-1-failure-receipt.json",
+      "sha256": "54688dcdca7906f3b8a4d4809d77d32c9fc191bbd96fe67a0d52f79fe671daca",
+      "bytes": 1791,
+      "exactBytes": false,
+      "copySha256": "21c37f15a54af1c4c8596711c663ee18ea14f40275aa0f07cca9ed80d753d90e",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/capture-batch-2-asset-verification.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-capture-batch-2-asset-verification.json",
+      "sha256": "7129981d781263ac5c1d97c1a10f307cc69a9a3f1977cbb66248edd715ce5a64",
+      "bytes": 315,
+      "exactBytes": true,
+      "copySha256": "7129981d781263ac5c1d97c1a10f307cc69a9a3f1977cbb66248edd715ce5a64",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/capture-batch-2-backend-after.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-capture-batch-2-backend-after.json",
+      "sha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "bytes": 751,
+      "exactBytes": true,
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/capture-batch-2-backend-before.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-capture-batch-2-backend-before.json",
+      "sha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "bytes": 751,
+      "exactBytes": true,
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/capture-batch-2-complete.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-capture-batch-2-complete.json",
+      "sha256": "8ccb492c8fff809be180c18a49dbea23a554d21b6d1da45bdcd862fac9086570",
+      "bytes": 969,
+      "exactBytes": true,
+      "copySha256": "8ccb492c8fff809be180c18a49dbea23a554d21b6d1da45bdcd862fac9086570",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/capture-batch-3-asset-verification.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-capture-batch-3-asset-verification.json",
+      "sha256": "7129981d781263ac5c1d97c1a10f307cc69a9a3f1977cbb66248edd715ce5a64",
+      "bytes": 315,
+      "exactBytes": true,
+      "copySha256": "7129981d781263ac5c1d97c1a10f307cc69a9a3f1977cbb66248edd715ce5a64",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/capture-batch-3-backend-after.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-capture-batch-3-backend-after.json",
+      "sha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "bytes": 751,
+      "exactBytes": true,
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/capture-batch-3-backend-before.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-capture-batch-3-backend-before.json",
+      "sha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "bytes": 751,
+      "exactBytes": true,
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/capture-batch-3-complete.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-capture-batch-3-complete.json",
+      "sha256": "b1d55ec5bb17aea16928585c83931d8389cdcbf34a43a7003fef441d989d42d0",
+      "bytes": 1035,
+      "exactBytes": true,
+      "copySha256": "b1d55ec5bb17aea16928585c83931d8389cdcbf34a43a7003fef441d989d42d0",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/capture-batch-4-asset-verification.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-capture-batch-4-asset-verification.json",
+      "sha256": "7129981d781263ac5c1d97c1a10f307cc69a9a3f1977cbb66248edd715ce5a64",
+      "bytes": 315,
+      "exactBytes": true,
+      "copySha256": "7129981d781263ac5c1d97c1a10f307cc69a9a3f1977cbb66248edd715ce5a64",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/capture-batch-4-backend-after.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-capture-batch-4-backend-after.json",
+      "sha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "bytes": 751,
+      "exactBytes": true,
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/capture-batch-4-backend-before.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-capture-batch-4-backend-before.json",
+      "sha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "bytes": 751,
+      "exactBytes": true,
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/capture-batch-4-complete.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-capture-batch-4-complete.json",
+      "sha256": "e61779908e1c750958be3b28e7e3cae74ab6a8efd9986a7179823e8ea99e76b8",
+      "bytes": 715,
+      "exactBytes": false,
+      "copySha256": "0228b46e62cf1867c2b1677bcd2faccb0ad9de1e69ee7798c0101043203bc8b1",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/capture-checks.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-capture-checks.json",
+      "sha256": "b50338a3933215be5a8b52c9e785edee468ab33c04622f5bb532bb1fdea1009e",
+      "bytes": 38,
+      "exactBytes": true,
+      "copySha256": "b50338a3933215be5a8b52c9e785edee468ab33c04622f5bb532bb1fdea1009e",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/capture-phase.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-capture-phase.py",
+      "sha256": "75afa38aacc1548bb9adb756973d568a73eb3c92ec82997e3f5478e0a70c53ac",
+      "bytes": 2615,
+      "exactBytes": true,
+      "copySha256": "75afa38aacc1548bb9adb756973d568a73eb3c92ec82997e3f5478e0a70c53ac"
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/capture-plan.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-capture-plan.json",
+      "sha256": "2b69191e515ef35d0e9b0e0eaa22f56a34f3108bad57d3fa386fbf37d9b9feed",
+      "bytes": 2949,
+      "exactBytes": false,
+      "copySha256": "777792fd51ce285b8594fa63bc4c8b02bf4f41b3606269a6e52d97051c5d56ae",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/capture-runs-package-scan.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-capture-runs-package-scan.json",
+      "sha256": "0f85d7a321c3d3781690260fb4048611469b6208cdd33c999b882db481499c38",
+      "bytes": 202,
+      "exactBytes": true,
+      "copySha256": "0f85d7a321c3d3781690260fb4048611469b6208cdd33c999b882db481499c38",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/capture-runs-scan-location.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-capture-runs-scan-location.json",
+      "sha256": "1cee2e7dfabc704bd05469cc8a95fbba161863a3c159d37bf49e12a6ea8b364c",
+      "bytes": 202,
+      "exactBytes": true,
+      "copySha256": "1cee2e7dfabc704bd05469cc8a95fbba161863a3c159d37bf49e12a6ea8b364c",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/capture-runs-scan-saved.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-capture-runs-scan-saved.json",
+      "sha256": "b9df8a31e2cc2a8aa33e324462d8a6fda0df5116e0ce502f8ab2b035923f3d09",
+      "bytes": 202,
+      "exactBytes": true,
+      "copySha256": "b9df8a31e2cc2a8aa33e324462d8a6fda0df5116e0ce502f8ab2b035923f3d09",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/capture-runs-scan-ticket-manual.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-capture-runs-scan-ticket-manual.json",
+      "sha256": "66abcb43208b223563d56631bc3c1dbc011d10aefe1dbe331e27263ff47bbf08",
+      "bytes": 202,
+      "exactBytes": true,
+      "copySha256": "66abcb43208b223563d56631bc3c1dbc011d10aefe1dbe331e27263ff47bbf08",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/captures.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-captures.json",
+      "sha256": "a0f7304f004c9c1b93c9f914da977c5f3bd6b29da8de1b417422a650eaef657f",
+      "bytes": 51366,
+      "exactBytes": true,
+      "copySha256": "a0f7304f004c9c1b93c9f914da977c5f3bd6b29da8de1b417422a650eaef657f",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/check-phase-2.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-check-phase-2.py",
+      "sha256": "3185c45804d1263eee31f09757e4628806863b396f86a409787ee4a3bde3f7f1",
+      "bytes": 2051,
+      "exactBytes": true,
+      "copySha256": "3185c45804d1263eee31f09757e4628806863b396f86a409787ee4a3bde3f7f1"
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/check-phase.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-check-phase.py",
+      "sha256": "28aee2428bc41d5e10698e867065ed01bad45fa4c282fd94caafb8b87141dc41",
+      "bytes": 1475,
+      "exactBytes": true,
+      "copySha256": "28aee2428bc41d5e10698e867065ed01bad45fa4c282fd94caafb8b87141dc41"
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/compact-runtime.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-compact-runtime.py",
+      "sha256": "5b7be5a80b95acef303950c9360e5fea8b7cfd181b78c39bfb99fd737697a97f",
+      "bytes": 2006,
+      "exactBytes": true,
+      "copySha256": "5b7be5a80b95acef303950c9360e5fea8b7cfd181b78c39bfb99fd737697a97f"
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/evidence-access-opus-g1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-evidence-access-opus-g1.json",
+      "sha256": "f0a134a7150cba1d47ec1339eac8bb8fc9f5962e92c3d3e3f9a573fc0636e1eb",
+      "bytes": 6499,
+      "exactBytes": true,
+      "copySha256": "f0a134a7150cba1d47ec1339eac8bb8fc9f5962e92c3d3e3f9a573fc0636e1eb",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/evidence-access-opus-g2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-evidence-access-opus-g2.json",
+      "sha256": "1b5e19d98b26ea53e1a2e1919558dc57a4ae1e5c719219fe23ed3817213971cf",
+      "bytes": 5988,
+      "exactBytes": true,
+      "copySha256": "1b5e19d98b26ea53e1a2e1919558dc57a4ae1e5c719219fe23ed3817213971cf",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/evidence-access-opus-g3.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-evidence-access-opus-g3.json",
+      "sha256": "12eff5604e3407d10db59424d710423f672edcbb2d6bcfa9c25b27b2ee28fcf0",
+      "bytes": 5610,
+      "exactBytes": true,
+      "copySha256": "12eff5604e3407d10db59424d710423f672edcbb2d6bcfa9c25b27b2ee28fcf0",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/evidence-access-opus-g4.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-evidence-access-opus-g4.json",
+      "sha256": "c86e260d4bbe9e64cc748bb57f8444f0b08bd2c1103289d12b236f04721af568",
+      "bytes": 6195,
+      "exactBytes": true,
+      "copySha256": "c86e260d4bbe9e64cc748bb57f8444f0b08bd2c1103289d12b236f04721af568",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/evidence-access-opus-g5.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-evidence-access-opus-g5.json",
+      "sha256": "ea95dd0c63ef1fd4b8b08fd9a21c1bd8e0b26361ca560f74de7c79fc508526ff",
+      "bytes": 5549,
+      "exactBytes": true,
+      "copySha256": "ea95dd0c63ef1fd4b8b08fd9a21c1bd8e0b26361ca560f74de7c79fc508526ff",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/evidence-access-opus-g6.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-evidence-access-opus-g6.json",
+      "sha256": "fb29acd88af396b91c7d6380a7314966997ab89be2b4710e9034b6e70baefa37",
+      "bytes": 5513,
+      "exactBytes": true,
+      "copySha256": "fb29acd88af396b91c7d6380a7314966997ab89be2b4710e9034b6e70baefa37",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/evidence-access-sol-g1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-evidence-access-sol-g1.json",
+      "sha256": "c9e681322d54f712610b8d68c3cfc586f40a0206c3362a8e06d9b0773019753e",
+      "bytes": 13503,
+      "exactBytes": false,
+      "copySha256": "99ad9dfeb142aaa0b816b26d3137e9653b2afc77071cee912e810aff2c21ea8b",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/evidence-access-sol-g2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-evidence-access-sol-g2.json",
+      "sha256": "a90bc8bee81d2ad7efab37c64487d6a11962e9e5799e2063aefb64dc09784916",
+      "bytes": 12966,
+      "exactBytes": false,
+      "copySha256": "ec26d37ff2dca5450387161aed888721a36e08b3eba87f9f38cf4075b41ff83b",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/evidence-access-sol-g3.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-evidence-access-sol-g3.json",
+      "sha256": "3424ee1f41c691a60ab77423afa494b59d2e3afaf1c82971ac122753a47bbeb6",
+      "bytes": 12327,
+      "exactBytes": false,
+      "copySha256": "b3aa24cbe72c0c5c8e18fe069421863799c0d1d4a163ee667c2e3959a908c8a7",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/evidence-access-sol-g4.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-evidence-access-sol-g4.json",
+      "sha256": "dbcc7cc8565d2c14cf7f6511fd7c604120f93a7ed5a8f7420961fc1f06b3b07e",
+      "bytes": 10751,
+      "exactBytes": true,
+      "copySha256": "dbcc7cc8565d2c14cf7f6511fd7c604120f93a7ed5a8f7420961fc1f06b3b07e",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/evidence-access-sol-g5.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-evidence-access-sol-g5.json",
+      "sha256": "f98526b393a7e583ae523777b4c67364c52e30cc184f9e4e65be8ecc2def1359",
+      "bytes": 12646,
+      "exactBytes": true,
+      "copySha256": "f98526b393a7e583ae523777b4c67364c52e30cc184f9e4e65be8ecc2def1359",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/evidence-access-sol-g6.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-evidence-access-sol-g6.json",
+      "sha256": "9ff1b2c1caf6c0f51970d19832da782b95e3f4cb9f8794cf4899d0e9cdae7a79",
+      "bytes": 11441,
+      "exactBytes": true,
+      "copySha256": "9ff1b2c1caf6c0f51970d19832da782b95e3f4cb9f8794cf4899d0e9cdae7a79",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/final-freeze-verification.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-final-freeze-verification.json",
+      "sha256": "4be4bb18ca7b7ba75f732313eaa04724efcc8c663546e868c7760e7fb68eab54",
+      "bytes": 672,
+      "exactBytes": true,
+      "copySha256": "4be4bb18ca7b7ba75f732313eaa04724efcc8c663546e868c7760e7fb68eab54",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/fixture-en-dark-after.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-fixture-en-dark-after.json",
+      "sha256": "306966a82b8c2ce048c44c7fd2402f03346571ca3790c1d8f19249c4193c2295",
+      "bytes": 155,
+      "exactBytes": true,
+      "copySha256": "306966a82b8c2ce048c44c7fd2402f03346571ca3790c1d8f19249c4193c2295",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/fixture-en-dark-before.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-fixture-en-dark-before.json",
+      "sha256": "995f4e4e949f0310a9c746728a5c55fd73b8e280be686a1ff33f3086522edc14",
+      "bytes": 155,
+      "exactBytes": true,
+      "copySha256": "995f4e4e949f0310a9c746728a5c55fd73b8e280be686a1ff33f3086522edc14",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/fixture-th-light-after.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-fixture-th-light-after.json",
+      "sha256": "d8b05c0f4dbc98e3a6503a6eb12152af8e50c5043717a77221c6e5c69e6b5194",
+      "bytes": 155,
+      "exactBytes": true,
+      "copySha256": "d8b05c0f4dbc98e3a6503a6eb12152af8e50c5043717a77221c6e5c69e6b5194",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/fixture-th-light-before.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-fixture-th-light-before.json",
+      "sha256": "7c4e84b6313022c4625f5263c5acd1988605439cf0f67bffb37ca7fdb4d68f05",
+      "bytes": 155,
+      "exactBytes": true,
+      "copySha256": "7c4e84b6313022c4625f5263c5acd1988605439cf0f67bffb37ca7fdb4d68f05",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/focused-summary.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-focused-summary.json",
+      "sha256": "3eafb1acd30ec67e4a2e6201482117b239d40bd8ad1c2847698fa7adb3876e6f",
+      "bytes": 2900,
+      "exactBytes": true,
+      "copySha256": "3eafb1acd30ec67e4a2e6201482117b239d40bd8ad1c2847698fa7adb3876e6f",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/frontend-bind-repair.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-frontend-bind-repair.json",
+      "sha256": "e97fb0ffbdd30995423b8992010b9b1d2482a4604cbbce6514cc570ef4118876",
+      "bytes": 1282,
+      "exactBytes": true,
+      "copySha256": "e97fb0ffbdd30995423b8992010b9b1d2482a4604cbbce6514cc570ef4118876",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/frontend-receipt.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-frontend-receipt.json",
+      "sha256": "b4c2e7a352aea0c3978873e177f8a721db60cab3bfb831513ce1535228ad7b99",
+      "bytes": 468,
+      "exactBytes": true,
+      "copySha256": "b4c2e7a352aea0c3978873e177f8a721db60cab3bfb831513ce1535228ad7b99",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/group-validation-opus-g1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-group-validation-opus-g1.json",
+      "sha256": "fef6c81ad486e1b832ac528168947fe4bdca22b22d4d48119023df2b03c77b76",
+      "bytes": 511,
+      "exactBytes": true,
+      "copySha256": "fef6c81ad486e1b832ac528168947fe4bdca22b22d4d48119023df2b03c77b76",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/group-validation-opus-g2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-group-validation-opus-g2.json",
+      "sha256": "b0a35c58a70d5b52f5724a3fe754901f68b0a3d7650eaeb9de099869461112b2",
+      "bytes": 496,
+      "exactBytes": true,
+      "copySha256": "b0a35c58a70d5b52f5724a3fe754901f68b0a3d7650eaeb9de099869461112b2",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/group-validation-opus-g3.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-group-validation-opus-g3.json",
+      "sha256": "3be1c94ec2d1df6ab2b9e8fef5ce8f43633fc3d9c081098cb0aa2c9653af5762",
+      "bytes": 500,
+      "exactBytes": true,
+      "copySha256": "3be1c94ec2d1df6ab2b9e8fef5ce8f43633fc3d9c081098cb0aa2c9653af5762",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/group-validation-opus-g4.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-group-validation-opus-g4.json",
+      "sha256": "39aa04ab74921cac7babef2eced12dfc4f923fd57786365e23539b4c3cc33eae",
+      "bytes": 470,
+      "exactBytes": true,
+      "copySha256": "39aa04ab74921cac7babef2eced12dfc4f923fd57786365e23539b4c3cc33eae",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/group-validation-opus-g5.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-group-validation-opus-g5.json",
+      "sha256": "28f41e8c51e4c8d395ed31a20cfb665363b70e62c44a99a64307c5499acb71b3",
+      "bytes": 450,
+      "exactBytes": true,
+      "copySha256": "28f41e8c51e4c8d395ed31a20cfb665363b70e62c44a99a64307c5499acb71b3",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/group-validation-opus-g6.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-group-validation-opus-g6.json",
+      "sha256": "dbe27441d639359c735a7ad55b8e375123405bec6b20467860f3b899ff5d19af",
+      "bytes": 500,
+      "exactBytes": true,
+      "copySha256": "dbe27441d639359c735a7ad55b8e375123405bec6b20467860f3b899ff5d19af",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/group-validation-sol-g1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-group-validation-sol-g1.json",
+      "sha256": "91a84169a03b1997cbb153dc98df052bc5b4f5cd2a3a44f72aae6710bd7567c3",
+      "bytes": 510,
+      "exactBytes": true,
+      "copySha256": "91a84169a03b1997cbb153dc98df052bc5b4f5cd2a3a44f72aae6710bd7567c3",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/group-validation-sol-g2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-group-validation-sol-g2.json",
+      "sha256": "1d40065ca520cab91d084405607653ea3b99c58a558cb409d2ea4bd01dcc5629",
+      "bytes": 495,
+      "exactBytes": true,
+      "copySha256": "1d40065ca520cab91d084405607653ea3b99c58a558cb409d2ea4bd01dcc5629",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/group-validation-sol-g3.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-group-validation-sol-g3.json",
+      "sha256": "1c01d42b26cc709829dfc3d33eb7c18abd43b3ccac64427780e8388d75df60dd",
+      "bytes": 499,
+      "exactBytes": true,
+      "copySha256": "1c01d42b26cc709829dfc3d33eb7c18abd43b3ccac64427780e8388d75df60dd",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/group-validation-sol-g4.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-group-validation-sol-g4.json",
+      "sha256": "65ff8405c4f073c4261dd0400da83172f8058129391b0dbcd4b6e07880714938",
+      "bytes": 469,
+      "exactBytes": true,
+      "copySha256": "65ff8405c4f073c4261dd0400da83172f8058129391b0dbcd4b6e07880714938",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/group-validation-sol-g5.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-group-validation-sol-g5.json",
+      "sha256": "23c0169005079c6baeb640ebcdc204515657e2e7fb00308f16d796125c7fa7ee",
+      "bytes": 449,
+      "exactBytes": true,
+      "copySha256": "23c0169005079c6baeb640ebcdc204515657e2e7fb00308f16d796125c7fa7ee",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/group-validation-sol-g6.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-group-validation-sol-g6.json",
+      "sha256": "41feec14e24ebfd96e24db85c95138109d6b1fcca5c064b6c0ee5964d7117ad4",
+      "bytes": 499,
+      "exactBytes": true,
+      "copySha256": "41feec14e24ebfd96e24db85c95138109d6b1fcca5c064b6c0ee5964d7117ad4",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/implementer-pixel-inspection-batch-1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-implementer-pixel-inspection-batch-1.json",
+      "sha256": "37fef0e26e7952209591d26b335903b99df834b31c2100f199eed3c4b6c7c884",
+      "bytes": 1935,
+      "exactBytes": true,
+      "copySha256": "37fef0e26e7952209591d26b335903b99df834b31c2100f199eed3c4b6c7c884",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/implementer-pixel-inspection-batch-2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-implementer-pixel-inspection-batch-2.json",
+      "sha256": "c01a9fe39a2add295eea9fc34983ba3d64a716b74eeda66e6f6fcff6f854ae87",
+      "bytes": 1453,
+      "exactBytes": true,
+      "copySha256": "c01a9fe39a2add295eea9fc34983ba3d64a716b74eeda66e6f6fcff6f854ae87",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/implementer-pixel-inspection-batch-3.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-implementer-pixel-inspection-batch-3.json",
+      "sha256": "633d02a33278527b5ca6b4bf02c26ee492d255fbcc64a176bc260e198039f50e",
+      "bytes": 1266,
+      "exactBytes": true,
+      "copySha256": "633d02a33278527b5ca6b4bf02c26ee492d255fbcc64a176bc260e198039f50e",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/implementer-read-only-pixels-during-audits.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-implementer-read-only-pixels-during-audits.json",
+      "sha256": "7d762f46d05c999a178fd92ce9598613039f357aade05e3a6663efc51ade232d",
+      "bytes": 1459,
+      "exactBytes": true,
+      "copySha256": "7d762f46d05c999a178fd92ce9598613039f357aade05e3a6663efc51ade232d",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/integrated-main.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-integrated-main.json",
+      "sha256": "df1d158f062c2d750ed5852a28fd2c25ab99ba638f33b493d46ff3a791ca420f",
+      "bytes": 511,
+      "exactBytes": true,
+      "copySha256": "df1d158f062c2d750ed5852a28fd2c25ab99ba638f33b493d46ff3a791ca420f",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/kiro-g1-attempt-1-failure.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-kiro-g1-attempt-1-failure.json",
+      "sha256": "160fd9f7541f4d138c4394687c1afe81901bce9fb4710cbc8f5041e3e7538e36",
+      "bytes": 1738,
+      "exactBytes": true,
+      "copySha256": "160fd9f7541f4d138c4394687c1afe81901bce9fb4710cbc8f5041e3e7538e36",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/kiro-g1-attempt-2-assertions.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-kiro-g1-attempt-2-assertions.json",
+      "sha256": "5d8c03c80f2d95af2fa8e175e09d0b732094a9b68889339a4ef80e4783929312",
+      "bytes": 689,
+      "exactBytes": false,
+      "copySha256": "d902418a1404c0cecdd53b3ebe87b0c1c32e771f56295311ae7b216feeb9f812",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/kiro-g1-attempt-2-binding.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-kiro-g1-attempt-2-binding.json",
+      "sha256": "13279ff2586a8aef68ce25a76d7cb1d16ba4cab063446a2136b162ef8327b15e",
+      "bytes": 594,
+      "exactBytes": true,
+      "copySha256": "13279ff2586a8aef68ce25a76d7cb1d16ba4cab063446a2136b162ef8327b15e",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/kiro-g1-attempt-2-keep-awake.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-kiro-g1-attempt-2-keep-awake.json",
+      "sha256": "247f80cd60c6bbfe12bca586f8b47a43b224ab0e3cd9b1fa3f86cd693aaacae4",
+      "bytes": 854,
+      "exactBytes": false,
+      "copySha256": "d8b5a947b533d0cd43c765237bdc7fd6484e4e510c22a00c4c3d1464601eb66f",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/kiro-g1-retry-keep-awake.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-kiro-g1-retry-keep-awake.py",
+      "sha256": "57d47b377cd6964b7750df77f3fd6544a1394dbc291ccde5de603938f429928f",
+      "bytes": 2236,
+      "exactBytes": true,
+      "copySha256": "57d47b377cd6964b7750df77f3fd6544a1394dbc291ccde5de603938f429928f"
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/kiro-g1-timeout-diagnosis.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-kiro-g1-timeout-diagnosis.json",
+      "sha256": "6f07c1c3931b4e3d830bbb1787f32fa7407ff7f129f3110126b36e30f401f116",
+      "bytes": 1032,
+      "exactBytes": true,
+      "copySha256": "6f07c1c3931b4e3d830bbb1787f32fa7407ff7f129f3110126b36e30f401f116",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/kiro-g2-attempt-1-keep-awake.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-kiro-g2-attempt-1-keep-awake.json",
+      "sha256": "c173ba2783e04ee9d3ee6cfede6e90eaf24212a860598e8d0df0a2c646cd2a3d",
+      "bytes": 897,
+      "exactBytes": false,
+      "copySha256": "d247a1bdcb97f35fdc2b37fb7c8225df500a890bba088837dc13f382d230cee4",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/kiro-g3-attempt-1-keep-awake.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-kiro-g3-attempt-1-keep-awake.json",
+      "sha256": "24e64beb0c0e20d1d4c396780bdaa4e06126d6f69e47eb04f9478b962dfb1f4b",
+      "bytes": 901,
+      "exactBytes": false,
+      "copySha256": "f37cdd37ad27812990a1d1b97fe49f3eab4ca835432fd9ce616be2966d2f29fd",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/kiro-g4-attempt-1-keep-awake.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-kiro-g4-attempt-1-keep-awake.json",
+      "sha256": "0c871da4711e66367a427ec3c5ce967a0b165d92c65f510f239f63d0fdcf1ab0",
+      "bytes": 901,
+      "exactBytes": false,
+      "copySha256": "92c527931775c9f7643e25f9366345dc75d3b9e986da49bf237379e9b60807c9",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/kiro-g5-attempt-1-keep-awake.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-kiro-g5-attempt-1-keep-awake.json",
+      "sha256": "e6c110693a9a36b6bb3791cb3cd50fc5e1e28e4b7735e80914c037606341d856",
+      "bytes": 901,
+      "exactBytes": false,
+      "copySha256": "22bcc4c404f82f766a99d5613f28bce264cebd303cf0aa4fba72903073922fbb",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/kiro-g6-attempt-1-keep-awake.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-kiro-g6-attempt-1-keep-awake.json",
+      "sha256": "a9c6018922c41cf05c8b63713657df7ca3d9956ddd8c3e8e788bf96ba92a75ec",
+      "bytes": 901,
+      "exactBytes": false,
+      "copySha256": "d43c4d562c03b9a9e48ac532356b2fdfc031d9c8ec204998944fe53fed5d63a9",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/kiro-lifecycle-g1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-kiro-lifecycle-g1.json",
+      "sha256": "2de88ff101f4c9216ba3fa8d06508788655167261a4dee0c2275c08cf8305cc4",
+      "bytes": 561,
+      "exactBytes": true,
+      "copySha256": "2de88ff101f4c9216ba3fa8d06508788655167261a4dee0c2275c08cf8305cc4",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/kiro-lifecycle-g2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-kiro-lifecycle-g2.json",
+      "sha256": "f7ae63137dfec5c576f6671bfbca5859a623a5d553bc916b989d37a2d2edb9b8",
+      "bytes": 561,
+      "exactBytes": true,
+      "copySha256": "f7ae63137dfec5c576f6671bfbca5859a623a5d553bc916b989d37a2d2edb9b8",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/kiro-lifecycle-g3.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-kiro-lifecycle-g3.json",
+      "sha256": "be21dc5760f5b425de694390a96617df51141e1b87dcd10364d250c0a6cefe6f",
+      "bytes": 563,
+      "exactBytes": true,
+      "copySha256": "be21dc5760f5b425de694390a96617df51141e1b87dcd10364d250c0a6cefe6f",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/kiro-lifecycle-g4.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-kiro-lifecycle-g4.json",
+      "sha256": "9a54ff54bf4f5d55a84bfabe87e10bc003d29b02f7b72d5005dfae1d2d65291a",
+      "bytes": 563,
+      "exactBytes": true,
+      "copySha256": "9a54ff54bf4f5d55a84bfabe87e10bc003d29b02f7b72d5005dfae1d2d65291a",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/kiro-lifecycle-g5.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-kiro-lifecycle-g5.json",
+      "sha256": "ea030bb1069e3f6c2b7b473829e1851dc1e1f4ab006778c05c1c999f45c73c4b",
+      "bytes": 563,
+      "exactBytes": true,
+      "copySha256": "ea030bb1069e3f6c2b7b473829e1851dc1e1f4ab006778c05c1c999f45c73c4b",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/kiro-lifecycle-g6.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-kiro-lifecycle-g6.json",
+      "sha256": "8a4f754b0ba781e995354b01ca01467a0ad7cb7e45326ed9f68c468d4daf7ad7",
+      "bytes": 563,
+      "exactBytes": true,
+      "copySha256": "8a4f754b0ba781e995354b01ca01467a0ad7cb7e45326ed9f68c468d4daf7ad7",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/kiro-model-availability.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-kiro-model-availability.json",
+      "sha256": "976f501887360df7227db41548e6a5e11615349f3ccebbfd21e7f219448778be",
+      "bytes": 5232,
+      "exactBytes": true,
+      "copySha256": "976f501887360df7227db41548e6a5e11615349f3ccebbfd21e7f219448778be",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/kiro-phase-g1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-kiro-phase-g1.json",
+      "sha256": "2e62f31d2cc341e1c4bdf9bda30070944347df9f5953c43a14a02a4cdd8e9d09",
+      "bytes": 609,
+      "exactBytes": true,
+      "copySha256": "2e62f31d2cc341e1c4bdf9bda30070944347df9f5953c43a14a02a4cdd8e9d09",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/kiro-phase-g2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-kiro-phase-g2.json",
+      "sha256": "7dd8b00e5eacfb6d3b2d3de5fa7cadf8276bd68887d329e553ecd67d46c011dc",
+      "bytes": 609,
+      "exactBytes": true,
+      "copySha256": "7dd8b00e5eacfb6d3b2d3de5fa7cadf8276bd68887d329e553ecd67d46c011dc",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/kiro-phase-g3.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-kiro-phase-g3.json",
+      "sha256": "703522ef6d25d048da09c0386b64fa63569878b2ef3e0adbe64c075785024598",
+      "bytes": 610,
+      "exactBytes": true,
+      "copySha256": "703522ef6d25d048da09c0386b64fa63569878b2ef3e0adbe64c075785024598",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/kiro-phase-g4.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-kiro-phase-g4.json",
+      "sha256": "274877052d7476837394aac301aa9f6c053a72de5f16c9eb8b4c8516bf06575d",
+      "bytes": 610,
+      "exactBytes": true,
+      "copySha256": "274877052d7476837394aac301aa9f6c053a72de5f16c9eb8b4c8516bf06575d",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/kiro-phase-g5.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-kiro-phase-g5.json",
+      "sha256": "cad34f8a52468e7d3b49281dfd7c86ab16c336d624c552d4bc30333240444452",
+      "bytes": 610,
+      "exactBytes": true,
+      "copySha256": "cad34f8a52468e7d3b49281dfd7c86ab16c336d624c552d4bc30333240444452",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/kiro-phase-g6.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-kiro-phase-g6.json",
+      "sha256": "7be1dd2a22d2e80eb8359f488f0240fa675ba4cc55cdf2a9f6a5fde67c0b16d4",
+      "bytes": 610,
+      "exactBytes": true,
+      "copySha256": "7be1dd2a22d2e80eb8359f488f0240fa675ba4cc55cdf2a9f6a5fde67c0b16d4",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/kiro-run-results-g1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-kiro-run-results-g1.json",
+      "sha256": "39e35d978addd6e3121ba637eab0791e851991df212e5ed4dd445cdc8e509a78",
+      "bytes": 516,
+      "exactBytes": true,
+      "copySha256": "39e35d978addd6e3121ba637eab0791e851991df212e5ed4dd445cdc8e509a78",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/kiro-run-results-g2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-kiro-run-results-g2.json",
+      "sha256": "7ca4da260466b5eb79b3b789ecbb02c6cb1b2ed73f32182b158567a0d1d456b0",
+      "bytes": 501,
+      "exactBytes": true,
+      "copySha256": "7ca4da260466b5eb79b3b789ecbb02c6cb1b2ed73f32182b158567a0d1d456b0",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/kiro-run-results-g3.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-kiro-run-results-g3.json",
+      "sha256": "f7f6ddf6b78bebf9d44a0757689bf105f86a42492ee4bb55d71bae59aa47e5b9",
+      "bytes": 505,
+      "exactBytes": true,
+      "copySha256": "f7f6ddf6b78bebf9d44a0757689bf105f86a42492ee4bb55d71bae59aa47e5b9",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/kiro-run-results-g4.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-kiro-run-results-g4.json",
+      "sha256": "70ca599600f111e5d660ceceeee6d010c89d94f196b1782a230c1628b8221a23",
+      "bytes": 471,
+      "exactBytes": true,
+      "copySha256": "70ca599600f111e5d660ceceeee6d010c89d94f196b1782a230c1628b8221a23",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/kiro-run-results-g5.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-kiro-run-results-g5.json",
+      "sha256": "ac6ff509fcc157e814de497f919a82340bcf3a22c00fd0f18cc5791a92997da9",
+      "bytes": 447,
+      "exactBytes": true,
+      "copySha256": "ac6ff509fcc157e814de497f919a82340bcf3a22c00fd0f18cc5791a92997da9",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/kiro-run-results-g6.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-kiro-run-results-g6.json",
+      "sha256": "a3667f8706eb48baf87b17953feb46b5cff805ef69418c926f2c78d38cf06578",
+      "bytes": 501,
+      "exactBytes": true,
+      "copySha256": "a3667f8706eb48baf87b17953feb46b5cff805ef69418c926f2c78d38cf06578",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/mandatory-inputs-g1.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-mandatory-inputs-g1.md",
+      "sha256": "2b6b461ba1e84a8efa5d2438dded5e4f8c4a89da597d8253d0e3e5f7aaf810ef",
+      "bytes": 6748,
+      "exactBytes": false,
+      "copySha256": "190b31f9857891ca065e61b144c8e9191146b77e7bef41169caa478e42060e93"
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/mandatory-inputs-g2.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-mandatory-inputs-g2.md",
+      "sha256": "220ae41faa069cb5a164e8054e85148d5cdfee3279e2bd981032a6f819ec641b",
+      "bytes": 6716,
+      "exactBytes": false,
+      "copySha256": "66600204188f9747e4d580ccf86631ae5675b4db876c154535e8068025b333d3"
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/mandatory-inputs-g3.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-mandatory-inputs-g3.md",
+      "sha256": "a12d6e1de0dc05f2792e51f6a8caf67f7cb96bd2da3b3130690805717b14c19a",
+      "bytes": 6724,
+      "exactBytes": false,
+      "copySha256": "72b3a2569521de3140f2334f04863a11f7971764bee357e68a1c6b9280c90e05"
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/mandatory-inputs-g4.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-mandatory-inputs-g4.md",
+      "sha256": "1a672032f610b0417a9c9e943e6c3beafd658153607f7e8ede380019714c0fe6",
+      "bytes": 6297,
+      "exactBytes": false,
+      "copySha256": "f6b38a29b014eddadf050ab7e60ad86f6f87e3bbbad66d5223592e33d5c362d4"
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/mandatory-inputs-g5.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-mandatory-inputs-g5.md",
+      "sha256": "5b8679f78ccdebe2220fd7d3fb0176512055646bf35d2614f9775de3982021b6",
+      "bytes": 6315,
+      "exactBytes": false,
+      "copySha256": "1f589fd10ce1d72b19791b55b94d19d16edbea867e3508555d7d9e88ab776d22"
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/mandatory-inputs-g6.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-mandatory-inputs-g6.md",
+      "sha256": "2829fb2a8e938c97d500498390f8742fbcd8cf4d3b6c6de37a3c4f932d5e28f0",
+      "bytes": 6810,
+      "exactBytes": false,
+      "copySha256": "0aeb8ac675bab723b6879b9805e64ca10c86ab66eee50fdb17c6228a1dd0db85"
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/next-boundary-runtime-plan.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-next-boundary-runtime-plan.json",
+      "sha256": "49d7ccf065d003677efbbbf9dce9b548b34c4e2d44357af89a8d78e5de0f9c5d",
+      "bytes": 2065,
+      "exactBytes": true,
+      "copySha256": "49d7ccf065d003677efbbbf9dce9b548b34c4e2d44357af89a8d78e5de0f9c5d",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/package-footer-runtime-receipt.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-package-footer-runtime-receipt.json",
+      "sha256": "4d9a86573f08daa591f4e2c0e7c4e9f2956e37bfe06eee8b2c61c2595a51a2e7",
+      "bytes": 1844,
+      "exactBytes": false,
+      "copySha256": "6f9492e1428d5d77278b1f3a87089dbdc0b98f9783b38354a23f69201413a768",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/pr129-read-only-merge-preflight.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-pr129-read-only-merge-preflight.json",
+      "sha256": "d25a400d00bdeec458a7e4bfe44230540abb5aa5deda0b4d5957004347162c1d",
+      "bytes": 2639,
+      "exactBytes": true,
+      "copySha256": "d25a400d00bdeec458a7e4bfe44230540abb5aa5deda0b4d5957004347162c1d",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/prepare-audit-inputs.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-prepare-audit-inputs.py",
+      "sha256": "f89e67f8bb07611467d0750c4db0fb2a3631de047ecc4b8e0fbbba4484a48af5",
+      "bytes": 5067,
+      "exactBytes": true,
+      "copySha256": "f89e67f8bb07611467d0750c4db0fb2a3631de047ecc4b8e0fbbba4484a48af5"
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/prior-integrity.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-prior-integrity.json",
+      "sha256": "dd55ef73a000712dd750259b38785a21faabf523629077379ff91a959609efd6",
+      "bytes": 44,
+      "exactBytes": true,
+      "copySha256": "dd55ef73a000712dd750259b38785a21faabf523629077379ff91a959609efd6",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/prompt-opus-g1.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-prompt-opus-g1.md",
+      "sha256": "66b1c849cc536fcea2dddcff4c0f3c1ec93791696631e7417fc80d749857c888",
+      "bytes": 29073,
+      "exactBytes": false,
+      "copySha256": "6bde97a8f3b8e6659938f81baf85e96a4237bc215dfbce220b94209d768d3e55"
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/prompt-opus-g2.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-prompt-opus-g2.md",
+      "sha256": "cc6d76604cdb52cf49d1750a78f31ebd028724376ba0687e0534ca8c70439ddc",
+      "bytes": 29230,
+      "exactBytes": false,
+      "copySha256": "d626f5f817c12bd99e15932fccc51c7c80c20806daf1c64ec66bd2d1c86fc6e5"
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/prompt-opus-g3.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-prompt-opus-g3.md",
+      "sha256": "0f98f3680d86dcff0a0c585f2695d17da9855b639b91b46bb87c2a73ab48b6c1",
+      "bytes": 29458,
+      "exactBytes": false,
+      "copySha256": "9ad7a91e9430aedc1a5f1f3191367f828f90600dd7e0f18bdcb9cf51351d63c2"
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/prompt-opus-g4.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-prompt-opus-g4.md",
+      "sha256": "2b5c8e36906178eef1b5ac7960fb5161d3990b1372bc622b393daf0165b34acc",
+      "bytes": 28032,
+      "exactBytes": false,
+      "copySha256": "e503d76ea3a0972a4561b940c88d337f4504b394145f6699daea5101a129f771"
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/prompt-opus-g5.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-prompt-opus-g5.md",
+      "sha256": "3befab60fdeabe304b2284e4fd886129ab0990c715ab9bdec213b4f3fcca0982",
+      "bytes": 27974,
+      "exactBytes": false,
+      "copySha256": "0de8739f73878a6f799c557d82f689ebbb86e86e3c30bf492dc64551dc090ab6"
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/prompt-opus-g6.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-prompt-opus-g6.md",
+      "sha256": "f708815925fba8cf98eff966e817b6156970919e42bf936b3ce0ede177ac2509",
+      "bytes": 29257,
+      "exactBytes": false,
+      "copySha256": "f913496bfabf0feb1186d1142733fa99346533095e202c475500265ed710c717"
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/prompt-sol-g1.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-prompt-sol-g1.md",
+      "sha256": "66b1c849cc536fcea2dddcff4c0f3c1ec93791696631e7417fc80d749857c888",
+      "bytes": 29073,
+      "exactBytes": false,
+      "copySha256": "6bde97a8f3b8e6659938f81baf85e96a4237bc215dfbce220b94209d768d3e55"
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/prompt-sol-g2.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-prompt-sol-g2.md",
+      "sha256": "cc6d76604cdb52cf49d1750a78f31ebd028724376ba0687e0534ca8c70439ddc",
+      "bytes": 29230,
+      "exactBytes": false,
+      "copySha256": "d626f5f817c12bd99e15932fccc51c7c80c20806daf1c64ec66bd2d1c86fc6e5"
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/prompt-sol-g3.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-prompt-sol-g3.md",
+      "sha256": "0f98f3680d86dcff0a0c585f2695d17da9855b639b91b46bb87c2a73ab48b6c1",
+      "bytes": 29458,
+      "exactBytes": false,
+      "copySha256": "9ad7a91e9430aedc1a5f1f3191367f828f90600dd7e0f18bdcb9cf51351d63c2"
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/prompt-sol-g4.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-prompt-sol-g4.md",
+      "sha256": "2b5c8e36906178eef1b5ac7960fb5161d3990b1372bc622b393daf0165b34acc",
+      "bytes": 28032,
+      "exactBytes": false,
+      "copySha256": "e503d76ea3a0972a4561b940c88d337f4504b394145f6699daea5101a129f771"
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/prompt-sol-g5.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-prompt-sol-g5.md",
+      "sha256": "3befab60fdeabe304b2284e4fd886129ab0990c715ab9bdec213b4f3fcca0982",
+      "bytes": 27974,
+      "exactBytes": false,
+      "copySha256": "0de8739f73878a6f799c557d82f689ebbb86e86e3c30bf492dc64551dc090ab6"
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/prompt-sol-g6.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-prompt-sol-g6.md",
+      "sha256": "f708815925fba8cf98eff966e817b6156970919e42bf936b3ce0ede177ac2509",
+      "bytes": 29257,
+      "exactBytes": false,
+      "copySha256": "f913496bfabf0feb1186d1142733fa99346533095e202c475500265ed710c717"
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/provenance.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-provenance.json",
+      "sha256": "cc0f9bc1d82ba25129b7ed975529a23fa0a4ccc901899a0b349778d82a1d2f08",
+      "bytes": 31297,
+      "exactBytes": true,
+      "copySha256": "cc0f9bc1d82ba25129b7ed975529a23fa0a4ccc901899a0b349778d82a1d2f08",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/raw-opus-g1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-raw-opus-g1.json",
+      "sha256": "e48bc4600224a76478f33a6c28a1f46e1a3f83cd66be1d320cb2395b55b8d2ca",
+      "bytes": 16896,
+      "exactBytes": true,
+      "copySha256": "e48bc4600224a76478f33a6c28a1f46e1a3f83cd66be1d320cb2395b55b8d2ca",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/raw-opus-g2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-raw-opus-g2.json",
+      "sha256": "92efa929a9d029852c73ff452730f69f8d9cf7b5031817d708b46f70c1192651",
+      "bytes": 17919,
+      "exactBytes": true,
+      "copySha256": "92efa929a9d029852c73ff452730f69f8d9cf7b5031817d708b46f70c1192651",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/raw-opus-g3.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-raw-opus-g3.json",
+      "sha256": "7dfc1ef5ab08f537cf7dba4aae81f7d312f5084163516d01fd237ad641d7a329",
+      "bytes": 18469,
+      "exactBytes": true,
+      "copySha256": "7dfc1ef5ab08f537cf7dba4aae81f7d312f5084163516d01fd237ad641d7a329",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/raw-opus-g4.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-raw-opus-g4.json",
+      "sha256": "4527169559be06281e2e8e7b6ab16a8294ea4422f0c9c9d0c0f28739e8d5da0a",
+      "bytes": 12123,
+      "exactBytes": true,
+      "copySha256": "4527169559be06281e2e8e7b6ab16a8294ea4422f0c9c9d0c0f28739e8d5da0a",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/raw-opus-g5.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-raw-opus-g5.json",
+      "sha256": "c363ae4cc932afd0db05fe828093c8b749d39c1bcdd4b8a89b61c1ebc4c3e7d1",
+      "bytes": 11899,
+      "exactBytes": true,
+      "copySha256": "c363ae4cc932afd0db05fe828093c8b749d39c1bcdd4b8a89b61c1ebc4c3e7d1",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/raw-opus-g6.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-raw-opus-g6.json",
+      "sha256": "dcbc648bccb927c52b30196a825b04e31d738f9576f67f7135db9a118f253e96",
+      "bytes": 13851,
+      "exactBytes": true,
+      "copySha256": "dcbc648bccb927c52b30196a825b04e31d738f9576f67f7135db9a118f253e96",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/raw-sol-g1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-raw-sol-g1.json",
+      "sha256": "91a134a889043cbf5e4132e3d17dc8bbf51d473b5c716cad2984bcc786928fe5",
+      "bytes": 12162,
+      "exactBytes": false,
+      "copySha256": "0922cdef08a7e2cac0da318de8064082a65b00ecd9b5970a8dcaf5bbf8a0fb33",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/raw-sol-g2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-raw-sol-g2.json",
+      "sha256": "3062f71b26012cdd3ba84fbf9ad1783972f87dbcab7637ed6ed1e555bd39104a",
+      "bytes": 13164,
+      "exactBytes": false,
+      "copySha256": "1662d26d54152253d4fb9e4ebc4f69a79611b2dc1c4c72046ee0c48bb5ada078",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/raw-sol-g3.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-raw-sol-g3.json",
+      "sha256": "f061fbe5ba7f03363263c2d7b9603343c30be6c06c5301377a0aa6f3cc34088c",
+      "bytes": 10845,
+      "exactBytes": false,
+      "copySha256": "a89f17d926bd4a23a2561f31c9fe6795a9188dde16bf4c246aafd862f66225f4",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/raw-sol-g4.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-raw-sol-g4.json",
+      "sha256": "fe38ca9304b4016afe0a4631f79589a29d992597e936f1704b958b4ced960d93",
+      "bytes": 11336,
+      "exactBytes": false,
+      "copySha256": "e928330b3f376d6601bf92a4e03d989d8b5789df309f0059a57fccca993c9c17",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/raw-sol-g5.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-raw-sol-g5.json",
+      "sha256": "4211065925a2bba054f85e5e739f59eca7903cfb9afd7f55d255a16271fe3764",
+      "bytes": 13742,
+      "exactBytes": false,
+      "copySha256": "b096eb9aa8eda5deac2b531c8212c97172984e16449cbfd565d1321093bc6209",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/raw-sol-g6.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-raw-sol-g6.json",
+      "sha256": "43d87765a9253be56e2fa8a00a9de46ff64af751b997a7fa9e6f47678d9aba79",
+      "bytes": 11310,
+      "exactBytes": false,
+      "copySha256": "2a1e5f0e6a2d4fafede55d848f1d4a3eb450162cb25846ec45bd4bd1f75c6bbc",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/read-only-scope-observations.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-read-only-scope-observations.json",
+      "sha256": "f77cde8542a0db13425a0eaa8402a0dac6e1f06e003073e63b59d7fe29f9b3f7",
+      "bytes": 5350,
+      "exactBytes": false,
+      "copySha256": "3380db127611e6a956a8c0aed11a919df04d697372746df145a6e77ef18ecdf1",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/record-access.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-record-access.py",
+      "sha256": "0aed9ffc6c73cac451a4bb4ff0e938c352ac78f0f57c0065bb227c0d4e550fb9",
+      "bytes": 2186,
+      "exactBytes": true,
+      "copySha256": "0aed9ffc6c73cac451a4bb4ff0e938c352ac78f0f57c0065bb227c0d4e550fb9"
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/runtime-a1-package-footer-1440.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-runtime-a1-package-footer-1440.json",
+      "sha256": "d5916fee7c5b3d71695f8676a7c12528f1b148d609a31eb92025fef0ed5f577e",
+      "bytes": 482,
+      "exactBytes": false,
+      "copySha256": "7ec949c8994a4ccae7da384f1aeec4f9ce595b6ae2adad5bedaf0eb6ef12894f",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/runtime-a1-package-footer-390.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-runtime-a1-package-footer-390.json",
+      "sha256": "66dbcf38c38fac6e4ec59d64a989ab7805eec3cb7cd0cea749f25db0f6bd88a8",
+      "bytes": 460,
+      "exactBytes": false,
+      "copySha256": "9b9419ba28da4f3fe66fab81a3afea8c381a8d3356ff27631ae306d77fcabfb3",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/runtime-compaction-verification.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-runtime-compaction-verification.json",
+      "sha256": "66d6e077e6f6c29f49481137671af9ed1b4b6d2b1f2aefef76b870a2b2b585cc",
+      "bytes": 596,
+      "exactBytes": false,
+      "copySha256": "5b5963af1fffe54532a71c535c55283734c674e8578597cd0abfee81091cac98",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/runtime-evidence-finalization.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-runtime-evidence-finalization.json",
+      "sha256": "64042ff84166607a98acb2396df325b60d57b0354de13b74efb57a10de978a2b",
+      "bytes": 495,
+      "exactBytes": true,
+      "copySha256": "64042ff84166607a98acb2396df325b60d57b0354de13b74efb57a10de978a2b",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/runtime-independent-verification.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-runtime-independent-verification.json",
+      "sha256": "8e40de5e8e80017b340da35d0cd04a63420189be296295cd49935d993082ed38",
+      "bytes": 1877,
+      "exactBytes": false,
+      "copySha256": "e732e8c4b1ab7daad36b8bf1cf7470307131404b1e62d57667068551c01fceba",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/runtime-phase.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-runtime-phase.py",
+      "sha256": "deed421f5e695fcddd6e5bc867aa3f63b084e54616ac264ffb3d2b5a96baa9c9",
+      "bytes": 2209,
+      "exactBytes": true,
+      "copySha256": "deed421f5e695fcddd6e5bc867aa3f63b084e54616ac264ffb3d2b5a96baa9c9"
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/runtime-qa-compact.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-runtime-qa-compact.json",
+      "sha256": "b2fdfe90becc2c00018b6da8c7d5d9b0b9a297bbb0e0cc1617e7be0589d4a401",
+      "bytes": 270220,
+      "exactBytes": false,
+      "copySha256": "7abc74d5308d89eb40c942d3bec5baa5a617eb4f3fa71f2c7ac2fa8ddd292533",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/score-phase-receipt.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-score-phase-receipt.json",
+      "sha256": "9eed8225f25755891e0074d5aa0a7d7cfa6220435fd1beea3f5c033e3d11d9a5",
+      "bytes": 2487,
+      "exactBytes": false,
+      "copySha256": "4051a808d74cd7425e0d850cba9d196aaa73fe8159ada7b2fc59814627ab8d0d",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/score-phase.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-score-phase.py",
+      "sha256": "484cf9ec8b39e7bc2cbccc8a5820a1ccb465a924eccd0f0271febc7ecdb04e9b",
+      "bytes": 1760,
+      "exactBytes": true,
+      "copySha256": "484cf9ec8b39e7bc2cbccc8a5820a1ccb465a924eccd0f0271febc7ecdb04e9b"
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/sol-g3-attempt-1-keep-awake.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-sol-g3-attempt-1-keep-awake.json",
+      "sha256": "4109f15f4816aa9b05f27e2f59e7f17e18be99a406d19fff89fde9d8a54c7c4d",
+      "bytes": 868,
+      "exactBytes": false,
+      "copySha256": "0b0180766f1fe4ddc608a9958e6f02738017069dbfdc033aa754c87dc165f111",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/sol-g3-observer-correction.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-sol-g3-observer-correction.json",
+      "sha256": "ef57385a7a53cce082ebec4ece59c239771b12a73772d901fb2e95fec1e7efe8",
+      "bytes": 582,
+      "exactBytes": true,
+      "copySha256": "ef57385a7a53cce082ebec4ece59c239771b12a73772d901fb2e95fec1e7efe8",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/sol-g4-attempt-1-keep-awake.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-sol-g4-attempt-1-keep-awake.json",
+      "sha256": "aba0e0c501d79080dafccb483726d04bd1c9be514154096ac6f3c05d9f633aa8",
+      "bytes": 872,
+      "exactBytes": false,
+      "copySha256": "eaec6b6ee724cb063e5e59218494bc508113c53e85624df81cad6425b09b2e21",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/sol-g5-attempt-1-keep-awake.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-sol-g5-attempt-1-keep-awake.json",
+      "sha256": "c9078407f919c29b188c493ce074d42c9491c07f5464dbe4dd311219b29824e9",
+      "bytes": 872,
+      "exactBytes": false,
+      "copySha256": "ecf224a2932f52224ec0518e6e4057749a1654a1ef0c648005009ae9c884666b",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/sol-g6-attempt-1-keep-awake.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-sol-g6-attempt-1-keep-awake.json",
+      "sha256": "def18117df6d47585d281fa73600064ca1627994c3a51df6e427c7ea3dfe23a6",
+      "bytes": 872,
+      "exactBytes": false,
+      "copySha256": "2011a04759302703e6120c33a71deb1ad6378a654f614d357a0751664397e244",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/sol-group-phase-v2.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-sol-group-phase-v2.py",
+      "sha256": "f34a2078a1fa6a7d3c36a7efa21ad227b9dff2f55f23c60598212c250a8818f1",
+      "bytes": 3393,
+      "exactBytes": true,
+      "copySha256": "f34a2078a1fa6a7d3c36a7efa21ad227b9dff2f55f23c60598212c250a8818f1"
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/sol-group-phase.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-sol-group-phase.py",
+      "sha256": "4b99ac1c7ec5de5b784a93e8e3fffe9e72fea3a8917b4067d7a8d0889d8689f1",
+      "bytes": 3264,
+      "exactBytes": true,
+      "copySha256": "4b99ac1c7ec5de5b784a93e8e3fffe9e72fea3a8917b4067d7a8d0889d8689f1"
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/sol-lifecycle-g3.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-sol-lifecycle-g3.json",
+      "sha256": "149de110abde0fc47a1b51e9d162f04429831d1c6f6486e7a9aa603da8251dca",
+      "bytes": 785,
+      "exactBytes": true,
+      "copySha256": "149de110abde0fc47a1b51e9d162f04429831d1c6f6486e7a9aa603da8251dca",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/sol-lifecycle-g4.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-sol-lifecycle-g4.json",
+      "sha256": "261d39af588b83bbdd2c5f342577fceebfdc3336a984d6e4738aefaa92bec2cc",
+      "bytes": 943,
+      "exactBytes": true,
+      "copySha256": "261d39af588b83bbdd2c5f342577fceebfdc3336a984d6e4738aefaa92bec2cc",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/sol-lifecycle-g5.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-sol-lifecycle-g5.json",
+      "sha256": "979cf5b4058d1c8c42be79e620fa6146a8704ad49153e6096263ac215c05ff6d",
+      "bytes": 943,
+      "exactBytes": true,
+      "copySha256": "979cf5b4058d1c8c42be79e620fa6146a8704ad49153e6096263ac215c05ff6d",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/sol-lifecycle-g6.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-sol-lifecycle-g6.json",
+      "sha256": "635974d1d0cd9ef892651af1b66ff5215b0adc54e95734750efc657543ab41f4",
+      "bytes": 943,
+      "exactBytes": true,
+      "copySha256": "635974d1d0cd9ef892651af1b66ff5215b0adc54e95734750efc657543ab41f4",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/sol-run-results-g1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-sol-run-results-g1.json",
+      "sha256": "75cf814bf7727a0a573c112adb1202833f8feca7edcdad0619e8426875e794d1",
+      "bytes": 1841,
+      "exactBytes": true,
+      "copySha256": "75cf814bf7727a0a573c112adb1202833f8feca7edcdad0619e8426875e794d1",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/sol-run-results-g2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-sol-run-results-g2.json",
+      "sha256": "cb2cce1d7a4937a2e9b93b89f209bf4a02fb65825978f4392260d69f4768d0d3",
+      "bytes": 1809,
+      "exactBytes": true,
+      "copySha256": "cb2cce1d7a4937a2e9b93b89f209bf4a02fb65825978f4392260d69f4768d0d3",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/sol-run-results-g3.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-sol-run-results-g3.json",
+      "sha256": "fd502ad439b61fb8cc2feb3500c994c34406d86dc2ba7a43c3f718e5393a4759",
+      "bytes": 1817,
+      "exactBytes": true,
+      "copySha256": "fd502ad439b61fb8cc2feb3500c994c34406d86dc2ba7a43c3f718e5393a4759",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/sol-run-results-g4.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-sol-run-results-g4.json",
+      "sha256": "cac74a4bd334d2e8fe5f16e085000ec59d3afebe54a58b3e6cebdec845740ee1",
+      "bytes": 1566,
+      "exactBytes": true,
+      "copySha256": "cac74a4bd334d2e8fe5f16e085000ec59d3afebe54a58b3e6cebdec845740ee1",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/sol-run-results-g5.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-sol-run-results-g5.json",
+      "sha256": "76c22e448688b4983b8a270633d86a9e2f39b5aa25d52b402a9429bddf4a4120",
+      "bytes": 1584,
+      "exactBytes": true,
+      "copySha256": "76c22e448688b4983b8a270633d86a9e2f39b5aa25d52b402a9429bddf4a4120",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/sol-run-results-g6.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-sol-run-results-g6.json",
+      "sha256": "78f45f3014595171ac325e6c06d7146233450a533001f115fb8ef2258a0397c1",
+      "bytes": 1903,
+      "exactBytes": true,
+      "copySha256": "78f45f3014595171ac325e6c06d7146233450a533001f115fb8ef2258a0397c1",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/sol-verified-child-g3.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-sol-verified-child-g3.json",
+      "sha256": "af9b9d0cd35f053fccff7cbac04d474b599e46c0f92635578464f2a56ae48520",
+      "bytes": 1142,
+      "exactBytes": true,
+      "copySha256": "af9b9d0cd35f053fccff7cbac04d474b599e46c0f92635578464f2a56ae48520",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/source-boundary.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-source-boundary.json",
+      "sha256": "243941277a0838c10d416a8d297d648a37d21a4d3467c79745912b546a7c51bb",
+      "bytes": 1116,
+      "exactBytes": true,
+      "copySha256": "243941277a0838c10d416a8d297d648a37d21a4d3467c79745912b546a7c51bb",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/source-ready.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-source-ready.json",
+      "sha256": "b8364f9c239f7562ceb95fcc0ef4a9db7f89e36473976b0a8866272ebcd8ae82",
+      "bytes": 681,
+      "exactBytes": true,
+      "copySha256": "b8364f9c239f7562ceb95fcc0ef4a9db7f89e36473976b0a8866272ebcd8ae82",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/static-checks-attempt-1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-static-checks-attempt-1.json",
+      "sha256": "2f7cd50ed5193dd41133989349043348640860e71dbf70fef0ba491cbd23acfe",
+      "bytes": 1497,
+      "exactBytes": false,
+      "copySha256": "5c096ef5fb6716937ab8e532a9488823e1f850a655624de037ed0d81546ea1cd",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/static-checks-attempt-2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-static-checks-attempt-2.json",
+      "sha256": "b9a25e891d9d0a3d0c3e19bc28062670e7e6480b0ec6ecb69ac2ba5c3373382d",
+      "bytes": 1979,
+      "exactBytes": false,
+      "copySha256": "581e989f78fa497bd1c8a253be6a299b77009099208b5f827962f995d69980c3",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/test-commands.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-test-commands.json",
+      "sha256": "6563330a130fbd9d58d176838ab4c5aa07a3b1dce5c7bb991ec128fc77ed7f95",
+      "bytes": 759,
+      "exactBytes": true,
+      "copySha256": "6563330a130fbd9d58d176838ab4c5aa07a3b1dce5c7bb991ec128fc77ed7f95",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/triage.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-triage.json",
+      "sha256": "3ab8f2901debfd0168c1b84148d8e92f4e121a4c23dff9d7e4dd297f6529cdb4",
+      "bytes": 105892,
+      "exactBytes": false,
+      "copySha256": "9832a0ffa41e8aaa1bce52dc9a51770655cb703585d9f812966e4c958d836745",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/validate-group-before-correction.mjs",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-validate-group-before-correction.mjs",
+      "sha256": "141e1fb20e75d8a404716cd24a476b75f4b0885e4e36db0fef939d9427b150f5",
+      "bytes": 1872,
+      "exactBytes": false,
+      "copySha256": "91c8dd48dd895c987bf364aab50462da8a0c8c38fa7c4b5753ce451804c53b86"
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/validate-group.mjs",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-validate-group.mjs",
+      "sha256": "3a6d1fa3789f3ca78724d7cd37f69a83ae18171ca984e25e3872f7653359babf",
+      "bytes": 1993,
+      "exactBytes": false,
+      "copySha256": "ed1dc05398ae03a31dc6edccdd55cc9bbb452efa7c2cf46ae81e4975acfc440b"
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/validation-helper-correction.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-validation-helper-correction.json",
+      "sha256": "20f6b083a4b7e495c88c5ef3cbbfd324d822dab91a5c22d7149e90fd31d3ab61",
+      "bytes": 557,
+      "exactBytes": true,
+      "copySha256": "20f6b083a4b7e495c88c5ef3cbbfd324d822dab91a5c22d7149e90fd31d3ab61",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/validation-opus.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-validation-opus.json",
+      "sha256": "412095da11840ad5c83bc9e908e24e2fbe8bf79978433e1242af5ffaef556746",
+      "bytes": 3032,
+      "exactBytes": true,
+      "copySha256": "412095da11840ad5c83bc9e908e24e2fbe8bf79978433e1242af5ffaef556746",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/validation-sol.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-validation-sol.json",
+      "sha256": "6358bdd428e80ab378bc03e57568955ee1c49eea266d88502ed7b1aa0586c85c",
+      "bytes": 3031,
+      "exactBytes": true,
+      "copySha256": "6358bdd428e80ab378bc03e57568955ee1c49eea266d88502ed7b1aa0586c85c",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/verify-final-freeze.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-verify-final-freeze.py",
+      "sha256": "4beb4ffbcad482c47d60fa6a1dd8c967c0215535cae61ef81210f2722872fa6a",
+      "bytes": 1690,
+      "exactBytes": true,
+      "copySha256": "4beb4ffbcad482c47d60fa6a1dd8c967c0215535cae61ef81210f2722872fa6a"
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/kiro-g1-attempt-1/kiro-run-results-g1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-kiro-g1-attempt-1-kiro-run-results-g1.json",
+      "sha256": "225ba4a8232ef9d5b98e43b1840c0c2b00815533b187eb2b88356fd27bda4180",
+      "bytes": 78,
+      "exactBytes": true,
+      "copySha256": "225ba4a8232ef9d5b98e43b1840c0c2b00815533b187eb2b88356fd27bda4180",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/kiro-g1-attempt-1/kiro-phase-g1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-kiro-g1-attempt-1-kiro-phase-g1.json",
+      "sha256": "8eadbbc8c91bcdae41e5e94fad78134671abf7e1652512b4328e47ac7b9a964e",
+      "bytes": 610,
+      "exactBytes": true,
+      "copySha256": "8eadbbc8c91bcdae41e5e94fad78134671abf7e1652512b4328e47ac7b9a964e",
+      "semanticEquality": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-6/kiro-g1-attempt-1/kiro-lifecycle-g1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-6-kiro-g1-attempt-1-kiro-lifecycle-g1.json",
+      "sha256": "f47c68d8c8763dd89dbf7716054aed5cdab9447f3a0ad30e15d4df5e2768bd39",
+      "bytes": 624,
+      "exactBytes": true,
+      "copySha256": "f47c68d8c8763dd89dbf7716054aed5cdab9447f3a0ad30e15d4df5e2768bd39",
+      "semanticEquality": true
+    }
+  ],
+  "excluded": [
+    {
+      "path": "output/ui-loop/s2/loop-6/editor-caller-attempt-1.json",
+      "bytes": 4004,
+      "sha256": "39dc219c6bb56b9b2a5374836a0bfc9a8c1c6a0740c1d1873c731189359c5805"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-6/focused-attempt-2.json",
+      "bytes": 44175088,
+      "sha256": "9684ab15dd1dcbeea66cc1f02331f5e92308626452dc3c1634e7ad67b51d2acf"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-6/focused-attempt-3.json",
+      "bytes": 20001,
+      "sha256": "637720624c869c5dcefc9b37dc1da7260f19d2a581fdcfa51dea7f739adb9c3a"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-6/focused-attempt-4.json",
+      "bytes": 44146469,
+      "sha256": "95df3a2819ca1514c5a3fd201935a4b5be6d654abc9611472fd8b04f50c07e3b"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-6/guard-focused-attempt-1.json",
+      "bytes": 42564,
+      "sha256": "0b68963820bef34cf83f86806da62477a1cfcbdbd20cd13c9cb91e226ecea4bc"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-6/raw-triage-index.json",
+      "bytes": 71169,
+      "sha256": "856c33f03c272efc4c7262e5d4d74cde6bd035a841b7b3117b3eeecafc85e036"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-6/runtime-qa.json",
+      "bytes": 22289680,
+      "sha256": "b32e06e0a8dc0989055b9ba7377402cefe96d0c528758f447288bc4db221d2d8"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-6/tests.json",
+      "bytes": 44146469,
+      "sha256": "95df3a2819ca1514c5a3fd201935a4b5be6d654abc9611472fd8b04f50c07e3b"
+    }
+  ],
+  "policy": "Original frozen output bytes remain authoritative and unchanged. Committed copies use repository formatting; each source/copy hash and JSON semantic equality is recorded. Expanded/private test payloads retained locally by hash. No new annotation due until Loop7 or gate pass."
+}

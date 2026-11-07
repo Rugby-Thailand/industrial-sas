@@ -1,0 +1,14 @@
+{
+  "previousBinding": "audit-lifecycle-observer-binding.json",
+  "previousBindingSha256": "00e1c69e4491afff34c112e0feadf2a4ff75b80062e860daddb1ca082c30af76",
+  "activeSolG3Observer": "sol-group-phase.py (v1; unchanged on disk)",
+  "activeSolG3Supplement": "sol-verified-child-g3.json",
+  "futureSolObserver": "sol-group-phase-v2.py verifieslsoftxtnativebinaryratherthanabsolutecomm",
+  "helpers": {
+    "audit-keep-awake.py": "4944d59f0baa082b0458fbc826c3f87a82eda383a7b57ed04a39ae4196524a17",
+    "audit-keep-awake-v1.py": "62c0d419b5905f7afa3b6284409537690f25bc74a71d9ea5140dd2c0fc04e1ee",
+    "sol-group-phase.py": "4b99ac1c7ec5de5b784a93e8e3fffe9e72fea3a8917b4067d7a8d0889d8689f1",
+    "sol-group-phase-v2.py": "f34a2078a1fa6a7d3c36a7efa21ad227b9dff2f55f23c60598212c250a8818f1"
+  },
+  "frozenNodeAuditRunnersPromptsInputsDeadlinesChanged": false
+}

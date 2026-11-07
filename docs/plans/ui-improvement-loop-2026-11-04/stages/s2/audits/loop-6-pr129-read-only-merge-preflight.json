@@ -1,0 +1,37 @@
+{
+  "checkedAt": "2026-11-07T01:02:16.511215+00:00",
+  "currentSource": "3dd17b1a655c330ebea6de1722393160e8664367",
+  "targetMain": "786ac6f30ca92f26b7a8f721a0bba20d4e11e6fe",
+  "method": "git merge-tree --write-tree HEAD exactMain; no index/worktree/HEAD update",
+  "exitCode": 0,
+  "previewTree": "5c90c8c76dcad16fb3f6399e10406a238f6c8e22",
+  "conflicts": [],
+  "applied": false,
+  "nextBoundary": "After all frozen Loop6 audits; fresh current caller visual/Tab/pending/closure evidence required",
+  "previewChangedPaths": [
+    "docs/plans/ui-improvement-loop-2026-11-04/shared-confirmation-order-2026-11-07.md",
+    "docs/plans/ui-improvement-loop-2026-11-04/shared-confirmation-order-evidence/after-confirm-en-dark-390.png",
+    "docs/plans/ui-improvement-loop-2026-11-04/shared-confirmation-order-evidence/after-confirm-th-light-390.png",
+    "docs/plans/ui-improvement-loop-2026-11-04/shared-confirmation-order-evidence/after-guard-en-dark-390.png",
+    "docs/plans/ui-improvement-loop-2026-11-04/shared-confirmation-order-evidence/after-guard-th-light-390.png",
+    "docs/plans/ui-improvement-loop-2026-11-04/shared-confirmation-order-evidence/after.json",
+    "docs/plans/ui-improvement-loop-2026-11-04/shared-confirmation-order-evidence/before-confirm-en-dark-390.png",
+    "docs/plans/ui-improvement-loop-2026-11-04/shared-confirmation-order-evidence/before-confirm-th-light-390.png",
+    "docs/plans/ui-improvement-loop-2026-11-04/shared-confirmation-order-evidence/before-guard-en-dark-390.png",
+    "docs/plans/ui-improvement-loop-2026-11-04/shared-confirmation-order-evidence/before-guard-th-light-390.png",
+    "docs/plans/ui-improvement-loop-2026-11-04/shared-confirmation-order-evidence/before.json",
+    "docs/plans/ui-improvement-loop-2026-11-04/shared-confirmation-order-evidence/binding.json",
+    "docs/plans/ui-improvement-loop-2026-11-04/shared-confirmation-order-evidence/checks.json",
+    "docs/plans/ui-improvement-loop-2026-11-04/shared-confirmation-order-evidence/main.tsx.txt",
+    "docs/plans/ui-improvement-loop-2026-11-04/shared-confirmation-order-evidence/run.mjs.txt",
+    "docs/plans/ui-improvement-loop-2026-11-04/shared-confirmation-order-evidence/style.css.txt",
+    "docs/plans/ui-improvement-loop-2026-11-04/shared-confirmation-order-evidence/vite.config.mjs.txt",
+    "src/components/navigation/NavigationGuardProvider.tsx",
+    "src/components/ui/ConfirmDialog.tsx"
+  ],
+  "ownedPackageScreenBlobBeforeAndAfter": "a32bed9d6ba4cf18e191ce93ec82bcfb9fc91b18",
+  "onlyProductionChanges": [
+    "src/components/navigation/NavigationGuardProvider.tsx",
+    "src/components/ui/ConfirmDialog.tsx"
+  ]
+}

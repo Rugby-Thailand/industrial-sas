@@ -1,0 +1,29 @@
+{
+  "preparedAt": "2026-11-07T01:05:09.908710+00:00",
+  "status": "Offline plan only; no app/harness/runtime changes executed",
+  "nextMain": "786ac6f30ca92f26b7a8f721a0bba20d4e11e6fe",
+  "currentFrozenSource": "3dd17b1a655c330ebea6de1722393160e8664367",
+  "requiredCallerChecks": [
+    {
+      "caller": "JobScanScreen/JobScanRecords dirty guard",
+      "matrix": "TH/light and EN/dark;390/1440",
+      "extendExisting": "Actual app-link origin with query/hash, open dirty guard, wait animation stable, record footer button labels and full rectangles; explicitly focus first then real Tab through Keep, Discard and Close. Assert DOM/Tab order matches vertical phone or horizontal desktop order. Keep retains actual values; reopen and Discard returns exact origin; next Back does not replay stale dialog."
+    },
+    {
+      "caller": "JobScanRecords delete confirmation",
+      "matrix": "TH/light and EN/dark;390/1440",
+      "extendExisting": "Open existing menu/bulk confirmation without submitting; stable footer rectangles and actual Tab Cancel→Delete→Close; Cancel returns actions focus and keeps exact row/selection; next Back exact origin. For pending proof, hold only reserved FO99990001 cleanup deletion already authorized after owned save; verify disabled actions and Back/Close protection before releasing that same request exactly once, then authoritative absence cleanup."
+    },
+    {
+      "caller": "PackageScanScreen scanner",
+      "matrix": "Existing TH/light EN/dark captures plus390/1440 traces",
+      "extendExisting": "Retain owned flex-col override and existing Type→Done→Close rectangles/Tab/focus/Close/Done→nextBack and draft evidence; no API/lifecycle/rule change."
+    }
+  ],
+  "limits": [
+    "No actual package assignment until root pinned OPEN fixture/auth contract",
+    "No global accessibility/physical-device/worker-persona claim from matching keyboard order",
+    "Do not use pre-merge pixels or component-only evidence as caller proof",
+    "Preserve failed auth cleanup uncertainty; no inferred revocation"
+  ]
+}

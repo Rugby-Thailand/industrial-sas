@@ -1,0 +1,19 @@
+{
+  "group": 5,
+  "runnerPid": 19289,
+  "runnerEnteredAfterLockAt": "2026-11-07T01:27:44.551Z",
+  "queueReceipt": "kiro-phase-g5.json",
+  "deadlineMs": 1200000,
+  "childPid": 19290,
+  "childSpawnedAt": "2026-11-07T01:27:44.559Z",
+  "childStartIdentity": "Sat Nov  7 08:27:44 2026     /Users/macbook/.local/bin/kiro-cli",
+  "timeoutFiredAt": null,
+  "signalSource": null,
+  "signalRequested": null,
+  "signalRequestAccepted": null,
+  "exitCode": 0,
+  "exitSignal": null,
+  "closedAt": "2026-11-07T01:32:42.127Z",
+  "childElapsedMs": 297573,
+  "spawnError": null
+}

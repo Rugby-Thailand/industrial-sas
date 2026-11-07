@@ -1,0 +1,12 @@
+{
+  "loop": 6,
+  "group": 4,
+  "requestedAt": "2026-11-07T01:10:36.829132+00:00",
+  "wrapperPid": 14945,
+  "queuedObservedAt": "2026-11-07T01:10:36.871812+00:00",
+  "acquiredObservedAt": "2026-11-07T01:15:37.399741+00:00",
+  "wrapperClosedAt": "2026-11-07T01:21:06.818487+00:00",
+  "wrapperExitCode": 0,
+  "childLifecycle": "kiro-lifecycle-g4.json",
+  "timestampMeaning": "Queue/acquired timestamps observe the shared wrapper's flushed messages, not the exact fcntl syscall. Child spawn/close and deadline signals are recorded separately by the owned runner. No full arguments or secrets are recorded here."
+}

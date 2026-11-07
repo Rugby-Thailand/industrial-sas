@@ -1,0 +1,157 @@
+{
+  "screens": [
+    {
+      "id": "scan-ticket-dirty-guard",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "On phones the irreversible Discard action is a borderless text button stacked about 12 px above Keep editing",
+          "evidence": "scan-ticket-dirty-guard__th-mobile-light.png and __en-mobile-dark.png, dialog footer (2x y≈860-1045): red text-only 'ละทิ้งการเปลี่ยนแปลง' / 'Discard changes' sits directly above the outlined 'แก้ไขต่อ' / 'Keep editing' with no visible target boundary; aria: dialog > button 'แก้ไขต่อ', button 'ละทิ้งการเปลี่ยนแปลง'",
+          "fix": "Keep the stacked order but give Discard the shared destructive outline Button variant at the same 48 px height and increase the gap to 16 px (the design-system 'related controls' 8 px is a minimum), so a gloved mis-tap between the two is less likely.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "It already rounds to 9; to ship without apology, give the phone Discard action a visible bounded target with a larger gap from Keep editing."
+    },
+    {
+      "id": "scan-editor-dirty-guard",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Correction guard does not name the ticket being discarded",
+          "evidence": "scan-editor-dirty-guard__th-mobile-light.png dialog body 'เลือกละทิ้งการแก้ไขใบ Job ที่ยังไม่ได้บันทึก หรือแก้ไขต่อ'; __en-desktop-dark.png 'Discard the unsaved changes to this job ticket, or keep editing.' The Job number shown in the editor header is blurred behind the overlay, so the guard is the only readable text.",
+          "fix": "Interpolate the original Job number into the existing JobScan guard message (for example 'ละทิ้งการแก้ไขใบ Job {jobNo} ที่ยังไม่ได้บันทึก?'), matching how the intake guard states its ticket count.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Same stacked borderless Discard above Keep editing on phones",
+          "evidence": "scan-editor-dirty-guard__th-mobile-light.png and __en-mobile-dark.png footer (2x y≈880-1065), same shared dialog footer as the intake guard",
+          "fix": "Apply the same shared destructive outline variant and 16 px gap in the shared guard dialog so both guards change together.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "It already rounds to 9; naming the Job number in the guard copy and bounding the phone Discard target would remove the remaining polish gaps."
+    },
+    {
+      "id": "package-scan-camera-accepted",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 9,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Scanner gives no feedback for a repeated package or a scan past the 50-package limit",
+          "evidence": "src/features/finishedGoods/PackageScanScreen.tsx:279-282 returns the unchanged list when the unit is already present or current.length >= 50, and :291-292 then clears the error, so the badge 'เพิ่มแล้ว N รายการ' and the latest-package line simply stay the same. The manual Add button is disabled at 50 (:457), but the camera/image path is silent. Not captured; the accepted capture shows only the first-accept case.",
+          "fix": "When the scan resolves to a unit already in the list, show a neutral Notice 'P-000006 เพิ่มแล้ว / already added' in the scanner status region. At 50, show the same limit message the manual path implies. Reuse Notice and the existing role=status region.",
+          "benchmark": "Odoo 18 Barcode / Katana: a repeated scan has a defined visible result (increments the count) instead of no change"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Scanner instruction does not say what to scan next or that order matters",
+          "evidence": "package-scan-camera-accepted__th-mobile-light.png header: only 'ใช้ฉลากสินค้าคงคลังที่มีอยู่' / 'Use the existing inventory label.' (PackageScanScreen.tsx:697-702). The ordering rule 'สแกนบรรจุภัณฑ์จากบนลงล่าง' (messages/th.json:1603) is on the page behind the dialog, which is blurred in both captures.",
+          "fix": "Replace the description while scanning packages with the next-step line, for example 'สแกนบรรจุภัณฑ์ลำดับที่ {n+1} (จากบนลงล่าง)' / 'Scan package {n+1}, top to bottom', reusing the existing instructions string.",
+          "benchmark": "Odoo 18 Barcode: one instruction line names what to scan next"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Primary scan action sits in the top quarter of the phone screen",
+          "evidence": "package-scan-camera-accepted__en-mobile-dark.png: dialog is top-anchored (PackageScanScreen.tsx:685 'top-[max(1rem,…)] translate-y-0'); 'Start camera' spans about y=207-255 CSS px of 844 and 'Done scanning' about y=400-448. The lower half of the screen holds only the blurred page.",
+          "fix": "On narrow screens, anchor the scanner dialog to the bottom (shared Sheet/Dialog bottom variant with safe-area padding) so Start camera, Type the code instead and Done scanning fall in the one-handed thumb zone. Keep the top anchor only if the camera preview needs it, and then move the action row below the preview.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Accepted scans have no sound or vibration cue",
+          "evidence": "No vibrate or beep call exists in src/features/finishedGoods (grep found only the still-photo shutter sound in jobScan/useStillPhotoCamera.ts). On screen, acceptance is shown only by the green badge and the latest-code line.",
+          "fix": "On each accepted package, call navigator.vibrate(…) where supported and play a short tone through the existing createShutterSound pattern, with a setting to turn it off. Use a distinct pattern for rejection.",
+          "benchmark": "Sortly Quick Actions: Enable Sound / Vibrate on each successful scan"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Live camera frame with accepted feedback is not captured",
+          "evidence": "Both accepted captures show the pre-camera panel with 'Start camera' / 'Choose image'. No live preview, reticle or aim/hold-still prompt appears, so BarcodeCameraBox feedback during continuous scanning cannot be judged.",
+          "fix": "Capture the scanner with the fake camera running immediately after an accept (th light, en dark, 390 px).",
+          "benchmark": "Google ML Kit Material showcase: live camera prompts"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Show a next-package instruction, give duplicate and limit scans visible feedback with a haptic or audio cue, and bring the scan actions into thumb reach on phones."
+    },
+    {
+      "id": "package-scan-camera-error",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Recovery actions stay in the top half of the phone screen",
+          "evidence": "package-scan-camera-error__th-mobile-light.png: 'เปิดกล้อง' at about y=207-255 CSS px and 'กรอกรหัสแทน' at about y=475-523, all within a top-anchored dialog (PackageScanScreen.tsx:685). Same cause as the accepted-state finding.",
+          "fix": "Use the same bottom-anchored phone layout proposed for the accepted state.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Rejection notice has no status icon while the success badge has a check",
+          "evidence": "package-scan-camera-error__en-mobile-dark.png: the red Notice 'No package found for this code…' has a left accent and text but no icon; the '1 package added' badge above has a check icon. Status is still carried by text, so this is not colour-only.",
+          "fix": "Pass the shared alert/X icon to the danger Notice so rejected and accepted states use matching icon plus text.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Rejection inside a live camera frame is not captured",
+          "evidence": "Both error captures show the panel without a running preview, so how the rejection reads over a live feed (and whether the camera keeps scanning) is visible only in runtime tests, not pixels.",
+          "fix": "Capture the rejection with the fake camera running at 390 px in th light and en dark.",
+          "benchmark": "Google ML Kit Material showcase: live camera prompts"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "It rounds to 9; moving the scanner actions into thumb reach and adding a matching error icon would close the remaining polish gaps."
+    }
+  ],
+  "notes": "Auditor: Opus 5.5 via Kiro CLI. Frozen source 3dd17b1a655c330ebea6de1722393160e8664367, build aw3lkQxLmrqrfoGBJnhWG. I ran shasum -a 256 on the frozen inputs, compact runtime, both receipts and all PNGs: every listed hash matches the manifest. I did not hash the original runtime-qa.json; I only listed its byte count (22289680). INPUT ATTESTATION. (1) frozen-inputs/PRODUCT.md: READ in full, one read_file call (35 lines). (2) frozen-inputs/design-system.md: READ in full, two bounded read_file calls (lines 1-183, then 184-274). (3) frozen-inputs/rubric.md: READ in full, one call. (4) frozen-inputs/decisions.md: READ in full, one call. (5) frozen-inputs/ui-competitive-benchmark-2026-11-04.md: READ in full, four bounded calls (lines 1-85, 86-145, 146-205, 206-264). (6) frozen-inputs/audit.schema.json: READ in full. I did not open scripts/ui-loop/audit.schema.json separately; the frozen copy's hash matches the manifest. (7) runtime-qa-compact.json: READ in full, 11 contiguous bounded read_file calls covering lines 1-7258. This covers all callerCases including index 150 with its literalSource and originalTitleSha256 metadata, the limits, all 29 browser checks with every urls list and historyTrace event, captureEvidence and compactEvidence. Limitation: the history traces were read as data and not individually re-derived. (8) runtime-compaction-verification.json: READ in full. (9) runtime-independent-verification.json: READ in full. (10) Optional original runtime-qa.json: NOT READ. Only its byte count came from wc; findings rely on the compact companion. (11)-(22) The 12 assigned PNGs: each READ as image pixels with the read_file image tool, at native capture size (780x1688 phone, 1440x900 desktop), with no crops or derivatives. The tool returned the four package-scanner PNGs as one batch, so I matched each image to its file by visible locale (th/en) and whether the rejection notice is present, which is consistent with the filenames. Content behind the overlays is intentionally blurred and could not be read. Other files in frozen-inputs (audit*.mjs, audit-kiro-phase.py) were not read and are not required. OPTIONAL MATERIAL INSPECTED (read-only): accessibility snapshots scan-ticket-dirty-guard__th-mobile-light.aria.yml, scan-editor-dirty-guard__th-mobile-light.aria.yml and package-scan-camera-error__th-mobile-light.aria.yml, read in full. The other 9 snapshots were not read. Source: PackageScanScreen.tsx lines 255-324 and 680-789 plus grep hits (lines 15-40, 149-153, 278-282, 290-297, 402-406, 455-459, 711-715); messages/th.json grep hits around lines 238-242, 896-900 and 1599-1615; a grep for vibrate/beep/playShutter across src/features/finishedGoods. No other source, ledger, change notes, diffs, prior scores or other auditors' outputs were read, and no other agents were run. CROSS-SCREEN: both dirty guards use the same shared dialog with the same phone stacking (destructive text button above outlined Keep editing) and the same desktop order (Keep editing, then Discard). They are consistent with each other and in both themes. The package scanner shows the rejected code value, keeps the accepted count and latest code visible during an error, and offers rescan, choose image and type-instead actions, which meets the module's unknown-code and manual-entry anchors. The main gaps are next-step guidance, silent duplicate and limit handling (from source), the missing haptic/audio cue, and the top-anchored phone dialog. Per D9, I made no deductions for focus return, Escape or Back behaviour, which the runtime evidence reports as passing."
+}

@@ -1,0 +1,20 @@
+{
+  "group": 3,
+  "sourceCommit": "3dd17b1a655c330ebea6de1722393160e8664367",
+  "runnerEnteredAfterLockAt": "2026-11-07T00:50:12.081740+00:00",
+  "deadlineMs": 1800000,
+  "runnerPid": 9137,
+  "childPid": 9141,
+  "childStartIdentity": "Sat Nov  7 07:50:12 2026     codex",
+  "childObservedAt": "2026-11-07T00:53:09.957108+00:00",
+  "closedAt": "2026-11-07T00:54:31.285Z",
+  "exitCode": 0,
+  "observerLimit": "Child discovery time is observed, not an invented spawn timestamp. Existing frozen runner owns its unchanged30minute deadline. No process signals sent by observer.",
+  "ownershipLimitation": null,
+  "childCwd": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+  "resolvedExecutable": "/Users/macbook/.codex/packages/standalone/releases/0.167.0-aarch64-apple-darwin/bin/codex",
+  "supplementReason": "Originalobservercomparedcommasabsolute,butpsreportsbasenamecodex. ActuallsoftxtmappedbinaryequalsresolvedCLIpath; parent/cwd/startidentityverified. Originalfailedobserverreceiptpreserved; nochildrestart/signal.",
+  "childIdentityAfter": null,
+  "ownedChildGone": true,
+  "guardReceipt": "sol-g3-attempt-1-keep-awake.json"
+}

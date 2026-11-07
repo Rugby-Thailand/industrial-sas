@@ -1,0 +1,37 @@
+{
+  "sourceCommit": "3dd17b1a655c330ebea6de1722393160e8664367",
+  "method": "Implementation agent inspected original PNG pixels through view_image",
+  "scope": "Narrow observations only, not independent audit scores, full accessibility or runtime pass",
+  "frames": [
+    {
+      "path": "scan-location__th-mobile-light.png",
+      "sha256": "bd98c88630e2aceaa2c439ce4627e3398910e545af56ca958e522251a9f72a8f",
+      "observation": "Location search/modes/list visible; Thai location names wrap inside rows."
+    },
+    {
+      "path": "scan-location-camera-denied__th-mobile-light.png",
+      "sha256": "f497d256e3a0f2778211faef45aa3d989e4fe5dac62f3b8972b72a37d83bac32",
+      "observation": "Permission message/retry and full-width primary image fallback visible; adjacent second-column gap removed."
+    },
+    {
+      "path": "scan-ticket-complete__th-mobile-light.png",
+      "sha256": "6d3f111312857e4ce4ac943a3e48085b34387a7b513d50508410bb74e25f6014",
+      "observation": "Accepted job/product identities visible in progress, slashed zeros visible, completed card and fixed Save visible."
+    },
+    {
+      "path": "scan-save-blocked__th-mobile-light.png",
+      "sha256": "70da5c64c02de0777b6af8338f24fa2273a9063f9ea4d05508fa8efa55b6d675",
+      "observation": "Second ticket red missing-Job field/error and disabled Save plus jump-to-ticket are visible."
+    },
+    {
+      "path": "scan-ticket-complete__en-mobile-dark.png",
+      "sha256": "7024afb6359dbaf5b6762acdf469d20f5700ec2ff28b33740c4987b462b23439",
+      "observation": "Accepted code identity, completion state and Save visible in dark variant; multiline close/manual labels fit."
+    },
+    {
+      "path": "scan-location-camera-denied__en-mobile-dark.png",
+      "sha256": "a92e0175b57c864fd395b04f694f99a916da1140ef4a34e81d62983d9d0d1631",
+      "observation": "Denied explanation and full-width image fallback visible without horizontal clipping."
+    }
+  ]
+}

@@ -1,0 +1,117 @@
+{
+  "screens": [
+    {
+      "id": "package-scan-camera",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 9,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Zero-count package badge shows a success check mark",
+          "evidence": "package-scan-camera__th-mobile-light.png and __en-mobile-dark.png, badge under the subtitle: a check icon next to 'เพิ่มแล้ว 0 รายการ' / '0 packages added'. Source: src/features/finishedGoods/PackageScanScreen.tsx:710-715 always passes <Check> and changes only the tone (muted at 0). The sibling job-ticket screen uses an open circle for incomplete ('○ 0/2 required codes', scan-ticket-manual captures).",
+          "fix": "In PackageScanScreen.tsx:710, pass the open-circle icon that the ticket progress chip uses (or no icon) while units.length is 0, and switch to <Check> with tone 'success' only after the first accepted package.",
+          "benchmark": "Odoo 18 Barcode: the done state uses colour plus an icon only once lines are complete"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Thin barcode-shaped reticle conflicts with the 'barcode or QR' prompt",
+          "evidence": "package-scan-camera__th-mobile-light.png / __en-mobile-dark.png, camera frame: the white guide is a wide, short band (about 260x45 CSS px) while the prompt below reads 'เล็งกล้องไปที่บาร์โค้ดหรือ QR' / 'Point the camera at a barcode or QR code.' A square QR label does not fit the guide. Source: src/features/finishedGoods/BarcodeCameraBox.tsx:142 (inset-x-[10%] top-[37.5%] h-1/4).",
+          "fix": "In BarcodeCameraBox.tsx:142, size the guide so it can hold a square code: either a taller box (for example h-1/2 with aspect-square on narrow frames) or a dashed square inside the band. Keep the same border-white/80 rounded-xl token styling.",
+          "benchmark": "Google ML Kit Material showcase: reticle sized relative to the preview and to the target code"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Make the zero-count badge read as not started rather than done, and give the camera a guide that fits both barcodes and QR codes."
+    },
+    {
+      "id": "scan-ticket-manual",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Save blocker drops the period from the 'Job No.' field label",
+          "evidence": "scan-ticket-manual__en-mobile-dark.png and __en-desktop-dark.png: the field label reads 'Job No.' but the blocker line under Save reads 'Ticket #1 needs: Job No · Product barcode.' messages/en.json:1683 defines factoryOrder as 'Job No.'.",
+          "fix": "Join the missing-field labels without stripping their own punctuation, or use a dedicated short label key so the blocker repeats 'Job No.' exactly as the field shows it.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "SAP Fiori (barcode guideline)",
+      "reachesNineIf": "It already reaches 9; only the label punctuation in the English blocker line remains."
+    },
+    {
+      "id": "scan-ticket-photo",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 7,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Primary 'Read 1 photo with AI' falls below the fold on an English phone",
+          "evidence": "scan-ticket-photo__en-mobile-dark.png, bottom edge: 'Choose photos' and 'Read 1 photo with AI' are cut off at the 844 px viewport bottom. In the Thai capture they just fit. The expanded location card (address line wraps to two lines) and the two-line English framing hint use the space. Source: src/features/finishedGoods/jobScan/JobScanScreen.tsx:135 opens location details by default (useState(true)).",
+          "fix": "Collapse the location details while an acquisition panel (Photo AI or Scan code) is open, or give the Photo AI panel the same sticky bottom action bar the manual ticket view uses for Save, so the AI submit stays in thumb reach.",
+          "benchmark": "NetSuite WMS mobile (pattern to avoid): keep the scan target and the next action on one screen without extra scrolling"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Ticket camera has no framing guide, and the shutter sits over the lower part of the ticket",
+          "evidence": "scan-ticket-photo__th-mobile-light.png / __en-mobile-dark.png, camera frame: the hint asks the worker to fit one whole ticket including both barcodes, but the preview has no outline to frame it. The 64 px shutter is centred over the bottom of the preview, where the ticket's lower barcode lands. Source: src/features/finishedGoods/CameraFrame.tsx shutter at 'absolute bottom-4 left-1/2 size-16'. The package camera does draw a guide (BarcodeCameraBox.tsx:142).",
+          "fix": "Add a ticket-proportioned guide rectangle to the StillPhotoCamera frame (same border-white/80 rounded-xl token as BarcodeCameraBox), placed above the shutter. Alternatively, move the shutter into a bar below the preview so it never covers the capture area.",
+          "benchmark": "Google ML Kit Material showcase: a reticle sized to the target with live framing prompts"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Keep the AI submit visible without scrolling on a 390x844 phone in both locales, and give the ticket camera a framing guide that the shutter does not cover."
+    },
+    {
+      "id": "scan-image-crop",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Two separate AI entry points with different labels on the crop screen",
+          "evidence": "scan-image-crop__en-mobile-dark.png: the mode row offers 'Photo AI', and below the crop, after 'Start camera' and 'Choose image', there is a full-width 'Read location with AI' (Thai: 'ถ่ายรูป AI' and 'อ่านตำแหน่งจากรูปด้วย AI'). The aria snapshot lists both buttons. Neither label says that the bottom button reuses the image already being cropped, so a worker cannot tell the two apart. With the search field, Building, Close scanner, Crop barcode, Read selected area, Fine adjustment and the two source buttons, the step shows about ten controls.",
+          "fix": "Rename the bottom button to say it reuses the selected image ('อ่านภาพนี้ด้วย AI' / 'Read this image with AI'). While an image is under crop, group 'Start camera', 'Choose image' and the AI fallback into one secondary row (or a disclosure) under the blue 'Read selected area', using the existing outline Button variant.",
+          "benchmark": "Odoo 18 Barcode / Katana: one clear next action for a failed read, not parallel entry points"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Make the AI fallback clearly the 'read this same image' action and reduce the post-crop controls to one primary action and one secondary group."
+    }
+  ],
+  "notes": "Cross-screen: The Close-mode toggle pattern ('ปิดถ่ายรูป AI / Close Photo AI', 'ปิดตัวสแกน / Close scanner') is consistent across ticket and location acquisition. Primary actions are blue and at least 48 CSS px tall on phones (Scan code about 81 px, AI submit and Read selected area 48 px). Crop handles and the photo remove control have 48 px hit areas (BarcodeCropControls.tsx:127, PhotoCapture.tsx:97). Progress iconography is inconsistent: the job ticket chip uses an open circle for incomplete ('○ 0/2'), but the package scanner shows a check at 0 (filed on package-scan-camera). The camera guide is also inconsistent: the barcode camera draws a reticle, the still-photo ticket camera does not (filed on scan-ticket-photo). Per D9, I did not deduct for interactive behaviour (decode progress, rejected-code feedback, sound and vibration, AI settlement). Those states belong to other capture groups or to runtime QA. In the runtime companion, all 388 caller tests and all 29 browser checks pass with no console errors, and the limits note an emulated camera and an admin persona only. Seeded names (DEMO-ANNEX, Thai building names inside English UI, Industrial SAS Local Demo) are not reported (D8). Limitation: the dark-mode photo remove control's bg-black/70 disc is invisible on the black canvas, so the X looks detached from its thumbnail. This is a P3 and is not filed.\n\nEVIDENCE ACCESS ATTESTATION. Hashes: I computed SHA-256 with shasum for every listed required input, and each matched the manifest. Documents: (1) output/ui-loop/s2/loop-6/frozen-inputs/PRODUCT.md: read, full, single read_file. (2) frozen-inputs/design-system.md: read, full, two bounded reads (lines 1-182 and 183-end). (3) frozen-inputs/rubric.md: read, full, single read. (4) frozen-inputs/decisions.md: read, full, single read. (5) frozen-inputs/ui-competitive-benchmark-2026-11-04.md: read, full, three bounded reads (lines 1-84, 85-215, 216-end). (6) frozen-inputs/audit.schema.json: read, full, single read. (7) output/ui-loop/s2/loop-6/runtime-qa-compact.json: read, full, 7258 lines in eleven contiguous bounded reads (1-716, 717-1366, 1367-2016, 2017-2666, 2667-3316, 3317-3966, 3967-4616, 4617-5266, 5267-5916, 5917-6566, 6567-7258). That covers every callerCase, all 29 browser checks with their urls and historyTrace events, limits, captureEvidence and compactEvidence. I read the trace events as recorded data. I did not recount the 426 trace entries independently. (8) runtime-compaction-verification.json: read, full. (9) runtime-independent-verification.json: read, full. Optional original runtime-qa.json (SHA b32e06e0...d2d8): NOT read. My runtime evidence comes only from the compact companion and the two verification receipts. Images: I inspected all ten listed PNGs directly as image pixels with the read_file image tool (780x1688 phone captures at 2x, 1440x900 desktop), with no crops or transforms: package-scan-camera__th-mobile-light.png, package-scan-camera__en-mobile-dark.png, scan-ticket-manual__th-mobile-light.png, scan-ticket-manual__th-desktop-light.png, scan-ticket-manual__en-mobile-dark.png, scan-ticket-manual__en-desktop-dark.png, scan-ticket-photo__th-mobile-light.png, scan-ticket-photo__en-mobile-dark.png, scan-image-crop__th-mobile-light.png, scan-image-crop__en-mobile-dark.png. Reading limitation: I judged contrast and pixel sizes by eye from the 2x pixels and confirmed sizes in source where cited. I measured no contrast ratios. Accessibility snapshots read: scan-ticket-photo__en-mobile-dark.aria.yml, package-scan-camera__th-mobile-light.aria.yml, scan-image-crop__en-mobile-dark.aria.yml, scan-ticket-manual__th-mobile-light.aria.yml. The other six snapshots were not read. Source inspected read-only: src/features/finishedGoods/jobScan/PhotoCapture.tsx lines 41-150; src/features/finishedGoods/CameraFrame.tsx (full); grep excerpts of BarcodeCropControls.tsx, BarcodeCameraBox.tsx, PackageScanScreen.tsx, JobScanScreen.tsx, StillPhotoCamera.tsx, LocationImageReader.tsx and messages/en.json (JobScan keys). messages/th.json and the route folders were not opened. I read no prior audits, other auditors' output, ledger, change notes, git diff or environment files. I ran no other agents. The only file written is this JSON."
+}

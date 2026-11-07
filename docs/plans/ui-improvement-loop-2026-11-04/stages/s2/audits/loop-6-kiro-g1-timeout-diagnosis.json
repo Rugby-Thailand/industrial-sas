@@ -1,0 +1,14 @@
+{
+  "source": "pmset -g log, bounded2026-11-07local06\u201307hcategoryfilter",
+  "events": [
+    "2026-11-07 07:00:45 +0700 Sleep               \tEntering Sleep state due to 'Maintenance Sleep':TCPKeepAlive=active Using AC (Charge:100%) 1039 secs ",
+    "2026-11-07 07:18:04 +0700 DarkWake            \tDarkWake from Deep Idle [CDNPB] : due to NUB.SPMISw3IRQ nub-spmi0.0x02 rtc/Maintenance Using AC (Charge:100%)           "
+  ],
+  "sleepStartedLocal": "2026-11-07T07:00:45+07:00",
+  "wakeLocal": "2026-11-07T07:18:04+07:00",
+  "reportedSleepSeconds": 1039,
+  "deadlineFiredUtc": "2026-11-07T00:18:05.000Z",
+  "interpretation": "Recorded maintenance sleep overlapped the bounded child run; its wall-clock deadline fired one second after recorded DarkWake. This explains the observed deadline timing; no effective active model-effort duration is asserted and elapsed budget is not retroactively extended.",
+  "rawLogSha256": "5f3eaadb18393ebcd1e6270675f62c8dbf6d44901dfd3084917553a3c8598f14",
+  "globalPowerSettingsChanged": false
+}

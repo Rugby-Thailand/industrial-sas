@@ -1,0 +1,23 @@
+{
+  "sourceCommit": "3dd17b1a655c330ebea6de1722393160e8664367",
+  "passed": 28,
+  "failed": 0,
+  "retries": 0,
+  "portsAfter": {
+    "3190": "",
+    "3199": "",
+    "3219": ""
+  },
+  "warnCounts": {
+    "MultiFormatReader: non-ReaderException from reader: FormatException": 24,
+    "MultiFormatReader: non-ReaderException from reader: NotFoundException": 370,
+    "MultiFormatReader: non-ReaderException from reader: NotFoundException: No Micro QR finder pattern found.": 20,
+    "MultiFormatReader: non-ReaderException from reader: ChecksumException": 24,
+    "MultiFormatReader: non-ReaderException from reader: NotFoundException: Dimensions could be not found.": 8
+  },
+  "consoleErrorMessages": [],
+  "nodeColorWarnings": 8,
+  "assessment": "ZXing format/not-found/checksum warnings originate in reader attempts over regression image/camera inputs. Preserved without decoder or logging changes. No console.error messages observed in Vite-forwarded log. This is not a blanket browser-console absence claim; production capture diagnostics separately have zero console errors.",
+  "harness": "Credential-free Vite actual components/decoder with synthetic adapter; no auth or business writes",
+  "logSha256": "c6415e5bcb3790b7bb19f14dfed64f8099ca9a24d6730b5c4fa56a54323d8c12"
+}

@@ -1,0 +1,86 @@
+{
+  "sourceCommit": "3dd17b1a655c330ebea6de1722393160e8664367",
+  "scope": "Read-only implementation feasibility; not selected next-loop priorities, not audit input and not score correction",
+  "observations": [
+    {
+      "subject": "Live reticle",
+      "evidence": [
+        "src/features/finishedGoods/BarcodeCameraBox.tsx:145",
+        "src/features/finishedGoods/useBarcodeCamera.ts:122",
+        "src/features/finishedGoods/useBarcodeCamera.ts:153"
+      ],
+      "fact": "Guide is aria-hidden/pointer-events-none decorative overlay; fallback draws fullvideo frame and primary reader decodes fromstream. A guide-only CSS change need not alter decode ROI/API, subject to caller/browser verification."
+    },
+    {
+      "subject": "Intermediate detection feedback",
+      "evidence": [
+        "src/features/finishedGoods/useBarcodeCamera.ts:101",
+        "src/features/finishedGoods/useBarcodeCamera.ts:153",
+        "src/features/finishedGoods/BarcodeCameraBox.tsx:172"
+      ],
+      "fact": "Current accept path delivers decoded code immediately with existingdedup; no candidate/hold-still signal is exposed. Do not invent detectionstate or add decoder logic as presentation. Existing feedback/status can be considered onlywithout lifecycle/rulechanges."
+    },
+    {
+      "subject": "Location review",
+      "evidence": [
+        "src/features/finishedGoods/BarcodeImagePicker.tsx:344",
+        "src/features/finishedGoods/BarcodeCameraBox.tsx:219"
+      ],
+      "fact": "Reviewaccept forwards codes toexistingparent. Earliervalidation/masterlookup would changeexistingflow; no such change authorizedorimplemented. Labels must not imply lookupalreadyverified when onlybarcodepixelsread."
+    },
+    {
+      "subject": "Similar-size checkbox factual behavior",
+      "evidence": [
+        "convex/finishedGoods/scanning.ts:313",
+        "convex/finishedGoods/scanning.ts:392",
+        "convex/finishedGoods/scanning.ts:440"
+      ],
+      "fact": "confirmScanAssignment accepts boolean sameSize, persists it on assignment and each pallet; displayed rules must not promise automatic geometric reservation/packing behavior. Any explanatory copy needs exact factual wording/disposition. No code/backend writes made."
+    },
+    {
+      "subject": "Package progress suggestions classified before implementation",
+      "evidence": [
+        "src/features/finishedGoods/PackageScanScreen.tsx:482",
+        "src/features/finishedGoods/PackageScanScreen.tsx:522"
+      ],
+      "fact": "Raw Kirog3 calls Undo and changing fullness increments UI suggestions, but each adds/changes an interaction. Preserve raw classification; triage must separately assess authorization and lifecycle implications, not implement solely because auditor labeled ui."
+    },
+    {
+      "subject": "Records toolbar disabled semantics",
+      "evidence": [
+        "src/components/system/CollectionToolbar.tsx:10",
+        "src/features/finishedGoods/jobScan/JobScanRecords.tsx:369"
+      ],
+      "fact": "Shared CollectionToolbar has no disabled prop. Any owned composition must preserve operation.busy/editing restrictions through a caller-owned disabled fieldset or equivalent existing semantic boundary; do not silently drop that behavior or edit shared API."
+    },
+    {
+      "subject": "Photo task footer collision",
+      "evidence": [
+        "src/features/finishedGoods/jobScan/JobScanScreen.tsx:788",
+        "src/features/finishedGoods/jobScan/JobScanScreen.tsx:925",
+        "src/features/finishedGoods/jobScan/PhotoCapture.tsx:122",
+        "src/components/ui/StickyActionBar.tsx:29"
+      ],
+      "fact": "Manual tickets can coexist with mounted PhotoCapture deliberately. Any presentation change must preserve those tickets/photos, callbacks/clear behavior and both existing actions while preventing competing fixed bars. PageContainer actionInset must cover actual measured footer. No edit or priority selection made."
+    },
+    {
+      "subject": "Selected-image AI fallback factual label",
+      "evidence": ["src/features/finishedGoods/BarcodeImagePicker.tsx:452"],
+      "fact": "Existing fallback captures selected.current and current crop when cropping, then clears UI and calls onReadWithAi(file, selectedCrop). A future same-image/crop label can describe this existing action without changing data submission or AI flow; main Photo AI entry remains distinct. No edit or priority selection made."
+    },
+    {
+      "subject": "Editor Thai font allegation needs rendered-font verification",
+      "evidence": [
+        "src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx:228",
+        "src/app/[locale]/layout.tsx:87",
+        "src/app/globals.css:12",
+        "src/app/globals.css:231",
+        "src/app/globals.css:388",
+        "scan-record-editor__en-mobile-dark.png",
+        "scan-record-editor__th-mobile-light.png"
+      ],
+      "fact": "The location line is plain inherited sans, not the adjacent monospace Job identifier. Both locales mount the same Noto Sans Thai variable; light/dark font-sans includes it. Both original PNGs inspected. This contradicts the proposed absent-English-stack premise but does not prove actual rendered face/font-load timing. Retain raw finding pending browser rendered-font verification; no shared typography edit or score correction."
+    }
+  ],
+  "changesMade": false
+}

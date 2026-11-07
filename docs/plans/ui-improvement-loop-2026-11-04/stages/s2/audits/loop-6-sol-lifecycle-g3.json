@@ -1,0 +1,18 @@
+{
+  "group": 3,
+  "sourceCommit": "3dd17b1a655c330ebea6de1722393160e8664367",
+  "runnerEnteredAfterLockAt": "2026-11-07T00:50:12.081740+00:00",
+  "deadlineMs": 1800000,
+  "runnerPid": 9137,
+  "childPid": null,
+  "childStartIdentity": null,
+  "childObservedAt": null,
+  "closedAt": "2026-11-07T00:54:31.292101+00:00",
+  "exitCode": 0,
+  "observerLimit": "Child discovery time is observed, not an invented spawn timestamp. Existing frozen runner owns its unchanged30minute deadline. No process signals sent by observer.",
+  "ownershipLimitation": "No verified real child observed; no keep-awake guard may be started",
+  "runnerExitCode": 0,
+  "childIdentityAfter": null,
+  "runnerRecordedStartedAt": "2026-11-07T00:50:12.125Z",
+  "runnerRecordedFinishedAt": "2026-11-07T00:54:31.285Z"
+}

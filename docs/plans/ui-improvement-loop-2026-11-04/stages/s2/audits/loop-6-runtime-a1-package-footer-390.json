@@ -1,0 +1,20 @@
+{
+  "rectangles": [
+    {
+      "label": "Type the code instead",
+      "x": 33,
+      "y": 475,
+      "width": 324,
+      "height": 48
+    },
+    {
+      "label": "Done scanning",
+      "x": 33,
+      "y": 531,
+      "width": 324,
+      "height": 48
+    }
+  ],
+  "tabOrder": ["Type the code instead", "Done scanning", "Close scanner"],
+  "scope": "Explicit first-footer focus then actual Tab; alignment is not an overall accessibility pass"
+}
