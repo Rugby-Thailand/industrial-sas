@@ -62,6 +62,7 @@ function TicketInput({
     className: cn(
       large && "min-h-12 font-mono text-base font-semibold slashed-zero",
       ticket.aiFields.includes(field) && "border-warning bg-warning-surface",
+      missing && "border-warning",
     ),
   };
   return (
@@ -71,7 +72,7 @@ function TicketInput({
       required={required}
       hint={missing ? t("requiredTicketField", { field: t(field) }) : undefined}
       className="gap-1"
-      labelClassName="text-xs text-muted"
+      labelClassName={missing ? "text-sm font-medium" : "text-sm text-muted"}
     >
       {(control) =>
         codeField ? (

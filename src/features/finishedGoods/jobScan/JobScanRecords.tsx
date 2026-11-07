@@ -58,7 +58,11 @@ export function JobScanRecordsScreen() {
   const viewScope = useDraftKey("job-scan-records");
   const loadingLabel = t("recordList.loading");
   return (
-    <PageContainer size="wide" actionInset="responsive" className="max-w-5xl">
+    <PageContainer
+      size="wide"
+      actionInset="responsive"
+      className="max-w-5xl space-y-2"
+    >
       <Heading
         backFallbackHref="/finished-goods/scan"
         title={t("records")}
@@ -352,7 +356,7 @@ function Records({
                 clearSelection();
               }}
               className={cn(
-                "-mb-px min-h-11 border-b-2 px-2 text-sm font-medium transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-w-44 sm:px-6 md:min-h-9",
+                "-mb-px min-h-12 border-b-2 px-2 text-sm font-medium transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-w-44 sm:px-6 md:min-h-9",
                 filter === value
                   ? "border-link text-text"
                   : "border-transparent text-muted",

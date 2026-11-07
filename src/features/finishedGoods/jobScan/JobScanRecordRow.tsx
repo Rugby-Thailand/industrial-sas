@@ -137,15 +137,18 @@ export function JobScanRecordRow({
             {t("setRecordLocation")}
           </Button>
         )}
-        {locationName && locationName !== locationCode && (
-          <p className="pl-7 text-sm break-words text-muted">{locationName}</p>
-        )}
-        {record.buildingName && (
-          <p className="text-sm text-muted">
-            {record.buildingName}
-            {record.floorNumber === undefined
-              ? ""
-              : ` · ${t("floorNumber", { number: record.floorNumber })}`}
+        {(record.buildingName ||
+          (locationName && locationName !== locationCode)) && (
+          <p className="pl-7 text-sm leading-5 break-words text-muted">
+            {[
+              record.buildingName,
+              record.floorNumber === undefined
+                ? undefined
+                : t("floorNumber", { number: record.floorNumber }),
+              locationName !== locationCode ? locationName : undefined,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </p>
         )}
         {record.storageFormat && (

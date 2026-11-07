@@ -205,6 +205,8 @@ it("successful image review keeps confirmation visible and preserves file and fo
   crop.focus();
   fireEvent.click(crop);
   expect(crop).toHaveFocus();
+  expect(crop).toHaveAccessibleName("Cancel crop");
+  expect(crop).toHaveAttribute("aria-expanded", "true");
   fireEvent.keyDown(screen.getByRole("button", { name: /Move crop/ }), {
     key: "ArrowRight",
   });

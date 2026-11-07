@@ -68,7 +68,7 @@ export function PhotoCapture({
       />
 
       {photos.length > 0 && (
-        <div className="space-y-1">
+        <div className="flex min-w-0 items-center gap-3">
           <ul
             aria-label={t("collectedPhotos")}
             className="flex min-w-0 flex-1 gap-3 overflow-x-auto pb-1"
@@ -77,7 +77,7 @@ export function PhotoCapture({
               <li key={photo.id} className="flex shrink-0 items-start gap-1">
                 <JobScanPhotoPreview
                   src={photo.preview}
-                  thumbnailClassName="h-20 w-16 rounded-md border border-border object-cover"
+                  thumbnailClassName="h-12 w-10 rounded-md border border-border object-cover"
                 />
                 <button
                   type="button"
@@ -94,7 +94,7 @@ export function PhotoCapture({
           </ul>
           <p
             role="status"
-            className="shrink-0 text-sm whitespace-nowrap text-muted"
+            className="shrink-0 text-sm whitespace-nowrap text-muted tabular-nums"
           >
             {t("photoCount", { count: photos.length, max: limit })}
           </p>
@@ -136,8 +136,6 @@ export function PhotoCapture({
           {t("sendToAi", { count: photos.length })}
         </Button>
       </div>
-      <p className="text-sm text-muted">{t("photoHint")}</p>
-      <p className="text-sm text-muted">{t("photoFramingHint")}</p>
       <StillPhotoCamera
         documentFrame
         ref={camera}
@@ -149,6 +147,9 @@ export function PhotoCapture({
         canCapture={canCapture}
         captureDisabled={full}
       />
+      <p className="text-sm text-muted">
+        {t("photoFramingHint")} {t("photoHint")}
+      </p>
     </div>
   );
 }

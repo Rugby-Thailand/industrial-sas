@@ -1,0 +1,275 @@
+[
+  {
+    "screen": "scan-ticket-photo",
+    "locator": "main div:has(> input[multiple])",
+    "summary": "Compact retained-photo previews/count and put existing guidance after the unchanged full-feed camera and shutter.",
+    "findingIds": ["S2-L7-sol-12", "S2-L7-opus-42", "S2-L7-opus-43"],
+    "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required."
+  },
+  {
+    "screen": "scan-tickets-empty",
+    "locator": "main [role=\"group\"]",
+    "summary": "Use one compact row of labelled48px acquisition controls; retain active Close behavior and all inputs.",
+    "findingIds": [
+      "S2-L7-sol-02",
+      "S2-L7-sol-03",
+      "S2-L7-opus-12",
+      "S2-L7-opus-14",
+      "S2-L7-opus-15",
+      "S2-L7-opus-16",
+      "S2-L7-opus-18",
+      "S2-L7-opus-19",
+      "S2-L7-opus-40"
+    ],
+    "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required."
+  },
+  {
+    "screen": "scan-ticket-incomplete",
+    "locator": "main [role=\"group\"]",
+    "summary": "Use one compact row of labelled48px acquisition controls; retain active Close behavior and all inputs.",
+    "findingIds": [
+      "S2-L7-sol-02",
+      "S2-L7-sol-03",
+      "S2-L7-opus-12",
+      "S2-L7-opus-14",
+      "S2-L7-opus-15",
+      "S2-L7-opus-16",
+      "S2-L7-opus-18",
+      "S2-L7-opus-19",
+      "S2-L7-opus-40"
+    ],
+    "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required."
+  },
+  {
+    "screen": "scan-ticket-complete",
+    "locator": "main [role=\"group\"]",
+    "summary": "Use one compact row of labelled48px acquisition controls; retain active Close behavior and all inputs.",
+    "findingIds": [
+      "S2-L7-sol-02",
+      "S2-L7-sol-03",
+      "S2-L7-opus-12",
+      "S2-L7-opus-14",
+      "S2-L7-opus-15",
+      "S2-L7-opus-16",
+      "S2-L7-opus-18",
+      "S2-L7-opus-19",
+      "S2-L7-opus-40"
+    ],
+    "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required."
+  },
+  {
+    "screen": "scan-ticket-manual",
+    "locator": "main [role=\"group\"]",
+    "summary": "Use one compact row of labelled48px acquisition controls; retain active Close behavior and all inputs.",
+    "findingIds": [
+      "S2-L7-sol-02",
+      "S2-L7-sol-03",
+      "S2-L7-opus-12",
+      "S2-L7-opus-14",
+      "S2-L7-opus-15",
+      "S2-L7-opus-16",
+      "S2-L7-opus-18",
+      "S2-L7-opus-19",
+      "S2-L7-opus-40"
+    ],
+    "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required."
+  },
+  {
+    "screen": "scan-ticket-photo",
+    "locator": "main [role=\"group\"]",
+    "summary": "Use one compact row of labelled48px acquisition controls; retain active Close behavior and all inputs.",
+    "findingIds": [
+      "S2-L7-sol-02",
+      "S2-L7-sol-03",
+      "S2-L7-opus-12",
+      "S2-L7-opus-14",
+      "S2-L7-opus-15",
+      "S2-L7-opus-16",
+      "S2-L7-opus-18",
+      "S2-L7-opus-19",
+      "S2-L7-opus-40"
+    ],
+    "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required."
+  },
+  {
+    "screen": "scan-save-blocked",
+    "locator": "main [role=\"group\"]",
+    "summary": "Use one compact row of labelled48px acquisition controls; retain active Close behavior and all inputs.",
+    "findingIds": [
+      "S2-L7-sol-02",
+      "S2-L7-sol-03",
+      "S2-L7-opus-12",
+      "S2-L7-opus-14",
+      "S2-L7-opus-15",
+      "S2-L7-opus-16",
+      "S2-L7-opus-18",
+      "S2-L7-opus-19",
+      "S2-L7-opus-40"
+    ],
+    "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required."
+  },
+  {
+    "screen": "scan-ticket-incomplete",
+    "locator": "[data-ticket-key]",
+    "summary": "Increase required-field label readability and emphasize an actually missing code without changing validation or marking expected incompleteness as an error.",
+    "findingIds": [
+      "S2-L7-opus-14",
+      "S2-L7-opus-15",
+      "S2-L7-opus-18",
+      "S2-L7-opus-19"
+    ],
+    "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required."
+  },
+  {
+    "screen": "scan-ticket-complete",
+    "locator": "[data-ticket-key]",
+    "summary": "Increase required-field label readability and emphasize an actually missing code without changing validation or marking expected incompleteness as an error.",
+    "findingIds": [
+      "S2-L7-opus-14",
+      "S2-L7-opus-15",
+      "S2-L7-opus-18",
+      "S2-L7-opus-19"
+    ],
+    "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required."
+  },
+  {
+    "screen": "scan-ticket-manual",
+    "locator": "[data-ticket-key]",
+    "summary": "Increase required-field label readability and emphasize an actually missing code without changing validation or marking expected incompleteness as an error.",
+    "findingIds": [
+      "S2-L7-opus-14",
+      "S2-L7-opus-15",
+      "S2-L7-opus-18",
+      "S2-L7-opus-19"
+    ],
+    "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required."
+  },
+  {
+    "screen": "scan-save-blocked",
+    "locator": "[data-ticket-key]",
+    "summary": "Increase required-field label readability and emphasize an actually missing code without changing validation or marking expected incompleteness as an error.",
+    "findingIds": [
+      "S2-L7-opus-14",
+      "S2-L7-opus-15",
+      "S2-L7-opus-18",
+      "S2-L7-opus-19"
+    ],
+    "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required."
+  },
+  {
+    "screen": "scan-records",
+    "locator": "main",
+    "summary": "Tighten records-page group spacing; show actual building/floor/zone in one consistently aligned path beneath the recorded location.",
+    "findingIds": ["S2-L7-sol-05", "S2-L7-sol-06", "S2-L7-opus-22"],
+    "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required."
+  },
+  {
+    "screen": "scan-records-all",
+    "locator": "main",
+    "summary": "Tighten records-page group spacing; show actual building/floor/zone in one consistently aligned path beneath the recorded location.",
+    "findingIds": ["S2-L7-sol-05", "S2-L7-sol-06", "S2-L7-opus-22"],
+    "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required."
+  },
+  {
+    "screen": "scan-records-no-match",
+    "locator": "main",
+    "summary": "Tighten records-page group spacing; show actual building/floor/zone in one consistently aligned path beneath the recorded location.",
+    "findingIds": ["S2-L7-sol-05", "S2-L7-sol-06", "S2-L7-opus-22"],
+    "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required."
+  },
+  {
+    "screen": "scan-records-loading",
+    "locator": "main",
+    "summary": "Tighten records-page group spacing; show actual building/floor/zone in one consistently aligned path beneath the recorded location.",
+    "findingIds": ["S2-L7-sol-05", "S2-L7-sol-06", "S2-L7-opus-22"],
+    "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required."
+  },
+  {
+    "screen": "scan-location-image-read",
+    "locator": "main",
+    "summary": "Make existing image options secondary; expanded crop explicitly says Cancel crop with selected styling, while the unchanged read action fills remaining width.",
+    "findingIds": ["S2-L7-opus-10", "S2-L7-opus-44", "S2-L7-opus-45"],
+    "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required."
+  },
+  {
+    "screen": "scan-image-crop",
+    "locator": "main",
+    "summary": "Make existing image options secondary; expanded crop explicitly says Cancel crop with selected styling, while the unchanged read action fills remaining width.",
+    "findingIds": ["S2-L7-opus-10", "S2-L7-opus-44", "S2-L7-opus-45"],
+    "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required."
+  },
+  {
+    "screen": "scan-location-camera-denied",
+    "locator": "main [role=\"alert\"]",
+    "summary": "Use the same Thai image term in permission guidance and its existing fallback button.",
+    "findingIds": ["S2-L7-opus-08"],
+    "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required."
+  },
+  {
+    "screen": "package-scan",
+    "locator": "main",
+    "summary": "Match scan-before-manual hierarchy for packages and location; distinguish existing Remove with icon/danger tone and reduce disabled fullness button weight. Exact numeric actions and scan rules unchanged.",
+    "findingIds": ["S2-L7-opus-30", "S2-L7-opus-34", "S2-L7-opus-35"],
+    "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required."
+  },
+  {
+    "screen": "package-scan-progress",
+    "locator": "main",
+    "summary": "Match scan-before-manual hierarchy for packages and location; distinguish existing Remove with icon/danger tone and reduce disabled fullness button weight. Exact numeric actions and scan rules unchanged.",
+    "findingIds": ["S2-L7-opus-30", "S2-L7-opus-34", "S2-L7-opus-35"],
+    "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required."
+  },
+  {
+    "screen": "package-scan-camera",
+    "locator": "[role=\"dialog\"]",
+    "summary": "Keep the phone scanner at a stable height with scrollable body and reserved accepted status; group existing order guidance in description and promote Done. Retain count/identity/error, footer DOM order and all handlers.",
+    "findingIds": [
+      "S2-L7-sol-09",
+      "S2-L7-opus-37",
+      "S2-L7-opus-38",
+      "S2-L7-opus-58",
+      "S2-L7-opus-60"
+    ],
+    "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required."
+  },
+  {
+    "screen": "package-scan-camera-accepted",
+    "locator": "[role=\"dialog\"]",
+    "summary": "Keep the phone scanner at a stable height with scrollable body and reserved accepted status; group existing order guidance in description and promote Done. Retain count/identity/error, footer DOM order and all handlers.",
+    "findingIds": [
+      "S2-L7-sol-09",
+      "S2-L7-opus-37",
+      "S2-L7-opus-38",
+      "S2-L7-opus-58",
+      "S2-L7-opus-60"
+    ],
+    "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required."
+  },
+  {
+    "screen": "package-scan-camera-error",
+    "locator": "[role=\"dialog\"]",
+    "summary": "Keep the phone scanner at a stable height with scrollable body and reserved accepted status; group existing order guidance in description and promote Done. Retain count/identity/error, footer DOM order and all handlers.",
+    "findingIds": [
+      "S2-L7-sol-09",
+      "S2-L7-opus-37",
+      "S2-L7-opus-38",
+      "S2-L7-opus-58",
+      "S2-L7-opus-60"
+    ],
+    "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required."
+  },
+  {
+    "screen": "scan-saved",
+    "locator": "main [role=\"status\"]",
+    "summary": "Include existing saved ticket count in the atomic location announcement without duplicating visible heading.",
+    "findingIds": ["S2-L7-opus-25"],
+    "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required."
+  },
+  {
+    "screen": "scan-record-editor",
+    "locator": "[role=\"dialog\"]",
+    "summary": "Apply exact coordinator-approved Thai scope grammar; English, guarded copy, fields and saving semantics unchanged.",
+    "findingIds": ["S2-L7-opus-48"],
+    "why": "Loop7 paired triage; presentation-only correction with actual caller/current-source verification required."
+  }
+]

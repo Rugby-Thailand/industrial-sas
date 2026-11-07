@@ -48,16 +48,16 @@ export function AcquisitionModes({
             variant={pressed ? "active" : primary ? "default" : "outline"}
             aria-expanded={pressed}
             className={cn(
-              "min-h-14 min-w-0 flex-col gap-1 px-1 text-sm leading-5 whitespace-normal sm:min-h-12 sm:flex-row sm:gap-2 sm:px-3 sm:text-sm",
+              "min-h-12 min-w-0 gap-1 px-1 text-sm leading-5 whitespace-normal sm:gap-2 sm:px-3",
               pressed && "border border-primary",
             )}
             onClick={onSelect}
             disabled={disabled}
           >
             {pressed ? (
-              <X className="size-5 sm:size-4" aria-hidden="true" />
+              <X className="size-4 shrink-0" aria-hidden="true" />
             ) : (
-              <Icon className="size-5 sm:size-4" aria-hidden="true" />
+              <Icon className="size-4 shrink-0" aria-hidden="true" />
             )}
             {name}
           </Button>

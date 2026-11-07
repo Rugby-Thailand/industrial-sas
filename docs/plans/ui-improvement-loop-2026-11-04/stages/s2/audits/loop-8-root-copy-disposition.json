@@ -1,0 +1,28 @@
+{
+  "source": "2be7caa4",
+  "checkpoint": "fb853556",
+  "coordinationDocSha256": "cff3ac33619e22724ad8dac8f2cbab68696ac12962f74209fd4a490f87895012",
+  "approvedCopy": {
+    "key": "JobScan.editRecordDescription",
+    "locale": "th",
+    "exact": "แก้ได้เฉพาะรายละเอียดบนใบ Job โดยสินค้าคงคลัง จำนวนในสต็อก และตำแหน่งที่ผูกไว้จะไม่เปลี่ยน ระบบเก็บประวัติการแก้ไขไว้",
+    "basis": "Existing EN copy and actual correction payload/updateJobScan path: ticket fields/version/audit only, mapped location and stock records outside patch. No new data-rule claim."
+  },
+  "photoPriority": "Retain sole shutter and AI-read controls reachable at normal phone layout before and after collected-photo controls. Preserve original capture bytes, default StillPhotoCamera API/lifecycle, keyboard/focus and draft/history. Fresh TH/EN original pixels and rectangles required; do not hide required context or rely on initial viewport health alone.",
+  "imageReviewAdornment": {
+    "status": "Not yet approved; concrete optional prop and exact already-loaded-row match/source binding still required",
+    "constraints": [
+      "No pre-accept lookup/resolver/validation, new query, decoder candidate or automatic acceptance",
+      "No verified/valid/available claim from a list-row match",
+      "Show full code plus distinct name only for unique exact loaded match; ambiguous/unknown/filtered-out results cannot be inferred",
+      "Default callers and DestinationScanner behavior remain unchanged; actual caller tests required if optional seam proceeds",
+      "No current implementation blockage for independent owned work"
+    ]
+  },
+  "unchanged": [
+    "Shared guard copy/outage banner/primitives",
+    "quantity parser and blank/zero/decimal payload semantics",
+    "routing/sameSize/fullness/assignment",
+    "package fixture CLOSED"
+  ]
+}

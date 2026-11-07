@@ -1,0 +1,90 @@
+{
+  "checkpoint": "fb853556",
+  "groups": [
+    {
+      "group": 1,
+      "name": "Phone photo capture and review",
+      "findingIds": ["S2-L7-sol-12", "S2-L7-opus-42", "S2-L7-opus-43"],
+      "implemented": "Compact retained-photo strip, horizontal mode controls, full-width unchanged shutter and existing guidance below preview; no camera/capture API or lifecycle changed. Actual TH/EN phone geometry still pending."
+    },
+    {
+      "group": 2,
+      "name": "Intake review density and clear missing fields",
+      "findingIds": [
+        "S2-L7-sol-02",
+        "S2-L7-sol-03",
+        "S2-L7-opus-12",
+        "S2-L7-opus-14",
+        "S2-L7-opus-15",
+        "S2-L7-opus-16",
+        "S2-L7-opus-18",
+        "S2-L7-opus-19",
+        "S2-L7-opus-40"
+      ],
+      "implemented": "Compact mode/context spacing and larger required-field labels plus missing border; expected incompleteness stays hint not alert. Full location/code context retained."
+    },
+    {
+      "group": 3,
+      "name": "Records hierarchy and location paths",
+      "findingIds": [
+        "S2-L7-sol-05",
+        "S2-L7-sol-06",
+        "S2-L7-opus-21",
+        "S2-L7-opus-22",
+        "S2-L7-opus-24"
+      ],
+      "implemented": "Smaller page group gaps and one building/floor/zone line under record location; original filters/selection/pagination and48px phone targets retained. Further row density/copy changes deferred."
+    },
+    {
+      "group": 4,
+      "name": "Existing camera and image-review guidance",
+      "findingIds": [
+        "S2-L7-opus-01",
+        "S2-L7-opus-05",
+        "S2-L7-opus-07",
+        "S2-L7-opus-08",
+        "S2-L7-opus-09",
+        "S2-L7-opus-10"
+      ],
+      "implemented": "Existing image-repair disclosure made secondary; Thai image term synchronized. No image-review adornment or new query, candidate/hold-still signal, or list grouping implemented; those limitations remain open."
+    },
+    {
+      "group": 5,
+      "name": "Package form and existing action hierarchy",
+      "findingIds": [
+        "S2-L7-opus-30",
+        "S2-L7-opus-31",
+        "S2-L7-opus-34",
+        "S2-L7-opus-35"
+      ],
+      "implemented": "Scan location moved before its existing manual form, matching packages; remove gains existing danger tone and Trash2; disabled fullness outlines visually quieter with unchanged exact numeric predicates/handlers. Title wording unchanged."
+    },
+    {
+      "group": 6,
+      "name": "Stable package scanner feedback",
+      "findingIds": [
+        "S2-L7-sol-09",
+        "S2-L7-opus-37",
+        "S2-L7-opus-38",
+        "S2-L7-opus-58",
+        "S2-L7-opus-60"
+      ],
+      "implemented": "Stable phone Dialog height with scrollable body; accepted status reserves space; existing order hint grouped in description; Done primary. Accepted/error source data and lifecycle unchanged; actual geometry pending."
+    },
+    {
+      "group": 7,
+      "name": "Crop state and action hierarchy",
+      "findingIds": ["S2-L7-sol-13", "S2-L7-opus-44", "S2-L7-opus-45"],
+      "implemented": "Expanded crop toggle says Cancel crop and uses selected surface; read fills remaining width. Same crop/file/acceptance semantics; fallback disclosure behavior unchanged."
+    },
+    {
+      "group": 8,
+      "name": "Saved announcement and correction clarity",
+      "findingIds": ["S2-L7-opus-25", "S2-L7-opus-46", "S2-L7-opus-48"],
+      "implemented": "Atomic saved status includes existing saved count with location for assistive output. Root-approved Thai description applied exactly; English and guard strings unchanged."
+    }
+  ],
+  "status": "Source edits; focused caller phase queued, no test/build/visual/runtime/audit pass yet",
+  "preserved": "All frozen Loop7 evidence and scores; no package fixture/backend/auth actions",
+  "unimplemented": "No image-review context seam; no candidate state, new grouping, full reorder/Undo/fullness presets, numeric coercion, routing, sameSize or assignment changes"
+}

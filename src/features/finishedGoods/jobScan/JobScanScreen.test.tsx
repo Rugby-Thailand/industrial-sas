@@ -717,6 +717,15 @@ it("uploads one resized image, extracts independently, and saves its provider UR
     }),
   ]);
   await screen.findByRole("button", { name: "Keep scanning at DEMO-L01" });
+  expect(
+    screen
+      .getAllByRole("status")
+      .some(
+        (status) =>
+          status.textContent?.includes("Saved 1 ticket") &&
+          status.textContent.includes("DEMO-L01"),
+      ),
+  ).toBe(true);
   expect(URL.revokeObjectURL).toHaveBeenCalledExactlyOnceWith("blob:demo");
 });
 

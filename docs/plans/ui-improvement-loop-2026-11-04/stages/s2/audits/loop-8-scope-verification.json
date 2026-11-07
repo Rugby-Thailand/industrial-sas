@@ -1,0 +1,104 @@
+{
+  "base": "fb853556",
+  "files": [
+    {
+      "path": "src/features/finishedGoods/BarcodeImagePicker.tsx",
+      "beforeSha256": "5d9a3a86b3c7e961f5dd228281ac944794f37988383ea98273191aed25fe88dc",
+      "afterSha256": "3ccca76d46c16420f27d93fce5c819949659242e48d5eca406bdf9c6a2546ae2",
+      "nonRenderCallbacks": 22,
+      "allNonRenderCallbacksEqual": true
+    },
+    {
+      "path": "src/features/finishedGoods/PackageScanScreen.tsx",
+      "beforeSha256": "acc1597d806b394b366692557c59582a57d133c89f08fdcde03fd317648f0d6a",
+      "afterSha256": "57dc3ee23b652678488dacb57d38ddc5068e817c95a3095e5a38d6eaf6a0b56f",
+      "nonRenderCallbacks": 50,
+      "allNonRenderCallbacksEqual": true
+    },
+    {
+      "path": "src/features/finishedGoods/jobScan/AcquisitionModes.tsx",
+      "beforeSha256": "5380cef85dcc88485686419588f241782773b82f490e8d3e91a8311ff2eed82f",
+      "afterSha256": "6c05337617a730e2ac5627a281b6f7e58a55dadd25a8d0884a479dc3b0a4dead",
+      "nonRenderCallbacks": 0,
+      "allNonRenderCallbacksEqual": true
+    },
+    {
+      "path": "src/features/finishedGoods/jobScan/JobScanRecordRow.tsx",
+      "beforeSha256": "505b02ac3a4fc6c32598d1e74c73ff0b6aef1b7ad0c24852e758fcd1d9420e7d",
+      "afterSha256": "83f515e5a14b719437d1a0f92711b5779c05679d7a0dadb7736857506436d16a",
+      "nonRenderCallbacks": 3,
+      "allNonRenderCallbacksEqual": true
+    },
+    {
+      "path": "src/features/finishedGoods/jobScan/JobScanRecords.tsx",
+      "beforeSha256": "c1d3152ac710dd51c4111982505f46527da9b07ed65e54e5bc2152abbee6db65",
+      "afterSha256": "0df951739627cf4cc5c04e25fd0334d7f8579f8c452a9db1a849f738f722424f",
+      "nonRenderCallbacks": 65,
+      "allNonRenderCallbacksEqual": true
+    },
+    {
+      "path": "src/features/finishedGoods/jobScan/JobScanScreen.tsx",
+      "beforeSha256": "3236ef0c7fbe8adcbb1d25b38760fb403be03bd346d2b49dc3b61f615c212792",
+      "afterSha256": "bad5f84d9c3751e6ab03301b0419e1dfd2c6b155fdc4fe54a9f46e7f4d5bd767",
+      "nonRenderCallbacks": 75,
+      "allNonRenderCallbacksEqual": true
+    },
+    {
+      "path": "src/features/finishedGoods/jobScan/PhotoCapture.tsx",
+      "beforeSha256": "8ff36766bfe767da6481fa0da11c59deed16a6a68580a6a4646695ad0be0e526",
+      "afterSha256": "f6f64bdfb92155b8a12f3d10adcf18e1ede884783328bf3620a95f53dd468c9c",
+      "nonRenderCallbacks": 9,
+      "allNonRenderCallbacksEqual": true
+    },
+    {
+      "path": "src/features/finishedGoods/jobScan/TicketCard.tsx",
+      "beforeSha256": "6331788868a7bf97a1b4a915df0ddd139be9e1c99ecd42de4f404a8ff4ad5831",
+      "afterSha256": "fde81c1713db6119f3871a433c42389577f6fd1bea2f8e46626af763512cc1ca",
+      "nonRenderCallbacks": 7,
+      "allNonRenderCallbacksEqual": true
+    }
+  ],
+  "preservedCameraDecoderAndNumericDefaults": [
+    {
+      "path": "src/features/finishedGoods/jobScan/StillPhotoCamera.tsx",
+      "sha256": "2b1783bd6b0cc087508392fcc56f7be601f1eecb58d351aa4267e75a256d1a99",
+      "exactBytesEqual": true
+    },
+    {
+      "path": "src/features/finishedGoods/jobScan/useStillPhotoCamera.ts",
+      "sha256": "1517b55f91dca6812e5f86429d23bfb5e7c4157e15540e418a9d2c126eff689c",
+      "exactBytesEqual": true
+    },
+    {
+      "path": "src/features/finishedGoods/CameraFrame.tsx",
+      "sha256": "812e8346966e67a0946eac1b30cecddc25645ef0fe0bfe7a192ff545641ed75e",
+      "exactBytesEqual": true
+    },
+    {
+      "path": "src/features/finishedGoods/BarcodeCameraBox.tsx",
+      "sha256": "9e97f1a3d306cf64de1cb79ac8e6c4e88b1669732c247dd131700f519217ca10",
+      "exactBytesEqual": true
+    },
+    {
+      "path": "src/features/finishedGoods/useBarcodeCamera.ts",
+      "sha256": "f14b8590784029daf02735440931d913f44debe14471e858f358bc1ec93cf0c5",
+      "exactBytesEqual": true
+    },
+    {
+      "path": "src/features/finishedGoods/barcodeDecoder.ts",
+      "sha256": "a8ed0ce5a20aea57b857335aa4d36571cc8de4bb41bd5aad97a364bb699f283f",
+      "exactBytesEqual": true
+    },
+    {
+      "path": "src/features/finishedGoods/jobScan/ticketDraft.ts",
+      "sha256": "0f9e3b8cf616d6c9eccf22e4a8a53014f2fe1b027a1d0f32d8c3af7f48398c8a",
+      "exactBytesEqual": true
+    }
+  ],
+  "translationChanges": {
+    "en": ["cancelBarcodeCrop"],
+    "th": ["editRecordDescription", "cameraPermissionHelp", "cancelBarcodeCrop"]
+  },
+  "backendFilesChanged": [],
+  "limit": "AST equality verifies non-render functions/callbacks only. JSX event placement, rendering, focus, layout and navigation still require actual caller/runtime tests; this is not a behavior or gate pass."
+}

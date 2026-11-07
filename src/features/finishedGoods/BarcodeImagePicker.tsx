@@ -370,8 +370,8 @@ export function BarcodeImagePicker({
       {result && (
         <Button
           type="button"
-          variant="outline"
-          className="min-h-12 w-full"
+          variant="ghost"
+          className="min-h-12 w-full justify-between text-link"
           aria-expanded={optionsOpen}
           aria-controls={optionsId}
           onClick={() => setOptionsOpen((open) => !open)}
@@ -395,10 +395,10 @@ export function BarcodeImagePicker({
               <div className="flex flex-wrap gap-2">
                 <Button
                   type="button"
-                  variant="outline"
+                  variant={cropping ? "active" : "outline"}
                   aria-expanded={cropping}
                   aria-controls={cropControlsId}
-                  className="min-h-12"
+                  className="min-h-12 border border-primary"
                   disabled={disabled}
                   onClick={() => {
                     setCropping(!cropping);
@@ -406,12 +406,12 @@ export function BarcodeImagePicker({
                   }}
                 >
                   <Crop aria-hidden="true" className="size-4" />
-                  {t("cropBarcodeImage")}
+                  {t(cropping ? "cancelBarcodeCrop" : "cropBarcodeImage")}
                 </Button>
                 <Button
                   type="button"
                   variant={result ? "outline" : "default"}
-                  className="min-h-12"
+                  className="min-h-12 min-w-0 flex-1 whitespace-normal"
                   disabled={disabled}
                   onClick={() => {
                     if (selected.current)

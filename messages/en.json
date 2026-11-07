@@ -1771,6 +1771,7 @@
     "barcodeImagePreview": "Selected barcode label",
     "readingBarcodeImage": "Reading barcode…",
     "cropBarcodeImage": "Crop barcode",
+    "cancelBarcodeCrop": "Cancel crop",
     "readBarcodeImage": "Read image",
     "barcodeCropHint": "Adjust the crop to include the barcode and the white margins at both ends.",
     "barcodeCrop": {

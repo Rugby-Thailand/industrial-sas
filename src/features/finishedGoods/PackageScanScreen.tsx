@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { CheckboxField } from "@/components/ui/CheckboxControl";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Notice } from "@/components/ui/Notice";
-import { Check, CircleAlert, Minus, Plus } from "lucide-react";
+import { Check, CircleAlert, Minus, Plus, Trash2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -442,7 +442,7 @@ export function PackageAssignment({
                 event.preventDefault();
                 void resolve(code, "PACKAGES");
               }}
-              className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 sm:max-w-xl"
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2"
             >
               <Field
                 label={tr("Package code", "รหัสบรรจุภัณฑ์")}
@@ -476,7 +476,7 @@ export function PackageAssignment({
                     </p>
                     <Button
                       variant="ghost"
-                      className="min-h-12 shrink-0 dense:min-h-11"
+                      className="min-h-12 shrink-0 text-danger hover:bg-danger-surface hover:text-danger dense:min-h-11"
                       aria-label={t("packageScan.removePackage", {
                         code: unit.code,
                       })}
@@ -487,6 +487,7 @@ export function PackageAssignment({
                         );
                       }}
                     >
+                      <Trash2 aria-hidden="true" className="size-4" />
                       {tr("Remove", "ลบ")}
                     </Button>
                   </div>
@@ -500,7 +501,7 @@ export function PackageAssignment({
                         <Button
                           type="button"
                           variant="outline"
-                          className="min-h-12 w-12 shrink-0 px-0 dense:min-h-11"
+                          className="min-h-12 w-12 shrink-0 px-0 disabled:bg-transparent disabled:opacity-50 dense:min-h-11"
                           aria-label={t("packageScan.decreaseFullness", {
                             code: unit.code,
                           })}
@@ -531,7 +532,7 @@ export function PackageAssignment({
                         <Button
                           type="button"
                           variant="outline"
-                          className="min-h-12 w-12 shrink-0 px-0 dense:min-h-11"
+                          className="min-h-12 w-12 shrink-0 px-0 disabled:bg-transparent disabled:opacity-50 dense:min-h-11"
                           aria-label={t("packageScan.increaseFullness", {
                             code: unit.code,
                           })}
@@ -548,7 +549,7 @@ export function PackageAssignment({
                         <Button
                           type="button"
                           variant="outline"
-                          className="min-h-12 shrink-0 px-3 dense:min-h-11"
+                          className="min-h-12 shrink-0 px-3 disabled:bg-transparent disabled:opacity-50 dense:min-h-11"
                           aria-label={t("packageScan.resetFullness", {
                             code: unit.code,
                           })}
@@ -580,13 +581,21 @@ export function PackageAssignment({
             <h2 className="border-t border-border pt-5 text-lg font-semibold">
               {t("packageScan.location")}
             </h2>
+            <Button
+              type="button"
+              className="min-h-12 w-full sm:w-auto"
+              variant={units.length > 0 && !location ? "default" : "outline"}
+              onClick={() => scan("LOCATION")}
+            >
+              {tr("Scan location", "สแกนตำแหน่ง")}
+            </Button>
             <form
               ref={locationForm}
               onSubmit={(event) => {
                 event.preventDefault();
                 void resolve(locationCode, "LOCATION");
               }}
-              className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 sm:max-w-xl"
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2"
             >
               <Field
                 label={tr("Storage location code", "รหัสตำแหน่งจัดเก็บ")}
@@ -618,14 +627,6 @@ export function PackageAssignment({
                   </span>
                 </p>
               )}
-              <Button
-                type="button"
-                className="col-span-2 min-h-12 w-full sm:w-auto sm:justify-self-start"
-                variant={units.length > 0 && !location ? "default" : "outline"}
-                onClick={() => scan("LOCATION")}
-              >
-                {tr("Scan location", "สแกนตำแหน่ง")}
-              </Button>
             </form>
             <StickyActionBar placement="responsive" className="space-y-2">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
@@ -689,7 +690,7 @@ export function PackageAssignment({
       >
         <DialogContent
           closeLabel={tr("Close scanner", "ปิดเครื่องสแกน")}
-          className="top-auto bottom-[max(1rem,env(safe-area-inset-bottom))] translate-y-0 sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2"
+          className="top-auto bottom-[max(1rem,env(safe-area-inset-bottom))] flex h-[min(46rem,calc(100dvh-2rem))] translate-y-0 flex-col overflow-hidden sm:top-1/2 sm:bottom-auto sm:h-auto sm:max-h-[90dvh] sm:-translate-y-1/2"
           onCloseAutoFocus={(event) => {
             if (manualFocus.current) {
               event.preventDefault();
@@ -709,68 +710,74 @@ export function PackageAssignment({
                 "Use the existing inventory label.",
                 "ใช้ฉลากสินค้าคงคลังที่มีอยู่",
               )}
+              {scanner === "PACKAGES" && (
+                <span className="mt-1 block">
+                  {t("packageScan.scannerOrderHint")}
+                </span>
+              )}
             </DialogDescription>
           </DialogHeader>
-          {scanner === "PACKAGES" && (
-            <div role="status" aria-atomic="true" className="space-y-1">
-              <StatusBadge
-                tone={units.length ? "success" : "muted"}
-                icon={
-                  units.length ? (
-                    <Check className="size-3.5" aria-hidden="true" />
-                  ) : undefined
-                }
-                label={t("packageScan.scannerAccepted", {
-                  count: units.length,
-                })}
-              />
-              {units.at(-1) && (
-                <p className="text-sm text-muted">
-                  {t("packageScan.latestPackage")}{" "}
-                  <span className="font-mono font-semibold text-foreground">
-                    {units.at(-1)!.code}
-                  </span>{" "}
-                  · {units.at(-1)!.productName}
-                </p>
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1 sm:max-h-[60dvh]">
+            {scanner === "PACKAGES" && (
+              <div
+                role="status"
+                aria-atomic="true"
+                className="min-h-20 space-y-1"
+              >
+                <StatusBadge
+                  tone={units.length ? "success" : "muted"}
+                  icon={
+                    units.length ? (
+                      <Check className="size-3.5" aria-hidden="true" />
+                    ) : undefined
+                  }
+                  label={t("packageScan.scannerAccepted", {
+                    count: units.length,
+                  })}
+                />
+                {units.at(-1) && (
+                  <p className="text-sm text-muted">
+                    {t("packageScan.latestPackage")}{" "}
+                    <span className="font-mono font-semibold text-foreground">
+                      {units.at(-1)!.code}
+                    </span>{" "}
+                    · {units.at(-1)!.productName}
+                  </p>
+                )}
+              </div>
+            )}
+            {scanner === "LOCATION" && location && (
+              <p role="status" aria-atomic="true" className="text-sm">
+                {t("packageScan.locationVerified")}: {location.code} ·{" "}
+                {location.name}
+              </p>
+            )}
+            <div className="space-y-2">
+              {scanner && (
+                <BarcodeCameraBox
+                  key={scanner}
+                  mode={scanner}
+                  onCode={(raw) => void resolve(raw, scanner, true)}
+                  onClose={() => scan(null)}
+                  disabled={op.busy}
+                  closeControl={false}
+                />
               )}
             </div>
-          )}
-          {scanner === "LOCATION" && location && (
-            <p role="status" aria-atomic="true" className="text-sm">
-              {t("packageScan.locationVerified")}: {location.code} ·{" "}
-              {location.name}
-            </p>
-          )}
-          <div className="space-y-2">
-            {scanner && (
-              <BarcodeCameraBox
-                key={scanner}
-                mode={scanner}
-                onCode={(raw) => void resolve(raw, scanner, true)}
-                onClose={() => scan(null)}
-                disabled={op.busy}
-                closeControl={false}
-              />
+            {op.error && (
+              <Notice tone="danger" role="alert" title={op.error}>
+                {rejectedCode && (
+                  <p className="mt-2 flex items-start gap-2 font-mono break-all slashed-zero">
+                    <CircleAlert
+                      aria-hidden="true"
+                      className="mt-0.5 size-4 shrink-0"
+                    />
+                    {rejectedCode}
+                  </p>
+                )}
+              </Notice>
             )}
           </div>
-          {op.error && (
-            <Notice tone="danger" role="alert" title={op.error}>
-              {rejectedCode && (
-                <p className="mt-2 flex items-start gap-2 font-mono break-all slashed-zero">
-                  <CircleAlert
-                    aria-hidden="true"
-                    className="mt-0.5 size-4 shrink-0"
-                  />
-                  {rejectedCode}
-                </p>
-              )}
-            </Notice>
-          )}
-          {scanner === "PACKAGES" && (
-            <p className="text-sm text-muted">
-              {t("packageScan.scannerOrderHint")}
-            </p>
-          )}
           <DialogFooter className="flex-col">
             <Button
               variant="outline"
@@ -785,11 +792,7 @@ export function PackageAssignment({
             >
               {t("packageScan.typeInstead")}
             </Button>
-            <Button
-              variant="outline"
-              disabled={op.busy}
-              onClick={() => scan(null)}
-            >
+            <Button disabled={op.busy} onClick={() => scan(null)}>
               {t("packageScan.doneScanning")}
             </Button>
           </DialogFooter>

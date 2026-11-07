@@ -513,6 +513,9 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
               className="mt-0.5 size-6 shrink-0 text-success"
               aria-hidden="true"
             />
+            <span className="sr-only">
+              {t("saved", { count: saved.count })}.{" "}
+            </span>
             {t("savedAt", {
               location: saved.location.code ?? saved.location.text,
             })}
@@ -719,7 +722,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
       <Panel
         padding="compact"
         aria-label={t("location")}
-        className="relative -mt-1 p-3"
+        className="relative -mt-1 px-3 py-2"
       >
         {place.length > 0 ? (
           <details
@@ -751,7 +754,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
         )}
         <Button
           variant="ghost"
-          className="absolute top-3 right-3 min-h-12 shrink-0 px-2 text-link"
+          className="absolute top-2 right-3 min-h-12 shrink-0 px-2 text-link"
           disabled={saving}
           onClick={locationStep.back}
         >

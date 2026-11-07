@@ -2284,7 +2284,7 @@
       "id": "src/features/finishedGoods/BarcodeImagePicker.tsx#BarcodeImagePicker:cropping",
       "policy": "presentation",
       "uses": ["branch"],
-      "expectation": "BarcodeCropOverlay and the existing sliders adjust the same normalized crop inline within acquisition and retain the selected file. The toggle remains mounted when a crop change clears a stale decoded result. Pointer or keyboard correction does not open another editor or history entry; explicit acceptance is still required. The fine slider fieldset is revealed by a native details/summary in that same inline crop area; the larger image and smaller visual handle icons preserve 44px hit targets and the same adjustment callbacks. Loop6 caller re-audit: cropping additionally reveals the existing barcode-margin hint in an inline p above the same image. The existing details/summary slider disclosure moves after the Crop/Read row and gains an aria-hidden ChevronDown; no new foreground, data rule or history entry. Direct manipulation hit targets remain48px.",
+      "expectation": "BarcodeCropOverlay and the existing sliders adjust the same normalized crop inline within acquisition and retain the selected file. The toggle remains mounted when a crop change clears a stale decoded result. Pointer or keyboard correction does not open another editor or history entry; explicit acceptance is still required. The fine slider fieldset is revealed by a native details/summary in that same inline crop area; the larger image and smaller visual handle icons preserve 44px hit targets and the same adjustment callbacks. Loop6 caller re-audit: cropping additionally reveals the existing barcode-margin hint in an inline p above the same image. The existing details/summary slider disclosure moves after the Crop/Read row and gains an aria-hidden ChevronDown; no new foreground, data rule or history entry. Direct manipulation hit targets remain48px. Loop8 gives the same crop toggle an active surface and localized Cancel crop label while expanded; the existing selected-file crop, bounds, callbacks, focus and acceptance requirement remain unchanged.",
       "render": [
         {
           "shape": "and",
@@ -3053,7 +3053,7 @@
     {
       "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWorkflow:saved",
       "policy": "presentation",
-      "expectation": "Successful job-ticket persistence replaces entry controls with a terminal saved receipt. Live operation completion consumes the old task, and Scan more explicitly starts a fresh ticket group; Back must not replay saved inputs. The terminal receipt now lists identities from the successfully submitted ticket snapshot and uses the existing safe FG_PATH Heading parent. Its header Back is the shared real-origin/fallback action; completion and Scan more ownership are unchanged. The existing saved-location text is a polite atomic status with its decorative success icon, inside the same receipt Panel; no additional focus or history owner.",
+      "expectation": "Successful job-ticket persistence replaces entry controls with a terminal saved receipt. Live operation completion consumes the old task, and Scan more explicitly starts a fresh ticket group; Back must not replay saved inputs. The terminal receipt now lists identities from the successfully submitted ticket snapshot and uses the existing safe FG_PATH Heading parent. Its header Back is the shared real-origin/fallback action; completion and Scan more ownership are unchanged. The existing saved-location text is a polite atomic status with its decorative success icon, inside the same receipt Panel; no additional focus or history owner. Loop8 adds a screen-reader-only span containing the existing saved ticket count inside that atomic status, so the announcement includes count and location. The visible Heading and terminal receipt lifecycle remain unchanged.",
       "uses": ["branch", "return"],
       "render": [
         {
@@ -3069,6 +3069,7 @@
             "lucide-react#CheckCircle2",
             "p",
             "p[role=status]",
+            "span",
             "src/components/ui/PageContainer#PageContainer",
             "src/components/ui/Panel#Panel",
             "src/components/ui/button#Button",
@@ -3080,12 +3081,17 @@
         }
       ],
       "tests": [
-        "src/features/finishedGoods/jobScan/JobScanScreen.capacity.test.tsx"
+        "src/features/finishedGoods/jobScan/JobScanScreen.capacity.test.tsx",
+        "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx"
       ],
       "cases": [
         {
           "file": "src/features/finishedGoods/jobScan/JobScanScreen.capacity.test.tsx",
           "name": "saves a ticket acquired just before submit without silently dropping it from an older render"
+        },
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
+          "name": "uploads one resized image, extracts independently, and saves its provider URL"
         }
       ]
     },
@@ -7806,7 +7812,7 @@
     {
       "id": "src/features/finishedGoods/PackageScanScreen.tsx#PackageAssignment:receiptId",
       "policy": "presentation",
-      "expectation": "Successful assignment replaces command fields with a terminal inventory receipt. Completion closes its owned review, and the receipt cannot resurrect an editable assignment on Back. The retained command form now uses the shared CheckboxField touch wrapper and an inline verified-location badge; the receipt branch, live operation completion, and separately owned scanner/review Dialogs are unchanged. The same Review action now occupies a responsive StickyActionBar within the disabled fieldset, with PageContainer reserving its height. Per-package FormField/Input controls retain the same numeric bounds and update callback while including the package code in their accessible names. The retained form adds Minus/Plus and reset-to-100 controls around the same fill input, with unchanged 1–100 bounds and sameSize rule. These controls do not alter the receipt or completion owner. The retained form puts existing Scan first and moves the unchanged no-coordinates explanation into native inline details/summary. Package Remove stays beside identity; numeric edits, sameSize, review and completion rules stay unchanged. Package and location section headings group the existing retained form; no new step or action.",
+      "expectation": "Successful assignment replaces command fields with a terminal inventory receipt. Completion closes its owned review, and the receipt cannot resurrect an editable assignment on Back. The retained command form now uses the shared CheckboxField touch wrapper and an inline verified-location badge; the receipt branch, live operation completion, and separately owned scanner/review Dialogs are unchanged. The same Review action now occupies a responsive StickyActionBar within the disabled fieldset, with PageContainer reserving its height. Per-package FormField/Input controls retain the same numeric bounds and update callback while including the package code in their accessible names. The retained form adds Minus/Plus and reset-to-100 controls around the same fill input, with unchanged 1–100 bounds and sameSize rule. These controls do not alter the receipt or completion owner. The retained form puts existing Scan first and moves the unchanged no-coordinates explanation into native inline details/summary. Package Remove stays beside identity; numeric edits, sameSize, review and completion rules stay unchanged. Package and location section headings group the existing retained form; no new step or action. Loop8 caller review: an aria-hidden Trash2 identifies the existing remove action. Scan location precedes its manual form, with the same scan handler and manual focus target; only presentation order changes.",
       "uses": ["branch"],
       "render": [
         {
@@ -7828,6 +7834,7 @@
             "lucide-react#Check",
             "lucide-react#Minus",
             "lucide-react#Plus",
+            "lucide-react#Trash2",
             "ol",
             "p",
             "p[role=alert]",
@@ -8453,7 +8460,7 @@
     {
       "id": "src/features/finishedGoods/PackageScanScreen.tsx#PackageAssignment:scanner",
       "policy": "overlay",
-      "expectation": "The actual package scanner Dialog owns Back/Close and late decoder delivery; dismissal retains the selected group, original query/hash and draft. Accepted count/latest identity and the existing operation error remain visible inside the same open Dialog; accepted/rejected resolution does not close it or change assignment rules. Done uses the same close event; Type the code instead closes then focuses the existing package/location field. Both consume the same Dialog entry and retain units.",
+      "expectation": "The actual package scanner Dialog owns Back/Close and late decoder delivery; dismissal retains the selected group, original query/hash and draft. Accepted count/latest identity and the existing operation error remain visible inside the same open Dialog; accepted/rejected resolution does not close it or change assignment rules. Done uses the same close event; Type the code instead closes then focuses the existing package/location field. Both consume the same Dialog entry and retain units. Loop8 uses a stable-height phone Dialog with a scrollable retained body, the existing order hint in DialogDescription, and a primary Done button. Footer DOM/Tab order, labels, pending predicates, handlers and focus return stay unchanged.",
       "integration": "dialog",
       "tests": ["src/features/finishedGoods/PackageScanScreen.test.tsx"],
       "cases": [
@@ -8474,7 +8481,7 @@
     {
       "id": "src/features/finishedGoods/PackageScanScreen.tsx#PackageAssignment:$overlay:Dialog:scanner",
       "policy": "overlay",
-      "expectation": "The actual package scanner Dialog owns Back/Close and late decoder delivery; dismissal retains the selected group, original query/hash and draft. Accepted count/latest identity and the existing operation error remain visible inside the same open Dialog; accepted/rejected resolution does not close it or change assignment rules. Done uses the same close event; Type the code instead closes then focuses the existing package/location field. Both consume the same Dialog entry and retain units.",
+      "expectation": "The actual package scanner Dialog owns Back/Close and late decoder delivery; dismissal retains the selected group, original query/hash and draft. Accepted count/latest identity and the existing operation error remain visible inside the same open Dialog; accepted/rejected resolution does not close it or change assignment rules. Done uses the same close event; Type the code instead closes then focuses the existing package/location field. Both consume the same Dialog entry and retain units. Loop8 uses a stable-height phone Dialog with a scrollable retained body, the existing order hint in DialogDescription, and a primary Done button. Footer DOM/Tab order, labels, pending predicates, handlers and focus return stay unchanged.",
       "integration": "dialog",
       "tests": ["src/features/finishedGoods/PackageScanScreen.test.tsx"],
       "cases": [
