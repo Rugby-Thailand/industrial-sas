@@ -1,0 +1,41 @@
+{
+  "kind": "Conditional one-operation release prerequisites satisfied; prelaunch receipt",
+  "head": "6649ca4b2d8e650538dd1c9c8fb22f53c29b5f23",
+  "applicationSource": "a77a0238c79f8890fafced8f5520d29f82656107",
+  "buildId": "eKaor6g7NhR25Qf0Le3gS",
+  "buildFingerprint": "b35cb39612b26f3648b8480a65503d9e41b44e8e822a48382ad31f74e967a698",
+  "runnerSha256": "c6fa0ba68734f56823461f07e8028de6f975361034297929d683f82f61526deb",
+  "boundarySha256": "604f4491e05eab3038114cea692d48091133796a7d893a471bd6389183677bd9",
+  "checks": [
+    {
+      "path": "output/ui-loop/s3/loop-4/checks-attempt-1.json",
+      "sha256": "3f486267cab6a9161dd6ee5a1ed38dee2c0e4a4c95193b3176865178368ae929"
+    },
+    {
+      "path": "output/ui-loop/s3/loop-4/checks-attempt-2.json",
+      "sha256": "85b65d4364a67b95cdcdf8d974baad88e765b508e0f42b4597c96e5ade6484af"
+    },
+    {
+      "path": "output/ui-loop/s3/loop-4/checks-attempt-3.json",
+      "sha256": "2184be6dd4766fe470f73f4f2dc23ad4e0407673bc3904a0296a62fcd6ab3715"
+    }
+  ],
+  "buildReceiptSha256": "80e45701a2e04e0f3d5bc84dce47a8c0c55c36ce603ee013ce06276bbd593198",
+  "buildIdentitySha256": "de5a35a4e94b88ecb18fef0e71ac15d87c4bfe6667ad97d3b6a012e194816028",
+  "passed": [
+    "204 current-pinned offline cases",
+    "323 caller/a11y cases and6 distinct DraftGuardProvider cases",
+    "12 a11y cases explicitly rechecked",
+    "68 navigation fixtures and inventory",
+    "Normal ESLint",
+    "Actual credential-free9context/10document scope/drain/reload proof plus existing sibling-race proof",
+    "Actual TH/EN unit-row PNG inspection; local clipping red\u2192green",
+    "Bun1.4.3 pre/post1193files0errors;Next16.4.1 production build;tsconfig exact restoration"
+  ],
+  "nextCommand": "python3 /tmp/industrial-ui-heavy.py python3 output/ui-loop/s3/loop-4/run-calibration-phase.py",
+  "exactScope": "Only fg-catalogue/fg-new THlight+ENdark390x844DPR2/1440x900DPR1;8shots;bootstrap+8contexts;max9contexts10docs10phases;one ticket/session;zero business writes;no retry",
+  "serverSwitch": "Fresh ownership/PPID/cwd/start/old served-asset verification before stopping only90380/90384; record new owned PIDs/build;verify new asset and ticket-free localized sign-in200 before auth",
+  "pendingNextBoundary": "bec129e7/PR129 shared footer correction; do not integrate mid-operation",
+  "fixtureWindow": "CLOSED",
+  "fullStageGate": false
+}
