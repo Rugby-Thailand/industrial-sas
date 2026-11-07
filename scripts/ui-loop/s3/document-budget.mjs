@@ -1,3 +1,4 @@
+import { unitsCardsShot } from "./units-cards-plan.mjs";
 import { calibrationShot } from "./calibration-plan.mjs";
 import { assertFocusPlan } from "./focus-plan.mjs";
 import {
@@ -45,7 +46,35 @@ export function createCalibrationDocuments(base, accounting, auth, plan, role) {
     }),
   };
 }
-function createDocuments(base, accounting, auth, focusPath) {
+export function createUnitsCardsDocuments(base, accounting, auth, plan, role) {
+  const shot = unitsCardsShot(plan, role);
+  // Only this authenticated exact-entry factory separates path from raw query.
+  const pathname = new URL(shot.path, base).pathname;
+  const documents = createDocuments(
+    base,
+    accounting,
+    auth,
+    pathname,
+    shot.path,
+  );
+  return {
+    ...documents,
+    summary: () => ({
+      ...documents.summary(),
+      operation: "units-cards-page",
+      plannedPaths: [shot.path],
+      coverage: shot.coverage,
+      label: shot.label,
+    }),
+  };
+}
+function createDocuments(
+  base,
+  accounting,
+  auth,
+  focusPath,
+  exactInitialPath = focusPath,
+) {
   const origin = new URL(base).origin;
   const plan = Object.freeze(
     focusPath ? [focusPath] : ["/th/sign-in", "/th/finished-goods"],
@@ -57,7 +86,7 @@ function createDocuments(base, accounting, auth, focusPath) {
   let transitionKind = null;
   let transitionPromise;
   let transitionAttempted = false;
-  const destination = origin + (focusPath ?? plan[1]);
+  const destination = origin + (exactInitialPath ?? plan[1]);
   const live = (record) => {
     if (
       !record ||

@@ -1,3 +1,4 @@
+import { unitsCardsShot } from "./units-cards-plan.mjs";
 import { calibrationShot } from "./calibration-plan.mjs";
 // Stage3-only adaptation of capture.mjs selectors/pixels/ARIA/axe contracts.
 // Receives only the reviewed session's fenced context and bounded close APIs.
@@ -110,13 +111,17 @@ export async function captureOwnedState(
   session,
   screen,
   variant,
-  { out, privateOut, axeSource, changes = [], calibrationRole },
+  { out, privateOut, axeSource, changes = [], calibrationRole, unitsCardsRole },
 ) {
   const { locale, theme, viewport } = variant;
+  if (calibrationRole !== undefined && unitsCardsRole !== undefined)
+    throw Error("Ambiguous finite capture role");
   const planned =
-    calibrationRole === undefined
-      ? undefined
-      : calibrationShot(session.calibrationPlan, calibrationRole);
+    unitsCardsRole !== undefined
+      ? unitsCardsShot(session.unitsCardsPlan, unitsCardsRole)
+      : calibrationRole === undefined
+        ? undefined
+        : calibrationShot(session.calibrationPlan, calibrationRole);
   if (
     planned &&
     (screen !== planned.screen ||
@@ -127,7 +132,16 @@ export async function captureOwnedState(
     throw Error("Calibration capture differs from exact plan");
   const { base, fixture, createContext, closeContext, storageState } = session;
   const name = `${screen.id}__${locale}-${viewport}-${theme}`;
-  const result = { name, screen: screen.id, locale, theme, viewport };
+  const result = {
+    name,
+    screen: screen.id,
+    locale,
+    theme,
+    viewport,
+    ...(unitsCardsRole !== undefined
+      ? { coverage: planned.coverage, label: planned.label }
+      : {}),
+  };
   const raw = { consoleErrors: [] };
   const context = await createContext(
     {
@@ -141,7 +155,11 @@ export async function captureOwnedState(
     {
       readOnly: true,
       readFault: readFaultFor(screen),
-      ...(planned ? { calibrationRole } : {}),
+      ...(planned
+        ? unitsCardsRole !== undefined
+          ? { unitsCardsRole }
+          : { calibrationRole }
+        : {}),
     },
   );
   let page;

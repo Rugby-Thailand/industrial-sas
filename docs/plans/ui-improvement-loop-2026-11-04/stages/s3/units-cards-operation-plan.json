@@ -1,0 +1,72 @@
+{
+  "kind": "Exact offline units/cards batch plan; LIVE NOT RELEASED",
+  "definitions": ["fg-units", "fg-cards"],
+  "manifestSha256": "8e0cb79adf73dbdeaf7ef593eedf3dd78ac3be20cc53733b136de1a2c9e03853",
+  "initialEntries": {
+    "fg-units": "/finished-goods?fg=%7B%22tab%22%3A%22pallets%22%7D",
+    "fg-cards": "/finished-goods?fg=%7B%22layout%22%3A%22cards%22%7D"
+  },
+  "variants": [
+    {
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "width": 390,
+      "height": 844,
+      "deviceScaleFactor": 2
+    },
+    {
+      "locale": "th",
+      "theme": "light",
+      "viewport": "desktop",
+      "width": 1440,
+      "height": 900,
+      "deviceScaleFactor": 1
+    },
+    {
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "width": 390,
+      "height": 844,
+      "deviceScaleFactor": 2
+    },
+    {
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "desktop",
+      "width": 1440,
+      "height": 900,
+      "deviceScaleFactor": 1
+    }
+  ],
+  "supplement": {
+    "definition": "fg-cards",
+    "originalViewports": ["desktop"],
+    "additionalViewports": ["mobile"],
+    "additionalShots": 2,
+    "label": "Supplemental phone mobile-list fallback (not mobile cards)",
+    "source": "FinishedGoodsCatalogue.tsx: mobile || layout === table",
+    "originalManifestUnchanged": true,
+    "scoreInheritance": false
+  },
+  "shotCount": 8,
+  "contexts": 9,
+  "actualDocumentsMaximum": 10,
+  "routePhases": 10,
+  "bootstrap": ["/th/sign-in", "/th/finished-goods"],
+  "entryRule": "Exactly one owned page/document per planned shot. Trusted factory derives pathname plus exact raw encoded destination; full URL equality remains mandatory. No query normalization or semantic comparison.",
+  "forbidden": [
+    "setup or after steps",
+    "read faults",
+    "local draft edits",
+    "route change or reload",
+    "popup/subframe admission",
+    "additional ticket",
+    "retry",
+    "business delivery"
+  ],
+  "authAndCleanup": "Same exact owned ticket/session, immutable document/SDK/org/token/tab final checks, original per-document/global caps, worker/LNA/HTTP/WS fences, scoped/global freeze/drain and exact cleanup",
+  "fixtureWindow": "CLOSED",
+  "liveStatus": "Source/hash inspection required before live execution"
+}

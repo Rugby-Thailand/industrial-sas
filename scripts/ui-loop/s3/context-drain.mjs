@@ -1,3 +1,4 @@
+import { assertUnitsCardsPlan } from "./units-cards-plan.mjs";
 import { assertCalibrationPlan } from "./calibration-plan.mjs";
 // Finite visual-operation scoped lifetimes; shared accounting/caps are never copied/reset.
 import { createAuthDrain } from "./auth-drain.mjs";
@@ -7,7 +8,11 @@ export function createScopedAuthDrains(
   diagnostic = () => {},
   calibrationPlan,
 ) {
-  if (calibrationPlan) assertCalibrationPlan(calibrationPlan);
+  if (calibrationPlan) {
+    if (calibrationPlan.operation === "units-cards")
+      assertUnitsCardsPlan(calibrationPlan);
+    else assertCalibrationPlan(calibrationPlan);
+  }
   const maximumScopes = calibrationPlan ? calibrationPlan.contexts : 3;
   const scopes = [];
   let frozen = false;

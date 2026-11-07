@@ -1,0 +1,69 @@
+{
+  "kind": "Offline exact units/cards selection seam; live NOT released",
+  "authorizedHelperChanges": {
+    "document-budget.mjs": "90992b604e4f6f54b8834270ce86a3a1765ee1e35206e71c1254190678305918"
+  },
+  "helperHashes": {
+    "units-cards-plan.mjs": "fac051ecaff47a53755d923db658af02015db438099f5b181ec656f4ff57f841",
+    "units-cards-core.mjs": "a15780bcfa9408b3526aaf3f179903d61a998268317433e0db7706545979250d",
+    "document-budget.mjs": "90992b604e4f6f54b8834270ce86a3a1765ee1e35206e71c1254190678305918",
+    "context-drain.mjs": "c23fdf947d37e40563a77b4e374806339bcc1b866b8f94ed5b134260bcb7c705",
+    "session.mjs": "d897dc902ced373b3595385bf01858bb27f3b5448fc4a8c7fecac33f7a6f6ebc",
+    "capture-owned-core.mjs": "491ca5291e040c9e0929786562d25cb6014f706a8dfe9cfc023d68f4abdc4eb0"
+  },
+  "unchangedHelpers": {
+    "auth-capabilities.mjs": "84ae887dce8a310db984760415d5272e07b890d8e1719a666f7453e9fb69ca7f",
+    "auth-drain.mjs": "940ad71f3c9f67a2a6b28327e56209b55f23fc13399eecb1f92f3286f98ae957",
+    "auth-http.mjs": "ad463a807780674e3e28fbdac4648b2fed07f8dee8de1ad0bb68f6127ee80133",
+    "auth-lifecycle.mjs": "62b64129ff05a127c426160409cdf290491c0d643560f6791e30eb8b27cef8c6",
+    "auth-redirects.mjs": "792222f75af615202bc28a6c8ba683a647fe50ca3aa2418e613bbb5e4058c0f8",
+    "calibration-core.mjs": "30ecec38204f6d446828494a4d020967a40ac46fafecd0a55f1c3171b0569e7b",
+    "calibration-plan.mjs": "bfca3d1fcbd49712a0dfdc88f2e740b1cfc13a5052cbc7554ca049f4d160e0b5",
+    "capture-read-faults.mjs": "e456782368ae6038c914bf6ca014a95b5e9680edcb5f33400ccd7a9afa645e6a",
+    "clerk-asset.mjs": "4b80295491e65b2b02a1082ffe613745072d3a061aacd5370311c4ef53248f13",
+    "clerk-cache-action.mjs": "b8d616c35f3db7acf1115255ced29ba28f1eb325ad77d6c95d23c6fe6341647b",
+    "document-diagnostics.mjs": "9f70266abf44e2aadc2f4aec6be4a1c2ba43f13eef98859a0213b787a1a616d1",
+    "focus-plan.mjs": "e962f667091a95a280d728ed53817e77b59049d14df7be9d8e9c6afca648a8a7",
+    "http-diagnostics.mjs": "97610316229551edc363382d46758fcf8ef48fcaf2446036b5403e1ecf188125",
+    "local-network.mjs": "4a289bbd35a1d24928899733ca0bd3a652405aa3c600e9235a8ce62bcd374edd",
+    "recorded-build.mjs": "34a11f64f72ffe72ab6c14216ae54d8b2c2993062f2c6f89c77fcc62e7af2138",
+    "route-transition.mjs": "6a08d55f42738e435ac08758cab4a5e02095c36bae283fd6f3b02e8f12dd8e15",
+    "runtime-guards.mjs": "638a263ae1f535366b22df161bf16ce21f981743307962eacd83944a033560f5",
+    "session-diagnostics.mjs": "0e077b86c79d00dcf02d2662b0bd1846030b75245aa188d814e34037f3a269f4",
+    "session-teardown.mjs": "d15a6b3d26a546202273a05b7a0af7c6e89c41b9eaeeec48e1d995456e62c2fa"
+  },
+  "normalizedPrivateCoreBodySha256": "fec903b78e6a2718b86967da402403a23eea3b453257391cc2abfa4e434a3d2a",
+  "onlyPrivateCoreChange": "Destination uses exactInitialPath defaulting to focusPath. Only authenticated units/cards factory supplies separate raw query entry. Full live/admit/framenavigated URL equality and all immutable document/SDK/cap checks unchanged.",
+  "frozenLoop4": "output/ui-loop/s3/frozen-loop-4-a77a0238",
+  "integratedMain": "786ac6f30ca92f26b7a8f721a0bba20d4e11e6fe",
+  "sharedFooterPatch": "bec129e71b8ae99c08c90d8cc43205b164e5c82d",
+  "existingStateInventory": {
+    "path": "output/ui-loop/s3/loop-5/remaining-capture-inventory.json",
+    "sha256": "d44a944d3f6a0538b4a8e172e81fb86d92a0b3941885939ed9e0ab1a389bcfc5",
+    "mode": "0600: exact business route IDs, no auth credentials",
+    "definitions": 40,
+    "originalShots": 158,
+    "closedReservedShots": 12,
+    "supplementalPhoneFallbackShots": 2
+  },
+  "fixtureWindow": "CLOSED",
+  "checks": {
+    "receipt": "output/ui-loop/s3/loop-5/checks-attempt-1.json",
+    "sha256": "523b83aad5a007fae7d32cc8ab1bde0bf598e9388e44d775b5d216c4d68addee",
+    "allExitZero": true,
+    "nodeCases": 212,
+    "credentialFreeChromiumCases": 3,
+    "callerGuardCases": 369,
+    "callerGuardFiles": 13,
+    "navigationFixtures": 68,
+    "normalESLint": true,
+    "note": "The nonexistent ConfirmDialog.test.tsx filter ran no cases. Actual ForegroundOrdering suite is separately queued before build; no coverage claimed from that filter."
+  },
+  "credentialFreeProof": {
+    "path": "output/ui-loop/s3/loop-5/units-cards-offline-1794012873482.json",
+    "sha256": "d478042889b96a6edebf145cc4c3f85b83cbfe299cae8071cfc2b32125996933",
+    "reloadRefusal": "one deliberate final reload refused; no live/auth use",
+    "backendCalls": 0,
+    "clerkCalls": 0
+  }
+}

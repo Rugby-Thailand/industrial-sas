@@ -1,4 +1,8 @@
 import {
+  loadUnitsCardsPlan,
+  createUnitsCardsAllocation,
+} from "./units-cards-plan.mjs";
+import {
   loadCalibrationPlan,
   createCalibrationAllocation,
 } from "./calibration-plan.mjs";
@@ -17,6 +21,7 @@ import {
   createCompatibilityDocuments,
   createFocusDocuments,
   createCalibrationDocuments,
+  createUnitsCardsDocuments,
 } from "./document-budget.mjs";
 import {
   loadFocusPlan,
@@ -48,14 +53,18 @@ export async function withSession(
   } = {},
 ) {
   if (
-    !["compatibility", "focus", "calibration"].includes(operation) ||
+    !["compatibility", "focus", "calibration", "units-cards"].includes(
+      operation,
+    ) ||
     (operation !== "compatibility" && onMutation)
   )
     throw Error("Unsupported session operation");
   const focusPlan = operation === "focus" ? loadFocusPlan() : undefined;
   const calibrationPlan =
     operation === "calibration" ? loadCalibrationPlan() : undefined;
-  const visualPlan = focusPlan ?? calibrationPlan;
+  const unitsCardsPlan =
+    operation === "units-cards" ? loadUnitsCardsPlan() : undefined;
+  const visualPlan = focusPlan ?? calibrationPlan ?? unitsCardsPlan;
   process.loadEnvFile(".env.local");
   const base = stage3AppBase();
   if (
@@ -100,7 +109,11 @@ export async function withSession(
   };
   const progress = createSessionProgress(emitSessionDiagnostic);
   const authDrain = visualPlan
-    ? createScopedAuthDrains(accounting, emitSessionDiagnostic, calibrationPlan)
+    ? createScopedAuthDrains(
+        accounting,
+        emitSessionDiagnostic,
+        calibrationPlan ?? unitsCardsPlan,
+      )
     : createAuthDrain(accounting, emitSessionDiagnostic);
   const auth = {
     origin:
@@ -135,12 +148,20 @@ export async function withSession(
     ? createFocusAllocation(focusPlan, accounting)
     : calibrationPlan
       ? createCalibrationAllocation(calibrationPlan, accounting)
-      : undefined;
+      : unitsCardsPlan
+        ? createUnitsCardsAllocation(unitsCardsPlan, accounting)
+        : undefined;
   const contextRecords = new Map();
   let focusReady = false;
   const createContext = async (
     options,
-    { readOnly = true, readFault, focusLocale, calibrationRole } = {},
+    {
+      readOnly = true,
+      readFault,
+      focusLocale,
+      calibrationRole,
+      unitsCardsRole,
+    } = {},
   ) => {
     if (readFault !== undefined && !readOnly)
       throw Error("Read fault requires a read-only context");
@@ -148,10 +169,12 @@ export async function withSession(
       throw Error("Focus requires read-only unfaulted context");
     if (
       (calibrationRole !== undefined && !calibrationPlan) ||
-      (focusLocale !== undefined && !focusPlan)
+      (focusLocale !== undefined && !focusPlan) ||
+      (unitsCardsRole !== undefined && !unitsCardsPlan)
     )
       throw Error("Mismatched visual context role");
-    const role = calibrationRole ?? focusLocale ?? "bootstrap";
+    const role =
+      unitsCardsRole ?? calibrationRole ?? focusLocale ?? "bootstrap";
     if (
       visualPlan &&
       role !== "bootstrap" &&
@@ -173,7 +196,15 @@ export async function withSession(
               calibrationPlan,
               role,
             )
-          : documents;
+          : unitsCardsPlan && role !== "bootstrap"
+            ? createUnitsCardsDocuments(
+                base,
+                accounting,
+                auth,
+                unitsCardsPlan,
+                role,
+              )
+            : documents;
     const ownedContext = await createFencedContext(browser, options, contexts, {
       base,
       auth,
@@ -310,6 +341,7 @@ export async function withSession(
       ownPage,
       focusPlan,
       calibrationPlan,
+      unitsCardsPlan,
     });
     progress.callbackCompleted();
     progress.begin("post-callback");
