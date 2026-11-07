@@ -1,0 +1,23 @@
+{
+  "reason": "Post-stage diff check found raw unified-diff blank context lines as trailing whitespace. Original checkpoint command continued to commit despite diff-check failure; it is not claimed passed. This follow-up serializes only three raw patch copies as JSON, preserving exact reversible bytes. Original output patches and all scores/frozen inputs unchanged. Earlier copy receipts name the pre-transport paths; this map records their current transport paths.",
+  "items": [
+    {
+      "originalCopiedPath": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-footer-attempt-2-wrapper.diff",
+      "transportPath": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-footer-attempt-2-wrapper.diff.json",
+      "originalSha256": "ee556900bb61067c986ed67df3a0aa31d0d0c6e5215ba5bb27409562021fa40c",
+      "exactReversalVerified": true
+    },
+    {
+      "originalCopiedPath": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-test_audit_admission_v4.py.diff",
+      "transportPath": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-test_audit_admission_v4.py.diff.json",
+      "originalSha256": "db410c0e1eab62308816a88ff94d663b1813568b4cd3b7153abfc52339090600",
+      "exactReversalVerified": true
+    },
+    {
+      "originalCopiedPath": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-test_audit_guard_v4.py.diff",
+      "transportPath": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-test_audit_guard_v4.py.diff.json",
+      "originalSha256": "3f23c2ece5fd024205308add834ad93935c1bd0fe0b3ba963c9b3a31d5f906c2",
+      "exactReversalVerified": true
+    }
+  ]
+}

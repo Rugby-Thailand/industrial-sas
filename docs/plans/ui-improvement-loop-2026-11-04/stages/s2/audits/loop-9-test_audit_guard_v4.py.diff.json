@@ -1,0 +1,6 @@
+{
+  "originalPath": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-9-test_audit_guard_v4.py.diff",
+  "sha256": "3f23c2ece5fd024205308add834ad93935c1bd0fe0b3ba963c9b3a31d5f906c2",
+  "encoding": "UTF-8 string, exact raw patch bytes recovered by encoding patch as UTF-8",
+  "patch": "--- prior/test_audit_guard_v3.py\n+++ test_audit_guard_v4.py\n@@ -9,7 +9,7 @@\n \n from audit_guard_v2 import (GuardError, System, binding_path, exclusive_json, finish_guard,\n                             start_guard)\n-from audit_observer_v3 import expected_identity, verify_lock\n+from audit_observer_v4 import expected_identity, verify_lock\n \n \n def snap(pid, parent, executable):\n"
+}
