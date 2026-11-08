@@ -1,0 +1,37 @@
+{
+  "independentReviewSha256": "34c6197ba101353432574faacc354221ab9a9792eac4ef4848acaa8d06e34774",
+  "preparationHead": "e5441f3f8164a7f9b0cb474fc422475489128346",
+  "historicalApplicationSource": "07a3e1e858f8a99d4213d60e35803f65e54e68bc",
+  "sourceFilesUnchanged": 889,
+  "frozenBindingsUnchanged": {
+    "artifacts": 332,
+    "harness": 16,
+    "runners": 5,
+    "inputs": 10,
+    "prompts": 18
+  },
+  "pausedAttemptArtifactsAbsent": 32,
+  "sourceHashes": {
+    "native-adapter.draft.mjs": "63372d5943c4c2234f12dc146b413bc565fbf5d926078f738c28b5a0631a4458",
+    "audit-sol.native-draft.mjs": "a7070148dd87499d5de4635cbd918a8fc5317a2df6645d7bec4257969edfde2d",
+    "audit-kiro.native-draft.mjs": "5a3159114d40014f35faf84c09b43f25807b136fef018f421f58b7d76e81ec67",
+    "sol-native.diff": "b7cdedf842904d26f352986994e217f74413c966d85180d5f5b22b09b3d2e68c",
+    "kiro-native.diff": "7893007d7ab2353ba38e649b4233810b89a8b4b6fa39e9da8967626d89f8c25b",
+    "check-new-wiring-once.mjs": "b654ff663a9f367131082b2155677b89e7d77b21c8f2436ddda7859909086cae"
+  },
+  "planSha256": "0126ff7eb5c6a5fe0cfb935f342e890ed98c850f7b2d0855bfdff176f2087ae9",
+  "draftManifestSha256": "1425bc4b1d09eeb92795fd6fb34a184158b7786a204d703c10bad1ae11eebc38",
+  "wiringResultSha256": "c46475a5e572735c876a4af0ad5de75528bde7424de5a03ce045710bc9324ce5",
+  "wiringExitSha256": "b23c5750607770c370fd16a6bac794668f5720963b8bba7bce9ff3995721ac59",
+  "syntaxChecks": 4,
+  "changedWiringFakeChildren": 1,
+  "prior12plus24NotRepeated": true,
+  "nativeReleaseCreated": false,
+  "nativeAdoption": false,
+  "modelCliCalls": 0,
+  "limits": [
+    "Real admission bridge not live-exercised; fake admission explicitly injected.",
+    "Kiro integration source/syntax-only in this narrow check; prior12pairproof separate.",
+    "Unknown38byte/1entry child env delta and realCLI/provider/context/image/semantic limits retained."
+  ]
+}

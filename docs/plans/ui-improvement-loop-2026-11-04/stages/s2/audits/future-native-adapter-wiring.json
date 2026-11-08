@@ -1,0 +1,91 @@
+{
+  "result": {
+    "scope": "One Sol first-group changed-adapter wiring path only; no repeated12+24campaign",
+    "passed": true,
+    "adapterSha256": "63372d5943c4c2234f12dc146b413bc565fbf5d926078f738c28b5a0631a4458",
+    "priorFakeSourceSha256": "dd83ec989617849784bdfe22f9fbabd0e616485e4ae2d2d3a5844d6f1f9e3712",
+    "reusedFakeSpawnMethodSha256": "8e2156671dc0345d1a908d365377400e5b8b44d46ea7a85483be6724b647de2b",
+    "reusedFakeMethodBodyUnchanged": true,
+    "fakeSpawnCount": 1,
+    "nativeReceiver": {
+      "mode": "stdin",
+      "bytes": 731582,
+      "sha256": "63e2355899bb1e6044d92e61a9c7900daded2f103cbe986a48f288fa1028b074",
+      "environmentBytes": 2477,
+      "environmentCount": 47,
+      "argvBytes": 2037,
+      "argvCount": 40
+    },
+    "observedEnvironmentDelta": {
+      "bytes": 38,
+      "count": 1
+    },
+    "currentSuppliedEnvironmentOverhead": {
+      "count": 46,
+      "bytes": 2439
+    },
+    "admissionCalls": 2,
+    "admissionLimit": "Injected existing fake identity/admission; real observer bridge is source-only, not live-exercised.",
+    "gates": {
+      "missingRealReleaseRefused": true,
+      "draftManifestRefused": true,
+      "duplicateSpawnRefused": true
+    },
+    "deliveryReceipt": {
+      "releaseId": "UNISSUED-future-first-pair",
+      "inputSha256": "63e2355899bb1e6044d92e61a9c7900daded2f103cbe986a48f288fa1028b074",
+      "inputBytes": 731582,
+      "argvBytesIncludingNul": 1858,
+      "environmentBytesIncludingNul": 2439,
+      "environmentEntries": 46,
+      "accountedBytes": 21377,
+      "argMax": 1048576,
+      "identity": {
+        "runner": "FAKE_WIRING_IDENTITY_ONLY",
+        "phaseId": "fake-once",
+        "heavyOwnerPid": "FAKE"
+      },
+      "phase": "validated-before-spawn",
+      "providerCompletenessEstablished": false
+    },
+    "claim": {
+      "releaseId": "UNISSUED-future-first-pair",
+      "model": "sol",
+      "group": 1,
+      "inputSha256": "63e2355899bb1e6044d92e61a9c7900daded2f103cbe986a48f288fa1028b074",
+      "inputBytes": 731582,
+      "identity": {
+        "runner": "FAKE_WIRING_IDENTITY_ONLY",
+        "phaseId": "fake-once",
+        "heavyOwnerPid": "FAKE"
+      },
+      "phase": "prepared-not-spawned"
+    },
+    "originalDraftUnchanged": true,
+    "noRealReleaseCreated": true,
+    "noRawAuditPersisted": true,
+    "modelCliInvocations": 0,
+    "limits": [
+      "Native Node receiver only; no Codex/Kiro parser, provider/context/image/semantic proof.",
+      "Unknown38byte child environment delta remains separate.",
+      "Original model timers/options/lifecycle remain in unchanged integration context; not rerun as a broad campaign."
+    ]
+  },
+  "exit": {
+    "startedAt": "2026-11-08T09:59:21.612064+00:00",
+    "closedAt": "2026-11-08T09:59:22.072304+00:00",
+    "command": [
+      "python3",
+      "/tmp/industrial-ui-heavy.py",
+      "node",
+      "output/ui-loop/s2/future-full-text-delivery/native-adapter-draft/check-new-wiring-once.mjs"
+    ],
+    "exitCode": 0,
+    "modelCliInvocations": 0
+  },
+  "log": {
+    "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/native-adapter-draft/wiring-once.log",
+    "sha256": "7980c6d9b0092a9b05079a922a8b5bf05b8d509e4c4bd903b6fab4bb737db742",
+    "text": "Stage 2 queued for one bounded heavy phase\nStage 2 acquired heavy slot\n{\"wiringPassed\":true,\"harmlessChildren\":1,\"modelCliInvocations\":0}\n"
+  }
+}
