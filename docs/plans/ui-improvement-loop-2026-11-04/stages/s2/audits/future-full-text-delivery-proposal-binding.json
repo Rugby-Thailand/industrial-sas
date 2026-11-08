@@ -1,0 +1,12 @@
+{
+  "checkpointCommit": "96d9b7e42eac5564dfd20850b1ed626202d9e0dc",
+  "rootReadinessSha256": "93220c9c158629e406f60a047a9bafa7ef63a755082bfc8c38a0f99229389d4e",
+  "packagerSha256": "2d09d347116cb550ed106aa5da85f144aefdc02b4b11d89207de5305f8432bb1",
+  "offlineVerificationSha256": "4b97c18c4d50d86ffdb70fb14223e767d254ff6283833295e575f018526f05b1",
+  "packageSha256": "f3ecbc868ef7dffe6ebd9bacffd0c753d23c274ff494cf9f0c2a8627d8308a0e",
+  "specimenSha256": "986a33469c29ea2c211f2c5f942194bb36097c855f42ff7dd86db88ee6c74fed",
+  "all14SourceHashesStillEqual": true,
+  "originalPromptsAndRunnersUnchanged": true,
+  "modelsLaunched": 0,
+  "readyForModelRelease": false
+}

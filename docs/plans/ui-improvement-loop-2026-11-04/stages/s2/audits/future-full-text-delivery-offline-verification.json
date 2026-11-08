@@ -1,0 +1,184 @@
+{
+  "scope": "Offline prospective transport specimen from preserved Loop13 bytes; not a future freeze or prompt release.",
+  "documents": [
+    {
+      "index": 1,
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/frozen-inputs/PRODUCT.md",
+      "bytes": 3434,
+      "sha256": "e42aff08a2cbd35838bf4ff6f2b6bfb734cd2551df1c843297e9bcac9d043bca"
+    },
+    {
+      "index": 2,
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/frozen-inputs/design-system.md",
+      "bytes": 43343,
+      "sha256": "8550294b2dcef0cf3c70001f291f6b420da091ca10118777333fcedc64756534"
+    },
+    {
+      "index": 3,
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/frozen-inputs/rubric.md",
+      "bytes": 6861,
+      "sha256": "859e245408bec4ade764cbec3c0bdf5746a98fd11d486477b2bf7caea653d680"
+    },
+    {
+      "index": 4,
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/frozen-inputs/decisions.md",
+      "bytes": 11250,
+      "sha256": "571839de5b06c39816eadb8639f00afb2b4b53c674e126ab34eea9b8961a6d41"
+    },
+    {
+      "index": 5,
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/frozen-inputs/ui-competitive-benchmark-2026-11-04.md",
+      "bytes": 66030,
+      "sha256": "46db72ad307796fa817577bbbbf62e90498db6a7fa7ec00ee9146f53c3fbee89"
+    },
+    {
+      "index": 6,
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/frozen-inputs/audit.schema.json",
+      "bytes": 2504,
+      "sha256": "e5fc7e40e9087c61a3b72f81173ef1c5f7d56a1fa9c74c2052c2ab9eb79910df"
+    },
+    {
+      "index": 7,
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/runtime-qa-compact.json",
+      "bytes": 486118,
+      "sha256": "bcbf150c343de4372e085ce8dbc5e506ce8dce3b8ed163815b928a6dbdc94d5c"
+    },
+    {
+      "index": 8,
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/runtime-compaction-verification.json",
+      "bytes": 771,
+      "sha256": "a6b9ab48a0abc08313cc0de82f6dc021450b83294196cf5f33eb23d77bd3f127"
+    },
+    {
+      "index": 9,
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/runtime-enrichment-verification.json",
+      "bytes": 1301,
+      "sha256": "25c797b39ea561b386934b80173f50eb81badd7bf6ab18cc981833a14230fe05"
+    },
+    {
+      "index": 10,
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/runtime-independent-verification.json",
+      "bytes": 32763,
+      "sha256": "c438cf31efecec183b540e52a9e99ee7edfeaae361c2b941619079971211c49f"
+    },
+    {
+      "index": 11,
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/runtime-inline-reconciliation.json",
+      "bytes": 760,
+      "sha256": "515e28e7a288488987ecd28ddfbcc7ed0a4059d559acbe69e5848dfa223b9a66"
+    },
+    {
+      "index": 12,
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/barcode-browser-verification.json",
+      "bytes": 17007,
+      "sha256": "e8840cb0160c4e6a6a1351eda4cffe77fd932fcc69d4e18d7e73ac88f577432e"
+    },
+    {
+      "index": 13,
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/footer-runtime-root-result.json",
+      "bytes": 8672,
+      "sha256": "9b386bc0347090ab7990cf7aed4763cd05b857b2b14d1e0858a09f2cadb7c743"
+    },
+    {
+      "index": 14,
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/barcode-browser-attempt-1-exit.json",
+      "bytes": 722,
+      "sha256": "e53ea388ecaaa326c63e0c00eda3750e92618c548a841fab0ba886ccef744c9a"
+    }
+  ],
+  "allSixGroupsSameTextPathsHashesOrder": true,
+  "packageBytes": 684908,
+  "packageSha256": "f3ecbc868ef7dffe6ebd9bacffd0c753d23c274ff494cf9f0c2a8627d8308a0e",
+  "sourceBytesTotal": 681536,
+  "all14ReassembledByteExact": true,
+  "sourceFilesUnchanged": true,
+  "largestOldPrompt": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/prompt-sol-g3.md",
+  "largestOldPromptSha256": "ca47c7450c9298e520fab91f6760ad52a91032b31eb1b53b1749c85bc5121fc0",
+  "packetBytes": 714425,
+  "packetSha256": "986a33469c29ea2c211f2c5f942194bb36097c855f42ff7dd86db88ee6c74fed",
+  "nativeSCARGMAX": 1048576,
+  "fakeProcessCases": [
+    {
+      "name": "small-argv-control",
+      "transport": "argv",
+      "payloadBytes": 4096,
+      "payloadSha256": "f302957da5220938a7e3e51a8718c79b9e00dc13ab2119e8cfc978f041720382",
+      "fakeExecutable": "/opt/homebrew/opt/python@3.14/bin/python3.14",
+      "argvStringBytesIncludingNul": 4341,
+      "credentialFreeEnvironment": {
+        "LANG": "C",
+        "LC_ALL": "C",
+        "PYTHONUTF8": "1",
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "modelCliInvoked": false,
+      "timeoutSeconds": 10,
+      "exitCode": 0,
+      "stdout": "{\"bytes\": 4096, \"sha256\": \"f302957da5220938a7e3e51a8718c79b9e00dc13ab2119e8cfc978f041720382\"}\n",
+      "stderr": "",
+      "byteExactReceipt": true
+    },
+    {
+      "name": "complete-packet-stdin",
+      "transport": "stdin",
+      "payloadBytes": 714425,
+      "payloadSha256": "986a33469c29ea2c211f2c5f942194bb36097c855f42ff7dd86db88ee6c74fed",
+      "fakeExecutable": "/opt/homebrew/opt/python@3.14/bin/python3.14",
+      "argvStringBytesIncludingNul": 245,
+      "credentialFreeEnvironment": {
+        "LANG": "C",
+        "LC_ALL": "C",
+        "PYTHONUTF8": "1",
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "modelCliInvoked": false,
+      "timeoutSeconds": 10,
+      "exitCode": 0,
+      "stdout": "{\"bytes\": 714425, \"sha256\": \"986a33469c29ea2c211f2c5f942194bb36097c855f42ff7dd86db88ee6c74fed\"}\n",
+      "stderr": "",
+      "byteExactReceipt": true
+    },
+    {
+      "name": "complete-packet-argv",
+      "transport": "argv",
+      "payloadBytes": 714425,
+      "payloadSha256": "986a33469c29ea2c211f2c5f942194bb36097c855f42ff7dd86db88ee6c74fed",
+      "fakeExecutable": "/opt/homebrew/opt/python@3.14/bin/python3.14",
+      "argvStringBytesIncludingNul": 714670,
+      "credentialFreeEnvironment": {
+        "LANG": "C",
+        "LC_ALL": "C",
+        "PYTHONUTF8": "1",
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "modelCliInvoked": false,
+      "timeoutSeconds": 10,
+      "exitCode": 0,
+      "stdout": "{\"bytes\": 714425, \"sha256\": \"986a33469c29ea2c211f2c5f942194bb36097c855f42ff7dd86db88ee6c74fed\"}\n",
+      "stderr": "",
+      "byteExactReceipt": true
+    }
+  ],
+  "packageRejectionChecks": [
+    {
+      "case": "truncated-tail",
+      "rejected": true
+    },
+    {
+      "case": "altered-header",
+      "rejected": true
+    },
+    {
+      "case": "extra-trailing-byte",
+      "rejected": true
+    }
+  ],
+  "originalRunnerOrPromptModified": false,
+  "modelsLaunched": 0,
+  "limits": [
+    "Fake Python transport proves only byte delivery at this size with the recorded small credential-free environment.",
+    "No proof of Kiro stdin support, provider/context capacity, semantic full reading or tool-output completeness.",
+    "No future source bytes, prompt, runner, options, model, deadline or campaign approved by this specimen."
+  ],
+  "readyForModelRelease": false
+}

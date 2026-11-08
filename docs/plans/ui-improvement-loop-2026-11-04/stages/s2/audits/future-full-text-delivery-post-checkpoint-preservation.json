@@ -1,0 +1,18 @@
+{
+  "historicalApplicationSource": "07a3e1e858f8a99d4213d60e35803f65e54e68bc",
+  "checkpointHead": "96d9b7e42eac5564dfd20850b1ed626202d9e0dc",
+  "headDifference": "Committed evidence and previously pinned runtime-helper correction only; application tree equal. Frozen historical source identity is not relabeled.",
+  "applicationFingerprint": "5f12bcbe889ffa61de02b58a9d5c03d12ee6415159fc0cda2bcbba152a869637",
+  "applicationFiles": 889,
+  "allPreservedFrozenByteBindings": {
+    "artifacts": 332,
+    "harness": 16,
+    "runnerHashes": 5,
+    "frozenInputs": 10,
+    "promptsAndManifests": 18
+  },
+  "proposalCopiesReconciled": true,
+  "originalCampaignResumed": false,
+  "modelsLaunchedByProposal": 0,
+  "gatePassed": false
+}
