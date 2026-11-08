@@ -1,0 +1,43 @@
+{
+  "status": "released-finite-credential-free-diagnostic-only",
+  "bindings": [
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-12/correction/lookup-attempt-3-source-diagnosis.json",
+      "sha256": "4b2b033e87850a45906499c337b46cb57917c33abc1129aff54d99c1eb0a23a6"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx",
+      "sha256": "e9799ce16e26b2ac008e5e92b6b0ddb9f263032c522b6b4a8b1c40d6d955c5e0"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/@testing-library/dom/dist/queries/label-text.js",
+      "sha256": "e858a82b5edf441b7f6c7baebcf2c620187f4f8ec1b4558b980165edab05449b"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/@testing-library/dom/dist/queries/role.js",
+      "sha256": "b84766f4caa2005fca0968aa353e213ce7ae70ed1fad009f59f3fa96cdf496cc"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/@testing-library/jest-dom/dist/matchers-3ed9c960.js",
+      "sha256": "8b255bb913e0df2ba4600ed6a3ee2b312ad87cc2d24c0b8e2f33b5dea4388846"
+    }
+  ],
+  "captureScope": [
+    "One distinct copied actual-case diagnostic under the normal fair slot, worker1 and unchanged30000ms case deadline. Preserve the original canonical test byte-exact.",
+    "Retain the actual initial render, first image decode/explicit acceptance, camera reopen and existing49camera additions with unchanged mocks and callbacks. Add monotonic start/end markers around each existing stage, persisted incrementally.",
+    "Immediately after the existing camera-additions act completes, persist a DOM snapshot and timing metadata, then stop before the expensive canonical count/assertion and second image flow. Do not claim successful caller validation or bypass any canonical test.",
+    "Record snapshot serialization/write timing separately. Capture current input values/checked/selected properties separately because serialized HTML alone need not preserve live form state; bind exact document URL, test setup, library versions/configuration and available style context without environment secrets.",
+    "If timeout or capture failure occurs, preserve partial timings and stop; no replacement capture/retry. Remove temporary copied test and verify original source hash."
+  ],
+  "replayScope": [
+    "After successful capture, at most one separately admitted offline replay batch, no browser/auth/network/backend. Keep snapshot immutable and bind replay code/results to its hash.",
+    "Measure named lookup and name-computation stages separately on the same reproduced DOM; record start/end, result cardinality/identities and timing. Do not treat operations with different result sets as equivalent. Preserve setup/parse timing separately.",
+    "Use the existing30000ms test deadline and normal bounded wrapper. Stop on timeout/failure, retain partial results; no automatic repeat, sampling sweep or timeout increase.",
+    "Treat replay as synthetic: it does not preserve React state/event closures/layout engine/caches or demonstrate the full live flow. Report serialized-state, style, configuration and warm-cache/order limitations explicitly."
+  ],
+  "exclusions": [
+    "No canonical caller assertions removed, optimization adopted, production change, broad suite, build, auth, model, package or supplemental release.",
+    "Any diagnostic exit0 is only successful evidence collection, not a caller pass. Existing attempts remain failed; no cause assigned to foreign workers.",
+    "Send measured findings and any concrete next test delta for separate disposition; no automatic follow-up full flow."
+  ]
+}

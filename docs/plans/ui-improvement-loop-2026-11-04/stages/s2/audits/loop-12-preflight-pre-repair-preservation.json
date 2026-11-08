@@ -1,0 +1,1529 @@
+{
+  "sourceCommit": "3ff6af8a0b80d886f7e3e96d3be9eb0951302488",
+  "buildId": "vE_0gTEfbpdVDFOs2r0im",
+  "files": {
+    "startup-asset-verification.json": {
+      "bytes": 331,
+      "sha256": "1d5a61d9fe8309148122b1cc69b4cef1af8e6120cdcaf0dc69863e64fd68fae0"
+    },
+    "scan-ticket-complete__en-mobile-dark.aria.yml": {
+      "bytes": 1665,
+      "sha256": "28c92531ee52b9e0e66c73e67548a22802e1c03a35b23a80c9dc311529bd1722"
+    },
+    "runtime-a1-12.png": {
+      "bytes": 11887,
+      "sha256": "4a9c31bfdca77fc32fd8ced063750901fe7c03c17f0c95e47b253d79e5f9fe9a"
+    },
+    "package-scan-review__th-mobile-light.png": {
+      "bytes": 159169,
+      "sha256": "3b635cced8fadb7b0c7213b7572cb77d0a1067a4f93002b836af90122e58963f"
+    },
+    "scan-records-all__th-mobile-light.aria.yml": {
+      "bytes": 8919,
+      "sha256": "a541cb6e89f9b209923532263cc45570a89944118d44e0e8a30e9eb56e96fa40"
+    },
+    "scan-ticket-complete__th-mobile-light.aria.yml": {
+      "bytes": 2806,
+      "sha256": "b8ff6fd051511159d4e29263092e24c5fa62cdf60f9c6dcd5491a2efd3b1c922"
+    },
+    "runtime-a1-footer-record-delete-th-1440.png": {
+      "bytes": 202630,
+      "sha256": "992857eb584a02ff932e0efdad7d55ba0542740002a0f0b7186ae42ac9b2f795"
+    },
+    "static-navigation-attempt-1.log": {
+      "bytes": 5862,
+      "sha256": "a54aca2bd482b7196d99a022699d36cb0a6b7c77c0f1b415da5519540f11b759"
+    },
+    "runtime-a1-2.png": {
+      "bytes": 64647,
+      "sha256": "1fc2d5ab6e0c52f869a1c3180e3a4c8ec67dd4e892f3dad1b7a861f0b7421a19"
+    },
+    "scan-location-camera__en-mobile-dark.png": {
+      "bytes": 131734,
+      "sha256": "0d169da96190804580ba91b53ab4b0073de77dadd48557d82fa6aefcd143c0f4"
+    },
+    "build-wrapper-preparation-failure.json": {
+      "bytes": 335,
+      "sha256": "46f56247950cb351f0a75faa4d26be812caf6504eb4e48f315cd137fdedc9c4f"
+    },
+    "runtime-a1-footer-record-delete-th-390.json": {
+      "bytes": 1034,
+      "sha256": "a4480794ee35d567b4b10dd4b6b9c3353ea014b8774f822ad9afb76ecb1669f9"
+    },
+    "scan-save-blocked__en-mobile-dark.png": {
+      "bytes": 99610,
+      "sha256": "1f8ce5462914683a9ca904d2064748ca30c11c73a48e764448d2c8fbc8a8af16"
+    },
+    "scan-tickets-empty__th-mobile-light.png": {
+      "bytes": 80537,
+      "sha256": "2550794967df0e0864b0d1cd73386f0b60e70005fd8a3b143602173a010305aa"
+    },
+    "capture-batch-4-asset-verification.json": {
+      "bytes": 315,
+      "sha256": "7e98acd969ab37a0883ac25377730f0ceee62fb28c223d9266a4b992c33fb0ec"
+    },
+    "focused-attempt-3-postcheck.json": {
+      "bytes": 103538,
+      "sha256": "50f1d237c6969ef99c24efc9b9d13b6fe742d417ed1ef7f8b33c1f50c7ea4001"
+    },
+    "runtime-a1-13.png": {
+      "bytes": 7274,
+      "sha256": "811767cada96d7d449b8bdd796bab2277d60147427907c2962fb5877b7e3f498"
+    },
+    "capture-plan.json": {
+      "bytes": 2822,
+      "sha256": "565b2e2187920b4d283e7fa8ea9c5f6410c85da2073bd0b9bf1244557eae2ae3"
+    },
+    "scan-ticket-dirty-guard__th-mobile-light.aria.yml": {
+      "bytes": 570,
+      "sha256": "ae5fecd5f3e8c3403062e59e68afe010dc4ab72046f54abc863706555d4f48c1"
+    },
+    "static-source.json": {
+      "bytes": 101720,
+      "sha256": "1c7ca1636f9e8200fdcc7799fb07723d3d8adc4c808b15ac91f38c3858ff7d44"
+    },
+    "package-scan-camera-error__en-mobile-dark.png": {
+      "bytes": 154538,
+      "sha256": "180198045b15b4cbdf1e2c4c83aecefc65150b0c410251257900163379597503"
+    },
+    "scan-editor-dirty-guard__en-desktop-dark.png": {
+      "bytes": 97922,
+      "sha256": "d8700f601d94da4270da2c172de2af3cf17801a2916b1cb795d4d9b2e120c04b"
+    },
+    "runtime-a1-11.png": {
+      "bytes": 61406,
+      "sha256": "2877f0124fadaf2dd90208e4919b94d4a1aabfd4ba66623e7af8a2e09e60c281"
+    },
+    "fixture-th-light-after.json": {
+      "bytes": 155,
+      "sha256": "9b8370a2d81b9df6832758eed563fb51a5dead0cd838e54a32401840e9fffdbc"
+    },
+    "scan-location-image-read__en-mobile-dark.aria.yml": {
+      "bytes": 4075,
+      "sha256": "4daec594a5195adcce23bdbe0eda5ab4f0193080bd376a32ba5a5fba926fe86b"
+    },
+    "scan-records-all__en-mobile-dark.aria.yml": {
+      "bytes": 6243,
+      "sha256": "547836c3133d55612833bd29736d6b8a28094069d7df3ed00026154a98d56bb9"
+    },
+    "scan-records-loading__en-desktop-dark.aria.yml": {
+      "bytes": 1012,
+      "sha256": "b7a46d5c2ffc586e81e175515e656506d7f6b4cf6f2c77fd5d2f4b4cb46973e3"
+    },
+    "runtime-a1-location-details-1440.png": {
+      "bytes": 102566,
+      "sha256": "9931dfb550ca99dc1ebc538de04b54b2180fa6802b6742d032165d7a303c90cc"
+    },
+    "focused-attempt-3-command.json": {
+      "bytes": 299,
+      "sha256": "053afabadcd1b81127586953c76195deab211a315df9111cd165eafe32727ccf"
+    },
+    "implementation-review.json": {
+      "bytes": 1299,
+      "sha256": "6273afba8bd755645c4af0c401354a0cd12c22bf868101365690516df6d45204"
+    },
+    "batch-2-pixel-inspection.json": {
+      "bytes": 1676,
+      "sha256": "9e063cae822aaeeedb43a7f1b3bde04b6591fc9c64fda53848c0278b3ef5a7cd"
+    },
+    "scan-ticket-manual__th-mobile-light.aria.yml": {
+      "bytes": 2208,
+      "sha256": "30eb67aa37e4703e8888cfae06ddf3d7fbcf6f4351aa2906c1df745ade5c9d10"
+    },
+    "runtime-phase.py": {
+      "bytes": 2211,
+      "sha256": "4ece58d21c2083ef4c62a755c311c4553a1de581774879b7280ac460ff29bd79"
+    },
+    "focused-attempt-4-command.json": {
+      "bytes": 300,
+      "sha256": "5aecdbddd5a8d4fc13d98833a719e36660aeded3ad21ed507d1d999f73dcaefb"
+    },
+    "runtime-a1-footer-correction-guard-th-390.json": {
+      "bytes": 1232,
+      "sha256": "bb02f4ff6147339c3ab239c0f8149fb64b5c709693ca8625fec985bdee1dfc56"
+    },
+    "scan-location__en-mobile-dark.aria.yml": {
+      "bytes": 3787,
+      "sha256": "f7d833b07470848410f765fac56c993c1768b5cfb149725b3c6e80c8218c76b9"
+    },
+    "package-scan-review__th-desktop-light.aria.yml": {
+      "bytes": 1427,
+      "sha256": "de93e9c9f4ee7e6c7ba03db298fba8feb4fee1248a0c164a2a9039edc8d25cff"
+    },
+    "runtime-a1-1.png": {
+      "bytes": 74881,
+      "sha256": "50a189a0a7358b5bcc2f7e72ef99257f959218ae28849b7159323617ff7a88e1"
+    },
+    "package-scan__th-mobile-light.png": {
+      "bytes": 108619,
+      "sha256": "de904afec5a9d3b2363f0ca5c161c52dc19a93961459c8739a606c673193c04c"
+    },
+    "runtime-a1-footer-correction-guard-th-1440.png": {
+      "bytes": 133998,
+      "sha256": "00a334f8d65855e24b0194fd519d290d96094370de35dedda53f3b631095227b"
+    },
+    "runtime-a1-footer-intake-guard-en-1440.json": {
+      "bytes": 1061,
+      "sha256": "b931b4f5b660ea28d7986540f14bfe3cb2518b59e70e7f100083d805aaa360b1"
+    },
+    "capture-runs-scan-saved.json": {
+      "bytes": 202,
+      "sha256": "5cd8fef142b38abd32c16d248b6d2af1a0910a5f98c400b8be689ce3ad78a4c9"
+    },
+    "runtime-a1-inline-help-en-390-live-expanded.png": {
+      "bytes": 53003,
+      "sha256": "5cdc8d1fd4be67fbadfb2a6dd4eb6413a236ecf81c7d3ee8d3221dad5e7fb7a2"
+    },
+    "scan-location__en-mobile-dark.png": {
+      "bytes": 152587,
+      "sha256": "4fc67b0ff6bde5fcc44b6ac0d42bfdfc6a2947aad801bd1a674ff6f1784fd439"
+    },
+    "package-scan-camera-error__th-mobile-light.png": {
+      "bytes": 175882,
+      "sha256": "6da9484cd7c69f957a1d434044275b0651adfea1a39d2dea233832744191562b"
+    },
+    "scan-saved__th-mobile-light.png": {
+      "bytes": 82572,
+      "sha256": "d269749603fce2b6d77ed9114d631d9b78ad1fa363eaf85e49dfa60555853c9d"
+    },
+    "focused-attempt-4-postcheck.json": {
+      "bytes": 103538,
+      "sha256": "ed39562a03e487c0dd2d307dd45f5d1bbb00e40bcc59e3700e666b97fb335536"
+    },
+    "runtime-a1-10.png": {
+      "bytes": 34410,
+      "sha256": "a7fad759121db56a45e397f792fcb68eae3bf7286279bb689abfb51dcaaebb08"
+    },
+    "runtime-a1-38.png": {
+      "bytes": 37159,
+      "sha256": "cc51bc7de16356057e6b3dd20abe9165f66e002944309b9501763c42f59eb683"
+    },
+    "scan-location__th-desktop-light.png": {
+      "bytes": 172941,
+      "sha256": "ea38f703d1b6dd2bfb5e1c8b1b01ea75a66deb3139fa609a3fc06dfa1d501688"
+    },
+    "scan-image-crop__en-mobile-dark.png": {
+      "bytes": 196434,
+      "sha256": "190a0a34585818f6bae783806a3571a4debdcbced7aa60abffab256244a7ffac"
+    },
+    "captures.json": {
+      "bytes": 28023,
+      "sha256": "7f7bfde0766be2442469f7b6cd7b9729707541118feb02f0bb43e7452eeb2bbc"
+    },
+    "runtime-a1-14.png": {
+      "bytes": 54814,
+      "sha256": "1907a1537c911b19d4f77fbcfa80c1541fb68821f2aaaad2d3d977e7884430f3"
+    },
+    "scan-records__en-mobile-dark.png": {
+      "bytes": 149428,
+      "sha256": "39bb8399816288a46a5e4b20c443971e089ea72a6bb483c48dd45f8a7ff125cf"
+    },
+    "runtime-a1-28.png": {
+      "bytes": 11887,
+      "sha256": "4a9c31bfdca77fc32fd8ced063750901fe7c03c17f0c95e47b253d79e5f9fe9a"
+    },
+    "frontend-stop-before.json": {
+      "bytes": 958,
+      "sha256": "5b2875febc7d051ce06a588c76005951e66393a132b5d8fba5d76468d8e9deca"
+    },
+    "scan-records-loading__en-mobile-dark.aria.yml": {
+      "bytes": 642,
+      "sha256": "0afa0b8e31fae316aebd77736e9aee221bcb2ca564e24bd19bf5e2200bd9fa06"
+    },
+    "footer-runtime-root-result.json": {
+      "bytes": 8566,
+      "sha256": "f087e957b1265c573d9af86370c1c5f74c1b20e66f9de7c3f0fc77af8ae654e0"
+    },
+    "scan-records-delete-confirm__en-mobile-dark.png": {
+      "bytes": 105961,
+      "sha256": "3a02e7a0b1f0e353ed66f64c0dacc765c0417de29d15e37236062daaa06bf2e0"
+    },
+    "package-scan-camera-accepted__th-mobile-light.aria.yml": {
+      "bytes": 1093,
+      "sha256": "3d9046867dbb68829ed16bc7fe5c66f5bf260aa1316ac47122961745d58b5ea1"
+    },
+    "scan-ticket-dirty-guard__th-mobile-light.png": {
+      "bytes": 205865,
+      "sha256": "81b5bce4108180ca7baac8e6f19de44b67da0910e95c7f9023421fce9f0525d0"
+    },
+    "precommit-format.log": {
+      "bytes": 203,
+      "sha256": "47c38d2c347427df3b167bfcd3b25e1b81857821e29f0056b815c140eb598465"
+    },
+    "bind-probe.mjs": {
+      "bytes": 794,
+      "sha256": "3c54af54d6793884e9785161f0d0b720e665c17fe45ce7b34484457ff0f59f74"
+    },
+    "scan-ticket-manual__en-mobile-dark.png": {
+      "bytes": 114962,
+      "sha256": "56dd11fdd434bb8d6d9af41b0a3b6e19bd6d15f04df725e2e627ef9225f0e342"
+    },
+    "scan-location-image-read__th-mobile-light.aria.yml": {
+      "bytes": 5029,
+      "sha256": "068fc711783a5df95d5e9ad6fd9c6fed9a1bc8f570d19def72f67da5f22dad59"
+    },
+    "tests.json": {
+      "bytes": 44231372,
+      "sha256": "5e75bf3d3e1ea06b80829faca53538d9af5af6acac526a2cf765b24d5afbff7b"
+    },
+    "scan-location__th-mobile-light.png": {
+      "bytes": 170212,
+      "sha256": "638d422a08ffaea98a823ccdc2f0756ede1271aa3ed2e8c1fa5c74a3b9905c94"
+    },
+    "runtime-a1-footer-intake-guard-th-390.png": {
+      "bytes": 74734,
+      "sha256": "ca47ea37a77e6bf7640dd8f0ef5094409f3e3579d7566a108e2420f40cc3ec5a"
+    },
+    "observer-offline-adaptation.json": {
+      "bytes": 2577,
+      "sha256": "e7dc1eb5967766c1d67a151bbe11496bca85a16a0756b332e2b293d17865fe76"
+    },
+    "barcode-browser-attempt-1.log": {
+      "bytes": 1601254,
+      "sha256": "f3fdf667f658041bc40dec74281e7ee4c71bf77b4e95b3ec2ddb766e7aa5106b"
+    },
+    "runtime-a1-context-intake-th-1440.png": {
+      "bytes": 172379,
+      "sha256": "7250c8b8890e002de247d16f6ecc82d235fb31fc0b8c2652e23d9959868ce73a"
+    },
+    "focused-attempt-2-source.json": {
+      "bytes": 103554,
+      "sha256": "fc5e39f3b9e1a59e6c34134f6b387b36df86c73928998042463697b9c382bd24"
+    },
+    "enrich-runtime.py": {
+      "bytes": 7553,
+      "sha256": "e93b4a3dc3e89481bba2708db0270214e5f8b3cae06f3b8cae8712bb26ac37c8"
+    },
+    "runtime-a1-29.png": {
+      "bytes": 7274,
+      "sha256": "811767cada96d7d449b8bdd796bab2277d60147427907c2962fb5877b7e3f498"
+    },
+    "static-a11y-attempt-1.log": {
+      "bytes": 247,
+      "sha256": "b6a9bdef94ea7f5abfa6e9f3964e647a898a95b6e9be931d066240dfbc808210"
+    },
+    "runtime-a1-package-feedback-390.png": {
+      "bytes": 61382,
+      "sha256": "0959c7a04c678bc2a5127ffcf805be614af9693e0854158a264ac18f8f137c2b"
+    },
+    "runtime-a1-15.png": {
+      "bytes": 11878,
+      "sha256": "29251b48f38b794be450630ed896fb3ea57e1c66bbbaf1542f59645635de3cdf"
+    },
+    "package-scan-progress__th-mobile-light.png": {
+      "bytes": 119700,
+      "sha256": "44d9e3ee20e51315370cc968267fd91c445b3ef1acaa7a50287f9aab2bca5bd0"
+    },
+    "browser-runtime-attempt-1-backend-after.json": {
+      "bytes": 751,
+      "sha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20"
+    },
+    "test_audit_admission_v5.py": {
+      "bytes": 1543,
+      "sha256": "354493fd6b1a337e5beb2f86f299975d8e0047d002b71e5e61ef2eb2f94345a5"
+    },
+    "runtime-a1-footer-correction-guard-th-1440.json": {
+      "bytes": 1260,
+      "sha256": "cdeb7a8c464a868b8e6961099f8dcd99adf261fa841469ab1d259f636a73af90"
+    },
+    "runtime-a1-17.png": {
+      "bytes": 98336,
+      "sha256": "964c5c836bc3e0211421470d07d0e4c9e9f529af4900b411ecfd5ce3a01fbdac"
+    },
+    "scan-ticket-dirty-guard__en-mobile-dark.png": {
+      "bytes": 128706,
+      "sha256": "f28a7736cd33c484e82c4d2ec43f5bf0623fc7750755e919efbf3cb34c5f1344"
+    },
+    "audit_frozen_v2.py": {
+      "bytes": 2097,
+      "sha256": "054972bb16edb73b918815b74e506d38488a7feeb1679cd740e938d9d818c0fd"
+    },
+    "observer-test-phase.py": {
+      "bytes": 1105,
+      "sha256": "8470d2ffbc1a4b8cc111c085220130f712eeaef514b4aa0301569442a36a7219"
+    },
+    "runtime-a1-photo-reach-en-1.png": {
+      "bytes": 53140,
+      "sha256": "e5e1204ba75d72886921be3b35e8f257100ecffa333b155f6ee9700a0754b733"
+    },
+    "scan-record-editor__th-mobile-light.png": {
+      "bytes": 128377,
+      "sha256": "bf0c79b2c7fb05b57f44607e6cca804a335d188fe9930d2b2d3c785bfc03933a"
+    },
+    "scan-ticket-incomplete__th-mobile-light.png": {
+      "bytes": 141232,
+      "sha256": "c4588135505b0490af550185bc8c71103180a3c9594d616411d63ef0c7c5618a"
+    },
+    "scan-ticket-complete__th-mobile-light.png": {
+      "bytes": 140815,
+      "sha256": "9a7c8010f22d05ec41f3561145b5a379050f1dbf4fd1b1ed1d3e1b9cf1b89c6d"
+    },
+    "browser-runtime-attempt-1.log": {
+      "bytes": 3879,
+      "sha256": "85c0528c8b4f875f80fb6899f67503316137e333b5424575ad51d329fc8f2b7f"
+    },
+    "focused-attempt-2-postcheck.json": {
+      "bytes": 103538,
+      "sha256": "519690c843980bdf23d95eafd1bd0b466ce550aab7ac7d93d0370eda189231e0"
+    },
+    "scan-records__th-desktop-light.aria.yml": {
+      "bytes": 7542,
+      "sha256": "444a320247b36c1d627298a37e917bac48503d395a98f32496c4bcf3b485e290"
+    },
+    "scan-record-editor__th-desktop-light.aria.yml": {
+      "bytes": 2545,
+      "sha256": "d04d17967c79366b439af348eea089c590c2e1bc6d0ef89f2f18af1361df71d4"
+    },
+    "browser-runtime-attempt-1-backend-before.json": {
+      "bytes": 751,
+      "sha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20"
+    },
+    "scan-ticket-dirty-guard__th-desktop-light.aria.yml": {
+      "bytes": 570,
+      "sha256": "ae5fecd5f3e8c3403062e59e68afe010dc4ab72046f54abc863706555d4f48c1"
+    },
+    "scan-tickets-empty__en-mobile-dark.aria.yml": {
+      "bytes": 871,
+      "sha256": "31d01b8a35a375ee5c91d6bdf1a9e75dd69398e62fcd30fb4b6b8adea00b19d1"
+    },
+    "scan-image-crop__th-mobile-light.aria.yml": {
+      "bytes": 5640,
+      "sha256": "eb92d17fb39404ef5818d8e06306d5be7394e51aab99b6415fd89b0f64ac5a1f"
+    },
+    "scan-records-loading__th-mobile-light.aria.yml": {
+      "bytes": 1259,
+      "sha256": "420ead1427689369c10fc55ecacd05798f5cb6126c4f3dc08bac7854d744f0cc"
+    },
+    "scan-ticket-dirty-guard__en-desktop-dark.aria.yml": {
+      "bytes": 303,
+      "sha256": "e5590fa47f02335ad974a145ba71e0e9a70c355c12e9664418bd38b5f40a2e29"
+    },
+    "runtime-a1-photo-reach-th.json": {
+      "bytes": 1651,
+      "sha256": "f6c103e020d083e6b4735b16387516af3b37b8da779ad8b2b0a93000320e4ac5"
+    },
+    "scan-location-camera-denied__th-mobile-light.png": {
+      "bytes": 161018,
+      "sha256": "20359b0d638555c7515741a875691bf201f2078fce6f52febf7910dd89685db7"
+    },
+    "runtime-a1-7.png": {
+      "bytes": 46013,
+      "sha256": "52bf43642e7e2590dad1693823d065992b83b2a90fb260b02b00c40ed31fb5c8"
+    },
+    "runtime-a1-context-correction-th-1440.png": {
+      "bytes": 134002,
+      "sha256": "1016355ff400aef129d3f63eff5877504ece55064303e5b37a6c88d9bb116fd0"
+    },
+    "scan-records-delete-confirm__en-mobile-dark.aria.yml": {
+      "bytes": 439,
+      "sha256": "593baae131a539e2bdddb27074ce147eb1d0cde126dccd99db843df30ccfbbac"
+    },
+    "frontend.log": {
+      "bytes": 426,
+      "sha256": "bd36db6fa8a5e5fdd4f8abbe95a3db4d1731cd264407306743f1e755f57b4242"
+    },
+    "root-copy-and-inline-help-disposition.json": {
+      "bytes": 5206,
+      "sha256": "295ab77769019dd43f6495b290605918dcf155688c8bc4eb20af9b54e5d8cb1d"
+    },
+    "scan-ticket-manual__en-desktop-dark.aria.yml": {
+      "bytes": 2546,
+      "sha256": "f09e90b8c206f5d219e91301afea38f24c85cc72350faab209e4b95bc98da726"
+    },
+    "runtime-a1-photo-reach-en-0.png": {
+      "bytes": 50241,
+      "sha256": "7edbe848b8072b6a99e7d15ce4f500a669cbff0e99f693314d27a1c508329195"
+    },
+    "scan-ticket-photo__en-mobile-dark.png": {
+      "bytes": 127487,
+      "sha256": "ddf7ee2335850e8048c512e44d6f883ae37b5f6f418cab1a9d562225563dbe91"
+    },
+    "focused-attempt-2-command.json": {
+      "bytes": 364,
+      "sha256": "46928cac62aa00b8198c2cd87e42780d5abd25ab014e0a4b829648bc406e3c02"
+    },
+    "runtime-a1-16.png": {
+      "bytes": 87057,
+      "sha256": "0c019a92babcc75afe39668483e658cf43241ad6e97348b36d5783da03215ee1"
+    },
+    "scan-ticket-manual__th-mobile-light.png": {
+      "bytes": 118437,
+      "sha256": "c1f32ca887ff80ef80b5ed56a5a4fb32e83a9e7cd6e5444d1317c34ba629739a"
+    },
+    "package-scan__en-desktop-dark.png": {
+      "bytes": 96671,
+      "sha256": "3f39154d8b3def91c7fa0707ee56bd22c093fa55809a8cae1d554262258a0091"
+    },
+    "capture-current-source-verification.json": {
+      "bytes": 19485,
+      "sha256": "45e6d23644dd27c61c7ad54750af7e9d6c14e05623aa34b0da3b7c17f228ab55"
+    },
+    "bind-probe-after.json": {
+      "bytes": 874,
+      "sha256": "3edeec3e520c36a97793c8927e6a273a83df62e229c1e9d14dc88c52b2eb694d"
+    },
+    "runtime-a1-context-intake-th-390.png": {
+      "bytes": 74734,
+      "sha256": "ca47ea37a77e6bf7640dd8f0ef5094409f3e3579d7566a108e2420f40cc3ec5a"
+    },
+    "runtime-a1-footer-intake-guard-en-390.json": {
+      "bytes": 1036,
+      "sha256": "7ababa19f6d373589f0407ad413ff0527bfae209572833b949ccf08f9b1416ad"
+    },
+    "observer-v5-tests-attempt-1.json": {
+      "bytes": 1160,
+      "sha256": "ba04260f78c0e04ee6158687350b4c0e3d6fa95da54b4311a4ee81c52387487b"
+    },
+    "browser-runtime-attempt-1-exit.json": {
+      "bytes": 860,
+      "sha256": "c03933ec48ed9b5e34316da814a6b73271893b6abba8548439fcd26847e5c37e"
+    },
+    "package-scan-camera__th-mobile-light.png": {
+      "bytes": 150128,
+      "sha256": "9d1e7cf97910a51e5896707078db1a94d742e5faa1ee0acc9f25d9460e88b0a4"
+    },
+    "scan-record-editor__en-mobile-dark.aria.yml": {
+      "bytes": 1370,
+      "sha256": "0602303c4d21d11e9e5ba5be302b8c99a024c8b20c7a2de1ebec5b65d360e54d"
+    },
+    "package-scan__en-mobile-dark.png": {
+      "bytes": 115294,
+      "sha256": "a0c01891b8554db2234df3e9b59f7daf998136f092fcf56518cbbc1f19cedc50"
+    },
+    "scan-tickets-empty__th-mobile-light.aria.yml": {
+      "bytes": 1355,
+      "sha256": "4c39966536a88708ecd7a0db6a1ca86b892e359769b276e35ad5d5eb02161840"
+    },
+    "runtime-a1-footer-correction-guard-en-1440.json": {
+      "bytes": 1065,
+      "sha256": "25720b5cde38869279087714c7547a310dc9b4f040c17bbb775507a0ed329e22"
+    },
+    "scan-save-blocked__th-mobile-light.png": {
+      "bytes": 107149,
+      "sha256": "9ca11c71efbb18f44cb04c6850d43e92844720396cb13c4d2066d331aa8839f5"
+    },
+    "capture-batch-3-backend-after.json": {
+      "bytes": 751,
+      "sha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20"
+    },
+    "scan-ticket-manual__en-mobile-dark.aria.yml": {
+      "bytes": 1347,
+      "sha256": "1997bcb8a2447eadc03000a43bc8878d6bdca76448eb7fd1681b67c5a908ea0e"
+    },
+    "focused-phase-4.py": {
+      "bytes": 1417,
+      "sha256": "c6d964ef2d28717f8708d88cc605d5634bfb10499ffb57d7c00afb1c1fad5f8e"
+    },
+    "scan-records-loading__en-mobile-dark.png": {
+      "bytes": 62985,
+      "sha256": "9079276b9cf1776c3caf50a1704f02abc9cc79c29ec857a2f8052fd15171a7ef"
+    },
+    "scan-editor-dirty-guard__th-mobile-light.png": {
+      "bytes": 149659,
+      "sha256": "a3f0a89a8ac5360035bbe48d78561c11c0c2aebe4a54784b6c24a194f568e080"
+    },
+    "fixture-th-light-before.json": {
+      "bytes": 155,
+      "sha256": "a54b0cc394f3ab2295249baa14723a8254d2d642d40c8534f5b1ed97deda8ed1"
+    },
+    "scan-record-editor__en-desktop-dark.aria.yml": {
+      "bytes": 1331,
+      "sha256": "0b9222f24e9455deae6b3fb212429e0481f7df0e8894de9be28bad5cb2fbf04c"
+    },
+    "static-attempt-1.json": {
+      "bytes": 1087,
+      "sha256": "ccc6f7cee9ace7fa6f7be3b9e02a5e55377ef2009bad4f1d228fa661192a51d5"
+    },
+    "fixture-en-dark-after.json": {
+      "bytes": 155,
+      "sha256": "b5cff15b446b76e66d146c9e4b1c71c390c5525a80253ea4743d579aea3f0e54"
+    },
+    "runtime-a1-footer-intake-guard-en-1440.png": {
+      "bytes": 116248,
+      "sha256": "bc10b1178113eceed1e6caff110847da26491c0bd1d0196f694326efa2f1dc68"
+    },
+    "scan-editor-dirty-guard__en-mobile-dark.png": {
+      "bytes": 109069,
+      "sha256": "dcec387fc2f58b9c47dcffe4090c7da30cfa491ec2cc802d12a8bdeec53fe212"
+    },
+    "focused-attempt-4.log": {
+      "bytes": 128,
+      "sha256": "ba7c26e4ead9c3cebccdb69e34f3ef596bc01cf336c94af8e574449b34d08dd9"
+    },
+    "focused-attempt-1-source.json": {
+      "bytes": 103554,
+      "sha256": "5ccd95fae3ee5e9c38d6548f643a5b900eea3e56e368335d152657a7c4437475"
+    },
+    "scan-ticket-photo__th-mobile-light.aria.yml": {
+      "bytes": 1811,
+      "sha256": "506821b2f2beb4189afd9ad44b99943312fbb9232f7d7039ac36c8f8d78ec025"
+    },
+    "capture-batch-3-asset-verification.json": {
+      "bytes": 315,
+      "sha256": "7e98acd969ab37a0883ac25377730f0ceee62fb28c223d9266a4b992c33fb0ec"
+    },
+    "scan-editor-dirty-guard__th-desktop-light.png": {
+      "bytes": 133253,
+      "sha256": "088b64e3a1567e36b96ffd61c2fe6966910a0c7d6512ee739c33b485074dcb63"
+    },
+    "package-scan-camera__en-mobile-dark.png": {
+      "bytes": 129321,
+      "sha256": "a882277dce58d8e4b1368b66f60030969c23ebcd19cfce48abc8b42d028786f2"
+    },
+    "scan-editor-dirty-guard__en-mobile-dark.aria.yml": {
+      "bytes": 271,
+      "sha256": "7fce47ca234ab43ff7fd3f84b70cd22dbaeb5a4397eab590c073345256d2597b"
+    },
+    "scan-location-camera__en-mobile-dark.aria.yml": {
+      "bytes": 3969,
+      "sha256": "0de67a9f2280fee7a16727ac864aa32400de29d0f87d875061ec9454377cf029"
+    },
+    "package-scan-review__en-desktop-dark.png": {
+      "bytes": 116735,
+      "sha256": "4ab7762d3cf489840b0b142edff06abd47a7920b0f0693ed15e7f622c4a07588"
+    },
+    "capture-batch-2-complete.json": {
+      "bytes": 939,
+      "sha256": "1b7e11a8162dfe83d675ffd93b8c8214291e14787acde21aae411ddb4c16b642"
+    },
+    "package-scan-camera-accepted__en-mobile-dark.png": {
+      "bytes": 137301,
+      "sha256": "c136ca5fc48ccc9ab98de17a31f7a4dd19e908572d5e7548fc775ebc10a20ba8"
+    },
+    "wiring_proof.py": {
+      "bytes": 6584,
+      "sha256": "1071141b14d8256303616efca9b36095a52f120539acaf8c3c669d810b3e511f"
+    },
+    "scan-location-camera__th-mobile-light.png": {
+      "bytes": 139684,
+      "sha256": "7194e465c96c3b8e7056d1c0e9479cdd7bc9c71025d3ae485c90cfe5a9355d7e"
+    },
+    "capture-batch-4-backend-before.json": {
+      "bytes": 751,
+      "sha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20"
+    },
+    "package-scan-review__en-desktop-dark.aria.yml": {
+      "bytes": 885,
+      "sha256": "2f00d887c8d06995d79a28b059bb635aa6f186c066e558195ae1eeb90e9e7d57"
+    },
+    "static-typecheck-attempt-1.log": {
+      "bytes": 42,
+      "sha256": "e641a42c19058e18681c1855850189c8e44c188ca43929e7319427c832074032"
+    },
+    "scan-records__en-desktop-dark.aria.yml": {
+      "bytes": 5072,
+      "sha256": "cb4754af5e882aa18f73514f0e61f004df7d2b17dd53dd5a9d36d4475063dc0e"
+    },
+    "package-feedback-assets.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "focused-attempt-1.log": {
+      "bytes": 304,
+      "sha256": "828cbabb4b5d1a5b66f8256bcd7058229edee5773b3faf3bcb2ef999c7b4c7a1"
+    },
+    "scan-record-editor__th-mobile-light.aria.yml": {
+      "bytes": 2651,
+      "sha256": "17211b07c0672b71039bc356ae85a52cda9f9ba5e8d430712115b6e045f0ae51"
+    },
+    "capture-batch-2-backend-before.json": {
+      "bytes": 751,
+      "sha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20"
+    },
+    "disposition-pre-adoption-check.json": {
+      "bytes": 1873,
+      "sha256": "8a87ff99017c8d8d7c7853448f8ec74ce0a3833c107fa769a6565f43a8828031"
+    },
+    "scan-saved__en-mobile-dark.aria.yml": {
+      "bytes": 924,
+      "sha256": "0d2daca7f24d0d6efabb9a68ce4c6d7c16192198b1ca11c7062e0bfa47456bf9"
+    },
+    "runtime-a1-footer-intake-guard-th-1440.json": {
+      "bytes": 1256,
+      "sha256": "18cabcd90f10066a36ab13d7c9c83f6e5e3ac5644775f86fd43a8ae945cc0652"
+    },
+    "observer-v5-tests-attempt-1.log": {
+      "bytes": 4855,
+      "sha256": "6ea95054c1028a1fd003fdbd6e6ca9022aa3789827fd145a86eb0ed6f93f3838"
+    },
+    "scan-records-no-match__en-mobile-dark.aria.yml": {
+      "bytes": 1027,
+      "sha256": "e28b20686ffab228a0942a033aa5c451b251ae24cf5bd7bc85e437591ee0ddf6"
+    },
+    "scan-ticket-manual__en-desktop-dark.png": {
+      "bytes": 95816,
+      "sha256": "dd79c366be910d52af056db1a6aa4f1fb421ae82d19de24e9787978b3bc09107"
+    },
+    "focused-attempt-4-source.json": {
+      "bytes": 103554,
+      "sha256": "7a094dde8d0487b36473e426680aecfcd0fa7d7c351818c421d78d94a8fb2a00"
+    },
+    "scan-location-camera-denied__th-mobile-light.aria.yml": {
+      "bytes": 5232,
+      "sha256": "3f9c9db1396733c2f56651679a1476f92bf419a6d7df6b5b56ad99d2927d5c1f"
+    },
+    "barcode-browser-attempt-1.json": {
+      "bytes": 51735,
+      "sha256": "c454876fa8891941ec9a74299fbec175740a2071bb8d1d30599f12bcd7376dbb"
+    },
+    "capture-batch-3-backend-before.json": {
+      "bytes": 751,
+      "sha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20"
+    },
+    "browser-runtime-attempt-1.json": {
+      "bytes": 283606,
+      "sha256": "4b9f462d408c06df95b29cac3eec5bff012964589190f53ffd11ace8bdd084a4"
+    },
+    "scan-record-editor__en-desktop-dark.png": {
+      "bytes": 121673,
+      "sha256": "09938829ed1cfd7d55f1d7560f82bc33713975f9a1f37fcf4e624c2e5093705b"
+    },
+    "capture-batch-1-complete.json": {
+      "bytes": 987,
+      "sha256": "91899533bede529129f5aa82bf87c0704ba1888b03426c481230d8661b12616c"
+    },
+    "runtime-attempt-1-diagnosis.json": {
+      "bytes": 3872,
+      "sha256": "fbb042de04e876ab4c22621bc870ad6bd507180f27ab7d2893e4bae0d8227033"
+    },
+    "source-boundary.json": {
+      "bytes": 372,
+      "sha256": "7ecb8deff0cdba41bf699bf9f878621cf6b7600711a4e0cbdf3cb0242a0fc33c"
+    },
+    "focused-attempt-2.log": {
+      "bytes": 128,
+      "sha256": "c35a1c40c499d845d4be2617c742a350160abf3ce7f269a824a08f5af2479c74"
+    },
+    "package-scan-progress__en-mobile-dark.png": {
+      "bytes": 118041,
+      "sha256": "22a4be3be347d93482f6aabe9f8c5791094a8a4570b11d52c132b3b1e2cd1752"
+    },
+    "scan-ticket-dirty-guard__en-mobile-dark.aria.yml": {
+      "bytes": 303,
+      "sha256": "e5590fa47f02335ad974a145ba71e0e9a70c355c12e9664418bd38b5f40a2e29"
+    },
+    "focused-attempt-1-failures.json": {
+      "bytes": 74074,
+      "sha256": "b3e58530f21eb00db514b32b79ce4823e8f01d35b23352f33d8bb54d7f326695"
+    },
+    "scan-location__en-desktop-dark.png": {
+      "bytes": 148629,
+      "sha256": "3ecf68fd5759cd146c8c765b64b156e6080be19f4ec8254ee1a85cd01442b490"
+    },
+    "package-scan-review__en-mobile-dark.aria.yml": {
+      "bytes": 885,
+      "sha256": "2f00d887c8d06995d79a28b059bb635aa6f186c066e558195ae1eeb90e9e7d57"
+    },
+    "scan-records__th-mobile-light.aria.yml": {
+      "bytes": 5886,
+      "sha256": "2c23923786b4d49d426e6bff0246fbddcc749b4538463bb9eb76038da1ae87ad"
+    },
+    "package-scan-review__th-mobile-light.aria.yml": {
+      "bytes": 1427,
+      "sha256": "de93e9c9f4ee7e6c7ba03db298fba8feb4fee1248a0c164a2a9039edc8d25cff"
+    },
+    "runtime-a1-package-footer-390.json": {
+      "bytes": 1570,
+      "sha256": "1e03beafe4e58067d004a971a5bd63bbe9f5885c5ae3d9f3f34e429b40a39102"
+    },
+    "frontend-receipt.json": {
+      "bytes": 3500,
+      "sha256": "fce0c894bebd4c85854f837247b419bb085226008a3d7f626bb599fadf520b56"
+    },
+    "capture-phase.py": {
+      "bytes": 2616,
+      "sha256": "546ec2ec3b58b941a92769b7d2c535072c93f36e317b3b7855f41e2a377e9c46"
+    },
+    "scan-location-image-read__en-mobile-dark.png": {
+      "bytes": 195542,
+      "sha256": "6ee866f8e729e0eaf0a8652638f3720dc5c85eb7b642ff45510be346daec7e40"
+    },
+    "package-scan-review__en-mobile-dark.png": {
+      "bytes": 141449,
+      "sha256": "7a50c3df2cd158384d0e29f7eb0051e039c16fe4e03c724966cd9a616916b98a"
+    },
+    "runtime-a1-editor-bottom-390.png": {
+      "bytes": 39325,
+      "sha256": "cb990693050ecc782e514dc5e71a236319e2d2d0709af1960770068d9c7a3efd"
+    },
+    "scan-location-camera-denied__en-mobile-dark.png": {
+      "bytes": 147123,
+      "sha256": "21e80561c70919af4292bcae4342d7d76e4c97217b7b0deca542e7751466309a"
+    },
+    "offline-prerequisites-results.json": {
+      "bytes": 613,
+      "sha256": "5d5743a36a74e73310acd18034cba654c74a876788d74e990d283b0369bf9ca2"
+    },
+    "capture-runs-package-scan.json": {
+      "bytes": 202,
+      "sha256": "e4f770e4e3a9ea35f7f995fbdf3562ea7590c1c2f3f4ddc8d2828ff263fa79ac"
+    },
+    "audit_observer_v5.py": {
+      "bytes": 7798,
+      "sha256": "664f47160c7efdf2ca330b8d4eac70e6aa41f3efbf41d9413cc96b0452c169d0"
+    },
+    "runtime-a1-footer-intake-guard-en-390.png": {
+      "bytes": 51563,
+      "sha256": "b8bdcc5e058eb88308f907f25c9f4190357fa7c02036b4c07418bc93aeee6f22"
+    },
+    "scan-records__th-desktop-light.png": {
+      "bytes": 184865,
+      "sha256": "f7f341da0865cd14cb51264250b9f4a06ce67fffa6221d0b5a09597143741213"
+    },
+    "focused-attempt-1-postcheck.json": {
+      "bytes": 103538,
+      "sha256": "5ffe4ff0fdaf5c8e5b9b888698e58afcaf281bac6fdb1e708eff1fa4a90ea9e5"
+    },
+    "scan-ticket-dirty-guard__en-desktop-dark.png": {
+      "bytes": 115366,
+      "sha256": "6daf3b8ee3bf869c088d6abf9262a027a594771bd09ecd7400ad6d2c55a7e66f"
+    },
+    "focused-attempt-1.json": {
+      "bytes": 44231372,
+      "sha256": "5e75bf3d3e1ea06b80829faca53538d9af5af6acac526a2cf765b24d5afbff7b"
+    },
+    "capture-batch-1-backend-before.json": {
+      "bytes": 751,
+      "sha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20"
+    },
+    "focused-attempt-3.log": {
+      "bytes": 128,
+      "sha256": "95270b8ff40db07e297c9a15e5d8fc961c150c183c75274bdc20349bb1622f6a"
+    },
+    "scan-ticket-manual__th-desktop-light.png": {
+      "bytes": 97921,
+      "sha256": "1fc41796f77dcd743d5b07adabb5cd203e72b0f7db276d8ef72adbd046bf98bc"
+    },
+    "package-scan-camera-accepted__th-mobile-light.png": {
+      "bytes": 170439,
+      "sha256": "0a89dd42601a3ce4ccf304178122df5f2e7fa256a7283fb2a4c938766b1fa767"
+    },
+    "batch-3-pixel-inspection.json": {
+      "bytes": 1237,
+      "sha256": "d064bf978196188820c2a474b88b66c945f9e09c6e1c919cab443933b1ed0c00"
+    },
+    "runtime-a1-inline-help-th-390-live-expanded.png": {
+      "bytes": 52169,
+      "sha256": "c31898c8b5a73e671090d193c430c56b4690f4d3dfbe0e4aeaa6d73793a3abc3"
+    },
+    "copy-verification.json": {
+      "bytes": 475,
+      "sha256": "72005447dd3403e3b25558294a09e7f55bfd04e22165fa51e06f846bca35f14d"
+    },
+    "runtime-a1-footer-record-delete-th-390.png": {
+      "bytes": 65478,
+      "sha256": "fea63ddc219971dae1c94337cc6b0dc67b544b71e08fe98c1072e6a2a4f0e3f6"
+    },
+    "runtime-a1-footer-intake-guard-th-1440.png": {
+      "bytes": 172379,
+      "sha256": "7250c8b8890e002de247d16f6ecc82d235fb31fc0b8c2652e23d9959868ce73a"
+    },
+    "scan-saved__th-mobile-light.aria.yml": {
+      "bytes": 1364,
+      "sha256": "368f274de7a11f1e898e69b37d962d51bb8f00cf5ed8b11a239308818d44cc31"
+    },
+    "scan-location__th-mobile-light.aria.yml": {
+      "bytes": 4514,
+      "sha256": "5a4e8a036d99ab6a70123440b73720b8a6ca2b28c704a4fc34b2e245515b4ebf"
+    },
+    "package-scan-review__th-desktop-light.png": {
+      "bytes": 147991,
+      "sha256": "89edeabef5542ed5333d4bd20e075ec78a2dab36ed8bca3a5a7e6079500b3fdf"
+    },
+    "package-scan-progress__th-mobile-light.aria.yml": {
+      "bytes": 3311,
+      "sha256": "6194e389ce34198b5a224d2755075e33536f530beeab64ff56c3c0ac7393c453"
+    },
+    "scan-ticket-dirty-guard__th-desktop-light.png": {
+      "bytes": 171605,
+      "sha256": "e703603d98d1ef2b838783c9585de41973feeecda4f994889a05acbd416dc0eb"
+    },
+    "scan-ticket-incomplete__th-mobile-light.aria.yml": {
+      "bytes": 2863,
+      "sha256": "d2a86ea782950472047771d809df4f615be76e6ff342a4f6d4d204958e09835d"
+    },
+    "scan-ticket-incomplete__en-mobile-dark.png": {
+      "bytes": 140987,
+      "sha256": "d74f9d37c81cca419feec0ec5154d613a7ddcdea30b3cb30317ce5e4b42003da"
+    },
+    "focused-attempt-2-diagnosis.json": {
+      "bytes": 376,
+      "sha256": "fec78e455718a0918f089f50ecb27fc179485bade239ec7c10be9a519f6a2944"
+    },
+    "focused-phase-2.py": {
+      "bytes": 1476,
+      "sha256": "be25dacf37dc2918443bbf96c17ee1e69ed57d7f3750da94f07b692354d6906c"
+    },
+    "capture-checks.json": {
+      "bytes": 38,
+      "sha256": "17f08d92d93d39607f0246574d1b125300ef4e720fa31913d16fe2e5f335b3c8"
+    },
+    "scan-records-loading__th-mobile-light.png": {
+      "bytes": 66166,
+      "sha256": "ca133bb82f58bd9e1e46a55ae533116b06a6328d3f6187f613d94e52a05e3b4b"
+    },
+    "runtime-a1-footer-intake-guard-th-390.json": {
+      "bytes": 1228,
+      "sha256": "eecb99f9b1a5873bcaebdfed7784a912907c3e0d6e18440607f4c5996d064b29"
+    },
+    "static-lint-attempt-1.log": {
+      "bytes": 107,
+      "sha256": "b89d3711c08fb2109c985e4581042fc1d46b6b4e5e63041008057d6062e66de9"
+    },
+    "verify-barcode-loop11-template.py": {
+      "bytes": 6216,
+      "sha256": "3dd8377db11753a4ab03997f1a7220e52177699e46fe7924f6d822ed662c5d65"
+    },
+    "focused-attempt-2.json": {
+      "bytes": 7890,
+      "sha256": "007625543e863e4ea2048f831b1798b42e62489b1d9c752a4dd26a2fbd0973ab"
+    },
+    "capture-batch-1.log": {
+      "bytes": 1682,
+      "sha256": "508dd8fc3bee014b64c5c52d0236d5d7ebb7af0adcf75621b850f00284f7358b"
+    },
+    "capture-batch-4-complete.json": {
+      "bytes": 685,
+      "sha256": "6a6ae42fc6b0b36e8861b2f70500277ecd9c3fe2446db8d1d4a6de843e0aaec3"
+    },
+    "runtime-a1-editor-bottom-1440.png": {
+      "bytes": 121673,
+      "sha256": "09938829ed1cfd7d55f1d7560f82bc33713975f9a1f37fcf4e624c2e5093705b"
+    },
+    "audit_guard_v2.py": {
+      "bytes": 8705,
+      "sha256": "30ab6d6e132943f09f009585126631049ff2813aea77bb6f7fb2bbe387817412"
+    },
+    "package-scan__th-desktop-light.aria.yml": {
+      "bytes": 3752,
+      "sha256": "59b0eec8965a0e61692c7e9d17ba2dd2fe1761c212cad0659cb8b6dcf1420797"
+    },
+    "scan-records__en-desktop-dark.png": {
+      "bytes": 174636,
+      "sha256": "af2713a4bb1552d3c2ea1777e4ee33163dc6f66d9e418dd2ac99ce829b481a21"
+    },
+    "scan-records-delete-confirm__th-mobile-light.aria.yml": {
+      "bytes": 822,
+      "sha256": "5750332a44c53a271e12052fea093754b9de95698d2cf71fe00cc7ba007bdd8d"
+    },
+    "capture-batch-3.log": {
+      "bytes": 2199,
+      "sha256": "104abbcf5646fe64262d75552d8fc9bbf95c16bc893410251fa98e27d53d8df4"
+    },
+    "scan-ticket-photo__en-mobile-dark.aria.yml": {
+      "bytes": 1159,
+      "sha256": "05f0d6427e95491c0495431b40fa5e77126a2bf08e18b0e8b8bd2868ae50aca2"
+    },
+    "scan-ticket-incomplete__en-mobile-dark.aria.yml": {
+      "bytes": 1740,
+      "sha256": "3402960d839c7c19b945903f47cf52400306f6c251e9cfa046d742332efb9d3f"
+    },
+    "package-scan__en-desktop-dark.aria.yml": {
+      "bytes": 2380,
+      "sha256": "ace87035950b69bac1217d19821e5a06b9e930ac5f8543a0ac80ffa731b64ee9"
+    },
+    "test_audit_frozen_v2.py": {
+      "bytes": 3408,
+      "sha256": "7459ef76335b4580ee8cc68f9b561552c5954d3ea928bbbbe3a0c9aa7f6102fa"
+    },
+    "focused-attempt-3-source.json": {
+      "bytes": 103554,
+      "sha256": "8e54a204fd800407ac6d4cb9f8a6223088cac903aa8808c11797134225d994a6"
+    },
+    "capture-batch-1-backend-after.json": {
+      "bytes": 751,
+      "sha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20"
+    },
+    "capture-batch-1-asset-verification.json": {
+      "bytes": 315,
+      "sha256": "7e98acd969ab37a0883ac25377730f0ceee62fb28c223d9266a4b992c33fb0ec"
+    },
+    "verify-barcode.py": {
+      "bytes": 4075,
+      "sha256": "8cbf4f5d865f5668434af7b9cc706327bc1de7929bba673313493bcccc26ffd4"
+    },
+    "test-commands.json": {
+      "bytes": 2107,
+      "sha256": "94998f7b4b7f20e84b4c459a6cf2581df66daceaeb48ac9bc9853e4da31ea8d1"
+    },
+    "capture-batch-2.log": {
+      "bytes": 2119,
+      "sha256": "0db5cd051344456ab31bd700db1c05f278b003e987a46f9c71a323b4fd6c1694"
+    },
+    "scan-editor-dirty-guard__en-desktop-dark.aria.yml": {
+      "bytes": 271,
+      "sha256": "7fce47ca234ab43ff7fd3f84b70cd22dbaeb5a4397eab590c073345256d2597b"
+    },
+    "fixture-en-dark-before.json": {
+      "bytes": 155,
+      "sha256": "872c757da76be0e052bd637fdedf406db967a2ebe03a7da746799fc0624787cb"
+    },
+    "root-offline-audit-preparation-review.json": {
+      "bytes": 5132,
+      "sha256": "a809314a22b23f1bd36661468d979f565092c9dfdadabe4e2d3171cb03f3e9ee"
+    },
+    "scan-records-all__en-mobile-dark.png": {
+      "bytes": 148685,
+      "sha256": "d110aacd0783f32981bd6b3e888afc8704ada0c6f5dea39d3832c2851a2cfdb3"
+    },
+    "verify-captures.py": {
+      "bytes": 2479,
+      "sha256": "c565c9af7e11596d255f8e8b49cb2e6633c7f384cb1e408ef13d96e061af16e6"
+    },
+    "runtime-a1-footer-correction-guard-en-390.png": {
+      "bytes": 44286,
+      "sha256": "e7e2fe4fddab847b23d239c2465c0f7ce06f616c6c4d3d1cb9c26c29133719a2"
+    },
+    "package-scan__th-desktop-light.png": {
+      "bytes": 95236,
+      "sha256": "be9bd69179a274456e23e761cf37c5721df0b2ed1a88b1b3e4eb58aff16b0d8b"
+    },
+    "capture-batch-2-backend-after.json": {
+      "bytes": 751,
+      "sha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20"
+    },
+    "runtime-a1-pending-save.png": {
+      "bytes": 50994,
+      "sha256": "7f120d654eca079584d5cdbe9edec8b2920df52ec49d397d91779af9f6b55215"
+    },
+    "capture-runs-scan-location.json": {
+      "bytes": 202,
+      "sha256": "f8f5ae69015640d7e8ee30e02db24b710c7f7cbbe03441b4f8a7067bd2c5984a"
+    },
+    "runtime-a1-package-feedback-1440.png": {
+      "bytes": 121909,
+      "sha256": "664deab273022f05e58c615feef6741d63d6ca17ab8da96be86509669472e17d"
+    },
+    "batch-1-pixel-inspection.json": {
+      "bytes": 2276,
+      "sha256": "cd97c8e46e972538d5f7a85a88f7c4a95ad0e4e8b3720d91353d4fe371cc7a78"
+    },
+    "scan-image-crop__en-mobile-dark.aria.yml": {
+      "bytes": 4330,
+      "sha256": "c2cc6ed68776f5cfaf07d4314fad4b5c8c4154cf041dce636418c21ede1726ea"
+    },
+    "build-phase.py": {
+      "bytes": 2056,
+      "sha256": "5578d233902927e8712d82a9ef659d2d03fb0e50e1a2951652f6518a4ceb5785"
+    },
+    "build-attempt-1-provenance.json": {
+      "bytes": 475,
+      "sha256": "657d947ae38eea2bb7c64fa9bc2b0729c4bb41f385fa6fc655a63997c5e18a9b"
+    },
+    "runtime-a1-context-correction-th-390.png": {
+      "bytes": 56876,
+      "sha256": "dd4fc78d32e4a4b51753650b563781c2acd26bdd1189a68a861566dc2fba609e"
+    },
+    "runtime-a1-inline-help-th-390-live-collapsed.png": {
+      "bytes": 55595,
+      "sha256": "94edf589333a0350813fd429d03ca9512704f7874b13c2d720bca9ceda6ee139"
+    },
+    "runtime-a1-footer-record-delete-th-1440.json": {
+      "bytes": 1058,
+      "sha256": "5abaa17cb46916804854b6eeab5f61daccb0a2e2d6b84ef57c824ac73808337c"
+    },
+    "scan-location__en-desktop-dark.aria.yml": {
+      "bytes": 4986,
+      "sha256": "4525145b3657bf2f9379eaf645f37447c25ce06bf0e67362deff66fcd079b938"
+    },
+    "source-files.json": {
+      "bytes": 101720,
+      "sha256": "ff75f8340aff093af70ff0420b9bdc20604f37bec4ec5a9201ae1be2035221aa"
+    },
+    "capture-runs-scan-ticket-manual.json": {
+      "bytes": 202,
+      "sha256": "2969f4974e6961c9cba48c32beabf0d1914b41c936d876504de2062c51860a8d"
+    },
+    "focused-attempt-3.json": {
+      "bytes": 6798,
+      "sha256": "29269f5960991ef68fb8fa2343b731344b89e8be3410226a4b83fd6c7a2ffd30"
+    },
+    "test_audit_guard_v5.py": {
+      "bytes": 10888,
+      "sha256": "7864ea9a1ec60dd6a19a3821a24c1a64534fceacf0e77008bb4142d7a9e1abfd"
+    },
+    "future-neutral-prompt-delta.json": {
+      "bytes": 651,
+      "sha256": "d32c23d8d9f0553b612cf8d4d1768b8b9ca20d5499d50c073af2954d7ab605bc"
+    },
+    "compact-runtime.py": {
+      "bytes": 2634,
+      "sha256": "8198c21983e9953334944d42007df90a9601123f289402c61dd41ee13ca3a9f0"
+    },
+    "focused-attempt-3-diagnosis.json": {
+      "bytes": 351,
+      "sha256": "ed78b7900c60f9290d14c7c3e3eb40f4fd239a97b2b8129656a365078dfe0ab5"
+    },
+    "runtime-a1-photo-reach-en.json": {
+      "bytes": 1570,
+      "sha256": "f022c9ad415614fd3f080669ee21b10fc1af10d05d8c7055d95c99ec8dfb75a1"
+    },
+    "scan-editor-dirty-guard__th-mobile-light.aria.yml": {
+      "bytes": 574,
+      "sha256": "7f0a09bcc340b1d8e10d5c1ae651896aa3b282b2b2b1e4aee1feb730956522a6"
+    },
+    "scan-location-camera-denied__en-mobile-dark.aria.yml": {
+      "bytes": 4117,
+      "sha256": "84cd08a4ad2672a4a4c27dde251df56d2f37af259a39dd301159e80150498e9f"
+    },
+    "capture-batch-3-complete.json": {
+      "bytes": 1005,
+      "sha256": "6e9d81172a49ee2c89bc62ce4233e1bfaf84d78da84ab5a6929d6182f5e82404"
+    },
+    "focused-phase-3.py": {
+      "bytes": 1417,
+      "sha256": "d43da5a3ed42c5207f4e3439ab9c49019908d5ebfbb7bf99a35d80d4aefaa2de"
+    },
+    "runtime-a1-location-details-390.png": {
+      "bytes": 55867,
+      "sha256": "ca7ff5491b0379d4a206602ca5f700b62498564ab8ffb5c738a6ac05ef66421f"
+    },
+    "scan-location-image-read__th-mobile-light.png": {
+      "bytes": 193200,
+      "sha256": "a96b8e56d435ba9272a8d4fc2bb196b2fb17c107b79931db97ab28d011eefbf2"
+    },
+    "selector-adoption.json": {
+      "bytes": 3220,
+      "sha256": "f1f0d69e6c83d3b1d15906c421f383e0b1d23fed310172ee0c59dfc808f69a7e"
+    },
+    "scan-ticket-manual__th-desktop-light.aria.yml": {
+      "bytes": 3864,
+      "sha256": "db833078a9ddbae1e8e5987efb8bb195d87b20d3e5cf65fd957a511d4350fe42"
+    },
+    "scan-image-crop__th-mobile-light.png": {
+      "bytes": 204529,
+      "sha256": "8fbc2a184de953e6c81ff5680204364ac80d9e072e3d8201d4425d1e18c9da99"
+    },
+    "static-postcheck.json": {
+      "bytes": 1324,
+      "sha256": "a4d3b976b9495cba675efee0ba4a87f23ea735fd61fa5dc0103aa8bb4275acc4"
+    },
+    "capture-batch-4.log": {
+      "bytes": 749,
+      "sha256": "d28c17752cd3ec018eecfbee17b0327cfb1c9a3dd68b475242013a31c7037590"
+    },
+    "package-scan__th-mobile-light.aria.yml": {
+      "bytes": 2096,
+      "sha256": "48eb39c4b3a4fa6cb691488221a8106265aabff15075720c40ecb0c1699f6347"
+    },
+    "copy-and-density-proposal-approved-original.md": {
+      "bytes": 3352,
+      "sha256": "b27a5b55a9beb40d9c0f1c6ce002e6a5cffb1f5c2c9f699b8821b57015cd0648"
+    },
+    "runtime-a1-footer-record-delete-en-390.json": {
+      "bytes": 986,
+      "sha256": "6a8018bbba0b6ebb71341b536067bc2a9b0f03c7678dee37cced4989326f8f71"
+    },
+    "scan-location-camera__th-mobile-light.aria.yml": {
+      "bytes": 4857,
+      "sha256": "6e2198667dc727c4cb224c4fa523daec3278926a6bf4505610f1f3a935f58fbf"
+    },
+    "runtime-a1-33.png": {
+      "bytes": 7274,
+      "sha256": "811767cada96d7d449b8bdd796bab2277d60147427907c2962fb5877b7e3f498"
+    },
+    "runtime-a1-27.png": {
+      "bytes": 48630,
+      "sha256": "12995deafe96bdf12d5935f67d694f19b56ac33de9559a86da2ec39835178ac0"
+    },
+    "scan-ticket-photo__th-mobile-light.png": {
+      "bytes": 127898,
+      "sha256": "ced46641e1872a2d9e528a82b8fda4f050d57fc247c1401a5b4fa5fe9ec54cb9"
+    },
+    "offline-prerequisite-1.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "package-scan-camera-error__en-mobile-dark.aria.yml": {
+      "bytes": 697,
+      "sha256": "193e091ba192712e63544afb5dead647ac64645639b90a26b6da6b012ffe8c0c"
+    },
+    "scan-records__en-mobile-dark.aria.yml": {
+      "bytes": 3873,
+      "sha256": "73ff34cd8d70ee6b4038bf1205e5826e9e45522a144977774dee1e3d2bbcc3e8"
+    },
+    "runtime-qa.json": {
+      "bytes": 22352220,
+      "sha256": "4900b010146da5ec4a32e25f73c26b31590fb31c5868add9ba016e83867c6306"
+    },
+    "scan-records-loading__th-desktop-light.aria.yml": {
+      "bytes": 1829,
+      "sha256": "8753f11ccf61a18fc5b02379d6da767cb57676f8a63afa5ea823fbf6823470f5"
+    },
+    "offline-prerequisites-phase.py": {
+      "bytes": 827,
+      "sha256": "399f9fa90b2b376ab2454641b0c6b11462a54d94a1cdd7b054749f11e45b0e2c"
+    },
+    "scan-records-delete-confirm__th-mobile-light.png": {
+      "bytes": 135495,
+      "sha256": "697f56da25c38a78f9f5a915e75efb84e533a55e278ec96129eb087ca4623b8b"
+    },
+    "root-future-text-clipping-recovery-disposition.json": {
+      "bytes": 3084,
+      "sha256": "2ce6a2dba0561938730a7d0d4f33640ed268f8a012586e3fa146c18d50ecbbfa"
+    },
+    "scan-save-blocked__th-mobile-light.aria.yml": {
+      "bytes": 3682,
+      "sha256": "0e57d25afa5834eba94f4a63fea6e7f434434e6e2c45464673df3de8309cb62c"
+    },
+    "scan-saved__en-mobile-dark.png": {
+      "bytes": 82086,
+      "sha256": "4bac901066a3b5867b3631fb5821ca25d80b26e89cb1f26356f46f01425962e2"
+    },
+    "focused-phase.py": {
+      "bytes": 2083,
+      "sha256": "cbb225c1c3930b8ddd7c2e8f6358c1f7b24e33245a627debda08d5d35c5161f4"
+    },
+    "scan-records__th-mobile-light.png": {
+      "bytes": 154986,
+      "sha256": "2330f3534ea22d3ab834b1eb9e58b2e3a4cb65bcafe8b8633e0bb0ac8d8cd4ef"
+    },
+    "barcode-browser-attempt-1-exit.json": {
+      "bytes": 722,
+      "sha256": "4a14eb3de54caffd2f60c0747817a5958d2c237c1a3693ba5d8a8b513d59dbd3"
+    },
+    "runtime-a1-failure-3.png": {
+      "bytes": 58907,
+      "sha256": "84fb195d3f3fff4dea8931a39653b6557f925f0ef12024cc9b54902fa48eb1d3"
+    },
+    "runtime-a1-footer-record-delete-en-1440.png": {
+      "bytes": 151783,
+      "sha256": "6d026df6c16778c9ba9f76a01f564a754b99e16612533d5698b3385d9fe3b3de"
+    },
+    "scan-tickets-empty__en-mobile-dark.png": {
+      "bytes": 80577,
+      "sha256": "79822bb61c69df4d50a31f277579698593fcf6577dc4655b2eebb648b048d2d6"
+    },
+    "package-scan-progress__en-mobile-dark.aria.yml": {
+      "bytes": 2097,
+      "sha256": "13ec73916745508d4aa7f6f649a9e139ce8dc2e8576fd11056b5efc42d48e8d5"
+    },
+    "runtime-a1-26.png": {
+      "bytes": 54814,
+      "sha256": "1907a1537c911b19d4f77fbcfa80c1541fb68821f2aaaad2d3d977e7884430f3"
+    },
+    "runtime-a1-32.png": {
+      "bytes": 20380,
+      "sha256": "2172e82f6558cef2216cde21e6e73fe6d7349cd1f59517dafef977a9d850daa9"
+    },
+    "scan-location__th-desktop-light.aria.yml": {
+      "bytes": 6170,
+      "sha256": "e0a1c23576cced2c10da0a27267cd06dafae0d6c45df4cea904196877acd484c"
+    },
+    "runtime-a1-crop-review-1440.png": {
+      "bytes": 159491,
+      "sha256": "a33b1ae82a61a93f813fcdaf137fd95718598e6e3317c57629b89d79580cadce"
+    },
+    "static-typegen-attempt-1.log": {
+      "bytes": 59,
+      "sha256": "adba4af9194e10e47dda75ff0fd0f8c2b756474896d0eba5612799c527ff372a"
+    },
+    "runtime-a1-inline-help-en-390-live-collapsed.png": {
+      "bytes": 56486,
+      "sha256": "4e4a220783011cd7fb05482cd11638e1222264a530ece9648eefaa1ee43849b1"
+    },
+    "runtime-a1-footer-correction-guard-en-1440.png": {
+      "bytes": 98839,
+      "sha256": "90742a4ee9b4331e9d8afc010add09cabdc63f29f7bd88de732799a9a125ebe9"
+    },
+    "runtime-a1-18.png": {
+      "bytes": 102558,
+      "sha256": "ef9b8521b7ec345dbcdc192dfe99cc7af47a47bd301fd2ee7605c734e27110e4"
+    },
+    "runtime-a1-footer-record-delete-en-390.png": {
+      "bytes": 52240,
+      "sha256": "3a3d4c39088c21e8a924e21c5955e920a9ff68af6940f3c1f87a74ede714b641"
+    },
+    "runtime-a1-24.png": {
+      "bytes": 24473,
+      "sha256": "ea2c93004b06308d9304c3e4c47689703e8b509e196cec43c631313c6111c53e"
+    },
+    "runtime-a1-30.png": {
+      "bytes": 20925,
+      "sha256": "c3b693b633d2cfa0458f842046f7de3d78ebdd1af38a8ac609e7428445b6f815"
+    },
+    "scan-records-loading__en-desktop-dark.png": {
+      "bytes": 43746,
+      "sha256": "e4e26b374d71ee0742c571bd5161fda33c9719bd0a9b4a0bf3938d007b4ff868"
+    },
+    "offline-prerequisite-2.log": {
+      "bytes": 993,
+      "sha256": "53dab7720754b16e3d228a3da7f71eaf1d8cb852b16c796db484291fb8139219"
+    },
+    "barcode-browser-phase.py": {
+      "bytes": 1417,
+      "sha256": "9642e4a14e44dd1b319d6e9696bb71ee173b567ea249f3210d507a2ab52829ce"
+    },
+    "package-scan-camera-error__th-mobile-light.aria.yml": {
+      "bytes": 1335,
+      "sha256": "5e2c930ce152372437038320677343f4598240a43b650219f76ca636b4537729"
+    },
+    "enrich-runtime-prepared.py": {
+      "bytes": 7520,
+      "sha256": "ef4a4150f67972683bf5fd22c08eb9e69e09f461ad435a94aca1a801c2719d2e"
+    },
+    "runtime-a1-package-footer-1440.json": {
+      "bytes": 1614,
+      "sha256": "c27bf11422160603676b8d01aba673433f346a1ff0461521ba0485646b605a21"
+    },
+    "runtime-a1-footer-record-delete-en-1440.json": {
+      "bytes": 1014,
+      "sha256": "30aa0e4ca44634a284d1c29e431788506191a7997fe233a50c52c5fe11d79872"
+    },
+    "scan-records-no-match__th-mobile-light.png": {
+      "bytes": 93305,
+      "sha256": "38324e1536ed02309e7bc4fcbca4e4b6e04c51b9dabbc39edb4ad6647663b53c"
+    },
+    "runtime-a1-9.png": {
+      "bytes": 55867,
+      "sha256": "ca7ff5491b0379d4a206602ca5f700b62498564ab8ffb5c738a6ac05ef66421f"
+    },
+    "capture-batch-4-backend-after.json": {
+      "bytes": 751,
+      "sha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20"
+    },
+    "scan-record-editor__th-desktop-light.png": {
+      "bytes": 151314,
+      "sha256": "93dd57acd6ef5b6d30d12052bed2a59408d0de12946cfe282c1f9506053bb255"
+    },
+    "package-scan-camera__th-mobile-light.aria.yml": {
+      "bytes": 991,
+      "sha256": "0529bdad46048175101e4a18e48daba90676d3681f927af12694d0467a7ef499"
+    },
+    "scan-records-no-match__th-mobile-light.aria.yml": {
+      "bytes": 1784,
+      "sha256": "695559a3f30abfb0635d822bc66ab58794d3601a108482e1fc1cc0e376831125"
+    },
+    "runtime-a1-8.png": {
+      "bytes": 52679,
+      "sha256": "17a6eb8301e3fce1d9471bfa86910285f4d21cd7b4766a852a2e7ec1e9f7699c"
+    },
+    "runtime-a1-crop-review-390.png": {
+      "bytes": 77953,
+      "sha256": "75657e70b56efaa69a29f5c91c5af620551d9d8291202fb084b57e57e9f8708a"
+    },
+    "mandatory-header.diff": {
+      "bytes": 1164,
+      "sha256": "f032d20d25dda8810c3322e08e9769b722e1c15a3978bad5d3d1d5729b3fd24f"
+    },
+    "focused-reconciliation.json": {
+      "bytes": 1039,
+      "sha256": "657070589cd93067f921b1d2151398b55e7eace79751d840a5ed914d8148f8ac"
+    },
+    "runtime-a1-footer-correction-guard-en-390.json": {
+      "bytes": 1040,
+      "sha256": "891c18ab230b693ad4490f482e389741f1c6d2bdc673897af2af95dd35ee4379"
+    },
+    "barcode-browser-verification.json": {
+      "bytes": 14043,
+      "sha256": "e076854d3f7cc1fce1ce117689e87f03f0a74ed3fbeff82fa4eaa66182973441"
+    },
+    "offline-prerequisite-3.log": {
+      "bytes": 26,
+      "sha256": "7f31967fc24717bd7cff26f7b14c1927e3a397bafcde6a48b95001072160dbf5"
+    },
+    "scan-ticket-complete__en-mobile-dark.png": {
+      "bytes": 139850,
+      "sha256": "204fe6b888ef60c0317c41c341558f143cbaf4e8f63f5908511a2ae3162951d1"
+    },
+    "runtime-a1-31.png": {
+      "bytes": 8001,
+      "sha256": "9bbedb3b0873f4a8597c91bc654dade80e527f11336beeb88068c04bfde86a95"
+    },
+    "runtime-a1-25.png": {
+      "bytes": 64523,
+      "sha256": "52aac46a5ffd467678227ecdd41bb7550608294e26ef0f00fbb6e0769ee55cd3"
+    },
+    "focused-attempt-4.json": {
+      "bytes": 6395,
+      "sha256": "96426b891005b571a1d722249f699a8cbc42e57c8d73a570c20088e3a393bc0f"
+    },
+    "runtime-a1-19.png": {
+      "bytes": 79991,
+      "sha256": "39835dda29a257facd6f67f9ef41134761a36d92919986acec4df3562b6b74e6"
+    },
+    "proposal-format-receipt.json": {
+      "bytes": 430,
+      "sha256": "edea688ffc0a78359c6c5938bfd181ccf9591e91489b1266843d241f50089344"
+    },
+    "runtime-a1-21.png": {
+      "bytes": 26084,
+      "sha256": "dac6c49d1946d263bd70134c69c3a42d8eaf947a8e80a029d60aab3f408c6c85"
+    },
+    "runtime-a1-35.png": {
+      "bytes": 12625,
+      "sha256": "b4ae335834be54af00228c80f8f59f69648dffc1961cf6af574860c3fffc622a"
+    },
+    "package-scan-camera-accepted__en-mobile-dark.aria.yml": {
+      "bytes": 560,
+      "sha256": "2271433454d3f96f5e78b67cc07124e4119ebdd8aa1113f8b7e903f611c39769"
+    },
+    "scan-records-loading__th-desktop-light.png": {
+      "bytes": 45324,
+      "sha256": "a58f6f9c33f4ea60dc8d7e268bc5fd49b0b6e7292e227826ab74316fc06690f6"
+    },
+    "scan-record-editor__en-mobile-dark.png": {
+      "bytes": 124923,
+      "sha256": "3577fe6c9f91967dfe8b158954026c9c6f52a023f24d8ad97d57fe0e25cdeec5"
+    },
+    "runtime-a1-failure-4.png": {
+      "bytes": 103762,
+      "sha256": "85021376634e2241962e66bfabb1c545246cfc361f09a412e04b2a4f4e117c00"
+    },
+    "source-ready.json": {
+      "bytes": 524,
+      "sha256": "456cbee3b716e121f46f6e580dfe51e439abb1338f23c1a6df7e05a9d27cdd02"
+    },
+    "runtime-a1-photo-reach-th-0.png": {
+      "bytes": 52613,
+      "sha256": "5d2de51c59d6f4e8c591ec7d31e04d80861372c8648528e50873f169788c738d"
+    },
+    "scan-records-all__th-mobile-light.png": {
+      "bytes": 159947,
+      "sha256": "e6ab8389d38e99543c41b165aa8035fa2e768dc8e8d678f9c17026113e1389e0"
+    },
+    "scan-editor-dirty-guard__th-desktop-light.aria.yml": {
+      "bytes": 574,
+      "sha256": "7f0a09bcc340b1d8e10d5c1ae651896aa3b282b2b2b1e4aee1feb730956522a6"
+    },
+    "mandatory-header-after.md": {
+      "bytes": 2895,
+      "sha256": "b81f537862182f9647b76878831daf459050b087ac3c384d7f1185d286dbfa25"
+    },
+    "precommit-format-attempt-2.log": {
+      "bytes": 66,
+      "sha256": "17aa973d3f004560237d9a95171210b0671deff23d61628eecf7322ff5938f20"
+    },
+    "mandatory-header-before.md": {
+      "bytes": 2092,
+      "sha256": "f47e8256b3cef09fc7ba97c00ef1144cd808c5f9a7752bb40b659d71be9c5f4b"
+    },
+    "scan-save-blocked__en-mobile-dark.aria.yml": {
+      "bytes": 2202,
+      "sha256": "11320c59aed74340cbea475c7534a855d7492518b46ee103590ebfc574fbcd18"
+    },
+    "runtime-a1-photo-reach-th-1.png": {
+      "bytes": 54949,
+      "sha256": "d19b84efec2ca3f96620aa17f62077f49b6c35efeeba01f6e71764ac44c997f4"
+    },
+    "capture-batch-2-asset-verification.json": {
+      "bytes": 315,
+      "sha256": "7e98acd969ab37a0883ac25377730f0ceee62fb28c223d9266a4b992c33fb0ec"
+    },
+    "runtime-a1-failure-5.png": {
+      "bytes": 53327,
+      "sha256": "16dc2a7525e2a94757326bd54a7c953b7f1773d7c25dd60dbecd9af8de0443ac"
+    },
+    "runtime-a1-34.png": {
+      "bytes": 20925,
+      "sha256": "c3b693b633d2cfa0458f842046f7de3d78ebdd1af38a8ac609e7428445b6f815"
+    },
+    "runtime-a1-20.png": {
+      "bytes": 174636,
+      "sha256": "af2713a4bb1552d3c2ea1777e4ee33163dc6f66d9e418dd2ac99ce829b481a21"
+    },
+    "runtime-a1-36.png": {
+      "bytes": 25999,
+      "sha256": "cc5029d5a468b319148e69fa8e45dd6f841253758dc252e7bdae186e061a93e3"
+    },
+    "runtime-a1-22.png": {
+      "bytes": 20925,
+      "sha256": "c3b693b633d2cfa0458f842046f7de3d78ebdd1af38a8ac609e7428445b6f815"
+    },
+    "frontend-stop-after.json": {
+      "bytes": 332,
+      "sha256": "eb873dab0d5debfaef14e1a4cec74e425f8b1f86a433fdfed7fd3baa44e1e438"
+    },
+    "runtime-a1-footer-correction-guard-th-390.png": {
+      "bytes": 56876,
+      "sha256": "dd4fc78d32e4a4b51753650b563781c2acd26bdd1189a68a861566dc2fba609e"
+    },
+    "package-scan-camera__en-mobile-dark.aria.yml": {
+      "bytes": 495,
+      "sha256": "5696fe1b636be350470eb7e030237273e0747bbe502135c95b11f22d9fc31719"
+    },
+    "focused-attempt-1-command.json": {
+      "bytes": 1013,
+      "sha256": "2a2471f2d5f90f2fa59454c875e2fb94ce9431e9b82bd268b34fce0e9e468c4a"
+    },
+    "browser-runtime.json": {
+      "bytes": 283723,
+      "sha256": "1f79d593bfba80b0379efb833437360c42b2287207edb84eedae1f03fdd58467"
+    },
+    "static-phase.py": {
+      "bytes": 1027,
+      "sha256": "109ad397a87a10f485177f7d1fe1e1f00d4ca98438951fd9e4d554ee51f7e891"
+    },
+    "build-attempt-1.log": {
+      "bytes": 3239,
+      "sha256": "d7600dd5b23e25febf7d83e155d0749b58680f8e11ac0bcacb2788f189b4003b"
+    },
+    "package-scan__en-mobile-dark.aria.yml": {
+      "bytes": 1181,
+      "sha256": "1629999e08078265fce845615c35f702d2ea4e24c5b0f210e77fab45c8fb7a09"
+    },
+    "focused-current-source.json": {
+      "bytes": 8931,
+      "sha256": "6203aa81d9c38c32cc2c2883e527102aebaaa04a479053f315241865af8769c4"
+    },
+    "audit_queue_v5.py": {
+      "bytes": 1999,
+      "sha256": "7db04fe0049af7e38e7fae0074b338e7c6944f9a1db36182abb80a7ca4f5a19b"
+    },
+    "scan-records-no-match__en-mobile-dark.png": {
+      "bytes": 89100,
+      "sha256": "6b1f6e37fda83c76f91cc1fa50d851fd5256ea09473539e8cb70fb0d7def1b44"
+    },
+    "runtime-a1-failure-6.png": {
+      "bytes": 103968,
+      "sha256": "a04bbad6c23e5b1163438308b6c25c5b558f99f085b0b21ab6959e9973703de1"
+    },
+    "runtime-a1-23.png": {
+      "bytes": 158096,
+      "sha256": "27830f9a8a063c9c091e27e14d5c85f59593b78a4d2b1d57d67aaf7f597fd157"
+    },
+    "runtime-a1-37.png": {
+      "bytes": 11885,
+      "sha256": "42cc4d42f919adc5776d61dae5cb7cf855f8366adce4ee6564acdbf1a1356d69"
+    },
+    "runtime-attempt-1-preserved-inputs/BarcodeImagePicker.tsx": {
+      "bytes": 17665,
+      "sha256": "34a8a7f750034f86d21daf03a4f30c979abf446ee02ec68069458f21316cb34e"
+    },
+    "runtime-attempt-1-preserved-inputs/JobScanScreen.tsx": {
+      "bytes": 33296,
+      "sha256": "d6b7c81d6c8bbdde1ca1b8da694ffcc7e94b35e7991547e4c5e4aca07e18cc5b"
+    },
+    "runtime-attempt-1-preserved-inputs/inline-help-runtime.mjs": {
+      "bytes": 7746,
+      "sha256": "fa9a11675372d1de681642d9b5bd6ed75b80570aa59498d6f7246036ba26fe07"
+    },
+    "runtime-attempt-1-preserved-inputs/BarcodeCameraBox.tsx": {
+      "bytes": 7831,
+      "sha256": "4d20a0c4d7378256d07664243098e16ebdb42ece1b54556627ef2e328af124d7"
+    },
+    "runtime-attempt-1-preserved-inputs/buttonVariants.ts": {
+      "bytes": 4407,
+      "sha256": "55e6b864f796307b2b0d36926bab59f67ceefda8d95ff94acb4df3993d9a7c40"
+    },
+    "runtime-attempt-1-preserved-inputs/runtime.mjs": {
+      "bytes": 55365,
+      "sha256": "ac547e400677bb4607660dbe61dd8c35f69ef9aebd2a75ee494397ddda302ba1"
+    },
+    "frozen-inputs/audit-kiro.mjs": {
+      "bytes": 7038,
+      "sha256": "790b9e061f27d213b3730758f4b44c1a4cd19ac6dde0c2267c93f5e708042850"
+    }
+  },
+  "captureResult": "70 clean automated capture results",
+  "runtimeResult": "34/38;4 new inline-help failures preserved",
+  "barcodeResult": "44/44 one attempt,retries0",
+  "footerResult": "Separate root-verified8/8 consumed release; no future-source inheritance",
+  "auditStatus": "Not frozen,not scored,no model phases launched",
+  "purpose": "Preserve pre-repair exact paths and bytes; any future-source evidence must be distinct",
+  "limits": [
+    "No full current-source gate",
+    "No package assignment",
+    "Historical and current auth readback limitations unchanged"
+  ]
+}

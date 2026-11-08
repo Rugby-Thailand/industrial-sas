@@ -1,0 +1,45 @@
+{
+  "status": "approved-exact-count-helper-delta-and-bounded-validation",
+  "proposal": {
+    "file": "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx",
+    "beforeSha256": "e9799ce16e26b2ac008e5e92b6b0ddb9f263032c522b6b4a8b1c40d6d955c5e0",
+    "proposedAfterSha256": "cce91b96a4b559c02e0991ebcbb7c5094cb9770dbf06334bd03dfc4edcece5aa",
+    "diffSha256": "716883d2bae4d92de38a5110ceecdc002b7ea77e4325b6286cc3321d8ed96405",
+    "onlyChange": "Count helper uses exact normalized label text and actual label.control associations; additionally asserts50unique controls. Existing count50,native input,type text,all accessible names,all flow/capacity/refusal checks and30000ms unchanged.",
+    "status": "Proposed only, not adopted or run",
+    "basis": "Same50 ordered identities in single preserved DOM replay; no claim of full-flow speed or pass.",
+    "remainingUnmeasured": "Shared image helper getByLabelText also enumerates document; no additional change proposed without measured need."
+  },
+  "measuredFindingsSha256": "8da717a59f61c7cedcc306e9a3b611529a34cbf98eaf1c85eb2d61aa0e9706d4",
+  "verifiedDiagnosticBindings": {
+    "snapshot.html": "76ef3dbd551681892e2d65fc5961a9e01065247bb0a64fe61209497478d6cd04",
+    "snapshot-metadata.json": "b4cde7d5d30be13a1ceccd74ceaadbb2a677f6789b06af98ee269b1f78a00157",
+    "capture-stages.jsonl": "b1d122c1ff84b66716bbb343d6ec88e3534abd692552bb2d523e13dd88609da5",
+    "setup-bindings.json": "f7cccf0a0f31ef65b101b3fc243715bc7fa09cc998ee72558340ed4e47f6b998",
+    "libraries.json": "874d6939765312927e9e014ba3244a07f176893e13b1ae82956631a8e90b8358",
+    "capture-exit.json": "47e8b3240c34df0927e755c16da0551c715bc21fcf114af1880c3752cc7e4838",
+    "capture-result.json": "9c9b72c24b829b1a7a750858293f1a4d72569ef03801916c0b56fcb0cdbaf756",
+    "capture-test-source.tsx": "5330a8e64384396a256a002944552b76b8d2c978836450edd417cb7b4b04084e",
+    "replay-test-source.tsx": "290864caee76979fda98d99e9bfef86979d5aeecf3ca04fa5aea1ebc71973768",
+    "replay-stages.jsonl": "58c353bbd447c36d1e2883be7381c6d1cb70aca96d5644b5a328d43168054ae1",
+    "replay-exit.json": "d9ea226c12b72729a60430feb8af81731317daefc703f14fed71804f0f5ef153",
+    "replay-result.json": "003cbf18cc090d06accff631e09da5a963eff8ed8a37e0fc90bed864e3656e76",
+    "replay-complete.json": "5fcbe63b5c942d78decb41b28f84e274af21599514182174e4b19df62fa5059a"
+  },
+  "rootReview": [
+    "Verified13 diagnostic binding hashes, before source, exact diff hash and independently reconstructed proposed after hash.",
+    "Read replay source: three lookups compare ordered id/tag/type/value identities; direct lookup asserts50unique input elements. All original native/type/name assertions remain in canonical proposal.",
+    "The replay stage named jest-accessible-names invokes computeAccessibleName directly plus equality, not the full jest-dom matcher. Do not describe its2.429s as an exact measurement of50canonical toHaveAccessibleName matcher calls.",
+    "Synthetic fixed-order warm role measurement is not cold or full-flow evidence. No guarantee the second image flow now fits30s."
+  ],
+  "allowed": [
+    "Apply only exact proposed diff SHA716883d2bae4d92de38a5110ceecdc002b7ea77e4325b6286cc3321d8ed96405; before e9799ce16e26b2ac008e5e92b6b0ddb9f263032c522b6b4a8b1c40d6d955c5e0 after cce91b96a4b559c02e0991ebcbb7c5094cb9770dbf06334bd03dfc4edcece5aa.",
+    "One actual named50-ticket case run under fair admission, worker1, unchanged30000ms. Preserve all prior failures and separate current source/result/log/exit.",
+    "Only if this run passes: one entire retention-file run under normal fair admission/existing deadlines, then scoped lint/format/diff. Reconcile current assertions without relabeling old failures."
+  ],
+  "limits": [
+    "Any failure stops automatic follow-ups; retain output for separate diagnosis. No repeat or timeout extension.",
+    "No changes to shared image helper, mocks, decoder, explicit acceptance,50camera flow, refusal/count/accessibility assertions or application.",
+    "No live auth/model/build/footer/package release. Diagnostic collection and offline replay remain non-caller evidence."
+  ]
+}

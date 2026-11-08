@@ -1,0 +1,27 @@
+{
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx",
+    "-t",
+    "announces the 50-ticket refusal and a successful read on the barcode image path",
+    "--reporter=default",
+    "--reporter=json",
+    "--outputFile=output/ui-loop/s2/loop-12/correction/focused-attempt-6.json"
+  ],
+  "exitCode": 0,
+  "sourceEqual": true,
+  "before": {
+    "src/features/finishedGoods/BarcodeCameraBox.tsx": "ee5947730bdaf430fd7d096f9e5c98d00e262d8bbe94aef159a275941a3e9939",
+    "src/features/finishedGoods/BarcodeImagePicker.tsx": "bdf84362f34ce54672966a87f3bfb8ccf294437f64902264a884d9b723b187a3",
+    "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx": "ee2066e0d5d8f14277f4d89caaedbf4c2ad82f9ed3702cc3c84773159ceefa8a",
+    "scripts/ui-loop/stage2/inline-help-runtime.mjs": "609edaa6c653e9fa6f037175150fdf642c130549e9c9cc26341556212e926cbf"
+  },
+  "after": {
+    "src/features/finishedGoods/BarcodeCameraBox.tsx": "ee5947730bdaf430fd7d096f9e5c98d00e262d8bbe94aef159a275941a3e9939",
+    "src/features/finishedGoods/BarcodeImagePicker.tsx": "bdf84362f34ce54672966a87f3bfb8ccf294437f64902264a884d9b723b187a3",
+    "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx": "ee2066e0d5d8f14277f4d89caaedbf4c2ad82f9ed3702cc3c84773159ceefa8a",
+    "scripts/ui-loop/stage2/inline-help-runtime.mjs": "609edaa6c653e9fa6f037175150fdf642c130549e9c9cc26341556212e926cbf"
+  }
+}

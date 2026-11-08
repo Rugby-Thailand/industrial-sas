@@ -114,7 +114,20 @@ export async function inlineHelpProof(
           (el) => el.scrollWidth - el.clientWidth,
         );
         expect(overflow).toBeLessThanOrEqual(1);
-        boxes.push({ label: await control.textContent(), box, overflow });
+        const computed = await control.evaluate((el) => ({
+          minHeight: getComputedStyle(el).minHeight,
+          finePointer: matchMedia("(pointer: fine)").matches,
+        }));
+        expect(Number.parseFloat(computed.minHeight)).toBeGreaterThanOrEqual(
+          48,
+        );
+        if (width === 1440) expect(computed.finePointer).toBe(true);
+        boxes.push({
+          label: await control.textContent(),
+          box,
+          overflow,
+          computed,
+        });
       }
       for (let i = 1; i < boxes.length; i++) {
         const prev = boxes[i - 1].box,
@@ -156,12 +169,16 @@ export async function inlineHelpProof(
     await expect(details).not.toHaveAttribute("open");
     await p.keyboard.press("Enter");
     await expect(details).toHaveAttribute("open");
-    const product = p.getByRole("textbox", {
-      name: labels.product,
+    const format = p.getByRole("combobox", {
+      name: th ? "ประเภทหน่วยจัดเก็บ" : "Unit type",
       exact: true,
     });
-    const originalProduct = await product.inputValue();
-    await product.fill("UILOOP-PRODUCT-02");
+    const originalFormat = (await format.innerText()).trim();
+    const alternative = th ? "แพ็กเกจ / กล่อง" : "Package / box";
+    expect(originalFormat).not.toBe(alternative);
+    await format.click();
+    await p.getByRole("option", { name: alternative, exact: true }).click();
+    await expect(format).toHaveText(alternative);
     expect(
       await details.evaluate((el, original) => el === original, owner),
     ).toBe(true);
@@ -169,7 +186,16 @@ export async function inlineHelpProof(
     expect(
       await p.evaluate(() => ({ href: location.href, length: history.length })),
     ).toEqual(initial);
-    await product.fill(originalProduct);
+    await format.click();
+    await p.getByRole("option", { name: originalFormat, exact: true }).click();
+    await expect(format).toHaveText(originalFormat);
+    expect(
+      await details.evaluate((el, original) => el === original, owner),
+    ).toBe(true);
+    await expect(details).toHaveAttribute("open");
+    expect(
+      await p.evaluate(() => ({ href: location.href, length: history.length })),
+    ).toEqual(initial);
     retainedOwner = owner;
   }
   await retainedOwner.dispose();
@@ -177,6 +203,10 @@ export async function inlineHelpProof(
   await expect(
     p.locator("summary").filter({ hasText: labels.help }),
   ).toHaveCount(0);
+  await expect(p).toHaveURL(
+    (url) =>
+      ![...url.searchParams.keys()].some((key) => key.startsWith("overlay")),
+  );
   await expect(
     p.getByRole("textbox", { name: labels.job, exact: true }),
   ).toHaveValue("FO99990001");

@@ -1,0 +1,33 @@
+{
+  "basis": "Latest executed result per actual file; original attempts preserved, not a single clean execution",
+  "passed": 434,
+  "files": 33,
+  "attempts": [
+    {
+      "file": "focused-attempt-1.json",
+      "sha256": "5e75bf3d3e1ea06b80829faca53538d9af5af6acac526a2cf765b24d5afbff7b",
+      "passed": 430,
+      "failed": 4
+    },
+    {
+      "file": "focused-attempt-2.json",
+      "sha256": "007625543e863e4ea2048f831b1798b42e62489b1d9c752a4dd26a2fbd0973ab",
+      "passed": 20,
+      "failed": 1
+    },
+    {
+      "file": "focused-attempt-3.json",
+      "sha256": "29269f5960991ef68fb8fa2343b731344b89e8be3410226a4b83fd6c7a2ffd30",
+      "passed": 17,
+      "failed": 1
+    },
+    {
+      "file": "focused-attempt-4.json",
+      "sha256": "96426b891005b571a1d722249f699a8cbc42e57c8d73a570c20088e3a393bc0f",
+      "passed": 18,
+      "failed": 0
+    }
+  ],
+  "productionSourceUnchangedAcrossAttempts": true,
+  "corrections": "Only test helper label and new test baseline/expected workflow URL corrected; application unchanged"
+}

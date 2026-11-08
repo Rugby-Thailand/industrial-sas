@@ -1,0 +1,8 @@
+{
+  "beforeSha256": "ee2066e0d5d8f14277f4d89caaedbf4c2ad82f9ed3702cc3c84773159ceefa8a",
+  "afterSha256": "14d0b20c690cc305d00a1fbcd331ef947d399752ef197e96384f87245b2d1e8b",
+  "exactPrettierOutput": true,
+  "nonWhitespaceBytesEqual": true,
+  "singleCasePassedBeforeFormat": true,
+  "wholeFileCurrentBytesPending": true
+}

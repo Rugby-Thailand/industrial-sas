@@ -1,0 +1,50 @@
+{
+  "captureSucceeded": true,
+  "offlineReplaySucceeded": true,
+  "canonicalCallerPass": false,
+  "originalSourceUnchanged": true,
+  "snapshotUnchanged": true,
+  "controlsRestored": 101,
+  "sameOrderedInputIdentities": true,
+  "inputCount": 50,
+  "costsMs": {
+    "read": 2.857292000000143,
+    "parse": 153.36829199999988,
+    "restore-properties": 9.526542000000063,
+    "direct-associated-label": 59.862292000000025,
+    "jest-accessible-names": 2429.0183749999997,
+    "approved-label-query": 12967.384416,
+    "original-role-query": 102.95529199999874
+  },
+  "fixedOrder": [
+    "read",
+    "parse",
+    "restore-properties",
+    "direct-associated-label",
+    "jest-accessible-names",
+    "approved-label-query",
+    "original-role-query"
+  ],
+  "limits": [
+    "One synthetic replay, no repeat or sampling sweep; warm-cache and operation order materially limit comparison.",
+    "Original role query ran last after names and label query; its103ms is not a cold/full-flow cost.",
+    "Actual live canonical attempt3 remains a30s timeout; this diagnostic did not execute the second image flow or all capacity assertions.",
+    "No stylesheets were present in captured jsdom; this is not browser layout/CSS evidence. React state and event closures were not restored.",
+    "No auth/backend/model/business operations. No cause assigned to foreign processes."
+  ],
+  "bindings": {
+    "snapshot.html": "76ef3dbd551681892e2d65fc5961a9e01065247bb0a64fe61209497478d6cd04",
+    "snapshot-metadata.json": "b4cde7d5d30be13a1ceccd74ceaadbb2a677f6789b06af98ee269b1f78a00157",
+    "capture-stages.jsonl": "b1d122c1ff84b66716bbb343d6ec88e3534abd692552bb2d523e13dd88609da5",
+    "setup-bindings.json": "f7cccf0a0f31ef65b101b3fc243715bc7fa09cc998ee72558340ed4e47f6b998",
+    "libraries.json": "874d6939765312927e9e014ba3244a07f176893e13b1ae82956631a8e90b8358",
+    "capture-exit.json": "47e8b3240c34df0927e755c16da0551c715bc21fcf114af1880c3752cc7e4838",
+    "capture-result.json": "9c9b72c24b829b1a7a750858293f1a4d72569ef03801916c0b56fcb0cdbaf756",
+    "capture-test-source.tsx": "5330a8e64384396a256a002944552b76b8d2c978836450edd417cb7b4b04084e",
+    "replay-test-source.tsx": "290864caee76979fda98d99e9bfef86979d5aeecf3ca04fa5aea1ebc71973768",
+    "replay-stages.jsonl": "58c353bbd447c36d1e2883be7381c6d1cb70aca96d5644b5a328d43168054ae1",
+    "replay-exit.json": "d9ea226c12b72729a60430feb8af81731317daefc703f14fed71804f0f5ef153",
+    "replay-result.json": "003cbf18cc090d06accff631e09da5a963eff8ed8a37e0fc90bed864e3656e76",
+    "replay-complete.json": "5fcbe63b5c942d78decb41b28f84e274af21599514182174e4b19df62fa5059a"
+  }
+}

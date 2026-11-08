@@ -1,0 +1,95 @@
+{
+  "copies": [
+    {
+      "original": "output/ui-loop/s2/loop-12/correction/final-caller-reconciliation.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-12-correction-final-caller-reconciliation.json",
+      "sha256": "4f990216addf7a6bd909b6cea76aa4f2c3af520ad49c7a6148ffd3a11c7437fc",
+      "bytes": 3763
+    },
+    {
+      "original": "output/ui-loop/s2/loop-12/correction/final-original-preservation.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-12-correction-final-original-preservation.json",
+      "sha256": "e41a3b98b5fbf6b08ee730f702c322648a0a2163a5755872578a62589eb3ee52",
+      "bytes": 167
+    },
+    {
+      "original": "output/ui-loop/s2/loop-12/correction/final-scoped-checks.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-12-correction-final-scoped-checks.json",
+      "sha256": "73608d880ac421ddf2c7226d21007a90c2f85a1f4b1120a262697af51d871bae",
+      "bytes": 2031
+    },
+    {
+      "original": "output/ui-loop/s2/loop-12/correction/static-attempt-1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-12-correction-static-attempt-1.json",
+      "sha256": "a1e0f7339a630d549a42b7ec38b87daf5788034b2a2f04d1f911f65c227c47b9",
+      "bytes": 1088
+    },
+    {
+      "original": "output/ui-loop/s2/loop-12/correction/focused-attempt-3-exit.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-12-correction-focused-attempt-3-exit.json",
+      "sha256": "d285df4604c64464e82c4296879656a977abedf71c8c767660a7cf7df7afa981",
+      "bytes": 1485
+    },
+    {
+      "original": "output/ui-loop/s2/loop-12/correction/focused-attempt-5-exit.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-12-correction-focused-attempt-5-exit.json",
+      "sha256": "0532ebd77263a4cc33eb433479f65b909e762a9d80b7776d21cd317887dcf1a1",
+      "bytes": 1485
+    },
+    {
+      "original": "output/ui-loop/s2/loop-12/correction/focused-attempt-6-exit.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-12-correction-focused-attempt-6-exit.json",
+      "sha256": "2d4eb754ae363a3efdfb64e0bbc40c93ddc37a699bf5876b6c9c7c899c0765d6",
+      "bytes": 1485
+    },
+    {
+      "original": "output/ui-loop/s2/loop-12/correction/focused-attempt-7-exit.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-12-correction-focused-attempt-7-exit.json",
+      "sha256": "b89e8a457e5847b8c567e618b71a674f8dfc25e8c655d698204fa2884aae3694",
+      "bytes": 1388
+    },
+    {
+      "original": "output/ui-loop/s2/loop-12/correction/retention-final-format-receipt.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-12-correction-retention-final-format-receipt.json",
+      "sha256": "a238253842c00cdc976000d1122a00800ae8c40ecfd6a92687dd34d0d4e8dd35",
+      "bytes": 320
+    },
+    {
+      "original": "output/ui-loop/s2/loop-12/correction/root-retention-lookup-disposition.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-12-correction-root-retention-lookup-disposition.json",
+      "sha256": "0ec1feae1293888470fe5414df2a9f60aa069530cbeb40cf56edf74f42541933",
+      "bytes": 4248
+    },
+    {
+      "original": "output/ui-loop/s2/loop-12/correction/root-dom-cost-diagnostic-disposition.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-12-correction-root-dom-cost-diagnostic-disposition.json",
+      "sha256": "a906af0d952d22ae81fac9190e7ac8ab4cd2dd4f5d8740907837ad5f6a03fdbe",
+      "bytes": 3791
+    },
+    {
+      "original": "output/ui-loop/s2/loop-12/correction/dom-cost/root-native-label-count-disposition.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-12-correction-root-native-label-count-disposition.json",
+      "sha256": "e45cb9c70df1ee630abf70a91c4e6f17cf3a76bd87f6bf984a06d45d774f3019",
+      "bytes": 4148
+    },
+    {
+      "original": "output/ui-loop/s2/loop-12/correction/dom-cost/root-hidden-file-lookup-disposition.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-12-correction-root-hidden-file-lookup-disposition.json",
+      "sha256": "212199c27f8dff2f8d5a1c2eaf0ec14a01ec247eaa598c6e6267032c85131580",
+      "bytes": 2742
+    },
+    {
+      "original": "output/ui-loop/s2/loop-12/correction/dom-cost/measured-findings.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-12-correction-measured-findings.json",
+      "sha256": "8da717a59f61c7cedcc306e9a3b611529a34cbf98eaf1c85eb2d61aa0e9706d4",
+      "bytes": 2618
+    },
+    {
+      "original": "output/ui-loop/s2/loop-12/correction/dom-cost/measurement-wording-clarification.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-12-correction-measurement-wording-clarification.json",
+      "sha256": "79833ce1c63391f3d0e97157911873b466a01ad3489a649d728ac7fcb5dc600b",
+      "bytes": 434
+    }
+  ],
+  "byteEqual": true
+}

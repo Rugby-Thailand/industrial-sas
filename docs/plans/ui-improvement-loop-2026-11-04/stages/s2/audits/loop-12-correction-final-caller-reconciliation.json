@@ -1,0 +1,53 @@
+{
+  "status": "76 reconciled passing assertions across five files, not one clean run",
+  "files": [
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/BarcodeCameraBox.test.tsx",
+      "passed": 11,
+      "report": "focused-attempt-1.json"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/BarcodeImagePicker.test.tsx",
+      "passed": 22,
+      "report": "focused-attempt-1.json"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/BarcodeLocationImage.test.tsx",
+      "passed": 3,
+      "report": "focused-attempt-1.json"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/DestinationScanner.test.tsx",
+      "passed": 22,
+      "report": "focused-attempt-1.json"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx",
+      "passed": 18,
+      "report": "focused-attempt-7.json"
+    }
+  ],
+  "bindings": {
+    "output/ui-loop/s2/loop-12/correction/focused-attempt-1.json": "0df36f5f5e742a945aca803b76af8f2e8306428659f0d89b5b5bd9be1230690b",
+    "output/ui-loop/s2/loop-12/correction/focused-attempt-1-exit.json": "ae6414d65b26b0e625d44d0295bf89e77587253f61ad5d53ba83c9246ac38660",
+    "output/ui-loop/s2/loop-12/correction/focused-attempt-6.json": "496c1dee05a22144747ecd331cced7e2e2ef79c5a59441b2c06e54096ba2a479",
+    "output/ui-loop/s2/loop-12/correction/focused-attempt-6-exit.json": "2d4eb754ae363a3efdfb64e0bbc40c93ddc37a699bf5876b6c9c7c899c0765d6",
+    "output/ui-loop/s2/loop-12/correction/focused-attempt-7.json": "223d2569d7662056688930e15daf870fc6cd45ae07e823586cb391e76f7b351c",
+    "output/ui-loop/s2/loop-12/correction/focused-attempt-7-exit.json": "b89e8a457e5847b8c567e618b71a674f8dfc25e8c655d698204fa2884aae3694",
+    "output/ui-loop/s2/loop-12/correction/final-scoped-checks.json": "73608d880ac421ddf2c7226d21007a90c2f85a1f4b1120a262697af51d871bae",
+    "output/ui-loop/s2/loop-12/correction/static-attempt-1.json": "a1e0f7339a630d549a42b7ec38b87daf5788034b2a2f04d1f911f65c227c47b9",
+    "output/ui-loop/s2/loop-12/correction/layout-reconciliation.json": "f7db87d37c39267f9a04e8550cc0a0ca138648e41f40f8985403659e31b40fa6",
+    "output/ui-loop/s2/loop-12/correction/dom-cost/measured-findings.json": "8da717a59f61c7cedcc306e9a3b611529a34cbf98eaf1c85eb2d61aa0e9706d4",
+    "output/ui-loop/s2/loop-12/correction/dom-cost/measurement-wording-clarification.json": "79833ce1c63391f3d0e97157911873b466a01ad3489a649d728ac7fcb5dc600b",
+    "output/ui-loop/s2/loop-12/correction/dom-cost/root-hidden-file-lookup-disposition.json": "212199c27f8dff2f8d5a1c2eaf0ec14a01ec247eaa598c6e6267032c85131580"
+  },
+  "finalSource": {
+    "src/features/finishedGoods/BarcodeCameraBox.tsx": "ee5947730bdaf430fd7d096f9e5c98d00e262d8bbe94aef159a275941a3e9939",
+    "src/features/finishedGoods/BarcodeImagePicker.tsx": "bdf84362f34ce54672966a87f3bfb8ccf294437f64902264a884d9b723b187a3",
+    "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx": "14d0b20c690cc305d00a1fbcd331ef947d399752ef197e96384f87245b2d1e8b",
+    "scripts/ui-loop/stage2/inline-help-runtime.mjs": "609edaa6c653e9fa6f037175150fdf642c130549e9c9cc26341556212e926cbf"
+  },
+  "historicalFailures": "Attempts1,2,3,5 preserved; no timeout extension or retrospective pass. Attempt6 named case then attempt7 entire file passed. Synthetic diagnostic does not establish exact file-input cost or cause.",
+  "productionRuntime": "Not yet rerun; original served3ff remains34/38 failed preflight. No audit scores or stage gate.",
+  "packageAssignment": "CLOSED"
+}

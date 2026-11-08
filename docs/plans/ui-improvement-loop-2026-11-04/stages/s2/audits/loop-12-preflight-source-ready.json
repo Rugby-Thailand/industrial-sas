@@ -1,0 +1,10 @@
+{
+  "sourceCommit": "3ff6af8a0b80d886f7e3e96d3be9eb0951302488",
+  "sourceSha256": "ca49953594de39e8eb004331c49c492157acea021c2092e5eb2c5fb8cd032dc9",
+  "sourceFiles": 889,
+  "integratedMain": "568c36e311a03e600d67c3c0cb301a08c9251815",
+  "focused": "434 reconciled passed assertions across33files; original430/4,20/1,17/1 and18/0 attempts preserved",
+  "static": "normal navigation/full ESLint/typegen/pinnedBun1.4.3/a11y20 passed",
+  "packageAssignment": "CLOSED",
+  "visualRuntimeAudits": "Fresh build/evidence pending"
+}

@@ -1,0 +1,164 @@
+{
+  "kind": "filesystem-only-independent-footer-verification",
+  "checkedAt": "2026-11-08T06:21:09.808547+00:00",
+  "source": "3ff6af8a0b80d886f7e3e96d3be9eb0951302488",
+  "sourceFiles": 889,
+  "inputsVerified": 19,
+  "cases": 8,
+  "completeRawCaseEquality": true,
+  "recordedRectsTabShiftTabViewportChecks": true,
+  "mobileTargetsAtLeast48": true,
+  "editorDiscardNamedOpener": 4,
+  "recordedExactOriginHistory": 8,
+  "allowedQuerySubmissionsUniquePerCase": 8,
+  "recordedBlockedOperations": 0,
+  "recordedContextsClosed": 8,
+  "authReceipt": {
+    "createAttempts": 1,
+    "sessionObserved": true,
+    "revokeAttempts": 1,
+    "revokeReturned": true,
+    "remoteReadback": false,
+    "ticketRevocationEstablished": false,
+    "guardEvents": [],
+    "browserClosed": true
+  },
+  "privateModes0600": true,
+  "backendReadyBytesEqual": true,
+  "buildAndAssetMatch": true,
+  "bindings": [
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-12/editor-th-390.json",
+      "sha256": "417ea980ad97f09ad900a70185280fc8d99193809cdd097f74cbe5febbcbce6f"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-12/editor-th-390-observed.json",
+      "sha256": "36cb366d1b3c1a3786a78df5324d09ade74ee43bb760d9ebb3a9e7d21e9ad81a"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-12/editor-th-390.png",
+      "sha256": "f80c35ba7e5fb88f15ab38859b5aecc663f9afa0cafca8950cfcdcf44f40962f"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-12/editor-th-1440.json",
+      "sha256": "84fe55ee2061bf1faf47ae29081f1dc8df6e9d4626771a218e1f3cc955b20abd"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-12/editor-th-1440-observed.json",
+      "sha256": "67eaa45c8c3e96efca3717e92bb28465e6ace3c72d90bcff20f576227567d98d"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-12/editor-th-1440.png",
+      "sha256": "0b2ca9b9f27d0e14eb4a9dfeb9bdde5e6c47d3f7dd9c274c4bd8ec8ab6347fed"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-12/editor-en-390.json",
+      "sha256": "ea621f816fca91a4672f63b82008ad033b16cf30737350fb8defc845a62bf735"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-12/editor-en-390-observed.json",
+      "sha256": "11f0c2038f390f462455e929d7eafbdbe0cadf0f500ec930440487a9a87f3c32"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-12/editor-en-390.png",
+      "sha256": "33500c5e9df2eec904e0ea6991b428ab444cb4a0353eeb1f172499543df43bdb"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-12/editor-en-1440.json",
+      "sha256": "20847370603f2ae182ede60fd3521f267a746ace2e07f8bb46911f8851a17548"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-12/editor-en-1440-observed.json",
+      "sha256": "b370da666b73589a26f3b734705dd42d4cb90122ecec2e667cabb53e879b7070"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-12/editor-en-1440.png",
+      "sha256": "a92208376e61445e20cf83a0c97747d05df1a568dde59bc71014094b0a42c614"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-12/review-th-390.json",
+      "sha256": "bd30d22d331c0c074ea0761c7de7a4acffd02ce7d2588febd82128d2d73378a4"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-12/review-th-390-observed.json",
+      "sha256": "2badac4b8e9e43acc24d7f0e3384a6febdac2b57bfbd44de6291a667a363f281"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-12/review-th-390.png",
+      "sha256": "44b13d292f7c4e9dc773b7f3c5c4d6ce3ae8781948621ec80eee8f673b5ccc42"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-12/review-th-1440.json",
+      "sha256": "500276c8b163dc0f1de507b2d139374e60a0ffbe3edf372e0307a0897199953a"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-12/review-th-1440-observed.json",
+      "sha256": "dea1b4a70aa3b6c214c188fa2c88b155eaea79eb288f4db80a51f49caa333394"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-12/review-th-1440.png",
+      "sha256": "5250a19533fa19401462f99dd9fc3c9d74c642ef807ff1c129e2531987460124"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-12/review-en-390.json",
+      "sha256": "e44d99b390c2939f67b2d53539483eff6ae592ce7550f46eb480a42f97f7cbc6"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-12/review-en-390-observed.json",
+      "sha256": "131875f060c2c9bdc3e183742362edb078c11907bf23794df6a69083fd5a0ce0"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-12/review-en-390.png",
+      "sha256": "7599a31952131e6f0c8faffc4a120af35dfc8beb01005028d548120b149e62b7"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-12/review-en-1440.json",
+      "sha256": "44b44cc8e0031e656fa11550430d64c62034956b9cbe88053ea0200d7ec03521"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-12/review-en-1440-observed.json",
+      "sha256": "cbbca273b5243fe742adf7869f22dafefdebfbff9c9b60d964c220499429e3c7"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-12/review-en-1440.png",
+      "sha256": "a824105ad1b4e816deb198c1bc695ab253bc714f127682b53b39f757ff143b79"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-12/authorization.json",
+      "sha256": "77236429e85093ac2b0053139fd0fe7395320fa0f375ff111680f471344bc321"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-12/result.json",
+      "sha256": "c8b0314d999c8415f6eeb225f442d3a9b9339ab49165072401d6387cba5fac9f"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-12/postcheck.json",
+      "sha256": "48a0864a0a28856d272f8ce5d7ffa3fa7b8a85b84cb7e0a9fe7fdc1cd76c2799"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-12/phase-result.json",
+      "sha256": "3a449ba328cd8eb27c84e0ab3d0c3468bcfe1b09d36c1947fe9c436b114bfee2"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-12/verification-summary.json",
+      "sha256": "ad4894660b318a9e8f62139426676ab9658e3049fa2c82fa18d163cfec82f208"
+    }
+  ],
+  "recordedGuardEventClassification": {
+    "editorEmpty": 4,
+    "reviewExactRegisterAllowConfirmProtectionSequences": 4,
+    "allowedQuerySubmissions": 8,
+    "blockedOperations": 0
+  },
+  "summaryPreparationCorrection": {
+    "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-12/summary-preparation-correction.json",
+    "sha256": "380878524c0fbe3a8a1a69499f5043d401ad1f551083d5279563bcd7c79e512b"
+  },
+  "limits": [
+    "Filesystem evidence verification only; no new browser/network/auth execution or independent pixel audit.",
+    "Implementation agent inspected eight originals; this receipt verifies hashes, not visual scoring.",
+    "No Save/Confirm/assignment/physical placement/business completion claim.",
+    "Returned revoke is not remote session/ticket readback; historical uncertainties remain.",
+    "Backend receipt equality and interceptor events are not global write-quiescence proof."
+  ]
+}

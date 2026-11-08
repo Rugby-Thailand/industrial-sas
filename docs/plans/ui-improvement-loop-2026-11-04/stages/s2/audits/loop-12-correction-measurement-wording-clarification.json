@@ -1,0 +1,5 @@
+{
+  "preservedMeasuredFindingsSha256": "8da717a59f61c7cedcc306e9a3b611529a34cbf98eaf1c85eb2d61aa0e9706d4",
+  "clarification": "The2.429s stage calls computeAccessibleName directly from the same dom-accessibility-api version resolved by jest-dom, then checks equality. It does not execute50actual toHaveAccessibleName matcher calls. Canonical matcher overhead/full-flow time not measured by that stage.",
+  "rawBytesUnchanged": true
+}

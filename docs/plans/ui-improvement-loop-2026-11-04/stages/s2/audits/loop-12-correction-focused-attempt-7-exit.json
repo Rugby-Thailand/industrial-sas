@@ -1,0 +1,25 @@
+{
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx",
+    "--reporter=default",
+    "--reporter=json",
+    "--outputFile=output/ui-loop/s2/loop-12/correction/focused-attempt-7.json"
+  ],
+  "exitCode": 0,
+  "sourceEqual": true,
+  "before": {
+    "src/features/finishedGoods/BarcodeCameraBox.tsx": "ee5947730bdaf430fd7d096f9e5c98d00e262d8bbe94aef159a275941a3e9939",
+    "src/features/finishedGoods/BarcodeImagePicker.tsx": "bdf84362f34ce54672966a87f3bfb8ccf294437f64902264a884d9b723b187a3",
+    "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx": "14d0b20c690cc305d00a1fbcd331ef947d399752ef197e96384f87245b2d1e8b",
+    "scripts/ui-loop/stage2/inline-help-runtime.mjs": "609edaa6c653e9fa6f037175150fdf642c130549e9c9cc26341556212e926cbf"
+  },
+  "after": {
+    "src/features/finishedGoods/BarcodeCameraBox.tsx": "ee5947730bdaf430fd7d096f9e5c98d00e262d8bbe94aef159a275941a3e9939",
+    "src/features/finishedGoods/BarcodeImagePicker.tsx": "bdf84362f34ce54672966a87f3bfb8ccf294437f64902264a884d9b723b187a3",
+    "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx": "14d0b20c690cc305d00a1fbcd331ef947d399752ef197e96384f87245b2d1e8b",
+    "scripts/ui-loop/stage2/inline-help-runtime.mjs": "609edaa6c653e9fa6f037175150fdf642c130549e9c9cc26341556212e926cbf"
+  }
+}

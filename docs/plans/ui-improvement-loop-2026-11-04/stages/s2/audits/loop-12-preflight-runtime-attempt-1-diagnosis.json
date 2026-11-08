@@ -1,0 +1,70 @@
+{
+  "sourceCommit": "3ff6af8a0b80d886f7e3e96d3be9eb0951302488",
+  "buildId": "vE_0gTEfbpdVDFOs2r0im",
+  "checks": 38,
+  "passed": 34,
+  "failed": 4,
+  "allExisting34Passed": true,
+  "inputs": [
+    {
+      "path": "scripts/ui-loop/stage2/runtime.mjs",
+      "archive": "output/ui-loop/s2/loop-12/runtime-attempt-1-preserved-inputs/runtime.mjs",
+      "sha256": "ac547e400677bb4607660dbe61dd8c35f69ef9aebd2a75ee494397ddda302ba1"
+    },
+    {
+      "path": "scripts/ui-loop/stage2/inline-help-runtime.mjs",
+      "archive": "output/ui-loop/s2/loop-12/runtime-attempt-1-preserved-inputs/inline-help-runtime.mjs",
+      "sha256": "fa9a11675372d1de681642d9b5bd6ed75b80570aa59498d6f7246036ba26fe07"
+    },
+    {
+      "path": "src/features/finishedGoods/BarcodeCameraBox.tsx",
+      "archive": "output/ui-loop/s2/loop-12/runtime-attempt-1-preserved-inputs/BarcodeCameraBox.tsx",
+      "sha256": "4d20a0c4d7378256d07664243098e16ebdb42ece1b54556627ef2e328af124d7"
+    },
+    {
+      "path": "src/features/finishedGoods/BarcodeImagePicker.tsx",
+      "archive": "output/ui-loop/s2/loop-12/runtime-attempt-1-preserved-inputs/BarcodeImagePicker.tsx",
+      "sha256": "34a8a7f750034f86d21daf03a4f30c979abf446ee02ec68069458f21316cb34e"
+    },
+    {
+      "path": "src/features/finishedGoods/jobScan/JobScanScreen.tsx",
+      "archive": "output/ui-loop/s2/loop-12/runtime-attempt-1-preserved-inputs/JobScanScreen.tsx",
+      "sha256": "d6b7c81d6c8bbdde1ca1b8da694ffcc7e94b35e7991547e4c5e4aca07e18cc5b"
+    },
+    {
+      "path": "src/components/ui/buttonVariants.ts",
+      "archive": "output/ui-loop/s2/loop-12/runtime-attempt-1-preserved-inputs/buttonVariants.ts",
+      "sha256": "55e6b864f796307b2b0d36926bab59f67ceefda8d95ff94acb4df3993d9a7c40"
+    }
+  ],
+  "artifacts": {
+    "browser-runtime-attempt-1.json": "4b9f462d408c06df95b29cac3eec5bff012964589190f53ffd11ace8bdd084a4",
+    "browser-runtime-attempt-1.log": "85c0528c8b4f875f80fb6899f67503316137e333b5424575ad51d329fc8f2b7f",
+    "browser-runtime-attempt-1-exit.json": "c03933ec48ed9b5e34316da814a6b73271893b6abba8548439fcd26847e5c37e",
+    "runtime-a1-failure-3.png": "84fb195d3f3fff4dea8931a39653b6557f925f0ef12024cc9b54902fa48eb1d3",
+    "runtime-a1-failure-4.png": "85021376634e2241962e66bfabb1c545246cfc361f09a412e04b2a4f4e117c00",
+    "runtime-a1-failure-5.png": "16dc2a7525e2a94757326bd54a7c953b7f1773d7c25dd60dbecd9af8de0443ac",
+    "runtime-a1-failure-6.png": "a04bbad6c23e5b1163438308b6c25c5b558f99f085b0b21ab6959e9973703de1"
+  },
+  "diagnosis": [
+    {
+      "caseWidths": [390],
+      "locales": ["th", "en"],
+      "observed": "Product fill closes ticket barcode panel; retained-owner lookup subsequently times out.",
+      "sourceBasis": "JobScanScreen TicketCard onChange explicitly calls changePanel(null) when panelRef BARCODE.",
+      "classification": "Probe assumed product editing retains scanner; source says it intentionally closes. Preserve production behavior; use actual non-closing onFormatChange or accepted scan/Undo rerender instead."
+    },
+    {
+      "caseWidths": [1440],
+      "locales": ["th", "en"],
+      "observed": "Actual Choose image height36 against approved48 target.",
+      "sourceBasis": "Shared Button dense:min-h-control overrides unqualified min-h-12; inlineHelp opt-in does not override dense minimum.",
+      "classification": "Owned presentation defect against exact approved scope. Proposed dense:min-h-12 only on inlineHelp source Buttons; default/shared behavior unchanged."
+    }
+  ],
+  "limits": [
+    "No attempt2 authorized/executed by this receipt.",
+    "Current runtime34passed does not establish new inline-help flow, current source gate, remote auth cleanup or package assignment.",
+    "Desktop failure stops before source-present state; not all controls were measured."
+  ]
+}

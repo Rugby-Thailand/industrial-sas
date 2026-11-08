@@ -223,6 +223,11 @@ export function BarcodeImagePicker({
                 "min-h-12 w-full",
                 helpInSourceRow && "h-auto px-2 py-1 whitespace-normal",
               )}
+              style={
+                helpInSourceRow
+                  ? { minHeight: "var(--spacing-touch)" }
+                  : undefined
+              }
               disabled={disabled || reading}
               onClick={() => input.current?.click()}
             >

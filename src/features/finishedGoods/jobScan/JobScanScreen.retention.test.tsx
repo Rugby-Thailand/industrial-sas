@@ -203,16 +203,30 @@ function otherTab(warehouseId: string) {
 }
 async function chooseImageCodes(codes: string[]) {
   mocks.decode.mockResolvedValueOnce(codes);
-  const input = screen.getByLabelText("Choose image", { selector: "input" });
+  const inputs = document.querySelectorAll<HTMLInputElement>(
+    'input[type="file"][aria-label="Choose image"]',
+  );
+  expect(inputs).toHaveLength(1);
+  const input = inputs[0]!;
+  expect(input).toBeInstanceOf(HTMLInputElement);
+  expect(input.type).toBe("file");
+  expect(input).toHaveAttribute("aria-label", "Choose image");
+  expect(input).toHaveAttribute("hidden");
+  expect(input).toBeEnabled();
   const picker = input.parentElement!;
   fireEvent.change(input, {
     target: {
       files: [new File(["photo"], "ticket.webp", { type: "image/webp" })],
     },
   });
-  fireEvent.click(
-    await within(picker).findByRole("button", { name: /^Use [12] codes?$/ }),
-  );
+  const accept = await within(picker).findByText(/^Use [12] codes?$/, {
+    selector: "button",
+  });
+  expect(accept.tagName).toBe("BUTTON");
+  expect(accept).toHaveAccessibleName(/^Use [12] codes?$/);
+  expect(accept).toBeVisible();
+  expect(accept).toBeEnabled();
+  fireEvent.click(accept);
 }
 
 it("asks before leaving with collected photos that were not sent to AI, and Keep editing retains them", () => {
@@ -319,6 +333,14 @@ it("keeps ticket image help open through accepted scans and Undo without adding 
   expect(details.open).toBe(true);
   expect(window.location.href).toBe(href);
   expect(window.history.length).toBe(length);
+  chooseOption("Unit type", "Package / box");
+  expect(screen.getByRole("combobox", { name: "Unit type" })).toHaveTextContent(
+    "Package / box",
+  );
+  expect(screen.getByText("Image info").closest("details")).toBe(details);
+  expect(details.open).toBe(true);
+  expect(window.location.href).toBe(href);
+  expect(window.history.length).toBe(length);
   expect(mocks.save).not.toHaveBeenCalled();
   act(() => window.history.back());
   await waitFor(() =>
@@ -336,6 +358,25 @@ it("keeps ticket image help open through accepted scans and Undo without adding 
 });
 
 it("announces the 50-ticket refusal and a successful read on the barcode image path", async () => {
+  function expectAllFiftyTickets() {
+    const inputs = Array.from(document.querySelectorAll("label"))
+      .filter(
+        (label) =>
+          label.textContent?.replace(/\s+/g, " ").trim() === "Job No. *",
+      )
+      .map((label) => {
+        expect(label.control).toBeInstanceOf(HTMLInputElement);
+        expect(label.control?.id).toBe(label.htmlFor);
+        return label.control!;
+      });
+    expect(new Set(inputs).size).toBe(50);
+    expect(inputs).toHaveLength(50);
+    for (const input of inputs) {
+      expect(input).toBeInstanceOf(HTMLInputElement);
+      expect(input).toHaveProperty("type", "text");
+      expect(input).toHaveAccessibleName("Job No.");
+    }
+  }
   start();
   fireEvent.click(screen.getByRole("button", { name: "Scan or image" }));
   await chooseImageCodes(["FO00001", "PRODUCT-1"]);
@@ -348,16 +389,12 @@ it("announces the 50-ticket refusal and a successful read on the barcode image p
       mocks.camera!(`PRODUCT-${index}`);
     }
   });
-  expect(
-    screen.getAllByRole("textbox", { name: /Job No\./, hidden: true }),
-  ).toHaveLength(50);
+  expectAllFiftyTickets();
   await chooseImageCodes(["FO99999", "PRODUCT-LAST"]);
   expect(
     await screen.findByText(/This group holds up to 50 tickets/),
   ).toBeVisible();
-  expect(
-    screen.getAllByRole("textbox", { name: /Job No\./, hidden: true }),
-  ).toHaveLength(50);
+  expectAllFiftyTickets();
   expect(screen.queryByDisplayValue("FO99999")).not.toBeInTheDocument();
 }, 30000);
 

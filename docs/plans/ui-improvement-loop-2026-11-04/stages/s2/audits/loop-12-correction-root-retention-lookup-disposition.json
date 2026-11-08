@@ -1,0 +1,53 @@
+{
+  "status": "approved-test-only-lookup-optimization-after-active-static-phase-closes",
+  "bindings": [
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx",
+      "sha256": "764872e576f5fff9352a3ab597d69095e09f770da512be61402b91d3403591e7"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/TicketCard.tsx",
+      "sha256": "c302270805085daf38a8282b912e3f11b99258b434efaef0e6bf4bc6e12d5741"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/components/ui/FormField.tsx",
+      "sha256": "b5cf46fe9659c922996124abc0d49af9e5993b34122ab441831ecab800b9ffd5"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/BarcodeImagePicker.tsx",
+      "sha256": "bdf84362f34ce54672966a87f3bfb8ccf294437f64902264a884d9b723b187a3"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-12/correction/retention-timing-test-source.tsx",
+      "sha256": "ef4745f57b019bb1523983bc4b834f677196b520c8392caf3f9c720d56e69a07"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-12/correction/timing-attempt-1.json",
+      "sha256": "1a759734aae1446e4b7f5cfeffaffc0a81b5f55d56128920a55e583cf48f6619"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-12/correction/timing-attempt-1-exit.json",
+      "sha256": "99b3ce3e12c2d1ac75e9b761fa7169ddc801bb9f79fe2404712925bff480ec88"
+    }
+  ],
+  "evidenceLimits": [
+    "Timing shows approximately 16.1s inside first count query/assertion interval.",
+    "Approximately 41.8s in second chooseImageCodes interval is not attributed to a specific operation; this change is a proposed optimization, not an established complete diagnosis.",
+    "Foreign workers were not touched and are not assigned causal responsibility."
+  ],
+  "scope": [
+    "Only JobScanScreen.retention.test.tsx: replace the two Job No. counts in the named 50-ticket refusal case with exact associated-label queries restricted to actual inputs. Account for the existing aria-hidden required star in label text, without changing production label or broad substring matching.",
+    "Continue asserting exactly 50 inputs at both checkpoints; verify native text-input semantics and accessible name Job No. for each returned element. No hidden-state exclusion or narrowing to a visible subset.",
+    "Shared local chooseImageCodes helper may replace repeated findByRole traversal with exact anchored text lookup scoped to the same picker, restricted to button elements. Before clicking assert native BUTTON, exact expected accessible name, visible and enabled. Retain async waiting/default polling timeout, real file change, same decoder mock and explicit actual acceptance click.",
+    "Preserve all camera additions, refused FO99999 absence, capacity announcement, successful-read announcement, decoder/code inputs, count and all other existing flow assertions. No app code, production data/semantics, timeout, worker count, or mock-boundary change."
+  ],
+  "validation": [
+    "Wait for the currently active static phase to close before editing. Preserve original source plus all failed/timing receipts and logs.",
+    "Run the single affected 50-ticket case once under the existing fair wrapper, one worker and unchanged explicit 30000ms deadline, recording phase/result/log. If it still fails, retain failure and diagnose; no automatic repeat or deadline increase.",
+    "If the narrow case passes, run the entire retention caller file once because chooseImageCodes also serves two other flow calls. Use existing deadlines and normal fair admission; then scoped lint/format/diff. Report source hashes and reconciled results without relabeling original failures."
+  ],
+  "excluded": [
+    "No new live auth/browser-to-backend, model, package assignment, footer release, or production build is authorized by this test disposition.",
+    "No claim that the optimization will resolve the failure until current-source validation passes."
+  ]
+}

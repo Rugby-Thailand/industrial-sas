@@ -1,0 +1,32 @@
+{
+  "status": "approved-exact-test-only-hidden-file-lookup",
+  "proposal": {
+    "file": "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx",
+    "beforeSha256": "cce91b96a4b559c02e0991ebcbb7c5094cb9770dbf06334bd03dfc4edcece5aa",
+    "afterSha256": "ee2066e0d5d8f14277f4d89caaedbf4c2ad82f9ed3702cc3c84773159ceefa8a",
+    "diffSha256": "6fe1e2d7e208596e7dfd5592d70fdf9b7671a1823905213fbfab512cf8317c33",
+    "scope": "Only chooseImageCodes file-input lookup; require unique actual native file input, exact aria-label, existing hidden attribute and enabled state. Existing same picker,real file change, decoder mock, exact acceptance button assertions/click, all50count/type/name/refusal/flow assertions and30s unchanged.",
+    "basis": "Actual BarcodeImagePicker declares hidden typefile aria-label Choose image. Installed getByLabelText enumerates all* before selector filtering; prior fixed-order sameDOM label lookup cost measured13s, but this exact file-input call has not been individually timed.",
+    "status": "Proposal only; not applied or executed",
+    "latestCanonicalResult": "Attempt5 timed out at unchanged30000ms; actualcase41.67s; no whole-filefollow-up."
+  },
+  "productionSource": {
+    "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/BarcodeImagePicker.tsx",
+    "sha256": "bdf84362f34ce54672966a87f3bfb8ccf294437f64902264a884d9b723b187a3"
+  },
+  "review": [
+    "Actual source declares a hidden input type=file with aria-label from chooseBarcodeImage and disabled={disabled||reading}.",
+    "Exact proposed delta preserves same picker/filechange/decoder/acceptance and all count/name/refusal assertions; adds uniqueness/native/type/label/hidden/enabled checks.",
+    "Verified current before hash, exact diff hash and independently reconstructed after hash.",
+    "The exact file-input lookup has not been individually timed. No claim it caused the timeout or guarantees a pass; earlier warm synthetic timings remain limited."
+  ],
+  "release": [
+    "Apply only diff6fe1e2d7e208596e7dfd5592d70fdf9b7671a1823905213fbfab512cf8317c33, resulting ee2066e0d5d8f14277f4d89caaedbf4c2ad82f9ed3702cc3c84773159ceefa8a. Preserve attempt5/source/log/result.",
+    "Run the actual named50-ticket case once in one fair phase with worker1 and unchanged30000ms. No retries.",
+    "Only on pass, run full retention file once to cover other users of chooseImageCodes, then scoped lint/format/diff. Any failure stops follow-up for separate diagnosis."
+  ],
+  "exclusions": [
+    "No production/mock/decoder/timeout/count/accessibility/acceptance changes.",
+    "No new build/auth/model/footer/package action. No retrospective pass or causation claim for earlier failures."
+  ]
+}

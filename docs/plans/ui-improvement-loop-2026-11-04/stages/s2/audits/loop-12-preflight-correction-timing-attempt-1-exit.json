@@ -1,0 +1,19 @@
+{
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "src/features/finishedGoods/jobScan/JobScanScreen.retention-timing.test.tsx",
+    "-t",
+    "announces the 50-ticket refusal and a successful read on the barcode image path",
+    "--reporter=default",
+    "--reporter=json",
+    "--outputFile=output/ui-loop/s2/loop-12/correction/timing-attempt-1.json"
+  ],
+  "exitCode": 1,
+  "originalBeforeSha256": "764872e576f5fff9352a3ab597d69095e09f770da512be61402b91d3403591e7",
+  "originalAfterSha256": "764872e576f5fff9352a3ab597d69095e09f770da512be61402b91d3403591e7",
+  "temporarySourceSha256": "ef4745f57b019bb1523983bc4b834f677196b520c8392caf3f9c720d56e69a07",
+  "temporaryRemoved": true,
+  "scope": "Timing-only copied existing case, original assertions and30000ms deadline retained. Diagnostic does not replace canonical caller pass."
+}

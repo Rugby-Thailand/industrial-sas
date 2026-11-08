@@ -1,0 +1,15 @@
+{
+  "sourceCommit": "3ff6af8a0b80d886f7e3e96d3be9eb0951302488",
+  "buildId": "vE_0gTEfbpdVDFOs2r0im",
+  "runtimeHelperSha256": "ac547e400677bb4607660dbe61dd8c35f69ef9aebd2a75ee494397ddda302ba1",
+  "command": ["node", "scripts/ui-loop/stage2/runtime.mjs", "12", "", "1"],
+  "startedAt": "2026-11-08T06:25:08.891368+00:00",
+  "packageAssignment": "CLOSED; no assignment authorized",
+  "backendBeforeSha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+  "exitCode": 1,
+  "finishedAt": "2026-11-08T06:27:21.132556+00:00",
+  "backendAfterSha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+  "checks": 38,
+  "passed": 34,
+  "authLimitation": "Shared runner attempts session revocation when session ID established; remote readback not verified. Process exit does not establish revocation."
+}

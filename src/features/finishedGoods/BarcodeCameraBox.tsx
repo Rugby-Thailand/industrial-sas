@@ -203,6 +203,11 @@ export function BarcodeCameraBox({
                   compactHelp &&
                   "h-auto px-2 py-1 whitespace-normal",
               )}
+              style={
+                inlineHelp && compactHelp
+                  ? { minHeight: "var(--spacing-touch)" }
+                  : undefined
+              }
               onClick={open}
               disabled={scanDisabled}
             >

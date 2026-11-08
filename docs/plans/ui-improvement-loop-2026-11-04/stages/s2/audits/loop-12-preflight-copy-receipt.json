@@ -1,0 +1,131 @@
+{
+  "files": [
+    {
+      "source": "output/ui-loop/s2/loop-12/source-ready.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-12-preflight-source-ready.json",
+      "sha256": "456cbee3b716e121f46f6e580dfe51e439abb1338f23c1a6df7e05a9d27cdd02",
+      "bytes": 524,
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-12/source-files.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-12-preflight-source-files.json",
+      "sha256": "ff75f8340aff093af70ff0420b9bdc20604f37bec4ec5a9201ae1be2035221aa",
+      "bytes": 101720,
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-12/build-attempt-1-provenance.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-12-preflight-build-attempt-1-provenance.json",
+      "sha256": "657d947ae38eea2bb7c64fa9bc2b0729c4bb41f385fa6fc655a63997c5e18a9b",
+      "bytes": 475,
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-12/capture-current-source-verification.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-12-preflight-capture-current-source-verification.json",
+      "sha256": "45e6d23644dd27c61c7ad54750af7e9d6c14e05623aa34b0da3b7c17f228ab55",
+      "bytes": 19485,
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-12/focused-reconciliation.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-12-preflight-focused-reconciliation.json",
+      "sha256": "657070589cd93067f921b1d2151398b55e7eace79751d840a5ed914d8148f8ac",
+      "bytes": 1039,
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-12/focused-current-source.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-12-preflight-focused-current-source.json",
+      "sha256": "6203aa81d9c38c32cc2c2883e527102aebaaa04a479053f315241865af8769c4",
+      "bytes": 8931,
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-12/static-attempt-1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-12-preflight-static-attempt-1.json",
+      "sha256": "ccc6f7cee9ace7fa6f7be3b9e02a5e55377ef2009bad4f1d228fa661192a51d5",
+      "bytes": 1087,
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-12/barcode-browser-verification.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-12-preflight-barcode-browser-verification.json",
+      "sha256": "e076854d3f7cc1fce1ce117689e87f03f0a74ed3fbeff82fa4eaa66182973441",
+      "bytes": 14043,
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-12/browser-runtime-attempt-1-exit.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-12-preflight-browser-runtime-attempt-1-exit.json",
+      "sha256": "c03933ec48ed9b5e34316da814a6b73271893b6abba8548439fcd26847e5c37e",
+      "bytes": 860,
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-12/runtime-attempt-1-diagnosis.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-12-preflight-runtime-attempt-1-diagnosis.json",
+      "sha256": "fbb042de04e876ab4c22621bc870ad6bd507180f27ab7d2893e4bae0d8227033",
+      "bytes": 3872,
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-12/footer-runtime-root-result.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-12-preflight-footer-runtime-root-result.json",
+      "sha256": "f087e957b1265c573d9af86370c1c5f74c1b20e66f9de7c3f0fc77af8ae654e0",
+      "bytes": 8566,
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-12/pre-repair-preservation.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-12-preflight-pre-repair-preservation.json",
+      "sha256": "a2a5f140dffcfb4b2402f8dddf55f06f727cf786ce69028a52a9ab3eaeceaed6",
+      "bytes": 59308,
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-12/root-inline-help-correction-disposition.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-12-preflight-root-inline-help-correction-disposition.json",
+      "sha256": "24c54b02723d04351d63a8d204342644c6bd0c7c47c854068f317d9be428e640",
+      "bytes": 4598,
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-12/correction-pre-adoption-verification.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-12-preflight-correction-pre-adoption-verification.json",
+      "sha256": "7aea8d08411740dc4d56506eae2e4d39c2ef5707b6dd732107b066f7f937b7e5",
+      "bytes": 192,
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-12/correction/layout-reconciliation.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-12-preflight-correction-layout-reconciliation.json",
+      "sha256": "f7db87d37c39267f9a04e8550cc0a0ca138648e41f40f8985403659e31b40fa6",
+      "bytes": 27013,
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-12/correction/focused-attempt-1-exit.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-12-preflight-correction-focused-attempt-1-exit.json",
+      "sha256": "ae6414d65b26b0e625d44d0295bf89e77587253f61ad5d53ba83c9246ac38660",
+      "bytes": 1610,
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-12/correction/focused-attempt-2-exit.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-12-preflight-correction-focused-attempt-2-exit.json",
+      "sha256": "e484f8bad7fd6552509195dead770994695da6e117363ff72e3c7a2d87467d57",
+      "bytes": 1485,
+      "exactBytes": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-12/correction/timing-attempt-1-exit.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-12-preflight-correction-timing-attempt-1-exit.json",
+      "sha256": "99b3ce3e12c2d1ac75e9b761fa7169ddc801bb9f79fe2404712925bff480ec88",
+      "bytes": 866,
+      "exactBytes": true
+    }
+  ],
+  "limits": "Partial failed-candidate checkpoint, no model scores or final gate. Canonical original captures/logs/large reports remain local, hash-bound. Copies have not yet been formatted."
+}

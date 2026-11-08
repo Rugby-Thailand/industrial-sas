@@ -1,0 +1,63 @@
+{
+  "status": "approved-narrow-correction-after-current-phase-closure",
+  "source": "3ff6af8a0b80d886f7e3e96d3be9eb0951302488",
+  "bindings": [
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-12/runtime-attempt-1-diagnosis.json",
+      "sha256": "fbb042de04e876ab4c22621bc870ad6bd507180f27ab7d2893e4bae0d8227033"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/BarcodeCameraBox.tsx",
+      "sha256": "4d20a0c4d7378256d07664243098e16ebdb42ece1b54556627ef2e328af124d7"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/BarcodeImagePicker.tsx",
+      "sha256": "34a8a7f750034f86d21daf03a4f30c979abf446ee02ec68069458f21316cb34e"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/JobScanScreen.tsx",
+      "sha256": "d6b7c81d6c8bbdde1ca1b8da694ffcc7e94b35e7991547e4c5e4aca07e18cc5b"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/components/ui/ButtonControl.tsx",
+      "sha256": "07cb812c7973b640f4682c0d83981760fd704aa56cc65471216de2e68c1d6d08"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/components/ui/buttonVariants.ts",
+      "sha256": "55e6b864f796307b2b0d36926bab59f67ceefda8d95ff94acb4df3993d9a7c40"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/app/globals.css",
+      "sha256": "9a28eed7a891602cb90308b4c10b8e9012c2b29175c4a99da8a49ecc74e4e180"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/scripts/ui-loop/stage2/inline-help-runtime.mjs",
+      "sha256": "fa9a11675372d1de681642d9b5bd6ed75b80570aa59498d6f7246036ba26fe07"
+    }
+  ],
+  "findings": [
+    "Existing runtime remains failed 34/38; four new cases are not passes.",
+    "TicketCard onChange intentionally closes BARCODE; onFormatChange updates storageFormat and clears lastWrite without closing panel.",
+    "Button touch includes dense:min-h-control, and dense applies at width >=48rem with fine pointer. Existing spacing-touch token is 3rem. Class-only dense:min-h-12 is not accepted as the correction: previous rendered checks demonstrated custom density utility precedence risk."
+  ],
+  "approvedProductionDelta": [
+    "Only the Start camera source Button in BarcodeCameraBox: conditional style={inlineHelp && compactHelp ? { minHeight: \"var(--spacing-touch)\" } : undefined}.",
+    "Only the noncompact Choose image source Button in BarcodeImagePicker: conditional style={helpInSourceRow ? { minHeight: \"var(--spacing-touch)\" } : undefined}.",
+    "Keep existing classes, handlers, defaults, summary, shared Button/tokens, and all other source controls unchanged. Do not add dense:min-h-12 as the proposed fix."
+  ],
+  "approvedProbeDelta": [
+    "Replace the invalid product.fill retention step with actual native format selection through the existing onFormatChange caller. Assert the selection changed and retain exact same details DOM owner/open state plus URL/history checks.",
+    "Do not expect Undo retention after format selection: the existing caller deliberately clears lastWrite. Do not alter production closure or format/Undo semantics.",
+    "Preserve all original bounds, target >=48px, native keyboard, source-present/absent and Close followed by exact-origin Back assertions."
+  ],
+  "sequence": [
+    "Let the active barcode phase close without edits/interruption. Preserve its outcome and all source/build/capture/runtime/footer evidence before changing any input.",
+    "Apply the two opt-in style changes and the source-grounded probe correction. Run bounded affected caller/default regressions and actual rendered TH/EN phone plus desktop fine-pointer sizing proof under normal fair admission; capture computed minHeight and rectangles for each present source Button. No class-presence substitute.",
+    "Complete normal static checks and fresh build before fresh current-source captures/runtime. Preserve the 3ff failed receipt and all 70 old captures; no inherited success."
+  ],
+  "limits": [
+    "This is an implementation and credential-free validation disposition, not a new supplemental auth release or model launch.",
+    "Consumed footer release is not reusable; any new-source supplemental footer needs its own concrete pinned disposition.",
+    "No retry of the original failed source, numeric/decoder/shared/history/backend changes, package assignment or new auth budget."
+  ]
+}
