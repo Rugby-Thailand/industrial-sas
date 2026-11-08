@@ -1,0 +1,55 @@
+{
+  "kind": "prospective-full-text-package-review-and-offline-runner-scope",
+  "createdAt": "2026-11-08T09:23:58.809118+00:00",
+  "verified": {
+    "documents": 14,
+    "allBodiesByteExact": true,
+    "allSixManifestsSameOrderedTextInputs": true,
+    "packageBytes": 684908,
+    "packageSha256": "f3ecbc868ef7dffe6ebd9bacffd0c753d23c274ff494cf9f0c2a8627d8308a0e",
+    "fakeTransportCases": 3,
+    "allRecordedReceiptsByteExact": true,
+    "sourceFilesUnchanged": true,
+    "modelsLaunchedByRoot": 0
+  },
+  "bindings": [
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/docs/plans/ui-improvement-loop-2026-11-04/stages/s2/future-full-text-delivery-proposal.md",
+      "sha256": "c2cafce3a82440cfbc2bea0308388731de66215382374da7c9342cd706ce20a9"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/prepare-and-check.py",
+      "sha256": "2d09d347116cb550ed106aa5da85f144aefdc02b4b11d89207de5305f8432bb1"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/offline-verification.json",
+      "sha256": "4b97c18c4d50d86ffdb70fb14223e767d254ff6283833295e575f018526f05b1"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/complete-text.txt",
+      "sha256": "f3ecbc868ef7dffe6ebd9bacffd0c753d23c274ff494cf9f0c2a8627d8308a0e"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/transport-size-specimen.txt",
+      "sha256": "986a33469c29ea2c211f2c5f942194bb36097c855f42ff7dd86db88ee6c74fed"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/proposal-binding.json",
+      "sha256": "c83e943a0b736211dd8533aaf62213552d5b84a477eee2f080a5c7ed89b589ca"
+    }
+  ],
+  "approvedProspectiveNeutralWording": "The complete text of every mandatory document is embedded below in manifest order, with its exact source path, byte length and SHA256. Read every embedded document in full. The embedded bytes are the required source material; reopening the identical file is not required merely to establish access. Inspect every required original PNG as image pixels. In your access attestation, distinguish embedded text read in full, any partial/unread text, and actual image access. Disclose any clipping or context limitation; structural hashes alone do not establish semantic reading.",
+  "approvedOfflineScope": [
+    "Prepare separate proposed Sol/Kiro runner deltas that append the identical complete text package to their exact effective prompt, preserving all original required material and per-model envelope. Solstdin and KiropositionalINPUT only. Current frozen runners and audit outputs stay unchanged.",
+    "Include EVERY runner prefix, full group prompt, separately appended mandatory manifest, neutral delivery paragraph and package; compute exact UTF8 payload hash/bytes per group and auditor before spawn. Do not use the old size specimen as final validation.",
+    "Inject fake spawn/process ports into the actual proposed-runner execution path for all sixgroup pairs, with no modelCLI calls. Verify capturedstdin/argv contains package byteexact once, complete envelopes and correct model/options/deadline/outputpath. No new orchestration.",
+    "Account for complete argv and actual environment overhead without logging environment names/values or secrets. A harmless child may receive a credential-free environment of equal measured byte overhead; report assumptions and retain all E2BIG/refusal outcomes. Never print whole prompt arguments.",
+    "Failbeforemodelspawn on text/source/hash/size/mapping/release mismatch; refuse original output reuse. Cover unicode, singlebyte alterations/truncation/trailingbytes, duplicates and wrongmodel/loop/group.",
+    "Use existing canonical captures/runtime to prepare only. No new app/source boundary, build, browser/auth/backend/model/pilot/retry from this scope. Return exact proposedrunnerdiffs and effectiveinput manifest for review; do not adopt them into an active/frozen campaign."
+  ],
+  "limits": [
+    "Recorded native delivery is not proof of Kiro parsing, providerrequest completeness, token/context allowance or semantic attention.",
+    "Use future freeze bytes at eventual adoption; this historical specimen is not a new campaign.",
+    "CurrentSol4–6/Kiro2–6 remain unlaunched. Originalreadgaps/partialcheckpoint unchanged."
+  ]
+}

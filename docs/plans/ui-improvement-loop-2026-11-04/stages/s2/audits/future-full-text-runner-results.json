@@ -1,0 +1,2170 @@
+{
+  "proof": {
+    "positiveRunnerCases": 12,
+    "refusalCases": 24,
+    "allCasesPassed": true,
+    "actualProposedRunnerPathsExercised": true,
+    "inputManifestSha256": "d3263e334a93901cac1fd49912bb788e4c174568ad4f1b68fd3f6af7dc981e22",
+    "source": "07a3e1e858f8a99d4213d60e35803f65e54e68bc",
+    "preparationHead": "5caba67e3d5ef1cd0b7574fb4c75f32ccb56b6b3",
+    "environmentSnapshots": [
+      {
+        "name": "sol-g1",
+        "provided": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedDelta": {
+          "bytes": 38,
+          "count": 1
+        }
+      },
+      {
+        "name": "kiro-g1",
+        "provided": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedDelta": {
+          "bytes": 38,
+          "count": 1
+        }
+      },
+      {
+        "name": "sol-g2",
+        "provided": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedDelta": {
+          "bytes": 38,
+          "count": 1
+        }
+      },
+      {
+        "name": "kiro-g2",
+        "provided": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedDelta": {
+          "bytes": 38,
+          "count": 1
+        }
+      },
+      {
+        "name": "sol-g3",
+        "provided": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedDelta": {
+          "bytes": 38,
+          "count": 1
+        }
+      },
+      {
+        "name": "kiro-g3",
+        "provided": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedDelta": {
+          "bytes": 38,
+          "count": 1
+        }
+      },
+      {
+        "name": "sol-g4",
+        "provided": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedDelta": {
+          "bytes": 38,
+          "count": 1
+        }
+      },
+      {
+        "name": "kiro-g4",
+        "provided": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedDelta": {
+          "bytes": 38,
+          "count": 1
+        }
+      },
+      {
+        "name": "sol-g5",
+        "provided": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedDelta": {
+          "bytes": 38,
+          "count": 1
+        }
+      },
+      {
+        "name": "kiro-g5",
+        "provided": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedDelta": {
+          "bytes": 38,
+          "count": 1
+        }
+      },
+      {
+        "name": "sol-g6",
+        "provided": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedDelta": {
+          "bytes": 38,
+          "count": 1
+        }
+      },
+      {
+        "name": "kiro-g6",
+        "provided": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedDelta": {
+          "bytes": 38,
+          "count": 1
+        }
+      }
+    ],
+    "fakeEnvironment": "Credential-free generated ASCII entries with equal count and total UTF8 bytes including equals/NUL. No actual keys/values copied or printed.",
+    "nativeArgumentDifference": "Harmless Node receiver replaces CLI executable and adds one receiver-script argument; nativeReceipt includes its exact argv count/bytes. Intended CLI argv/environment bytes are separately accounted before fake spawn.",
+    "virtualFilesystem": "Fresh-output overlay for happy cases; all runner output writes stay in memory. Existing-original-output refusals are explicit. No real raw audit is created.",
+    "modelsLaunched": 0,
+    "readyForAdoption": false,
+    "firstAttempt": "Preserved exit1 after Sol1 payload success but post-initialization environment equality assertion failed (38bytes/1entry). Historical raw fallback discovered and blocked. Exact origin of environment difference unestablished.",
+    "limits": [
+      "Native delivery and model options/timer/output plumbing only; not realCLI parsing, provider context or semantic attention.",
+      "Historical sources and mocked fresh outputs; no campaign/retry authority."
+    ],
+    "resultBindings": [
+      {
+        "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/sol-g1.json",
+        "sha256": "761063fca3b6b816a8fa0e6753512b681ee76a8fd1fb0f58f07c52bb43daaf4a"
+      },
+      {
+        "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/kiro-g1.json",
+        "sha256": "09e12a6517a65336fc843541d938da2ed4ad692eb1a5f0fb13845816dea0ff42"
+      },
+      {
+        "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/sol-g2.json",
+        "sha256": "6266e19d4ef4db1007074060666cc1cf134ffb9e000d59bee3227d49cc2d472f"
+      },
+      {
+        "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/kiro-g2.json",
+        "sha256": "101454ec5ec3b61f3ed4fc15bd1e816391cac7caa852df50349f20fbf0ab9371"
+      },
+      {
+        "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/sol-g3.json",
+        "sha256": "a4416ed81485a575772dbd1a4e65d9a9a19856764a239470d6dc65c3ff01e6ef"
+      },
+      {
+        "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/kiro-g3.json",
+        "sha256": "7c63d938bef27c1221d826ff14855788af25b7ad0a2c78f135bcdf0fc2db5a7c"
+      },
+      {
+        "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/sol-g4.json",
+        "sha256": "b68bf4699326a867ac719943ee7810ade6f171f23d7955eab9893772bc226ef6"
+      },
+      {
+        "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/kiro-g4.json",
+        "sha256": "90a1887f4c68546b6d4b2a225aee1a7cdfb9b2915bacf246f85c2cdc7fd2ee5d"
+      },
+      {
+        "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/sol-g5.json",
+        "sha256": "55a22d70adf876ca0aa9e2da230d5b31ed73aab90394244a6abba5d180825e2b"
+      },
+      {
+        "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/kiro-g5.json",
+        "sha256": "d4580035300e1bcb9fce73232ac3eb382c0034796594423bd51514336953e796"
+      },
+      {
+        "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/sol-g6.json",
+        "sha256": "83babe5a0f069bdd2458b55ac6aaddc322cdfac09d84b510300bee332bc4f10f"
+      },
+      {
+        "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/kiro-g6.json",
+        "sha256": "8fab8acd89f08d73a1e05d0daf7a4208f8949d2711e61e9b322190eea933a8b3"
+      },
+      {
+        "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/wrong-head.json",
+        "sha256": "35fdc1b6a8594da96541ed04b469fa8219bb40cdfbc25560134c41679976c229"
+      },
+      {
+        "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/wrong-cwd.json",
+        "sha256": "1bcc5c45af3257af0f0c17347b60f2a39b8cbcfc23414d3661671ec2e2904761"
+      },
+      {
+        "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/wrong-model.json",
+        "sha256": "43d2f346151a8236ec9491c8cbab47fb6479401fb7ad508c8074436059b51c9a"
+      },
+      {
+        "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/wrong-loop.json",
+        "sha256": "53fdbbd2cf563d82a477ffce827eeee899ca7f456dda896ca7314be1caff96db"
+      },
+      {
+        "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/wrong-group.json",
+        "sha256": "50820942f61e6b2ce5ad977ac55ca961d218eca73c794fdda44aec7ddc486c66"
+      },
+      {
+        "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/wrong-group-mapping.json",
+        "sha256": "5f3a73d09117e6467009e379dffa3e22393fc676f43c89d8c7c622fdc199af68"
+      },
+      {
+        "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/wrong-output-mapping.json",
+        "sha256": "40a37b3a01c63fa5daa99d663f0fb2a58560d6278b2bfbc211ca57e2b490bcf2"
+      },
+      {
+        "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/existing-original-output.json",
+        "sha256": "bee8c207d37ad724b0214a48ec8d31f779a7c6db1a1a3d0f4efa423b55de6247"
+      },
+      {
+        "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/missing-input.json",
+        "sha256": "76e077e316eb9ce9fdbe89d103afc948d81f251131c95872820ad2ecf83a67e7"
+      },
+      {
+        "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/altered-input-byte.json",
+        "sha256": "48799f9c251160d2fd7cc881e706ebfa998ba42617863f30c636ded8ba010925"
+      },
+      {
+        "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/altered-source-byte.json",
+        "sha256": "e5b9700123b78e698503f90d1cfd6252981210ee6a24e6d0286723a6350cefe9"
+      },
+      {
+        "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/altered-release.json",
+        "sha256": "f2274ff275d97e62e8e1a4f211e6753173a1bba74366ad4bb9ccdec1f72ec283"
+      },
+      {
+        "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/altered-input-manifest.json",
+        "sha256": "294cb13baf0f75956964c80d42ed2edd9af418729d8a4042e4e4cdb88079c416"
+      },
+      {
+        "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/altered-runner.json",
+        "sha256": "8e186f9721d77173c03e8b36c6b6f6e674df2e2c700bc018db58cde0344156c2"
+      },
+      {
+        "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/package-truncated.json",
+        "sha256": "2c66601c9301e2680b4e7da25b46710a8ca0585276d76835742b41adf357d5f5"
+      },
+      {
+        "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/package-singlebyte.json",
+        "sha256": "5b26c7b4bd4a926113183e7ef955f52c20f8736d52b95243f4c7aa0c59e3edf3"
+      },
+      {
+        "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/package-trailing-byte.json",
+        "sha256": "0f597a2b42cd96ec65d15b098114afb231633d222a14ec704a31cc62172e4270"
+      },
+      {
+        "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/package-duplicate.json",
+        "sha256": "909dbb11836b366c35cb2341429b2fdc9f26094cfc0916f201fa4ada5660717b"
+      },
+      {
+        "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/package-invalid-utf8.json",
+        "sha256": "2b53597a698da4bf98326725a4ee093398a345ebd98011b3f812264d0bb540f3"
+      },
+      {
+        "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/prepared-input-truncated.json",
+        "sha256": "9dbb399dffe9eccf598288716c7a562b07ba5db0ba8069499cf03aa20fbe8f5c"
+      },
+      {
+        "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/invalid-unicode-envelope.json",
+        "sha256": "0f0f3ae20f8085d7658a65659b51037be99bf7731e2c4c303b098b140cfce9ad"
+      },
+      {
+        "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/valid-unicode-alteration.json",
+        "sha256": "7f6fe90fedb61e7df8ff02db33a3f8c00b40b34e758f6ea07905b7b3f3732882"
+      },
+      {
+        "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/oversize-environment.json",
+        "sha256": "17f82025073a1a8ac2dfe42c430780cbf54eeff3cbafa6d8d150f0c5420d64c9"
+      },
+      {
+        "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/kiro-existing-original-output.json",
+        "sha256": "ef651fe857aee8bd8bfda6b42907f757e8fbd0c3c7f1100df391ae59c12fa720"
+      }
+    ]
+  },
+  "firstFailure": {
+    "name": "sol-g1",
+    "model": "sol",
+    "group": 1,
+    "expectedRefusal": false,
+    "failed": true,
+    "error": null,
+    "runnerExitCode": 0,
+    "fakeSpawnCount": 1,
+    "executedRunnerPath": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/audit-sol.proposed.mjs",
+    "executedRunnerSha256": "8928be42b11ca87b1b3e1ba422b5f7b45f8bdf18ea8d3e11d780541145d55ef4",
+    "elapsedMs": 581,
+    "timers": [
+      {
+        "ms": 1800000,
+        "cleared": true
+      }
+    ],
+    "input": {
+      "bytes": 731582,
+      "sha256": "63e2355899bb1e6044d92e61a9c7900daded2f103cbe986a48f288fa1028b074",
+      "originalEnvelopeSha256": "6fd507860bcd225b2277673a40439e7294d481aa4b2e88cfcaa05f1a440ba57e",
+      "completePackageOnce": true
+    },
+    "transport": {
+      "argvBytesIncludingNul": 1858,
+      "argvCountIncludingExecutable": 39,
+      "environmentBytesIncludingNul": 2439,
+      "environmentEntries": 46,
+      "pointerBytes": 696,
+      "reservedExecBytes": 16384,
+      "accountedBytes": 21377,
+      "argMaxBytes": 1048576,
+      "argvSha256": "218630eb225fbe6fc41ef349a936bdd00aaab7bd5c764c5bc953547243c3f7ca",
+      "inputBytes": 731582,
+      "inputSha256": "63e2355899bb1e6044d92e61a9c7900daded2f103cbe986a48f288fa1028b074"
+    },
+    "nativeReceipt": {
+      "mode": "stdin",
+      "bytes": 731582,
+      "sha256": "63e2355899bb1e6044d92e61a9c7900daded2f103cbe986a48f288fa1028b074",
+      "environmentBytes": 2477,
+      "environmentCount": 47,
+      "argvBytes": 2037,
+      "argvCount": 40
+    },
+    "nativeClose": {
+      "code": 0,
+      "signal": null,
+      "pid": 74679
+    },
+    "nativeError": {
+      "message": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n2477 !== 2439\n"
+    },
+    "nativeWatchdogFired": false,
+    "virtualOutputPaths": [
+      "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/sol-run-results-g1.json"
+    ],
+    "syntheticRawOutputPersisted": false,
+    "realModelExecutablesInvoked": 0,
+    "originalPromptOrAuditOutputWritten": false,
+    "capturedLogBytes": 186
+  },
+  "correction": {
+    "firstAttempt": "Exit1 after first Sol positive case; no further cases ran. Harmless child exited0, exact fullinput arrived;38byte/1entry observed environment difference triggered stop.",
+    "causeLimit": "Exact origin of environment difference not established. Equal supplied exec environment is distinct from child observed process.env.",
+    "correction": "Fresh parent overhead immediately before each invocation and recheck at spawn; generated supplied environment equal bytes/count; child observed difference retained without claiming equality. Block absent virtual raw output instead of filesystem fallback.",
+    "proposedRunnersPinsPackageInputsUnchanged": true,
+    "originals": {
+      "exercise-runners.mjs": "772ed9cbc7a0e9d50bb81e58a8634a388199cbd764b0a2d1bee2234f7dbe2d51",
+      "native-receiver.mjs": "5c042d55c3bbd71bf989dd2482351583cb37cd59430c3786e43dd2f7fe219661",
+      "exercise-attempt-1.log": "b37a87106a69df6be3aa9a59a4f638ae0e381d1f8630690e131af2cc9e805b48",
+      "exercise-attempt-1-exit.json": "7da7a39bb1168837a3bec69c92caf26afb0c6631628ed9a2423c875e25bac518",
+      "results/sol-g1.json": "4d438901b12105023f9e6e5c13b4b09c1d7f82fb338f5a9031d104ab0c8139d9"
+    },
+    "newHelperSha256": "dd83ec989617849784bdfe22f9fbabd0e616485e4ae2d2d3a5844d6f1f9e3712",
+    "noModelCliAuthBackend": true
+  },
+  "firstExit": {
+    "startedAt": "2026-11-08T09:34:44.023970+00:00",
+    "closedAt": "2026-11-08T09:34:44.791022+00:00",
+    "command": [
+      "python3",
+      "/tmp/industrial-ui-heavy.py",
+      "node",
+      "output/ui-loop/s2/future-full-text-delivery/runner-preparation/exercise-runners.mjs"
+    ],
+    "exitCode": 1,
+    "modelCliInvoked": false
+  },
+  "secondExit": {
+    "startedAt": "2026-11-08T09:37:21.724420+00:00",
+    "closedAt": "2026-11-08T09:37:23.726862+00:00",
+    "command": [
+      "python3",
+      "/tmp/industrial-ui-heavy.py",
+      "node",
+      "output/ui-loop/s2/future-full-text-delivery/runner-preparation/exercise-runners-v2.mjs"
+    ],
+    "exitCode": 0,
+    "modelCliInvoked": false
+  },
+  "logs": [
+    {
+      "path": "output/ui-loop/s2/future-full-text-delivery/runner-preparation/exercise-attempt-1.log",
+      "sha256": "b37a87106a69df6be3aa9a59a4f638ae0e381d1f8630690e131af2cc9e805b48",
+      "text": "Stage 2 queued for one bounded heavy phase\nStage 2 acquired heavy slot\nSol group 1: exit 0; 5 screens\nnode:internal/modules/run_main:107\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: {\"name\":\"sol-g1\",\"error\":null,\"nativeError\":{\"message\":\"AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\\n\\n2477 !== 2439\\n\"}}\n    at runCase (file:///Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/exercise-runners.mjs:117:5)\n    at async file:///Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/exercise-runners.mjs:126:5 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,\n  expected: true,\n  operator: '==',\n  diff: 'simple'\n}\n\nNode.js v24.19.0\n"
+    },
+    {
+      "path": "output/ui-loop/s2/future-full-text-delivery/runner-preparation/exercise-attempt-2.log",
+      "sha256": "f23a0270f5e1c620e65fc0740af4afa4222de5db8845092596e4fccdf084842e",
+      "text": "Stage 2 queued for one bounded heavy phase\nStage 2 acquired heavy slot\nSol group 1: exit 0; 5 screens\nKiro group 1: exit 0\nSol group 2: exit 0; 5 screens\nKiro group 2: exit 0\nSol group 3: exit 0; 5 screens\nKiro group 3: exit 0\nSol group 4: exit 0; 4 screens\nKiro group 4: exit 0\nSol group 5: exit 0; 3 screens\nKiro group 5: exit 0\nSol group 6: exit 0; 4 screens\nKiro group 6: exit 0\n{\"positive\":12,\"refusals\":24,\"modelsLaunched\":0}\n"
+    }
+  ],
+  "cases": [
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/sol-g1.json",
+      "sha256": "761063fca3b6b816a8fa0e6753512b681ee76a8fd1fb0f58f07c52bb43daaf4a",
+      "receipt": {
+        "name": "sol-g1",
+        "model": "sol",
+        "group": 1,
+        "expectedRefusal": false,
+        "failed": false,
+        "error": null,
+        "runnerExitCode": 0,
+        "fakeSpawnCount": 1,
+        "executedRunnerPath": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/audit-sol.proposed.mjs",
+        "executedRunnerSha256": "8928be42b11ca87b1b3e1ba422b5f7b45f8bdf18ea8d3e11d780541145d55ef4",
+        "elapsedMs": 381,
+        "timers": [
+          {
+            "ms": 1800000,
+            "cleared": true
+          }
+        ],
+        "input": {
+          "bytes": 731582,
+          "sha256": "63e2355899bb1e6044d92e61a9c7900daded2f103cbe986a48f288fa1028b074",
+          "originalEnvelopeSha256": "6fd507860bcd225b2277673a40439e7294d481aa4b2e88cfcaa05f1a440ba57e",
+          "completePackageOnce": true
+        },
+        "transport": {
+          "argvBytesIncludingNul": 1858,
+          "argvCountIncludingExecutable": 39,
+          "environmentBytesIncludingNul": 2439,
+          "environmentEntries": 46,
+          "pointerBytes": 696,
+          "reservedExecBytes": 16384,
+          "accountedBytes": 21377,
+          "argMaxBytes": 1048576,
+          "argvSha256": "218630eb225fbe6fc41ef349a936bdd00aaab7bd5c764c5bc953547243c3f7ca",
+          "inputBytes": 731582,
+          "inputSha256": "63e2355899bb1e6044d92e61a9c7900daded2f103cbe986a48f288fa1028b074"
+        },
+        "nativeReceipt": {
+          "mode": "stdin",
+          "bytes": 731582,
+          "sha256": "63e2355899bb1e6044d92e61a9c7900daded2f103cbe986a48f288fa1028b074",
+          "environmentBytes": 2477,
+          "environmentCount": 47,
+          "argvBytes": 2037,
+          "argvCount": 40
+        },
+        "nativeClose": {
+          "code": 0,
+          "signal": null,
+          "pid": 77540
+        },
+        "providedFakeEnvironment": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedEnvironmentDelta": {
+          "bytes": 38,
+          "count": 1
+        },
+        "historicalOutputFallbackBlocked": true,
+        "nativeError": null,
+        "nativeWatchdogFired": false,
+        "virtualOutputPaths": [
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/raw-sol-g1.json",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/sol-run-results-g1.json"
+        ],
+        "syntheticRawOutputPersisted": false,
+        "realModelExecutablesInvoked": 0,
+        "originalPromptOrAuditOutputWritten": false,
+        "capturedLogBytes": 186
+      }
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/kiro-g1.json",
+      "sha256": "09e12a6517a65336fc843541d938da2ed4ad692eb1a5f0fb13845816dea0ff42",
+      "receipt": {
+        "name": "kiro-g1",
+        "model": "kiro",
+        "group": 1,
+        "expectedRefusal": false,
+        "failed": false,
+        "error": null,
+        "runnerExitCode": 0,
+        "fakeSpawnCount": 1,
+        "executedRunnerPath": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/audit-kiro.proposed.mjs",
+        "executedRunnerSha256": "73187398830f760515aca6741a9d25051418466797e0af45d24e18f74cc67372",
+        "elapsedMs": 143,
+        "timers": [
+          {
+            "ms": 1200000,
+            "cleared": true
+          }
+        ],
+        "input": {
+          "bytes": 732252,
+          "sha256": "4140c7222c3475e326195450cf351fee7a19eb24a0d5390dc236776fdc02cae3",
+          "originalEnvelopeSha256": "e67192ce35a957cac6eda10a2659a9ae3f28042f53f18849ba68a8d92bb629bd",
+          "completePackageOnce": true
+        },
+        "transport": {
+          "argvBytesIncludingNul": 732394,
+          "argvCountIncludingExecutable": 11,
+          "environmentBytesIncludingNul": 2439,
+          "environmentEntries": 46,
+          "pointerBytes": 472,
+          "reservedExecBytes": 16384,
+          "accountedBytes": 751689,
+          "argMaxBytes": 1048576,
+          "argvSha256": "8b63eebef602bd5e7ec505ed936428ad142faf723b3f7aa21dfb8565a9260d93",
+          "inputBytes": 732252,
+          "inputSha256": "4140c7222c3475e326195450cf351fee7a19eb24a0d5390dc236776fdc02cae3"
+        },
+        "nativeReceipt": {
+          "mode": "argv",
+          "bytes": 732252,
+          "sha256": "4140c7222c3475e326195450cf351fee7a19eb24a0d5390dc236776fdc02cae3",
+          "environmentBytes": 2477,
+          "environmentCount": 47,
+          "argvBytes": 732544,
+          "argvCount": 12
+        },
+        "nativeClose": {
+          "code": 0,
+          "signal": null,
+          "pid": 77544
+        },
+        "providedFakeEnvironment": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedEnvironmentDelta": {
+          "bytes": 38,
+          "count": 1
+        },
+        "historicalOutputFallbackBlocked": true,
+        "nativeError": null,
+        "nativeWatchdogFired": false,
+        "virtualOutputPaths": [
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/kiro-lifecycle-g1.json",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/raw-opus-g1.json",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/kiro-run-results-g1.json"
+        ],
+        "syntheticRawOutputPersisted": false,
+        "realModelExecutablesInvoked": 0,
+        "originalPromptOrAuditOutputWritten": false,
+        "capturedLogBytes": 187
+      }
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/sol-g2.json",
+      "sha256": "6266e19d4ef4db1007074060666cc1cf134ffb9e000d59bee3227d49cc2d472f",
+      "receipt": {
+        "name": "sol-g2",
+        "model": "sol",
+        "group": 2,
+        "expectedRefusal": false,
+        "failed": false,
+        "error": null,
+        "runnerExitCode": 0,
+        "fakeSpawnCount": 1,
+        "executedRunnerPath": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/audit-sol.proposed.mjs",
+        "executedRunnerSha256": "8928be42b11ca87b1b3e1ba422b5f7b45f8bdf18ea8d3e11d780541145d55ef4",
+        "elapsedMs": 103,
+        "timers": [
+          {
+            "ms": 1800000,
+            "cleared": true
+          }
+        ],
+        "input": {
+          "bytes": 731707,
+          "sha256": "0892fa610fc70406f5887d767c4d40ed9c405bbb3672865624d78dfe3de872aa",
+          "originalEnvelopeSha256": "989849690e626eed2b6fefccbefd542fcfe0e3137d1d632a064fa9f06a3bd5d1",
+          "completePackageOnce": true
+        },
+        "transport": {
+          "argvBytesIncludingNul": 1826,
+          "argvCountIncludingExecutable": 39,
+          "environmentBytesIncludingNul": 2439,
+          "environmentEntries": 46,
+          "pointerBytes": 696,
+          "reservedExecBytes": 16384,
+          "accountedBytes": 21345,
+          "argMaxBytes": 1048576,
+          "argvSha256": "7225c3fb035077f08f5c915b6c2c1eadf044f1724c1efcf090da2f3f5be8f09e",
+          "inputBytes": 731707,
+          "inputSha256": "0892fa610fc70406f5887d767c4d40ed9c405bbb3672865624d78dfe3de872aa"
+        },
+        "nativeReceipt": {
+          "mode": "stdin",
+          "bytes": 731707,
+          "sha256": "0892fa610fc70406f5887d767c4d40ed9c405bbb3672865624d78dfe3de872aa",
+          "environmentBytes": 2477,
+          "environmentCount": 47,
+          "argvBytes": 2005,
+          "argvCount": 40
+        },
+        "nativeClose": {
+          "code": 0,
+          "signal": null,
+          "pid": 77559
+        },
+        "providedFakeEnvironment": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedEnvironmentDelta": {
+          "bytes": 38,
+          "count": 1
+        },
+        "historicalOutputFallbackBlocked": true,
+        "nativeError": null,
+        "nativeWatchdogFired": false,
+        "virtualOutputPaths": [
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/raw-sol-g2.json",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/sol-run-results-g2.json"
+        ],
+        "syntheticRawOutputPersisted": false,
+        "realModelExecutablesInvoked": 0,
+        "originalPromptOrAuditOutputWritten": false,
+        "capturedLogBytes": 186
+      }
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/kiro-g2.json",
+      "sha256": "101454ec5ec3b61f3ed4fc15bd1e816391cac7caa852df50349f20fbf0ab9371",
+      "receipt": {
+        "name": "kiro-g2",
+        "model": "kiro",
+        "group": 2,
+        "expectedRefusal": false,
+        "failed": false,
+        "error": null,
+        "runnerExitCode": 0,
+        "fakeSpawnCount": 1,
+        "executedRunnerPath": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/audit-kiro.proposed.mjs",
+        "executedRunnerSha256": "73187398830f760515aca6741a9d25051418466797e0af45d24e18f74cc67372",
+        "elapsedMs": 111,
+        "timers": [
+          {
+            "ms": 1200000,
+            "cleared": true
+          }
+        ],
+        "input": {
+          "bytes": 732377,
+          "sha256": "5a895e1dad247b1dd495d51ca2ff8b11004a7d356a4af09bed1c38515d453714",
+          "originalEnvelopeSha256": "a351e5914c06e3e71d1f73cfa8a7aafd63735693246f2a4edcb610dc587d24f2",
+          "completePackageOnce": true
+        },
+        "transport": {
+          "argvBytesIncludingNul": 732519,
+          "argvCountIncludingExecutable": 11,
+          "environmentBytesIncludingNul": 2439,
+          "environmentEntries": 46,
+          "pointerBytes": 472,
+          "reservedExecBytes": 16384,
+          "accountedBytes": 751814,
+          "argMaxBytes": 1048576,
+          "argvSha256": "cd2f4f7273beee994e59a9c4aec8ea6bcde640b155c09469892712ceef7a077c",
+          "inputBytes": 732377,
+          "inputSha256": "5a895e1dad247b1dd495d51ca2ff8b11004a7d356a4af09bed1c38515d453714"
+        },
+        "nativeReceipt": {
+          "mode": "argv",
+          "bytes": 732377,
+          "sha256": "5a895e1dad247b1dd495d51ca2ff8b11004a7d356a4af09bed1c38515d453714",
+          "environmentBytes": 2477,
+          "environmentCount": 47,
+          "argvBytes": 732669,
+          "argvCount": 12
+        },
+        "nativeClose": {
+          "code": 0,
+          "signal": null,
+          "pid": 77562
+        },
+        "providedFakeEnvironment": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedEnvironmentDelta": {
+          "bytes": 38,
+          "count": 1
+        },
+        "historicalOutputFallbackBlocked": true,
+        "nativeError": null,
+        "nativeWatchdogFired": false,
+        "virtualOutputPaths": [
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/kiro-lifecycle-g2.json",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/raw-opus-g2.json",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/kiro-run-results-g2.json"
+        ],
+        "syntheticRawOutputPersisted": false,
+        "realModelExecutablesInvoked": 0,
+        "originalPromptOrAuditOutputWritten": false,
+        "capturedLogBytes": 187
+      }
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/sol-g3.json",
+      "sha256": "a4416ed81485a575772dbd1a4e65d9a9a19856764a239470d6dc65c3ff01e6ef",
+      "receipt": {
+        "name": "sol-g3",
+        "model": "sol",
+        "group": 3,
+        "expectedRefusal": false,
+        "failed": false,
+        "error": null,
+        "runnerExitCode": 0,
+        "fakeSpawnCount": 1,
+        "executedRunnerPath": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/audit-sol.proposed.mjs",
+        "executedRunnerSha256": "8928be42b11ca87b1b3e1ba422b5f7b45f8bdf18ea8d3e11d780541145d55ef4",
+        "elapsedMs": 101,
+        "timers": [
+          {
+            "ms": 1800000,
+            "cleared": true
+          }
+        ],
+        "input": {
+          "bytes": 726477,
+          "sha256": "0c2cac54881f6bd13e7cfaea69c17a06eb5b7cff87de0062bd95011bbb7dd891",
+          "originalEnvelopeSha256": "0a438dfb9949d8cd1f275fa73478f204036729592c1557fbb8c53f225450da41",
+          "completePackageOnce": true
+        },
+        "transport": {
+          "argvBytesIncludingNul": 1834,
+          "argvCountIncludingExecutable": 39,
+          "environmentBytesIncludingNul": 2439,
+          "environmentEntries": 46,
+          "pointerBytes": 696,
+          "reservedExecBytes": 16384,
+          "accountedBytes": 21353,
+          "argMaxBytes": 1048576,
+          "argvSha256": "a6715c57de78d1389f4dc12403dd202df05a20bda5853881c741b082d6cfe648",
+          "inputBytes": 726477,
+          "inputSha256": "0c2cac54881f6bd13e7cfaea69c17a06eb5b7cff87de0062bd95011bbb7dd891"
+        },
+        "nativeReceipt": {
+          "mode": "stdin",
+          "bytes": 726477,
+          "sha256": "0c2cac54881f6bd13e7cfaea69c17a06eb5b7cff87de0062bd95011bbb7dd891",
+          "environmentBytes": 2477,
+          "environmentCount": 47,
+          "argvBytes": 2013,
+          "argvCount": 40
+        },
+        "nativeClose": {
+          "code": 0,
+          "signal": null,
+          "pid": 77563
+        },
+        "providedFakeEnvironment": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedEnvironmentDelta": {
+          "bytes": 38,
+          "count": 1
+        },
+        "historicalOutputFallbackBlocked": true,
+        "nativeError": null,
+        "nativeWatchdogFired": false,
+        "virtualOutputPaths": [
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/raw-sol-g3.json",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/sol-run-results-g3.json"
+        ],
+        "syntheticRawOutputPersisted": false,
+        "realModelExecutablesInvoked": 0,
+        "originalPromptOrAuditOutputWritten": false,
+        "capturedLogBytes": 186
+      }
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/kiro-g3.json",
+      "sha256": "7c63d938bef27c1221d826ff14855788af25b7ad0a2c78f135bcdf0fc2db5a7c",
+      "receipt": {
+        "name": "kiro-g3",
+        "model": "kiro",
+        "group": 3,
+        "expectedRefusal": false,
+        "failed": false,
+        "error": null,
+        "runnerExitCode": 0,
+        "fakeSpawnCount": 1,
+        "executedRunnerPath": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/audit-kiro.proposed.mjs",
+        "executedRunnerSha256": "73187398830f760515aca6741a9d25051418466797e0af45d24e18f74cc67372",
+        "elapsedMs": 109,
+        "timers": [
+          {
+            "ms": 1200000,
+            "cleared": true
+          }
+        ],
+        "input": {
+          "bytes": 727147,
+          "sha256": "9cb4bf473af652338c3f445614a37fb43da085de86b15d77ec9ab33309399cdf",
+          "originalEnvelopeSha256": "1b272a09534ca6c660997ac3b7e6c1a0507635d0facc773a292779fb89541281",
+          "completePackageOnce": true
+        },
+        "transport": {
+          "argvBytesIncludingNul": 727289,
+          "argvCountIncludingExecutable": 11,
+          "environmentBytesIncludingNul": 2439,
+          "environmentEntries": 46,
+          "pointerBytes": 472,
+          "reservedExecBytes": 16384,
+          "accountedBytes": 746584,
+          "argMaxBytes": 1048576,
+          "argvSha256": "eae6da10a4391a090b5900504fb548937837be1c683e1775738f967fedaca895",
+          "inputBytes": 727147,
+          "inputSha256": "9cb4bf473af652338c3f445614a37fb43da085de86b15d77ec9ab33309399cdf"
+        },
+        "nativeReceipt": {
+          "mode": "argv",
+          "bytes": 727147,
+          "sha256": "9cb4bf473af652338c3f445614a37fb43da085de86b15d77ec9ab33309399cdf",
+          "environmentBytes": 2477,
+          "environmentCount": 47,
+          "argvBytes": 727439,
+          "argvCount": 12
+        },
+        "nativeClose": {
+          "code": 0,
+          "signal": null,
+          "pid": 77564
+        },
+        "providedFakeEnvironment": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedEnvironmentDelta": {
+          "bytes": 38,
+          "count": 1
+        },
+        "historicalOutputFallbackBlocked": true,
+        "nativeError": null,
+        "nativeWatchdogFired": false,
+        "virtualOutputPaths": [
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/kiro-lifecycle-g3.json",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/raw-opus-g3.json",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/kiro-run-results-g3.json"
+        ],
+        "syntheticRawOutputPersisted": false,
+        "realModelExecutablesInvoked": 0,
+        "originalPromptOrAuditOutputWritten": false,
+        "capturedLogBytes": 187
+      }
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/sol-g4.json",
+      "sha256": "b68bf4699326a867ac719943ee7810ade6f171f23d7955eab9893772bc226ef6",
+      "receipt": {
+        "name": "sol-g4",
+        "model": "sol",
+        "group": 4,
+        "expectedRefusal": false,
+        "failed": false,
+        "error": null,
+        "runnerExitCode": 0,
+        "fakeSpawnCount": 1,
+        "executedRunnerPath": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/audit-sol.proposed.mjs",
+        "executedRunnerSha256": "8928be42b11ca87b1b3e1ba422b5f7b45f8bdf18ea8d3e11d780541145d55ef4",
+        "elapsedMs": 99,
+        "timers": [
+          {
+            "ms": 1800000,
+            "cleared": true
+          }
+        ],
+        "input": {
+          "bytes": 724620,
+          "sha256": "4aa5892221b23c3dcd1a7657a7fd94a6852e922dd8789e9ac62ad570107e9af9",
+          "originalEnvelopeSha256": "98c5d8afee3d5dde6b183fcfe3500a3c5bfe534d9a9ff6ff4ab9f787f858a444",
+          "completePackageOnce": true
+        },
+        "transport": {
+          "argvBytesIncludingNul": 1589,
+          "argvCountIncludingExecutable": 35,
+          "environmentBytesIncludingNul": 2439,
+          "environmentEntries": 46,
+          "pointerBytes": 664,
+          "reservedExecBytes": 16384,
+          "accountedBytes": 21076,
+          "argMaxBytes": 1048576,
+          "argvSha256": "3db1b760ead858fff23ee56e7aa772553c36bc65dd4057fa47a19c4e9e58a23f",
+          "inputBytes": 724620,
+          "inputSha256": "4aa5892221b23c3dcd1a7657a7fd94a6852e922dd8789e9ac62ad570107e9af9"
+        },
+        "nativeReceipt": {
+          "mode": "stdin",
+          "bytes": 724620,
+          "sha256": "4aa5892221b23c3dcd1a7657a7fd94a6852e922dd8789e9ac62ad570107e9af9",
+          "environmentBytes": 2477,
+          "environmentCount": 47,
+          "argvBytes": 1768,
+          "argvCount": 36
+        },
+        "nativeClose": {
+          "code": 0,
+          "signal": null,
+          "pid": 77565
+        },
+        "providedFakeEnvironment": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedEnvironmentDelta": {
+          "bytes": 38,
+          "count": 1
+        },
+        "historicalOutputFallbackBlocked": true,
+        "nativeError": null,
+        "nativeWatchdogFired": false,
+        "virtualOutputPaths": [
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/raw-sol-g4.json",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/sol-run-results-g4.json"
+        ],
+        "syntheticRawOutputPersisted": false,
+        "realModelExecutablesInvoked": 0,
+        "originalPromptOrAuditOutputWritten": false,
+        "capturedLogBytes": 186
+      }
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/kiro-g4.json",
+      "sha256": "90a1887f4c68546b6d4b2a225aee1a7cdfb9b2915bacf246f85c2cdc7fd2ee5d",
+      "receipt": {
+        "name": "kiro-g4",
+        "model": "kiro",
+        "group": 4,
+        "expectedRefusal": false,
+        "failed": false,
+        "error": null,
+        "runnerExitCode": 0,
+        "fakeSpawnCount": 1,
+        "executedRunnerPath": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/audit-kiro.proposed.mjs",
+        "executedRunnerSha256": "73187398830f760515aca6741a9d25051418466797e0af45d24e18f74cc67372",
+        "elapsedMs": 113,
+        "timers": [
+          {
+            "ms": 1200000,
+            "cleared": true
+          }
+        ],
+        "input": {
+          "bytes": 725290,
+          "sha256": "350f1a1e919911a56b2c041b1e249ec547762b9c66ee06c0457f2bfb7510833a",
+          "originalEnvelopeSha256": "a528e72bf262c7b45d0d2ff5f26c47a9bb99b8957d3cb2f51b9429ff3962c085",
+          "completePackageOnce": true
+        },
+        "transport": {
+          "argvBytesIncludingNul": 725432,
+          "argvCountIncludingExecutable": 11,
+          "environmentBytesIncludingNul": 2439,
+          "environmentEntries": 46,
+          "pointerBytes": 472,
+          "reservedExecBytes": 16384,
+          "accountedBytes": 744727,
+          "argMaxBytes": 1048576,
+          "argvSha256": "d298e5195060535ae4ee17501c426417cd2b0ca37293d7569f11f781ed5839ef",
+          "inputBytes": 725290,
+          "inputSha256": "350f1a1e919911a56b2c041b1e249ec547762b9c66ee06c0457f2bfb7510833a"
+        },
+        "nativeReceipt": {
+          "mode": "argv",
+          "bytes": 725290,
+          "sha256": "350f1a1e919911a56b2c041b1e249ec547762b9c66ee06c0457f2bfb7510833a",
+          "environmentBytes": 2477,
+          "environmentCount": 47,
+          "argvBytes": 725582,
+          "argvCount": 12
+        },
+        "nativeClose": {
+          "code": 0,
+          "signal": null,
+          "pid": 77566
+        },
+        "providedFakeEnvironment": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedEnvironmentDelta": {
+          "bytes": 38,
+          "count": 1
+        },
+        "historicalOutputFallbackBlocked": true,
+        "nativeError": null,
+        "nativeWatchdogFired": false,
+        "virtualOutputPaths": [
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/kiro-lifecycle-g4.json",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/raw-opus-g4.json",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/kiro-run-results-g4.json"
+        ],
+        "syntheticRawOutputPersisted": false,
+        "realModelExecutablesInvoked": 0,
+        "originalPromptOrAuditOutputWritten": false,
+        "capturedLogBytes": 187
+      }
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/sol-g5.json",
+      "sha256": "55a22d70adf876ca0aa9e2da230d5b31ed73aab90394244a6abba5d180825e2b",
+      "receipt": {
+        "name": "sol-g5",
+        "model": "sol",
+        "group": 5,
+        "expectedRefusal": false,
+        "failed": false,
+        "error": null,
+        "runnerExitCode": 0,
+        "fakeSpawnCount": 1,
+        "executedRunnerPath": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/audit-sol.proposed.mjs",
+        "executedRunnerSha256": "8928be42b11ca87b1b3e1ba422b5f7b45f8bdf18ea8d3e11d780541145d55ef4",
+        "elapsedMs": 106,
+        "timers": [
+          {
+            "ms": 1800000,
+            "cleared": true
+          }
+        ],
+        "input": {
+          "bytes": 727539,
+          "sha256": "32f68e0e541d056becd517159ce528a07ef0fa3c0c2f96ff8406b8145c6db1e8",
+          "originalEnvelopeSha256": "4793cdb52ceb74c617fdcf51a23fcffa1d218630e0d878d6758bd75fc161c178",
+          "completePackageOnce": true
+        },
+        "transport": {
+          "argvBytesIncludingNul": 1860,
+          "argvCountIncludingExecutable": 39,
+          "environmentBytesIncludingNul": 2439,
+          "environmentEntries": 46,
+          "pointerBytes": 696,
+          "reservedExecBytes": 16384,
+          "accountedBytes": 21379,
+          "argMaxBytes": 1048576,
+          "argvSha256": "671e37ecca36aa3607c12f2e2888a7191217572d87042e91ce3398537af48e2f",
+          "inputBytes": 727539,
+          "inputSha256": "32f68e0e541d056becd517159ce528a07ef0fa3c0c2f96ff8406b8145c6db1e8"
+        },
+        "nativeReceipt": {
+          "mode": "stdin",
+          "bytes": 727539,
+          "sha256": "32f68e0e541d056becd517159ce528a07ef0fa3c0c2f96ff8406b8145c6db1e8",
+          "environmentBytes": 2477,
+          "environmentCount": 47,
+          "argvBytes": 2039,
+          "argvCount": 40
+        },
+        "nativeClose": {
+          "code": 0,
+          "signal": null,
+          "pid": 77567
+        },
+        "providedFakeEnvironment": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedEnvironmentDelta": {
+          "bytes": 38,
+          "count": 1
+        },
+        "historicalOutputFallbackBlocked": true,
+        "nativeError": null,
+        "nativeWatchdogFired": false,
+        "virtualOutputPaths": [
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/raw-sol-g5.json",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/sol-run-results-g5.json"
+        ],
+        "syntheticRawOutputPersisted": false,
+        "realModelExecutablesInvoked": 0,
+        "originalPromptOrAuditOutputWritten": false,
+        "capturedLogBytes": 186
+      }
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/kiro-g5.json",
+      "sha256": "d4580035300e1bcb9fce73232ac3eb382c0034796594423bd51514336953e796",
+      "receipt": {
+        "name": "kiro-g5",
+        "model": "kiro",
+        "group": 5,
+        "expectedRefusal": false,
+        "failed": false,
+        "error": null,
+        "runnerExitCode": 0,
+        "fakeSpawnCount": 1,
+        "executedRunnerPath": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/audit-kiro.proposed.mjs",
+        "executedRunnerSha256": "73187398830f760515aca6741a9d25051418466797e0af45d24e18f74cc67372",
+        "elapsedMs": 130,
+        "timers": [
+          {
+            "ms": 1200000,
+            "cleared": true
+          }
+        ],
+        "input": {
+          "bytes": 728209,
+          "sha256": "53ae77c9de5f554dbd62bc9073dd3217002a7202db743bee2c0b9bfe8cb60695",
+          "originalEnvelopeSha256": "8aabb73e6e6da48b8637fdd6ba2754b214e044da72f25fdead2c9d24364fa66a",
+          "completePackageOnce": true
+        },
+        "transport": {
+          "argvBytesIncludingNul": 728351,
+          "argvCountIncludingExecutable": 11,
+          "environmentBytesIncludingNul": 2439,
+          "environmentEntries": 46,
+          "pointerBytes": 472,
+          "reservedExecBytes": 16384,
+          "accountedBytes": 747646,
+          "argMaxBytes": 1048576,
+          "argvSha256": "1fde18d8967285528500ed4a091332e429537e255587ae7dc120271f85b52f64",
+          "inputBytes": 728209,
+          "inputSha256": "53ae77c9de5f554dbd62bc9073dd3217002a7202db743bee2c0b9bfe8cb60695"
+        },
+        "nativeReceipt": {
+          "mode": "argv",
+          "bytes": 728209,
+          "sha256": "53ae77c9de5f554dbd62bc9073dd3217002a7202db743bee2c0b9bfe8cb60695",
+          "environmentBytes": 2477,
+          "environmentCount": 47,
+          "argvBytes": 728501,
+          "argvCount": 12
+        },
+        "nativeClose": {
+          "code": 0,
+          "signal": null,
+          "pid": 77570
+        },
+        "providedFakeEnvironment": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedEnvironmentDelta": {
+          "bytes": 38,
+          "count": 1
+        },
+        "historicalOutputFallbackBlocked": true,
+        "nativeError": null,
+        "nativeWatchdogFired": false,
+        "virtualOutputPaths": [
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/kiro-lifecycle-g5.json",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/raw-opus-g5.json",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/kiro-run-results-g5.json"
+        ],
+        "syntheticRawOutputPersisted": false,
+        "realModelExecutablesInvoked": 0,
+        "originalPromptOrAuditOutputWritten": false,
+        "capturedLogBytes": 187
+      }
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/sol-g6.json",
+      "sha256": "83babe5a0f069bdd2458b55ac6aaddc322cdfac09d84b510300bee332bc4f10f",
+      "receipt": {
+        "name": "sol-g6",
+        "model": "sol",
+        "group": 6,
+        "expectedRefusal": false,
+        "failed": false,
+        "error": null,
+        "runnerExitCode": 0,
+        "fakeSpawnCount": 1,
+        "executedRunnerPath": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/audit-sol.proposed.mjs",
+        "executedRunnerSha256": "8928be42b11ca87b1b3e1ba422b5f7b45f8bdf18ea8d3e11d780541145d55ef4",
+        "elapsedMs": 112,
+        "timers": [
+          {
+            "ms": 1800000,
+            "cleared": true
+          }
+        ],
+        "input": {
+          "bytes": 728121,
+          "sha256": "2e7c3eeddfc923e1ddef8b1c8940c8bf9862e2cb0733456e095d957ecc594365",
+          "originalEnvelopeSha256": "0cdfa3d898da881dfa8b0df8ce8cf59ebda13542bba7d3e12787dfd7c093cc8b",
+          "completePackageOnce": true
+        },
+        "transport": {
+          "argvBytesIncludingNul": 1920,
+          "argvCountIncludingExecutable": 39,
+          "environmentBytesIncludingNul": 2439,
+          "environmentEntries": 46,
+          "pointerBytes": 696,
+          "reservedExecBytes": 16384,
+          "accountedBytes": 21439,
+          "argMaxBytes": 1048576,
+          "argvSha256": "91ee347b716f6603b97e10dc0cfdedf856770aba86352b67818cdc4266a96654",
+          "inputBytes": 728121,
+          "inputSha256": "2e7c3eeddfc923e1ddef8b1c8940c8bf9862e2cb0733456e095d957ecc594365"
+        },
+        "nativeReceipt": {
+          "mode": "stdin",
+          "bytes": 728121,
+          "sha256": "2e7c3eeddfc923e1ddef8b1c8940c8bf9862e2cb0733456e095d957ecc594365",
+          "environmentBytes": 2477,
+          "environmentCount": 47,
+          "argvBytes": 2099,
+          "argvCount": 40
+        },
+        "nativeClose": {
+          "code": 0,
+          "signal": null,
+          "pid": 77571
+        },
+        "providedFakeEnvironment": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedEnvironmentDelta": {
+          "bytes": 38,
+          "count": 1
+        },
+        "historicalOutputFallbackBlocked": true,
+        "nativeError": null,
+        "nativeWatchdogFired": false,
+        "virtualOutputPaths": [
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/raw-sol-g6.json",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/sol-run-results-g6.json"
+        ],
+        "syntheticRawOutputPersisted": false,
+        "realModelExecutablesInvoked": 0,
+        "originalPromptOrAuditOutputWritten": false,
+        "capturedLogBytes": 186
+      }
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/kiro-g6.json",
+      "sha256": "8fab8acd89f08d73a1e05d0daf7a4208f8949d2711e61e9b322190eea933a8b3",
+      "receipt": {
+        "name": "kiro-g6",
+        "model": "kiro",
+        "group": 6,
+        "expectedRefusal": false,
+        "failed": false,
+        "error": null,
+        "runnerExitCode": 0,
+        "fakeSpawnCount": 1,
+        "executedRunnerPath": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/audit-kiro.proposed.mjs",
+        "executedRunnerSha256": "73187398830f760515aca6741a9d25051418466797e0af45d24e18f74cc67372",
+        "elapsedMs": 110,
+        "timers": [
+          {
+            "ms": 1200000,
+            "cleared": true
+          }
+        ],
+        "input": {
+          "bytes": 728791,
+          "sha256": "b15ad7b9e330e6a82dd26c8641e569eadb228a03ae3b72d584bc5fe0e32576ae",
+          "originalEnvelopeSha256": "ff7d2669b50f2a226d4d78eb5c109b681ee28953236d835b8b278bbc93a362c8",
+          "completePackageOnce": true
+        },
+        "transport": {
+          "argvBytesIncludingNul": 728933,
+          "argvCountIncludingExecutable": 11,
+          "environmentBytesIncludingNul": 2439,
+          "environmentEntries": 46,
+          "pointerBytes": 472,
+          "reservedExecBytes": 16384,
+          "accountedBytes": 748228,
+          "argMaxBytes": 1048576,
+          "argvSha256": "a9c79c9c20f1ab0611c689f8f8db9d3380989e68cf75903588228f9311ff852a",
+          "inputBytes": 728791,
+          "inputSha256": "b15ad7b9e330e6a82dd26c8641e569eadb228a03ae3b72d584bc5fe0e32576ae"
+        },
+        "nativeReceipt": {
+          "mode": "argv",
+          "bytes": 728791,
+          "sha256": "b15ad7b9e330e6a82dd26c8641e569eadb228a03ae3b72d584bc5fe0e32576ae",
+          "environmentBytes": 2477,
+          "environmentCount": 47,
+          "argvBytes": 729083,
+          "argvCount": 12
+        },
+        "nativeClose": {
+          "code": 0,
+          "signal": null,
+          "pid": 77572
+        },
+        "providedFakeEnvironment": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedEnvironmentDelta": {
+          "bytes": 38,
+          "count": 1
+        },
+        "historicalOutputFallbackBlocked": true,
+        "nativeError": null,
+        "nativeWatchdogFired": false,
+        "virtualOutputPaths": [
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/kiro-lifecycle-g6.json",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/raw-opus-g6.json",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/kiro-run-results-g6.json"
+        ],
+        "syntheticRawOutputPersisted": false,
+        "realModelExecutablesInvoked": 0,
+        "originalPromptOrAuditOutputWritten": false,
+        "capturedLogBytes": 187
+      }
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/wrong-head.json",
+      "sha256": "35fdc1b6a8594da96541ed04b469fa8219bb40cdfbc25560134c41679976c229",
+      "receipt": {
+        "name": "wrong-head",
+        "model": "sol",
+        "group": 1,
+        "expectedRefusal": true,
+        "failed": true,
+        "error": "Error: Source/head/cwd mismatch",
+        "runnerExitCode": 0,
+        "fakeSpawnCount": 0,
+        "executedRunnerPath": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/audit-sol.proposed.mjs",
+        "executedRunnerSha256": "8928be42b11ca87b1b3e1ba422b5f7b45f8bdf18ea8d3e11d780541145d55ef4",
+        "elapsedMs": 2,
+        "timers": [],
+        "input": null,
+        "transport": null,
+        "nativeReceipt": null,
+        "nativeClose": null,
+        "providedFakeEnvironment": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedEnvironmentDelta": null,
+        "historicalOutputFallbackBlocked": true,
+        "nativeError": null,
+        "nativeWatchdogFired": false,
+        "virtualOutputPaths": [],
+        "syntheticRawOutputPersisted": false,
+        "realModelExecutablesInvoked": 0,
+        "originalPromptOrAuditOutputWritten": false,
+        "capturedLogBytes": 0
+      }
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/wrong-cwd.json",
+      "sha256": "1bcc5c45af3257af0f0c17347b60f2a39b8cbcfc23414d3661671ec2e2904761",
+      "receipt": {
+        "name": "wrong-cwd",
+        "model": "sol",
+        "group": 1,
+        "expectedRefusal": true,
+        "failed": true,
+        "error": "Error: Source/head/cwd mismatch",
+        "runnerExitCode": 0,
+        "fakeSpawnCount": 0,
+        "executedRunnerPath": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/audit-sol.proposed.mjs",
+        "executedRunnerSha256": "8928be42b11ca87b1b3e1ba422b5f7b45f8bdf18ea8d3e11d780541145d55ef4",
+        "elapsedMs": 1,
+        "timers": [],
+        "input": null,
+        "transport": null,
+        "nativeReceipt": null,
+        "nativeClose": null,
+        "providedFakeEnvironment": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedEnvironmentDelta": null,
+        "historicalOutputFallbackBlocked": true,
+        "nativeError": null,
+        "nativeWatchdogFired": false,
+        "virtualOutputPaths": [],
+        "syntheticRawOutputPersisted": false,
+        "realModelExecutablesInvoked": 0,
+        "originalPromptOrAuditOutputWritten": false,
+        "capturedLogBytes": 0
+      }
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/wrong-model.json",
+      "sha256": "43d2f346151a8236ec9491c8cbab47fb6479401fb7ad508c8074436059b51c9a",
+      "receipt": {
+        "name": "wrong-model",
+        "model": "sol",
+        "group": 1,
+        "expectedRefusal": true,
+        "failed": true,
+        "error": "Error: Wrong model/loop",
+        "runnerExitCode": 0,
+        "fakeSpawnCount": 0,
+        "executedRunnerPath": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/audit-sol.proposed.mjs",
+        "executedRunnerSha256": "8928be42b11ca87b1b3e1ba422b5f7b45f8bdf18ea8d3e11d780541145d55ef4",
+        "elapsedMs": 1,
+        "timers": [],
+        "input": null,
+        "transport": null,
+        "nativeReceipt": null,
+        "nativeClose": null,
+        "providedFakeEnvironment": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedEnvironmentDelta": null,
+        "historicalOutputFallbackBlocked": true,
+        "nativeError": null,
+        "nativeWatchdogFired": false,
+        "virtualOutputPaths": [],
+        "syntheticRawOutputPersisted": false,
+        "realModelExecutablesInvoked": 0,
+        "originalPromptOrAuditOutputWritten": false,
+        "capturedLogBytes": 0
+      }
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/wrong-loop.json",
+      "sha256": "53fdbbd2cf563d82a477ffce827eeee899ca7f456dda896ca7314be1caff96db",
+      "receipt": {
+        "name": "wrong-loop",
+        "model": "sol",
+        "group": 1,
+        "expectedRefusal": true,
+        "failed": true,
+        "error": "Error: ENOENT: no such file or directory, open '/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-14/prompt-sol-g1.md'",
+        "runnerExitCode": 0,
+        "fakeSpawnCount": 0,
+        "executedRunnerPath": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/audit-sol.proposed.mjs",
+        "executedRunnerSha256": "8928be42b11ca87b1b3e1ba422b5f7b45f8bdf18ea8d3e11d780541145d55ef4",
+        "elapsedMs": 1,
+        "timers": [],
+        "input": null,
+        "transport": null,
+        "nativeReceipt": null,
+        "nativeClose": null,
+        "providedFakeEnvironment": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedEnvironmentDelta": null,
+        "historicalOutputFallbackBlocked": true,
+        "nativeError": null,
+        "nativeWatchdogFired": false,
+        "virtualOutputPaths": [],
+        "syntheticRawOutputPersisted": false,
+        "realModelExecutablesInvoked": 0,
+        "originalPromptOrAuditOutputWritten": false,
+        "capturedLogBytes": 0
+      }
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/wrong-group.json",
+      "sha256": "50820942f61e6b2ce5ad977ac55ca961d218eca73c794fdda44aec7ddc486c66",
+      "receipt": {
+        "name": "wrong-group",
+        "model": "sol",
+        "group": 1,
+        "expectedRefusal": true,
+        "failed": true,
+        "error": "Error: ENOENT: no such file or directory, open '/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/prompt-sol-g7.md'",
+        "runnerExitCode": 0,
+        "fakeSpawnCount": 0,
+        "executedRunnerPath": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/audit-sol.proposed.mjs",
+        "executedRunnerSha256": "8928be42b11ca87b1b3e1ba422b5f7b45f8bdf18ea8d3e11d780541145d55ef4",
+        "elapsedMs": 1,
+        "timers": [],
+        "input": null,
+        "transport": null,
+        "nativeReceipt": null,
+        "nativeClose": null,
+        "providedFakeEnvironment": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedEnvironmentDelta": null,
+        "historicalOutputFallbackBlocked": true,
+        "nativeError": null,
+        "nativeWatchdogFired": false,
+        "virtualOutputPaths": [],
+        "syntheticRawOutputPersisted": false,
+        "realModelExecutablesInvoked": 0,
+        "originalPromptOrAuditOutputWritten": false,
+        "capturedLogBytes": 0
+      }
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/wrong-group-mapping.json",
+      "sha256": "5f3a73d09117e6467009e379dffa3e22393fc676f43c89d8c7c622fdc199af68",
+      "receipt": {
+        "name": "wrong-group-mapping",
+        "model": "sol",
+        "group": 1,
+        "expectedRefusal": true,
+        "failed": true,
+        "error": "Error: Input mapping mismatch",
+        "runnerExitCode": 0,
+        "fakeSpawnCount": 0,
+        "executedRunnerPath": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/audit-sol.proposed.mjs",
+        "executedRunnerSha256": "8928be42b11ca87b1b3e1ba422b5f7b45f8bdf18ea8d3e11d780541145d55ef4",
+        "elapsedMs": 1,
+        "timers": [],
+        "input": null,
+        "transport": null,
+        "nativeReceipt": null,
+        "nativeClose": null,
+        "providedFakeEnvironment": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedEnvironmentDelta": null,
+        "historicalOutputFallbackBlocked": true,
+        "nativeError": null,
+        "nativeWatchdogFired": false,
+        "virtualOutputPaths": [],
+        "syntheticRawOutputPersisted": false,
+        "realModelExecutablesInvoked": 0,
+        "originalPromptOrAuditOutputWritten": false,
+        "capturedLogBytes": 0
+      }
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/wrong-output-mapping.json",
+      "sha256": "40a37b3a01c63fa5daa99d663f0fb2a58560d6278b2bfbc211ca57e2b490bcf2",
+      "receipt": {
+        "name": "wrong-output-mapping",
+        "model": "sol",
+        "group": 1,
+        "expectedRefusal": true,
+        "failed": true,
+        "error": "Error: Output mapping mismatch",
+        "runnerExitCode": 0,
+        "fakeSpawnCount": 0,
+        "executedRunnerPath": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/audit-sol.proposed.mjs",
+        "executedRunnerSha256": "8928be42b11ca87b1b3e1ba422b5f7b45f8bdf18ea8d3e11d780541145d55ef4",
+        "elapsedMs": 1,
+        "timers": [],
+        "input": null,
+        "transport": null,
+        "nativeReceipt": null,
+        "nativeClose": null,
+        "providedFakeEnvironment": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedEnvironmentDelta": null,
+        "historicalOutputFallbackBlocked": true,
+        "nativeError": null,
+        "nativeWatchdogFired": false,
+        "virtualOutputPaths": [],
+        "syntheticRawOutputPersisted": false,
+        "realModelExecutablesInvoked": 0,
+        "originalPromptOrAuditOutputWritten": false,
+        "capturedLogBytes": 0
+      }
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/existing-original-output.json",
+      "sha256": "bee8c207d37ad724b0214a48ec8d31f779a7c6db1a1a3d0f4efa423b55de6247",
+      "receipt": {
+        "name": "existing-original-output",
+        "model": "sol",
+        "group": 1,
+        "expectedRefusal": true,
+        "failed": true,
+        "error": "Error: Refusing to reuse /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/raw-sol-g1.json",
+        "runnerExitCode": 0,
+        "fakeSpawnCount": 0,
+        "executedRunnerPath": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/audit-sol.proposed.mjs",
+        "executedRunnerSha256": "8928be42b11ca87b1b3e1ba422b5f7b45f8bdf18ea8d3e11d780541145d55ef4",
+        "elapsedMs": 1,
+        "timers": [],
+        "input": null,
+        "transport": null,
+        "nativeReceipt": null,
+        "nativeClose": null,
+        "providedFakeEnvironment": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedEnvironmentDelta": null,
+        "historicalOutputFallbackBlocked": true,
+        "nativeError": null,
+        "nativeWatchdogFired": false,
+        "virtualOutputPaths": [],
+        "syntheticRawOutputPersisted": false,
+        "realModelExecutablesInvoked": 0,
+        "originalPromptOrAuditOutputWritten": false,
+        "capturedLogBytes": 0
+      }
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/missing-input.json",
+      "sha256": "76e077e316eb9ce9fdbe89d103afc948d81f251131c95872820ad2ecf83a67e7",
+      "receipt": {
+        "name": "missing-input",
+        "model": "sol",
+        "group": 1,
+        "expectedRefusal": true,
+        "failed": true,
+        "error": "Error: ENOENT offline required input",
+        "runnerExitCode": 0,
+        "fakeSpawnCount": 0,
+        "executedRunnerPath": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/audit-sol.proposed.mjs",
+        "executedRunnerSha256": "8928be42b11ca87b1b3e1ba422b5f7b45f8bdf18ea8d3e11d780541145d55ef4",
+        "elapsedMs": 37,
+        "timers": [],
+        "input": null,
+        "transport": null,
+        "nativeReceipt": null,
+        "nativeClose": null,
+        "providedFakeEnvironment": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedEnvironmentDelta": null,
+        "historicalOutputFallbackBlocked": true,
+        "nativeError": null,
+        "nativeWatchdogFired": false,
+        "virtualOutputPaths": [],
+        "syntheticRawOutputPersisted": false,
+        "realModelExecutablesInvoked": 0,
+        "originalPromptOrAuditOutputWritten": false,
+        "capturedLogBytes": 0
+      }
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/altered-input-byte.json",
+      "sha256": "48799f9c251160d2fd7cc881e706ebfa998ba42617863f30c636ded8ba010925",
+      "receipt": {
+        "name": "altered-input-byte",
+        "model": "sol",
+        "group": 1,
+        "expectedRefusal": true,
+        "failed": true,
+        "error": "Error: Mandatory source hash mismatch",
+        "runnerExitCode": 0,
+        "fakeSpawnCount": 0,
+        "executedRunnerPath": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/audit-sol.proposed.mjs",
+        "executedRunnerSha256": "8928be42b11ca87b1b3e1ba422b5f7b45f8bdf18ea8d3e11d780541145d55ef4",
+        "elapsedMs": 30,
+        "timers": [],
+        "input": null,
+        "transport": null,
+        "nativeReceipt": null,
+        "nativeClose": null,
+        "providedFakeEnvironment": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedEnvironmentDelta": null,
+        "historicalOutputFallbackBlocked": true,
+        "nativeError": null,
+        "nativeWatchdogFired": false,
+        "virtualOutputPaths": [],
+        "syntheticRawOutputPersisted": false,
+        "realModelExecutablesInvoked": 0,
+        "originalPromptOrAuditOutputWritten": false,
+        "capturedLogBytes": 0
+      }
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/altered-source-byte.json",
+      "sha256": "e5b9700123b78e698503f90d1cfd6252981210ee6a24e6d0286723a6350cefe9",
+      "receipt": {
+        "name": "altered-source-byte",
+        "model": "sol",
+        "group": 1,
+        "expectedRefusal": true,
+        "failed": true,
+        "error": "Error: Source bytes mismatch",
+        "runnerExitCode": 0,
+        "fakeSpawnCount": 0,
+        "executedRunnerPath": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/audit-sol.proposed.mjs",
+        "executedRunnerSha256": "8928be42b11ca87b1b3e1ba422b5f7b45f8bdf18ea8d3e11d780541145d55ef4",
+        "elapsedMs": 3,
+        "timers": [],
+        "input": null,
+        "transport": null,
+        "nativeReceipt": null,
+        "nativeClose": null,
+        "providedFakeEnvironment": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedEnvironmentDelta": null,
+        "historicalOutputFallbackBlocked": true,
+        "nativeError": null,
+        "nativeWatchdogFired": false,
+        "virtualOutputPaths": [],
+        "syntheticRawOutputPersisted": false,
+        "realModelExecutablesInvoked": 0,
+        "originalPromptOrAuditOutputWritten": false,
+        "capturedLogBytes": 0
+      }
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/altered-release.json",
+      "sha256": "f2274ff275d97e62e8e1a4f211e6753173a1bba74366ad4bb9ccdec1f72ec283",
+      "receipt": {
+        "name": "altered-release",
+        "model": "sol",
+        "group": 1,
+        "expectedRefusal": true,
+        "failed": true,
+        "error": "Error: Authorization mismatch",
+        "runnerExitCode": 0,
+        "fakeSpawnCount": 0,
+        "executedRunnerPath": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/audit-sol.proposed.mjs",
+        "executedRunnerSha256": "8928be42b11ca87b1b3e1ba422b5f7b45f8bdf18ea8d3e11d780541145d55ef4",
+        "elapsedMs": 1,
+        "timers": [],
+        "input": null,
+        "transport": null,
+        "nativeReceipt": null,
+        "nativeClose": null,
+        "providedFakeEnvironment": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedEnvironmentDelta": null,
+        "historicalOutputFallbackBlocked": true,
+        "nativeError": null,
+        "nativeWatchdogFired": false,
+        "virtualOutputPaths": [],
+        "syntheticRawOutputPersisted": false,
+        "realModelExecutablesInvoked": 0,
+        "originalPromptOrAuditOutputWritten": false,
+        "capturedLogBytes": 0
+      }
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/altered-input-manifest.json",
+      "sha256": "294cb13baf0f75956964c80d42ed2edd9af418729d8a4042e4e4cdb88079c416",
+      "receipt": {
+        "name": "altered-input-manifest",
+        "model": "sol",
+        "group": 1,
+        "expectedRefusal": true,
+        "failed": true,
+        "error": "Error: Input manifest hash mismatch",
+        "runnerExitCode": 0,
+        "fakeSpawnCount": 0,
+        "executedRunnerPath": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/audit-sol.proposed.mjs",
+        "executedRunnerSha256": "8928be42b11ca87b1b3e1ba422b5f7b45f8bdf18ea8d3e11d780541145d55ef4",
+        "elapsedMs": 1,
+        "timers": [],
+        "input": null,
+        "transport": null,
+        "nativeReceipt": null,
+        "nativeClose": null,
+        "providedFakeEnvironment": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedEnvironmentDelta": null,
+        "historicalOutputFallbackBlocked": true,
+        "nativeError": null,
+        "nativeWatchdogFired": false,
+        "virtualOutputPaths": [],
+        "syntheticRawOutputPersisted": false,
+        "realModelExecutablesInvoked": 0,
+        "originalPromptOrAuditOutputWritten": false,
+        "capturedLogBytes": 0
+      }
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/altered-runner.json",
+      "sha256": "8e186f9721d77173c03e8b36c6b6f6e674df2e2c700bc018db58cde0344156c2",
+      "receipt": {
+        "name": "altered-runner",
+        "model": "sol",
+        "group": 1,
+        "expectedRefusal": true,
+        "failed": true,
+        "error": "Error: Executed runner hash mismatch",
+        "runnerExitCode": 0,
+        "fakeSpawnCount": 0,
+        "executedRunnerPath": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/audit-sol.proposed.mjs",
+        "executedRunnerSha256": "8928be42b11ca87b1b3e1ba422b5f7b45f8bdf18ea8d3e11d780541145d55ef4",
+        "elapsedMs": 1,
+        "timers": [],
+        "input": null,
+        "transport": null,
+        "nativeReceipt": null,
+        "nativeClose": null,
+        "providedFakeEnvironment": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedEnvironmentDelta": null,
+        "historicalOutputFallbackBlocked": true,
+        "nativeError": null,
+        "nativeWatchdogFired": false,
+        "virtualOutputPaths": [],
+        "syntheticRawOutputPersisted": false,
+        "realModelExecutablesInvoked": 0,
+        "originalPromptOrAuditOutputWritten": false,
+        "capturedLogBytes": 0
+      }
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/package-truncated.json",
+      "sha256": "2c66601c9301e2680b4e7da25b46710a8ca0585276d76835742b41adf357d5f5",
+      "receipt": {
+        "name": "package-truncated",
+        "model": "sol",
+        "group": 1,
+        "expectedRefusal": true,
+        "failed": true,
+        "error": "Error: Authorization binding mismatch",
+        "runnerExitCode": 0,
+        "fakeSpawnCount": 0,
+        "executedRunnerPath": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/audit-sol.proposed.mjs",
+        "executedRunnerSha256": "8928be42b11ca87b1b3e1ba422b5f7b45f8bdf18ea8d3e11d780541145d55ef4",
+        "elapsedMs": 2,
+        "timers": [],
+        "input": null,
+        "transport": null,
+        "nativeReceipt": null,
+        "nativeClose": null,
+        "providedFakeEnvironment": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedEnvironmentDelta": null,
+        "historicalOutputFallbackBlocked": true,
+        "nativeError": null,
+        "nativeWatchdogFired": false,
+        "virtualOutputPaths": [],
+        "syntheticRawOutputPersisted": false,
+        "realModelExecutablesInvoked": 0,
+        "originalPromptOrAuditOutputWritten": false,
+        "capturedLogBytes": 0
+      }
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/package-singlebyte.json",
+      "sha256": "5b26c7b4bd4a926113183e7ef955f52c20f8736d52b95243f4c7aa0c59e3edf3",
+      "receipt": {
+        "name": "package-singlebyte",
+        "model": "sol",
+        "group": 1,
+        "expectedRefusal": true,
+        "failed": true,
+        "error": "Error: Authorization binding mismatch",
+        "runnerExitCode": 0,
+        "fakeSpawnCount": 0,
+        "executedRunnerPath": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/audit-sol.proposed.mjs",
+        "executedRunnerSha256": "8928be42b11ca87b1b3e1ba422b5f7b45f8bdf18ea8d3e11d780541145d55ef4",
+        "elapsedMs": 2,
+        "timers": [],
+        "input": null,
+        "transport": null,
+        "nativeReceipt": null,
+        "nativeClose": null,
+        "providedFakeEnvironment": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedEnvironmentDelta": null,
+        "historicalOutputFallbackBlocked": true,
+        "nativeError": null,
+        "nativeWatchdogFired": false,
+        "virtualOutputPaths": [],
+        "syntheticRawOutputPersisted": false,
+        "realModelExecutablesInvoked": 0,
+        "originalPromptOrAuditOutputWritten": false,
+        "capturedLogBytes": 0
+      }
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/package-trailing-byte.json",
+      "sha256": "0f597a2b42cd96ec65d15b098114afb231633d222a14ec704a31cc62172e4270",
+      "receipt": {
+        "name": "package-trailing-byte",
+        "model": "sol",
+        "group": 1,
+        "expectedRefusal": true,
+        "failed": true,
+        "error": "Error: Authorization binding mismatch",
+        "runnerExitCode": 0,
+        "fakeSpawnCount": 0,
+        "executedRunnerPath": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/audit-sol.proposed.mjs",
+        "executedRunnerSha256": "8928be42b11ca87b1b3e1ba422b5f7b45f8bdf18ea8d3e11d780541145d55ef4",
+        "elapsedMs": 2,
+        "timers": [],
+        "input": null,
+        "transport": null,
+        "nativeReceipt": null,
+        "nativeClose": null,
+        "providedFakeEnvironment": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedEnvironmentDelta": null,
+        "historicalOutputFallbackBlocked": true,
+        "nativeError": null,
+        "nativeWatchdogFired": false,
+        "virtualOutputPaths": [],
+        "syntheticRawOutputPersisted": false,
+        "realModelExecutablesInvoked": 0,
+        "originalPromptOrAuditOutputWritten": false,
+        "capturedLogBytes": 0
+      }
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/package-duplicate.json",
+      "sha256": "909dbb11836b366c35cb2341429b2fdc9f26094cfc0916f201fa4ada5660717b",
+      "receipt": {
+        "name": "package-duplicate",
+        "model": "sol",
+        "group": 1,
+        "expectedRefusal": true,
+        "failed": true,
+        "error": "Error: Authorization binding mismatch",
+        "runnerExitCode": 0,
+        "fakeSpawnCount": 0,
+        "executedRunnerPath": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/audit-sol.proposed.mjs",
+        "executedRunnerSha256": "8928be42b11ca87b1b3e1ba422b5f7b45f8bdf18ea8d3e11d780541145d55ef4",
+        "elapsedMs": 2,
+        "timers": [],
+        "input": null,
+        "transport": null,
+        "nativeReceipt": null,
+        "nativeClose": null,
+        "providedFakeEnvironment": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedEnvironmentDelta": null,
+        "historicalOutputFallbackBlocked": true,
+        "nativeError": null,
+        "nativeWatchdogFired": false,
+        "virtualOutputPaths": [],
+        "syntheticRawOutputPersisted": false,
+        "realModelExecutablesInvoked": 0,
+        "originalPromptOrAuditOutputWritten": false,
+        "capturedLogBytes": 0
+      }
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/package-invalid-utf8.json",
+      "sha256": "2b53597a698da4bf98326725a4ee093398a345ebd98011b3f812264d0bb540f3",
+      "receipt": {
+        "name": "package-invalid-utf8",
+        "model": "sol",
+        "group": 1,
+        "expectedRefusal": true,
+        "failed": true,
+        "error": "Error: Authorization binding mismatch",
+        "runnerExitCode": 0,
+        "fakeSpawnCount": 0,
+        "executedRunnerPath": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/audit-sol.proposed.mjs",
+        "executedRunnerSha256": "8928be42b11ca87b1b3e1ba422b5f7b45f8bdf18ea8d3e11d780541145d55ef4",
+        "elapsedMs": 2,
+        "timers": [],
+        "input": null,
+        "transport": null,
+        "nativeReceipt": null,
+        "nativeClose": null,
+        "providedFakeEnvironment": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedEnvironmentDelta": null,
+        "historicalOutputFallbackBlocked": true,
+        "nativeError": null,
+        "nativeWatchdogFired": false,
+        "virtualOutputPaths": [],
+        "syntheticRawOutputPersisted": false,
+        "realModelExecutablesInvoked": 0,
+        "originalPromptOrAuditOutputWritten": false,
+        "capturedLogBytes": 0
+      }
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/prepared-input-truncated.json",
+      "sha256": "9dbb399dffe9eccf598288716c7a562b07ba5db0ba8069499cf03aa20fbe8f5c",
+      "receipt": {
+        "name": "prepared-input-truncated",
+        "model": "sol",
+        "group": 1,
+        "expectedRefusal": true,
+        "failed": true,
+        "error": "Error: Prepared input bytes mismatch",
+        "runnerExitCode": 0,
+        "fakeSpawnCount": 0,
+        "executedRunnerPath": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/audit-sol.proposed.mjs",
+        "executedRunnerSha256": "8928be42b11ca87b1b3e1ba422b5f7b45f8bdf18ea8d3e11d780541145d55ef4",
+        "elapsedMs": 41,
+        "timers": [],
+        "input": null,
+        "transport": null,
+        "nativeReceipt": null,
+        "nativeClose": null,
+        "providedFakeEnvironment": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedEnvironmentDelta": null,
+        "historicalOutputFallbackBlocked": true,
+        "nativeError": null,
+        "nativeWatchdogFired": false,
+        "virtualOutputPaths": [],
+        "syntheticRawOutputPersisted": false,
+        "realModelExecutablesInvoked": 0,
+        "originalPromptOrAuditOutputWritten": false,
+        "capturedLogBytes": 0
+      }
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/invalid-unicode-envelope.json",
+      "sha256": "0f0f3ae20f8085d7658a65659b51037be99bf7731e2c4c303b098b140cfce9ad",
+      "receipt": {
+        "name": "invalid-unicode-envelope",
+        "model": "sol",
+        "group": 1,
+        "expectedRefusal": true,
+        "failed": true,
+        "error": "Error: Invalid Unicode envelope",
+        "runnerExitCode": 0,
+        "fakeSpawnCount": 0,
+        "executedRunnerPath": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/audit-sol.proposed.mjs",
+        "executedRunnerSha256": "8928be42b11ca87b1b3e1ba422b5f7b45f8bdf18ea8d3e11d780541145d55ef4",
+        "elapsedMs": 32,
+        "timers": [],
+        "input": null,
+        "transport": null,
+        "nativeReceipt": null,
+        "nativeClose": null,
+        "providedFakeEnvironment": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedEnvironmentDelta": null,
+        "historicalOutputFallbackBlocked": true,
+        "nativeError": null,
+        "nativeWatchdogFired": false,
+        "virtualOutputPaths": [],
+        "syntheticRawOutputPersisted": false,
+        "realModelExecutablesInvoked": 0,
+        "originalPromptOrAuditOutputWritten": false,
+        "capturedLogBytes": 0
+      }
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/valid-unicode-alteration.json",
+      "sha256": "7f6fe90fedb61e7df8ff02db33a3f8c00b40b34e758f6ea07905b7b3f3732882",
+      "receipt": {
+        "name": "valid-unicode-alteration",
+        "model": "sol",
+        "group": 1,
+        "expectedRefusal": true,
+        "failed": true,
+        "error": "Error: Effective original envelope mismatch",
+        "runnerExitCode": 0,
+        "fakeSpawnCount": 0,
+        "executedRunnerPath": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/audit-sol.proposed.mjs",
+        "executedRunnerSha256": "8928be42b11ca87b1b3e1ba422b5f7b45f8bdf18ea8d3e11d780541145d55ef4",
+        "elapsedMs": 33,
+        "timers": [],
+        "input": null,
+        "transport": null,
+        "nativeReceipt": null,
+        "nativeClose": null,
+        "providedFakeEnvironment": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedEnvironmentDelta": null,
+        "historicalOutputFallbackBlocked": true,
+        "nativeError": null,
+        "nativeWatchdogFired": false,
+        "virtualOutputPaths": [],
+        "syntheticRawOutputPersisted": false,
+        "realModelExecutablesInvoked": 0,
+        "originalPromptOrAuditOutputWritten": false,
+        "capturedLogBytes": 0
+      }
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/oversize-environment.json",
+      "sha256": "17f82025073a1a8ac2dfe42c430780cbf54eeff3cbafa6d8d150f0c5420d64c9",
+      "receipt": {
+        "name": "oversize-environment",
+        "model": "sol",
+        "group": 1,
+        "expectedRefusal": true,
+        "failed": true,
+        "error": "Error: Native argument/environment size gate refused",
+        "runnerExitCode": 0,
+        "fakeSpawnCount": 0,
+        "executedRunnerPath": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/audit-sol.proposed.mjs",
+        "executedRunnerSha256": "8928be42b11ca87b1b3e1ba422b5f7b45f8bdf18ea8d3e11d780541145d55ef4",
+        "elapsedMs": 37,
+        "timers": [],
+        "input": {
+          "bytes": 731582,
+          "sha256": "63e2355899bb1e6044d92e61a9c7900daded2f103cbe986a48f288fa1028b074",
+          "originalEnvelopeSha256": "6fd507860bcd225b2277673a40439e7294d481aa4b2e88cfcaa05f1a440ba57e",
+          "completePackageOnce": true
+        },
+        "transport": null,
+        "nativeReceipt": null,
+        "nativeClose": null,
+        "providedFakeEnvironment": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedEnvironmentDelta": null,
+        "historicalOutputFallbackBlocked": true,
+        "nativeError": null,
+        "nativeWatchdogFired": false,
+        "virtualOutputPaths": [],
+        "syntheticRawOutputPersisted": false,
+        "realModelExecutablesInvoked": 0,
+        "originalPromptOrAuditOutputWritten": false,
+        "capturedLogBytes": 0
+      }
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/results-v2/kiro-existing-original-output.json",
+      "sha256": "ef651fe857aee8bd8bfda6b42907f757e8fbd0c3c7f1100df391ae59c12fa720",
+      "receipt": {
+        "name": "kiro-existing-original-output",
+        "model": "kiro",
+        "group": 1,
+        "expectedRefusal": true,
+        "failed": true,
+        "error": null,
+        "runnerExitCode": 1,
+        "fakeSpawnCount": 0,
+        "executedRunnerPath": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/future-full-text-delivery/runner-preparation/audit-kiro.proposed.mjs",
+        "executedRunnerSha256": "73187398830f760515aca6741a9d25051418466797e0af45d24e18f74cc67372",
+        "elapsedMs": 1,
+        "timers": [],
+        "input": null,
+        "transport": null,
+        "nativeReceipt": null,
+        "nativeClose": null,
+        "providedFakeEnvironment": {
+          "count": 46,
+          "bytes": 2439
+        },
+        "observedEnvironmentDelta": null,
+        "historicalOutputFallbackBlocked": true,
+        "nativeError": null,
+        "nativeWatchdogFired": false,
+        "virtualOutputPaths": [
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/kiro-run-results-g1.json"
+        ],
+        "syntheticRawOutputPersisted": false,
+        "realModelExecutablesInvoked": 0,
+        "originalPromptOrAuditOutputWritten": false,
+        "capturedLogBytes": 0
+      }
+    }
+  ]
+}

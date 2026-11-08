@@ -1,0 +1,583 @@
+{
+  "scope": "Offline proposed runners only; not adopted or model-ready",
+  "authorizationSha256": "353f304189ce4eb4d0f9e7d1daa25fe0796caf77b01a060d136531db8a797f13",
+  "preparationHead": "5caba67e3d5ef1cd0b7574fb4c75f32ccb56b6b3",
+  "historicalApplicationSource": "07a3e1e858f8a99d4213d60e35803f65e54e68bc",
+  "sourceBindings": {
+    "audit-sol.proposed.mjs": "8928be42b11ca87b1b3e1ba422b5f7b45f8bdf18ea8d3e11d780541145d55ef4",
+    "audit-kiro.proposed.mjs": "73187398830f760515aca6741a9d25051418466797e0af45d24e18f74cc67372",
+    "runner-ports.mjs": "f3258fcade0f90bd2d3cd3ac3e309271def8d11a44cbbed0cadc3188bbe8a5e2",
+    "generate-inputs.mjs": "cb2bc80cbf2dc194b54a8bd87463b40054739f6c52e90072df02f78e8400c080",
+    "native-receiver.mjs": "5c042d55c3bbd71bf989dd2482351583cb37cd59430c3786e43dd2f7fe219661",
+    "exercise-runners.mjs": "772ed9cbc7a0e9d50bb81e58a8634a388199cbd764b0a2d1bee2234f7dbe2d51",
+    "exercise-runners-v2.mjs": "dd83ec989617849784bdfe22f9fbabd0e616485e4ae2d2d3a5844d6f1f9e3712",
+    "sol-runner.diff": "ceff64d347201c6a0af79070ac37befa509fbacb5625fd948f1de12bdeed67e1",
+    "kiro-runner.diff": "fea2d061b9ec83c486edcddf566c61943e566c5fe770ce01d446a16ed503f1b8",
+    "exercise-v1-v2.diff": "1260de2730fc840423532e800141252d656fe84b03b725eb79196f76229a123e"
+  },
+  "effectiveInputManifestSha256": "d3263e334a93901cac1fd49912bb788e4c174568ad4f1b68fd3f6af7dc981e22",
+  "proofSha256": "b033dde31ad32edad26e3ec0cf7673c1dc6b3ee54dac2a98e20478760be77182",
+  "firstFailedExitSha256": "7da7a39bb1168837a3bec69c92caf26afb0c6631628ed9a2423c875e25bac518",
+  "secondExitSha256": "7632e2d4cc206ce50aa50b7ea72f2fe560113c46529ea998d0699dd71c03aaa2",
+  "correctionSha256": "9967d4b8291a9cee11b992c38a367f099af8b64628dff4499c17b50fa9084282",
+  "firstFailurePreserved": true,
+  "positiveRunnerCases": 12,
+  "refusalCases": 24,
+  "refusalDistribution": "23 Sol paths plus Kiro original-output-reuse; common preflight/transport guard used by both models. No claim every negative was duplicated across both.",
+  "sourceFingerprintFilesUnchanged": 889,
+  "frozenBindingsUnchanged": {
+    "artifacts": 332,
+    "harness": 16,
+    "runnerHashes": 5,
+    "frozenInputs": 10,
+    "promptsAndManifests": 18
+  },
+  "pausedOriginalArtifactsStillAbsent": [
+    "sol-g4-attempt-1-queue-v2.json",
+    "sol-g4-attempt-1-observer-v2.json",
+    "raw-sol-g4.json",
+    "codex-sol-g4.log",
+    "sol-g5-attempt-1-queue-v2.json",
+    "sol-g5-attempt-1-observer-v2.json",
+    "raw-sol-g5.json",
+    "codex-sol-g5.log",
+    "sol-g6-attempt-1-queue-v2.json",
+    "sol-g6-attempt-1-observer-v2.json",
+    "raw-sol-g6.json",
+    "codex-sol-g6.log",
+    "kiro-g2-attempt-1-queue-v2.json",
+    "kiro-g2-attempt-1-observer-v2.json",
+    "raw-opus-g2.json",
+    "kiro-opus-g2.log",
+    "kiro-g3-attempt-1-queue-v2.json",
+    "kiro-g3-attempt-1-observer-v2.json",
+    "raw-opus-g3.json",
+    "kiro-opus-g3.log",
+    "kiro-g4-attempt-1-queue-v2.json",
+    "kiro-g4-attempt-1-observer-v2.json",
+    "raw-opus-g4.json",
+    "kiro-opus-g4.log",
+    "kiro-g5-attempt-1-queue-v2.json",
+    "kiro-g5-attempt-1-observer-v2.json",
+    "raw-opus-g5.json",
+    "kiro-opus-g5.log",
+    "kiro-g6-attempt-1-queue-v2.json",
+    "kiro-g6-attempt-1-observer-v2.json",
+    "raw-opus-g6.json",
+    "kiro-opus-g6.log"
+  ],
+  "perEntryTransport": [
+    {
+      "model": "sol",
+      "group": 1,
+      "input": {
+        "bytes": 731582,
+        "sha256": "63e2355899bb1e6044d92e61a9c7900daded2f103cbe986a48f288fa1028b074",
+        "originalEnvelopeSha256": "6fd507860bcd225b2277673a40439e7294d481aa4b2e88cfcaa05f1a440ba57e",
+        "completePackageOnce": true
+      },
+      "transport": {
+        "argvBytesIncludingNul": 1858,
+        "argvCountIncludingExecutable": 39,
+        "environmentBytesIncludingNul": 2439,
+        "environmentEntries": 46,
+        "pointerBytes": 696,
+        "reservedExecBytes": 16384,
+        "accountedBytes": 21377,
+        "argMaxBytes": 1048576,
+        "argvSha256": "218630eb225fbe6fc41ef349a936bdd00aaab7bd5c764c5bc953547243c3f7ca",
+        "inputBytes": 731582,
+        "inputSha256": "63e2355899bb1e6044d92e61a9c7900daded2f103cbe986a48f288fa1028b074"
+      },
+      "nativeReceipt": {
+        "mode": "stdin",
+        "bytes": 731582,
+        "sha256": "63e2355899bb1e6044d92e61a9c7900daded2f103cbe986a48f288fa1028b074",
+        "environmentBytes": 2477,
+        "environmentCount": 47,
+        "argvBytes": 2037,
+        "argvCount": 40
+      },
+      "observedEnvironmentDelta": {
+        "bytes": 38,
+        "count": 1
+      },
+      "timers": [
+        {
+          "ms": 1800000,
+          "cleared": true
+        }
+      ]
+    },
+    {
+      "model": "kiro",
+      "group": 1,
+      "input": {
+        "bytes": 732252,
+        "sha256": "4140c7222c3475e326195450cf351fee7a19eb24a0d5390dc236776fdc02cae3",
+        "originalEnvelopeSha256": "e67192ce35a957cac6eda10a2659a9ae3f28042f53f18849ba68a8d92bb629bd",
+        "completePackageOnce": true
+      },
+      "transport": {
+        "argvBytesIncludingNul": 732394,
+        "argvCountIncludingExecutable": 11,
+        "environmentBytesIncludingNul": 2439,
+        "environmentEntries": 46,
+        "pointerBytes": 472,
+        "reservedExecBytes": 16384,
+        "accountedBytes": 751689,
+        "argMaxBytes": 1048576,
+        "argvSha256": "8b63eebef602bd5e7ec505ed936428ad142faf723b3f7aa21dfb8565a9260d93",
+        "inputBytes": 732252,
+        "inputSha256": "4140c7222c3475e326195450cf351fee7a19eb24a0d5390dc236776fdc02cae3"
+      },
+      "nativeReceipt": {
+        "mode": "argv",
+        "bytes": 732252,
+        "sha256": "4140c7222c3475e326195450cf351fee7a19eb24a0d5390dc236776fdc02cae3",
+        "environmentBytes": 2477,
+        "environmentCount": 47,
+        "argvBytes": 732544,
+        "argvCount": 12
+      },
+      "observedEnvironmentDelta": {
+        "bytes": 38,
+        "count": 1
+      },
+      "timers": [
+        {
+          "ms": 1200000,
+          "cleared": true
+        }
+      ]
+    },
+    {
+      "model": "sol",
+      "group": 2,
+      "input": {
+        "bytes": 731707,
+        "sha256": "0892fa610fc70406f5887d767c4d40ed9c405bbb3672865624d78dfe3de872aa",
+        "originalEnvelopeSha256": "989849690e626eed2b6fefccbefd542fcfe0e3137d1d632a064fa9f06a3bd5d1",
+        "completePackageOnce": true
+      },
+      "transport": {
+        "argvBytesIncludingNul": 1826,
+        "argvCountIncludingExecutable": 39,
+        "environmentBytesIncludingNul": 2439,
+        "environmentEntries": 46,
+        "pointerBytes": 696,
+        "reservedExecBytes": 16384,
+        "accountedBytes": 21345,
+        "argMaxBytes": 1048576,
+        "argvSha256": "7225c3fb035077f08f5c915b6c2c1eadf044f1724c1efcf090da2f3f5be8f09e",
+        "inputBytes": 731707,
+        "inputSha256": "0892fa610fc70406f5887d767c4d40ed9c405bbb3672865624d78dfe3de872aa"
+      },
+      "nativeReceipt": {
+        "mode": "stdin",
+        "bytes": 731707,
+        "sha256": "0892fa610fc70406f5887d767c4d40ed9c405bbb3672865624d78dfe3de872aa",
+        "environmentBytes": 2477,
+        "environmentCount": 47,
+        "argvBytes": 2005,
+        "argvCount": 40
+      },
+      "observedEnvironmentDelta": {
+        "bytes": 38,
+        "count": 1
+      },
+      "timers": [
+        {
+          "ms": 1800000,
+          "cleared": true
+        }
+      ]
+    },
+    {
+      "model": "kiro",
+      "group": 2,
+      "input": {
+        "bytes": 732377,
+        "sha256": "5a895e1dad247b1dd495d51ca2ff8b11004a7d356a4af09bed1c38515d453714",
+        "originalEnvelopeSha256": "a351e5914c06e3e71d1f73cfa8a7aafd63735693246f2a4edcb610dc587d24f2",
+        "completePackageOnce": true
+      },
+      "transport": {
+        "argvBytesIncludingNul": 732519,
+        "argvCountIncludingExecutable": 11,
+        "environmentBytesIncludingNul": 2439,
+        "environmentEntries": 46,
+        "pointerBytes": 472,
+        "reservedExecBytes": 16384,
+        "accountedBytes": 751814,
+        "argMaxBytes": 1048576,
+        "argvSha256": "cd2f4f7273beee994e59a9c4aec8ea6bcde640b155c09469892712ceef7a077c",
+        "inputBytes": 732377,
+        "inputSha256": "5a895e1dad247b1dd495d51ca2ff8b11004a7d356a4af09bed1c38515d453714"
+      },
+      "nativeReceipt": {
+        "mode": "argv",
+        "bytes": 732377,
+        "sha256": "5a895e1dad247b1dd495d51ca2ff8b11004a7d356a4af09bed1c38515d453714",
+        "environmentBytes": 2477,
+        "environmentCount": 47,
+        "argvBytes": 732669,
+        "argvCount": 12
+      },
+      "observedEnvironmentDelta": {
+        "bytes": 38,
+        "count": 1
+      },
+      "timers": [
+        {
+          "ms": 1200000,
+          "cleared": true
+        }
+      ]
+    },
+    {
+      "model": "sol",
+      "group": 3,
+      "input": {
+        "bytes": 726477,
+        "sha256": "0c2cac54881f6bd13e7cfaea69c17a06eb5b7cff87de0062bd95011bbb7dd891",
+        "originalEnvelopeSha256": "0a438dfb9949d8cd1f275fa73478f204036729592c1557fbb8c53f225450da41",
+        "completePackageOnce": true
+      },
+      "transport": {
+        "argvBytesIncludingNul": 1834,
+        "argvCountIncludingExecutable": 39,
+        "environmentBytesIncludingNul": 2439,
+        "environmentEntries": 46,
+        "pointerBytes": 696,
+        "reservedExecBytes": 16384,
+        "accountedBytes": 21353,
+        "argMaxBytes": 1048576,
+        "argvSha256": "a6715c57de78d1389f4dc12403dd202df05a20bda5853881c741b082d6cfe648",
+        "inputBytes": 726477,
+        "inputSha256": "0c2cac54881f6bd13e7cfaea69c17a06eb5b7cff87de0062bd95011bbb7dd891"
+      },
+      "nativeReceipt": {
+        "mode": "stdin",
+        "bytes": 726477,
+        "sha256": "0c2cac54881f6bd13e7cfaea69c17a06eb5b7cff87de0062bd95011bbb7dd891",
+        "environmentBytes": 2477,
+        "environmentCount": 47,
+        "argvBytes": 2013,
+        "argvCount": 40
+      },
+      "observedEnvironmentDelta": {
+        "bytes": 38,
+        "count": 1
+      },
+      "timers": [
+        {
+          "ms": 1800000,
+          "cleared": true
+        }
+      ]
+    },
+    {
+      "model": "kiro",
+      "group": 3,
+      "input": {
+        "bytes": 727147,
+        "sha256": "9cb4bf473af652338c3f445614a37fb43da085de86b15d77ec9ab33309399cdf",
+        "originalEnvelopeSha256": "1b272a09534ca6c660997ac3b7e6c1a0507635d0facc773a292779fb89541281",
+        "completePackageOnce": true
+      },
+      "transport": {
+        "argvBytesIncludingNul": 727289,
+        "argvCountIncludingExecutable": 11,
+        "environmentBytesIncludingNul": 2439,
+        "environmentEntries": 46,
+        "pointerBytes": 472,
+        "reservedExecBytes": 16384,
+        "accountedBytes": 746584,
+        "argMaxBytes": 1048576,
+        "argvSha256": "eae6da10a4391a090b5900504fb548937837be1c683e1775738f967fedaca895",
+        "inputBytes": 727147,
+        "inputSha256": "9cb4bf473af652338c3f445614a37fb43da085de86b15d77ec9ab33309399cdf"
+      },
+      "nativeReceipt": {
+        "mode": "argv",
+        "bytes": 727147,
+        "sha256": "9cb4bf473af652338c3f445614a37fb43da085de86b15d77ec9ab33309399cdf",
+        "environmentBytes": 2477,
+        "environmentCount": 47,
+        "argvBytes": 727439,
+        "argvCount": 12
+      },
+      "observedEnvironmentDelta": {
+        "bytes": 38,
+        "count": 1
+      },
+      "timers": [
+        {
+          "ms": 1200000,
+          "cleared": true
+        }
+      ]
+    },
+    {
+      "model": "sol",
+      "group": 4,
+      "input": {
+        "bytes": 724620,
+        "sha256": "4aa5892221b23c3dcd1a7657a7fd94a6852e922dd8789e9ac62ad570107e9af9",
+        "originalEnvelopeSha256": "98c5d8afee3d5dde6b183fcfe3500a3c5bfe534d9a9ff6ff4ab9f787f858a444",
+        "completePackageOnce": true
+      },
+      "transport": {
+        "argvBytesIncludingNul": 1589,
+        "argvCountIncludingExecutable": 35,
+        "environmentBytesIncludingNul": 2439,
+        "environmentEntries": 46,
+        "pointerBytes": 664,
+        "reservedExecBytes": 16384,
+        "accountedBytes": 21076,
+        "argMaxBytes": 1048576,
+        "argvSha256": "3db1b760ead858fff23ee56e7aa772553c36bc65dd4057fa47a19c4e9e58a23f",
+        "inputBytes": 724620,
+        "inputSha256": "4aa5892221b23c3dcd1a7657a7fd94a6852e922dd8789e9ac62ad570107e9af9"
+      },
+      "nativeReceipt": {
+        "mode": "stdin",
+        "bytes": 724620,
+        "sha256": "4aa5892221b23c3dcd1a7657a7fd94a6852e922dd8789e9ac62ad570107e9af9",
+        "environmentBytes": 2477,
+        "environmentCount": 47,
+        "argvBytes": 1768,
+        "argvCount": 36
+      },
+      "observedEnvironmentDelta": {
+        "bytes": 38,
+        "count": 1
+      },
+      "timers": [
+        {
+          "ms": 1800000,
+          "cleared": true
+        }
+      ]
+    },
+    {
+      "model": "kiro",
+      "group": 4,
+      "input": {
+        "bytes": 725290,
+        "sha256": "350f1a1e919911a56b2c041b1e249ec547762b9c66ee06c0457f2bfb7510833a",
+        "originalEnvelopeSha256": "a528e72bf262c7b45d0d2ff5f26c47a9bb99b8957d3cb2f51b9429ff3962c085",
+        "completePackageOnce": true
+      },
+      "transport": {
+        "argvBytesIncludingNul": 725432,
+        "argvCountIncludingExecutable": 11,
+        "environmentBytesIncludingNul": 2439,
+        "environmentEntries": 46,
+        "pointerBytes": 472,
+        "reservedExecBytes": 16384,
+        "accountedBytes": 744727,
+        "argMaxBytes": 1048576,
+        "argvSha256": "d298e5195060535ae4ee17501c426417cd2b0ca37293d7569f11f781ed5839ef",
+        "inputBytes": 725290,
+        "inputSha256": "350f1a1e919911a56b2c041b1e249ec547762b9c66ee06c0457f2bfb7510833a"
+      },
+      "nativeReceipt": {
+        "mode": "argv",
+        "bytes": 725290,
+        "sha256": "350f1a1e919911a56b2c041b1e249ec547762b9c66ee06c0457f2bfb7510833a",
+        "environmentBytes": 2477,
+        "environmentCount": 47,
+        "argvBytes": 725582,
+        "argvCount": 12
+      },
+      "observedEnvironmentDelta": {
+        "bytes": 38,
+        "count": 1
+      },
+      "timers": [
+        {
+          "ms": 1200000,
+          "cleared": true
+        }
+      ]
+    },
+    {
+      "model": "sol",
+      "group": 5,
+      "input": {
+        "bytes": 727539,
+        "sha256": "32f68e0e541d056becd517159ce528a07ef0fa3c0c2f96ff8406b8145c6db1e8",
+        "originalEnvelopeSha256": "4793cdb52ceb74c617fdcf51a23fcffa1d218630e0d878d6758bd75fc161c178",
+        "completePackageOnce": true
+      },
+      "transport": {
+        "argvBytesIncludingNul": 1860,
+        "argvCountIncludingExecutable": 39,
+        "environmentBytesIncludingNul": 2439,
+        "environmentEntries": 46,
+        "pointerBytes": 696,
+        "reservedExecBytes": 16384,
+        "accountedBytes": 21379,
+        "argMaxBytes": 1048576,
+        "argvSha256": "671e37ecca36aa3607c12f2e2888a7191217572d87042e91ce3398537af48e2f",
+        "inputBytes": 727539,
+        "inputSha256": "32f68e0e541d056becd517159ce528a07ef0fa3c0c2f96ff8406b8145c6db1e8"
+      },
+      "nativeReceipt": {
+        "mode": "stdin",
+        "bytes": 727539,
+        "sha256": "32f68e0e541d056becd517159ce528a07ef0fa3c0c2f96ff8406b8145c6db1e8",
+        "environmentBytes": 2477,
+        "environmentCount": 47,
+        "argvBytes": 2039,
+        "argvCount": 40
+      },
+      "observedEnvironmentDelta": {
+        "bytes": 38,
+        "count": 1
+      },
+      "timers": [
+        {
+          "ms": 1800000,
+          "cleared": true
+        }
+      ]
+    },
+    {
+      "model": "kiro",
+      "group": 5,
+      "input": {
+        "bytes": 728209,
+        "sha256": "53ae77c9de5f554dbd62bc9073dd3217002a7202db743bee2c0b9bfe8cb60695",
+        "originalEnvelopeSha256": "8aabb73e6e6da48b8637fdd6ba2754b214e044da72f25fdead2c9d24364fa66a",
+        "completePackageOnce": true
+      },
+      "transport": {
+        "argvBytesIncludingNul": 728351,
+        "argvCountIncludingExecutable": 11,
+        "environmentBytesIncludingNul": 2439,
+        "environmentEntries": 46,
+        "pointerBytes": 472,
+        "reservedExecBytes": 16384,
+        "accountedBytes": 747646,
+        "argMaxBytes": 1048576,
+        "argvSha256": "1fde18d8967285528500ed4a091332e429537e255587ae7dc120271f85b52f64",
+        "inputBytes": 728209,
+        "inputSha256": "53ae77c9de5f554dbd62bc9073dd3217002a7202db743bee2c0b9bfe8cb60695"
+      },
+      "nativeReceipt": {
+        "mode": "argv",
+        "bytes": 728209,
+        "sha256": "53ae77c9de5f554dbd62bc9073dd3217002a7202db743bee2c0b9bfe8cb60695",
+        "environmentBytes": 2477,
+        "environmentCount": 47,
+        "argvBytes": 728501,
+        "argvCount": 12
+      },
+      "observedEnvironmentDelta": {
+        "bytes": 38,
+        "count": 1
+      },
+      "timers": [
+        {
+          "ms": 1200000,
+          "cleared": true
+        }
+      ]
+    },
+    {
+      "model": "sol",
+      "group": 6,
+      "input": {
+        "bytes": 728121,
+        "sha256": "2e7c3eeddfc923e1ddef8b1c8940c8bf9862e2cb0733456e095d957ecc594365",
+        "originalEnvelopeSha256": "0cdfa3d898da881dfa8b0df8ce8cf59ebda13542bba7d3e12787dfd7c093cc8b",
+        "completePackageOnce": true
+      },
+      "transport": {
+        "argvBytesIncludingNul": 1920,
+        "argvCountIncludingExecutable": 39,
+        "environmentBytesIncludingNul": 2439,
+        "environmentEntries": 46,
+        "pointerBytes": 696,
+        "reservedExecBytes": 16384,
+        "accountedBytes": 21439,
+        "argMaxBytes": 1048576,
+        "argvSha256": "91ee347b716f6603b97e10dc0cfdedf856770aba86352b67818cdc4266a96654",
+        "inputBytes": 728121,
+        "inputSha256": "2e7c3eeddfc923e1ddef8b1c8940c8bf9862e2cb0733456e095d957ecc594365"
+      },
+      "nativeReceipt": {
+        "mode": "stdin",
+        "bytes": 728121,
+        "sha256": "2e7c3eeddfc923e1ddef8b1c8940c8bf9862e2cb0733456e095d957ecc594365",
+        "environmentBytes": 2477,
+        "environmentCount": 47,
+        "argvBytes": 2099,
+        "argvCount": 40
+      },
+      "observedEnvironmentDelta": {
+        "bytes": 38,
+        "count": 1
+      },
+      "timers": [
+        {
+          "ms": 1800000,
+          "cleared": true
+        }
+      ]
+    },
+    {
+      "model": "kiro",
+      "group": 6,
+      "input": {
+        "bytes": 728791,
+        "sha256": "b15ad7b9e330e6a82dd26c8641e569eadb228a03ae3b72d584bc5fe0e32576ae",
+        "originalEnvelopeSha256": "ff7d2669b50f2a226d4d78eb5c109b681ee28953236d835b8b278bbc93a362c8",
+        "completePackageOnce": true
+      },
+      "transport": {
+        "argvBytesIncludingNul": 728933,
+        "argvCountIncludingExecutable": 11,
+        "environmentBytesIncludingNul": 2439,
+        "environmentEntries": 46,
+        "pointerBytes": 472,
+        "reservedExecBytes": 16384,
+        "accountedBytes": 748228,
+        "argMaxBytes": 1048576,
+        "argvSha256": "a9c79c9c20f1ab0611c689f8f8db9d3380989e68cf75903588228f9311ff852a",
+        "inputBytes": 728791,
+        "inputSha256": "b15ad7b9e330e6a82dd26c8641e569eadb228a03ae3b72d584bc5fe0e32576ae"
+      },
+      "nativeReceipt": {
+        "mode": "argv",
+        "bytes": 728791,
+        "sha256": "b15ad7b9e330e6a82dd26c8641e569eadb228a03ae3b72d584bc5fe0e32576ae",
+        "environmentBytes": 2477,
+        "environmentCount": 47,
+        "argvBytes": 729083,
+        "argvCount": 12
+      },
+      "observedEnvironmentDelta": {
+        "bytes": 38,
+        "count": 1
+      },
+      "timers": [
+        {
+          "ms": 1200000,
+          "cleared": true
+        }
+      ]
+    }
+  ],
+  "modelsLaunched": 0,
+  "readyForModelRelease": false,
+  "limits": [
+    "Original model output paths were virtual in positive tests; all writes stayed in memory and absent synthetic output cannot fall back to historical output in v2.",
+    "Provided fake exec environment equals measured inherited byte/count overhead; child observed+38bytes/+1entry retained separately, exact cause unestablished.",
+    "Native transport and source-path plumbing do not prove real CLI/provider/context/semantic attention.",
+    "8byte pointers plus16384byte reserve are explicit conservative accounting assumptions, not a universal OS bound."
+  ]
+}
