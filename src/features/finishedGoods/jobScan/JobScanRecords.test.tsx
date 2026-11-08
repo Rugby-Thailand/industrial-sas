@@ -556,7 +556,7 @@ describe("scanned record deletion", () => {
     await user.click(
       screen.getByRole("button", { name: "Set location for 1 record" }),
     );
-    await user.click(screen.getByRole("button", { name: "Scan code" }));
+    await user.click(screen.getByRole("button", { name: "Scan or image" }));
     // Assignment keeps the default scanner; only Scan job ticket opts in.
     expect(
       screen.getByRole("button", { name: "Scan test location" }),

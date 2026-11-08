@@ -3104,7 +3104,7 @@
       "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWorkflow:tickets",
       "policy": "presentation",
       "uses": ["branch"],
-      "expectation": "Retained ticket rows drive inline item fields, duplicate status and the selected scanner input. Actual Location and acquisition transitions retain these rows through their separate workflow/disclosure owners. The save blocker derived from the rows names the incomplete, invalid-quantity or repeated tickets; its inline link Button only scrolls to and focuses the first affected TicketCard row or the duplicate-review checkbox on the same page, creating no foreground, URL or Back entry.",
+      "expectation": "Retained ticket rows drive inline item fields, duplicate status and the selected scanner input. Actual Location and acquisition transitions retain these rows through their separate workflow/disclosure owners. The save blocker derived from the rows names the incomplete, invalid-quantity or repeated tickets; its inline link Button only scrolls to and focuses the first affected TicketCard row or the duplicate-review checkbox on the same page, creating no foreground, URL or Back entry. Loop12 wraps the unchanged footer text in the pure JobScanText span renderer so the audited Thai words stay intact; the same status paragraph, blocker predicates and jump action remain.",
       "tests": [
         "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx"
       ],
@@ -3121,7 +3121,8 @@
             "div",
             "p[role=status]",
             "src/components/ui/StickyActionBar#StickyActionBar",
-            "src/components/ui/button#Button"
+            "src/components/ui/button#Button",
+            "src/features/finishedGoods/jobScan/JobScanText#JobScanText"
           ],
           "falsy": []
         },

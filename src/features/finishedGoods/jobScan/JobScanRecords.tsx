@@ -776,8 +776,10 @@ function Records({
                 .map((record) => (
                   <li key={record.id} className="space-y-1 py-3">
                     <p className="text-sm">
-                      <span className="text-muted">{t("factoryOrder")}</span>{" "}
-                      <span className="font-mono font-semibold break-all">
+                      <span className="block text-xs text-muted">
+                        {t("factoryOrder")}
+                      </span>
+                      <span className="block font-mono font-semibold break-all">
                         {record.factoryOrder}
                       </span>
                     </p>

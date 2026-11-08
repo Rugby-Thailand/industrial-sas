@@ -30,6 +30,7 @@ export function BarcodeImagePicker({
   sourceControl,
   primaryAction = false,
   compactHelp = false,
+  inlineHelp = false,
   reviewPresentation = "default",
 }: {
   target: BarcodeImageTarget;
@@ -45,6 +46,8 @@ export function BarcodeImagePicker({
   primaryAction?: boolean;
   /** Inline file-format disclosure; other acquisition callers retain full guidance. */
   compactHelp?: boolean;
+  /** Ticket-only opt-in: share the source row, retaining full expanded guidance. */
+  inlineHelp?: boolean;
   /** Presentation only: a successful decode is not location validation. */
   reviewPresentation?: "default" | "grouped";
 }) {
@@ -175,46 +178,80 @@ export function BarcodeImagePicker({
     typeof sourceControl === "function"
       ? sourceControl(Boolean(image))
       : sourceControl;
+  const helpInSourceRow = inlineHelp && compactHelp && !compact;
   const sources = (
     <div
       className={cn(
         "space-y-2",
+        helpInSourceRow && "flex flex-wrap items-start gap-2 space-y-0",
         reviewPresentation === "grouped" &&
           image &&
           "rounded-lg border border-border p-3",
       )}
     >
-      <div className={sourceAction ? "grid grid-cols-2 gap-2" : ""}>
-        {sourceAction}
-        {compact ? (
-          <IconButton
-            label={t("chooseBarcodeImage")}
-            variant="ghost"
-            disabled={disabled || reading}
-            onClick={() => input.current?.click()}
-          >
-            <ImagePlus className="size-5" aria-hidden="true" />
-          </IconButton>
-        ) : (
-          <Button
-            type="button"
-            variant={primaryAction && !image ? "default" : "outline"}
-            className="min-h-12 w-full"
-            disabled={disabled || reading}
-            onClick={() => input.current?.click()}
-          >
-            <ImagePlus className="size-4" aria-hidden="true" />
-            {t("chooseBarcodeImage")}
-          </Button>
-        )}
+      <div
+        className={
+          helpInSourceRow
+            ? "contents"
+            : sourceAction
+              ? "grid grid-cols-2 gap-2"
+              : ""
+        }
+      >
+        <div
+          className={
+            helpInSourceRow ? "min-w-0 grow basis-28 empty:hidden" : "contents"
+          }
+        >
+          {sourceAction}
+        </div>
+        <div className={helpInSourceRow ? "min-w-0 grow basis-28" : "contents"}>
+          {compact ? (
+            <IconButton
+              label={t("chooseBarcodeImage")}
+              variant="ghost"
+              disabled={disabled || reading}
+              onClick={() => input.current?.click()}
+            >
+              <ImagePlus className="size-5" aria-hidden="true" />
+            </IconButton>
+          ) : (
+            <Button
+              type="button"
+              variant={primaryAction && !image ? "default" : "outline"}
+              className={cn(
+                "min-h-12 w-full",
+                helpInSourceRow && "h-auto px-2 py-1 whitespace-normal",
+              )}
+              disabled={disabled || reading}
+              onClick={() => input.current?.click()}
+            >
+              <ImagePlus className="size-4" aria-hidden="true" />
+              {t("chooseBarcodeImage")}
+            </Button>
+          )}
+        </div>
       </div>
       {compactHelp ? (
-        <details className="text-sm text-muted">
-          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 rounded focus-ring [&::-webkit-details-marker]:hidden">
-            {t("barcodeImageLocalRead")}
+        <details
+          className={cn(
+            "text-sm text-muted",
+            helpInSourceRow && "min-w-0 grow basis-28 open:basis-full",
+          )}
+        >
+          <summary
+            className={cn(
+              "flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 rounded focus-ring [&::-webkit-details-marker]:hidden",
+              helpInSourceRow && "px-2",
+            )}
+          >
+            {t(helpInSourceRow ? "barcodeImageInfo" : "barcodeImageLocalRead")}
             <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
           </summary>
-          <p className="pb-2">{t("barcodeImageFormats")}</p>
+          <div className="space-y-1 pb-2">
+            {helpInSourceRow && <p>{t("barcodeImageLocalRead")}</p>}
+            <p>{t("barcodeImageFormats")}</p>
+          </div>
         </details>
       ) : (
         <p className="text-sm text-muted">{t("barcodeImagePrivacy")}</p>

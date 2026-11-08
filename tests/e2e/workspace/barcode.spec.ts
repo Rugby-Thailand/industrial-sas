@@ -68,7 +68,9 @@ test("camera denial still allows local location QR and paired ticket intake thro
   page.on("request", (request) => {
     if (request.method() === "POST") writes.push(request.url());
   });
-  await page.getByRole("button", { name: "Scan code", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Scan or image", exact: true })
+    .click();
   await expect(page.getByText(/Camera access was denied/)).toBeVisible();
   await choose(page, ["F2-L28-18"], true);
   await expect(
@@ -78,7 +80,9 @@ test("camera denial still allows local location QR and paired ticket intake thro
     page.getByRole("heading", { name: "Scan job tickets" }),
   ).toHaveCount(0);
   await accept(page, "location");
-  await page.getByRole("button", { name: "Scan code", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Scan or image", exact: true })
+    .click();
   await choose(page, ["FO12345678", "DEMO-PRODUCT"]);
   await page.getByRole("button", { name: "View full label image" }).click();
   const review = page.getByRole("dialog", { name: "View full label image" });
@@ -135,10 +139,14 @@ test("camera denial still allows local location QR and paired ticket intake thro
 test("repeated image pairs retain two physical units and require duplicate review", async ({
   page,
 }) => {
-  await page.getByRole("button", { name: "Scan code", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Scan or image", exact: true })
+    .click();
   await choose(page, ["F2-L28-18"], true);
   await accept(page, "location");
-  await page.getByRole("button", { name: "Scan code", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Scan or image", exact: true })
+    .click();
   for (let unit = 0; unit < 2; unit++) {
     await choose(page, ["FO12345678", "DEMO-PRODUCT"]);
     await accept(page, 2);
@@ -197,7 +205,9 @@ test("pending image cancellation releases its worker and cannot resolve a locati
       }
     };
   });
-  await page.getByRole("button", { name: "Scan code", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Scan or image", exact: true })
+    .click();
   await choose(page, []);
   await expect(page.getByText("Reading barcodes…")).toBeVisible();
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
@@ -251,7 +261,9 @@ test("image controls fit narrow screens in both languages and themes", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 900 });
-  await page.getByRole("button", { name: "Scan code", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Scan or image", exact: true })
+    .click();
   await choose(page, ["F2-L28-18"]);
   await expect(
     page.getByRole("button", { name: "Use location code" }),

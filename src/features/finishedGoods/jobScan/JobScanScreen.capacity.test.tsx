@@ -113,7 +113,7 @@ function modeButton(name: string) {
   ).getByRole("button", { name });
 }
 function scanPairs(count: number) {
-  fireEvent.click(modeButton("Scan code"));
+  fireEvent.click(modeButton("Scan or image"));
   act(() => {
     for (let i = 0; i < count; i++)
       mocks.imageCodes?.([`FO${String(i).padStart(5, "0")}`, `PRODUCT-${i}`]);
@@ -146,7 +146,7 @@ it("INV-09 rejects the 51st ticket before save and persists the accepted 50 thro
   expect(
     screen.queryByText("Save 51 tickets", { selector: "button" }),
   ).not.toBeInTheDocument();
-  fireEvent.click(modeButton("Close code tools"));
+  fireEvent.click(modeButton("Close scanner"));
   expect(
     screen.getByText("Save 50 tickets", { selector: "button" }),
   ).toBeEnabled();
@@ -169,7 +169,7 @@ it("INV-09 rejects the 51st ticket before save and persists the accepted 50 thro
 it("caps manual additions and permits completing an existing 50th ticket with a single barcode", () => {
   start();
   fireEvent.click(modeButton("Add ticket"));
-  fireEvent.click(modeButton("Scan code"));
+  fireEvent.click(modeButton("Scan or image"));
   act(() => {
     for (let i = 0; i < 49; i++)
       mocks.imageCodes?.([`FO${String(i).padStart(5, "0")}`, `PRODUCT-${i}`]);
@@ -187,7 +187,7 @@ it("caps manual additions and permits completing an existing 50th ticket with a 
   ).toHaveValue("LAST-PRODUCT");
   expect(screen.getByText(/This group holds up to 50 tickets/)).toBeVisible();
   expect(modeButton("Add ticket")).toBeDisabled();
-  fireEvent.click(modeButton("Close code tools"));
+  fireEvent.click(modeButton("Close scanner"));
   expect(
     screen.getAllByRole("textbox", { name: /Job No\./, hidden: true }),
   ).toHaveLength(50);

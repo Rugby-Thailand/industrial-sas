@@ -1,9 +1,10 @@
 "use client";
 
 import { useId, useRef, type DragEvent } from "react";
-import { ImagePlus, Sparkles, X } from "lucide-react";
+import { ImagePlus, Sparkles, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/IconButton";
 import { Notice } from "@/components/ui/Notice";
 import { JobScanPhotoPreview } from "./JobScanPhotoPreview";
 import {
@@ -80,16 +81,14 @@ export function PhotoCapture({
                 triggerClassName="flex min-h-12 min-w-12 items-center justify-center"
                 thumbnailClassName="h-12 w-10 rounded-md border border-border object-cover"
               />
-              <button
-                type="button"
+              <IconButton
+                variant="ghost"
                 onClick={() => remove(photo.id)}
-                aria-label={t("removePhoto", { index: index + 1 })}
-                className="flex size-12 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-ring"
+                label={t("removePhoto", { index: index + 1 })}
+                className="size-12 shrink-0"
               >
-                <span className="flex size-6 items-center justify-center rounded-full bg-foreground text-surface">
-                  <X className="size-4" aria-hidden="true" />
-                </span>
-              </button>
+                <Trash2 className="size-4" aria-hidden="true" />
+              </IconButton>
             </li>
           ))}
         </ul>

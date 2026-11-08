@@ -1635,7 +1635,10 @@
     }
   },
   "JobScan": {
-    "closeCodeScanner": "ปิดเครื่องมือรหัส",
+    "closeCodeScanner": "ปิดตัวสแกน",
+    "barcodeImageInfo": "ข้อมูลภาพ",
+    "ticketSource": "เพิ่มจาก: {source}",
+    "scanOrImage": "สแกนหรือใช้ภาพ",
     "quantityNotEntered": "ยังไม่ระบุ",
     "discardDraftTickets": "ร่างนี้มีใบ Job {ticketCount} ใบ เลือกละทิ้งร่างนี้ หรือแก้ไขต่อ",
     "discardDraftPhotos": "ร่างนี้มีรูปที่เลือก {photoCount} รูป เลือกละทิ้งร่างนี้ หรือแก้ไขต่อ",

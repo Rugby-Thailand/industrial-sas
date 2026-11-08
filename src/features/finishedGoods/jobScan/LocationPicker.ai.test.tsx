@@ -90,7 +90,7 @@ function setup(canReadImage = true, allowUnmapped = true) {
     />,
     { locale: "en", preserveProviders: true },
   );
-  fireEvent.click(screen.getByRole("button", { name: "Scan code" }));
+  fireEvent.click(screen.getByRole("button", { name: "Scan or image" }));
   return { onPick, ...view };
 }
 function select() {
@@ -473,7 +473,7 @@ it.each(["default", "jobScan"] as const)(
       />,
       { locale: "en", preserveProviders: true },
     );
-    const scan = screen.getByRole("button", { name: "Scan code" });
+    const scan = screen.getByRole("button", { name: "Scan or image" });
     fireEvent.click(scan);
     const video = () =>
       screen.queryByLabelText("Barcode and QR camera preview", {
@@ -508,7 +508,7 @@ describe("Scan job ticket location step presentation", () => {
       />,
       { locale: "en", preserveProviders: true },
     );
-    fireEvent.click(screen.getByRole("button", { name: "Scan code" }));
+    fireEvent.click(screen.getByRole("button", { name: "Scan or image" }));
     return { onPick };
   }
   const liveFrame = () =>

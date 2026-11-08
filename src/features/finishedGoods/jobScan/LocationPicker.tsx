@@ -336,7 +336,7 @@ function LocationPickerSession({
           {
             key: "barcode",
             primary: !camera && !ai,
-            label: t(camera && !ai ? "closeScanner" : "scanCode"),
+            label: t(camera && !ai ? "closeScanner" : "scanOrImage"),
             icon: camera && !ai ? X : ScanIcon,
             pressed: camera && !ai,
             onSelect: toggleScanner,

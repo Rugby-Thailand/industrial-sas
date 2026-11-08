@@ -45,7 +45,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 function upload() {
-  fireEvent.click(screen.getByRole("button", { name: "Scan code" }));
+  fireEvent.click(screen.getByRole("button", { name: "Scan or image" }));
   fireEvent.change(screen.getByLabelText("Choose image"), {
     target: {
       files: [new File(["pixels"], "label.jpg", { type: "image/jpeg" })],

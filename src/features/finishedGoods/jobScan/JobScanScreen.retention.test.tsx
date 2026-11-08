@@ -237,7 +237,7 @@ it("asks before leaving with collected photos that were not sent to AI, and Keep
 it("retains unsent photos when switching to Scan code and back to Photo AI", () => {
   start();
   collectPhotos(2);
-  fireEvent.click(screen.getByRole("button", { name: "Scan code" }));
+  fireEvent.click(screen.getByRole("button", { name: "Scan or image" }));
   expect(screen.queryByText("2 / 20 photos")).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Photo AI" }));
   expect(screen.getByText("2 / 20 photos")).toBeVisible();
@@ -272,9 +272,72 @@ it("native Back closes Photo AI and then the ticket step without discarding unse
   expect(mocks.save).not.toHaveBeenCalled();
 });
 
+it("keeps ticket image help open through accepted scans and Undo without adding history", async () => {
+  start();
+  fireEvent.click(screen.getByRole("button", { name: "Scan or image" }));
+  await waitFor(() => expect(window.location.search).toContain("overlay"));
+  // The first dirty ticket legitimately arms the existing draft guard.
+  await act(async () => mocks.camera!("FO11111111"));
+  const href = window.location.href;
+  const length = window.history.length;
+  const summary = screen.getByText("Image info");
+  const details = summary.closest("details")!;
+  const picker = screen.getByLabelText("Choose image", { selector: "input" });
+  fireEvent.click(summary);
+  expect(details.open).toBe(true);
+  expect(
+    within(details).getByText("On-device read · no AI or upload"),
+  ).toBeVisible();
+  expect(
+    within(details).getByText("JPEG, PNG or WebP, up to 25 MB."),
+  ).toBeVisible();
+  act(() => mocks.camera!("PRODUCT-1"));
+  expect(screen.getByRole("textbox", { name: /Job No\./ })).toHaveValue(
+    "FO11111111",
+  );
+  expect(screen.getByRole("textbox", { name: /Product barcode/ })).toHaveValue(
+    "PRODUCT-1",
+  );
+  expect(screen.getByText("Added via: Barcode")).toBeVisible();
+  expect(
+    screen.getByText("Latest → ticket #1 · Product barcode read"),
+  ).toBeVisible();
+  expect(screen.getByText("Image info").closest("details")).toBe(details);
+  expect(details.open).toBe(true);
+  expect(screen.getByLabelText("Choose image", { selector: "input" })).toBe(
+    picker,
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Undo last scan (ticket #1)" }),
+  );
+  expect(screen.getByRole("textbox", { name: /Job No\./ })).toHaveValue(
+    "FO11111111",
+  );
+  expect(screen.getByRole("textbox", { name: /Product barcode/ })).toHaveValue(
+    "",
+  );
+  expect(details.open).toBe(true);
+  expect(window.location.href).toBe(href);
+  expect(window.history.length).toBe(length);
+  expect(mocks.save).not.toHaveBeenCalled();
+  act(() => window.history.back());
+  await waitFor(() =>
+    expect(screen.queryByText("Image info")).not.toBeInTheDocument(),
+  );
+  expect(window.location.search).toBe("?source=qa&jobScanStep=1");
+  expect(window.location.hash).toBe("#tickets");
+  expect(screen.getByRole("textbox", { name: /Job No\./ })).toHaveValue(
+    "FO11111111",
+  );
+  act(() => window.history.back());
+  await screen.findByRole("button", { name: "Choose dock in warehouse-a" });
+  expect(window.location.search).toBe("?source=qa");
+  expect(window.location.hash).toBe("#tickets");
+});
+
 it("announces the 50-ticket refusal and a successful read on the barcode image path", async () => {
   start();
-  fireEvent.click(screen.getByRole("button", { name: "Scan code" }));
+  fireEvent.click(screen.getByRole("button", { name: "Scan or image" }));
   await chooseImageCodes(["FO00001", "PRODUCT-1"]);
   expect(await screen.findByText(/Latest → ticket #1/)).toBeVisible();
   // Fill the group through the live camera, then return to an image.
@@ -339,7 +402,7 @@ it.each([
   "names the actual next Thai field after reading %s",
   (first, missing, second) => {
     start("th");
-    fireEvent.click(screen.getByRole("button", { name: "สแกนรหัส" }));
+    fireEvent.click(screen.getByRole("button", { name: "สแกนหรือใช้ภาพ" }));
     act(() => mocks.camera!(first));
     expect(
       screen.getByText(`ถัดไป: สแกน${missing} ของใบ Job #1`),
@@ -370,7 +433,7 @@ it("shows above the camera which ticket each scan filled, even an older one, and
     screen.getAllByRole("textbox", { name: /Product barcode/ })[1]!,
     { target: { value: "NEW-SKU" } },
   );
-  fireEvent.click(screen.getByRole("button", { name: "Scan code" }));
+  fireEvent.click(screen.getByRole("button", { name: "Scan or image" }));
   const progress = screen.getByText("Waiting for a code").closest("div")!;
   expect(progress).toHaveAttribute("role", "status");
   expect(progress).toHaveAttribute("aria-live", "polite");
@@ -418,7 +481,7 @@ it("shows above the camera which ticket each scan filled, even an older one, and
   fireEvent.change(screen.getAllByRole("textbox", { name: /Job No\./ })[3]!, {
     target: { value: "FO33333333" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Scan code" }));
+  fireEvent.click(screen.getByRole("button", { name: "Scan or image" }));
   await chooseImageCodes(["PRODUCT-4", "FO33333333"]);
   expect(
     screen.getByText("Latest → ticket #4 · Product barcode read"),
@@ -428,7 +491,7 @@ it("shows above the camera which ticket each scan filled, even an older one, and
 
 it("undoes the latest scan with the camera still open, skips the undone code until another is written, and the next Back still closes the scanner", async () => {
   start();
-  fireEvent.click(screen.getByRole("button", { name: "Scan code" }));
+  fireEvent.click(screen.getByRole("button", { name: "Scan or image" }));
   await waitFor(() => expect(window.location.search).toContain("overlay"));
   act(() => mocks.camera!("FO11111111"));
   act(() => mocks.camera!("PRODUCT-1"));
@@ -447,9 +510,10 @@ it("undoes the latest scan with the camera still open, skips the undone code unt
   ).toBeVisible();
   // Undo is one step and leaves the camera running in the same panel.
   expect(screen.queryByRole("button", { name: /Undo last scan/ })).toBeNull();
-  expect(
-    screen.getByRole("button", { name: "Close code tools" }),
-  ).toHaveAttribute("aria-expanded", "true");
+  expect(screen.getByRole("button", { name: "Close scanner" })).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
   expect(screen.queryByRole("button", { name: "Start camera" })).toBeNull();
 
   // The label still in view is not re-added by the continuous camera.
@@ -481,10 +545,9 @@ it("undoes the latest scan with the camera still open, skips the undone code unt
 
   act(() => window.history.back());
   await waitFor(() =>
-    expect(screen.getByRole("button", { name: "Scan code" })).toHaveAttribute(
-      "aria-expanded",
-      "false",
-    ),
+    expect(
+      screen.getByRole("button", { name: "Scan or image" }),
+    ).toHaveAttribute("aria-expanded", "false"),
   );
   expect(screen.getAllByRole("textbox", { name: /Job No\./ })).toHaveLength(2);
   expect(window.location.pathname).toBe("/th/finished-goods/scan");
@@ -492,7 +555,7 @@ it("undoes the latest scan with the camera still open, skips the undone code unt
 
 it("offers no undo after a ticket is changed by hand, so a typed edit is never reverted", () => {
   start();
-  fireEvent.click(screen.getByRole("button", { name: "Scan code" }));
+  fireEvent.click(screen.getByRole("button", { name: "Scan or image" }));
   act(() => mocks.camera!("FO11111111"));
   expect(
     screen.getByRole("button", { name: "Undo last scan (ticket #1)" }),
@@ -561,7 +624,7 @@ it("names the incomplete tickets in the save blocker and jumps to the first one"
 it("real guard retains tickets through camera Back, workflow Back and Forward before protecting departure", async () => {
   start();
   typeTicket();
-  fireEvent.click(screen.getByRole("button", { name: "Scan code" }));
+  fireEvent.click(screen.getByRole("button", { name: "Scan or image" }));
   act(() => window.history.back());
   await waitFor(() => expect(window.location.search).not.toContain("overlay"));
   act(() => window.history.back());

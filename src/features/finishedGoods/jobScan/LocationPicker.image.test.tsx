@@ -67,7 +67,7 @@ beforeEach(() => {
   URL.revokeObjectURL = vi.fn();
 });
 function upload() {
-  fireEvent.click(screen.getByRole("button", { name: "Scan code" }));
+  fireEvent.click(screen.getByRole("button", { name: "Scan or image" }));
   fireEvent.change(screen.getByLabelText("Choose image"), {
     target: {
       files: [new File(["photo"], "location.webp", { type: "image/webp" })],

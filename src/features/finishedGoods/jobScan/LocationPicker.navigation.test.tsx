@@ -138,7 +138,7 @@ function closeCamera() {
   fireEvent.click(scan);
 }
 async function openCamera() {
-  fireEvent.click(screen.getByRole("button", { name: "Scan code" }));
+  fireEvent.click(screen.getByRole("button", { name: "Scan or image" }));
   await screen.findByText("Location camera active");
   await waitFor(() => expect(window.location.search).toContain("overlay"));
 }
@@ -159,7 +159,7 @@ it("Location camera Close consumes its entry and the next native Back restores t
   closeCamera();
   await waitFor(() => expect(href()).toBe(page));
   expect(cameraActive()).toBeNull();
-  expect(screen.getByRole("button", { name: "Scan code" })).toHaveAttribute(
+  expect(screen.getByRole("button", { name: "Scan or image" })).toHaveAttribute(
     "aria-expanded",
     "false",
   );

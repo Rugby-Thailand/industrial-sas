@@ -9,6 +9,8 @@ import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { Button } from "@/components/ui/button";
 import { SelectControl } from "@/components/ui/SelectControl";
 import { FormField } from "@/components/ui/FormField";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { JobScanText } from "./JobScanText";
 import {
   Dialog,
   type DialogCompletionHandle,
@@ -261,10 +263,28 @@ export function JobScanRecordEditor({
               </>
             }
           >
-            <DialogDescription>{t("editRecordDescription")}</DialogDescription>
-            <div className="space-y-1 text-sm text-muted">
-              <p>
-                {baseline.locationCode ?? baseline.locationText} ·{" "}
+            <DialogDescription>
+              <JobScanText>{t("editRecordDescription")}</JobScanText>
+            </DialogDescription>
+            <div className="space-y-1 text-sm">
+              <dl>
+                <dt className="text-xs text-muted">
+                  {t(baseline.mapped ? "location" : "savedLocationLabel")}
+                </dt>
+                <dd className="flex flex-wrap items-center gap-2">
+                  <span className="font-medium break-words">
+                    {baseline.locationCode ?? baseline.locationText}
+                  </span>
+                  <StatusBadge
+                    tone={baseline.mapped ? "success" : "warning"}
+                    label={t(baseline.mapped ? "mapped" : "unmapped")}
+                    icon={
+                      <span className="block size-1.5 rounded-full bg-current" />
+                    }
+                  />
+                </dd>
+              </dl>
+              <p className="text-xs text-muted">
                 {format.dateTime(baseline.createdAt, {
                   dateStyle: "medium",
                   timeStyle: "short",

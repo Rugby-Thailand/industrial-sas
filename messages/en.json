@@ -1635,7 +1635,10 @@
     }
   },
   "JobScan": {
-    "closeCodeScanner": "Close code tools",
+    "closeCodeScanner": "Close scanner",
+    "barcodeImageInfo": "Image info",
+    "ticketSource": "Added via: {source}",
+    "scanOrImage": "Scan or image",
     "quantityNotEntered": "Not entered",
     "discardDraftTickets": "This draft contains {ticketCount, plural, one {# job ticket} other {# job tickets}}. Discard this draft, or keep editing.",
     "discardDraftPhotos": "This draft contains {photoCount, plural, one {# selected photo} other {# selected photos}}. Discard this draft, or keep editing.",

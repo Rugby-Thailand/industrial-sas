@@ -254,7 +254,7 @@ it("locks editing and prevents a second write while a save is pending", async ()
   );
   start();
   addTicket();
-  fireEvent.click(screen.getByRole("button", { name: "Scan code" }));
+  fireEvent.click(screen.getByRole("button", { name: "Scan or image" }));
   expect(screen.getByText("QA barcode scanner active")).toBeVisible();
   const lateDecode = mocks.decode!;
   fireEvent.click(screen.getByRole("button", { name: /Save 1/ }));
@@ -335,7 +335,7 @@ it("requires replacement confirmation, keeps the original on cancel, and applies
 it("ignores a closed global scanner while a field scanner is open", () => {
   start();
   addTicket();
-  fireEvent.click(screen.getByRole("button", { name: "Scan code" }));
+  fireEvent.click(screen.getByRole("button", { name: "Scan or image" }));
   const oldGlobalDecode = mocks.decode!;
   fireEvent.click(screen.getByRole("button", { name: "Scan Product barcode" }));
   act(() => oldGlobalDecode("LATE-GLOBAL-BOX"));
@@ -403,7 +403,7 @@ it("keeps focus on the scan action after Escape and exposes accessible field and
 
 it("applies an image JOB/product pair together and saves the decoded identities", async () => {
   start();
-  fireEvent.click(screen.getByRole("button", { name: "Scan code" }));
+  fireEvent.click(screen.getByRole("button", { name: "Scan or image" }));
   act(() => mocks.imageCodes!(["FO12345678", "DEMO-PRODUCT"]));
   expect(screen.getByRole("textbox", { name: /Job No\./ })).toHaveValue(
     "FO12345678",
@@ -425,7 +425,7 @@ it("applies an image JOB/product pair together and saves the decoded identities"
 });
 it("requires duplicate review before saving repeated photographed physical units, naming them with a jump to the review", async () => {
   start();
-  fireEvent.click(screen.getByRole("button", { name: "Scan code" }));
+  fireEvent.click(screen.getByRole("button", { name: "Scan or image" }));
   act(() => mocks.imageCodes!(["FO12345678", "DEMO-PRODUCT"]));
   act(() => mocks.imageCodes!(["FO12345678", "DEMO-PRODUCT"]));
   expect(screen.getAllByRole("textbox", { name: /Job No\./ })).toHaveLength(2);
@@ -452,7 +452,7 @@ it("requires duplicate review before saving repeated photographed physical units
 it("manual edits close image intake and reject its late results", () => {
   start();
   addTicket();
-  fireEvent.click(screen.getByRole("button", { name: "Scan code" }));
+  fireEvent.click(screen.getByRole("button", { name: "Scan or image" }));
   const late = mocks.imageCodes!;
   fireEvent.change(screen.getByRole("textbox", { name: /Product barcode/ }), {
     target: { value: "EDITED-PRODUCT" },
@@ -509,7 +509,7 @@ it.each([
 it("the pressed Scan code mode is the barcode panel's only close and consumes its entry before the next Back", async () => {
   start();
   await waitFor(() => expect(window.location.search).toContain("jobScanStep"));
-  const scan = screen.getByRole("button", { name: "Scan code" });
+  const scan = screen.getByRole("button", { name: "Scan or image" });
   fireEvent.click(scan);
   expect(screen.getByText("QA barcode scanner active")).toBeVisible();
   await waitFor(() => expect(window.location.search).toContain("overlay"));
@@ -602,7 +602,7 @@ it("the pressed Photo AI mode is the photo panel's only close, retaining photos 
 it("keeps one acquisition panel open and Manual closes the barcode scanner", () => {
   start();
   const photo = screen.getByRole("button", { name: "Photo AI" });
-  const scan = screen.getByRole("button", { name: "Scan code" });
+  const scan = screen.getByRole("button", { name: "Scan or image" });
   fireEvent.click(photo);
   expect(photo).toHaveAttribute("aria-expanded", "true");
   fireEvent.click(scan);
@@ -1031,7 +1031,7 @@ it("a refresh or deep link without local data falls back to the location questio
 });
 
 it.each([
-  ["group", "Scan code"],
+  ["group", "Scan or image"],
   ["field", "Scan Job No."],
 ])(
   "native Back closes the %s scanner and ignores late acquisition callbacks",

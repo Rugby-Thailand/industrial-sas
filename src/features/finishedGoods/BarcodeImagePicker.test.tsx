@@ -3,6 +3,7 @@ import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { BarcodeCameraBox } from "./BarcodeCameraBox";
+import { BarcodeImagePicker } from "./BarcodeImagePicker";
 import { TicketFieldScanner } from "./jobScan/TicketFieldScanner";
 import type { BarcodeImageResult } from "./barcodeImage";
 
@@ -452,3 +453,67 @@ it("compact file help preserves acquisition and explicit acceptance without addi
   fireEvent.click(screen.getByRole("button", { name: /^Use [12] codes?$/ }));
   expect(onCode).toHaveBeenCalledExactlyOnceWith("DEMO-PRODUCT");
 });
+
+it.each(["en", "th"] as const)(
+  "inline ticket image help retains its full guidance and owner across source changes in %s",
+  async (locale) => {
+    const onCode = vi.fn(),
+      onSelect = vi.fn();
+    const help = locale === "en" ? "Image info" : "ข้อมูลภาพ";
+    const chooseName = locale === "en" ? "Choose image" : "เลือกภาพ";
+    const privacy =
+      locale === "en"
+        ? "On-device read · no AI or upload"
+        : "อ่านบนเครื่อง ไม่ใช้ AI หรืออัปโหลด";
+    const href = window.location.href,
+      length = window.history.length;
+    const renderPicker = (source: boolean) => (
+      <BarcodeImagePicker
+        target="TICKET"
+        disabled={false}
+        compactHelp
+        inlineHelp
+        onCodes={onCode}
+        onSelect={onSelect}
+        sourceControl={
+          source ? <button type="button">Camera source</button> : undefined
+        }
+      />
+    );
+    const view = renderWithIntl(renderPicker(true), {
+      locale,
+      preserveProviders: true,
+    });
+    const summary = screen.getByText(help);
+    const details = summary.closest("details")!;
+    const picker = screen.getByLabelText(chooseName, { selector: "input" });
+    expect(details.open).toBe(false);
+    expect(screen.getByText(privacy)).not.toBeVisible();
+    fireEvent.click(summary);
+    expect(details.open).toBe(true);
+    expect(screen.getByText(privacy)).toBeVisible();
+    expect(details).toHaveTextContent(/JPEG.*PNG.*WebP.*25 MB/);
+    view.rerender(renderPicker(false));
+    expect(screen.getByText(help).closest("details")).toBe(details);
+    expect(details.open).toBe(true);
+    expect(screen.getByLabelText(chooseName, { selector: "input" })).toBe(
+      picker,
+    );
+    expect(
+      screen.queryByRole("button", { name: "Camera source" }),
+    ).not.toBeInTheDocument();
+    view.rerender(renderPicker(true));
+    expect(details.open).toBe(true);
+    expect(screen.getAllByText(help)).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: chooseName })).toHaveLength(1);
+    expect(window.location.href).toBe(href);
+    expect(window.history.length).toBe(length);
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(onCode).not.toHaveBeenCalled();
+    const file = new File(["pixels"], "ticket.jpg", { type: "image/jpeg" });
+    fireEvent.change(picker, { target: { files: [file] } });
+    await waitFor(() => expect(mocks.read).toHaveBeenCalledOnce());
+    expect(mocks.read.mock.calls[0]![0]).toBe(file);
+    expect(onCode).not.toHaveBeenCalled();
+  },
+);

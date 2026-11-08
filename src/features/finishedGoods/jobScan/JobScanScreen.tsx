@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useAction, useMutation } from "convex/react";
 import {
-  Camera,
+  ScanText,
   CheckCircle2,
   ChevronDown,
   CircleAlert,
@@ -38,6 +38,7 @@ import {
   written,
 } from "../shared";
 import { BarcodeCameraBox } from "../BarcodeCameraBox";
+import { JobScanText } from "./JobScanText";
 import { AcquisitionModes } from "./AcquisitionModes";
 import { LocationPicker } from "./LocationPicker";
 import { usePhotoSelection } from "./usePhotoSelection";
@@ -777,7 +778,9 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
             {
               key: "BARCODE",
               primary: !panel && !ready,
-              label: t(panel === "BARCODE" ? "closeCodeScanner" : "scanCode"),
+              label: t(
+                panel === "BARCODE" ? "closeCodeScanner" : "scanOrImage",
+              ),
               icon: ScanIcon,
               pressed: panel === "BARCODE",
               onSelect: () =>
@@ -788,7 +791,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
               disabled:
                 tickets.length >= MAX_JOB_SCAN_ITEMS && !photos.photos.length,
               label: t(panel === "PHOTO" ? "closePhotoAi" : "photoAi"),
-              icon: Camera,
+              icon: ScanText,
               pressed: panel === "PHOTO",
               onSelect: () => changePanel(panel === "PHOTO" ? null : "PHOTO"),
             },
@@ -840,6 +843,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
           <BarcodeCameraBox
             mode="PACKAGES"
             compactHelp
+            inlineHelp
             primaryAction={!ready}
             imageTarget="TICKET"
             onImageCodes={onImageCodes}
@@ -950,7 +954,9 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
                 role="status"
                 className="min-w-0 flex-1 leading-5 break-normal text-muted"
               >
-                {blocker?.text ?? t("locationNotStock")}
+                <JobScanText>
+                  {blocker?.text ?? t("locationNotStock")}
+                </JobScanText>
               </p>
               {blocker?.jump && (
                 <Button

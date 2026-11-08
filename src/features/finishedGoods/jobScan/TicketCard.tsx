@@ -63,7 +63,7 @@ function TicketInput({
     className: cn(
       large && "min-h-12 font-mono text-base font-semibold slashed-zero",
       ticket.aiFields.includes(field) && "border-warning bg-warning-surface",
-      missing && "border-warning",
+      missing && "border-warning aria-invalid:border-warning",
     ),
   };
   return (
@@ -251,7 +251,9 @@ export function TicketCard({
           />
         ))}
       </CollapsibleSection>
-      <p className="text-xs text-muted">{t(`source.${ticket.source}`)}</p>
+      <p className="text-xs text-muted">
+        {t("ticketSource", { source: t(`source.${ticket.source}`) })}
+      </p>
     </li>
   );
 }

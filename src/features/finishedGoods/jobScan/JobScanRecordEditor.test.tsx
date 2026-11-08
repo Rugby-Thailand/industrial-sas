@@ -1,4 +1,10 @@
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import {
@@ -75,7 +81,9 @@ it("opens on the correction title and keeps the original identity beside quantit
   });
   await waitFor(() => expect(title).toHaveFocus());
   expect(screen.getByText("FO12345", { selector: "span" })).toBeVisible();
-  expect(screen.getByText(/Dock ·/)).toBeVisible();
+  const location = screen.getByText("Recorded location text").closest("dl")!;
+  expect(within(location).getByText("Dock")).toBeVisible();
+  expect(within(location).getByText("Needs location")).toBeVisible();
   const quantity = screen.getByRole("spinbutton", { name: "Quantity" });
   const optional = screen.getByRole("textbox", { name: "Part name" });
   expect(
@@ -87,6 +95,37 @@ it("opens on the correction title and keeps the original identity beside quantit
   );
   expect(mocks.save).not.toHaveBeenCalled();
 });
+it.each(["en", "th"] as const)(
+  "keeps the actual mapped location and unchanged description in correction context in %s",
+  (locale) => {
+    renderWithIntl(
+      <NavigationGuardProvider>
+        <JobScanRecordEditor
+          record={{ ...record, mapped: true, locationCode: "LOC-01" }}
+          warehouseId="warehouse-a"
+          onClose={mocks.close}
+        />
+      </NavigationGuardProvider>,
+      { locale, workspace: false, preserveProviders: true },
+    );
+    const location = screen
+      .getByText(locale === "en" ? "Location" : "ตำแหน่ง")
+      .closest("dl")!;
+    expect(within(location).getByText("LOC-01")).toBeVisible();
+    expect(
+      within(location).getByText(
+        locale === "en" ? "Location set" : "ระบุตำแหน่งแล้ว",
+      ),
+    ).toBeVisible();
+    expect(within(location).queryByText("Dock")).not.toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
+      locale === "en"
+        ? "Only ticket details change. Inventory, quantities in stock, and the mapped location are unchanged. Corrections are recorded in history."
+        : "แก้ได้เฉพาะรายละเอียดบนใบ Job โดยสินค้าคงคลัง จำนวนในสต็อก และตำแหน่งที่ผูกไว้จะไม่เปลี่ยน ระบบเก็บประวัติการแก้ไขไว้",
+    );
+    expect(mocks.save).not.toHaveBeenCalled();
+  },
+);
 it.each([
   {
     locale: "en" as const,
