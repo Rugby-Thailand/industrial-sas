@@ -153,9 +153,6 @@ export function TicketCard({
             total: REQUIRED_FIELDS.length,
           })}
         />
-        <span className="text-xs text-muted">
-          {t(`source.${ticket.source}`)}
-        </span>
         {ticket.status === "reading" && (
           <span className="flex items-center gap-1 text-sm text-pending">
             <Spinner className="size-4" aria-hidden="true" />
@@ -254,6 +251,7 @@ export function TicketCard({
           />
         ))}
       </CollapsibleSection>
+      <p className="text-xs text-muted">{t(`source.${ticket.source}`)}</p>
     </li>
   );
 }

@@ -332,6 +332,29 @@ it("protects a photo-only collection from a cross-tab warehouse switch", () => {
   expect(screen.getByText("1 / 20 photos")).toBeVisible();
 });
 
+it.each([
+  ["FO12345678", "บาร์โค้ดสินค้า", "PRODUCT-TH"],
+  ["PRODUCT-TH", "เลขที่ Job", "FO12345678"],
+])(
+  "names the actual next Thai field after reading %s",
+  (first, missing, second) => {
+    start("th");
+    fireEvent.click(screen.getByRole("button", { name: "สแกนรหัส" }));
+    act(() => mocks.camera!(first));
+    expect(
+      screen.getByText(`ถัดไป: สแกน${missing} ของใบ Job #1`),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("textbox", { name: new RegExp(missing) }),
+    ).toHaveAccessibleDescription(`กรอกหรือสแกน${missing}`);
+    act(() => mocks.camera!(second));
+    expect(
+      screen.queryByText(`ถัดไป: สแกน${missing} ของใบ Job #1`),
+    ).not.toBeInTheDocument();
+    expect(mocks.save).not.toHaveBeenCalled();
+  },
+);
+
 it("shows above the camera which ticket each scan filled, even an older one, and keeps its result visible while the camera is paused", async () => {
   start();
   // Ticket #1 lacks its Job No.; ticket #2 is complete and newer.

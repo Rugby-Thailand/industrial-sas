@@ -56,7 +56,7 @@ for (const locale of ["en", "th"] as const) {
     const imageBox = (await photo.boundingBox())!;
     expect(imageBox.width / imageBox.height).toBeCloseTo(20, 2);
     const close = page.getByRole("button", {
-      name: locale === "en" ? "Close Photo AI" : "ปิดถ่ายรูป AI",
+      name: locale === "en" ? "Close photos" : "ปิดถ่ายรูป AI",
       exact: true,
     });
     const closeBox = (await close.boundingBox())!;
@@ -318,7 +318,7 @@ test("AI multiple candidates require a choice and a fresh photo discards a late 
   await expect(
     page.getByRole("textbox", { name: "Review location code" }),
   ).toHaveValue("F1-L22-2");
-  await page.getByRole("button", { name: "Close Photo AI" }).click();
+  await page.getByRole("button", { name: "Close photos" }).click();
   await expect(page.getByLabel("Decoded codes")).toBeEmpty();
   await expect(
     page.getByRole("button", { name: "Choose image", exact: true }),

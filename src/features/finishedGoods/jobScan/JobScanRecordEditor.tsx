@@ -202,7 +202,12 @@ export function JobScanRecordEditor({
           >
             {t("editRecordTitle")}
           </DialogTitle>
-          <DialogDescription>{t("editRecordDescription")}</DialogDescription>
+          <p className="text-sm text-muted">
+            {t("originalRecord")}{" "}
+            <span className="font-mono font-semibold text-foreground slashed-zero">
+              {baseline.factoryOrder}
+            </span>
+          </p>
         </DialogHeader>
         <form
           onSubmit={(event) => {
@@ -256,13 +261,8 @@ export function JobScanRecordEditor({
               </>
             }
           >
+            <DialogDescription>{t("editRecordDescription")}</DialogDescription>
             <div className="space-y-1 text-sm text-muted">
-              <p>
-                {t("originalRecord")}{" "}
-                <span className="font-mono font-semibold text-foreground slashed-zero">
-                  {baseline.factoryOrder}
-                </span>
-              </p>
               <p>
                 {baseline.locationCode ?? baseline.locationText} ·{" "}
                 {format.dateTime(baseline.createdAt, {

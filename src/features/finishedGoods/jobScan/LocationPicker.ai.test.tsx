@@ -163,7 +163,7 @@ it.each([
     "Review location code",
     "Take another photo",
     "Back to photo",
-    "Close Photo AI",
+    "Close photos",
     "Location label photo",
   ],
   [
@@ -443,12 +443,12 @@ it.each(["default", "jobScan"] as const)(
       screen.getByLabelText("Camera preview", { selector: "video" }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Close Photo AI" }),
+      screen.queryByRole("button", { name: "Close photos" }),
     ).not.toBeInTheDocument();
     select();
     await screen.findByRole("textbox", { name: "Review location code" });
     expect(
-      screen.queryByRole("button", { name: "Close Photo AI" }),
+      screen.queryByRole("button", { name: "Close photos" }),
     ).not.toBeInTheDocument();
     fireEvent.click(ai);
     await waitFor(() => expect(ai).toHaveAttribute("aria-expanded", "false"));

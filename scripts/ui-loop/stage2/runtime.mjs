@@ -385,7 +385,7 @@ try {
             2,
           ) + "\n",
         );
-        await button(p, th ? "ปิดถ่ายรูป AI" : "Close Photo AI").click();
+        await button(p, th ? "ปิดถ่ายรูป AI" : "Close photos").click();
         await foregroundClosed(p);
         await p.goBack();
         await expect(
@@ -435,7 +435,7 @@ try {
         expect(removeBox.x).toBeGreaterThanOrEqual(
           previewBox.x + previewBox.width,
         );
-        await button(p, "Close Photo AI").click();
+        await button(p, "Close photos").click();
         await foregroundClosed(p);
         await expect(button(p, "Photo AI")).toHaveAttribute(
           "aria-expanded",

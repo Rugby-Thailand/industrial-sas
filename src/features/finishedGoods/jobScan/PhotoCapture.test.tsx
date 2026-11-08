@@ -89,6 +89,11 @@ function shoot(shutter: HTMLElement) {
 it("collects repeated captures with one shutter click each and sends them together", async () => {
   const { onSubmit, shutter, container } = await setup();
   const video = container.querySelector("video");
+  expect(
+    shutter.compareDocumentPosition(
+      screen.getByRole("button", { name: "Read with AI (0)" }),
+    ) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
   expect(screen.getByText("0 / 20 photos")).toBeVisible();
   expect(
     screen.getByRole("button", { name: "Read with AI (0)" }),
@@ -104,6 +109,11 @@ it("collects repeated captures with one shutter click each and sends them togeth
   expect(screen.getByText("1 / 20 photos")).toBeVisible();
   expect(container.querySelector("video")).toBe(video);
   expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledOnce();
+  expect(
+    shutter.compareDocumentPosition(
+      screen.getByRole("button", { name: "Read with AI (1)" }),
+    ) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Read with AI (1)" }));
   expect(onSubmit).toHaveBeenCalledWith([
     expect.objectContaining({ type: "image/jpeg" }),
@@ -150,7 +160,7 @@ it("reports photos beyond the limit without dropping accepted ones", async () =>
 
 it("closes from the single frame control", async () => {
   const { onClose } = await setup();
-  fireEvent.click(screen.getByRole("button", { name: "Close Photo AI" }));
+  fireEvent.click(screen.getByRole("button", { name: "Close photos" }));
   expect(onClose).toHaveBeenCalledOnce();
   expect(
     screen.queryByRole("button", { name: /Cancel|Stop camera/ }),
@@ -231,7 +241,7 @@ it.each(["close", "submit", "unmount"])(
     gallery(1);
     fireEvent.click(shutter);
     if (action === "close")
-      fireEvent.click(screen.getByRole("button", { name: "Close Photo AI" }));
+      fireEvent.click(screen.getByRole("button", { name: "Close photos" }));
     else if (action === "submit")
       fireEvent.click(screen.getByRole("button", { name: "Read with AI (1)" }));
     else unmount();
@@ -272,7 +282,7 @@ it("retains collected photos when acquisition closes and reopens", async () => {
     { target: { files: [file] } },
   );
   expect(screen.getByText("1 / 20 photos")).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Close Photo AI" }));
+  fireEvent.click(screen.getByRole("button", { name: "Close photos" }));
   expect(URL.revokeObjectURL).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Resume photos" }));
   expect(screen.getByText("1 / 20 photos")).toBeVisible();

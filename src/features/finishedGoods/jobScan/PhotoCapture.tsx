@@ -109,6 +109,19 @@ export function PhotoCapture({
         />
       )}
 
+      <p className="text-sm text-muted">{t("photoFramingHint")}</p>
+      <StillPhotoCamera
+        documentFrame
+        capturePrimary={photos.length === 0}
+        ref={camera}
+        onPhoto={(file) => add([file], "camera")}
+        {...(onClose ? { onClose: close } : {})}
+        closeLabel={t("closePhotoAi")}
+        captureLabel={t("takePhoto")}
+        fileName={ticketFileName}
+        canCapture={canCapture}
+        captureDisabled={full}
+      />
       <div className="flex flex-wrap items-center gap-2">
         <Button
           type="button"
@@ -137,19 +150,6 @@ export function PhotoCapture({
           {t("sendToAi", { count: photos.length })}
         </Button>
       </div>
-      <p className="text-sm text-muted">{t("photoFramingHint")}</p>
-      <StillPhotoCamera
-        documentFrame
-        capturePrimary={photos.length === 0}
-        ref={camera}
-        onPhoto={(file) => add([file], "camera")}
-        {...(onClose ? { onClose: close } : {})}
-        closeLabel={t("closePhotoAi")}
-        captureLabel={t("takePhoto")}
-        fileName={ticketFileName}
-        canCapture={canCapture}
-        captureDisabled={full}
-      />
       <p id={photoContextId} className="text-sm text-muted">
         {t("photoHint")}
       </p>

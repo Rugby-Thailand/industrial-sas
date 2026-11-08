@@ -721,7 +721,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
       <Panel
         padding="compact"
         aria-label={t("location")}
-        className="relative -mt-1 px-3 py-0"
+        className="relative -mt-1 px-3 py-1"
       >
         {place.length > 0 ? (
           <details
@@ -751,7 +751,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
         )}
         <Button
           variant="ghost"
-          className="absolute top-0 right-3 min-h-12 shrink-0 px-2 text-link"
+          className="absolute top-1 right-3 min-h-12 shrink-0 px-2 text-link"
           disabled={saving}
           onClick={locationStep.back}
         >

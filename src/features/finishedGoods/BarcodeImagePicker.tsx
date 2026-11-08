@@ -176,7 +176,14 @@ export function BarcodeImagePicker({
       ? sourceControl(Boolean(image))
       : sourceControl;
   const sources = (
-    <div className="space-y-2">
+    <div
+      className={cn(
+        "space-y-2",
+        reviewPresentation === "grouped" &&
+          image &&
+          "rounded-lg border border-border p-3",
+      )}
+    >
       <div className={sourceAction ? "grid grid-cols-2 gap-2" : ""}>
         {sourceAction}
         {compact ? (
@@ -434,7 +441,14 @@ export function BarcodeImagePicker({
         className="space-y-3"
       >
         {image && (
-          <div className="space-y-3">
+          <div
+            className={cn(
+              "space-y-3",
+              reviewPresentation === "grouped" &&
+                cropping &&
+                "rounded-lg border border-border bg-raised p-3",
+            )}
+          >
             {!reading && (
               <div className="flex flex-wrap gap-2">
                 <Button

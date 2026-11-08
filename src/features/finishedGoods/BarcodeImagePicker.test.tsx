@@ -102,6 +102,24 @@ it("keeps image acquisition usable after camera denial and switches sources with
   fireEvent.click(screen.getByRole("button", { name: /^Use [12] codes?$/ }));
   expect(onCode).toHaveBeenCalledWith("DEMO-PRODUCT");
 });
+it("keeps Thai permission recovery tied to retry and image alternatives", () => {
+  const onCode = vi.fn();
+  renderWithIntl(<BarcodeCameraBox mode="LOCATION" onCode={onCode} />, {
+    locale: "th",
+  });
+  expect(
+    screen.getByText(
+      "อนุญาตให้ใช้กล้องในการตั้งค่าเบราว์เซอร์ แล้วลองอีกครั้ง หากไม่ใช้กล้อง เลือกภาพหรือกรอกรหัสได้",
+    ),
+  ).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: "ลองเปิดกล้องอีกครั้ง" }),
+  ).toBeEnabled();
+  expect(screen.getByRole("button", { name: "เลือกภาพ" })).toBeEnabled();
+  expect(mocks.read).not.toHaveBeenCalled();
+  expect(onCode).not.toHaveBeenCalled();
+});
+
 it("requires explicit label review before delivering a curved result", async () => {
   mocks.read.mockResolvedValue(result(["DEMO-PRODUCT"], true));
   const onCode = vi.fn();

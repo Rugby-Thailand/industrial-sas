@@ -782,8 +782,8 @@ function Records({
                       </span>
                     </p>
                     <p className="text-sm break-words text-muted">
-                      {t("savedLocationLabel")}{" "}
-                      <span className="font-medium text-foreground">
+                      <span className="block">{t("savedLocationLabel")}</span>
+                      <span className="block font-medium text-foreground">
                         {record.locationCode ?? record.locationText}
                       </span>
                     </p>

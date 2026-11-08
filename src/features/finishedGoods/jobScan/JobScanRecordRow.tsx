@@ -146,14 +146,20 @@ export function JobScanRecordRow({
               record.buildingName,
               record.floorNumber === undefined
                 ? undefined
-                : t("floorNumber", { number: record.floorNumber }),
+                : t("floorNumber", { number: record.floorNumber }).replace(
+                    " ",
+                    "\u00a0",
+                  ),
               locationName !== locationCode ? locationName : undefined,
             ]
               .filter(Boolean)
               .map((segment, index) => (
                 <span key={index}>
                   {index > 0 && (
-                    <span aria-hidden="true">{"\u00a0·\u00a0"}</span>
+                    <>
+                      <span aria-hidden="true">{"\u00a0·\u00a0"}</span>
+                      <span className="sr-only">{", "}</span>
+                    </>
                   )}
                   {segment}
                 </span>

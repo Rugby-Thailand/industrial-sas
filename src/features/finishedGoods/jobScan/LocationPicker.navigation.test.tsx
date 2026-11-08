@@ -242,7 +242,7 @@ it.each(["default", "jobScan"] as const)(
     await screen.findByRole("region", { name: "Read a location label" });
     const ai = screen.getByRole("button", { name: "Close location photo" });
     expect(ai).toHaveAttribute("aria-expanded", "true");
-    fireEvent.click(screen.getByRole("button", { name: "Close Photo AI" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close photos" }));
     await screen.findByText("Location camera active");
     expect(
       screen.getByRole("button", { name: "Close scanner" }),
@@ -250,7 +250,7 @@ it.each(["default", "jobScan"] as const)(
     fireEvent.click(
       screen.getByRole("button", { name: "Read barcode photo with AI" }),
     );
-    await screen.findByRole("button", { name: "Close Photo AI" });
+    await screen.findByRole("button", { name: "Close photos" });
     fireEvent.click(ai);
     await waitFor(() => expect(href()).toBe(page));
     expect(cameraActive()).toBeNull();
@@ -452,7 +452,7 @@ it.each(["default", "jobScan"] as const)(
     act(() => window.history.go(2));
     await waitFor(() => expect(href()).toBe(aiUrl));
     fireEvent.click(
-      await screen.findByRole("button", { name: "Close Photo AI" }),
+      await screen.findByRole("button", { name: "Close photos" }),
     );
     await waitFor(() => expect(href()).toBe(qrUrl));
     expect(cameraActive()).toBeVisible();

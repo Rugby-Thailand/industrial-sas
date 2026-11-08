@@ -151,6 +151,45 @@ beforeEach(() => {
   });
 });
 
+it.each([
+  ["en", "Floor\u00a02"],
+  ["th", "ชั้น\u00a02"],
+] as const)(
+  "separates the saved location path for speech in %s",
+  (locale, floor) => {
+    mocks.listJobScans = () =>
+      querySuccess({
+        status: "ready",
+        scanned: 1,
+        items: [
+          {
+            ...originalRecords[0]!,
+            buildingName: "Main warehouse",
+            floorNumber: 2,
+            locationCode: "ZONE-A",
+            locationName: "Cold storage",
+          },
+        ],
+        isDone: true,
+        continueCursor: "1",
+      });
+    renderWithIntl(<JobScanRecordsScreen />, { locale, workspace: false });
+    const path = screen.getByText("Main warehouse").closest("p")!;
+    expect(
+      within(path).getByText(floor.replace("\u00a0", " ")).lastChild
+        ?.textContent,
+    ).toBe(floor);
+    expect(within(path).getByText("Cold storage")).toBeVisible();
+    const separators = within(path).getAllByText(",");
+    expect(separators).toHaveLength(2);
+    for (const separator of separators) {
+      expect(separator.closest('[aria-hidden="true"]')).toBeNull();
+    }
+    expect(screen.getByText("ZONE-A")).toBeVisible();
+    expect(mocks.assign).not.toHaveBeenCalled();
+  },
+);
+
 it.each(["pointer", "keyboard"])(
   "returns the %s-opened correction to its row after Keep, Discard and pristine Cancel before exact native Back",
   async (entry) => {

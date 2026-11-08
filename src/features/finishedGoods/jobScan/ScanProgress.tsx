@@ -46,7 +46,7 @@ export function ScanProgress({
         aria-atomic="true"
         className="min-w-0 flex-1 space-y-0.5"
       >
-        <p className={cn(row, "font-medium")}>
+        <p className={cn(row, "text-muted")}>
           {completePair && written
             ? t("scanProgressCompletePair", {
                 number: index + 1,
@@ -60,7 +60,7 @@ export function ScanProgress({
                 })
               : t("scanProgressWaiting")}
         </p>
-        <div className={cn(row, "flex flex-wrap gap-x-3 gap-y-1")}>
+        <div className="sr-only">
           {ticket &&
             REQUIRED_FIELDS.map((field) => {
               const done = Boolean(ticket.values[field]?.trim());
@@ -82,7 +82,7 @@ export function ScanProgress({
               );
             })}
         </div>
-        <p className={cn(row, "text-muted")}>
+        <p className={cn(row, "font-medium")}>
           {nextField
             ? t("scanNextField", { number: nextIndex + 1, field: t(nextField) })
             : tickets.length > 0 &&
