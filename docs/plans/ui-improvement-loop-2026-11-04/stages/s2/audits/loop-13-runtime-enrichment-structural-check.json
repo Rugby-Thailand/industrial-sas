@@ -1,0 +1,23 @@
+{
+  "source": "07a3e1e858f8a99d4213d60e35803f65e54e68bc",
+  "enrichmentReversalTypeKeyArrayOrderEqual": true,
+  "embeddedRawTraces": 28,
+  "uniquePngHashes": 42,
+  "embeddedAtomicGeometryTraces": 16,
+  "callerCases": 209,
+  "reconciledCallerAssertions": 570,
+  "browserChecks": 38,
+  "browserPassing": 38,
+  "supplementalFooterCases": 8,
+  "sameCurrentSource": true,
+  "bindings": {
+    "output/ui-loop/s2/loop-13/runtime-qa-before-inline-confirmation.json": "857d4f562484ded0e487f5f8074e528c085e37dc183e8e3dcddb76e8b946cfa0",
+    "output/ui-loop/s2/loop-13/runtime-qa-generated.json": "701f7ca6abe6f4fbb4c6125fbc4cf1b71fb61badcb9ff602ba375731651232b7",
+    "output/ui-loop/s2/loop-13/runtime-qa.json": "2ae227346d20bf64a4ffae20d02561b2ceeb7273dcad4bb780c76c253db74072",
+    "output/ui-loop/s2/loop-13/runtime-qa-compact.json": "bcbf150c343de4372e085ce8dbc5e506ce8dce3b8ed163815b928a6dbdc94d5c",
+    "output/ui-loop/s2/loop-13/runtime-inline-reconciliation.json": "515e28e7a288488987ecd28ddfbcc7ed0a4059d559acbe69e5848dfa223b9a66",
+    "output/ui-loop/s2/loop-13/runtime-enrichment-verification.json": "25c797b39ea561b386934b80173f50eb81badd7bf6ab18cc981833a14230fe05",
+    "output/ui-loop/s2/loop-13/runtime-compaction-verification.json": "a6b9ab48a0abc08313cc0de82f6dc021450b83294196cf5f33eb23d77bd3f127"
+  },
+  "limits": "Structural self-verification only; independent root verification and frozen audit eligibility remain pending. Pixel/runtime/auth limits retained in full companion."
+}

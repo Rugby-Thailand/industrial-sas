@@ -1,0 +1,47 @@
+{
+  "sourceCommit": "07a3e1e858f8a99d4213d60e35803f65e54e68bc",
+  "exitCode": 1,
+  "passed": 567,
+  "failed": 3,
+  "total": 570,
+  "files": 39,
+  "failures": [
+    {
+      "file": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/PackingScreen.test.tsx",
+      "title": "batch packing has accessible empty, measured, review and completed states",
+      "durationMs": 5464.383000000002,
+      "status": "failed",
+      "failureMessages": [
+        "Error: STACK_TRACE_ERROR\n    at task (file:///Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/@vitest+runner@4.1.11/node_modules/@vitest/runner/dist/chunk-artifact.js:1784:27)\n    at Object.<anonymous> (file:///Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/@vitest+runner@4.1.11/node_modules/@vitest/runner/dist/chunk-artifact.js:1817:16)\n    at Object.<anonymous> (file:///Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/@vitest+runner@4.1.11/node_modules/@vitest/runner/dist/chunk-artifact.js:1563:28)\n    at chain (file:///Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/@vitest+runner@4.1.11/node_modules/@vitest/runner/dist/chunk-artifact.js:599:14)\n    at /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/PackingScreen.test.tsx:581:3\n    at file:///Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/@vitest+runner@4.1.11/node_modules/@vitest/runner/dist/chunk-artifact.js:1889:40\n    at runWithSuite (file:///Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/@vitest+runner@4.1.11/node_modules/@vitest/runner/dist/chunk-artifact.js:2258:8)\n    at Object.collect (file:///Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/@vitest+runner@4.1.11/node_modules/@vitest/runner/dist/chunk-artifact.js:1889:10)\n    at Object.collect (file:///Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/@vitest+runner@4.1.11/node_modules/@vitest/runner/dist/chunk-artifact.js:1893:54)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)"
+      ]
+    },
+    {
+      "file": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/PackingScreen.test.tsx",
+      "title": "batch packing starts an explicitly requested next batch without reusing the completed batch ID",
+      "durationMs": 5875.7412079999995,
+      "status": "failed",
+      "failureMessages": [
+        "Error: STACK_TRACE_ERROR\n    at task (file:///Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/@vitest+runner@4.1.11/node_modules/@vitest/runner/dist/chunk-artifact.js:1784:27)\n    at Object.<anonymous> (file:///Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/@vitest+runner@4.1.11/node_modules/@vitest/runner/dist/chunk-artifact.js:1817:16)\n    at Object.<anonymous> (file:///Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/@vitest+runner@4.1.11/node_modules/@vitest/runner/dist/chunk-artifact.js:1563:28)\n    at chain (file:///Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/@vitest+runner@4.1.11/node_modules/@vitest/runner/dist/chunk-artifact.js:599:14)\n    at /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/PackingScreen.test.tsx:643:3\n    at file:///Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/@vitest+runner@4.1.11/node_modules/@vitest/runner/dist/chunk-artifact.js:1889:40\n    at runWithSuite (file:///Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/@vitest+runner@4.1.11/node_modules/@vitest/runner/dist/chunk-artifact.js:2258:8)\n    at Object.collect (file:///Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/@vitest+runner@4.1.11/node_modules/@vitest/runner/dist/chunk-artifact.js:1889:10)\n    at Object.collect (file:///Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/@vitest+runner@4.1.11/node_modules/@vitest/runner/dist/chunk-artifact.js:1893:54)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)"
+      ]
+    },
+    {
+      "file": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/JobScanScreen.capacity.test.tsx",
+      "title": "caps manual additions and permits completing an existing 50th ticket with a single barcode",
+      "durationMs": 34675.401708,
+      "status": "failed",
+      "failureMessages": [
+        "Error: STACK_TRACE_ERROR\n    at task (file:///Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/@vitest+runner@4.1.11/node_modules/@vitest/runner/dist/chunk-artifact.js:1784:27)\n    at Object.<anonymous> (file:///Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/@vitest+runner@4.1.11/node_modules/@vitest/runner/dist/chunk-artifact.js:1817:16)\n    at Object.<anonymous> (file:///Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/@vitest+runner@4.1.11/node_modules/@vitest/runner/dist/chunk-artifact.js:1563:28)\n    at chain (file:///Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/@vitest+runner@4.1.11/node_modules/@vitest/runner/dist/chunk-artifact.js:599:14)\n    at /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/JobScanScreen.capacity.test.tsx:169:1\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at VitestModuleEvaluator._runInlinedModule (file:///Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/vitest@4.1.11_@edge-runtime+vm@5.0.0_@opentelemetry+api@1.9.1_@types+node@24.13.3_@vite_74c23c96ca10281c82ae26113be13391/node_modules/vitest/dist/module-evaluator.js:206:4)\n    at VitestModuleRunner.directRequest (file:///Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/vite@8.2.4_@types+node@24.13.3_esbuild@0.27.0_jiti@2.7.0/node_modules/vite/dist/node/module-runner.js:1273:59)\n    at VitestModuleRunner.cachedRequest (file:///Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/vite@8.2.4_@types+node@24.13.3_esbuild@0.27.0_jiti@2.7.0/node_modules/vite/dist/node/module-runner.js:1180:73)\n    at VitestModuleRunner.import (file:///Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/vite@8.2.4_@types+node@24.13.3_esbuild@0.27.0_jiti@2.7.0/node_modules/vite/dist/node/module-runner.js:1135:10)"
+      ]
+    }
+  ],
+  "binding": {
+    "focused-attempt-1.json": "d7a4baf76dddf12fda7828f47a4fe5ed476168349bfa028e757f6c16b5f21f9b",
+    "focused-attempt-1.log": "8f7fc9065fae9e703f029eec3ef9ca1daca29f236bb42d4ea1e70b0e4eb947e6",
+    "focused-attempt-1-command.json": "c259b5653944818f5c39ce4fc24c70c7e2b847e8acf85a8648011b8a7d514ff6",
+    "focused-attempt-1-source.json": "a30d6ffd9262148d6bff98ae63a2ccc9cc3df66328770a52ce78fe5c21fed450",
+    "focused-attempt-1-postcheck.json": "03ff99f41f63782a2c8bfe5bda72dc2f135a3b0f107d0ec447dcc57116d8ec64"
+  },
+  "diagnosis": "JSON-only reporter yields STACK_TRACE_ERROR without concrete assertion/timeout text. Durations alone do not establish cause. Retention file passed18/18 on integrated source.",
+  "proposedNext": "One distinct diagnostic execution of only these three exact names with default+JSON reporters, worker1, original timeouts and unchanged source/mocks. No automatic repeat or source repair. No execution yet.",
+  "held": "No build/auth/browser/model launch. Original frontend1971 still running; backend unchanged."
+}

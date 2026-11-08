@@ -1,0 +1,36 @@
+{
+  "at": "2026-11-08T09:07:29.136296+00:00",
+  "sourceCommit": "07a3e1e858f8a99d4213d60e35803f65e54e68bc",
+  "completed": {
+    "sol": [1, 2, 3],
+    "kiro": [1]
+  },
+  "pausedNotLaunched": {
+    "sol": [4, 5, 6],
+    "kiro": [2, 3, 4, 5, 6]
+  },
+  "mechanical": "All4 completed original attempts exit0; own child/runner/guard closure and frozen postchecks pass. No additional launch/retry.",
+  "groupEligibility": {
+    "sol1": "Original false/not-established retained; root derived no identified violation under existing image-log standard allows continuation. No independent image payload proof.",
+    "sol2": "Full mandatory text with one manual interleaved-output resolution; no identified protocol violation; image observation limit retained.",
+    "sol3": "INELIGIBLE: explicit unrecovered mandatory runtime ranges.",
+    "kiro1": "INELIGIBLE: explicit unrecovered mandatory runtime1301–22295; exact28imagepaths/29originalpayloads do not replace fulltext."
+  },
+  "assessmentBindings": {
+    "sol-g1-access-assessment.json": "e6de591eb0b57a3831dd858877438e2c37dbe0f7f2946817a776c5526ef73740",
+    "root-sol-g1-image-observability-disposition.json": "dd7d304551cfa5a6448cf97272aaa239b0a193fcea71f72e5353326beaf1310a",
+    "sol-g1-continuation-disposition-binding.json": "f97c155e0c29812b573356b7c34e40deee69b3e92f995b0e884f4e5fb66a9bec",
+    "sol-g2-access-assessment.json": "fac4dcdf7a5e47a7c8761938dab727d8ac64320c302c0b60a8c8bce51b11b4d9",
+    "sol-g3-access-assessment.json": "eb71fc6b9772a4131eb817b81716f8a9c974f53cbec918c8224b8ba598718069",
+    "kiro-g1-access-assessment.json": "2a6a0cfbf2ed90aa64268fb6c134de0c75a180f9381fd9aafb6ed409c7b01ff7"
+  },
+  "scoredSubsets": {
+    "sol": "15/26 returned;11missing;min8 median9 only returned subset",
+    "opus": "5/26 returned;21missing;min8 median8 only returned subset"
+  },
+  "semanticAttention": "Output availability plus auditor attestation; not independently proven attention. Unlogged tool absence not proven.",
+  "gatePassed": false,
+  "noInheritedScores": true,
+  "noPromptOrModelChanges": true,
+  "packageAssignment": "CLOSED/unexecuted"
+}

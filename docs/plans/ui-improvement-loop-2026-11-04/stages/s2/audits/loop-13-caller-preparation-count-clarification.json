@@ -1,0 +1,8 @@
+{
+  "receiptSha256": "a23b5e9fdf640c1a141e7d10ab48604ef42fcbcd0d85b17b61184f01735f1e3b",
+  "clarification": "sourceFiles:39 in that offline caller-preparation receipt means39 raw test report files, not production fingerprint cardinality. Production map889; initial expanded test/harness map1164; diagnostic map1165 adds only vitest.setup.ts. All raw receipts preserved.",
+  "productionFiles": 889,
+  "reportFiles": 39,
+  "initialExpandedInputs": 1164,
+  "diagnosticInputs": 1165
+}

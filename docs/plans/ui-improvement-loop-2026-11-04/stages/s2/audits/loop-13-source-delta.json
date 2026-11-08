@@ -1,0 +1,37 @@
+{
+  "oldSource": "3ff6af8a0b80d886f7e3e96d3be9eb0951302488",
+  "newSource": "07a3e1e858f8a99d4213d60e35803f65e54e68bc",
+  "changedOrAddedFiles": [
+    "src/features/aiUsage/AiUsageScreen.tsx",
+    "src/features/aiUsage/usageExport.ts",
+    "src/features/finishedGoods/BarcodeCameraBox.tsx",
+    "src/features/finishedGoods/BarcodeImagePicker.tsx",
+    "src/features/finishedGoods/MoveScreen.test.tsx",
+    "src/features/finishedGoods/MoveScreen.tsx",
+    "src/features/finishedGoods/PackingScreen.test.tsx",
+    "src/features/finishedGoods/PackingScreen.tsx",
+    "src/features/finishedGoods/StackScreen.test.tsx",
+    "src/features/finishedGoods/StackScreen.tsx",
+    "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx",
+    "src/features/hr/FrozenPeriodsScreen.tsx",
+    "src/features/hr/HolidaysScreen.tsx",
+    "src/features/hr/PeriodDetailScreen.tsx",
+    "src/features/hr/selfService.test.ts",
+    "src/features/hr/selfService.ts",
+    "src/lib/csv.test.ts",
+    "src/lib/csv.ts"
+  ],
+  "removedFiles": [
+    "src/features/aiUsage/csv.test.ts",
+    "src/features/aiUsage/csv.ts"
+  ],
+  "ownedProductionDelta": [
+    "src/features/finishedGoods/BarcodeCameraBox.tsx",
+    "src/features/finishedGoods/BarcodeImagePicker.tsx"
+  ],
+  "ownedTestDelta": [
+    "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx"
+  ],
+  "rest": "Merged origin/main6dde1a53 PR132; shared files not independently edited",
+  "backendLifecycleTouched": false
+}

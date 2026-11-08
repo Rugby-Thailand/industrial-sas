@@ -1,0 +1,7 @@
+{
+  "schemaSha256": "e5fc7e40e9087c61a3b72f81173ef1c5f7d56a1fa9c74c2052c2ab9eb79910df",
+  "rawSha256": "1d96ab6a210a5c3075aea1a944dcc15865df8fc50d4b56c90c3b256b333708a3",
+  "schemaValid": true,
+  "screens": 5,
+  "scope": "Schema only; mandatory runtime read incomplete."
+}

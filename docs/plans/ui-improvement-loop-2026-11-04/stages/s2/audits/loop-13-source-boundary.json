@@ -1,0 +1,11 @@
+{
+  "sourceCommit": "07a3e1e858f8a99d4213d60e35803f65e54e68bc",
+  "main": "6dde1a535580ed440bf3b3787f754bb31d4ccd6c",
+  "previousApplication": "3ff6af8a0b80d886f7e3e96d3be9eb0951302488",
+  "ownedCorrection": "3f56d49f041dca3c7c3eb77268564bbf96fcd4de",
+  "mergeTree": "50164bead42c131461d4ade0628d4284e0afe980",
+  "sharedConflicts": [],
+  "semanticInventoryReview": "Only PR132 StackLoader denied-preview LedgerPanelStatus early-return targets and literal StackScreen test appended; owned entries preserved.",
+  "backendActions": [],
+  "oldRuntime": "Loop12 remains34/38 failed preflight, no score inheritance"
+}

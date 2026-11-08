@@ -1,0 +1,74 @@
+{
+  "locale": "th",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "observations": [
+    {
+      "retainedPhotos": 0,
+      "scrollY": 0,
+      "controls": [
+        {
+          "label": "ถ่ายรูป",
+          "x": 12,
+          "y": 629.875,
+          "width": 366,
+          "height": 48
+        },
+        {
+          "label": "ให้ AI อ่าน (0)",
+          "x": 127.328125,
+          "y": 689.875,
+          "width": 250.671875,
+          "height": 48
+        },
+        {
+          "label": "เลือกรูป",
+          "x": 12,
+          "y": 689.875,
+          "width": 107.328125,
+          "height": 48
+        }
+      ],
+      "screenshot": "runtime-a1-photo-reach-th-0.png"
+    },
+    {
+      "retainedPhotos": 1,
+      "scrollY": 0,
+      "controls": [
+        {
+          "label": "ถ่ายรูป",
+          "x": 12,
+          "y": 629.875,
+          "width": 366,
+          "height": 48
+        },
+        {
+          "label": "ให้ AI อ่าน (1)",
+          "x": 127.328125,
+          "y": 689.875,
+          "width": 250.671875,
+          "height": 48
+        },
+        {
+          "label": "เลือกรูป",
+          "x": 12,
+          "y": 689.875,
+          "width": 107.328125,
+          "height": 48
+        },
+        {
+          "label": "เปิดรูป",
+          "x": 12,
+          "y": 316,
+          "width": 48,
+          "height": 48
+        }
+      ],
+      "screenshot": "runtime-a1-photo-reach-th-1.png"
+    }
+  ],
+  "aiRequests": [],
+  "limits": "Emulated phone, actual DOM rectangles; no physical camera, keyboard or field proof."
+}

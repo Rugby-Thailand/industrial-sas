@@ -1,0 +1,58 @@
+{
+  "sourceCommit": "07a3e1e858f8a99d4213d60e35803f65e54e68bc",
+  "original": {
+    "passed": 567,
+    "failed": 3,
+    "exitCode": 1
+  },
+  "diagnostic": {
+    "passed": 3,
+    "unselected": 51,
+    "exitCode": 0,
+    "sourceEqual": true
+  },
+  "latestExecutedAssertions": 570,
+  "files": 39,
+  "notSingleCleanRun": true,
+  "casesReplacedOnlyForLatestResult": [
+    {
+      "file": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/PackingScreen.test.tsx",
+      "fullTitle": "batch packing has accessible empty, measured, review and completed states",
+      "firstStatus": "failed",
+      "diagnosticStatus": "passed"
+    },
+    {
+      "file": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/PackingScreen.test.tsx",
+      "fullTitle": "batch packing starts an explicitly requested next batch without reusing the completed batch ID",
+      "firstStatus": "failed",
+      "diagnosticStatus": "passed"
+    },
+    {
+      "file": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/JobScanScreen.capacity.test.tsx",
+      "fullTitle": "caps manual additions and permits completing an existing 50th ticket with a single barcode",
+      "firstStatus": "failed",
+      "diagnosticStatus": "passed"
+    }
+  ],
+  "bindings": {
+    "focused-attempt-1.json": "d7a4baf76dddf12fda7828f47a4fe5ed476168349bfa028e757f6c16b5f21f9b",
+    "focused-attempt-1-command.json": "c259b5653944818f5c39ce4fc24c70c7e2b847e8acf85a8648011b8a7d514ff6",
+    "focused-attempt-1-source.json": "a30d6ffd9262148d6bff98ae63a2ccc9cc3df66328770a52ce78fe5c21fed450",
+    "focused-attempt-1-postcheck.json": "03ff99f41f63782a2c8bfe5bda72dc2f135a3b0f107d0ec447dcc57116d8ec64",
+    "focused-attempt-1-failure-assessment.json": "51c586e2bc411d1f8b0bd0003b3c03d8ae05a63c56e7bdcdb45e067b5bfafe8f",
+    "focused-diagnostic-attempt-2.json": "26749626f00516d2b4a1468e4b7405279c0e8a5a2a32676659de08e122443972",
+    "focused-diagnostic-attempt-2-exit.json": "c9596ffe5558cb5228ca8caef3af6055a439ce7ec3e1b3010431e5d258006ab7",
+    "focused-diagnostic-attempt-2.log": "631e68ffbe353e09d9beedbcbe19e455616038e9073c8343997a836dd6153ebc",
+    "focused-diagnostic-attempt-2-source.json": "4023e0c023fe05ba23614e68fe2e23c6742e6d99c227784cad12c73eb0fe295a",
+    "root-three-case-diagnostic-disposition.json": "f2630424ebca0193137896d8975ff89fa8c877b66e48637a647166d24b4a1e02",
+    "static-attempt-1.json": "b400edb990de535f605c8574572f2731852d8e4409c7e1d552872464d1d50db4",
+    "static-source-postcheck.json": "a1a4f3db6b2df2cd22bc565d3001031f3d5462272a855f0b7a566ac4a35d9f59"
+  },
+  "limits": [
+    "Original failures remain unexplained; no timeout or foreign-process cause inferred.",
+    "Diagnostic selected only three cases;51unselected cases were not rerun or claimed passing there.",
+    "Capacity fixture emits known no-NavigationGuardProvider warning; this test is not a navigation guard runtime proof.",
+    "No build/browser/auth/model/backend/package action was executed by diagnostic.",
+    "No automatic follow-up execution from this diagnostic release."
+  ]
+}

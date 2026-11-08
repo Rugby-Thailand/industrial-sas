@@ -1952,6 +1952,110 @@
       "triage": "audits/loop-11-triage.json",
       "gatePassed": false,
       "note": "75findings preserved. Sol24/26>=9;Opus17/26>=9. Next scheduled annotationsLoop12; no inherited gate or packagecompletion."
+    },
+    {
+      "loop": 12,
+      "commit": "3ff6af8a0b80d886f7e3e96d3be9eb0951302488",
+      "phase": "Preflight failed; no blind audit",
+      "scores": {},
+      "gatePassed": false,
+      "note": "Original runtime34/38 failed; preserved correction/diagnostics documented in loop-12-preflight-checkpoint.md. No inherited score."
+    },
+    {
+      "loop": 13,
+      "commit": "07a3e1e858f8a99d4213d60e35803f65e54e68bc",
+      "phase": "Partial campaign; both auditors paused after explicit mandatory runtime read gaps",
+      "scores": {
+        "sol": {
+          "min": 8,
+          "median": 9,
+          "returned": 15,
+          "expected": 26,
+          "missing": [
+            "package-scan-camera",
+            "scan-ticket-manual",
+            "scan-ticket-photo",
+            "scan-image-crop",
+            "scan-record-editor",
+            "scan-records-loading",
+            "package-scan-review",
+            "scan-ticket-dirty-guard",
+            "scan-editor-dirty-guard",
+            "package-scan-camera-accepted",
+            "package-scan-camera-error"
+          ],
+          "screens": {
+            "scan-location": 9,
+            "scan-location-camera": 9,
+            "scan-location-camera-denied": 9,
+            "scan-location-image-read": 9,
+            "scan-tickets-empty": 9,
+            "scan-ticket-incomplete": 8,
+            "scan-ticket-complete": 8,
+            "scan-save-blocked": 9,
+            "scan-records": 8,
+            "scan-records-all": 8,
+            "scan-records-no-match": 9,
+            "scan-saved": 9,
+            "scan-records-delete-confirm": 9,
+            "package-scan": 9,
+            "package-scan-progress": 9
+          }
+        },
+        "opus": {
+          "min": 8,
+          "median": 8,
+          "returned": 5,
+          "expected": 26,
+          "missing": [
+            "scan-ticket-incomplete",
+            "scan-ticket-complete",
+            "scan-save-blocked",
+            "scan-records",
+            "scan-records-all",
+            "scan-records-no-match",
+            "scan-saved",
+            "scan-records-delete-confirm",
+            "package-scan",
+            "package-scan-progress",
+            "package-scan-camera",
+            "scan-ticket-manual",
+            "scan-ticket-photo",
+            "scan-image-crop",
+            "scan-record-editor",
+            "scan-records-loading",
+            "package-scan-review",
+            "scan-ticket-dirty-guard",
+            "scan-editor-dirty-guard",
+            "package-scan-camera-accepted",
+            "package-scan-camera-error"
+          ],
+          "screens": {
+            "scan-location": 8,
+            "scan-location-camera": 8,
+            "scan-location-camera-denied": 9,
+            "scan-location-image-read": 9,
+            "scan-tickets-empty": 8
+          }
+        }
+      },
+      "checks": {
+        "focused": "570latest/39reports = original567/570 plus diagnostic3; not one clean run",
+        "static": "normal navigation/ESLint/type/20a11y passed",
+        "build": "aZqVKlUhYTtsK5Svoljii; tsconfig restored",
+        "captures": "70clean/26definitions",
+        "runtime": "38reconciled=34retained+4scoped; original35/38 failure preserved; separate footer8/8",
+        "barcodeBrowser": "44/44 workers1/retries0 credential-free",
+        "packageAssignment": "CLOSED/unexecuted"
+      },
+      "audits": {
+        "sol": "audits/loop-13-audit-sol.json",
+        "opus": "audits/loop-13-audit-opus.json",
+        "protocol": "audits/loop-13-protocol-assessment.json"
+      },
+      "triage": "audits/loop-13-triage.json",
+      "gatePassed": false,
+      "note": "PARTIAL: Sol15/26, Opus5/26 only. Sol3/Opus1 ineligible; Sol4–6/Kiro2–6 unlaunched.19findings,70captioned pairs. Expanded inline help vertical occlusion remains; no inherited gate."
     }
   ]
 }

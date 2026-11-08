@@ -1,0 +1,18 @@
+{
+  "pid": 49503,
+  "parent": 70643,
+  "sourceCommit": "07a3e1e858f8a99d4213d60e35803f65e54e68bc",
+  "buildId": "aZqVKlUhYTtsK5Svoljii",
+  "cwd": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+  "command": [
+    "node",
+    "node_modules/next/dist/bin/next",
+    "start",
+    "--port",
+    "3172"
+  ],
+  "NEXT_DIST_DIR": ".next-build",
+  "binding": "default",
+  "startedAt": "2026-11-08T07:32:23.210771+00:00",
+  "portFree": true
+}

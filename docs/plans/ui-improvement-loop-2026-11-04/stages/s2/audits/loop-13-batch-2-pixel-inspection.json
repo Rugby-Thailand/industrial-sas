@@ -1,0 +1,18 @@
+{
+  "method": "Implementer direct view_image of original PNGs",
+  "frames": [
+    {
+      "path": "output/ui-loop/s2/loop-13/scan-ticket-photo__th-mobile-light.png",
+      "sha256": "ced46641e1872a2d9e528a82b8fda4f050d57fc247c1401a5b4fa5fe9ec54cb9"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-13/scan-record-editor__en-desktop-dark.png",
+      "sha256": "0a64e68302f18fba5b51b3a4c367303df9cf44c346e8e72336501107f7c6ab94"
+    }
+  ],
+  "observations": [
+    "THphone retained-photo state shows1/20count,delete,actual emulated full camera frame,shutter,chooseimage and AIcount1 all within screenshot; physical camera/access not established.",
+    "ENdark desktop pristine editor shows originalidentity/locationstatus/context,allfields,Nochangesyet and disabledSave,Cancel and titlefocus; not a completion test."
+  ],
+  "limits": "Two representative original pixels; not independent score or overallaccessibility pass."
+}

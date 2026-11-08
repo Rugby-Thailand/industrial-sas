@@ -1,0 +1,55 @@
+{
+  "kind": "existing-evidence-standard-clarification-and-derived-scope-assessment",
+  "createdAt": "2026-11-08T08:32:16.805444+00:00",
+  "source": "07a3e1e858f8a99d4213d60e35803f65e54e68bc",
+  "group": 1,
+  "auditor": "sol",
+  "bindings": [
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/sol-g1-access-assessment.json",
+      "sha256": "e6de591eb0b57a3831dd858877438e2c37dbe0f7f2946817a776c5526ef73740"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/raw-sol-g1.json",
+      "sha256": "4e2bed048499efcf1706bf535a959d109e4c4d34247591bb882c3f7a558b1c82"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/codex-sol-g1.log",
+      "sha256": "60c7629ec79e554d5aa6fcff51f1eebb38779c7b3fa5ad60428c7d0b7d6bb914"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/sol-g1-text-access-proof.json",
+      "sha256": "93ea5cfb19f67aad9606570de362b1c0cf91404f72772209ed5ce1b7232069a9"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/frozen-inputs/decisions.md",
+      "sha256": "571839de5b06c39816eadb8639f00afb2b4b53c674e126ab34eea9b8961a6d41"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/sol-g1-access-receipt.json",
+      "sha256": "a5b5c45a64f5ad3bf7836816d516fbc1b6ad22d52fca2564759303f5a5d4653a"
+    }
+  ],
+  "findings": {
+    "all14MandatoryTextsEstablishedByLoggedOutputAndManualParserResolution": true,
+    "canonicalImageArguments": 12,
+    "supplementalImagesExplicitExactPathViewImageAttestation": 16,
+    "imageToolPayloadsIndependentlyEstablished": false,
+    "identifiedImageOmissionOrContradiction": false,
+    "priorAcceptedSolAssessmentHasSameLoggingLimitation": true
+  },
+  "decision": {
+    "administrativeContinuationPauseResolved": true,
+    "laterSolGroupsConditionallyAllowedByExistingCampaignRelease": true,
+    "derivedGroupSpecificInputAssessment": "No identified mandatory-input or blind-scope violation; accept explicit per-image access attestation with the existing CLI observation limitation.",
+    "finalStageGateEstablished": false
+  },
+  "clarification": [
+    "The existing campaign did not introduce a new requirement for base64 image bytes or distinct image-tool events in Codex mixed text logs.",
+    "Full returned mandatory text is still required. An identified text omission, explicit partial/unread image claim, contradictory access evidence, prohibited exposure, or actual mechanical failure triggers the existing stop/pause rules.",
+    "Absence of image events from a logging format that does not reliably retain them is an observation limit, not itself a demonstrated mandatory-read gap. No image tool call/payload is fabricated or independently inferred.",
+    "Preserve original finalGateEligible=false assessment unchanged. Add this derived coordinator assessment beside it; do not rewrite raw scores, notes or prompts.",
+    "Resume Sol2 only after currently running Kiro1 closes safely, with frozen equality and existing separate fair admission. No extra run, retry, model, prompt, deadline or auth change.",
+    "Continue actual per-group text/image access review and retain all limits. No findings from this clarification are auditor input."
+  ]
+}

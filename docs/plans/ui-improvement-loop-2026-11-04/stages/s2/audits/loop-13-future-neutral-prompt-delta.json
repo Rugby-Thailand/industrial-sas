@@ -1,0 +1,12 @@
+{
+  "status": "Offline preparation only; no model release or generated freeze",
+  "checkpoint": "2f20bf202639474b82be305ea0a0e0cd8b9ebb6a",
+  "application": "3ff6af8a",
+  "beforeHeaderSha256": "f47e8256b3cef09fc7ba97c00ef1144cd808c5f9a7752bb40b659d71be9c5f4b",
+  "afterHeaderSha256": "b81f537862182f9647b76878831daf459050b087ac3c384d7f1185d286dbfa25",
+  "soleAdditionParagraphSha256": "384d90b0ef4e1c35a32c5a534ebf1058ecaf6733abb50ff34262395de42cef5f",
+  "identicalForBothAuditors": true,
+  "surroundingPriorFailureExplanationIncluded": false,
+  "coordinatorDispositionInBlindInputs": false,
+  "fullReadPathWriteModelDeadlineScoringUnchanged": true
+}

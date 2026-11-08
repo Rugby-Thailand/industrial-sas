@@ -1,0 +1,7 @@
+{
+  "pid": 1971,
+  "signal": "SIGTERM",
+  "identityGone": true,
+  "portFree": true,
+  "otherProcessesSignalled": false
+}

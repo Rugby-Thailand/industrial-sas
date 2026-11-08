@@ -1,0 +1,20 @@
+{
+  "sourceCommit": "07a3e1e858f8a99d4213d60e35803f65e54e68bc",
+  "buildId": "aZqVKlUhYTtsK5Svoljii",
+  "method": "Implementer direct view_image of actual original PNGs; no independent score",
+  "frames": [
+    {
+      "path": "output/ui-loop/s2/loop-13/scan-ticket-incomplete__th-mobile-light.png",
+      "sha256": "c4588135505b0490af550185bc8c71103180a3c9594d616411d63ef0c7c5618a"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-13/scan-location__en-desktop-dark.png",
+      "sha256": "3ecf68fd5759cd146c8c765b64b156e6080be19f4ec8254ee1a85cd01442b490"
+    }
+  ],
+  "observations": [
+    "THphone incomplete ticket: accepted product identity/latest line, missing Job No. label/field guidance, Start camera/Choose image/Image info source row and disabled Save with missing-field link visible; no apparent text clipping within these controls.",
+    "ENdark desktop location list/search/actions and Back visible; list continues below viewport as captured."
+  ],
+  "limits": "Two originals inspected; no measured target-size/keyboard or overall accessibility/gate claim from pixels alone."
+}

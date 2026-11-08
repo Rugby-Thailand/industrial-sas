@@ -1,0 +1,27 @@
+{
+  "at": "2026-11-08T08:40:46.899073+00:00",
+  "model": "sol",
+  "group": 2,
+  "attempt": 1,
+  "frozenEquality": {
+    "sourceCommit": "07a3e1e858f8a99d4213d60e35803f65e54e68bc",
+    "sourceSha256": "5f12bcbe889ffa61de02b58a9d5c03d12ee6415159fc0cda2bcbba152a869637",
+    "sourceFiles": 889,
+    "counts": {
+      "artifacts": 332,
+      "harness": 16,
+      "runnerHashes": 5,
+      "frozenInputs": 10,
+      "promptsAndManifests": 18
+    },
+    "allBytesEqual": true,
+    "writesPerformed": false
+  },
+  "mandatoryInputs": 42,
+  "mandatoryHashesMatch": true,
+  "releaseSha256": "d263fc11975b2339a2e5e5fe0d071912c69191f6d6df4ef026c2897e23565a95",
+  "predecessorAssessmentSha256": "e6de591eb0b57a3831dd858877438e2c37dbe0f7f2946817a776c5526ef73740",
+  "predecessorCoordinatorDispositionSha256": "dd7d304551cfa5a6448cf97272aaa239b0a193fcea71f72e5353326beaf1310a",
+  "independentPriorPhaseClosed": true,
+  "noCrossAuditorFeedback": true
+}

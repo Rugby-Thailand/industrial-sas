@@ -1,0 +1,538 @@
+{
+  "numTotalTestSuites": 5,
+  "numPassedTestSuites": 5,
+  "numFailedTestSuites": 0,
+  "numPendingTestSuites": 0,
+  "numTotalTests": 54,
+  "numPassedTests": 3,
+  "numFailedTests": 0,
+  "numPendingTests": 51,
+  "numTodoTests": 0,
+  "snapshot": {
+    "added": 0,
+    "failure": false,
+    "filesAdded": 0,
+    "filesRemoved": 0,
+    "filesRemovedList": [],
+    "filesUnmatched": 0,
+    "filesUpdated": 0,
+    "matched": 0,
+    "total": 0,
+    "unchecked": 0,
+    "uncheckedKeysByFile": [],
+    "unmatched": 0,
+    "updated": 0,
+    "didUpdate": false
+  },
+  "startTime": 1794122657516,
+  "success": true,
+  "testResults": [
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": ["packing read denial"],
+          "fullName": "packing read denial shows the access denial for a denied product read instead of an unavailable record",
+          "status": "skipped",
+          "title": "shows the access denial for a denied product read instead of an unavailable record",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["packing read denial"],
+          "fullName": "packing read denial shows the access denial for a denied batch read instead of an unavailable record",
+          "status": "skipped",
+          "title": "shows the access denial for a denied batch read instead of an unavailable record",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["batch packing"],
+          "fullName": "batch packing starts without inventing a batch total from the product default",
+          "status": "skipped",
+          "title": "starts without inventing a batch total from the product default",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["batch packing"],
+          "fullName": "batch packing automatically previews pristine 100 / 50 as two actual rows and 110 / 50 as 50 + 50 + 10",
+          "status": "skipped",
+          "title": "automatically previews pristine 100 / 50 as two actual rows and 110 / 50 as 50 + 50 + 10",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["batch packing"],
+          "fullName": "batch packing requires applying a changed split after measurement and clears sizes without appending units",
+          "status": "skipped",
+          "title": "requires applying a changed split after measurement and clears sizes without appending units",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["batch packing"],
+          "fullName": "batch packing keeps manual row edits when rejecting a new split",
+          "status": "skipped",
+          "title": "keeps manual row edits when rejecting a new split",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["batch packing"],
+          "fullName": "batch packing saves incomplete dimensions as a server draft and navigates to the same batch",
+          "status": "skipped",
+          "title": "saves incomplete dimensions as a server draft and navigates to the same batch",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["batch packing"],
+          "fullName": "batch packing loads and saves an existing draft with its revision",
+          "status": "skipped",
+          "title": "loads and saves an existing draft with its revision",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["batch packing"],
+          "fullName": "batch packing shows quantities and dimensions in a confirmation dialog before one atomic create",
+          "status": "skipped",
+          "title": "shows quantities and dimensions in a confirmation dialog before one atomic create",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["batch packing"],
+          "fullName": "batch packing preserves actual mm and checked acknowledgement when switching metres to centimetres",
+          "status": "skipped",
+          "title": "preserves actual mm and checked acknowledgement when switching metres to centimetres",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["batch packing"],
+          "fullName": "batch packing invalidates measurement acknowledgement when quantity changes",
+          "status": "skipped",
+          "title": "invalidates measurement acknowledgement when quantity changes",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["batch packing"],
+          "fullName": "batch packing copies only selected targets and requires their own acknowledgement",
+          "status": "skipped",
+          "title": "copies only selected targets and requires their own acknowledgement",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["batch packing"],
+          "fullName": "batch packing rejects invalid piece quantity 0",
+          "status": "skipped",
+          "title": "rejects invalid piece quantity 0",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["batch packing"],
+          "fullName": "batch packing rejects invalid piece quantity -1",
+          "status": "skipped",
+          "title": "rejects invalid piece quantity -1",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["batch packing"],
+          "fullName": "batch packing rejects invalid piece quantity ",
+          "status": "skipped",
+          "title": "rejects invalid piece quantity ",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["batch packing"],
+          "fullName": "batch packing rejects invalid piece quantity 0.5",
+          "status": "skipped",
+          "title": "rejects invalid piece quantity 0.5",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["batch packing"],
+          "fullName": "batch packing keeps decimal totals exact and adds only the remainder",
+          "status": "skipped",
+          "title": "keeps decimal totals exact and adds only the remainder",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["batch packing"],
+          "fullName": "batch packing uses box and other storage-unit nouns and never raw OTHER",
+          "status": "skipped",
+          "title": "uses box and other storage-unit nouns and never raw OTHER",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["batch packing"],
+          "fullName": "batch packing keeps an uncertain commit visible in review and retries the same command",
+          "status": "skipped",
+          "title": "keeps an uncertain commit visible in review and retries the same command",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["batch packing"],
+          "fullName": "batch packing recovers the same uncertain commit request after refresh",
+          "status": "skipped",
+          "title": "recovers the same uncertain commit request after refresh",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["batch packing"],
+          "fullName": "batch packing recovers an uncertain save draft using the same request",
+          "status": "skipped",
+          "title": "recovers an uncertain save draft using the same request",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["batch packing"],
+          "fullName": "batch packing repacking targets the existing batch with before/after review and immutable total",
+          "status": "skipped",
+          "title": "repacking targets the existing batch with before/after review and immutable total",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["batch packing"],
+          "fullName": "batch packing blocks stale local edits instead of overwriting a newer batch",
+          "status": "skipped",
+          "title": "blocks stale local edits instead of overwriting a newer batch",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["batch packing"],
+          "fullName": "batch packing blocks repacking reserved, moving or stored batches",
+          "status": "skipped",
+          "title": "blocks repacking reserved, moving or stored batches",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["batch packing"],
+          "fullName": "batch packing does not reuse a different actor’s unsaved draft",
+          "status": "skipped",
+          "title": "does not reuse a different actor’s unsaved draft",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["batch packing"],
+          "fullName": "batch packing stops on damaged local recovery data",
+          "status": "skipped",
+          "title": "stops on damaged local recovery data",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["batch packing"],
+          "fullName": "batch packing has accessible empty, measured, review and completed states",
+          "status": "passed",
+          "title": "has accessible empty, measured, review and completed states",
+          "duration": 1019.744584,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["batch packing"],
+          "fullName": "batch packing renders Thai labels for the batch and unit flow",
+          "status": "skipped",
+          "title": "renders Thai labels for the batch and unit flow",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["batch packing"],
+          "fullName": "batch packing does not offer mutation controls to read-only users",
+          "status": "skipped",
+          "title": "does not offer mutation controls to read-only users",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["batch packing"],
+          "fullName": "batch packing can explicitly reopen a completed batch using the latest server revision",
+          "status": "skipped",
+          "title": "can explicitly reopen a completed batch using the latest server revision",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["batch packing"],
+          "fullName": "batch packing starts an explicitly requested next batch without reusing the completed batch ID",
+          "status": "passed",
+          "title": "starts an explicitly requested next batch without reusing the completed batch ID",
+          "duration": 782.9746250000003,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["batch packing"],
+          "fullName": "batch packing blocks a corrupted pending productId scope before resend",
+          "status": "skipped",
+          "title": "blocks a corrupted pending productId scope before resend",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["batch packing"],
+          "fullName": "batch packing blocks a corrupted pending warehouseId scope before resend",
+          "status": "skipped",
+          "title": "blocks a corrupted pending warehouseId scope before resend",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["batch packing"],
+          "fullName": "batch packing blocks a corrupted pending batchId scope before resend",
+          "status": "skipped",
+          "title": "blocks a corrupted pending batchId scope before resend",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["batch packing"],
+          "fullName": "batch packing keeps explicit new-batch tokens separate and restores the same token on refresh",
+          "status": "skipped",
+          "title": "keeps explicit new-batch tokens separate and restores the same token on refresh",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["batch packing"],
+          "fullName": "batch packing preserves the pending request when refreshing an explicit new-batch token",
+          "status": "skipped",
+          "title": "preserves the pending request when refreshing an explicit new-batch token",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["batch packing"],
+          "fullName": "batch packing auto-splits a pristine box batch after selecting its packing format",
+          "status": "skipped",
+          "title": "auto-splits a pristine box batch after selecting its packing format",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["batch packing"],
+          "fullName": "batch packing preserves measured entries and asks to apply a new split after a format change",
+          "status": "skipped",
+          "title": "preserves measured entries and asks to apply a new split after a format change",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["batch packing"],
+          "fullName": "batch packing hides retired completion links when a canonical batch has a newer revision",
+          "status": "skipped",
+          "title": "hides retired completion links when a canonical batch has a newer revision",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["batch packing"],
+          "fullName": "batch packing checks the current server revision before showing a product-route completion receipt",
+          "status": "skipped",
+          "title": "checks the current server revision before showing a product-route completion receipt",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "clears stale measured weight and confirmation when a unit quantity changes",
+          "status": "skipped",
+          "title": "clears stale measured weight and confirmation when a unit quantity changes",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "creates simple packages with fullness presets without requiring measurements",
+          "status": "skipped",
+          "title": "creates simple packages with fullness presets without requiring measurements",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "blocks invalid fullness without demanding dimensions for mixed sizes",
+          "status": "skipped",
+          "title": "blocks invalid fullness without demanding dimensions for mixed sizes",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["stale batch save lifecycle"],
+          "fullName": "stale batch save lifecycle does not navigate or move the draft when the batch save resolves after unmount",
+          "status": "skipped",
+          "title": "does not navigate or move the draft when the batch save resolves after unmount",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["stale batch save lifecycle"],
+          "fullName": "stale batch save lifecycle classifies a current refusal and denial exactly, releasing only the definite refusal",
+          "status": "skipped",
+          "title": "classifies a current refusal and denial exactly, releasing only the definite refusal",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["stale batch save lifecycle"],
+          "fullName": "stale batch save lifecycle retains newer packing edits when an old unmounted save returns the same refusal",
+          "status": "skipped",
+          "title": "retains newer packing edits when an old unmounted save returns the same refusal",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "copies dimensions without copying the source weight",
+          "status": "skipped",
+          "title": "copies dimensions without copying the source weight",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "undo restores measurements after applying a replacement split",
+          "status": "skipped",
+          "title": "undo restores measurements after applying a replacement split",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "guards an unsent packing draft when browser storage cannot retain it",
+          "status": "skipped",
+          "title": "guards an unsent packing draft when browser storage cannot retain it",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        }
+      ],
+      "startTime": 1794122668313,
+      "endTime": 1794122670115.9746,
+      "status": "passed",
+      "message": "",
+      "name": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/PackingScreen.test.tsx"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [],
+          "fullName": "INV-09 rejects the 51st ticket before save and persists the accepted 50 through the actual backend",
+          "status": "skipped",
+          "title": "INV-09 rejects the 51st ticket before save and persists the accepted 50 through the actual backend",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "caps manual additions and permits completing an existing 50th ticket with a single barcode",
+          "status": "passed",
+          "title": "caps manual additions and permits completing an existing 50th ticket with a single barcode",
+          "duration": 6919.0277080000005,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "rejects an oversized multi-code image atomically without keeping only part of its tickets",
+          "status": "skipped",
+          "title": "rejects an oversized multi-code image atomically without keeping only part of its tickets",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "caps repeated photo groups and leaves an oversized group in its panel for correction",
+          "status": "skipped",
+          "title": "caps repeated photo groups and leaves an oversized group in its panel for correction",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "saves a ticket acquired just before submit without silently dropping it from an older render",
+          "status": "skipped",
+          "title": "saves a ticket acquired just before submit without silently dropping it from an older render",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        }
+      ],
+      "startTime": 1794122660154,
+      "endTime": 1794122667073.0276,
+      "status": "passed",
+      "message": "",
+      "name": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/JobScanScreen.capacity.test.tsx"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "originalMocks": 40,
+  "separateActualRunFakeProcessCases": 6,
+  "exitCodes": [0, 0],
+  "bindings": {
+    "output/ui-loop/s2/loop-13/observer-v5-tests-attempt-1.json": "5385041585a2e404730ac2fd0a427eff7c737a2f011f3baa11b8b00a8612c730",
+    "output/ui-loop/s2/loop-13/observer-v5-tests-attempt-1.log": "ea2b0ee41b5818c2415572047a057376ec4fb6ccd731954008453dc1d02e9947",
+    "output/ui-loop/s2/loop-13/wiring-proof-attempt-1.json": "4f42a936ce0c00b9de98e465f9cc643807080d342654e0f817d0ae206e637c57",
+    "output/ui-loop/s2/loop-13/wiring-proof-attempt-1.log": "630807bdce4c70116a97280a6cbd2ff972cebc1085bea17f655f23385dfa2a7e",
+    "output/ui-loop/s2/loop-13/offline-prerequisite-phase.py": "c8860007457f9dd4b52383f119e871f6f769505846ed934efe2f84b407ce8612"
+  },
+  "currentHashesEqual": true,
+  "limits": "Mocked temporary process/receipt tests, not live model/guard/auth/provider proof. No model launch authorized."
+}

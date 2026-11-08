@@ -1,0 +1,23 @@
+{
+  "method": "Implementer direct view_image of original PNGs",
+  "frames": [
+    {
+      "path": "output/ui-loop/s2/loop-13/package-scan-camera-error__en-mobile-dark.png",
+      "sha256": "180198045b15b4cbdf1e2c4c83aecefc65150b0c410251257900163379597503"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-13/scan-ticket-dirty-guard__th-mobile-light.png",
+      "sha256": "81b5bce4108180ca7baac8e6f19de44b67da0910e95c7f9023421fce9f0525d0"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-13/scan-editor-dirty-guard__en-desktop-dark.png",
+      "sha256": "4ea900a44a4bebab2a3ce8320cce0a7d0f51277ab94c589831c74e37822e4fd2"
+    }
+  ],
+  "observations": [
+    "ENdark phone open package scanner retains count1/latestP000006 while rejected-label error and scanned text remain visible; all source/footer controls visible.",
+    "THphone intake guard shows actual1ticket context and outlineKeep beforedangerDiscard.",
+    "ENdark desktop correction guard retains approvedjobticket context, outlineKeep beforedangerDiscard."
+  ],
+  "limits": "Pixel inspection of three originals, not independent score or keyboard/runtime acceptance."
+}

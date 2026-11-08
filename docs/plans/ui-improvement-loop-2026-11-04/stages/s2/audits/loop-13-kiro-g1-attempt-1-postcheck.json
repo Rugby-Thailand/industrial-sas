@@ -1,0 +1,52 @@
+{
+  "at": "2026-11-08T08:38:48.737816+00:00",
+  "model": "kiro",
+  "group": 1,
+  "attempt": 1,
+  "frozenEquality": {
+    "sourceCommit": "07a3e1e858f8a99d4213d60e35803f65e54e68bc",
+    "sourceSha256": "5f12bcbe889ffa61de02b58a9d5c03d12ee6415159fc0cda2bcbba152a869637",
+    "sourceFiles": 889,
+    "counts": {
+      "artifacts": 332,
+      "harness": 16,
+      "runnerHashes": 5,
+      "frozenInputs": 10,
+      "promptsAndManifests": 18
+    },
+    "allBytesEqual": true,
+    "writesPerformed": false
+  },
+  "mandatoryInputs": 42,
+  "mandatoryHashesMatch": true,
+  "runnerChildGuardClosurePassed": true,
+  "lifecycle": {
+    "group": 1,
+    "runnerPid": 69644,
+    "runnerEnteredAfterLockAt": "2026-11-08T08:31:14.163Z",
+    "queueReceipt": "kiro-phase-g1.json",
+    "deadlineMs": 1200000,
+    "childPid": 69650,
+    "childSpawnedAt": "2026-11-08T08:31:14.190Z",
+    "childStartIdentity": "Sun Nov  8 15:31:14 2026     /Users/macbook/.local/bin/kiro-cli",
+    "timeoutFiredAt": null,
+    "signalSource": null,
+    "signalRequested": null,
+    "signalRequestAccepted": null,
+    "exitCode": 0,
+    "exitSignal": null,
+    "closedAt": "2026-11-08T08:38:30.319Z",
+    "childElapsedMs": 436149,
+    "spawnError": null
+  },
+  "bindings": {
+    "kiro-g1-attempt-1-observer-v2.json": "bfc7a937ab1f18bccb25da7f10a94915efbccc1934dc228ef73d787b10c4958b",
+    "kiro-g1-attempt-1-queue-v2.json": "ceef8638cd0c98f56aa88a53baf60b0b8b91e13f13d6e95f9c068cc2716bb3ce",
+    "kiro-g1-attempt-1-keep-awake-v2.json": "12ca44c477a563684a6059abe550a315552333a3c889cab8d432a6183d55df81",
+    "kiro-opus-g1.log": "10f20aea1fc158f05754c90a4a97947148e8594d3bae50092ebb6bd66e676c04",
+    "raw-opus-g1.json": "1d96ab6a210a5c3075aea1a944dcc15865df8fc50d4b56c90c3b256b333708a3",
+    "kiro-run-results-g1.json": "2cbd3d61c34f0fa6accb87a53fadb98ddd8cc1f60275552fb3217f86ca0015b5",
+    "kiro-lifecycle-g1.json": "7428eadce8a2f53777d1509e91b0f1d5cafc8a0dd9dff80208f658e7eeab1ec7"
+  },
+  "protocolEligibility": "Pending actual payload and manual raw/access review"
+}

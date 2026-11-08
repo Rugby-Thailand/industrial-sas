@@ -1,0 +1,45 @@
+{
+  "authorizationSha256": "f2630424ebca0193137896d8975ff89fa8c877b66e48637a647166d24b4a1e02",
+  "sourceCommit": "07a3e1e858f8a99d4213d60e35803f65e54e68bc",
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "src/features/finishedGoods/PackingScreen.test.tsx",
+    "src/features/finishedGoods/jobScan/JobScanScreen.capacity.test.tsx",
+    "-t",
+    "^(?:batch\\ packing\\ has\\ accessible\\ empty,\\ measured,\\ review\\ and\\ completed\\ states|batch\\ packing\\ starts\\ an\\ explicitly\\ requested\\ next\\ batch\\ without\\ reusing\\ the\\ completed\\ batch\\ ID|caps\\ manual\\ additions\\ and\\ permits\\ completing\\ an\\ existing\\ 50th\\ ticket\\ with\\ a\\ single\\ barcode)$",
+    "--reporter=default",
+    "--reporter=json",
+    "--outputFile=output/ui-loop/s2/loop-13/focused-diagnostic-attempt-2.json"
+  ],
+  "environment": {
+    "VITEST_MAX_WORKERS": "1"
+  },
+  "exitCode": 0,
+  "seconds": 13.073527750006178,
+  "sourceEqual": true,
+  "executed": [
+    {
+      "file": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/PackingScreen.test.tsx",
+      "title": "batch packing has accessible empty, measured, review and completed states",
+      "status": "passed",
+      "durationMs": 1019.744584
+    },
+    {
+      "file": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/PackingScreen.test.tsx",
+      "title": "batch packing starts an explicitly requested next batch without reusing the completed batch ID",
+      "status": "passed",
+      "durationMs": 782.9746250000003
+    },
+    {
+      "file": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/JobScanScreen.capacity.test.tsx",
+      "title": "caps manual additions and permits completing an existing 50th ticket with a single barcode",
+      "status": "passed",
+      "durationMs": 6919.0277080000005
+    }
+  ],
+  "unselected": 51,
+  "originalFailed567of570Preserved": true,
+  "noAutomaticFollowUp": true
+}

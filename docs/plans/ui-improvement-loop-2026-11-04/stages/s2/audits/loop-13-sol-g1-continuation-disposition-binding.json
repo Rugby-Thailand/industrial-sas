@@ -1,0 +1,17 @@
+{
+  "model": "sol",
+  "group": 1,
+  "rawSha256": "4e2bed048499efcf1706bf535a959d109e4c4d34247591bb882c3f7a558b1c82",
+  "logSha256": "60c7629ec79e554d5aa6fcff51f1eebb38779c7b3fa5ad60428c7d0b7d6bb914",
+  "originalAssessment": "output/ui-loop/s2/loop-13/sol-g1-access-assessment.json",
+  "originalAssessmentSha256": "e6de591eb0b57a3831dd858877438e2c37dbe0f7f2946817a776c5526ef73740",
+  "originalAssessmentUnchanged": true,
+  "coordinatorDispositionSha256": "dd7d304551cfa5a6448cf97272aaa239b0a193fcea71f72e5353326beaf1310a",
+  "noIdentifiedProtocolViolationUnderExistingStandard": true,
+  "continuationAllowed": true,
+  "previousAdministrativePauseResolved": true,
+  "conditions": "Sol2 only after current Kiro1 closes mechanically safe and frozen checks pass. Actual unrecovered mandatory text gap, explicit image partial/unread, contradictory access or prohibited scope still pauses same auditor; mechanical failure stops all new launches.",
+  "imageLimits": "All28exact PNG paths explicitly attested view_image. Twelve canonical -i attachments are bound; supplemental tool/pixel delivery is not independently proven by mixedCLI log. No new distinct-image-event/base64 requirement inferred.",
+  "notStageGatePass": true,
+  "promptsOrRawChanged": false
+}

@@ -1,0 +1,30 @@
+{
+  "model": "sol",
+  "group": 2,
+  "attempt": 1,
+  "rawSha256": "580f11e14e73b3a443d54981acf897dfa2ca1d8858114cb76d1ccf019b08057a",
+  "logSha256": "01b606e3a1f4552b7d4214f4b327f3442994b4765d63c60f9937790e440699a5",
+  "accessProofSha256": "e645f309e97c0f6595d6b499ef62dd99293fb769b8236742ee19582d58f81da3",
+  "mechanicalPassed": true,
+  "all14MandatoryTextsEstablished": true,
+  "manualParserResolutions": [
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/frozen-inputs/design-system.md",
+      "sourceLines": [1, 100],
+      "exactFullRangeContiguousInLog": true,
+      "startLogLine": 804,
+      "endLogLine": 903,
+      "reason": "Parallel exec headers/output interleave; existing proof unchanged."
+    }
+  ],
+  "allExactMandatoryPathsAttested": true,
+  "requiredPngs": 28,
+  "imageScope": "Every required PNG explicitly attested view_image;12canonical CLI -i images bound. Supplemental pixels not independently proven by mixedCLI log. Apply unchanged coordinator dd7d3045 standard, not new base64/event requirement.",
+  "rawNotesAndFindingsManuallyRead": true,
+  "scopeReview": "Logged shell commands are bounded exact evidence/source reads and src/messages-confined searches; skill/audit reference read disclosed. Optional ARIA/source omissions distinguished. No identified prohibited scope, derivative command, explicit partial image, or contradictory access. Logs cannot prove absence of unlogged tools/writes.",
+  "noIdentifiedProtocolViolation": true,
+  "continuationAllowed": true,
+  "notFinalStageGatePass": true,
+  "findingsRetained": 6,
+  "rawUnchanged": true
+}

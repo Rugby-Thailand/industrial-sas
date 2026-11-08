@@ -1,0 +1,40 @@
+{
+  "applicationCommit": "07a3e1e858f8a99d4213d60e35803f65e54e68bc",
+  "buildId": "aZqVKlUhYTtsK5Svoljii",
+  "helperPath": "scripts/ui-loop/stage2/inline-help-runtime.mjs",
+  "helperSha256": "d64b5891fc75fbe09b8c339be2b089e76f6383d7e79cdb214da46b8b1e255cd5",
+  "productionDiff": [],
+  "bindings": {
+    "output/ui-loop/s2/loop-13/execution-simplification-2026-11-08.md": "fe89f70b95915a95d4770e1bc849499c9b589e3f7880af95534a3eedff85a0b5",
+    "output/ui-loop/s2/loop-13/execution-simplification-2026-11-08.json": "a6ba82f24d1c362e1c4d54ad24b80d1c759a9f1be4d7669b0c26758fd4830f3e",
+    "output/ui-loop/s2/loop-13/runtime-attempt-1-failure-assessment.json": "40fa8df0491084feeb4728f1d4e4b995161610ca847ba856cebd429f2db34bf8",
+    "output/ui-loop/s2/loop-13/geometry-diagnostic/verification.json": "3ab925bf92f10917524baea12a9bf5a4c8054dc5ab71861590ac11a7449558b0",
+    "output/ui-loop/s2/loop-13/barcode-browser-verification.json": "e8840cb0160c4e6a6a1351eda4cffe77fd932fcc69d4e18d7e73ac88f577432e",
+    "output/ui-loop/s2/loop-13/offline-prerequisite-verification.json": "356e8b2b87db3f2317299311e601f23088df021495dcad94f2189877415ad657",
+    "output/ui-loop/s2/loop-13/footer-runtime-root-result.json": "9b386bc0347090ab7990cf7aed4763cd05b857b2b14d1e0858a09f2cadb7c743",
+    "output/ui-loop/s2/loop-13/capture-current-source-verification.json": "708d596b7ffe7682bf2a68b40b936e4711ea4dba77d130bf4cf0655866b12533"
+  },
+  "completed": {
+    "canonicalCaptures": 70,
+    "supplementalFooterCases": 8,
+    "originalRuntime": "35/38 failed, preserved",
+    "credentialFreeGeometry": "4/4 variants;16 states passed",
+    "barcode": "44/44 one execution",
+    "offlineMocks": 40,
+    "separateWiringCases": 6
+  },
+  "remaining": [
+    "Authenticated inline-help confirmation not released or rerun.",
+    "Runtime enrichment/full companion verification and frozen manifest still pending.",
+    "Independent model campaign not released.",
+    "Real package-assignment pending/completion window CLOSED."
+  ],
+  "activeHeavyPhase": false,
+  "newAuthCalls": 0,
+  "newModelCalls": 0,
+  "notes": [
+    "Application/build/canonical captures unchanged by helper correction.",
+    "Original failure cause unknown; diagnostic does not establish cause or authenticated runtime pass.",
+    "No redundant build or full test rerun; scoped syntax/ESLint/format/diff checks passed."
+  ]
+}

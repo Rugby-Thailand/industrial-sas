@@ -1,0 +1,9 @@
+{
+  "sourceCommit": "07a3e1e858f8a99d4213d60e35803f65e54e68bc",
+  "sourceSha256": "5f12bcbe889ffa61de02b58a9d5c03d12ee6415159fc0cda2bcbba152a869637",
+  "sourceFiles": 889,
+  "integratedMain": "6dde1a535580ed440bf3b3787f754bb31d4ccd6c",
+  "readiness": "Pre-validation, fresh focused/static/build/runtime/captures pending",
+  "packageAssignment": "CLOSED",
+  "modelRelease": "none"
+}

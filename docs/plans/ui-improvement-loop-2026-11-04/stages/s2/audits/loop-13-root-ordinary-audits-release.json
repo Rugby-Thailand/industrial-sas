@@ -1,0 +1,188 @@
+{
+  "status": "OPEN",
+  "kind": "ordinary-loop13-audit-campaign",
+  "createdAt": "2026-11-08T08:17:28.700651+00:00",
+  "sourceCommit": "07a3e1e858f8a99d4213d60e35803f65e54e68bc",
+  "buildId": "aZqVKlUhYTtsK5Svoljii",
+  "finalPreflight": {
+    "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/final-freeze-preflight.json",
+    "sha256": "22473fcd748ab9fafaef747e7ea65cadacbc4278713fc41c08e57f779387e259",
+    "bindingsVerified": 236
+  },
+  "independentRuntimeVerification": {
+    "path": "/Users/macbook/Development/industrial-sas-ui-loop/output/ui-loop/coordination/s2-loop13-runtime-independent-verification.json",
+    "sha256": "c438cf31efecec183b540e52a9e99ee7edfeaae361c2b941619079971211c49f",
+    "bindingsVerified": 111
+  },
+  "frozenEquality": {
+    "sourceCommit": "07a3e1e858f8a99d4213d60e35803f65e54e68bc",
+    "sourceSha256": "5f12bcbe889ffa61de02b58a9d5c03d12ee6415159fc0cda2bcbba152a869637",
+    "sourceFiles": 889,
+    "counts": {
+      "artifacts": 332,
+      "harness": 16,
+      "runnerHashes": 5,
+      "frozenInputs": 10,
+      "promptsAndManifests": 18
+    },
+    "allBytesEqual": true,
+    "writesPerformed": false
+  },
+  "groups": [
+    {
+      "group": 1,
+      "screens": [
+        "scan-location",
+        "scan-location-camera",
+        "scan-location-camera-denied",
+        "scan-location-image-read",
+        "scan-tickets-empty"
+      ],
+      "requiredEntries": 42,
+      "requiredPngs": 28,
+      "solPromptSha256": "8d9b91d0b5f6fca855e54d3aa64f0b6265ec5dab2c8bf6350ff8fe2c410297b1",
+      "opusPromptSha256": "8d9b91d0b5f6fca855e54d3aa64f0b6265ec5dab2c8bf6350ff8fe2c410297b1",
+      "manifestSha256": "f9c1801d78c99a8fd8285ffbda6fba188997a9edbd8677c05593baa73e43fb7e",
+      "allCurrentBytesMatch": true
+    },
+    {
+      "group": 2,
+      "screens": [
+        "scan-ticket-incomplete",
+        "scan-ticket-complete",
+        "scan-save-blocked",
+        "scan-records",
+        "scan-records-all"
+      ],
+      "requiredEntries": 42,
+      "requiredPngs": 28,
+      "solPromptSha256": "174b4b384c3475896c770f0556e08c70c54d146d878d60aaa4481a530a93c513",
+      "opusPromptSha256": "174b4b384c3475896c770f0556e08c70c54d146d878d60aaa4481a530a93c513",
+      "manifestSha256": "c6aa09ef7efb4b6aa5d02f69d7af1075136832f46bb9407831538602978dae91",
+      "allCurrentBytesMatch": true
+    },
+    {
+      "group": 3,
+      "screens": [
+        "scan-records-no-match",
+        "scan-saved",
+        "scan-records-delete-confirm",
+        "package-scan",
+        "package-scan-progress"
+      ],
+      "requiredEntries": 30,
+      "requiredPngs": 16,
+      "solPromptSha256": "ca47c7450c9298e520fab91f6760ad52a91032b31eb1b53b1749c85bc5121fc0",
+      "opusPromptSha256": "ca47c7450c9298e520fab91f6760ad52a91032b31eb1b53b1749c85bc5121fc0",
+      "manifestSha256": "394d5aad62671e029fbfade758bd8bbd4a6e9d2dfa39345455a9fcd9528da0c8",
+      "allCurrentBytesMatch": true
+    },
+    {
+      "group": 4,
+      "screens": [
+        "package-scan-camera",
+        "scan-ticket-manual",
+        "scan-ticket-photo",
+        "scan-image-crop"
+      ],
+      "requiredEntries": 28,
+      "requiredPngs": 14,
+      "solPromptSha256": "aba7fd3d0a54bc1dee8dc685bad0e607433d2efcd74fdf28d46f4148cdfcf19e",
+      "opusPromptSha256": "aba7fd3d0a54bc1dee8dc685bad0e607433d2efcd74fdf28d46f4148cdfcf19e",
+      "manifestSha256": "6480c6e228e34ff895c7147cde71dd93f0bb50cbd650f4ec9c4cb5592108d1bf",
+      "allCurrentBytesMatch": true
+    },
+    {
+      "group": 5,
+      "screens": [
+        "scan-record-editor",
+        "scan-records-loading",
+        "package-scan-review"
+      ],
+      "requiredEntries": 34,
+      "requiredPngs": 20,
+      "solPromptSha256": "c24a929dc110b98076b3ea9fd1ddc33af4a495604fc797de5aaef177f4ca9e81",
+      "opusPromptSha256": "c24a929dc110b98076b3ea9fd1ddc33af4a495604fc797de5aaef177f4ca9e81",
+      "manifestSha256": "36d129b5c3a426ad2b7024523e0a01363c5f29d69a23820a1cc5c93a5bab8950",
+      "allCurrentBytesMatch": true
+    },
+    {
+      "group": 6,
+      "screens": [
+        "scan-ticket-dirty-guard",
+        "scan-editor-dirty-guard",
+        "package-scan-camera-accepted",
+        "package-scan-camera-error"
+      ],
+      "requiredEntries": 36,
+      "requiredPngs": 22,
+      "solPromptSha256": "79c023497bd19be430cdc41e15439bbcb86bc983ff4d77618900bc4c9c6137ed",
+      "opusPromptSha256": "79c023497bd19be430cdc41e15439bbcb86bc983ff4d77618900bc4c9c6137ed",
+      "manifestSha256": "73ab31b2688b9bf6a86900fd11d5a33f748c231f1bac406aec575a039546e3fd",
+      "allCurrentBytesMatch": true
+    }
+  ],
+  "inputsPerGroup": [
+    {
+      "group": 1,
+      "inputs": 42,
+      "requiredPngs": 28
+    },
+    {
+      "group": 2,
+      "inputs": 42,
+      "requiredPngs": 28
+    },
+    {
+      "group": 3,
+      "inputs": 30,
+      "requiredPngs": 16
+    },
+    {
+      "group": 4,
+      "inputs": 28,
+      "requiredPngs": 14
+    },
+    {
+      "group": 5,
+      "inputs": 34,
+      "requiredPngs": 20
+    },
+    {
+      "group": 6,
+      "inputs": 36,
+      "requiredPngs": 22
+    }
+  ],
+  "runnerHashes": {
+    "scripts/ui-loop/stage2/audit-sol.mjs": "158e7796351053d2fb71f6f3d754dee0aaabb201433dd2a17a0b97b9fee20656",
+    "output/ui-loop/s2/loop-13/frozen-inputs/audit-kiro.mjs": "790b9e061f27d213b3730758f4b44c1a4cd19ac6dde0c2267c93f5e708042850",
+    "scripts/ui-loop/stage2/audit-kiro-phase.py": "d9c09ee8ecc49e132af9daff3a963701c8fd99b20d9d5b0fe6af527b2c75e3a5",
+    "scripts/ui-loop/audit.mjs": "b72977d051cedfa6f6e4f9967e6f12bfc38dcd933645a18deea074800b7ca083",
+    "scripts/ui-loop/audit.schema.json": "e5fc7e40e9087c61a3b72f81173ef1c5f7d56a1fa9c74c2052c2ab9eb79910df"
+  },
+  "execution": {
+    "ordinaryAttemptsPerModelGroup": 1,
+    "groupsPerAuditor": 6,
+    "maxAuditLaunches": 12,
+    "order": "Sol1, Kiro1; then alternate Sol/Kiro groups2–6 only when each auditor has passed its predecessor mechanical and payload review. A paused auditor is skipped administratively with no invented report; independent auditor may finish its remaining original groups.",
+    "fairSlots": "One separate normal fair admission per group; no second waiter or retained slot across review.",
+    "runner": "audit_queue_v5.py -> audit_observer_v5.py, unchanged exact frozen runners/models/options/deadlines",
+    "sameAuditorMandatoryReadGap": "Pause all later launches for that auditor immediately; preserve ineligible raw, no retry or input repair.",
+    "mechanicalFailure": "Stop all new launches on timeout/internal stall, nonzero phase, frozen mismatch, uncertain identity/guard closure or persistence failure; retain exact evidence and report.",
+    "availability": "Requested existing models only; fresh available-model check allowed before first Kiro group. Unavailable requested model stops its launches, no unasked fallback."
+  },
+  "conditions": [
+    "Copy/read/hash-bind this release outside blind inputs; do not add it, findings, scores or coordination notes to prompts/manifests.",
+    "Before and after each actual group run verify_frozen and exact mandatory input hashes; preserve all failed/lower results and attempt paths. No source/helper/prompt modifications while campaign active.",
+    "Review actual returned text/image payloads and raw notes after each ordinary group, especially first group per auditor before any next same-auditor group. A full attestation alone is insufficient; use bound existing access-output-proof.py and manual review of gaps/omissions/exposures with honest logging limits.",
+    "Only original six groups/model and ordinary attempt1. No extra pilot, automatic retry, extra group, new model/deadline/effort or scoring/schema change.",
+    "No cross-auditor findings or scores supplied. Numerical scoring follows frozen scorer; semantic eligibility kept in derived assessments, raw untouched.",
+    "Exact own child/runner/guard closure must be recorded; no foreign process signals or global power changes.",
+    "No new auth/browser/backend/frontend lifecycle, business/fixture/package action or application edits from this model release.",
+    "Full486118-bytecompanion/rootreceipt remain mandatory. LIVEexpanded viewport/occlusion limits and original35/38 remain in evidence; no inherited score/gate.",
+    "On complete eligible campaign do frozen scoring/paired triage/checkpoint using existing artifacts, not another validation campaign. Any demonstrated new UI work is a later source boundary."
+  ],
+  "noNewReviewDelegation": true,
+  "rootReviewScope": "Filesystem/hash/manifest/frozen-contract verification, not a new visual score or model run."
+}

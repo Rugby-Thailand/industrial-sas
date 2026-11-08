@@ -1,0 +1,39 @@
+{
+  "status": "released-one-three-case-diagnostic-phase",
+  "sourceCommit": "07a3e1e858f8a99d4213d60e35803f65e54e68bc",
+  "assessmentSha256": "51c586e2bc411d1f8b0bd0003b3c03d8ae05a63c56e7bdcdb45e067b5bfafe8f",
+  "preservedAttemptBindings": {
+    "focused-attempt-1.json": "d7a4baf76dddf12fda7828f47a4fe5ed476168349bfa028e757f6c16b5f21f9b",
+    "focused-attempt-1.log": "8f7fc9065fae9e703f029eec3ef9ca1daca29f236bb42d4ea1e70b0e4eb947e6",
+    "focused-attempt-1-command.json": "c259b5653944818f5c39ce4fc24c70c7e2b847e8acf85a8648011b8a7d514ff6",
+    "focused-attempt-1-source.json": "a30d6ffd9262148d6bff98ae63a2ccc9cc3df66328770a52ce78fe5c21fed450",
+    "focused-attempt-1-postcheck.json": "03ff99f41f63782a2c8bfe5bda72dc2f135a3b0f107d0ec447dcc57116d8ec64"
+  },
+  "cases": [
+    {
+      "file": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/PackingScreen.test.tsx",
+      "fullTitle": "batch packing has accessible empty, measured, review and completed states",
+      "sourceSha256": "c79dba8e093e110502afe7aaae624948241417f6a41f2f3028a2c7c5d96ed451"
+    },
+    {
+      "file": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/PackingScreen.test.tsx",
+      "fullTitle": "batch packing starts an explicitly requested next batch without reusing the completed batch ID",
+      "sourceSha256": "c79dba8e093e110502afe7aaae624948241417f6a41f2f3028a2c7c5d96ed451"
+    },
+    {
+      "file": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/JobScanScreen.capacity.test.tsx",
+      "fullTitle": "caps manual additions and permits completing an existing 50th ticket with a single barcode",
+      "sourceSha256": "012f5ed6245e27526f5a696cef6da4b4adfbf36486a445865b90f8deab8552ba"
+    }
+  ],
+  "scope": [
+    "One normal fair admission; run ONLY the three exact named cases in their two actual source files, worker1, no test retry. Default and JSON reporters together, distinct diagnostic log/report/exit paths.",
+    "Preserve all existing source, mocks, configuration, assertions and deadlines: PackingScreen default5000ms and capacity explicit20000ms. No repair or instrumentation in this release.",
+    "Bind actual command and selected executed case set; all other cases remain explicitly filtered, not passing. Verify source/test inputs before and after.",
+    "Read concrete default-reporter failures after closure. If cases pass, report separate narrower results without retroactively explaining or relabeling original567/570. If any fail, retain output and propose a source-grounded next step; no automatic follow-up run."
+  ],
+  "limits": [
+    "STACK_TRACE_ERROR and duration alone do not establish timeout or cause. No inference from prior retention timing or foreign workers.",
+    "No shared/app/mock edits, build/auth/model/backend/package/supplemental release. Current frontend lifecycle unchanged."
+  ]
+}

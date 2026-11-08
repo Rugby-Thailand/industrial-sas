@@ -1,0 +1,16 @@
+{
+  "helper": "output/ui-loop/s2/loop-13/access-output-proof.py",
+  "sha256": "35642657ad15c2df10a7705513aba5aced0fb2872dd7830426d81953a99a6f40",
+  "source": "output/ui-loop/s2/loop-11/access-output-proof.py",
+  "byteIdentical": true,
+  "method": "Existing text/stream-output coverage tool, no new orchestration. Run only after ordinary model group closes and cleanup/frozen checks pass.",
+  "sequence": [
+    "Inspect Sol first ordinary group actual text/image access before launching Sol2.",
+    "Inspect Kiro first ordinary group actual returned text/image payloads before launching Kiro2.",
+    "Any unrecovered mandatory read gap pauses later same-auditor launches; preserve raw report and ineligibility.",
+    "Tool limits require manual raw/access assessment; exact payload presence is distinct from semantic reading."
+  ],
+  "modelLaunchAuthorized": false,
+  "extraPilotOrRetry": false,
+  "promptOrDeadlineChanged": false
+}

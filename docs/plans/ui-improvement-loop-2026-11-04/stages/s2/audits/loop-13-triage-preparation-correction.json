@@ -1,0 +1,5 @@
+{
+  "firstAttempt": "Stopped before triage/protocol writes: mapping contained18 of19 raw findings; assertion caught omitted S2-L13-opus-03.",
+  "correction": "Add explicit location-prompt copy proposal disposition; keep raw index and all original reports unchanged.",
+  "rawIndexSha256": "8da2852e7409432cbb5e07ecb36cdecb4151b707f21d314a4156d6a56b766fe2"
+}

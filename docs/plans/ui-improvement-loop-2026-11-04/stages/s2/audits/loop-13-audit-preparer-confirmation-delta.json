@@ -1,0 +1,22 @@
+{
+  "originalPreparedPath": "output/ui-loop/s2/loop-13/prepare-audit-inputs-proposed.py",
+  "originalSha256": "c9e8b4a7edb4d61a9b1f09ecd91c86da4d2a2210074e4793097b5c5a50cfcc08",
+  "currentPreparedPath": "output/ui-loop/s2/loop-13/prepare-audit-inputs.py",
+  "currentSha256": "d1f102ecda1c4f5a4ad651b78f72595169c43a40dd4895d7e6590dbeed9db67f",
+  "diffSha256": "2969afee5614c04faebcc8a1558d57a16190340c21a77d1f44f923df63df3dd9",
+  "delta": [
+    "Include exact34+4 reconciliation receipt in both mandatory sets.",
+    "Use actual16scoped confirmation state PNGs; retain historical partialattempt1 pixels untouched.",
+    "Explicitly name viewport/occlusion limitations already included in full runtime companion."
+  ],
+  "unchanged": [
+    "Full mandatory companion requirement",
+    "Exact approved neutral clipping paragraph",
+    "Models/options/deadlines",
+    "Frozen harness prompt generation",
+    "No prior scores/findings"
+  ],
+  "executed": false,
+  "modelsReleased": false,
+  "pending": "Independent runtime verification and final freeze/preflight before any model phase. First ordinary group actual access must be assessed before same-auditor continuation."
+}

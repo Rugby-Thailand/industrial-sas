@@ -1,0 +1,28 @@
+{
+  "frames": 70,
+  "exactMatchingPairs": 70,
+  "allFrameHashesMatch": true,
+  "rendererUnchanged": true,
+  "originalFrozenEquality": {
+    "sourceCommit": "07a3e1e858f8a99d4213d60e35803f65e54e68bc",
+    "sourceSha256": "5f12bcbe889ffa61de02b58a9d5c03d12ee6415159fc0cda2bcbba152a869637",
+    "sourceFiles": 889,
+    "counts": {
+      "artifacts": 332,
+      "harness": 16,
+      "runnerHashes": 5,
+      "frozenInputs": 10,
+      "promptsAndManifests": 18
+    },
+    "allBytesEqual": true,
+    "writesPerformed": false
+  },
+  "viewedAnnotatedSamples": [
+    "scan-ticket-incomplete__en-mobile-dark",
+    "scan-record-editor__th-desktop-light",
+    "package-scan-camera-error__th-mobile-light",
+    "scan-records-delete-confirm__en-mobile-dark"
+  ],
+  "inspectionLimit": "Representative rendered-frame inspection, not independent all70pixel audit. Caption-only null markers explicitly disclosed; no measured boxes.",
+  "noNewRuntimeAuthModel": true
+}

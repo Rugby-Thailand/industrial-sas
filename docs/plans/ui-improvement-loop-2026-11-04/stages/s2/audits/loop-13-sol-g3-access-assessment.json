@@ -1,0 +1,69 @@
+{
+  "model": "sol",
+  "group": 3,
+  "attempt": 1,
+  "rawSha256": "2b9e2f5c2982b0b5f8734b46d3c963fb054ca4a999cc1d0bd4f6f003bbea6a26",
+  "logSha256": "70ca7086494d607af6d287d798b90d2f0aec32d871f89998488a3d74d24c5ebd",
+  "accessProofSha256": "c1f67557ad06735d3588d202e4f93b7cfa847c9a50ede5cb2bdc84de10bab9f0",
+  "mechanicalPassed": true,
+  "manualParserResolutions": [
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/frozen-inputs/PRODUCT.md",
+      "sourceLines": [1, 41],
+      "exactFullRangeContiguousInLog": true,
+      "startLogLine": 740,
+      "endLogLine": 780,
+      "reason": "Parallel exec headers/output interleave; original proof retained."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/frozen-inputs/decisions.md",
+      "sourceLines": [1, 34],
+      "exactFullRangeContiguousInLog": true,
+      "startLogLine": 410,
+      "endLogLine": 443,
+      "reason": "Parallel exec headers/output interleave; original proof retained."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/runtime-qa-compact.json",
+      "sourceLines": [1, 100],
+      "exactFullRangeContiguousInLog": true,
+      "startLogLine": 536,
+      "endLogLine": 635,
+      "reason": "Parallel exec headers/output interleave; original proof retained."
+    }
+  ],
+  "unrecoveredRequiredTextRanges": [
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/runtime-qa-compact.json",
+      "sourceLines": [1201, 8533],
+      "exactFullRangeContiguousInLog": false
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/runtime-qa-compact.json",
+      "sourceLines": [8934, 9122],
+      "exactFullRangeContiguousInLog": false
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/runtime-qa-compact.json",
+      "sourceLines": [9361, 10178],
+      "exactFullRangeContiguousInLog": false
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/runtime-qa-compact.json",
+      "sourceLines": [11161, 22350],
+      "exactFullRangeContiguousInLog": false
+    }
+  ],
+  "all14MandatoryTextsEstablished": false,
+  "allExactMandatoryPathsAttested": true,
+  "requiredPngs": 16,
+  "imageScope": "All16 exact required PNGs explicitly attested view_image;12 canonical CLI images bound. MixedCLI image payload observation limits preserved under dd7d3045 standard. No identified explicit image omission.",
+  "rawNotesAndFindingsManuallyRead": true,
+  "scopeReview": "Observed commands are exact frozen evidence reads or source/messages-confined reads/searches; optional ARIA and impeccable skill/reference access disclosed. No identified prohibited scope or derivative writes; unlogged actions cannot be ruled out.",
+  "finalGateEligible": false,
+  "reason": "Auditor explicitly states mandatory full runtime companion was not completed; search projections and structural receipts cannot replace full read.",
+  "continuationAllowed": false,
+  "laterSolGroups": "4\u20136 PAUSED; no retry or prompt repair",
+  "rawUnchanged": true,
+  "notFinalStageGatePass": true
+}

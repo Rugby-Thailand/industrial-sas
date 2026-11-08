@@ -102,32 +102,28 @@ export async function inlineHelpProof(
           details.getByText(labels.formats, { exact: true }),
         ).toBeVisible();
       }
-      const boxes = [];
-      for (const control of controls) {
-        const box = await control.boundingBox();
+      const screenshot = `runtime-a${attempt}-inline-help-${locale}-${width}-${sourcePresent ? "sources" : "live"}-${expanded ? "expanded" : "collapsed"}.png`;
+      const measurement = await measureInlineHelpGeometry(
+        p,
+        controls,
+        details,
+        {
+          out,
+          screenshot,
+        },
+      );
+      const { boxes, helpBox, sourceBox } = measurement.snapshot;
+      for (const { box, overflow, computed } of boxes) {
         expect(box).not.toBeNull();
         expect(box.width).toBeGreaterThanOrEqual(48);
         expect(box.height).toBeGreaterThanOrEqual(48);
         expect(box.x).toBeGreaterThanOrEqual(0);
         expect(box.x + box.width).toBeLessThanOrEqual(width);
-        const overflow = await control.evaluate(
-          (el) => el.scrollWidth - el.clientWidth,
-        );
         expect(overflow).toBeLessThanOrEqual(1);
-        const computed = await control.evaluate((el) => ({
-          minHeight: getComputedStyle(el).minHeight,
-          finePointer: matchMedia("(pointer: fine)").matches,
-        }));
         expect(Number.parseFloat(computed.minHeight)).toBeGreaterThanOrEqual(
           48,
         );
         if (width === 1440) expect(computed.finePointer).toBe(true);
-        boxes.push({
-          label: await control.textContent(),
-          box,
-          overflow,
-          computed,
-        });
       }
       for (let i = 1; i < boxes.length; i++) {
         const prev = boxes[i - 1].box,
@@ -138,8 +134,6 @@ export async function inlineHelpProof(
               next.x >= prev.x + prev.width - 1),
         ).toBe(true);
       }
-      const helpBox = await details.boundingBox();
-      const sourceBox = await details.locator("..").boundingBox();
       if (expanded) {
         expect(Math.abs(helpBox.x - sourceBox.x)).toBeLessThanOrEqual(1);
         expect(Math.abs(helpBox.width - sourceBox.width)).toBeLessThanOrEqual(
@@ -149,12 +143,6 @@ export async function inlineHelpProof(
           await details.evaluate((el) => el.scrollWidth - el.clientWidth),
         ).toBeLessThanOrEqual(1);
       }
-      const screenshot = `runtime-a${attempt}-inline-help-${locale}-${width}-${sourcePresent ? "sources" : "live"}-${expanded ? "expanded" : "collapsed"}.png`;
-      await p.screenshot({
-        path: `${out}/${screenshot}`,
-        fullPage: true,
-        animations: "disabled",
-      });
       observations.push({
         sourcePresent,
         expanded,
@@ -163,6 +151,7 @@ export async function inlineHelpProof(
         helpBox,
         sourceBox,
         screenshot,
+        measurement,
       });
     }
     await p.keyboard.press("Space");
@@ -234,4 +223,130 @@ export async function inlineHelpProof(
       2,
     ) + "\n",
   );
+}
+
+// Read all related viewport geometry in one browser task. Poll only for exact
+// stability under Playwright's existing assertion timeout; no new tolerance.
+export async function measureInlineHelpGeometry(
+  p,
+  controls,
+  details,
+  { out, screenshot },
+) {
+  const nodes = await Promise.all(
+    controls.map((control) => control.elementHandle()),
+  );
+  const detail = await details.elementHandle();
+  const trace = {
+    samples: [],
+    screenshot,
+    stable: false,
+    limitation:
+      "Atomic stable measurement does not establish the cause of earlier separately sampled failures.",
+  };
+  const tracePath = `${out}/${screenshot.replace(/\.png$/, "-geometry.json")}`;
+  writeFileSync(tracePath, JSON.stringify(trace, null, 2) + "\n", {
+    flag: "wx",
+  });
+  const persist = () =>
+    writeFileSync(tracePath, JSON.stringify(trace, null, 2) + "\n");
+  let previous, snapshot, waitError, screenshotError;
+  try {
+    try {
+      await expect
+        .poll(
+          async () => {
+            snapshot = await p.evaluate(
+              ({ nodes, detail }) => {
+                const rect = (el) => el.getBoundingClientRect().toJSON();
+                return {
+                  sampledAt: performance.now(),
+                  viewport: {
+                    width: innerWidth,
+                    height: innerHeight,
+                    dpr: devicePixelRatio,
+                  },
+                  scroll: { x: scrollX, y: scrollY },
+                  disclosure: {
+                    open: detail.open,
+                    connected: detail.isConnected,
+                  },
+                  active: {
+                    tag: document.activeElement?.tagName,
+                    label: document.activeElement?.getAttribute("aria-label"),
+                    text: document.activeElement?.textContent,
+                  },
+                  fonts: document.fonts.status,
+                  boxes: nodes.map((el) => ({
+                    label: el.textContent,
+                    box: rect(el),
+                    overflow: el.scrollWidth - el.clientWidth,
+                    computed: {
+                      minHeight: getComputedStyle(el).minHeight,
+                      finePointer: matchMedia("(pointer: fine)").matches,
+                    },
+                    connected: el.isConnected,
+                  })),
+                  helpBox: rect(detail),
+                  sourceBox: rect(detail.parentElement),
+                };
+              },
+              { nodes, detail },
+            );
+            trace.samples.push(snapshot);
+            const signature = JSON.stringify({
+              viewport: snapshot.viewport,
+              scroll: snapshot.scroll,
+              disclosure: snapshot.disclosure,
+              boxes: snapshot.boxes,
+              helpBox: snapshot.helpBox,
+              sourceBox: snapshot.sourceBox,
+            });
+            const stable = previous === signature;
+            previous = signature;
+            trace.stable = stable;
+            persist();
+            return stable;
+          },
+          {
+            message:
+              "Inline help geometry stabilizes within the existing assertion timeout",
+          },
+        )
+        .toBe(true);
+    } catch (error) {
+      waitError = error;
+    }
+    // Preserve the original pixels and full measurements before semantic checks,
+    // including when the stability wait itself failed.
+    try {
+      await p.screenshot({
+        path: `${out}/${screenshot}`,
+        fullPage: true,
+        animations: "disabled",
+      });
+    } catch (error) {
+      screenshotError = error;
+    }
+    try {
+      trace.afterScreenshot = await p.evaluate(() => ({
+        sampledAt: performance.now(),
+        scroll: { x: scrollX, y: scrollY },
+        viewport: { width: innerWidth, height: innerHeight },
+      }));
+    } catch (error) {
+      trace.afterScreenshotError = String(error);
+      screenshotError ??= error;
+    }
+    trace.waitError = waitError ? String(waitError) : null;
+    trace.screenshotError = screenshotError ? String(screenshotError) : null;
+    persist();
+    if (waitError) throw waitError;
+    if (screenshotError) throw screenshotError;
+    return { snapshot, tracePath, ...trace };
+  } finally {
+    await Promise.all(
+      [...nodes, detail].filter(Boolean).map((handle) => handle.dispose()),
+    );
+  }
 }

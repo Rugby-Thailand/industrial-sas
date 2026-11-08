@@ -1,0 +1,63 @@
+{
+  "files": [
+    {
+      "file": "audit_guard_v2.py",
+      "oldSha256": "30ab6d6e132943f09f009585126631049ff2813aea77bb6f7fb2bbe387817412",
+      "newSha256": "30ab6d6e132943f09f009585126631049ff2813aea77bb6f7fb2bbe387817412",
+      "delta": "Byte identical"
+    },
+    {
+      "file": "audit_frozen_v2.py",
+      "oldSha256": "054972bb16edb73b918815b74e506d38488a7feeb1679cd740e938d9d818c0fd",
+      "newSha256": "054972bb16edb73b918815b74e506d38488a7feeb1679cd740e938d9d818c0fd",
+      "delta": "Byte identical"
+    },
+    {
+      "file": "audit_observer_v5.py",
+      "oldSha256": "664f47160c7efdf2ca330b8d4eac70e6aa41f3efbf41d9413cc96b0452c169d0",
+      "newSha256": "cd8db5fb62391a6f132412428f34e3814c5c7acd1afb48720b73ab476e29a9f7",
+      "delta": "Loop path/actual argv/error label only"
+    },
+    {
+      "file": "audit_queue_v5.py",
+      "oldSha256": "7db04fe0049af7e38e7fae0074b338e7c6944f9a1db36182abb80a7ca4f5a19b",
+      "newSha256": "7db04fe0049af7e38e7fae0074b338e7c6944f9a1db36182abb80a7ca4f5a19b",
+      "delta": "Byte identical"
+    },
+    {
+      "file": "test_audit_guard_v5.py",
+      "oldSha256": "7864ea9a1ec60dd6a19a3821a24c1a64534fceacf0e77008bb4142d7a9e1abfd",
+      "newSha256": "7864ea9a1ec60dd6a19a3821a24c1a64534fceacf0e77008bb4142d7a9e1abfd",
+      "delta": "Byte identical"
+    },
+    {
+      "file": "test_audit_frozen_v2.py",
+      "oldSha256": "7459ef76335b4580ee8cc68f9b561552c5954d3ea928bbbbe3a0c9aa7f6102fa",
+      "newSha256": "7459ef76335b4580ee8cc68f9b561552c5954d3ea928bbbbe3a0c9aa7f6102fa",
+      "delta": "Byte identical"
+    },
+    {
+      "file": "test_audit_admission_v5.py",
+      "oldSha256": "354493fd6b1a337e5beb2f86f299975d8e0047d002b71e5e61ef2eb2f94345a5",
+      "newSha256": "354493fd6b1a337e5beb2f86f299975d8e0047d002b71e5e61ef2eb2f94345a5",
+      "delta": "Byte identical"
+    },
+    {
+      "file": "observer-test-phase.py",
+      "oldSha256": "8470d2ffbc1a4b8cc111c085220130f712eeaef514b4aa0301569442a36a7219",
+      "newSha256": "354056b74b2864b60ace8ea16d2f3b733646de6d5d8bf08944526074daa9918d",
+      "delta": "Loop path/actual argv/error label only"
+    },
+    {
+      "file": "wiring_proof.py",
+      "oldSha256": "1071141b14d8256303616efca9b36095a52f120539acaf8c3c669d810b3e511f",
+      "newSha256": "80570b43a4a4ca32a1989e2bdb3b3ca6e2556d513d45fa97b4aaa80fcad9aa2e",
+      "delta": "Loop path/actual argv/error label only"
+    }
+  ],
+  "kiroRunnerSha256": "790b9e061f27d213b3730758f4b44c1a4cd19ac6dde0c2267c93f5e708042850",
+  "tests": "Pending new-path mocks40 and separate actual observer.run six fake-process cases",
+  "modelLaunches": 0,
+  "authCalls": 0,
+  "noModelAuthorization": true
+}

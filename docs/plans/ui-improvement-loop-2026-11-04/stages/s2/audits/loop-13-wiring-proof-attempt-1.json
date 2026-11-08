@@ -1,0 +1,15 @@
+{
+  "command": ["python3", "output/ui-loop/s2/loop-13/wiring_proof.py"],
+  "exitCode": 0,
+  "durationSeconds": 0.12247937501524575,
+  "inputHashes": {
+    "output/ui-loop/s2/loop-13/audit_guard_v2.py": "30ab6d6e132943f09f009585126631049ff2813aea77bb6f7fb2bbe387817412",
+    "output/ui-loop/s2/loop-13/audit_observer_v5.py": "cd8db5fb62391a6f132412428f34e3814c5c7acd1afb48720b73ab476e29a9f7",
+    "output/ui-loop/s2/loop-13/audit_queue_v5.py": "7db04fe0049af7e38e7fae0074b338e7c6944f9a1db36182abb80a7ca4f5a19b",
+    "output/ui-loop/s2/loop-13/audit_frozen_v2.py": "054972bb16edb73b918815b74e506d38488a7feeb1679cd740e938d9d818c0fd",
+    "output/ui-loop/s2/loop-13/wiring_proof.py": "80570b43a4a4ca32a1989e2bdb3b3ca6e2556d513d45fa97b4aaa80fcad9aa2e"
+  },
+  "sourceEqual": true,
+  "logSha256": "630807bdce4c70116a97280a6cbd2ff972cebc1085bea17f655f23385dfa2a7e",
+  "scope": "Six fake-process cases against actual observer.run; no native guard/model/auth/backend calls"
+}

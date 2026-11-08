@@ -1,0 +1,18 @@
+{
+  "method": "Implementer direct view_image of two original PNGs",
+  "frames": [
+    {
+      "path": "output/ui-loop/s2/loop-13/scan-saved__th-mobile-light.png",
+      "sha256": "d269749603fce2b6d77ed9114d631d9b78ad1fa363eaf85e49dfa60555853c9d"
+    },
+    {
+      "path": "output/ui-loop/s2/loop-13/scan-records-delete-confirm__en-mobile-dark.png",
+      "sha256": "3a02e7a0b1f0e353ed66f64c0dacc765c0417de29d15e37236062daaa06bf2e0"
+    }
+  ],
+  "observations": [
+    "TH phone saved state shows FO99990001, exact location and separate continue/view-record actions, with no clipped main content.",
+    "EN phone delete confirmation shows ticket/location identity and Cancel above Delete; both actions and full warning visible."
+  ],
+  "limits": "Pixel observation only; keyboard, completion and cleanup require their separate runtime receipts. No new deletion performed for this inspection."
+}

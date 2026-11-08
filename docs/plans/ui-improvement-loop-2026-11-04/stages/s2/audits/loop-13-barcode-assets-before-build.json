@@ -1,0 +1,23 @@
+{
+  "files": [
+    {
+      "path": "output/ui-loop/assets/package-accepted.png",
+      "preservedPath": "output/ui-loop/s2/loop-13/barcode-assets-before-build/package-accepted.png",
+      "bytes": 1507,
+      "sha256": "eaef34577688561145ff047508272401a1bc31d6b70e61c6495ae8b973a18c09"
+    },
+    {
+      "path": "output/ui-loop/assets/package-rejected.png",
+      "preservedPath": "output/ui-loop/s2/loop-13/barcode-assets-before-build/package-rejected.png",
+      "bytes": 3249,
+      "sha256": "cc61bfb1d4d34e8aa9166462015c78a00a74fd8ca52ca6ac3fc94fe833a8aabd"
+    },
+    {
+      "path": "output/ui-loop/assets/stage2-package-feedback-assets.json",
+      "preservedPath": "output/ui-loop/s2/loop-13/barcode-assets-before-build/stage2-package-feedback-assets.json",
+      "bytes": 465,
+      "sha256": "0a41632372708db86ec971fc21fb8380470a3fe3bc78ae5b5264dd2b37d476d5"
+    }
+  ],
+  "generatorSha256": "fd2c83406b97f6f3a010a2631bfb32b9c5744a9e24ecf5ebf88fad71a23d7048"
+}

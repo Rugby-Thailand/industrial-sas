@@ -1,0 +1,35 @@
+{
+  "at": "2026-11-08T08:31:09.976697+00:00",
+  "model": "kiro",
+  "group": 1,
+  "attempt": 1,
+  "frozenEquality": {
+    "sourceCommit": "07a3e1e858f8a99d4213d60e35803f65e54e68bc",
+    "sourceSha256": "5f12bcbe889ffa61de02b58a9d5c03d12ee6415159fc0cda2bcbba152a869637",
+    "sourceFiles": 889,
+    "counts": {
+      "artifacts": 332,
+      "harness": 16,
+      "runnerHashes": 5,
+      "frozenInputs": 10,
+      "promptsAndManifests": 18
+    },
+    "allBytesEqual": true,
+    "writesPerformed": false
+  },
+  "mandatoryInputs": 42,
+  "mandatoryHashesMatch": true,
+  "releaseSha256": "d263fc11975b2339a2e5e5fe0d071912c69191f6d6df4ef026c2897e23565a95",
+  "availabilitySha256": "7f6aab7eda36eacb36c783f146e75769270ff5f7233154a87dbb1284140f2371",
+  "exactRequestedAvailableModel": {
+    "model_name": "claude-opus-5.5",
+    "description": "Claude Opus 5.5 model with 1M context window",
+    "model_id": "claude-opus-5.5",
+    "context_window_tokens": 1000000,
+    "rate_multiplier": 2.0,
+    "rate_unit": "Credit"
+  },
+  "priorPhaseMechanicallyClosed": true,
+  "crossAuditorFeedbackSupplied": false,
+  "modelCalls": 0
+}

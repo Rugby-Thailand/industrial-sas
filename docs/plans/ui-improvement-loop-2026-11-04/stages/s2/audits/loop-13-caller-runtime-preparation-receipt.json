@@ -1,0 +1,13 @@
+{
+  "sourceCommit": "07a3e1e858f8a99d4213d60e35803f65e54e68bc",
+  "helperSha256": "70110ca00848a1f992937dd72d170eb85915d2bd071594de9e9f87d56c2ebf32",
+  "reportHashes": {
+    "focused-attempt-1.json": "d7a4baf76dddf12fda7828f47a4fe5ed476168349bfa028e757f6c16b5f21f9b",
+    "focused-diagnostic-attempt-2.json": "26749626f00516d2b4a1468e4b7405279c0e8a5a2a32676659de08e122443972"
+  },
+  "runtimeSha256": "79eb549bd069a752a629a9508047d894eed21ecd5d39756fae3e3361d57ffca9",
+  "callerCases": 209,
+  "latestAssertions": 570,
+  "sourceFiles": 39,
+  "sourceReadsOnlyNoAuth": true
+}

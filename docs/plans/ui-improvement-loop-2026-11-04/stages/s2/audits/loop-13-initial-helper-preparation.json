@@ -1,0 +1,21 @@
+{
+  "preparationOnly": true,
+  "sourceCommit": "07a3e1e858f8a99d4213d60e35803f65e54e68bc",
+  "helpers": {
+    "capture-phase.py": "bc859c75f6cce0d7e2b787037433569f3e8d0b6775d6dafa663f76afbff32f22",
+    "runtime-phase.py": "5f315e970a77b1786983d78ca440a85172cca324a102d32525b19ad9a54af780",
+    "capture-plan.json": "c54796180adf9a02c3f4b3a0f14a959920597f504e1c6bfa20f19c5a483bc55c",
+    "barcode-browser-phase.py": "f2f686bbf55bd13fd44b198a1065c5373607ff994b67a3409e796c2e397662dc",
+    "verify-barcode.py": "f893ddbebfc6a9eb9e0ff1262047b0f64e75165d871341d6e3f41989bc77d900",
+    "bind-probe.mjs": "8ba58609fa3ef065eb6301e18adea548adcf35830619243c681f0cd9f0200b37",
+    "build-phase.py": "aeb1888048227b293f4449961220ee3cc11b6e5fdb20edd6243dce6bc8c7d69c",
+    "static-phase.py": "d7f7ca8dae71a2fb13fcf2d4711915286bea50a8825a31c3e19dc04673cc0cb7",
+    "focused-phase.py": "05dee030acec16d067c3b2ee63577b28d3d64bd784e37f2300ca7b7e20f8b3dd"
+  },
+  "limits": [
+    "No model wrapper/argv/prompt prepared or executed.",
+    "No fresh supplemental footer release or package assignment.",
+    "Ordinary current-source caller/capture/runtime work only; original Loop12 immutable evidence retained."
+  ],
+  "oldCaptureManifestSha256": "facb05a9851df69a4436911d6fd8a04081ac348a380e1912084ea2cfdb6b1e4e"
+}

@@ -1,0 +1,32 @@
+{
+  "at": "2026-11-08T08:49:22.297056+00:00",
+  "model": "sol",
+  "group": 2,
+  "attempt": 1,
+  "frozenEquality": {
+    "sourceCommit": "07a3e1e858f8a99d4213d60e35803f65e54e68bc",
+    "sourceSha256": "5f12bcbe889ffa61de02b58a9d5c03d12ee6415159fc0cda2bcbba152a869637",
+    "sourceFiles": 889,
+    "counts": {
+      "artifacts": 332,
+      "harness": 16,
+      "runnerHashes": 5,
+      "frozenInputs": 10,
+      "promptsAndManifests": 18
+    },
+    "allBytesEqual": true,
+    "writesPerformed": false
+  },
+  "mandatoryInputs": 42,
+  "mandatoryHashesMatch": true,
+  "runnerChildGuardClosurePassed": true,
+  "bindings": {
+    "sol-g2-attempt-1-observer-v2.json": "6b0f653d5da5537a08908f287e5c2e7b5dfcc78ed1f717be1222240788c163f4",
+    "sol-g2-attempt-1-queue-v2.json": "c297feb73fdda92789b5f0c809250abe19f1ce61acca38b93ec31d8044f24d9f",
+    "sol-g2-attempt-1-keep-awake-v2.json": "f4bc4cea0bf7eafe58421760a4a636e1387beb37339a25c0a78a569446bd533f",
+    "codex-sol-g2.log": "01b606e3a1f4552b7d4214f4b327f3442994b4765d63c60f9937790e440699a5",
+    "raw-sol-g2.json": "580f11e14e73b3a443d54981acf897dfa2ca1d8858114cb76d1ccf019b08057a",
+    "sol-run-results-g2.json": "30c69cc1dd599ba667f62589e86db9e2b7ad512f35d74be5e7788078306407e6"
+  },
+  "protocolEligibility": "Pending raw/access assessment"
+}

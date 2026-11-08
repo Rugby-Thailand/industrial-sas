@@ -1,0 +1,42 @@
+{
+  "observedAt": "2026-11-08T08:03:09.818306+00:00",
+  "notification": "exit143 command redirects to loop-12/frontend.log",
+  "assessment": "Consistent with recorded deliberate SIGTERM of retired Loop12 PID1971 during approved build phase; notification itself supplies no PID. Current Loop13 PID49503 identity/cwd/listener match existing receipt.",
+  "priorStop": {
+    "pid": 1971,
+    "signal": "SIGTERM",
+    "identityGone": true,
+    "portFree": true,
+    "otherProcessesSignalled": false
+  },
+  "priorStopReceiptSha256": "80284f27769c8ded109803df6b8b39be5294f396982b0566e4ef4ef7ce22a47b",
+  "checks": [
+    {
+      "command": [
+        "ps",
+        "-p",
+        "1971,49503",
+        "-o",
+        "pid=,ppid=,lstart=,command="
+      ],
+      "rc": 0,
+      "stdout": "49503 70643 Sun Nov  8 14:32:22 2026     next-server (v16.4.1)    \n",
+      "stderr": ""
+    },
+    {
+      "command": ["lsof", "-nP", "-iTCP:3172", "-sTCP:LISTEN", "-Fp"],
+      "rc": 0,
+      "stdout": "p49503\nf12\n",
+      "stderr": ""
+    },
+    {
+      "command": ["lsof", "-a", "-p", "49503", "-d", "cwd", "-Fn"],
+      "rc": 0,
+      "stdout": "p49503\nfcwd\nn/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9\n",
+      "stderr": ""
+    }
+  ],
+  "authCalls": 0,
+  "signalsSent": 0,
+  "restarts": 0
+}

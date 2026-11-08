@@ -1,0 +1,30 @@
+{
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "src/features/finishedGoods/jobScan",
+    "src/features/finishedGoods/PackageScanScreen.test.tsx",
+    "src/features/finishedGoods/BarcodeCameraBox.test.tsx",
+    "src/features/finishedGoods/BarcodeImagePicker.test.tsx",
+    "src/features/finishedGoods/BarcodeCropControls.test.tsx",
+    "src/features/finishedGoods/BarcodeLocationImage.test.tsx",
+    "src/features/finishedGoods/useBarcodeCamera.test.tsx",
+    "src/features/finishedGoods/DestinationScanner.test.tsx",
+    "src/components/providers/AppProviders.test.tsx",
+    "src/components/providers/HrAccessProvider.test.tsx",
+    "src/components/system/WebVitals.test.tsx",
+    "src/app/[locale]/error.test.tsx",
+    "src/app/[locale]/(desktop)/error.test.tsx",
+    "tests/integration/vercel-source-upload.integration.test.ts",
+    "src/features/finishedGoods/MoveScreen.test.tsx",
+    "src/features/finishedGoods/PackingScreen.test.tsx",
+    "src/features/finishedGoods/StackScreen.test.tsx",
+    "src/features/hr/selfService.test.ts",
+    "src/lib/csv.test.ts",
+    "--reporter=json",
+    "--outputFile=output/ui-loop/s2/loop-13/focused-attempt-1.json"
+  ],
+  "exitCode": 1,
+  "seconds": 349.3206839589984
+}

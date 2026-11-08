@@ -1,0 +1,19 @@
+{
+  "notification": "Unattributed background startup command exit143",
+  "attribution": "No session or PID provided by notification; existing recorded frontend1971 observed live with exact same identity/listener. Notification does not establish its exit or cause.",
+  "observations": [
+    {
+      "command": ["ps", "-p", "1971", "-o", "pid=,ppid=,lstart=,command="],
+      "exitCode": 0,
+      "stdout": " 1971 70643 Sun Nov  8 13:09:38 2026     next-server (v16.4.1)    \n",
+      "stderr": ""
+    },
+    {
+      "command": ["lsof", "-nP", "-iTCP:3172", "-sTCP:LISTEN", "-Fp"],
+      "exitCode": 0,
+      "stdout": "p1971\nf12\n",
+      "stderr": ""
+    }
+  ],
+  "signalsSent": []
+}

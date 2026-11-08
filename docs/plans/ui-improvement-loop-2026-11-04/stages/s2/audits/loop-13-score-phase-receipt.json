@@ -1,0 +1,135 @@
+{
+  "at": "2026-11-08T09:03:30.311963+00:00",
+  "sourceCommit": "07a3e1e858f8a99d4213d60e35803f65e54e68bc",
+  "frozenBefore": {
+    "sourceCommit": "07a3e1e858f8a99d4213d60e35803f65e54e68bc",
+    "sourceSha256": "5f12bcbe889ffa61de02b58a9d5c03d12ee6415159fc0cda2bcbba152a869637",
+    "sourceFiles": 889,
+    "counts": {
+      "artifacts": 332,
+      "harness": 16,
+      "runnerHashes": 5,
+      "frozenInputs": 10,
+      "promptsAndManifests": 18
+    },
+    "allBytesEqual": true,
+    "writesPerformed": false
+  },
+  "frozenAfter": {
+    "sourceCommit": "07a3e1e858f8a99d4213d60e35803f65e54e68bc",
+    "sourceSha256": "5f12bcbe889ffa61de02b58a9d5c03d12ee6415159fc0cda2bcbba152a869637",
+    "sourceFiles": 889,
+    "counts": {
+      "artifacts": 332,
+      "harness": 16,
+      "runnerHashes": 5,
+      "frozenInputs": 10,
+      "promptsAndManifests": 18
+    },
+    "allBytesEqual": true,
+    "writesPerformed": false
+  },
+  "commands": [
+    [
+      "node",
+      "scripts/ui-loop/audit.mjs",
+      "--stage",
+      "2",
+      "--loop",
+      "13",
+      "--auditor",
+      "sol",
+      "--score",
+      "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/raw-sol-g1.json",
+      "--score",
+      "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/raw-sol-g2.json",
+      "--score",
+      "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/raw-sol-g3.json"
+    ],
+    [
+      "node",
+      "scripts/ui-loop/audit.mjs",
+      "--stage",
+      "2",
+      "--loop",
+      "13",
+      "--auditor",
+      "opus",
+      "--score",
+      "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/raw-opus-g1.json"
+    ]
+  ],
+  "exitCode": 0,
+  "rawBindings": {
+    "raw-sol-g1.json": "4e2bed048499efcf1706bf535a959d109e4c4d34247591bb882c3f7a558b1c82",
+    "raw-sol-g2.json": "580f11e14e73b3a443d54981acf897dfa2ca1d8858114cb76d1ccf019b08057a",
+    "raw-sol-g3.json": "2b9e2f5c2982b0b5f8734b46d3c963fb054ca4a999cc1d0bd4f6f003bbea6a26",
+    "raw-opus-g1.json": "1d96ab6a210a5c3075aea1a944dcc15865df8fc50d4b56c90c3b256b333708a3"
+  },
+  "results": {
+    "sol": {
+      "scoredScreens": 15,
+      "missing": [
+        "package-scan-camera",
+        "scan-ticket-manual",
+        "scan-ticket-photo",
+        "scan-image-crop",
+        "scan-record-editor",
+        "scan-records-loading",
+        "package-scan-review",
+        "scan-ticket-dirty-guard",
+        "scan-editor-dirty-guard",
+        "package-scan-camera-accepted",
+        "package-scan-camera-error"
+      ],
+      "returnedMin": 8,
+      "returnedMedian": 9,
+      "atLeastNine": 11,
+      "belowNine": [
+        "scan-ticket-incomplete",
+        "scan-ticket-complete",
+        "scan-records",
+        "scan-records-all"
+      ],
+      "scoredSha256": "54fe0feba46c19622ccd895c439db22b04ea9b3381ae53ddff82d4809d9f919b"
+    },
+    "opus": {
+      "scoredScreens": 5,
+      "missing": [
+        "scan-ticket-incomplete",
+        "scan-ticket-complete",
+        "scan-save-blocked",
+        "scan-records",
+        "scan-records-all",
+        "scan-records-no-match",
+        "scan-saved",
+        "scan-records-delete-confirm",
+        "package-scan",
+        "package-scan-progress",
+        "package-scan-camera",
+        "scan-ticket-manual",
+        "scan-ticket-photo",
+        "scan-image-crop",
+        "scan-record-editor",
+        "scan-records-loading",
+        "package-scan-review",
+        "scan-ticket-dirty-guard",
+        "scan-editor-dirty-guard",
+        "package-scan-camera-accepted",
+        "package-scan-camera-error"
+      ],
+      "returnedMin": 8,
+      "returnedMedian": 8,
+      "atLeastNine": 2,
+      "belowNine": [
+        "scan-location",
+        "scan-location-camera",
+        "scan-tickets-empty"
+      ],
+      "scoredSha256": "caa9b11303662737b70d997977fbe107d7943d67c0ba343c0ac00b898b5e4f07"
+    }
+  },
+  "scope": "Partial campaign only. Sol4\u20136 and Kiro2\u20136 paused for explicit mandatory-text omissions in their predecessor. No invented reports or inherited scores.",
+  "gatePassed": false,
+  "limits": "Scorer stageScore/min is only the returned subset. Sol3 and Kiro1 are protocol-ineligible; real package assignment remains CLOSED/unexecuted."
+}

@@ -1,0 +1,36 @@
+{
+  "status": "Prepared only, awaiting coordinator disposition",
+  "sourceCommit": "07a3e1e858f8a99d4213d60e35803f65e54e68bc",
+  "files": [
+    "src/features/finishedGoods/PackingScreen.test.tsx",
+    "src/features/finishedGoods/jobScan/JobScanScreen.capacity.test.tsx"
+  ],
+  "exactCases": [
+    "batch packing has accessible empty, measured, review and completed states",
+    "batch packing starts an explicitly requested next batch without reusing the completed batch ID",
+    "caps manual additions and permits completing an existing 50th ticket with a single barcode"
+  ],
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "src/features/finishedGoods/PackingScreen.test.tsx",
+    "src/features/finishedGoods/jobScan/JobScanScreen.capacity.test.tsx",
+    "-t",
+    "^(?:batch\\ packing\\ has\\ accessible\\ empty,\\ measured,\\ review\\ and\\ completed\\ states|batch\\ packing\\ starts\\ an\\ explicitly\\ requested\\ next\\ batch\\ without\\ reusing\\ the\\ completed\\ batch\\ ID|caps\\ manual\\ additions\\ and\\ permits\\ completing\\ an\\ existing\\ 50th\\ ticket\\ with\\ a\\ single\\ barcode)$",
+    "--reporter=default",
+    "--reporter=json",
+    "--outputFile=output/ui-loop/s2/loop-13/focused-diagnostic-attempt-2.json"
+  ],
+  "environment": {
+    "VITEST_MAX_WORKERS": "1"
+  },
+  "timeoutAndMockDelta": "none",
+  "attempts": 1,
+  "afterFailure": "stop; no automatic retry/repair",
+  "inputHashes": {
+    "src/features/finishedGoods/PackingScreen.test.tsx": "c79dba8e093e110502afe7aaae624948241417f6a41f2f3028a2c7c5d96ed451",
+    "src/features/finishedGoods/jobScan/JobScanScreen.capacity.test.tsx": "012f5ed6245e27526f5a696cef6da4b4adfbf36486a445865b90f8deab8552ba"
+  },
+  "failedEvidenceSha256": "51c586e2bc411d1f8b0bd0003b3c03d8ae05a63c56e7bdcdb45e067b5bfafe8f"
+}

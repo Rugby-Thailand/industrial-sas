@@ -1,0 +1,35 @@
+{
+  "sourceCommit": "07a3e1e858f8a99d4213d60e35803f65e54e68bc",
+  "frozenAtCheckpoint": {
+    "sourceCommit": "07a3e1e858f8a99d4213d60e35803f65e54e68bc",
+    "sourceSha256": "5f12bcbe889ffa61de02b58a9d5c03d12ee6415159fc0cda2bcbba152a869637",
+    "sourceFiles": 889,
+    "counts": {
+      "artifacts": 332,
+      "harness": 16,
+      "runnerHashes": 5,
+      "frozenInputs": 10,
+      "promptsAndManifests": 18
+    },
+    "allBytesEqual": true,
+    "writesPerformed": false
+  },
+  "beforePngsMatchLoop11FrozenHashes": 70,
+  "afterPngsMatchCurrentFrozenHashes": 70,
+  "annotationFrames": 70,
+  "archivedCopies": 243,
+  "formattedCopiesReceiptSha256": "17988e794dd19f744327839c5955e9f98d660da5165d96318292704bb2467aaa",
+  "helperSha256": "d64b5891fc75fbe09b8c339be2b089e76f6383d7e79cdb214da46b8b1e255cd5",
+  "scopedHelperEslintExit": 0,
+  "scopedHelperPrettierExit": 0,
+  "archiveFormatExit": 0,
+  "galleryExit": 0,
+  "diffCheckExit": 0,
+  "noBuildOrFullTestRerun": "Evidence/helper-only checkpoint; existing current-source tests/runtime remain source-bound.",
+  "missingGroupsNotLaunched": {
+    "sol": [4, 5, 6],
+    "kiro": [2, 3, 4, 5, 6]
+  },
+  "noCurrentModelOrHeavyWaiter": true,
+  "gatePassed": false
+}

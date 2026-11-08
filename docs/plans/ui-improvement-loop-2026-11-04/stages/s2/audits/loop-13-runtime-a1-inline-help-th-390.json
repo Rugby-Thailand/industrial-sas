@@ -1,0 +1,229 @@
+{
+  "locale": "th",
+  "width": 390,
+  "observations": [
+    {
+      "sourcePresent": false,
+      "expanded": false,
+      "order": ["เลือกภาพ", "ข้อมูลภาพ"],
+      "boxes": [
+        {
+          "label": "เลือกภาพ",
+          "box": {
+            "x": 12,
+            "y": 613.875,
+            "width": 179,
+            "height": 48
+          },
+          "overflow": 0,
+          "computed": {
+            "minHeight": "48px",
+            "finePointer": true
+          }
+        },
+        {
+          "label": "ข้อมูลภาพ",
+          "box": {
+            "x": 199,
+            "y": 613.875,
+            "width": 179,
+            "height": 48
+          },
+          "overflow": 0,
+          "computed": {
+            "minHeight": "48px",
+            "finePointer": true
+          }
+        }
+      ],
+      "helpBox": {
+        "x": 199,
+        "y": 613.875,
+        "width": 179,
+        "height": 48
+      },
+      "sourceBox": {
+        "x": 12,
+        "y": 613.875,
+        "width": 366,
+        "height": 48
+      },
+      "screenshot": "runtime-a1-inline-help-th-390-live-collapsed.png"
+    },
+    {
+      "sourcePresent": false,
+      "expanded": true,
+      "order": ["เลือกภาพ", "ข้อมูลภาพ"],
+      "boxes": [
+        {
+          "label": "เลือกภาพ",
+          "box": {
+            "x": 12,
+            "y": 613.875,
+            "width": 366,
+            "height": 48
+          },
+          "overflow": 0,
+          "computed": {
+            "minHeight": "48px",
+            "finePointer": true
+          }
+        },
+        {
+          "label": "ข้อมูลภาพ",
+          "box": {
+            "x": 12,
+            "y": 669.875,
+            "width": 366,
+            "height": 48
+          },
+          "overflow": 0,
+          "computed": {
+            "minHeight": "48px",
+            "finePointer": true
+          }
+        }
+      ],
+      "helpBox": {
+        "x": 12,
+        "y": 669.875,
+        "width": 366,
+        "height": 100
+      },
+      "sourceBox": {
+        "x": 12,
+        "y": 613.875,
+        "width": 366,
+        "height": 156
+      },
+      "screenshot": "runtime-a1-inline-help-th-390-live-expanded.png"
+    },
+    {
+      "sourcePresent": true,
+      "expanded": false,
+      "order": ["เปิดกล้อง", "เลือกภาพ", "ข้อมูลภาพ"],
+      "boxes": [
+        {
+          "label": "เปิดกล้อง",
+          "box": {
+            "x": 12,
+            "y": 207,
+            "width": 179,
+            "height": 48
+          },
+          "overflow": 0,
+          "computed": {
+            "minHeight": "48px",
+            "finePointer": true
+          }
+        },
+        {
+          "label": "เลือกภาพ",
+          "box": {
+            "x": 136.65625,
+            "y": 263,
+            "width": 116.671875,
+            "height": 48
+          },
+          "overflow": 0,
+          "computed": {
+            "minHeight": "48px",
+            "finePointer": true
+          }
+        },
+        {
+          "label": "ข้อมูลภาพ",
+          "box": {
+            "x": 261.328125,
+            "y": 263,
+            "width": 116.671875,
+            "height": 48
+          },
+          "overflow": 0,
+          "computed": {
+            "minHeight": "48px",
+            "finePointer": true
+          }
+        }
+      ],
+      "helpBox": {
+        "x": 261.328125,
+        "y": 263,
+        "width": 116.671875,
+        "height": 48
+      },
+      "sourceBox": {
+        "x": 12,
+        "y": 263,
+        "width": 366,
+        "height": 48
+      },
+      "screenshot": "runtime-a1-inline-help-th-390-sources-collapsed.png"
+    },
+    {
+      "sourcePresent": true,
+      "expanded": true,
+      "order": ["เปิดกล้อง", "เลือกภาพ", "ข้อมูลภาพ"],
+      "boxes": [
+        {
+          "label": "เปิดกล้อง",
+          "box": {
+            "x": 12,
+            "y": 155,
+            "width": 179,
+            "height": 48
+          },
+          "overflow": 0,
+          "computed": {
+            "minHeight": "48px",
+            "finePointer": true
+          }
+        },
+        {
+          "label": "เลือกภาพ",
+          "box": {
+            "x": 199,
+            "y": 155,
+            "width": 179,
+            "height": 48
+          },
+          "overflow": 0,
+          "computed": {
+            "minHeight": "48px",
+            "finePointer": true
+          }
+        },
+        {
+          "label": "ข้อมูลภาพ",
+          "box": {
+            "x": 12,
+            "y": 211,
+            "width": 366,
+            "height": 48
+          },
+          "overflow": 0,
+          "computed": {
+            "minHeight": "48px",
+            "finePointer": true
+          }
+        }
+      ],
+      "helpBox": {
+        "x": 12,
+        "y": 211,
+        "width": 366,
+        "height": 100
+      },
+      "sourceBox": {
+        "x": 12,
+        "y": 155,
+        "width": 366,
+        "height": 156
+      },
+      "screenshot": "runtime-a1-inline-help-th-390-sources-expanded.png"
+    }
+  ],
+  "exactOrigin": "http://localhost:3172/th/finished-goods/scan?qa=inline-help#tickets",
+  "noSaveOrAiAction": true,
+  "limits": "Actual emulated Chromium keyboard/rectangles; not physical hardware or overall accessibility proof."
+}

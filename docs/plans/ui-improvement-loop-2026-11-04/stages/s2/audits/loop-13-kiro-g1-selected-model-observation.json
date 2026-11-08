@@ -1,0 +1,26 @@
+{
+  "logSha256": "10f20aea1fc158f05754c90a4a97947148e8594d3bae50092ebb6bd66e676c04",
+  "observations": [
+    {
+      "streamLine": 3,
+      "id": "model",
+      "currentValue": "auto"
+    },
+    {
+      "streamLine": 7,
+      "id": "model",
+      "currentValue": "auto"
+    },
+    {
+      "streamLine": 8,
+      "id": "model",
+      "currentValue": "claude-opus-5.5"
+    },
+    {
+      "streamLine": 9,
+      "id": "model",
+      "currentValue": "claude-opus-5.5"
+    }
+  ],
+  "limit": "Selected config observation, not proof of effective high effort; raw stream/warnings retained."
+}

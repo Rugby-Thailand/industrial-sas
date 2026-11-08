@@ -1,0 +1,1999 @@
+{
+  "group": 2,
+  "model": "sol",
+  "rawSha256": "580f11e14e73b3a443d54981acf897dfa2ca1d8858114cb76d1ccf019b08057a",
+  "logSha256": "01b606e3a1f4552b7d4214f4b327f3442994b4765d63c60f9937790e440699a5",
+  "mandatoryInputCount": 42,
+  "allExactPathsInAttestation": true,
+  "helperSha256": "35642657ad15c2df10a7705513aba5aced0fb2872dd7830426d81953a99a6f40",
+  "semanticEligibilityDecided": false,
+  "textOutputChecks": [
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/frozen-inputs/PRODUCT.md",
+      "lines": 41,
+      "exactFullDocumentInLoggedOutput": true,
+      "completeRangeCoverage": true,
+      "coveredLines": 41,
+      "unestablishedLineRanges": [],
+      "ranges": [
+        {
+          "from": 1,
+          "to": 41,
+          "execBlock": 2,
+          "exactFullChunkInLoggedOutput": true
+        }
+      ]
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/frozen-inputs/design-system.md",
+      "lines": 274,
+      "exactFullDocumentInLoggedOutput": false,
+      "completeRangeCoverage": false,
+      "coveredLines": 174,
+      "unestablishedLineRanges": [[1, 100]],
+      "ranges": [
+        {
+          "from": 1,
+          "to": 100,
+          "execBlock": 8,
+          "exactFullChunkInLoggedOutput": false
+        },
+        {
+          "from": 101,
+          "to": 200,
+          "execBlock": 9,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 201,
+          "to": 274,
+          "execBlock": 11,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 101,
+          "to": 200,
+          "execBlock": 14,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 201,
+          "to": 274,
+          "execBlock": 15,
+          "exactFullChunkInLoggedOutput": true
+        }
+      ]
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/frozen-inputs/rubric.md",
+      "lines": 91,
+      "exactFullDocumentInLoggedOutput": true,
+      "completeRangeCoverage": true,
+      "coveredLines": 91,
+      "unestablishedLineRanges": [],
+      "ranges": [
+        {
+          "from": 1,
+          "to": 91,
+          "execBlock": 3,
+          "exactFullChunkInLoggedOutput": true
+        }
+      ]
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/frozen-inputs/decisions.md",
+      "lines": 34,
+      "exactFullDocumentInLoggedOutput": true,
+      "completeRangeCoverage": true,
+      "coveredLines": 34,
+      "unestablishedLineRanges": [],
+      "ranges": [
+        {
+          "from": 1,
+          "to": 34,
+          "execBlock": 4,
+          "exactFullChunkInLoggedOutput": true
+        }
+      ]
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/frozen-inputs/ui-competitive-benchmark-2026-11-04.md",
+      "lines": 264,
+      "exactFullDocumentInLoggedOutput": false,
+      "completeRangeCoverage": true,
+      "coveredLines": 264,
+      "unestablishedLineRanges": [],
+      "ranges": [
+        {
+          "from": 1,
+          "to": 100,
+          "execBlock": 10,
+          "exactFullChunkInLoggedOutput": false
+        },
+        {
+          "from": 101,
+          "to": 200,
+          "execBlock": 12,
+          "exactFullChunkInLoggedOutput": false
+        },
+        {
+          "from": 201,
+          "to": 264,
+          "execBlock": 13,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 1,
+          "to": 100,
+          "execBlock": 16,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 101,
+          "to": 200,
+          "execBlock": 17,
+          "exactFullChunkInLoggedOutput": true
+        }
+      ]
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/frozen-inputs/audit.schema.json",
+      "lines": 82,
+      "exactFullDocumentInLoggedOutput": true,
+      "completeRangeCoverage": true,
+      "coveredLines": 82,
+      "unestablishedLineRanges": [],
+      "ranges": [
+        {
+          "from": 1,
+          "to": 82,
+          "execBlock": 5,
+          "exactFullChunkInLoggedOutput": true
+        }
+      ]
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/runtime-qa-compact.json",
+      "lines": 22373,
+      "exactFullDocumentInLoggedOutput": false,
+      "completeRangeCoverage": true,
+      "coveredLines": 22373,
+      "unestablishedLineRanges": [],
+      "ranges": [
+        {
+          "from": 1,
+          "to": 100,
+          "execBlock": 22,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 101,
+          "to": 200,
+          "execBlock": 23,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 201,
+          "to": 300,
+          "execBlock": 24,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 301,
+          "to": 400,
+          "execBlock": 25,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 401,
+          "to": 500,
+          "execBlock": 26,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 501,
+          "to": 600,
+          "execBlock": 27,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 601,
+          "to": 700,
+          "execBlock": 28,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 701,
+          "to": 800,
+          "execBlock": 29,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 801,
+          "to": 900,
+          "execBlock": 30,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 901,
+          "to": 1000,
+          "execBlock": 31,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 1001,
+          "to": 1100,
+          "execBlock": 32,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 1101,
+          "to": 1200,
+          "execBlock": 33,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 1201,
+          "to": 1300,
+          "execBlock": 34,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 1301,
+          "to": 1400,
+          "execBlock": 35,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 1401,
+          "to": 1500,
+          "execBlock": 36,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 1501,
+          "to": 1600,
+          "execBlock": 37,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 1601,
+          "to": 1700,
+          "execBlock": 38,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 1701,
+          "to": 1800,
+          "execBlock": 39,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 1801,
+          "to": 1900,
+          "execBlock": 40,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 1901,
+          "to": 2000,
+          "execBlock": 41,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 2001,
+          "to": 2100,
+          "execBlock": 42,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 2101,
+          "to": 2200,
+          "execBlock": 43,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 2201,
+          "to": 2300,
+          "execBlock": 44,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 2301,
+          "to": 2400,
+          "execBlock": 45,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 2401,
+          "to": 2500,
+          "execBlock": 46,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 2501,
+          "to": 2600,
+          "execBlock": 47,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 2601,
+          "to": 2700,
+          "execBlock": 48,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 2701,
+          "to": 2800,
+          "execBlock": 49,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 2801,
+          "to": 2900,
+          "execBlock": 50,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 2901,
+          "to": 3000,
+          "execBlock": 51,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 3001,
+          "to": 3100,
+          "execBlock": 52,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 3101,
+          "to": 3200,
+          "execBlock": 53,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 3201,
+          "to": 3300,
+          "execBlock": 54,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 3301,
+          "to": 3400,
+          "execBlock": 55,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 3401,
+          "to": 3500,
+          "execBlock": 56,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 3501,
+          "to": 3600,
+          "execBlock": 57,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 3601,
+          "to": 3700,
+          "execBlock": 58,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 3701,
+          "to": 3800,
+          "execBlock": 59,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 3801,
+          "to": 3900,
+          "execBlock": 60,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 3901,
+          "to": 4000,
+          "execBlock": 61,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 4001,
+          "to": 4100,
+          "execBlock": 62,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 4101,
+          "to": 4200,
+          "execBlock": 63,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 4201,
+          "to": 4300,
+          "execBlock": 64,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 4301,
+          "to": 4400,
+          "execBlock": 65,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 4401,
+          "to": 4500,
+          "execBlock": 66,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 4501,
+          "to": 4600,
+          "execBlock": 67,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 4601,
+          "to": 4700,
+          "execBlock": 68,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 4701,
+          "to": 4800,
+          "execBlock": 69,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 4801,
+          "to": 4900,
+          "execBlock": 70,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 4901,
+          "to": 5000,
+          "execBlock": 71,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 5001,
+          "to": 5100,
+          "execBlock": 72,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 5101,
+          "to": 5200,
+          "execBlock": 73,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 5201,
+          "to": 5300,
+          "execBlock": 74,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 5301,
+          "to": 5400,
+          "execBlock": 75,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 5401,
+          "to": 5500,
+          "execBlock": 76,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 5501,
+          "to": 5600,
+          "execBlock": 77,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 5601,
+          "to": 5700,
+          "execBlock": 78,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 5701,
+          "to": 5800,
+          "execBlock": 79,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 5801,
+          "to": 5900,
+          "execBlock": 80,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 5901,
+          "to": 6000,
+          "execBlock": 81,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 6001,
+          "to": 6100,
+          "execBlock": 82,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 6101,
+          "to": 6200,
+          "execBlock": 83,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 6201,
+          "to": 6300,
+          "execBlock": 84,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 6301,
+          "to": 6400,
+          "execBlock": 85,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 6401,
+          "to": 6500,
+          "execBlock": 86,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 6501,
+          "to": 6600,
+          "execBlock": 87,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 6601,
+          "to": 6700,
+          "execBlock": 88,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 6701,
+          "to": 6800,
+          "execBlock": 89,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 6801,
+          "to": 6900,
+          "execBlock": 90,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 6901,
+          "to": 7000,
+          "execBlock": 91,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 7001,
+          "to": 7100,
+          "execBlock": 92,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 7101,
+          "to": 7200,
+          "execBlock": 93,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 7201,
+          "to": 7300,
+          "execBlock": 94,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 7301,
+          "to": 7400,
+          "execBlock": 95,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 7401,
+          "to": 7500,
+          "execBlock": 96,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 7501,
+          "to": 7600,
+          "execBlock": 97,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 7601,
+          "to": 7700,
+          "execBlock": 98,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 7701,
+          "to": 7800,
+          "execBlock": 99,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 7801,
+          "to": 7900,
+          "execBlock": 100,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 7901,
+          "to": 8000,
+          "execBlock": 101,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 8001,
+          "to": 8100,
+          "execBlock": 102,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 8101,
+          "to": 8200,
+          "execBlock": 103,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 8201,
+          "to": 8300,
+          "execBlock": 104,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 8301,
+          "to": 8400,
+          "execBlock": 105,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 8401,
+          "to": 8500,
+          "execBlock": 106,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 8501,
+          "to": 8600,
+          "execBlock": 107,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 8601,
+          "to": 8700,
+          "execBlock": 108,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 8701,
+          "to": 8800,
+          "execBlock": 109,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 8801,
+          "to": 8900,
+          "execBlock": 110,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 8901,
+          "to": 9000,
+          "execBlock": 111,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 9001,
+          "to": 9100,
+          "execBlock": 112,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 9101,
+          "to": 9200,
+          "execBlock": 113,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 9201,
+          "to": 9300,
+          "execBlock": 114,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 9301,
+          "to": 9400,
+          "execBlock": 115,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 9401,
+          "to": 9500,
+          "execBlock": 116,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 9501,
+          "to": 9600,
+          "execBlock": 117,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 9601,
+          "to": 9700,
+          "execBlock": 118,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 9701,
+          "to": 9800,
+          "execBlock": 119,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 9801,
+          "to": 9900,
+          "execBlock": 120,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 9901,
+          "to": 10000,
+          "execBlock": 121,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 10001,
+          "to": 10100,
+          "execBlock": 122,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 10101,
+          "to": 10200,
+          "execBlock": 123,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 10201,
+          "to": 10300,
+          "execBlock": 124,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 10301,
+          "to": 10400,
+          "execBlock": 125,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 10401,
+          "to": 10500,
+          "execBlock": 126,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 10501,
+          "to": 10600,
+          "execBlock": 127,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 10501,
+          "to": 10600,
+          "execBlock": 128,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 10601,
+          "to": 10700,
+          "execBlock": 129,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 10701,
+          "to": 10800,
+          "execBlock": 130,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 10801,
+          "to": 10900,
+          "execBlock": 131,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 10901,
+          "to": 11000,
+          "execBlock": 132,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 11001,
+          "to": 11100,
+          "execBlock": 133,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 11101,
+          "to": 11200,
+          "execBlock": 134,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 11201,
+          "to": 11300,
+          "execBlock": 135,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 11301,
+          "to": 11400,
+          "execBlock": 136,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 11401,
+          "to": 11500,
+          "execBlock": 137,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 11501,
+          "to": 11600,
+          "execBlock": 138,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 11601,
+          "to": 11700,
+          "execBlock": 139,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 11701,
+          "to": 11800,
+          "execBlock": 140,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 11801,
+          "to": 11900,
+          "execBlock": 141,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 11901,
+          "to": 12000,
+          "execBlock": 142,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 12001,
+          "to": 12100,
+          "execBlock": 143,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 12101,
+          "to": 12200,
+          "execBlock": 144,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 12201,
+          "to": 12300,
+          "execBlock": 145,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 12301,
+          "to": 12400,
+          "execBlock": 146,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 12401,
+          "to": 12500,
+          "execBlock": 147,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 12501,
+          "to": 12600,
+          "execBlock": 148,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 12601,
+          "to": 12700,
+          "execBlock": 149,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 12701,
+          "to": 12800,
+          "execBlock": 150,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 12801,
+          "to": 12900,
+          "execBlock": 151,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 12901,
+          "to": 13000,
+          "execBlock": 152,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 13001,
+          "to": 13100,
+          "execBlock": 153,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 13101,
+          "to": 13200,
+          "execBlock": 154,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 13201,
+          "to": 13300,
+          "execBlock": 155,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 13301,
+          "to": 13400,
+          "execBlock": 156,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 13401,
+          "to": 13500,
+          "execBlock": 157,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 13501,
+          "to": 13600,
+          "execBlock": 158,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 13601,
+          "to": 13700,
+          "execBlock": 159,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 13701,
+          "to": 13800,
+          "execBlock": 160,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 13801,
+          "to": 13900,
+          "execBlock": 161,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 13901,
+          "to": 14000,
+          "execBlock": 162,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 14001,
+          "to": 14100,
+          "execBlock": 163,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 14101,
+          "to": 14200,
+          "execBlock": 164,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 14201,
+          "to": 14300,
+          "execBlock": 165,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 14301,
+          "to": 14400,
+          "execBlock": 166,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 14401,
+          "to": 14500,
+          "execBlock": 167,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 14501,
+          "to": 14600,
+          "execBlock": 168,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 14601,
+          "to": 14700,
+          "execBlock": 169,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 14701,
+          "to": 14800,
+          "execBlock": 170,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 14801,
+          "to": 14900,
+          "execBlock": 171,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 14901,
+          "to": 15000,
+          "execBlock": 172,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 15001,
+          "to": 15100,
+          "execBlock": 173,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 15101,
+          "to": 15200,
+          "execBlock": 174,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 15201,
+          "to": 15300,
+          "execBlock": 175,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 15301,
+          "to": 15400,
+          "execBlock": 176,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 15401,
+          "to": 15500,
+          "execBlock": 177,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 15501,
+          "to": 15600,
+          "execBlock": 178,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 15601,
+          "to": 15700,
+          "execBlock": 179,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 15701,
+          "to": 15800,
+          "execBlock": 180,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 15801,
+          "to": 15900,
+          "execBlock": 181,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 15901,
+          "to": 16000,
+          "execBlock": 182,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 16001,
+          "to": 16100,
+          "execBlock": 183,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 16101,
+          "to": 16200,
+          "execBlock": 184,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 16201,
+          "to": 16300,
+          "execBlock": 185,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 16301,
+          "to": 16400,
+          "execBlock": 186,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 16401,
+          "to": 16500,
+          "execBlock": 187,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 16501,
+          "to": 16600,
+          "execBlock": 188,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 16601,
+          "to": 16700,
+          "execBlock": 189,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 16701,
+          "to": 16800,
+          "execBlock": 190,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 16801,
+          "to": 16900,
+          "execBlock": 191,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 16901,
+          "to": 17000,
+          "execBlock": 192,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 17001,
+          "to": 17100,
+          "execBlock": 193,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 17101,
+          "to": 17200,
+          "execBlock": 194,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 17201,
+          "to": 17300,
+          "execBlock": 195,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 17301,
+          "to": 17400,
+          "execBlock": 196,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 17401,
+          "to": 17500,
+          "execBlock": 197,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 17501,
+          "to": 17600,
+          "execBlock": 198,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 17601,
+          "to": 17700,
+          "execBlock": 199,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 17701,
+          "to": 17800,
+          "execBlock": 200,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 17801,
+          "to": 17900,
+          "execBlock": 201,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 17901,
+          "to": 18000,
+          "execBlock": 202,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 18001,
+          "to": 18100,
+          "execBlock": 203,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 18101,
+          "to": 18200,
+          "execBlock": 204,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 18201,
+          "to": 18300,
+          "execBlock": 205,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 18301,
+          "to": 18400,
+          "execBlock": 206,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 18401,
+          "to": 18500,
+          "execBlock": 207,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 18501,
+          "to": 18600,
+          "execBlock": 208,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 18601,
+          "to": 18700,
+          "execBlock": 209,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 18701,
+          "to": 18800,
+          "execBlock": 210,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 18801,
+          "to": 18900,
+          "execBlock": 211,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 18901,
+          "to": 19000,
+          "execBlock": 212,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 19001,
+          "to": 19100,
+          "execBlock": 213,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 19101,
+          "to": 19200,
+          "execBlock": 214,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 19201,
+          "to": 19300,
+          "execBlock": 215,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 19301,
+          "to": 19400,
+          "execBlock": 216,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 19401,
+          "to": 19500,
+          "execBlock": 217,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 19501,
+          "to": 19600,
+          "execBlock": 218,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 19601,
+          "to": 19700,
+          "execBlock": 219,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 19701,
+          "to": 19800,
+          "execBlock": 220,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 19801,
+          "to": 19900,
+          "execBlock": 221,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 19901,
+          "to": 20000,
+          "execBlock": 222,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 20001,
+          "to": 20100,
+          "execBlock": 223,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 20101,
+          "to": 20200,
+          "execBlock": 224,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 20201,
+          "to": 20300,
+          "execBlock": 225,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 20301,
+          "to": 20400,
+          "execBlock": 226,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 20401,
+          "to": 20500,
+          "execBlock": 227,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 20501,
+          "to": 20600,
+          "execBlock": 228,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 20601,
+          "to": 20700,
+          "execBlock": 229,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 20701,
+          "to": 20800,
+          "execBlock": 230,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 20801,
+          "to": 20900,
+          "execBlock": 231,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 20901,
+          "to": 21000,
+          "execBlock": 232,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 21001,
+          "to": 21100,
+          "execBlock": 233,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 21101,
+          "to": 21200,
+          "execBlock": 234,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 21201,
+          "to": 21300,
+          "execBlock": 235,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 21301,
+          "to": 21400,
+          "execBlock": 236,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 21401,
+          "to": 21500,
+          "execBlock": 237,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 21501,
+          "to": 21600,
+          "execBlock": 238,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 21601,
+          "to": 21700,
+          "execBlock": 239,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 21701,
+          "to": 21800,
+          "execBlock": 240,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 21801,
+          "to": 21900,
+          "execBlock": 241,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 21901,
+          "to": 22000,
+          "execBlock": 242,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 22001,
+          "to": 22100,
+          "execBlock": 243,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 22101,
+          "to": 22200,
+          "execBlock": 244,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 22201,
+          "to": 22300,
+          "execBlock": 245,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 22301,
+          "to": 22373,
+          "execBlock": 246,
+          "exactFullChunkInLoggedOutput": true
+        }
+      ]
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/runtime-compaction-verification.json",
+      "lines": 21,
+      "exactFullDocumentInLoggedOutput": true,
+      "completeRangeCoverage": true,
+      "coveredLines": 21,
+      "unestablishedLineRanges": [],
+      "ranges": [
+        {
+          "from": 1,
+          "to": 21,
+          "execBlock": 18,
+          "exactFullChunkInLoggedOutput": true
+        }
+      ]
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/runtime-enrichment-verification.json",
+      "lines": 24,
+      "exactFullDocumentInLoggedOutput": true,
+      "completeRangeCoverage": true,
+      "coveredLines": 24,
+      "unestablishedLineRanges": [],
+      "ranges": [
+        {
+          "from": 1,
+          "to": 24,
+          "execBlock": 19,
+          "exactFullChunkInLoggedOutput": true
+        }
+      ]
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/runtime-independent-verification.json",
+      "lines": 633,
+      "exactFullDocumentInLoggedOutput": false,
+      "completeRangeCoverage": true,
+      "coveredLines": 633,
+      "unestablishedLineRanges": [],
+      "ranges": [
+        {
+          "from": 1,
+          "to": 100,
+          "execBlock": 247,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 101,
+          "to": 200,
+          "execBlock": 248,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 201,
+          "to": 300,
+          "execBlock": 249,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 301,
+          "to": 400,
+          "execBlock": 250,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 401,
+          "to": 500,
+          "execBlock": 251,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 501,
+          "to": 600,
+          "execBlock": 252,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 601,
+          "to": 633,
+          "execBlock": 253,
+          "exactFullChunkInLoggedOutput": true
+        }
+      ]
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/runtime-inline-reconciliation.json",
+      "lines": 25,
+      "exactFullDocumentInLoggedOutput": true,
+      "completeRangeCoverage": true,
+      "coveredLines": 25,
+      "unestablishedLineRanges": [],
+      "ranges": [
+        {
+          "from": 1,
+          "to": 25,
+          "execBlock": 20,
+          "exactFullChunkInLoggedOutput": true
+        }
+      ]
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/barcode-browser-verification.json",
+      "lines": 644,
+      "exactFullDocumentInLoggedOutput": false,
+      "completeRangeCoverage": true,
+      "coveredLines": 644,
+      "unestablishedLineRanges": [],
+      "ranges": [
+        {
+          "from": 1,
+          "to": 100,
+          "execBlock": 254,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 101,
+          "to": 200,
+          "execBlock": 255,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 201,
+          "to": 300,
+          "execBlock": 256,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 301,
+          "to": 400,
+          "execBlock": 257,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 401,
+          "to": 500,
+          "execBlock": 258,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 501,
+          "to": 600,
+          "execBlock": 259,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 601,
+          "to": 644,
+          "execBlock": 260,
+          "exactFullChunkInLoggedOutput": true
+        }
+      ]
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/footer-runtime-root-result.json",
+      "lines": 165,
+      "exactFullDocumentInLoggedOutput": false,
+      "completeRangeCoverage": true,
+      "coveredLines": 165,
+      "unestablishedLineRanges": [],
+      "ranges": [
+        {
+          "from": 1,
+          "to": 100,
+          "execBlock": 261,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 101,
+          "to": 165,
+          "execBlock": 262,
+          "exactFullChunkInLoggedOutput": true
+        }
+      ]
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-13/barcode-browser-attempt-1-exit.json",
+      "lines": 29,
+      "exactFullDocumentInLoggedOutput": true,
+      "completeRangeCoverage": true,
+      "coveredLines": 29,
+      "unestablishedLineRanges": [],
+      "ranges": [
+        {
+          "from": 1,
+          "to": 29,
+          "execBlock": 21,
+          "exactFullChunkInLoggedOutput": true
+        }
+      ]
+    }
+  ],
+  "loggedExecCommands": [
+    "/bin/zsh -lc 'cat .agents/skills/impeccable/SKILL.md'",
+    "/bin/zsh -lc 'wc -l output/ui-loop/s2/loop-13/frozen-inputs/PRODUCT.md output/ui-loop/s2/loop-13/frozen-inputs/design-system.md output/ui-loop/s2/loop-13/frozen-inputs/rubric.md output/ui-loop/s2/loop-13/frozen-inputs/decisions.md output/ui-loop/s2/loop-13/frozen-inputs/ui-competitive-benchmark-2026-11-04.md output/ui-loop/s2/loop-13/frozen-inputs/audit.schema.json output/ui-loop/s2/loop-13/runtime-qa-compact.json output/ui-loop/s2/loop-13/runtime-compaction-verification.json output/ui-loop/s2/loop-13/runtime-enrichment-verification.json output/ui-loop/s2/loop-13/runtime-independent-verification.json output/ui-loop/s2/loop-13/runtime-inline-reconciliation.json output/ui-loop/s2/loop-13/barcode-browser-verification.json output/ui-loop/s2/loop-13/footer-runtime-root-result.json output/ui-loop/s2/loop-13/barcode-browser-attempt-1-exit.json'",
+    "/bin/zsh -lc \"sed -n '1,100p' output/ui-loop/s2/loop-13/frozen-inputs/PRODUCT.md\"",
+    "/bin/zsh -lc \"sed -n '1,100p' output/ui-loop/s2/loop-13/frozen-inputs/rubric.md\"",
+    "/bin/zsh -lc \"sed -n '1,100p' output/ui-loop/s2/loop-13/frozen-inputs/decisions.md\"",
+    "/bin/zsh -lc \"sed -n '1,100p' output/ui-loop/s2/loop-13/frozen-inputs/audit.schema.json\"",
+    "/bin/zsh -lc \"sed -n '1,100p' .agents/skills/impeccable/reference/audit.md\"",
+    "/bin/zsh -lc 'wc -c output/ui-loop/s2/loop-13/runtime-qa-compact.json'",
+    "/bin/zsh -lc \"sed -n '1,100p' output/ui-loop/s2/loop-13/frozen-inputs/design-system.md\"",
+    "/bin/zsh -lc \"sed -n '101,200p' output/ui-loop/s2/loop-13/frozen-inputs/design-system.md\"",
+    "/bin/zsh -lc \"sed -n '1,100p' output/ui-loop/s2/loop-13/frozen-inputs/ui-competitive-benchmark-2026-11-04.md\"",
+    "/bin/zsh -lc \"sed -n '201,300p' output/ui-loop/s2/loop-13/frozen-inputs/design-system.md\"",
+    "/bin/zsh -lc \"sed -n '101,200p' output/ui-loop/s2/loop-13/frozen-inputs/ui-competitive-benchmark-2026-11-04.md\"",
+    "/bin/zsh -lc \"sed -n '201,300p' output/ui-loop/s2/loop-13/frozen-inputs/ui-competitive-benchmark-2026-11-04.md\"",
+    "/bin/zsh -lc \"sed -n '101,200p' output/ui-loop/s2/loop-13/frozen-inputs/design-system.md\"",
+    "/bin/zsh -lc \"sed -n '201,274p' output/ui-loop/s2/loop-13/frozen-inputs/design-system.md\"",
+    "/bin/zsh -lc \"sed -n '1,100p' output/ui-loop/s2/loop-13/frozen-inputs/ui-competitive-benchmark-2026-11-04.md\"",
+    "/bin/zsh -lc \"sed -n '101,200p' output/ui-loop/s2/loop-13/frozen-inputs/ui-competitive-benchmark-2026-11-04.md\"",
+    "/bin/zsh -lc \"sed -n '1,100p' output/ui-loop/s2/loop-13/runtime-compaction-verification.json\"",
+    "/bin/zsh -lc \"sed -n '1,100p' output/ui-loop/s2/loop-13/runtime-enrichment-verification.json\"",
+    "/bin/zsh -lc \"sed -n '1,100p' output/ui-loop/s2/loop-13/runtime-inline-reconciliation.json\"",
+    "/bin/zsh -lc \"sed -n '1,100p' output/ui-loop/s2/loop-13/barcode-browser-attempt-1-exit.json\"",
+    "/bin/zsh -lc \"sed -n '1,100p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '101,200p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '201,300p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '301,400p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '401,500p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '501,600p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '601,700p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '701,800p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '801,900p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '901,1000p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '1001,1100p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '1101,1200p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '1201,1300p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '1301,1400p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '1401,1500p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '1501,1600p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '1601,1700p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '1701,1800p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '1801,1900p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '1901,2000p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '2001,2100p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '2101,2200p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '2201,2300p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '2301,2400p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '2401,2500p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '2501,2600p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '2601,2700p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '2701,2800p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '2801,2900p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '2901,3000p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '3001,3100p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '3101,3200p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '3201,3300p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '3301,3400p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '3401,3500p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '3501,3600p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '3601,3700p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '3701,3800p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '3801,3900p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '3901,4000p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '4001,4100p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '4101,4200p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '4201,4300p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '4301,4400p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '4401,4500p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '4501,4600p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '4601,4700p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '4701,4800p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '4801,4900p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '4901,5000p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '5001,5100p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '5101,5200p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '5201,5300p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '5301,5400p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '5401,5500p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '5501,5600p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '5601,5700p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '5701,5800p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '5801,5900p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '5901,6000p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '6001,6100p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '6101,6200p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '6201,6300p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '6301,6400p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '6401,6500p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '6501,6600p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '6601,6700p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '6701,6800p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '6801,6900p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '6901,7000p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '7001,7100p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '7101,7200p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '7201,7300p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '7301,7400p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '7401,7500p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '7501,7600p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '7601,7700p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '7701,7800p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '7801,7900p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '7901,8000p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '8001,8100p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '8101,8200p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '8201,8300p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '8301,8400p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '8401,8500p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '8501,8600p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '8601,8700p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '8701,8800p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '8801,8900p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '8901,9000p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '9001,9100p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '9101,9200p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '9201,9300p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '9301,9400p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '9401,9500p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '9501,9600p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '9601,9700p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '9701,9800p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '9801,9900p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '9901,10000p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '10001,10100p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '10101,10200p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '10201,10300p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '10301,10400p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '10401,10500p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '10501,10600p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '10501,10600p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '10601,10700p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '10701,10800p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '10801,10900p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '10901,11000p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '11001,11100p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '11101,11200p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '11201,11300p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '11301,11400p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '11401,11500p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '11501,11600p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '11601,11700p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '11701,11800p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '11801,11900p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '11901,12000p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '12001,12100p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '12101,12200p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '12201,12300p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '12301,12400p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '12401,12500p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '12501,12600p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '12601,12700p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '12701,12800p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '12801,12900p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '12901,13000p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '13001,13100p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '13101,13200p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '13201,13300p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '13301,13400p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '13401,13500p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '13501,13600p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '13601,13700p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '13701,13800p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '13801,13900p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '13901,14000p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '14001,14100p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '14101,14200p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '14201,14300p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '14301,14400p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '14401,14500p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '14501,14600p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '14601,14700p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '14701,14800p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '14801,14900p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '14901,15000p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '15001,15100p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '15101,15200p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '15201,15300p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '15301,15400p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '15401,15500p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '15501,15600p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '15601,15700p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '15701,15800p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '15801,15900p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '15901,16000p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '16001,16100p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '16101,16200p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '16201,16300p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '16301,16400p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '16401,16500p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '16501,16600p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '16601,16700p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '16701,16800p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '16801,16900p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '16901,17000p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '17001,17100p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '17101,17200p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '17201,17300p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '17301,17400p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '17401,17500p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '17501,17600p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '17601,17700p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '17701,17800p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '17801,17900p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '17901,18000p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '18001,18100p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '18101,18200p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '18201,18300p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '18301,18400p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '18401,18500p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '18501,18600p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '18601,18700p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '18701,18800p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '18801,18900p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '18901,19000p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '19001,19100p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '19101,19200p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '19201,19300p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '19301,19400p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '19401,19500p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '19501,19600p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '19601,19700p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '19701,19800p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '19801,19900p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '19901,20000p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '20001,20100p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '20101,20200p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '20201,20300p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '20301,20400p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '20401,20500p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '20501,20600p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '20601,20700p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '20701,20800p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '20801,20900p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '20901,21000p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '21001,21100p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '21101,21200p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '21201,21300p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '21301,21400p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '21401,21500p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '21501,21600p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '21601,21700p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '21701,21800p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '21801,21900p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '21901,22000p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '22001,22100p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '22101,22200p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '22201,22300p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '22301,22373p' output/ui-loop/s2/loop-13/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '1,100p' output/ui-loop/s2/loop-13/runtime-independent-verification.json\"",
+    "/bin/zsh -lc \"sed -n '101,200p' output/ui-loop/s2/loop-13/runtime-independent-verification.json\"",
+    "/bin/zsh -lc \"sed -n '201,300p' output/ui-loop/s2/loop-13/runtime-independent-verification.json\"",
+    "/bin/zsh -lc \"sed -n '301,400p' output/ui-loop/s2/loop-13/runtime-independent-verification.json\"",
+    "/bin/zsh -lc \"sed -n '401,500p' output/ui-loop/s2/loop-13/runtime-independent-verification.json\"",
+    "/bin/zsh -lc \"sed -n '501,600p' output/ui-loop/s2/loop-13/runtime-independent-verification.json\"",
+    "/bin/zsh -lc \"sed -n '601,633p' output/ui-loop/s2/loop-13/runtime-independent-verification.json\"",
+    "/bin/zsh -lc \"sed -n '1,100p' output/ui-loop/s2/loop-13/barcode-browser-verification.json\"",
+    "/bin/zsh -lc \"sed -n '101,200p' output/ui-loop/s2/loop-13/barcode-browser-verification.json\"",
+    "/bin/zsh -lc \"sed -n '201,300p' output/ui-loop/s2/loop-13/barcode-browser-verification.json\"",
+    "/bin/zsh -lc \"sed -n '301,400p' output/ui-loop/s2/loop-13/barcode-browser-verification.json\"",
+    "/bin/zsh -lc \"sed -n '401,500p' output/ui-loop/s2/loop-13/barcode-browser-verification.json\"",
+    "/bin/zsh -lc \"sed -n '501,600p' output/ui-loop/s2/loop-13/barcode-browser-verification.json\"",
+    "/bin/zsh -lc \"sed -n '601,644p' output/ui-loop/s2/loop-13/barcode-browser-verification.json\"",
+    "/bin/zsh -lc \"sed -n '1,100p' output/ui-loop/s2/loop-13/footer-runtime-root-result.json\"",
+    "/bin/zsh -lc \"sed -n '101,165p' output/ui-loop/s2/loop-13/footer-runtime-root-result.json\"",
+    "/bin/zsh -lc \"rg --files src/features/finishedGoods/jobScan src/app/'[locale]'/'(desktop)'/finished-goods/scan src/app/'[locale]'/'(desktop)'/finished-goods/packages/scan\"",
+    "/bin/zsh -lc \"rg -n 'Image info|imageInfo|imageHelp|source-controls|sourceControls|details|summary|scanTarget|nextScan|barcodePanel|intakeMode' src/features/finishedGoods/BarcodeImagePicker.tsx src/features/finishedGoods/jobScan/JobScanScreen.tsx src/features/finishedGoods/jobScan/JobScanRecordRow.tsx src/features/finishedGoods/jobScan/JobScanRecords.tsx src/features/finishedGoods/BarcodeCameraBox.tsx messages/en.json messages/th.json\"",
+    "/bin/zsh -lc \"sed -n '1,100p' output/ui-loop/s2/loop-13/scan-ticket-incomplete__en-mobile-dark.aria.yml\"",
+    "/bin/zsh -lc \"nl -ba 'src/features/finishedGoods/BarcodeImagePicker.tsx' | sed -n '201,280p'\"",
+    "/bin/zsh -lc \"nl -ba 'src/features/finishedGoods/BarcodeCameraBox.tsx' | sed -n '1,100p'\"",
+    "/bin/zsh -lc \"nl -ba 'src/features/finishedGoods/jobScan/JobScanScreen.tsx' | sed -n '701,800p'\"",
+    "/bin/zsh -lc \"nl -ba 'src/features/finishedGoods/jobScan/JobScanScreen.tsx' | sed -n '801,900p'\"",
+    "/bin/zsh -lc \"nl -ba 'src/features/finishedGoods/jobScan/AcquisitionModes.tsx' | sed -n '1,100p'\"",
+    "/bin/zsh -lc \"nl -ba 'src/features/finishedGoods/jobScan/JobScanRecordRow.tsx' | sed -n '1,100p'\"",
+    "/bin/zsh -lc \"nl -ba 'src/features/finishedGoods/BarcodeCameraBox.tsx' | sed -n '101,200p'\"",
+    "/bin/zsh -lc \"nl -ba 'src/features/finishedGoods/BarcodeImagePicker.tsx' | sed -n '170,200p'\"",
+    "/bin/zsh -lc \"nl -ba 'src/features/finishedGoods/jobScan/JobScanRecordRow.tsx' | sed -n '101,200p'\"",
+    "/bin/zsh -lc \"nl -ba 'src/features/finishedGoods/jobScan/ScanProgress.tsx' | sed -n '1,100p'\"",
+    "/bin/zsh -lc \"nl -ba 'src/features/finishedGoods/jobScan/JobScanScreen.tsx' | sed -n '901,1000p'\"",
+    "/bin/zsh -lc \"rg -n 'recordsTitle|recordsHint|Heading|CollectionToolbar|PaginationFooter|filter' src/features/finishedGoods/jobScan/JobScanRecords.tsx\"",
+    "/bin/zsh -lc \"sed -n '1,100p' output/ui-loop/s2/loop-13/scan-save-blocked__en-mobile-dark.aria.yml\"",
+    "/bin/zsh -lc \"nl -ba 'src/features/finishedGoods/jobScan/JobScanRecords.tsx' | sed -n '331,430p'\"",
+    "/bin/zsh -lc \"nl -ba 'src/features/finishedGoods/jobScan/TicketCard.tsx' | sed -n '1,100p'\"",
+    "/bin/zsh -lc \"nl -ba 'src/features/finishedGoods/BarcodeCameraBox.tsx' | sed -n '195,240p'\"",
+    "/bin/zsh -lc \"nl -ba 'messages/en.json' | sed -n '1600,1699p'\"",
+    "/bin/zsh -lc \"nl -ba 'messages/th.json' | sed -n '1600,1699p'\"",
+    "/bin/zsh -lc \"sed -n '1,100p' output/ui-loop/s2/loop-13/scan-records-all__en-mobile-dark.aria.yml\"",
+    "/bin/zsh -lc \"sed -n '101,200p' output/ui-loop/s2/loop-13/scan-records-all__en-mobile-dark.aria.yml\"",
+    "/bin/zsh -lc \"sed -n '101,200p' .agents/skills/impeccable/reference/audit.md\""
+  ],
+  "limits": [
+    "Exact cat/sed output matching only; other methods require separate manual review.",
+    "Logged availability plus semantic attestation are distinct. No image proof is inferred here."
+  ]
+}

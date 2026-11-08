@@ -1,0 +1,12 @@
+{
+  "schemaValid": true,
+  "exactPromptScreens": [
+    "scan-records-no-match",
+    "scan-saved",
+    "scan-records-delete-confirm",
+    "package-scan",
+    "package-scan-progress"
+  ],
+  "rawSha256": "2b9e2f5c2982b0b5f8734b46d3c963fb054ca4a999cc1d0bd4f6f003bbea6a26",
+  "protocolEligibility": false
+}

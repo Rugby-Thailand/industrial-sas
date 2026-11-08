@@ -1,0 +1,2436 @@
+{
+  "formatterExit": 0,
+  "files": [
+    {
+      "source": "output/ui-loop/s2/loop-13/access-output-proof.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-access-output-proof.py",
+      "sourceSha256": "35642657ad15c2df10a7705513aba5aced0fb2872dd7830426d81953a99a6f40",
+      "copySha256": "35642657ad15c2df10a7705513aba5aced0fb2872dd7830426d81953a99a6f40",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/annotation-adapter-batch-1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-annotation-adapter-batch-1.json",
+      "sourceSha256": "01871008e8f8df4870f0c32f5c31a1bb08f17211df8d787fb0fcce77d9058a11",
+      "copySha256": "01871008e8f8df4870f0c32f5c31a1bb08f17211df8d787fb0fcce77d9058a11",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/annotation-adapter-batch-2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-annotation-adapter-batch-2.json",
+      "sourceSha256": "277a12fa939ca845f91f32a11f1ed10a758d154dc30d97bb6611763123436f02",
+      "copySha256": "277a12fa939ca845f91f32a11f1ed10a758d154dc30d97bb6611763123436f02",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/annotation-adapter-batch-3.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-annotation-adapter-batch-3.json",
+      "sourceSha256": "b4b8e5cd16de6e6697b8395b5669ca0d8a85184ec02a89ec34cb1569aa738aef",
+      "copySha256": "b4b8e5cd16de6e6697b8395b5669ca0d8a85184ec02a89ec34cb1569aa738aef",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/annotation-adapter-batch-4.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-annotation-adapter-batch-4.json",
+      "sourceSha256": "061be2cbdfad8abe59abee90a1b64570023ebc71866f2b62bb845d01f65de724",
+      "copySha256": "061be2cbdfad8abe59abee90a1b64570023ebc71866f2b62bb845d01f65de724",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/annotation-adapter.mjs",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-annotation-adapter.mjs",
+      "sourceSha256": "7031773d7d427df7f3e978f6c6d627757d1e7389777b33b78488cbccd7c951db",
+      "copySha256": "2bc25d69a661542569577e50ccf6a9d20131c43bdb1e5e52a37b72785e841389",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/annotation-items-draft.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-annotation-items-draft.json",
+      "sourceSha256": "f9fc0e8678083e6465e29adb886e5527aeccb5fce27fe3a6ada5a2ee7a5785ae",
+      "copySha256": "558be6233e02497b68767be5f666e85a50a1df46319dd59065394dd59ca757f3",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/annotation-renderer-binding.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-annotation-renderer-binding.json",
+      "sourceSha256": "fc60c7687ed4d2cad81b5b220aa064aa6866e6604fbba47c9ea3d499894db051",
+      "copySha256": "fc60c7687ed4d2cad81b5b220aa064aa6866e6604fbba47c9ea3d499894db051",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/annotation-verification.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-annotation-verification.json",
+      "sourceSha256": "5baad6f96399d48cfb2f2681363e2596bb660b7abb54d48ff56a4cad74a669f8",
+      "copySha256": "5baad6f96399d48cfb2f2681363e2596bb660b7abb54d48ff56a4cad74a669f8",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/audit-opus.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-audit-opus.json",
+      "sourceSha256": "caa9b11303662737b70d997977fbe107d7943d67c0ba343c0ac00b898b5e4f07",
+      "copySha256": "caa9b11303662737b70d997977fbe107d7943d67c0ba343c0ac00b898b5e4f07",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/audit-preparation-proposal.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-audit-preparation-proposal.json",
+      "sourceSha256": "c36d820cc29f73ce639c05a5e593a24a5285380e03bd2a9919d2729a73d8bbbf",
+      "copySha256": "c36d820cc29f73ce639c05a5e593a24a5285380e03bd2a9919d2729a73d8bbbf",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/audit-preparer-confirmation-delta.diff",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-audit-preparer-confirmation-delta.diff.json",
+      "sourceSha256": "2969afee5614c04faebcc8a1558d57a16190340c21a77d1f44f923df63df3dd9",
+      "copySha256": "9d07bd9f85d55f99eb5730b4ff2f433ba523f422c3a9ff6a6e22c45e34574878",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": true,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/audit-preparer-confirmation-delta.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-audit-preparer-confirmation-delta.json",
+      "sourceSha256": "4fc800cc224d658344c2e3559a866079c9dd8f49642502ba975a3293dc7cfb5c",
+      "copySha256": "4fc800cc224d658344c2e3559a866079c9dd8f49642502ba975a3293dc7cfb5c",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/audit-sol.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-audit-sol.json",
+      "sourceSha256": "54fe0feba46c19622ccd895c439db22b04ea9b3381ae53ddff82d4809d9f919b",
+      "copySha256": "54fe0feba46c19622ccd895c439db22b04ea9b3381ae53ddff82d4809d9f919b",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/audit_frozen_v2.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-audit_frozen_v2.py",
+      "sourceSha256": "054972bb16edb73b918815b74e506d38488a7feeb1679cd740e938d9d818c0fd",
+      "copySha256": "054972bb16edb73b918815b74e506d38488a7feeb1679cd740e938d9d818c0fd",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/audit_guard_v2.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-audit_guard_v2.py",
+      "sourceSha256": "30ab6d6e132943f09f009585126631049ff2813aea77bb6f7fb2bbe387817412",
+      "copySha256": "30ab6d6e132943f09f009585126631049ff2813aea77bb6f7fb2bbe387817412",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/audit_observer_v5.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-audit_observer_v5.py",
+      "sourceSha256": "cd8db5fb62391a6f132412428f34e3814c5c7acd1afb48720b73ab476e29a9f7",
+      "copySha256": "cd8db5fb62391a6f132412428f34e3814c5c7acd1afb48720b73ab476e29a9f7",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/audit_queue_v5.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-audit_queue_v5.py",
+      "sourceSha256": "7db04fe0049af7e38e7fae0074b338e7c6944f9a1db36182abb80a7ca4f5a19b",
+      "copySha256": "7db04fe0049af7e38e7fae0074b338e7c6944f9a1db36182abb80a7ca4f5a19b",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/background-exit143-observation.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-background-exit143-observation.json",
+      "sourceSha256": "928a6ffad78541ef670c1b8733c105bf57497da89499b6a809242b280f27f613",
+      "copySha256": "b97db3eba8feb8d775b499d3b44819cdaedec76cf03f23d29252ff4e29c42c8e",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/barcode-assets-before-build.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-barcode-assets-before-build.json",
+      "sourceSha256": "8c5d026b2bb1562c8fb51d9d1e926cc126e03165cdd6f44ad444c77490a3aa4d",
+      "copySha256": "8c5d026b2bb1562c8fb51d9d1e926cc126e03165cdd6f44ad444c77490a3aa4d",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/barcode-browser-attempt-1-exit.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-barcode-browser-attempt-1-exit.json",
+      "sourceSha256": "e53ea388ecaaa326c63e0c00eda3750e92618c548a841fab0ba886ccef744c9a",
+      "copySha256": "b23149a87577a8368f68334ca623dbe1cdc554852e4ac49c3e64ff593e342f0a",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/barcode-browser-attempt-1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-barcode-browser-attempt-1.json",
+      "sourceSha256": "26ce2c09397a947d3b886c9a2bc32c146e31630b70a8990d541015ac89aff612",
+      "copySha256": "9c55f812d08893a21b3887cdc0312144b3f603517660fecc0d5c75afa5740fd1",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/barcode-browser-inputs.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-barcode-browser-inputs.json",
+      "sourceSha256": "85952e3102cb9d0ce0cb0af17cc1ca29da756b505a8306426e290a9bd8e6dbff",
+      "copySha256": "85952e3102cb9d0ce0cb0af17cc1ca29da756b505a8306426e290a9bd8e6dbff",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/barcode-browser-phase.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-barcode-browser-phase.py",
+      "sourceSha256": "f2f686bbf55bd13fd44b198a1065c5373607ff994b67a3409e796c2e397662dc",
+      "copySha256": "f2f686bbf55bd13fd44b198a1065c5373607ff994b67a3409e796c2e397662dc",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/barcode-browser-verification.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-barcode-browser-verification.json",
+      "sourceSha256": "e8840cb0160c4e6a6a1351eda4cffe77fd932fcc69d4e18d7e73ac88f577432e",
+      "copySha256": "e8840cb0160c4e6a6a1351eda4cffe77fd932fcc69d4e18d7e73ac88f577432e",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/batch-1-initial-pixel-inspection.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-batch-1-initial-pixel-inspection.json",
+      "sourceSha256": "267e4a7429aa139b0d2d62b1500c4d351f9a19e7619d061c0bf0d424e4ec6a96",
+      "copySha256": "267e4a7429aa139b0d2d62b1500c4d351f9a19e7619d061c0bf0d424e4ec6a96",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/batch-2-pixel-inspection.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-batch-2-pixel-inspection.json",
+      "sourceSha256": "d23d1fd32b8f56aa388ab198ec000e7cba79efcc2b4bdef6b59c7dedfdf6df36",
+      "copySha256": "d23d1fd32b8f56aa388ab198ec000e7cba79efcc2b4bdef6b59c7dedfdf6df36",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/batch-3-pixel-inspection.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-batch-3-pixel-inspection.json",
+      "sourceSha256": "e806ca03cc2d2187c6d811cff375dace682404fac89f34c78edd9892abfdd324",
+      "copySha256": "e806ca03cc2d2187c6d811cff375dace682404fac89f34c78edd9892abfdd324",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/batch-4-pixel-inspection.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-batch-4-pixel-inspection.json",
+      "sourceSha256": "4ad8993cc40eb047f5949322aba0e2b17fc1621aba4fddafb479215d7ef60b11",
+      "copySha256": "4ad8993cc40eb047f5949322aba0e2b17fc1621aba4fddafb479215d7ef60b11",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/bind-probe-after.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-bind-probe-after.json",
+      "sourceSha256": "3d562302cdb0f3839e0ee42eebdac6937e9aa273015a388eb41c4768bb615217",
+      "copySha256": "3d562302cdb0f3839e0ee42eebdac6937e9aa273015a388eb41c4768bb615217",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/bind-probe.mjs",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-bind-probe.mjs",
+      "sourceSha256": "8ba58609fa3ef065eb6301e18adea548adcf35830619243c681f0cd9f0200b37",
+      "copySha256": "63cd08f51b9e462dacbc5ef67a52bcbf903a0e3e2d325bebd78b3da9d9939789",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/blind-input-binding.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-blind-input-binding.json",
+      "sourceSha256": "1d21ba0adbd2edc7c6b1269bd759b8154952e79a64017eb508da3b720a73673c",
+      "copySha256": "1d21ba0adbd2edc7c6b1269bd759b8154952e79a64017eb508da3b720a73673c",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/browser-runtime-attempt-1-backend-after.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-browser-runtime-attempt-1-backend-after.json",
+      "sourceSha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/browser-runtime-attempt-1-backend-before.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-browser-runtime-attempt-1-backend-before.json",
+      "sourceSha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/browser-runtime-attempt-1-exit.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-browser-runtime-attempt-1-exit.json",
+      "sourceSha256": "2ea904a42759bd7f93150a2c388e09b8cd522d72fd682a71dbc39c0b68283570",
+      "copySha256": "a1ab5d51fb0ab94cbaae40572c4a44eded4afba2566a3b8cd9c977f43288dab6",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/browser-runtime-attempt-1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-browser-runtime-attempt-1.json",
+      "sourceSha256": "909f851d3d2cb537b9771eb5ff7f35bec35ac62a33ce4b38b419c8e40fb8c02a",
+      "copySha256": "1297e3c0b7bb548c726c3e071a972cbb5581f6b13a23a4790e4bbe6d4fc62f5a",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/browser-runtime.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-browser-runtime.json",
+      "sourceSha256": "f8c4402704055c1e9c27f5011b370060a74793ffaef01122889cee27d64cf4c7",
+      "copySha256": "a95da1b6d7a0d8c551842517775a93b142eb1d93a424136668b5cb3ec512b4fd",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/build-admission-claim.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-build-admission-claim.json",
+      "sourceSha256": "5bf224188576e8d9db1501c6f857f8f5327769b3305fd57adf546444bc7a44db",
+      "copySha256": "5bf224188576e8d9db1501c6f857f8f5327769b3305fd57adf546444bc7a44db",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/build-attempt-1-provenance.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-build-attempt-1-provenance.json",
+      "sourceSha256": "a056b156c4aec2b6720aa834108e1330e9a5dcc324ef30b33f34c5eb625b661a",
+      "copySha256": "cde8f93d6591ae01edb347df6f76f27e226abc8abdedaf96f729713443c2d872",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/build-backend-after.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-build-backend-after.json",
+      "sourceSha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/build-backend-before.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-build-backend-before.json",
+      "sourceSha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/build-current-source-verification.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-build-current-source-verification.json",
+      "sourceSha256": "600e2a70c9f44f0a3945ae6f79ff5621f62196f47e6576780781df8ce31a2be0",
+      "copySha256": "600e2a70c9f44f0a3945ae6f79ff5621f62196f47e6576780781df8ce31a2be0",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/build-phase.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-build-phase.py",
+      "sourceSha256": "aeb1888048227b293f4449961220ee3cc11b6e5fdb20edd6243dce6bc8c7d69c",
+      "copySha256": "aeb1888048227b293f4449961220ee3cc11b6e5fdb20edd6243dce6bc8c7d69c",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/caller-preparation-count-clarification.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-caller-preparation-count-clarification.json",
+      "sourceSha256": "04f9a2d9f245f28eca05d2adc198231d57ba56b759a939daebb61ca0b0d06191",
+      "copySha256": "04f9a2d9f245f28eca05d2adc198231d57ba56b759a939daebb61ca0b0d06191",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/caller-runtime-preparation-receipt.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-caller-runtime-preparation-receipt.json",
+      "sourceSha256": "a23b5e9fdf640c1a141e7d10ab48604ef42fcbcd0d85b17b61184f01735f1e3b",
+      "copySha256": "a23b5e9fdf640c1a141e7d10ab48604ef42fcbcd0d85b17b61184f01735f1e3b",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/capture-batch-1-asset-verification.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-capture-batch-1-asset-verification.json",
+      "sourceSha256": "64496e9483f27548333e921a6fcffbea0df8bb0ca4e52b29a7543f330bc82dbe",
+      "copySha256": "64496e9483f27548333e921a6fcffbea0df8bb0ca4e52b29a7543f330bc82dbe",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/capture-batch-1-backend-after.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-capture-batch-1-backend-after.json",
+      "sourceSha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/capture-batch-1-backend-before.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-capture-batch-1-backend-before.json",
+      "sourceSha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/capture-batch-1-complete.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-capture-batch-1-complete.json",
+      "sourceSha256": "58ef15999c315114a5485e2dd83f6c4cd2a9386f9ed125b4b68a8b447ec09e26",
+      "copySha256": "58ef15999c315114a5485e2dd83f6c4cd2a9386f9ed125b4b68a8b447ec09e26",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/capture-batch-2-asset-verification.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-capture-batch-2-asset-verification.json",
+      "sourceSha256": "64496e9483f27548333e921a6fcffbea0df8bb0ca4e52b29a7543f330bc82dbe",
+      "copySha256": "64496e9483f27548333e921a6fcffbea0df8bb0ca4e52b29a7543f330bc82dbe",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/capture-batch-2-backend-after.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-capture-batch-2-backend-after.json",
+      "sourceSha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/capture-batch-2-backend-before.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-capture-batch-2-backend-before.json",
+      "sourceSha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/capture-batch-2-complete.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-capture-batch-2-complete.json",
+      "sourceSha256": "a084bbb3485870a2fe2e2676266b94dbb46116a0742711c4b4028315fe5d6ce3",
+      "copySha256": "a084bbb3485870a2fe2e2676266b94dbb46116a0742711c4b4028315fe5d6ce3",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/capture-batch-3-asset-verification.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-capture-batch-3-asset-verification.json",
+      "sourceSha256": "64496e9483f27548333e921a6fcffbea0df8bb0ca4e52b29a7543f330bc82dbe",
+      "copySha256": "64496e9483f27548333e921a6fcffbea0df8bb0ca4e52b29a7543f330bc82dbe",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/capture-batch-3-backend-after.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-capture-batch-3-backend-after.json",
+      "sourceSha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/capture-batch-3-backend-before.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-capture-batch-3-backend-before.json",
+      "sourceSha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/capture-batch-3-complete.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-capture-batch-3-complete.json",
+      "sourceSha256": "d8761439f973dfb4c5c6027ca46c93c753f12fc1a5c72588654825df70d1a4f9",
+      "copySha256": "d8761439f973dfb4c5c6027ca46c93c753f12fc1a5c72588654825df70d1a4f9",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/capture-batch-4-asset-verification.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-capture-batch-4-asset-verification.json",
+      "sourceSha256": "64496e9483f27548333e921a6fcffbea0df8bb0ca4e52b29a7543f330bc82dbe",
+      "copySha256": "64496e9483f27548333e921a6fcffbea0df8bb0ca4e52b29a7543f330bc82dbe",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/capture-batch-4-backend-after.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-capture-batch-4-backend-after.json",
+      "sourceSha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/capture-batch-4-backend-before.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-capture-batch-4-backend-before.json",
+      "sourceSha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "copySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/capture-batch-4-complete.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-capture-batch-4-complete.json",
+      "sourceSha256": "6f5c4d25834670d35f9121edf543ea3b9f99102256fbf287231fa67d79d4ef31",
+      "copySha256": "38be00993034357f31961ee8acc91dd92b5ebdf292e83d82d6292ae185a2f6e2",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/capture-checks.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-capture-checks.json",
+      "sourceSha256": "17f08d92d93d39607f0246574d1b125300ef4e720fa31913d16fe2e5f335b3c8",
+      "copySha256": "17f08d92d93d39607f0246574d1b125300ef4e720fa31913d16fe2e5f335b3c8",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/capture-current-source-verification.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-capture-current-source-verification.json",
+      "sourceSha256": "708d596b7ffe7682bf2a68b40b936e4711ea4dba77d130bf4cf0655866b12533",
+      "copySha256": "95bc016f33206738c267837f842eaa275d002d547a34649940ef2d25f01450b5",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/capture-phase.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-capture-phase.py",
+      "sourceSha256": "bc859c75f6cce0d7e2b787037433569f3e8d0b6775d6dafa663f76afbff32f22",
+      "copySha256": "bc859c75f6cce0d7e2b787037433569f3e8d0b6775d6dafa663f76afbff32f22",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/capture-plan.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-capture-plan.json",
+      "sourceSha256": "c54796180adf9a02c3f4b3a0f14a959920597f504e1c6bfa20f19c5a483bc55c",
+      "copySha256": "198270e57960246dff27cbb7b20e9649e38ce719fc4d3ae3d6609be125c75363",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/capture-runs-package-scan.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-capture-runs-package-scan.json",
+      "sourceSha256": "51320a9af87c4b2cc03cb256b05b78f1be42a1d3c904e9e1f0cff9480f621696",
+      "copySha256": "51320a9af87c4b2cc03cb256b05b78f1be42a1d3c904e9e1f0cff9480f621696",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/capture-runs-scan-location.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-capture-runs-scan-location.json",
+      "sourceSha256": "677ebec3892212f2425c2f89e49e1b2223ea95b95eb21b1ba0c33a8fd775c65f",
+      "copySha256": "677ebec3892212f2425c2f89e49e1b2223ea95b95eb21b1ba0c33a8fd775c65f",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/capture-runs-scan-saved.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-capture-runs-scan-saved.json",
+      "sourceSha256": "38a44ffd4ae9de4c64f1f8144282d664325d32551d5dba6c9896f42aed764651",
+      "copySha256": "38a44ffd4ae9de4c64f1f8144282d664325d32551d5dba6c9896f42aed764651",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/capture-runs-scan-ticket-manual.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-capture-runs-scan-ticket-manual.json",
+      "sourceSha256": "faa7ef2987f42d47acf6d035b6f3f4e1a240a2ddd7c7432175a93b0a9485453b",
+      "copySha256": "faa7ef2987f42d47acf6d035b6f3f4e1a240a2ddd7c7432175a93b0a9485453b",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/captures-annotation-only-batch-1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-captures-annotation-only-batch-1.json",
+      "sourceSha256": "4d55f1142c097db318386351b99dc1e640db80fff61c7701e7399a98b671f411",
+      "copySha256": "be220c412626486f1effa25c44dced8bc1e71e0d2881a06f8dbc3e4806005c4a",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/captures-annotation-only-batch-2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-captures-annotation-only-batch-2.json",
+      "sourceSha256": "4d55f1142c097db318386351b99dc1e640db80fff61c7701e7399a98b671f411",
+      "copySha256": "be220c412626486f1effa25c44dced8bc1e71e0d2881a06f8dbc3e4806005c4a",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/captures-annotation-only-batch-3.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-captures-annotation-only-batch-3.json",
+      "sourceSha256": "4d55f1142c097db318386351b99dc1e640db80fff61c7701e7399a98b671f411",
+      "copySha256": "be220c412626486f1effa25c44dced8bc1e71e0d2881a06f8dbc3e4806005c4a",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/captures-annotation-only-batch-4.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-captures-annotation-only-batch-4.json",
+      "sourceSha256": "4d55f1142c097db318386351b99dc1e640db80fff61c7701e7399a98b671f411",
+      "copySha256": "be220c412626486f1effa25c44dced8bc1e71e0d2881a06f8dbc3e4806005c4a",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/captures.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-captures.json",
+      "sourceSha256": "0f52fb7da91254c3cdeaf525ff40835027a3cc1f21d4d38c19e3bc0135aa4f5a",
+      "copySha256": "0f52fb7da91254c3cdeaf525ff40835027a3cc1f21d4d38c19e3bc0135aa4f5a",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/compact-runtime.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-compact-runtime.py",
+      "sourceSha256": "22f5ee0595479bba17654894080273d5c94faa87c002404dd1b394634bfe4e91",
+      "copySha256": "22f5ee0595479bba17654894080273d5c94faa87c002404dd1b394634bfe4e91",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/enrich-runtime.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-enrich-runtime.py",
+      "sourceSha256": "26adb73efc5fcb19a8c4d8c5e891301e6e18032bca03f97db84f06137c292106",
+      "copySha256": "26adb73efc5fcb19a8c4d8c5e891301e6e18032bca03f97db84f06137c292106",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/execution-simplification-2026-11-08.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-execution-simplification-2026-11-08.json",
+      "sourceSha256": "a6ba82f24d1c362e1c4d54ad24b80d1c759a9f1be4d7669b0c26758fd4830f3e",
+      "copySha256": "a6ba82f24d1c362e1c4d54ad24b80d1c759a9f1be4d7669b0c26758fd4830f3e",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/execution-simplification-2026-11-08.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-execution-simplification-2026-11-08.md",
+      "sourceSha256": "fe89f70b95915a95d4770e1bc849499c9b589e3f7880af95534a3eedff85a0b5",
+      "copySha256": "fe89f70b95915a95d4770e1bc849499c9b589e3f7880af95534a3eedff85a0b5",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/execution-simplification-outcome.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-execution-simplification-outcome.json",
+      "sourceSha256": "a5c87ab6f2987d9cc212763831c19b62c4d4f7ccffc4b86b7638c55ba3f07c44",
+      "copySha256": "a5c87ab6f2987d9cc212763831c19b62c4d4f7ccffc4b86b7638c55ba3f07c44",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/final-freeze-preflight.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-final-freeze-preflight.json",
+      "sourceSha256": "22473fcd748ab9fafaef747e7ea65cadacbc4278713fc41c08e57f779387e259",
+      "copySha256": "22473fcd748ab9fafaef747e7ea65cadacbc4278713fc41c08e57f779387e259",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/final-freeze-preflight.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-final-freeze-preflight.py",
+      "sourceSha256": "402223fe909341044ccfa07c307f03491769b67ab49a66962373f0e1ac3c9787",
+      "copySha256": "402223fe909341044ccfa07c307f03491769b67ab49a66962373f0e1ac3c9787",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/first-group-access-policy-binding.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-first-group-access-policy-binding.json",
+      "sourceSha256": "36bf5e898257c99620311aca98d351a1a0eaa8d36433f0ed4089830f0f373d2d",
+      "copySha256": "36bf5e898257c99620311aca98d351a1a0eaa8d36433f0ed4089830f0f373d2d",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/fixture-en-dark-after.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-fixture-en-dark-after.json",
+      "sourceSha256": "a8f62f95588f6d7ba1f5d9932f5796452a4457025a1c5477bca1234f6fcda419",
+      "copySha256": "a8f62f95588f6d7ba1f5d9932f5796452a4457025a1c5477bca1234f6fcda419",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/fixture-en-dark-before.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-fixture-en-dark-before.json",
+      "sourceSha256": "1e741a2302aa4cdbb5fccc1b5e5f81e90a7382dac5aa41370b6a6d4b96da1584",
+      "copySha256": "1e741a2302aa4cdbb5fccc1b5e5f81e90a7382dac5aa41370b6a6d4b96da1584",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/fixture-th-light-after.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-fixture-th-light-after.json",
+      "sourceSha256": "d0d3778960e11de3af49d5a04556cae87c64c1792539604b27eb546237e6fc12",
+      "copySha256": "d0d3778960e11de3af49d5a04556cae87c64c1792539604b27eb546237e6fc12",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/fixture-th-light-before.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-fixture-th-light-before.json",
+      "sourceSha256": "92b530569269bb0726f15cf031b758cd3253c0064bdffdb3821cd121cd992bc7",
+      "copySha256": "92b530569269bb0726f15cf031b758cd3253c0064bdffdb3821cd121cd992bc7",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/focused-attempt-1-command.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-focused-attempt-1-command.json",
+      "sourceSha256": "c259b5653944818f5c39ce4fc24c70c7e2b847e8acf85a8648011b8a7d514ff6",
+      "copySha256": "c259b5653944818f5c39ce4fc24c70c7e2b847e8acf85a8648011b8a7d514ff6",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/focused-attempt-1-failure-assessment.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-focused-attempt-1-failure-assessment.json",
+      "sourceSha256": "51c586e2bc411d1f8b0bd0003b3c03d8ae05a63c56e7bdcdb45e067b5bfafe8f",
+      "copySha256": "51c586e2bc411d1f8b0bd0003b3c03d8ae05a63c56e7bdcdb45e067b5bfafe8f",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/focused-attempt-1-postcheck.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-focused-attempt-1-postcheck.json",
+      "sourceSha256": "03ff99f41f63782a2c8bfe5bda72dc2f135a3b0f107d0ec447dcc57116d8ec64",
+      "copySha256": "03ff99f41f63782a2c8bfe5bda72dc2f135a3b0f107d0ec447dcc57116d8ec64",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/focused-attempt-1-source.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-focused-attempt-1-source.json",
+      "sourceSha256": "a30d6ffd9262148d6bff98ae63a2ccc9cc3df66328770a52ce78fe5c21fed450",
+      "copySha256": "a30d6ffd9262148d6bff98ae63a2ccc9cc3df66328770a52ce78fe5c21fed450",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/focused-current-source-reconciliation.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-focused-current-source-reconciliation.json",
+      "sourceSha256": "ef349c7e5b2dc0b91a816852189ace8253513df28380996cc57190549b05db17",
+      "copySha256": "ef349c7e5b2dc0b91a816852189ace8253513df28380996cc57190549b05db17",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/focused-diagnostic-attempt-2-exit.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-focused-diagnostic-attempt-2-exit.json",
+      "sourceSha256": "c9596ffe5558cb5228ca8caef3af6055a439ce7ec3e1b3010431e5d258006ab7",
+      "copySha256": "c9596ffe5558cb5228ca8caef3af6055a439ce7ec3e1b3010431e5d258006ab7",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/focused-diagnostic-attempt-2-source.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-focused-diagnostic-attempt-2-source.json",
+      "sourceSha256": "4023e0c023fe05ba23614e68fe2e23c6742e6d99c227784cad12c73eb0fe295a",
+      "copySha256": "4023e0c023fe05ba23614e68fe2e23c6742e6d99c227784cad12c73eb0fe295a",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/focused-diagnostic-attempt-2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-focused-diagnostic-attempt-2.json",
+      "sourceSha256": "26749626f00516d2b4a1468e4b7405279c0e8a5a2a32676659de08e122443972",
+      "copySha256": "66e327e161b71c63329e99c046980270199ce91737c9cf5250d6621e97329273",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/focused-diagnostic-proposal.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-focused-diagnostic-proposal.json",
+      "sourceSha256": "3e78bc637e7843f8d93f8776f8bf51faf2405659f175631244c31033e29173fc",
+      "copySha256": "3e78bc637e7843f8d93f8776f8bf51faf2405659f175631244c31033e29173fc",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/focused-phase.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-focused-phase.py",
+      "sourceSha256": "05dee030acec16d067c3b2ee63577b28d3d64bd784e37f2300ca7b7e20f8b3dd",
+      "copySha256": "05dee030acec16d067c3b2ee63577b28d3d64bd784e37f2300ca7b7e20f8b3dd",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/footer-runtime-root-result.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-footer-runtime-root-result.json",
+      "sourceSha256": "9b386bc0347090ab7990cf7aed4763cd05b857b2b14d1e0858a09f2cadb7c743",
+      "copySha256": "9b386bc0347090ab7990cf7aed4763cd05b857b2b14d1e0858a09f2cadb7c743",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/frontend-launch.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-frontend-launch.json",
+      "sourceSha256": "ae79be2892877e38608d9a6fa043c756b43e9508f3df7ff2ec2d0053c3783275",
+      "copySha256": "ae79be2892877e38608d9a6fa043c756b43e9508f3df7ff2ec2d0053c3783275",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/frontend-receipt.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-frontend-receipt.json",
+      "sourceSha256": "13eb442e28ef5747377e58c392bbb98840c54067d1d66d9d2cf5a82686b1097d",
+      "copySha256": "9211d8b14f9b759e932269289174b9b4ca785cc45ba7bb2938e57d2fe111ab8b",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/frontend-stop-precheck.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-frontend-stop-precheck.json",
+      "sourceSha256": "9a0b4ce39bd79dfce60f5a4d6b8e9163d93c4a9cdf9a119bbf8e481a24774ad8",
+      "copySha256": "39fdf2f98d81b739b3a488509b713a6ff32a356a61909ea2e9325a3bf592707a",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/frontend-stopped.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-frontend-stopped.json",
+      "sourceSha256": "80284f27769c8ded109803df6b8b39be5294f396982b0566e4ef4ef7ce22a47b",
+      "copySha256": "80284f27769c8ded109803df6b8b39be5294f396982b0566e4ef4ef7ce22a47b",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/future-neutral-prompt-delta.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-future-neutral-prompt-delta.json",
+      "sourceSha256": "d32c23d8d9f0553b612cf8d4d1768b8b9ca20d5499d50c073af2954d7ab605bc",
+      "copySha256": "d32c23d8d9f0553b612cf8d4d1768b8b9ca20d5499d50c073af2954d7ab605bc",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/future-prompt-header-binding.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-future-prompt-header-binding.json",
+      "sourceSha256": "06c5cb844b19d5ea37acc4506362a7eacce0cebeaa3b56ec2888fdc143963dd5",
+      "copySha256": "06c5cb844b19d5ea37acc4506362a7eacce0cebeaa3b56ec2888fdc143963dd5",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/independent-static-phase.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-independent-static-phase.py",
+      "sourceSha256": "6b145047d611dea005dbce2db73a18f0b041fd6456570b579daba5d50dae01fe",
+      "copySha256": "6b145047d611dea005dbce2db73a18f0b041fd6456570b579daba5d50dae01fe",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/initial-helper-preparation.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-initial-helper-preparation.json",
+      "sourceSha256": "35ae75359b30b62c243ecc179ceb20ba278421183c26b253efad9834e645caca",
+      "copySha256": "35ae75359b30b62c243ecc179ceb20ba278421183c26b253efad9834e645caca",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/kiro-availability-models.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-kiro-availability-models.json",
+      "sourceSha256": "976f501887360df7227db41548e6a5e11615349f3ccebbfd21e7f219448778be",
+      "copySha256": "976f501887360df7227db41548e6a5e11615349f3ccebbfd21e7f219448778be",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/kiro-availability-verification.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-kiro-availability-verification.json",
+      "sourceSha256": "7f6aab7eda36eacb36c783f146e75769270ff5f7233154a87dbb1284140f2371",
+      "copySha256": "7f6aab7eda36eacb36c783f146e75769270ff5f7233154a87dbb1284140f2371",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/kiro-g1-access-assessment.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-kiro-g1-access-assessment.json",
+      "sourceSha256": "2a6a0cfbf2ed90aa64268fb6c134de0c75a180f9381fd9aafb6ed409c7b01ff7",
+      "copySha256": "499b98a803dfd28d7cf6d0055cddda53c256727f2eb6036d5e0e727c67cac159",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/kiro-g1-attempt-1-keep-awake-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-kiro-g1-attempt-1-keep-awake-v2.json",
+      "sourceSha256": "12ca44c477a563684a6059abe550a315552333a3c889cab8d432a6183d55df81",
+      "copySha256": "5793861ae9804262ae2a77b357ace29398b0789ca33f7e9007e1380144968897",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/kiro-g1-attempt-1-lifecycle-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-kiro-g1-attempt-1-lifecycle-v2.json",
+      "sourceSha256": "bfc7a937ab1f18bccb25da7f10a94915efbccc1934dc228ef73d787b10c4958b",
+      "copySha256": "bfc7a937ab1f18bccb25da7f10a94915efbccc1934dc228ef73d787b10c4958b",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/kiro-g1-attempt-1-observer-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-kiro-g1-attempt-1-observer-v2.json",
+      "sourceSha256": "bfc7a937ab1f18bccb25da7f10a94915efbccc1934dc228ef73d787b10c4958b",
+      "copySha256": "bfc7a937ab1f18bccb25da7f10a94915efbccc1934dc228ef73d787b10c4958b",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/kiro-g1-attempt-1-postcheck.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-kiro-g1-attempt-1-postcheck.json",
+      "sourceSha256": "8c69f210036e091e88497ea5142be6dfcdc2d86fefea22598c4647683e5a4b62",
+      "copySha256": "8c69f210036e091e88497ea5142be6dfcdc2d86fefea22598c4647683e5a4b62",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/kiro-g1-attempt-1-precheck.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-kiro-g1-attempt-1-precheck.json",
+      "sourceSha256": "cb5fb265e9548d7fe4704f2347d1da273ed90fb7f6be30f2a5adaa02883a5cd5",
+      "copySha256": "cb5fb265e9548d7fe4704f2347d1da273ed90fb7f6be30f2a5adaa02883a5cd5",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/kiro-g1-attempt-1-queue-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-kiro-g1-attempt-1-queue-v2.json",
+      "sourceSha256": "ceef8638cd0c98f56aa88a53baf60b0b8b91e13f13d6e95f9c068cc2716bb3ce",
+      "copySha256": "ceef8638cd0c98f56aa88a53baf60b0b8b91e13f13d6e95f9c068cc2716bb3ce",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/kiro-g1-schema-validation.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-kiro-g1-schema-validation.json",
+      "sourceSha256": "c9e495f0be623bfac215fa6afff448a671781b5d85f69cd69541e76db06d839a",
+      "copySha256": "c9e495f0be623bfac215fa6afff448a671781b5d85f69cd69541e76db06d839a",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/kiro-g1-selected-model-observation.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-kiro-g1-selected-model-observation.json",
+      "sourceSha256": "cc675d8c55a6df43f8361ed3a120f862f116bffc4753ecd6f85ec65ec471db03",
+      "copySha256": "cc675d8c55a6df43f8361ed3a120f862f116bffc4753ecd6f85ec65ec471db03",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/kiro-g1-stream-access-proof.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-kiro-g1-stream-access-proof.json",
+      "sourceSha256": "5c590a40d1213147b4916ce95368d33d59c21c0ade444858c807b4522572b260",
+      "copySha256": "35a447a17bfe53a3b6b8588088fefb24220f3400d21d67412804bf0cebba7712",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/kiro-lifecycle-g1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-kiro-lifecycle-g1.json",
+      "sourceSha256": "7428eadce8a2f53777d1509e91b0f1d5cafc8a0dd9dff80208f658e7eeab1ec7",
+      "copySha256": "7428eadce8a2f53777d1509e91b0f1d5cafc8a0dd9dff80208f658e7eeab1ec7",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/kiro-run-results-g1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-kiro-run-results-g1.json",
+      "sourceSha256": "2cbd3d61c34f0fa6accb87a53fadb98ddd8cc1f60275552fb3217f86ca0015b5",
+      "copySha256": "2cbd3d61c34f0fa6accb87a53fadb98ddd8cc1f60275552fb3217f86ca0015b5",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/loop12-exit143-late-notification.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-loop12-exit143-late-notification.json",
+      "sourceSha256": "69757a4d6ceceb8cea5a93e3175026b3f22118565cbf38650f969a36223858a9",
+      "copySha256": "ba7a9a6d69c80fc8d211968c150a14006626c64498eef38d3c7fee63e9226bcc",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/mandatory-header-after.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-mandatory-header-after.md",
+      "sourceSha256": "b81f537862182f9647b76878831daf459050b087ac3c384d7f1185d286dbfa25",
+      "copySha256": "69f0eb112c2e9b89e127369401611abdb36862dbae96dde4772660283bde5d99",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/mandatory-header-before.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-mandatory-header-before.md",
+      "sourceSha256": "f47e8256b3cef09fc7ba97c00ef1144cd808c5f9a7752bb40b659d71be9c5f4b",
+      "copySha256": "3e01d8755d86f80217b09f173de96d05b46eb4092bd350ef3849a862bd4b4f41",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/mandatory-header.diff",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-mandatory-header.diff.json",
+      "sourceSha256": "f032d20d25dda8810c3322e08e9769b722e1c15a3978bad5d3d1d5729b3fd24f",
+      "copySha256": "72dc1d4e3ff7d1e9af377da8eb24f6700b6ad95372ecf092ca6c64308f7d1a8d",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": true,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/mandatory-inputs-g1.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-mandatory-inputs-g1.md",
+      "sourceSha256": "f9c1801d78c99a8fd8285ffbda6fba188997a9edbd8677c05593baa73e43fb7e",
+      "copySha256": "0dc94ba558d90aaa4e1681138f746b102067fbb663661dfd59b97431cf9869bd",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/mandatory-inputs-g2.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-mandatory-inputs-g2.md",
+      "sourceSha256": "c6aa09ef7efb4b6aa5d02f69d7af1075136832f46bb9407831538602978dae91",
+      "copySha256": "0c6aafb622281c8b7e74791d94bb98edba9f34cc5e3e147699489a4c0fcab16b",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/mandatory-inputs-g3.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-mandatory-inputs-g3.md",
+      "sourceSha256": "394d5aad62671e029fbfade758bd8bbd4a6e9d2dfa39345455a9fcd9528da0c8",
+      "copySha256": "e9a1a29140675ef781208b53645b069522f2b7ed58a3b1e685845d875f6a4e43",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/mandatory-inputs-g4.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-mandatory-inputs-g4.md",
+      "sourceSha256": "6480c6e228e34ff895c7147cde71dd93f0bb50cbd650f4ec9c4cb5592108d1bf",
+      "copySha256": "f2c91b69f8216f896e292d613b01e054e562b2f0cee9afe9eb346b5453314ecc",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/mandatory-inputs-g5.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-mandatory-inputs-g5.md",
+      "sourceSha256": "36d129b5c3a426ad2b7024523e0a01363c5f29d69a23820a1cc5c93a5bab8950",
+      "copySha256": "47874ac2ba710bfeff830d43f8bb661ef34694a5821fb07ba628cc2fdc320cf2",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/mandatory-inputs-g6.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-mandatory-inputs-g6.md",
+      "sourceSha256": "73ab31b2688b9bf6a86900fd11d5a33f748c231f1bac406aec575a039546e3fd",
+      "copySha256": "c53de0f47e1ca97ed0c3648812e5a623f4daa00a88b1ab8c301993afee62958a",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/observer-offline-adaptation.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-observer-offline-adaptation.json",
+      "sourceSha256": "37d3aa12c346ea7596926f7b60012e859621f2e5f23156cdd033d29c15e08ad6",
+      "copySha256": "37d3aa12c346ea7596926f7b60012e859621f2e5f23156cdd033d29c15e08ad6",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/observer-test-phase.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-observer-test-phase.py",
+      "sourceSha256": "354056b74b2864b60ace8ea16d2f3b733646de6d5d8bf08944526074daa9918d",
+      "copySha256": "354056b74b2864b60ace8ea16d2f3b733646de6d5d8bf08944526074daa9918d",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/observer-v5-tests-attempt-1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-observer-v5-tests-attempt-1.json",
+      "sourceSha256": "5385041585a2e404730ac2fd0a427eff7c737a2f011f3baa11b8b00a8612c730",
+      "copySha256": "5385041585a2e404730ac2fd0a427eff7c737a2f011f3baa11b8b00a8612c730",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/offline-prerequisite-phase.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-offline-prerequisite-phase.py",
+      "sourceSha256": "c8860007457f9dd4b52383f119e871f6f769505846ed934efe2f84b407ce8612",
+      "copySha256": "c8860007457f9dd4b52383f119e871f6f769505846ed934efe2f84b407ce8612",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/offline-prerequisite-verification.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-offline-prerequisite-verification.json",
+      "sourceSha256": "356e8b2b87db3f2317299311e601f23088df021495dcad94f2189877415ad657",
+      "copySha256": "2c4c66d4c1773979b8d2e9dbcdf916198bb2dc340e08e5030deed5cd01aec5c1",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/prepare-audit-inputs-proposed.diff",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-prepare-audit-inputs-proposed.diff.json",
+      "sourceSha256": "5b37de8060cef0bacf36e4c800758dc7d61875db9b713b25203010097a1b6008",
+      "copySha256": "99d56142c0447773722887b0ea8f2328655cc602fd0628a7f2b104325f61052a",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": true,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/prepare-audit-inputs-proposed.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-prepare-audit-inputs-proposed.py",
+      "sourceSha256": "c9e8b4a7edb4d61a9b1f09ecd91c86da4d2a2210074e4793097b5c5a50cfcc08",
+      "copySha256": "c9e8b4a7edb4d61a9b1f09ecd91c86da4d2a2210074e4793097b5c5a50cfcc08",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/prepare-audit-inputs.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-prepare-audit-inputs.py",
+      "sourceSha256": "d1f102ecda1c4f5a4ad651b78f72595169c43a40dd4895d7e6590dbeed9db67f",
+      "copySha256": "d1f102ecda1c4f5a4ad651b78f72595169c43a40dd4895d7e6590dbeed9db67f",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/prepare-caller-runtime.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-prepare-caller-runtime.py",
+      "sourceSha256": "70110ca00848a1f992937dd72d170eb85915d2bd071594de9e9f87d56c2ebf32",
+      "copySha256": "70110ca00848a1f992937dd72d170eb85915d2bd071594de9e9f87d56c2ebf32",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/prior-build-preservation.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-prior-build-preservation.json",
+      "sourceSha256": "6dc9f9a1ba5cb4dec162ca3bd519dd411dfab01feea139e224fa17e2da9ce0fe",
+      "copySha256": "6dc9f9a1ba5cb4dec162ca3bd519dd411dfab01feea139e224fa17e2da9ce0fe",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/prompt-opus-g1.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-prompt-opus-g1.md",
+      "sourceSha256": "8d9b91d0b5f6fca855e54d3aa64f0b6265ec5dab2c8bf6350ff8fe2c410297b1",
+      "copySha256": "c4d617383e68ae33b390acb0ed2ea7527426021d07fcc9308953d307a05e5d8e",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/prompt-opus-g2.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-prompt-opus-g2.md",
+      "sourceSha256": "174b4b384c3475896c770f0556e08c70c54d146d878d60aaa4481a530a93c513",
+      "copySha256": "8c65f6cc28fe9be4fbc8936c96cd0bd90e6b271e038348092c5915f2d0557a71",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/prompt-opus-g3.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-prompt-opus-g3.md",
+      "sourceSha256": "ca47c7450c9298e520fab91f6760ad52a91032b31eb1b53b1749c85bc5121fc0",
+      "copySha256": "e89066120d2affd96d092788c9f0f1830a61e62b596dfaeaa14693ad34a4d770",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/prompt-opus-g4.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-prompt-opus-g4.md",
+      "sourceSha256": "aba7fd3d0a54bc1dee8dc685bad0e607433d2efcd74fdf28d46f4148cdfcf19e",
+      "copySha256": "ca7110fd29be7a68797dfff5bd3889b488ea3a8836e6c3383bad06215219929b",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/prompt-opus-g5.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-prompt-opus-g5.md",
+      "sourceSha256": "c24a929dc110b98076b3ea9fd1ddc33af4a495604fc797de5aaef177f4ca9e81",
+      "copySha256": "e09170ced4a60e5d0e9915269db74e2d84dafd9bad1ef16c9e6584bd66a8aed4",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/prompt-opus-g6.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-prompt-opus-g6.md",
+      "sourceSha256": "79c023497bd19be430cdc41e15439bbcb86bc983ff4d77618900bc4c9c6137ed",
+      "copySha256": "1413b8bc83d900aca5b38ba451846064ea4f1d1855628831d6fa4d37c6e54687",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/prompt-sol-g1.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-prompt-sol-g1.md",
+      "sourceSha256": "8d9b91d0b5f6fca855e54d3aa64f0b6265ec5dab2c8bf6350ff8fe2c410297b1",
+      "copySha256": "c4d617383e68ae33b390acb0ed2ea7527426021d07fcc9308953d307a05e5d8e",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/prompt-sol-g2.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-prompt-sol-g2.md",
+      "sourceSha256": "174b4b384c3475896c770f0556e08c70c54d146d878d60aaa4481a530a93c513",
+      "copySha256": "8c65f6cc28fe9be4fbc8936c96cd0bd90e6b271e038348092c5915f2d0557a71",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/prompt-sol-g3.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-prompt-sol-g3.md",
+      "sourceSha256": "ca47c7450c9298e520fab91f6760ad52a91032b31eb1b53b1749c85bc5121fc0",
+      "copySha256": "e89066120d2affd96d092788c9f0f1830a61e62b596dfaeaa14693ad34a4d770",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/prompt-sol-g4.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-prompt-sol-g4.md",
+      "sourceSha256": "aba7fd3d0a54bc1dee8dc685bad0e607433d2efcd74fdf28d46f4148cdfcf19e",
+      "copySha256": "ca7110fd29be7a68797dfff5bd3889b488ea3a8836e6c3383bad06215219929b",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/prompt-sol-g5.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-prompt-sol-g5.md",
+      "sourceSha256": "c24a929dc110b98076b3ea9fd1ddc33af4a495604fc797de5aaef177f4ca9e81",
+      "copySha256": "e09170ced4a60e5d0e9915269db74e2d84dafd9bad1ef16c9e6584bd66a8aed4",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/prompt-sol-g6.md",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-prompt-sol-g6.md",
+      "sourceSha256": "79c023497bd19be430cdc41e15439bbcb86bc983ff4d77618900bc4c9c6137ed",
+      "copySha256": "1413b8bc83d900aca5b38ba451846064ea4f1d1855628831d6fa4d37c6e54687",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": true
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/protocol-assessment.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-protocol-assessment.json",
+      "sourceSha256": "bb9eb5627f215494022708d512e8536bf9428dc1de2ac196092b83919803c306",
+      "copySha256": "c7562d1d335e562e0aa2d07cd750c906d9ef1d515376d7a04c1d74f6af34ff34",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/provenance.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-provenance.json",
+      "sourceSha256": "76632e9cea7d95e86906d0d81801d7578aa5c49b2356a17ad7647990ec84cbac",
+      "copySha256": "76632e9cea7d95e86906d0d81801d7578aa5c49b2356a17ad7647990ec84cbac",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/raw-opus-g1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-raw-opus-g1.json",
+      "sourceSha256": "1d96ab6a210a5c3075aea1a944dcc15865df8fc50d4b56c90c3b256b333708a3",
+      "copySha256": "1d96ab6a210a5c3075aea1a944dcc15865df8fc50d4b56c90c3b256b333708a3",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/raw-sol-g1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-raw-sol-g1.json",
+      "sourceSha256": "4e2bed048499efcf1706bf535a959d109e4c4d34247591bb882c3f7a558b1c82",
+      "copySha256": "89ff1e7a131c355bc92a6d8f350af8d0011d43152374ef10c17f16122dd09ae4",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/raw-sol-g2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-raw-sol-g2.json",
+      "sourceSha256": "580f11e14e73b3a443d54981acf897dfa2ca1d8858114cb76d1ccf019b08057a",
+      "copySha256": "330b37ee2ab5a1bac27f803edbcf7530acc9b182f90ad727b6d320f11de5285f",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/raw-sol-g3.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-raw-sol-g3.json",
+      "sourceSha256": "2b9e2f5c2982b0b5f8734b46d3c963fb054ca4a999cc1d0bd4f6f003bbea6a26",
+      "copySha256": "510162ab7329a82874cc7045937fe20ad1c1ec049d88590a1c27ffbb268605d7",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/raw-triage-index.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-raw-triage-index.json",
+      "sourceSha256": "8da2852e7409432cbb5e07ecb36cdecb4151b707f21d314a4156d6a56b766fe2",
+      "copySha256": "8da2852e7409432cbb5e07ecb36cdecb4151b707f21d314a4156d6a56b766fe2",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/reconcile-inline-confirmation.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-reconcile-inline-confirmation.py",
+      "sourceSha256": "9f66d0ccb43fc0ab1916280a133dc162202e5d39196d75101dfbce6bc6873e7a",
+      "copySha256": "9f66d0ccb43fc0ab1916280a133dc162202e5d39196d75101dfbce6bc6873e7a",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/root-ordinary-audits-release.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-root-ordinary-audits-release.json",
+      "sourceSha256": "d263fc11975b2339a2e5e5fe0d071912c69191f6d6df4ef026c2897e23565a95",
+      "copySha256": "d263fc11975b2339a2e5e5fe0d071912c69191f6d6df4ef026c2897e23565a95",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/root-reconciliation-and-build-disposition.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-root-reconciliation-and-build-disposition.json",
+      "sourceSha256": "7f1b441aa31fdf47af2f2fa9ee71e97995836365824828d984039295bedaece3",
+      "copySha256": "7f1b441aa31fdf47af2f2fa9ee71e97995836365824828d984039295bedaece3",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/root-sol-g1-image-observability-disposition.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-root-sol-g1-image-observability-disposition.json",
+      "sourceSha256": "dd7d304551cfa5a6448cf97272aaa239b0a193fcea71f72e5353326beaf1310a",
+      "copySha256": "dd7d304551cfa5a6448cf97272aaa239b0a193fcea71f72e5353326beaf1310a",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/root-three-case-diagnostic-disposition.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-root-three-case-diagnostic-disposition.json",
+      "sourceSha256": "f2630424ebca0193137896d8975ff89fa8c877b66e48637a647166d24b4a1e02",
+      "copySha256": "f2630424ebca0193137896d8975ff89fa8c877b66e48637a647166d24b4a1e02",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/runtime-a1-footer-correction-guard-en-1440.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-runtime-a1-footer-correction-guard-en-1440.json",
+      "sourceSha256": "25720b5cde38869279087714c7547a310dc9b4f040c17bbb775507a0ed329e22",
+      "copySha256": "25720b5cde38869279087714c7547a310dc9b4f040c17bbb775507a0ed329e22",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/runtime-a1-footer-correction-guard-en-390.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-runtime-a1-footer-correction-guard-en-390.json",
+      "sourceSha256": "891c18ab230b693ad4490f482e389741f1c6d2bdc673897af2af95dd35ee4379",
+      "copySha256": "891c18ab230b693ad4490f482e389741f1c6d2bdc673897af2af95dd35ee4379",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/runtime-a1-footer-correction-guard-th-1440.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-runtime-a1-footer-correction-guard-th-1440.json",
+      "sourceSha256": "cdeb7a8c464a868b8e6961099f8dcd99adf261fa841469ab1d259f636a73af90",
+      "copySha256": "cdeb7a8c464a868b8e6961099f8dcd99adf261fa841469ab1d259f636a73af90",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/runtime-a1-footer-correction-guard-th-390.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-runtime-a1-footer-correction-guard-th-390.json",
+      "sourceSha256": "bb02f4ff6147339c3ab239c0f8149fb64b5c709693ca8625fec985bdee1dfc56",
+      "copySha256": "bb02f4ff6147339c3ab239c0f8149fb64b5c709693ca8625fec985bdee1dfc56",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/runtime-a1-footer-intake-guard-en-1440.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-runtime-a1-footer-intake-guard-en-1440.json",
+      "sourceSha256": "b931b4f5b660ea28d7986540f14bfe3cb2518b59e70e7f100083d805aaa360b1",
+      "copySha256": "b931b4f5b660ea28d7986540f14bfe3cb2518b59e70e7f100083d805aaa360b1",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/runtime-a1-footer-intake-guard-en-390.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-runtime-a1-footer-intake-guard-en-390.json",
+      "sourceSha256": "7ababa19f6d373589f0407ad413ff0527bfae209572833b949ccf08f9b1416ad",
+      "copySha256": "7ababa19f6d373589f0407ad413ff0527bfae209572833b949ccf08f9b1416ad",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/runtime-a1-footer-intake-guard-th-1440.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-runtime-a1-footer-intake-guard-th-1440.json",
+      "sourceSha256": "18cabcd90f10066a36ab13d7c9c83f6e5e3ac5644775f86fd43a8ae945cc0652",
+      "copySha256": "18cabcd90f10066a36ab13d7c9c83f6e5e3ac5644775f86fd43a8ae945cc0652",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/runtime-a1-footer-intake-guard-th-390.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-runtime-a1-footer-intake-guard-th-390.json",
+      "sourceSha256": "eecb99f9b1a5873bcaebdfed7784a912907c3e0d6e18440607f4c5996d064b29",
+      "copySha256": "eecb99f9b1a5873bcaebdfed7784a912907c3e0d6e18440607f4c5996d064b29",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/runtime-a1-footer-record-delete-en-1440.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-runtime-a1-footer-record-delete-en-1440.json",
+      "sourceSha256": "30aa0e4ca44634a284d1c29e431788506191a7997fe233a50c52c5fe11d79872",
+      "copySha256": "30aa0e4ca44634a284d1c29e431788506191a7997fe233a50c52c5fe11d79872",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/runtime-a1-footer-record-delete-en-390.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-runtime-a1-footer-record-delete-en-390.json",
+      "sourceSha256": "6a8018bbba0b6ebb71341b536067bc2a9b0f03c7678dee37cced4989326f8f71",
+      "copySha256": "6a8018bbba0b6ebb71341b536067bc2a9b0f03c7678dee37cced4989326f8f71",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/runtime-a1-footer-record-delete-th-1440.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-runtime-a1-footer-record-delete-th-1440.json",
+      "sourceSha256": "5abaa17cb46916804854b6eeab5f61daccb0a2e2d6b84ef57c824ac73808337c",
+      "copySha256": "5abaa17cb46916804854b6eeab5f61daccb0a2e2d6b84ef57c824ac73808337c",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/runtime-a1-footer-record-delete-th-390.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-runtime-a1-footer-record-delete-th-390.json",
+      "sourceSha256": "a4480794ee35d567b4b10dd4b6b9c3353ea014b8774f822ad9afb76ecb1669f9",
+      "copySha256": "a4480794ee35d567b4b10dd4b6b9c3353ea014b8774f822ad9afb76ecb1669f9",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/runtime-a1-inline-help-th-390.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-runtime-a1-inline-help-th-390.json",
+      "sourceSha256": "f285a9b1fb0d94524b79dced16ca16d26b2a4defc8be29611a6807a7c33891f7",
+      "copySha256": "dbaf5c72417565595da0fd2f2324537df4aae4c24155472085d9cd35d6ad58fa",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/runtime-a1-package-footer-1440.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-runtime-a1-package-footer-1440.json",
+      "sourceSha256": "c27bf11422160603676b8d01aba673433f346a1ff0461521ba0485646b605a21",
+      "copySha256": "0b251ca7e045152092a9d0e1a33cfd4c02f163a8aa43eecaf9f4498b6d84d022",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/runtime-a1-package-footer-390.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-runtime-a1-package-footer-390.json",
+      "sourceSha256": "1e03beafe4e58067d004a971a5bd63bbe9f5885c5ae3d9f3f34e429b40a39102",
+      "copySha256": "1ee4a14603ef1a86083a13e1f0aaa57fe2182d2707d3886e9a18504087b40e36",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/runtime-a1-photo-reach-en.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-runtime-a1-photo-reach-en.json",
+      "sourceSha256": "f022c9ad415614fd3f080669ee21b10fc1af10d05d8c7055d95c99ec8dfb75a1",
+      "copySha256": "f022c9ad415614fd3f080669ee21b10fc1af10d05d8c7055d95c99ec8dfb75a1",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/runtime-a1-photo-reach-th.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-runtime-a1-photo-reach-th.json",
+      "sourceSha256": "f6c103e020d083e6b4735b16387516af3b37b8da779ad8b2b0a93000320e4ac5",
+      "copySha256": "f6c103e020d083e6b4735b16387516af3b37b8da779ad8b2b0a93000320e4ac5",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/runtime-attempt-1-failure-assessment.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-runtime-attempt-1-failure-assessment.json",
+      "sourceSha256": "40fa8df0491084feeb4728f1d4e4b995161610ca847ba856cebd429f2db34bf8",
+      "copySha256": "40fa8df0491084feeb4728f1d4e4b995161610ca847ba856cebd429f2db34bf8",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/runtime-attempt-1-inputs.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-runtime-attempt-1-inputs.json",
+      "sourceSha256": "afbcf51d1efe9234d1d2fe4dcd9f3245c41e472de05707cd42b44d02aa93379a",
+      "copySha256": "afbcf51d1efe9234d1d2fe4dcd9f3245c41e472de05707cd42b44d02aa93379a",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/runtime-compaction-verification.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-runtime-compaction-verification.json",
+      "sourceSha256": "a6b9ab48a0abc08313cc0de82f6dc021450b83294196cf5f33eb23d77bd3f127",
+      "copySha256": "ea28591cf35461ea307719e944477f80f8ef57146aa22aa25b8270e9ad1e8378",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/runtime-enrichment-structural-check.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-runtime-enrichment-structural-check.json",
+      "sourceSha256": "c41783b7f984c022d71a8c1cf739c910bd91dc7af90b352e84ebcd64ba34a293",
+      "copySha256": "c41783b7f984c022d71a8c1cf739c910bd91dc7af90b352e84ebcd64ba34a293",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/runtime-enrichment-verification.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-runtime-enrichment-verification.json",
+      "sourceSha256": "25c797b39ea561b386934b80173f50eb81badd7bf6ab18cc981833a14230fe05",
+      "copySha256": "25c797b39ea561b386934b80173f50eb81badd7bf6ab18cc981833a14230fe05",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/runtime-independent-verification.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-runtime-independent-verification.json",
+      "sourceSha256": "c438cf31efecec183b540e52a9e99ee7edfeaae361c2b941619079971211c49f",
+      "copySha256": "f9da33e1aeae8c6aed6ddebe2471f527eac62edb496fd6fa9724a7c2f960abb2",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/runtime-inline-reconciliation.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-runtime-inline-reconciliation.json",
+      "sourceSha256": "515e28e7a288488987ecd28ddfbcc7ed0a4059d559acbe69e5848dfa223b9a66",
+      "copySha256": "e92f479b9c3f4ac0082e1e95382a4ad30b43986ba4e95b60249cb32d6b2b9c0b",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/runtime-phase.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-runtime-phase.py",
+      "sourceSha256": "5f315e970a77b1786983d78ca440a85172cca324a102d32525b19ad9a54af780",
+      "copySha256": "5f315e970a77b1786983d78ca440a85172cca324a102d32525b19ad9a54af780",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/runtime-qa-compact.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-runtime-qa-compact.json",
+      "sourceSha256": "bcbf150c343de4372e085ce8dbc5e506ce8dce3b8ed163815b928a6dbdc94d5c",
+      "copySha256": "3993c5041739380370ad2b35d27eb0b37d390b4a9a9153e4d5cd32ef6bb469e2",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/score-phase-receipt.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-score-phase-receipt.json",
+      "sourceSha256": "e6e3fac1b8b4a300ea12b252352bdab95af63193865b00ead215adfd0eaa8079",
+      "copySha256": "e6e3fac1b8b4a300ea12b252352bdab95af63193865b00ead215adfd0eaa8079",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/score-phase.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-score-phase.py",
+      "sourceSha256": "f945c55e66de40d3b94625f2eaa58d85031409cf75319c806614ae952d1253c5",
+      "copySha256": "f945c55e66de40d3b94625f2eaa58d85031409cf75319c806614ae952d1253c5",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/sol-g1-access-assessment.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-sol-g1-access-assessment.json",
+      "sourceSha256": "e6de591eb0b57a3831dd858877438e2c37dbe0f7f2946817a776c5526ef73740",
+      "copySha256": "e6de591eb0b57a3831dd858877438e2c37dbe0f7f2946817a776c5526ef73740",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/sol-g1-attempt-1-keep-awake-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-sol-g1-attempt-1-keep-awake-v2.json",
+      "sourceSha256": "436fed49e5b51a3299b75483b1cc10025ce4688a6e1e0be485527db92c2d55d0",
+      "copySha256": "4b47875406ccc0a6f2e7610551afa42e3ebc0c5a8327e09d7b7cf902fa8fbde2",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/sol-g1-attempt-1-lifecycle-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-sol-g1-attempt-1-lifecycle-v2.json",
+      "sourceSha256": "7c6de48351450b7dbf770007cc8ed56d36092b00ef1ef98a7a5abbea87120910",
+      "copySha256": "7c6de48351450b7dbf770007cc8ed56d36092b00ef1ef98a7a5abbea87120910",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/sol-g1-attempt-1-observer-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-sol-g1-attempt-1-observer-v2.json",
+      "sourceSha256": "7c6de48351450b7dbf770007cc8ed56d36092b00ef1ef98a7a5abbea87120910",
+      "copySha256": "7c6de48351450b7dbf770007cc8ed56d36092b00ef1ef98a7a5abbea87120910",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/sol-g1-attempt-1-postcheck.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-sol-g1-attempt-1-postcheck.json",
+      "sourceSha256": "59a3e37781cffadb97a39ed94b7a681711856cb8e3fe7bd05e77e53e207ba177",
+      "copySha256": "59a3e37781cffadb97a39ed94b7a681711856cb8e3fe7bd05e77e53e207ba177",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/sol-g1-attempt-1-precheck.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-sol-g1-attempt-1-precheck.json",
+      "sourceSha256": "c1e63c093f216011ea85e50413f0b31966ca1c5d66293fb03b00da0307bfd39f",
+      "copySha256": "c1e63c093f216011ea85e50413f0b31966ca1c5d66293fb03b00da0307bfd39f",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/sol-g1-attempt-1-queue-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-sol-g1-attempt-1-queue-v2.json",
+      "sourceSha256": "e3b239ff807b345a58822191d4be08cc23cb2f35b41544e1eb7f64fd2ad82f45",
+      "copySha256": "e3b239ff807b345a58822191d4be08cc23cb2f35b41544e1eb7f64fd2ad82f45",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/sol-g1-continuation-disposition-binding.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-sol-g1-continuation-disposition-binding.json",
+      "sourceSha256": "f97c155e0c29812b573356b7c34e40deee69b3e92f995b0e884f4e5fb66a9bec",
+      "copySha256": "f97c155e0c29812b573356b7c34e40deee69b3e92f995b0e884f4e5fb66a9bec",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/sol-g1-schema-validation.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-sol-g1-schema-validation.json",
+      "sourceSha256": "fa5bd53072e18e51f35441ae5065c2d42bcc2ccb9dde1de6f13bfbae095a04a4",
+      "copySha256": "fa5bd53072e18e51f35441ae5065c2d42bcc2ccb9dde1de6f13bfbae095a04a4",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/sol-g1-text-access-proof.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-sol-g1-text-access-proof.json",
+      "sourceSha256": "93ea5cfb19f67aad9606570de362b1c0cf91404f72772209ed5ce1b7232069a9",
+      "copySha256": "c7fab58b019af00065ac3f953434f10447eabb4704aad944288e67ac792e8ef7",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/sol-g2-access-assessment.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-sol-g2-access-assessment.json",
+      "sourceSha256": "fac4dcdf7a5e47a7c8761938dab727d8ac64320c302c0b60a8c8bce51b11b4d9",
+      "copySha256": "a31da81ae875f9a0e4c916035cce44bbcdc5b1196b03a56ac62d416816b6b256",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/sol-g2-attempt-1-keep-awake-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-sol-g2-attempt-1-keep-awake-v2.json",
+      "sourceSha256": "f4bc4cea0bf7eafe58421760a4a636e1387beb37339a25c0a78a569446bd533f",
+      "copySha256": "052a5c3ad3440bc0b66bb8261deb5747369482201d5493e586a7de2c807efed8",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/sol-g2-attempt-1-lifecycle-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-sol-g2-attempt-1-lifecycle-v2.json",
+      "sourceSha256": "6b0f653d5da5537a08908f287e5c2e7b5dfcc78ed1f717be1222240788c163f4",
+      "copySha256": "6b0f653d5da5537a08908f287e5c2e7b5dfcc78ed1f717be1222240788c163f4",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/sol-g2-attempt-1-observer-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-sol-g2-attempt-1-observer-v2.json",
+      "sourceSha256": "6b0f653d5da5537a08908f287e5c2e7b5dfcc78ed1f717be1222240788c163f4",
+      "copySha256": "6b0f653d5da5537a08908f287e5c2e7b5dfcc78ed1f717be1222240788c163f4",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/sol-g2-attempt-1-postcheck.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-sol-g2-attempt-1-postcheck.json",
+      "sourceSha256": "5dbe240a7bbd414e379bee68646e1ce5cce5c76b473b04ddbdddf303fc5da023",
+      "copySha256": "5dbe240a7bbd414e379bee68646e1ce5cce5c76b473b04ddbdddf303fc5da023",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/sol-g2-attempt-1-precheck.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-sol-g2-attempt-1-precheck.json",
+      "sourceSha256": "e3c503ea9a06a03a93b2f83bf1814fa020a1fc640e8711f1cf45a84572f92d97",
+      "copySha256": "e3c503ea9a06a03a93b2f83bf1814fa020a1fc640e8711f1cf45a84572f92d97",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/sol-g2-attempt-1-queue-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-sol-g2-attempt-1-queue-v2.json",
+      "sourceSha256": "c297feb73fdda92789b5f0c809250abe19f1ce61acca38b93ec31d8044f24d9f",
+      "copySha256": "c297feb73fdda92789b5f0c809250abe19f1ce61acca38b93ec31d8044f24d9f",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/sol-g2-schema-validation.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-sol-g2-schema-validation.json",
+      "sourceSha256": "c63ce1526b720c7c22225560c914953d03f1ea3291c26f832b7b74f117fad836",
+      "copySha256": "c63ce1526b720c7c22225560c914953d03f1ea3291c26f832b7b74f117fad836",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/sol-g2-text-access-proof.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-sol-g2-text-access-proof.json",
+      "sourceSha256": "e645f309e97c0f6595d6b499ef62dd99293fb769b8236742ee19582d58f81da3",
+      "copySha256": "ae3511d14554a7f9113fb97df0ddab582fbfacf4080156b5341f9fde436598db",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/sol-g3-access-assessment.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-sol-g3-access-assessment.json",
+      "sourceSha256": "eb71fc6b9772a4131eb817b81716f8a9c974f53cbec918c8224b8ba598718069",
+      "copySha256": "46f531c616a30b39c96fdd86f65ee5479bce761a9941e08224c9a97708747103",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/sol-g3-attempt-1-keep-awake-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-sol-g3-attempt-1-keep-awake-v2.json",
+      "sourceSha256": "5314ade8f82bc3b8108b5c48625f692db60003ae15207fb267320c4448dada82",
+      "copySha256": "19be1d5cb05457e7067753f0d0455c3bf6f620eb3afc5909a0e5021d8a15e818",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/sol-g3-attempt-1-lifecycle-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-sol-g3-attempt-1-lifecycle-v2.json",
+      "sourceSha256": "3e369ebc06ba3389c6593edd3e2ea24868e69005f60acfa9e0a269cbf6ca73f5",
+      "copySha256": "3e369ebc06ba3389c6593edd3e2ea24868e69005f60acfa9e0a269cbf6ca73f5",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/sol-g3-attempt-1-observer-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-sol-g3-attempt-1-observer-v2.json",
+      "sourceSha256": "3e369ebc06ba3389c6593edd3e2ea24868e69005f60acfa9e0a269cbf6ca73f5",
+      "copySha256": "3e369ebc06ba3389c6593edd3e2ea24868e69005f60acfa9e0a269cbf6ca73f5",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/sol-g3-attempt-1-postcheck.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-sol-g3-attempt-1-postcheck.json",
+      "sourceSha256": "74deeb7f1020fdccd99ed46e75657a940dfe873c9c729cfce07b72f11857b0f2",
+      "copySha256": "74deeb7f1020fdccd99ed46e75657a940dfe873c9c729cfce07b72f11857b0f2",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/sol-g3-attempt-1-precheck.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-sol-g3-attempt-1-precheck.json",
+      "sourceSha256": "3ff0692b1c17991b791c0f9f7849b292a16a8215e87c8d9574a008d41581cbeb",
+      "copySha256": "3ff0692b1c17991b791c0f9f7849b292a16a8215e87c8d9574a008d41581cbeb",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/sol-g3-attempt-1-queue-v2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-sol-g3-attempt-1-queue-v2.json",
+      "sourceSha256": "b99a0e2e9aa2030bf3277aafb46218cda7dd370326a194124b44d56d74172ffa",
+      "copySha256": "b99a0e2e9aa2030bf3277aafb46218cda7dd370326a194124b44d56d74172ffa",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/sol-g3-schema-validation.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-sol-g3-schema-validation.json",
+      "sourceSha256": "370a8c87e8f8f382c6b6474a9fa55cbc29fe3e3792b0fd0c3f63909a397a397a",
+      "copySha256": "370a8c87e8f8f382c6b6474a9fa55cbc29fe3e3792b0fd0c3f63909a397a397a",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/sol-g3-text-access-proof.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-sol-g3-text-access-proof.json",
+      "sourceSha256": "c1f67557ad06735d3588d202e4f93b7cfa847c9a50ede5cb2bdc84de10bab9f0",
+      "copySha256": "f50a067b28a57907aa1f40948a739692da2032cde59824ef1e010a175ff2a5bd",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/sol-run-results-g1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-sol-run-results-g1.json",
+      "sourceSha256": "022d760e0aa047ee4ed0dc2c3c09088094b5d25097e8c0832db2bd6fb4c3c350",
+      "copySha256": "022d760e0aa047ee4ed0dc2c3c09088094b5d25097e8c0832db2bd6fb4c3c350",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/sol-run-results-g2.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-sol-run-results-g2.json",
+      "sourceSha256": "30c69cc1dd599ba667f62589e86db9e2b7ad512f35d74be5e7788078306407e6",
+      "copySha256": "30c69cc1dd599ba667f62589e86db9e2b7ad512f35d74be5e7788078306407e6",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/sol-run-results-g3.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-sol-run-results-g3.json",
+      "sourceSha256": "4315b1b51526a477054be47c8356b4047b8edcb4cc17d18e17ec3e768c441f33",
+      "copySha256": "4315b1b51526a477054be47c8356b4047b8edcb4cc17d18e17ec3e768c441f33",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/source-boundary.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-source-boundary.json",
+      "sourceSha256": "e99f398b7c279553ff16c88c6a541a1bd71fe3abbd55bbdb6618dab6455b9020",
+      "copySha256": "e99f398b7c279553ff16c88c6a541a1bd71fe3abbd55bbdb6618dab6455b9020",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/source-delta.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-source-delta.json",
+      "sourceSha256": "5b152ccaa6d64f030d370b74d79ec127622f91febb597c2f2b1d13febb309bde",
+      "copySha256": "5b152ccaa6d64f030d370b74d79ec127622f91febb597c2f2b1d13febb309bde",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/source-files.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-source-files.json",
+      "sourceSha256": "b2901998f9fb9404b7f13a6d767bca4a7f6a74f78c67b0fea5d0e049517efb25",
+      "copySha256": "b2901998f9fb9404b7f13a6d767bca4a7f6a74f78c67b0fea5d0e049517efb25",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/source-ready.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-source-ready.json",
+      "sourceSha256": "c9b2bb51be941b274c5954ae65f9566654811dbb3245486abdbc597d60880c76",
+      "copySha256": "c9b2bb51be941b274c5954ae65f9566654811dbb3245486abdbc597d60880c76",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/start-frontend.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-start-frontend.py",
+      "sourceSha256": "e6607e5eebeb23d476efe8bdf37357e7779d4fd95fe6bb6db91b109b05bd16ad",
+      "copySha256": "e6607e5eebeb23d476efe8bdf37357e7779d4fd95fe6bb6db91b109b05bd16ad",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/startup-asset-verification.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-startup-asset-verification.json",
+      "sourceSha256": "dca2ab3307328d7a3deb7588aa44bc0098964fd05fc740638118aedcac63dcc5",
+      "copySha256": "dca2ab3307328d7a3deb7588aa44bc0098964fd05fc740638118aedcac63dcc5",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/static-attempt-1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-static-attempt-1.json",
+      "sourceSha256": "b400edb990de535f605c8574572f2731852d8e4409c7e1d552872464d1d50db4",
+      "copySha256": "11c748a24eb9c075869fa4ae5aa78c090a0f5e1d4f6f6e752dcfcb77d5d9cfda",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/static-phase.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-static-phase.py",
+      "sourceSha256": "d7f7ca8dae71a2fb13fcf2d4711915286bea50a8825a31c3e19dc04673cc0cb7",
+      "copySha256": "d7f7ca8dae71a2fb13fcf2d4711915286bea50a8825a31c3e19dc04673cc0cb7",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/static-source-postcheck.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-static-source-postcheck.json",
+      "sourceSha256": "a1a4f3db6b2df2cd22bc565d3001031f3d5462272a855f0b7a566ac4a35d9f59",
+      "copySha256": "a1a4f3db6b2df2cd22bc565d3001031f3d5462272a855f0b7a566ac4a35d9f59",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/test_audit_admission_v5.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-test_audit_admission_v5.py",
+      "sourceSha256": "354493fd6b1a337e5beb2f86f299975d8e0047d002b71e5e61ef2eb2f94345a5",
+      "copySha256": "354493fd6b1a337e5beb2f86f299975d8e0047d002b71e5e61ef2eb2f94345a5",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/test_audit_frozen_v2.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-test_audit_frozen_v2.py",
+      "sourceSha256": "7459ef76335b4580ee8cc68f9b561552c5954d3ea928bbbbe3a0c9aa7f6102fa",
+      "copySha256": "7459ef76335b4580ee8cc68f9b561552c5954d3ea928bbbbe3a0c9aa7f6102fa",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/test_audit_guard_v5.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-test_audit_guard_v5.py",
+      "sourceSha256": "7864ea9a1ec60dd6a19a3821a24c1a64534fceacf0e77008bb4142d7a9e1abfd",
+      "copySha256": "7864ea9a1ec60dd6a19a3821a24c1a64534fceacf0e77008bb4142d7a9e1abfd",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/three-case-diagnostic-claim.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-three-case-diagnostic-claim.json",
+      "sourceSha256": "edb7506c59857fe3ed921723551b048c676d9c5b51945507b136f720324792a7",
+      "copySha256": "8d572374aa7d2545dfd4a1b091d398faa0675687f889696f0e7888368b94ce28",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/three-case-diagnostic.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-three-case-diagnostic.py",
+      "sourceSha256": "ae7ab2afd9608269d60e9b82ef4e23bad369d8382092827f7490164105fb1c16",
+      "copySha256": "ae7ab2afd9608269d60e9b82ef4e23bad369d8382092827f7490164105fb1c16",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/triage-preparation-correction.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-triage-preparation-correction.json",
+      "sourceSha256": "901b799f27aa3a825c01715cc5fecd1870d86cef1f099c84d38116cb004b2abb",
+      "copySha256": "901b799f27aa3a825c01715cc5fecd1870d86cef1f099c84d38116cb004b2abb",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/triage.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-triage.json",
+      "sourceSha256": "a9146d8540469a2b0026d4c47f41554cd2cbe72473327f554c61ffccbd493987",
+      "copySha256": "a9146d8540469a2b0026d4c47f41554cd2cbe72473327f554c61ffccbd493987",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/verify-barcode.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-verify-barcode.py",
+      "sourceSha256": "f893ddbebfc6a9eb9e0ff1262047b0f64e75165d871341d6e3f41989bc77d900",
+      "copySha256": "f893ddbebfc6a9eb9e0ff1262047b0f64e75165d871341d6e3f41989bc77d900",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/verify-build.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-verify-build.py",
+      "sourceSha256": "c1ea5b4b4c4a6a5ff558d70d9da3ba30fcdba3f5604205e23c8a6237e0128580",
+      "copySha256": "c1ea5b4b4c4a6a5ff558d70d9da3ba30fcdba3f5604205e23c8a6237e0128580",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/verify-captures.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-verify-captures.py",
+      "sourceSha256": "f50fe69bfe0d161b18cdca89f91cc47bc87a3c525b01fd26654ff6ff7c57eb4e",
+      "copySha256": "f50fe69bfe0d161b18cdca89f91cc47bc87a3c525b01fd26654ff6ff7c57eb4e",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/wiring-proof-attempt-1.json",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-wiring-proof-attempt-1.json",
+      "sourceSha256": "4f42a936ce0c00b9de98e465f9cc643807080d342654e0f817d0ae206e637c57",
+      "copySha256": "6f2bbb2df3d33022b9bc67558d8baa476f191616b4afbeb11ab2221cb573bca4",
+      "byteEqual": false,
+      "typeKeyArrayOrderJsonEqual": true,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    },
+    {
+      "source": "output/ui-loop/s2/loop-13/wiring_proof.py",
+      "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-13-wiring_proof.py",
+      "sourceSha256": "80570b43a4a4ca32a1989e2bdb3b3ca6e2556d513d45fa97b4aaa80fcad9aa2e",
+      "copySha256": "80570b43a4a4ca32a1989e2bdb3b3ca6e2556d513d45fa97b4aaa80fcad9aa2e",
+      "byteEqual": true,
+      "typeKeyArrayOrderJsonEqual": null,
+      "exactPatchRecovered": false,
+      "exactFormatterOutputEqual": null
+    }
+  ],
+  "limit": "Committed copies may be formatted; canonical frozen output byte-unchanged. JSON comparison is type/key/array-order-sensitive. Patches reverse to exact original bytes. ChangedMD/MJS must equal exact formatter output."
+}

@@ -1,0 +1,32 @@
+{
+  "sourceCommit": "07a3e1e858f8a99d4213d60e35803f65e54e68bc",
+  "sourceSha256": "5f12bcbe889ffa61de02b58a9d5c03d12ee6415159fc0cda2bcbba152a869637",
+  "buildId": "aZqVKlUhYTtsK5Svoljii",
+  "frontendIdentityMatches": true,
+  "stageHelpers": {
+    "scripts/ui-loop/stage2/README.md": "a163790f22de01edf0d940229a2b01e819fb672677c2c60ef42969713e76f8dd",
+    "scripts/ui-loop/stage2/audit-kiro-phase.py": "d9c09ee8ecc49e132af9daff3a963701c8fd99b20d9d5b0fe6af527b2c75e3a5",
+    "scripts/ui-loop/stage2/audit-kiro.mjs": "56d46c176826eed1a0d1c5abed61a6466209611b5f16eb5cc951ac58ce3ec92c",
+    "scripts/ui-loop/stage2/audit-sol.mjs": "158e7796351053d2fb71f6f3d754dee0aaabb201433dd2a17a0b97b9fee20656",
+    "scripts/ui-loop/stage2/capture.mjs": "3a1da87f05b062b6e4b3a278a26ad74bb469c676434bbd7f938ea3ded12da026",
+    "scripts/ui-loop/stage2/cleanup.mjs": "05a6e25e634596f619692caa0baaea662d123f339dc34e98d933967ce9d6d242",
+    "scripts/ui-loop/stage2/inline-help-runtime.mjs": "609edaa6c653e9fa6f037175150fdf642c130549e9c9cc26341556212e926cbf",
+    "scripts/ui-loop/stage2/package-feedback-assets.mjs": "fd2c83406b97f6f3a010a2631bfb32b9c5744a9e24ecf5ebf88fad71a23d7048",
+    "scripts/ui-loop/stage2/package-runtime-guards.mjs": "94dc8c946bc9837b1da18f13abd3996de8f371c666e8d471d3f5f3a178c664ad",
+    "scripts/ui-loop/stage2/package-runtime-guards.test.mjs": "db2f596a5eb663df747ada9bd02e9cb42670d7ba402d04a98c304424b9f0ca93",
+    "scripts/ui-loop/stage2/package-runtime.mjs": "c9788710ce17ab0e7c0f2476ee8a0edd6e57f5b4f59baf8f266eaea89ed844c2",
+    "scripts/ui-loop/stage2/provenance.mjs": "055b4ab919034babbf28befd7f9efdf12ff28e0ce8ce04aee309dcc22d9fddf3",
+    "scripts/ui-loop/stage2/runtime-evidence.mjs": "b1d6f337df4d13c38d415449074f25e3c2b18be72cda264a479fe5ad068a5d20",
+    "scripts/ui-loop/stage2/runtime.mjs": "ac547e400677bb4607660dbe61dd8c35f69ef9aebd2a75ee494397ddda302ba1",
+    "scripts/ui-loop/stage2/validate-audit.mjs": "5fdfd3117e4b0a910f5c8b8b9de4801a64d38a5026b3551c49af8ed71a2a67a6",
+    "output/ui-loop/s2/loop-13/runtime-phase.py": "5f315e970a77b1786983d78ca440a85172cca324a102d32525b19ad9a54af780"
+  },
+  "callerRuntimeBeforeSha256": "79eb549bd069a752a629a9508047d894eed21ecd5d39756fae3e3361d57ffca9",
+  "inlineHelpSha256": "609edaa6c653e9fa6f037175150fdf642c130549e9c9cc26341556212e926cbf",
+  "backendReadySha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+  "captureChecks": {
+    "results": 70,
+    "problems": []
+  },
+  "packageAssignment": "CLOSED"
+}

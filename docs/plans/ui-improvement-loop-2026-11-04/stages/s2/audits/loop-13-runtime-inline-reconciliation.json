@@ -1,0 +1,15 @@
+{
+  "originalSnapshot": "output/ui-loop/s2/loop-13/runtime-qa-before-inline-confirmation.json",
+  "originalSnapshotSha256": "857d4f562484ded0e487f5f8074e528c085e37dc183e8e3dcddb76e8b946cfa0",
+  "reconciledSha256": "701f7ca6abe6f4fbb4c6125fbc4cf1b71fb61badcb9ff602ba375731651232b7",
+  "changedCaseIndices": [2, 3, 4, 5],
+  "retainedOriginalCases": 34,
+  "newScopedCases": 4,
+  "reconciledPassingCases": 38,
+  "originalStillFailed": "35/38",
+  "replacementRule": "Exact literal original case and width matched to explicit raw locale/width",
+  "reverseToOriginalEqual": true,
+  "onlyChangedTopLevelFields": ["browser", "browserAttempts"],
+  "addedTopLevelFields": ["browserReconciliation"],
+  "rawAttemptUnchanged": true
+}

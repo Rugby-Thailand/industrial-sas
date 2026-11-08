@@ -1,0 +1,237 @@
+{
+  "beforeLoop": 11,
+  "afterLoop": 13,
+  "sourceCommit": "07a3e1e858f8a99d4213d60e35803f65e54e68bc",
+  "originalCaptureIndexSha256": "0f52fb7da91254c3cdeaf525ff40835027a3cc1f21d4d38c19e3bc0135aa4f5a",
+  "items": [
+    {
+      "screen": "scan-location",
+      "summary": "Approved Scan or image / Close scanner wording is visible in the existing acquisition control.",
+      "why": "This is the Loop12 copy carried into Loop13. Current Sol1/Opus1 findings question method clarity; the caption does not claim the concern is resolved. Camera defaults, resolver and routing remain unchanged.",
+      "findingIds": ["S2-L13-sol-01", "S2-L13-opus-03"],
+      "explanationLoop": 13
+    },
+    {
+      "screen": "scan-location-camera",
+      "summary": "Approved Scan or image / Close scanner wording is visible in the existing acquisition control.",
+      "why": "This is the Loop12 copy carried into Loop13. Current Sol1/Opus1 findings question method clarity; the caption does not claim the concern is resolved. Camera defaults, resolver and routing remain unchanged.",
+      "findingIds": ["S2-L13-sol-01", "S2-L13-opus-03"],
+      "explanationLoop": 13
+    },
+    {
+      "screen": "scan-location-camera-denied",
+      "summary": "Approved Scan or image / Close scanner wording is visible in the existing acquisition control.",
+      "why": "This is the Loop12 copy carried into Loop13. Current Sol1/Opus1 findings question method clarity; the caption does not claim the concern is resolved. Camera defaults, resolver and routing remain unchanged.",
+      "findingIds": ["S2-L13-sol-01", "S2-L13-opus-03"],
+      "explanationLoop": 13
+    },
+    {
+      "screen": "scan-location-image-read",
+      "summary": "Approved Scan or image / Close scanner wording is visible in the existing acquisition control.",
+      "why": "This is the Loop12 copy carried into Loop13. Current Sol1/Opus1 findings question method clarity; the caption does not claim the concern is resolved. Camera defaults, resolver and routing remain unchanged.",
+      "findingIds": ["S2-L13-sol-01", "S2-L13-opus-03"],
+      "explanationLoop": 13
+    },
+    {
+      "screen": "scan-tickets-empty",
+      "summary": "Ticket intake uses the approved method labels, distinct photo-AI icon, inline Image info disclosure and explicit source caption.",
+      "why": "Both source buttons retain conditional48px minimum through the existing touch token. Native disclosure keeps full privacy and format/size text when expanded. Current runtime exposes a vertical visibility/occlusion limitation; source control and toolbar density are still open findings.",
+      "findingIds": [
+        "S2-L13-sol-03",
+        "S2-L13-sol-04",
+        "S2-L13-sol-05",
+        "S2-L13-sol-06",
+        "S2-L13-opus-07"
+      ],
+      "explanationLoop": 13
+    },
+    {
+      "screen": "scan-ticket-incomplete",
+      "summary": "Ticket intake uses the approved method labels, distinct photo-AI icon, inline Image info disclosure and explicit source caption.",
+      "why": "Both source buttons retain conditional48px minimum through the existing touch token. Native disclosure keeps full privacy and format/size text when expanded. Current runtime exposes a vertical visibility/occlusion limitation; source control and toolbar density are still open findings.",
+      "findingIds": [
+        "S2-L13-sol-03",
+        "S2-L13-sol-04",
+        "S2-L13-sol-05",
+        "S2-L13-sol-06",
+        "S2-L13-opus-07"
+      ],
+      "explanationLoop": 13
+    },
+    {
+      "screen": "scan-ticket-complete",
+      "summary": "Ticket intake uses the approved method labels, distinct photo-AI icon, inline Image info disclosure and explicit source caption.",
+      "why": "Both source buttons retain conditional48px minimum through the existing touch token. Native disclosure keeps full privacy and format/size text when expanded. Current runtime exposes a vertical visibility/occlusion limitation; source control and toolbar density are still open findings.",
+      "findingIds": [
+        "S2-L13-sol-03",
+        "S2-L13-sol-04",
+        "S2-L13-sol-05",
+        "S2-L13-sol-06",
+        "S2-L13-opus-07"
+      ],
+      "explanationLoop": 13
+    },
+    {
+      "screen": "scan-save-blocked",
+      "summary": "Ticket intake uses the approved method labels, distinct photo-AI icon, inline Image info disclosure and explicit source caption.",
+      "why": "Both source buttons retain conditional48px minimum through the existing touch token. Native disclosure keeps full privacy and format/size text when expanded. Current runtime exposes a vertical visibility/occlusion limitation; source control and toolbar density are still open findings.",
+      "findingIds": [
+        "S2-L13-sol-03",
+        "S2-L13-sol-04",
+        "S2-L13-sol-05",
+        "S2-L13-sol-06",
+        "S2-L13-opus-07"
+      ],
+      "explanationLoop": 13
+    },
+    {
+      "screen": "scan-ticket-manual",
+      "summary": "Ticket intake uses the approved method labels, distinct photo-AI icon, inline Image info disclosure and explicit source caption.",
+      "why": "Both source buttons retain conditional48px minimum through the existing touch token. Native disclosure keeps full privacy and format/size text when expanded. Current runtime exposes a vertical visibility/occlusion limitation; source control and toolbar density are still open findings.",
+      "findingIds": [
+        "S2-L13-sol-03",
+        "S2-L13-sol-04",
+        "S2-L13-sol-05",
+        "S2-L13-sol-06",
+        "S2-L13-opus-07"
+      ],
+      "explanationLoop": 13
+    },
+    {
+      "screen": "scan-ticket-incomplete",
+      "summary": "Missing required fields use the existing warning tone consistently.",
+      "why": "aria-invalid and describedby remain; validation, readiness and blank/zero/decimal behavior are unchanged. Required-pair progress and original entered values remain visible.",
+      "findingIds": ["S2-L11-opus-11"],
+      "explanationLoop": 13
+    },
+    {
+      "screen": "scan-save-blocked",
+      "summary": "Missing required fields use the existing warning tone consistently.",
+      "why": "aria-invalid and describedby remain; validation, readiness and blank/zero/decimal behavior are unchanged. Required-pair progress and original entered values remain visible.",
+      "findingIds": ["S2-L11-opus-11"],
+      "explanationLoop": 13
+    },
+    {
+      "screen": "scan-ticket-photo",
+      "summary": "The retained-photo removal action uses the existing trash icon and accessible IconButton.",
+      "why": "Exact remove label,48px target, photo selection lifetime and callback are retained. This is removal of one selected image, distinct from closing the foreground.",
+      "findingIds": ["S2-L11-opus-40"],
+      "explanationLoop": 13
+    },
+    {
+      "screen": "scan-image-crop",
+      "summary": "Ticket image help is a single native disclosure beside the existing source controls.",
+      "why": "One mounted owner preserves selected image, formats and crop acceptance. Original expanded runtime pairs are separate evidence; the canonical frame alone does not prove unobscured expanded help.",
+      "findingIds": ["S2-L11-opus-42", "S2-L13-sol-05"],
+      "explanationLoop": 13
+    },
+    {
+      "screen": "scan-record-editor",
+      "summary": "Correction context now labels the recorded location and shows the existing mapped/unmapped status.",
+      "why": "Uses baseline fields and existing strings only; date is secondary. The exact Thai description retains bounded word wrapping. No location query/editing or mapping inference.",
+      "findingIds": ["S2-L11-opus-45", "S2-L11-opus-44"],
+      "explanationLoop": 13
+    },
+    {
+      "screen": "scan-records-delete-confirm",
+      "summary": "Delete preview stacks the existing Job No. label above its value.",
+      "why": "The original record and destructive predicates remain unchanged. Separate current caller Tab/ShiftTab/Cancel/focus/origin evidence exists; pending deletion remains mocked, with no live deletion for order proof.",
+      "findingIds": ["S2-L11-opus-26", "S2-L13-sol-10"],
+      "explanationLoop": 13
+    },
+    {
+      "screen": "scan-records",
+      "summary": "Current-source context; no new owned presentation fix claimed for this frame.",
+      "why": "This matching before/after pair preserves stage context. A missing current score means the model group was paused, not an inherited9. Package assignment remains CLOSED/unexecuted.",
+      "findingIds": [],
+      "explanationLoop": 13
+    },
+    {
+      "screen": "scan-records-all",
+      "summary": "Current-source context; no new owned presentation fix claimed for this frame.",
+      "why": "This matching before/after pair preserves stage context. A missing current score means the model group was paused, not an inherited9. Package assignment remains CLOSED/unexecuted.",
+      "findingIds": [],
+      "explanationLoop": 13
+    },
+    {
+      "screen": "scan-records-no-match",
+      "summary": "Current-source context; no new owned presentation fix claimed for this frame.",
+      "why": "This matching before/after pair preserves stage context. A missing current score means the model group was paused, not an inherited9. Package assignment remains CLOSED/unexecuted.",
+      "findingIds": [],
+      "explanationLoop": 13
+    },
+    {
+      "screen": "scan-records-loading",
+      "summary": "Current-source context; no new owned presentation fix claimed for this frame.",
+      "why": "This matching before/after pair preserves stage context. A missing current score means the model group was paused, not an inherited9. Package assignment remains CLOSED/unexecuted.",
+      "findingIds": [],
+      "explanationLoop": 13
+    },
+    {
+      "screen": "package-scan",
+      "summary": "Current-source context; no new owned presentation fix claimed for this frame.",
+      "why": "This matching before/after pair preserves stage context. A missing current score means the model group was paused, not an inherited9. Package assignment remains CLOSED/unexecuted.",
+      "findingIds": [],
+      "explanationLoop": 13
+    },
+    {
+      "screen": "package-scan-progress",
+      "summary": "Current-source context; no new owned presentation fix claimed for this frame.",
+      "why": "This matching before/after pair preserves stage context. A missing current score means the model group was paused, not an inherited9. Package assignment remains CLOSED/unexecuted.",
+      "findingIds": [],
+      "explanationLoop": 13
+    },
+    {
+      "screen": "package-scan-camera",
+      "summary": "Current-source context; no new owned presentation fix claimed for this frame.",
+      "why": "This matching before/after pair preserves stage context. A missing current score means the model group was paused, not an inherited9. Package assignment remains CLOSED/unexecuted.",
+      "findingIds": [],
+      "explanationLoop": 13
+    },
+    {
+      "screen": "package-scan-review",
+      "summary": "Current-source context; no new owned presentation fix claimed for this frame.",
+      "why": "This matching before/after pair preserves stage context. A missing current score means the model group was paused, not an inherited9. Package assignment remains CLOSED/unexecuted.",
+      "findingIds": [],
+      "explanationLoop": 13
+    },
+    {
+      "screen": "scan-ticket-dirty-guard",
+      "summary": "Current-source context; no new owned presentation fix claimed for this frame.",
+      "why": "This matching before/after pair preserves stage context. A missing current score means the model group was paused, not an inherited9. Package assignment remains CLOSED/unexecuted.",
+      "findingIds": [],
+      "explanationLoop": 13
+    },
+    {
+      "screen": "scan-editor-dirty-guard",
+      "summary": "Current-source context; no new owned presentation fix claimed for this frame.",
+      "why": "This matching before/after pair preserves stage context. A missing current score means the model group was paused, not an inherited9. Package assignment remains CLOSED/unexecuted.",
+      "findingIds": [],
+      "explanationLoop": 13
+    },
+    {
+      "screen": "package-scan-camera-accepted",
+      "summary": "Current-source context; no new owned presentation fix claimed for this frame.",
+      "why": "This matching before/after pair preserves stage context. A missing current score means the model group was paused, not an inherited9. Package assignment remains CLOSED/unexecuted.",
+      "findingIds": [],
+      "explanationLoop": 13
+    },
+    {
+      "screen": "package-scan-camera-error",
+      "summary": "Current-source context; no new owned presentation fix claimed for this frame.",
+      "why": "This matching before/after pair preserves stage context. A missing current score means the model group was paused, not an inherited9. Package assignment remains CLOSED/unexecuted.",
+      "findingIds": [],
+      "explanationLoop": 13
+    },
+    {
+      "screen": "scan-saved",
+      "summary": "Current-source context; no new owned presentation fix claimed for this frame.",
+      "why": "This matching before/after pair preserves stage context. A missing current score means the model group was paused, not an inherited9. Package assignment remains CLOSED/unexecuted.",
+      "findingIds": [],
+      "explanationLoop": 13
+    }
+  ],
+  "rawPixelsOrFrozenInputsModified": false,
+  "markerMeasurements": "No selector boxes recorded. Captions only; no inferred coordinates.",
+  "scores": "Partial15Sol/5Opus; Sol3 andOpus1 ineligible; no dual gate."
+}
