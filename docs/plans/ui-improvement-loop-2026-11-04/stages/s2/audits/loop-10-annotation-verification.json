@@ -1,0 +1,31 @@
+{
+  "sourceCommit": "4cb6cdc1e97db15336e6ea7da0425fee23425faa",
+  "frames": 70,
+  "exactBeforeAfterPairs": 68,
+  "currentOnlyNewDesktopFrames": 2,
+  "allRenderedHashesMatch": true,
+  "allOriginalFrozenHashes": {
+    "sourceCommit": "4cb6cdc1e97db15336e6ea7da0425fee23425faa",
+    "sourceSha256": "397cc75aab8e51c7837d59705874bf4ed58d65a19b980a9753349336a8e2378c",
+    "sourceFiles": 888,
+    "counts": {
+      "artifacts": 304,
+      "harness": 15,
+      "runnerHashes": 5,
+      "frozenInputs": 10,
+      "promptsAndManifests": 18
+    },
+    "allBytesEqual": true,
+    "writesPerformed": false
+  },
+  "directlyInspectedAnnotatedFrames": [
+    "loop-10-scan-ticket-incomplete__th-mobile-light.jpg",
+    "loop-10-package-scan-review__en-desktop-dark.jpg"
+  ],
+  "observed": "Paired frames show complete original contexts and explicit missing-coordinate captions. New desktop frame shows no before image or inherited before score. Titles explicitly state protocol/runtime gate not established.",
+  "limits": [
+    "Only listed rendered representatives directly inspected; not a claim all70 rendered frames independently viewed.",
+    "No original PNGs, scores or frozen capture metadata modified.",
+    "Missing marker boxes are disclosed; no inferred geometry."
+  ]
+}

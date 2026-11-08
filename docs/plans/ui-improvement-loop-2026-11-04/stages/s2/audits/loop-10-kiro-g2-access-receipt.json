@@ -1,0 +1,32 @@
+{
+  "sourceCommit": "4cb6cdc1e97db15336e6ea7da0425fee23425faa",
+  "model": "claude-opus-5.5 via requested Kiro CLI",
+  "group": 2,
+  "rawSha256": "58469f76c8e251194d3da15ea96d156c1d37785b4917c8804efa6133bbb76757",
+  "logSha256": "6c0cddf67e23f9fff1f0252f1533a11f0a32f516de7c7bbe92be8f257fa83f7f",
+  "mandatoryManifestSha256": "43945435b9bc86b36411cf64a4b6c8bda2b31ec820a27f807a7b393bb0f301c0",
+  "attestation": "Auditor: Opus 5.5 via Kiro CLI. Cross-screen: the unlabelled ticket source word beside the progress badge (TicketCard.tsx:155-157) appears on all three intake screens; filed on scan-ticket-incomplete and scan-ticket-complete. Thai text in both locales renders through Noto Sans Thai (loopless), per src/app/[locale]/layout.tsx and globals.css; not treated as a defect. Status badges pair colour with text and icon in both modes. Evidence access attestation: frozen-inputs/rubric.md READ in full; frozen-inputs/audit.schema.json READ in full; frozen-inputs/decisions.md READ in full; frozen-inputs/PRODUCT.md READ in full; frozen-inputs/design-system.md READ in full (two bounded reads, lines 0-183 and 183-end); frozen-inputs/ui-competitive-benchmark-2026-11-04.md READ in full (three bounded reads); runtime-qa-compact.json PARTIAL: lines 1-1000 read directly (commands, tests summary, all callerCases, limits, start of browser checks), plus a grep projection listing every browser check's case/width/pass (34 checks, all pass:true) and the compactEvidence block; the bulk of browser historyTrace events (approx. lines 1000-12512) and footer/packageFeedback/photoViewport/editorReviewFooter evidence bodies were NOT read; runtime-qa.json (original) UNREAD; runtime-compaction-verification.json READ in full; runtime-enrichment-verification.json READ in full; runtime-independent-verification.json READ in full; barcode-browser-verification.json READ in full; barcode-browser-attempt-1-exit.json READ in full; footer-runtime-root-result.json READ in full. Images: all 12 listed PNGs READ as image pixels with the image tool, original files, no crops (scan-ticket-incomplete th/en, scan-ticket-complete th/en, scan-save-blocked th/en, scan-records th-mobile/th-desktop/en-mobile/en-desktop, scan-records-all th/en); hashes not recomputed. Accessibility .aria.yml snapshots: NOT inspected. Source inspected read-only: src/features/finishedGoods/jobScan/TicketCard.tsx lines 120-190, JobScanScreen.tsx lines 760-970, messages/th.json JobScan grep hits, src/app font grep. Searches were limited to src/, messages/ and the exact runtime file; no other audit outputs, ledger, notes or prior scores were seen.",
+  "mandatoryInputCount": 25,
+  "mandatoryContentAttestedRead": false,
+  "runtimeRead": "Explicitly PARTIAL: lines1-1000 plus grep names/width/pass flags and compactEvidence; most historyTrace and footer/packageFeedback/photoViewport/editorReviewFooter bodies UNREAD.",
+  "otherDocuments": "All mandatory docs/receipts attested full; actual generic tool log does not expose every argument/result.",
+  "requiredPngReadAttested": 12,
+  "optionalAria": "Unread; optional omission alone is not the mandatory-input failure.",
+  "finalGateEligible": false,
+  "eligibilityMeaning": "Explicit unread mandatory runtime content. Projections do not replace the full companion. Preserve raw scores/findings; no retry or feedback.",
+  "noKnownPriorAuditContamination": true,
+  "effortWarning": "[warn] failed to set effort 'high': model 'claude-opus-5.5' offers no effort levels",
+  "warningPresent": true,
+  "effectiveHighEffortClaim": false,
+  "process": {
+    "exitCode": 0,
+    "ownedCleanupPassed": true,
+    "runnerGone": true,
+    "childGone": true
+  },
+  "limits": [
+    "Tool-log absence is not proof of no other activity/writes.",
+    "Screen-local state coverage findings do not establish other groups are absent.",
+    "No new package, hardware or remote Clerk evidence."
+  ]
+}

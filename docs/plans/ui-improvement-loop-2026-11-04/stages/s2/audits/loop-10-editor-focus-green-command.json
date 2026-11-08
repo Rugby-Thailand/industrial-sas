@@ -1,0 +1,14 @@
+{
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "src/features/finishedGoods/jobScan/JobScanRecords.test.tsx",
+    "src/features/finishedGoods/jobScan/JobScanRecordEditor.test.tsx",
+    "src/features/finishedGoods/PackageScanScreen.test.tsx",
+    "--reporter=json",
+    "--outputFile=output/ui-loop/s2/loop-10/editor-focus-green.json"
+  ],
+  "exitCode": 1,
+  "seconds": 16.01265212499129
+}

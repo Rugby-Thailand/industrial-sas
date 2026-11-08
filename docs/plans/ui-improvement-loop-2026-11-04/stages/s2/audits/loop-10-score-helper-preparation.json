@@ -1,0 +1,9 @@
+{
+  "source": "output/ui-loop/s2/loop-9/score-phase.py",
+  "sourceSha256": "d2a0a61c4edb5481a175d73040d7cade8faf573d67e8f748bb7f54dfacf2a725",
+  "target": "score-phase.py",
+  "targetSha256": "45ed298574804bfa8b8fcbb3deedc8f616f908d00331bc8fae0f215dffb0a71d",
+  "changes": "Loop path/CLI argument9 to10 only. Frozen scorer/rubric unchanged.",
+  "execution": "Not run; requires all12 ordinary groups exit0/owned cleanup/frozen equality before scoring.",
+  "protocol": "Numeric scoring remains separate from mandatory-input/read/blind-audit eligibility."
+}

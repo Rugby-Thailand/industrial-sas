@@ -1,0 +1,33 @@
+{
+  "sourceCommit": "4cb6cdc1e97db15336e6ea7da0425fee23425faa",
+  "model": "claude-opus-5.5 via requested Kiro CLI",
+  "group": 3,
+  "rawSha256": "75e4011b4550a65ccdab0db37ebec7003ba970f6bbb8f7a6a49e4da6b79d393a",
+  "logSha256": "eedc2ec7921ada7fadcaffa1666cf157409f2946f124dd481d22ea0a26b38275",
+  "mandatoryManifestSha256": "1e5100610b3890e42126c8bc551644c0749e8bc29aa32b9b2c308b9601af9d40",
+  "attestation": "Cross-screen observations: (1) Location presentation differs between sibling screens: the saved screen shows building · floor under the code, the package progress shows code · zone name; the codes embed the building so this is low risk and not filed. (2) Job numbers are shown with 'slashed-zero' on the saved screen and records rows but not in the delete dialog (filed on scan-records-delete-confirm). (3) The 'does not confirm pallet storage' sentence repeats on records and saved screens (P3s). (4) Primary mobile actions measured 48 px in captures and runtime traces (delete dialog Cancel/Delete 324x48 at 390, 36 px at 1440); initial focus lands on Cancel with a visible ring in runtime-a1-footer-record-delete PNGs. Desktop 1440 controls are 36 px, acceptable for pointer use. Seeded Thai building/zone names in English locale were not reported (D8).\n\nEvidence access attestation (all reads via the read_file tool unless stated; PNGs viewed directly as image pixels, no crops or derivatives created):\n- frozen-inputs/PRODUCT.md: read in full.\n- frozen-inputs/design-system.md: read in full in two bounded reads (offset 0 and 183).\n- frozen-inputs/rubric.md: read in full; SHA-256 checked = 859e2454…d680.\n- frozen-inputs/decisions.md: read in full.\n- frozen-inputs/ui-competitive-benchmark-2026-11-04.md: read in full in three bounded reads (offsets 0, 85, 216).\n- frozen-inputs/audit.schema.json: read in full.\n- runtime-qa-compact.json (12,522 lines, 457,021 bytes; SHA-256 checked = 388eb017…3c0a): PARTIAL. Read directly: lines 1-~3,200, which include sourceCommit, commands, tests totals, attempts, every callerCases entry, limits, and the first four browser checks with their urls/historyTrace. The rest was read only as jq projections: all 34 browser.checks with case/width/pass/screenshot/consoleErrors (urls and historyTrace removed for checks 5-34, so those traces were NOT read), compactEvidence, deletePendingEvidence, packageAssignment, browserAttempts, buildId, packageFeedbackEvidence (full), footerEvidence method plus each of 12 traces truncated to 900 characters. NOT read: editorReviewFooterEvidence, photoViewportEvidence, backendBinding, and historyTrace/urls of browser checks 5-34. Not a complete read.\n- runtime-qa.json (original): NOT read; only its SHA as recorded in the companion and receipts.\n- runtime-compaction-verification.json: read in full; SHA-256 checked = 933c1cfd…5f93.\n- runtime-enrichment-verification.json: read in full.\n- runtime-independent-verification.json: read in full (it lists file paths such as compact-runtime.py, enrich-runtime.py and footer-runtime-loop-10 artefacts; none of those were opened).\n- barcode-browser-verification.json: read in full.\n- barcode-browser-attempt-1-exit.json: read in full.\n- footer-runtime-root-result.json: read in full.\n- Images 1-12 (scan-records-no-match th/en, scan-saved th/en, scan-records-delete-confirm th/en, package-scan th-mobile/th-desktop/en-mobile/en-desktop, package-scan-progress th/en): each viewed as image pixels. Limitation: I could not resolve glyph-level detail such as whether zeros render slashed, so no finding depends on that.\n- runtime-a1-footer-record-delete-en-1440.png, -en-390.png, -th-1440.png, -th-390.png: each viewed as image pixels.\n- Accessibility snapshots: all 12 .aria.yml files for the listed images read in full.\n- Source (read-only): PackageScanScreen.tsx lines 440-519, 560-679 and grep hits; JobScanRecords.tsx lines 755-804; grep hits for font-mono/slashed-zero across src/features/finishedGoods/jobScan; StickyActionBar.tsx grep hits. messages/th.json and messages/en.json were not opened; the route folders, BarcodeCameraBox, BarcodeImagePicker, BarcodeCropControls, CameraFrame, useBarcodeCamera and shared.tsx were not inspected.\n- Hashes of the other listed inputs were not recomputed. No other audit outputs, ledgers, change notes, prior scores, git diff or environment files were read or exposed. Searches were limited to src/.",
+  "mandatoryInputCount": 29,
+  "mandatoryContentAttestedRead": false,
+  "runtimeRead": "Explicitly PARTIAL: approximately first3200lines, then projections removing urls/historyTrace for later checks and truncating each footer trace to900characters. editorReviewFooterEvidence/photoViewportEvidence/backendBinding and later browser histories UNREAD.",
+  "otherDocuments": "All six mandatory frozen documents and small receipts attested full.",
+  "requiredPngReadAttested": 16,
+  "optionalAriaReadAttested": 12,
+  "finalGateEligible": false,
+  "eligibilityMeaning": "Explicit unread mandatory full companion content; selective/truncated projections do not replace it. No retry or prompt repair.",
+  "noKnownPriorAuditContamination": true,
+  "process": {
+    "exitCode": 0,
+    "ownedCleanupPassed": true,
+    "runnerGone": true,
+    "childGone": true
+  },
+  "triageCaution": [
+    "Auditor says glyph-level slashed-zero detail was not resolvable while also filing styling observation based on source; do not treat source styling as verified pixel difference.",
+    "Camera/review states supplied in other groups must not be declared absent stage-wide.",
+    "SameSize/routing/fullness behavior proposals remain separate from authorized presentation fixes."
+  ],
+  "limits": [
+    "Generic log does not independently establish all read arguments/results or absence of other writes.",
+    "No physical-device, remote Clerk or package-completion proof added."
+  ]
+}

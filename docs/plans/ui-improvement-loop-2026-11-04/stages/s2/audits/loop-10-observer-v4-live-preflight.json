@@ -1,0 +1,94 @@
+{
+  "version": 4,
+  "verifiedAt": "2026-11-07T15:36:39.794715+00:00",
+  "frozenEquality": {
+    "sourceCommit": "4cb6cdc1e97db15336e6ea7da0425fee23425faa",
+    "sourceSha256": "397cc75aab8e51c7837d59705874bf4ed58d65a19b980a9753349336a8e2378c",
+    "sourceFiles": 888,
+    "counts": {
+      "artifacts": 304,
+      "harness": 15,
+      "runnerHashes": 5,
+      "frozenInputs": 10,
+      "promptsAndManifests": 18
+    },
+    "allBytesEqual": true,
+    "writesPerformed": false
+  },
+  "helperChanges": {
+    "audit_observer_v4.py": {
+      "beforePath": "prior-observer-v3/audit_observer_v3.py",
+      "beforeSha256": "ccd0549613d8d4ffa391a7b5da758bb389986ab220f420a5d5cbb2c8175ec2f7",
+      "afterSha256": "772619474a93c8d203dd8c0375937de09d3c6e1f1a4ec3c7e1f864dbfccaedef",
+      "diffSha256": "405a3aef20691946c9f9e2cd77899bb93099f61f60227c5056eb0f9b0353dfdd"
+    },
+    "audit_queue_v4.py": {
+      "beforePath": "prior-observer-v3/audit_queue_v3.py",
+      "beforeSha256": "5e472b86ce91b13eec4804222ad135515435e6bc3e35f58daa1645a85a64a396",
+      "afterSha256": "166ab6e16ab0a0e05adc8571b91e864fd3ed0f387bcce114d436aa620fcfb9d6",
+      "diffSha256": "ece027665506c36c7778bba0492a82cd541d9598a95cb8e2ac7be91a9fe3a801"
+    },
+    "test_audit_guard_v4.py": {
+      "beforePath": "prior-observer-v3/test_audit_guard_v3.py",
+      "beforeSha256": "d469fadc07c313f911080acaaf0da99ad15b22725a8212a5de4b349007fffe8c",
+      "afterSha256": "4979a43f7c57773e9b15f74ba11730744682972fc558525fe0351a7acddb2d7f",
+      "diffSha256": "3f23c2ece5fd024205308add834ad93935c1bd0fe0b3ba963c9b3a31d5f906c2"
+    },
+    "test_audit_admission_v4.py": {
+      "beforePath": "prior-observer-v3/test_audit_admission_v3.py",
+      "beforeSha256": "2b9c3af7698eb5d1d4caacf171d165496f258d9740c4bd3a2f2c9c87a81f328e",
+      "afterSha256": "6033c37b8065a81f3abc489864a041f50b5883f672eded749003876f296347fd",
+      "diffSha256": "db410c0e1eab62308816a88ff94d663b1813568b4cd3b7153abfc52339090600"
+    }
+  },
+  "loop10Adaptation": {
+    "beforeSha256": "772619474a93c8d203dd8c0375937de09d3c6e1f1a4ec3c7e1f864dbfccaedef",
+    "afterSha256": "fa9ca06fc475be2555dffac86deda4211aa2056a53c099c8a446cc0c2aae0328",
+    "diffSha256": "0a247e1e7267fdc1bd255facf816123e1478de662b4a684bc1fd22672f26791c",
+    "changes": [
+      "Runner loop argument 9 to 10; same reviewed runner/model/group/prompt construction/deadline.",
+      "Refusal text Loop9 to Loop10; unchanged attempt1-only guard."
+    ],
+    "foundBeforeLiveAudit": true,
+    "modelCalls": 0,
+    "sourceBuildRuntimeInputsUnchanged": true,
+    "priorCopyTestsReceipt": "observer-v4-tests-attempt-1.json",
+    "rerunRequired": true
+  },
+  "actualRunnerLoopArgumentVerifiedByAST": "10",
+  "testReceiptSha256": "0cbc154b655ce5aea69d4151a45874b295fc5469500bb6eb15fcd3d3a7692381",
+  "testsPassed": 40,
+  "testHashes": {
+    "audit_guard_v2.py": "30ab6d6e132943f09f009585126631049ff2813aea77bb6f7fb2bbe387817412",
+    "audit_observer_v4.py": "fa9ca06fc475be2555dffac86deda4211aa2056a53c099c8a446cc0c2aae0328",
+    "audit_queue_v4.py": "166ab6e16ab0a0e05adc8571b91e864fd3ed0f387bcce114d436aa620fcfb9d6",
+    "test_audit_guard_v4.py": "4979a43f7c57773e9b15f74ba11730744682972fc558525fe0351a7acddb2d7f",
+    "audit_frozen_v2.py": "054972bb16edb73b918815b74e506d38488a7feeb1679cd740e938d9d818c0fd",
+    "test_audit_frozen_v2.py": "7459ef76335b4580ee8cc68f9b561552c5954d3ea928bbbbe3a0c9aa7f6102fa",
+    "test_audit_admission_v4.py": "6033c37b8065a81f3abc489864a041f50b5883f672eded749003876f296347fd"
+  },
+  "coreGuardAndFrozenVerifierByteIdentical": true,
+  "frozenCliRunnerHashesUnchangedFromLoop7": {
+    "scripts/ui-loop/stage2/audit-sol.mjs": "158e7796351053d2fb71f6f3d754dee0aaabb201433dd2a17a0b97b9fee20656",
+    "scripts/ui-loop/stage2/audit-kiro.mjs": "56d46c176826eed1a0d1c5abed61a6466209611b5f16eb5cc951ac58ce3ec92c",
+    "scripts/ui-loop/stage2/audit-kiro-phase.py": "d9c09ee8ecc49e132af9daff3a963701c8fd99b20d9d5b0fe6af527b2c75e3a5",
+    "scripts/ui-loop/audit.mjs": "b72977d051cedfa6f6e4f9967e6f12bfc38dcd933645a18deea074800b7ca083",
+    "scripts/ui-loop/audit.schema.json": "e5fc7e40e9087c61a3b72f81173ef1c5f7d56a1fa9c74c2052c2ab9eb79910df"
+  },
+  "sameCurrentPromptPerModel": true,
+  "deadlinesMs": {
+    "sol": 1800000,
+    "kiro": 1200000
+  },
+  "models": {
+    "sol": "gpt-6.1-sol",
+    "kiro": "claude-opus-5.5 via requested Kiro CLI"
+  },
+  "effort": "Requested high option unchanged; do not claim effective high effort when Kiro warns unsupported.",
+  "retryAdmission": "Loop10 ordinary attempt1 only. No inherited or new retry authorization.",
+  "powerScope": "One automatic owned-child caffeinate -i -s -w guard only after normal acquired lock, runner/child PID/start/parent/cwd/resolved-executable verification before/after guard spawn; no queued/global power changes or audit-child signals.",
+  "authCalls": 0,
+  "backendCalls": 0,
+  "modelCalls": 0,
+  "realGuardProcessesStarted": 0
+}

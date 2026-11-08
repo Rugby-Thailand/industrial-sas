@@ -1,0 +1,11 @@
+{
+  "head": "d891c4883b99a2b412b9fd487572d583a9598339",
+  "results": [
+    {
+      "check": "navigation",
+      "command": ["pnpm", "check:navigation"],
+      "exitCode": 1,
+      "durationSeconds": 5.42
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "finalGateEligible": false,
+  "eligibilityMeaning": "Not established; retain hold, not a finding of deliberate violation or prior-audit contamination.",
+  "rawSha256": "03bf55b7dd7cea4f8f837b6e0d04857e06b576e4b86fcf41ddcb1bb82cfc6b85",
+  "accessReceiptSha256": "e5d221b658983f76855c73fdbb7ba28cfdc938211883134c58ff4a69197d1adc",
+  "manifestSha256": "cdf619f78435192329a733c7dc54bea999a887da10d6b6685e58dd3da29f3e07",
+  "basis": [
+    "All semantic companion content and original PNGs explicitly attested. Actual jq arguments/results are absent from generic log; full-content reconstruction cannot be independently checked.",
+    "Auto-saved oversized tool output is disclosed but paths/bytes/mechanism unknown; do not label it intentional derivative creation.",
+    "Required receipt filename exposure is not prohibited output-directory enumeration.",
+    "Relative paths plus filename template identify named inputs; grouped naming alone is not proof of wrong files.",
+    "Optional ARIA/source omissions are not mandatory-document omissions."
+  ],
+  "instructions": [
+    "Preserve raw and scope limitations; no retry/prompt change.",
+    "Continue existing ordinary independent groups; no findings feedback.",
+    "No new model or package authorization."
+  ]
+}

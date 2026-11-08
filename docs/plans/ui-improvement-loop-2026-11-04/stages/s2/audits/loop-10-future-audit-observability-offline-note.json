@@ -1,0 +1,21 @@
+{
+  "scope": "Offline feasibility note only; no runner/prompt/model/canonical evidence changes and no new model calls.",
+  "helpCommand": ["/Users/macbook/.local/bin/kiro-cli", "chat", "--help"],
+  "helpExitCode": 0,
+  "helpSha256": "411e9dc35aa29d9aa7cd286e402ebd5a2ba9a504b9bfee199267c74d246c2aea",
+  "availableOption": "      --output-format <OUTPUT_FORMAT>\n          Response stream format: text (default), or stream-json for JSON Lines on stdout. \n          stream-json implies --no-interactive\n\n          Possible values:\n          - text:        Human-readable text\n          - stream-json: The run's ACP events as JSON Lines on stdout, one self-describing event per\n            line\n          \n          [default: text]\n",
+  "limits": [
+    "Help establishes advertised stream-json output option only; actual inclusion of tool input/result payloads is untested.",
+    "Do not use verbose/debug logging or inspect private session stores without a separate scoped review; may expose unrelated or sensitive context.",
+    "No option is added to current frozen runs. No inference that stream-json remedies unread mandatory content."
+  ],
+  "futureFullContentSerializationStudy": {
+    "currentCompanionBytes": 457021,
+    "fullMinifiedUtf8BytesInMemory": 286292,
+    "jsonRoundTripEqual": true,
+    "allKeysValuesPreserved": true,
+    "serializedArtifactWritten": false,
+    "useApproved": false,
+    "note": "Full minification is not a selective projection, but any future mandatory companion change requires source-bound preparation/root verification; current457021-byte file stays canonical and unchanged."
+  }
+}

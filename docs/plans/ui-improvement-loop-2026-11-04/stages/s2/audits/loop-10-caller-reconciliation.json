@@ -1,0 +1,15 @@
+{
+  "total": 424,
+  "passed": 424,
+  "latestFileReconciliation": {
+    "focused-attempt-1.json": 372,
+    "focused-attempt-2.json": 52
+  },
+  "raw": {
+    "focused-attempt-1.json": "2432121a8efa9f2892689b80ee491220158b0cdbbbdbb5dc424ad9b7226a4639",
+    "focused-attempt-2.json": "6ca1389ff6df20f5e39133d379ba8d9b4d8ed21ef08bed24c77188db5465d2d6"
+  },
+  "testsJsonExactCopyOfFirst": true,
+  "noSkippedAssertions": true,
+  "earlierRedAnd69of71": "Retained separately; not relabeled as passed"
+}

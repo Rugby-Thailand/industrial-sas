@@ -1,0 +1,77 @@
+{
+  "source": "runtime-qa-compact.json",
+  "sourceSha256": "388eb0176fdce3bacd2eb2e96b10df95f9bd9a76f6990f586e6f1cb469773c0a",
+  "logSha256": "6f87716f32b742cebd736b6476978f1831b8fb1e9014e693bf44494e258673c3",
+  "serialization": "json.dumps(..., ensure_ascii=False, separators=(comma,colon)); no field projection",
+  "characters": 282258,
+  "serializedBytes": 286292,
+  "roundtripEqual": true,
+  "ranges": [
+    {
+      "start": 0,
+      "end": 28000,
+      "characters": 28000,
+      "exactTextInLog": true
+    },
+    {
+      "start": 28000,
+      "end": 56000,
+      "characters": 28000,
+      "exactTextInLog": true
+    },
+    {
+      "start": 56000,
+      "end": 84000,
+      "characters": 28000,
+      "exactTextInLog": true
+    },
+    {
+      "start": 84000,
+      "end": 112000,
+      "characters": 28000,
+      "exactTextInLog": true
+    },
+    {
+      "start": 112000,
+      "end": 140000,
+      "characters": 28000,
+      "exactTextInLog": true
+    },
+    {
+      "start": 140000,
+      "end": 168000,
+      "characters": 28000,
+      "exactTextInLog": true
+    },
+    {
+      "start": 168000,
+      "end": 196000,
+      "characters": 28000,
+      "exactTextInLog": true
+    },
+    {
+      "start": 196000,
+      "end": 224000,
+      "characters": 28000,
+      "exactTextInLog": true
+    },
+    {
+      "start": 224000,
+      "end": 252000,
+      "characters": 28000,
+      "exactTextInLog": true
+    },
+    {
+      "start": 252000,
+      "end": 282258,
+      "characters": 30258,
+      "exactTextInLog": true
+    }
+  ],
+  "coveredCharacters": 282258,
+  "allSerializedCharactersPresent": true,
+  "limits": [
+    "Original whitespace is removed in auditor output, not fields/values.",
+    "This is exact log content verification, not proof of internal attention or other access."
+  ]
+}

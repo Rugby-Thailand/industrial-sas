@@ -1,0 +1,25 @@
+{
+  "sourceCommit": "4cb6cdc1e97db15336e6ea7da0425fee23425faa",
+  "method": "Implementer direct original PNG inspection, no derived pixels or measured coordinates.",
+  "files": [
+    {
+      "path": "scan-ticket-incomplete__th-mobile-light.png",
+      "sha256": "1f484b630f9e22db69121e648c09ae807f25b3ccdd0f707a81c08da581c0ac73"
+    },
+    {
+      "path": "scan-ticket-complete__en-mobile-dark.png",
+      "sha256": "c89b7055da7cfd5052b8a5ea4cc920538db3ad8e4d1724459684d24db4b5e8e7"
+    }
+  ],
+  "observations": [
+    "Thai incomplete frame shows accepted product text in the live progress area but its product input value is below the sticky footer; missing Job number input remains visible.",
+    "English complete frame does show BOTH Job number and product value above the sticky footer; do not generalize the Thai incomplete occlusion to this frame.",
+    "Both frames repeat per-field progress above the ticket and pair status within the ticket; substantial acquisition controls precede the card.",
+    "Location status badge is very close to the summary panel bottom border.",
+    "Bare Barcode source text sits beside required-code status in each card header."
+  ],
+  "limits": [
+    "Visibility is scoped to these two static frames, not all variants or keyboard-open behavior.",
+    "Existing audit findings remain unchanged; this supports precise later paired triage only."
+  ]
+}

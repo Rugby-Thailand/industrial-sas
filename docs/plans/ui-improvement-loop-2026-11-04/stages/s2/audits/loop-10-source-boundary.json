@@ -1,0 +1,11 @@
+{
+  "checkpointCommits": ["59c13886", "c0a0c778"],
+  "mergeCommit": "d891c4883b99a2b412b9fd487572d583a9598339",
+  "mainCommit": "34145ae568b763bd63d94bf802928fc7b67fa2ad",
+  "mergeTree": "ff1ab739e0411a0ff84683f5d1b0a780e1f348ff",
+  "conflicts": [],
+  "productionChangesFromMainDelta": [],
+  "productSha256": "e42aff08a2cbd35838bf4ff6f2b6bfb734cd2551df1c843297e9bcac9d043bca",
+  "consumersClosed": true,
+  "backendAction": false
+}

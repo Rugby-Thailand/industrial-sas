@@ -1,0 +1,230 @@
+{
+  "sourceCommit": "4cb6cdc1e97db15336e6ea7da0425fee23425faa",
+  "productionBuildId": "sz8B9jgd2pEow80Rk-Lyc",
+  "rawReport": "output/ui-loop/s2/loop-10/barcode-browser-attempt-1.json",
+  "rawReportSha256": "6716258687486d838472c66a147399134b8e3744d53983ce072df98ade0232f6",
+  "stats": {
+    "startTime": "2026-11-07T15:28:12.419Z",
+    "duration": 98323.537,
+    "expected": 28,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "reportErrors": [],
+  "cases": [
+    {
+      "file": "barcode-scanning.spec.ts",
+      "title": "reads the original Code 128 photos without camera permission (en)",
+      "project": "workspace-desktop",
+      "status": "expected",
+      "attemptStatuses": ["passed"]
+    },
+    {
+      "file": "barcode-scanning.spec.ts",
+      "title": "reads the original Code 128 photos without camera permission (th)",
+      "project": "workspace-desktop",
+      "status": "expected",
+      "attemptStatuses": ["passed"]
+    },
+    {
+      "file": "barcode-scanning.spec.ts",
+      "title": "the production photo decoder returns exactly the expected payloads",
+      "project": "workspace-desktop",
+      "status": "expected",
+      "attemptStatuses": ["passed"]
+    },
+    {
+      "file": "barcode-scanning.spec.ts",
+      "title": "QR images still decode through the shared file picker",
+      "project": "workspace-desktop",
+      "status": "expected",
+      "attemptStatuses": ["passed"]
+    },
+    {
+      "file": "barcode-scanning.spec.ts",
+      "title": "two distinct barcodes require a choice before applying a value",
+      "project": "workspace-desktop",
+      "status": "expected",
+      "attemptStatuses": ["passed"]
+    },
+    {
+      "file": "barcode-scanning.spec.ts",
+      "title": "two distinct QR locations retain the explicit choice",
+      "project": "workspace-desktop",
+      "status": "expected",
+      "attemptStatuses": ["passed"]
+    },
+    {
+      "file": "barcode-scanning.spec.ts",
+      "title": "the real camera decoder reads a skewed label and stops its owned track",
+      "project": "workspace-desktop",
+      "status": "expected",
+      "attemptStatuses": ["passed"]
+    },
+    {
+      "file": "barcode-scanning.spec.ts",
+      "title": "camera preview and scan guide follow the actual feed through orientation and viewport changes",
+      "project": "workspace-desktop",
+      "status": "expected",
+      "attemptStatuses": ["passed"]
+    },
+    {
+      "file": "barcode-scanning.spec.ts",
+      "title": "reads the original Code 128 photos without camera permission (en)",
+      "project": "workspace-mobile",
+      "status": "expected",
+      "attemptStatuses": ["passed"]
+    },
+    {
+      "file": "barcode-scanning.spec.ts",
+      "title": "reads the original Code 128 photos without camera permission (th)",
+      "project": "workspace-mobile",
+      "status": "expected",
+      "attemptStatuses": ["passed"]
+    },
+    {
+      "file": "barcode-scanning.spec.ts",
+      "title": "the production photo decoder returns exactly the expected payloads",
+      "project": "workspace-mobile",
+      "status": "expected",
+      "attemptStatuses": ["passed"]
+    },
+    {
+      "file": "barcode-scanning.spec.ts",
+      "title": "QR images still decode through the shared file picker",
+      "project": "workspace-mobile",
+      "status": "expected",
+      "attemptStatuses": ["passed"]
+    },
+    {
+      "file": "barcode-scanning.spec.ts",
+      "title": "two distinct barcodes require a choice before applying a value",
+      "project": "workspace-mobile",
+      "status": "expected",
+      "attemptStatuses": ["passed"]
+    },
+    {
+      "file": "barcode-scanning.spec.ts",
+      "title": "two distinct QR locations retain the explicit choice",
+      "project": "workspace-mobile",
+      "status": "expected",
+      "attemptStatuses": ["passed"]
+    },
+    {
+      "file": "barcode-scanning.spec.ts",
+      "title": "the real camera decoder reads a skewed label and stops its owned track",
+      "project": "workspace-mobile",
+      "status": "expected",
+      "attemptStatuses": ["passed"]
+    },
+    {
+      "file": "barcode-scanning.spec.ts",
+      "title": "camera preview and scan guide follow the actual feed through orientation and viewport changes",
+      "project": "workspace-mobile",
+      "status": "expected",
+      "attemptStatuses": ["passed"]
+    },
+    {
+      "file": "barcode.spec.ts",
+      "title": "real image worker decodes barcode pixels, QR, rotation and negatives",
+      "project": "workspace-desktop",
+      "status": "expected",
+      "attemptStatuses": ["passed"]
+    },
+    {
+      "file": "barcode.spec.ts",
+      "title": "camera denial still allows local location QR and paired ticket intake through save",
+      "project": "workspace-desktop",
+      "status": "expected",
+      "attemptStatuses": ["passed"]
+    },
+    {
+      "file": "barcode.spec.ts",
+      "title": "repeated image pairs retain two physical units and require duplicate review",
+      "project": "workspace-desktop",
+      "status": "expected",
+      "attemptStatuses": ["passed"]
+    },
+    {
+      "file": "barcode.spec.ts",
+      "title": "pending image cancellation releases its worker and cannot resolve a location",
+      "project": "workspace-desktop",
+      "status": "expected",
+      "attemptStatuses": ["passed"]
+    },
+    {
+      "file": "barcode.spec.ts",
+      "title": "field image replacement requires confirmation and Escape preserves the prior value",
+      "project": "workspace-desktop",
+      "status": "expected",
+      "attemptStatuses": ["passed"]
+    },
+    {
+      "file": "barcode.spec.ts",
+      "title": "image controls fit narrow screens in both languages and themes",
+      "project": "workspace-desktop",
+      "status": "expected",
+      "attemptStatuses": ["passed"]
+    },
+    {
+      "file": "barcode.spec.ts",
+      "title": "real image worker decodes barcode pixels, QR, rotation and negatives",
+      "project": "workspace-mobile",
+      "status": "expected",
+      "attemptStatuses": ["passed"]
+    },
+    {
+      "file": "barcode.spec.ts",
+      "title": "camera denial still allows local location QR and paired ticket intake through save",
+      "project": "workspace-mobile",
+      "status": "expected",
+      "attemptStatuses": ["passed"]
+    },
+    {
+      "file": "barcode.spec.ts",
+      "title": "repeated image pairs retain two physical units and require duplicate review",
+      "project": "workspace-mobile",
+      "status": "expected",
+      "attemptStatuses": ["passed"]
+    },
+    {
+      "file": "barcode.spec.ts",
+      "title": "pending image cancellation releases its worker and cannot resolve a location",
+      "project": "workspace-mobile",
+      "status": "expected",
+      "attemptStatuses": ["passed"]
+    },
+    {
+      "file": "barcode.spec.ts",
+      "title": "field image replacement requires confirmation and Escape preserves the prior value",
+      "project": "workspace-mobile",
+      "status": "expected",
+      "attemptStatuses": ["passed"]
+    },
+    {
+      "file": "barcode.spec.ts",
+      "title": "image controls fit narrow screens in both languages and themes",
+      "project": "workspace-mobile",
+      "status": "expected",
+      "attemptStatuses": ["passed"]
+    }
+  ],
+  "executionReceipt": "barcode-browser-attempt-1-exit.json",
+  "logReview": {
+    "consoleWarnCounts": {
+      "MultiFormatReader: non-ReaderException from reader: FormatException": 24,
+      "MultiFormatReader: non-ReaderException from reader: NotFoundException": 385,
+      "MultiFormatReader: non-ReaderException from reader: NotFoundException: No Micro QR finder pattern found.": 23,
+      "MultiFormatReader: non-ReaderException from reader: ChecksumException": 27,
+      "MultiFormatReader: non-ReaderException from reader: NotFoundException: Dimensions could be not found.": 8
+    },
+    "consoleErrorOrPageerrorLines": [],
+    "nodeColorWarnings": 8,
+    "rawLogSha256": "eb4731b556a25bfd9fb7607693a219f71f8f684f66c93602275c0d90bbdffec4"
+  },
+  "limits": [
+    "Credential-free real components/decoder in Vite with synthetic adapter; not authenticated production-backend or physical camera/keyboard evidence.",
+    "Multi-format decoder logs unsuccessful format attempts (NotFound/Format/Checksum); retained raw warnings are not a zero-console claim. No console.error/pageerror marker was found by this explicit log scan; Playwright passed all 28 assertions."
+  ]
+}

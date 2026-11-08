@@ -1,0 +1,18 @@
+{
+  "startedAt": "2026-11-07T16:47:00.078059+00:00",
+  "plan": [
+    ["kiro", 2],
+    ["sol", 3],
+    ["kiro", 3],
+    ["sol", 4],
+    ["kiro", 4],
+    ["sol", 5],
+    ["kiro", 5],
+    ["sol", 6],
+    ["kiro", 6]
+  ],
+  "completed": [],
+  "onePhaseAtATime": true,
+  "retries": 0,
+  "status": "running"
+}

@@ -1,0 +1,59 @@
+{
+  "head": "d891c4883b99a2b412b9fd487572d583a9598339",
+  "results": [
+    {
+      "check": "format",
+      "command": [
+        "node",
+        "node_modules/prettier/bin/prettier.cjs",
+        "--write",
+        "src/features/finishedGoods/jobScan/JobScanRecordEditor.test.tsx",
+        "src/features/finishedGoods/jobScan/JobScanRecords.test.tsx"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 0.41
+    },
+    {
+      "check": "focused",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "src/features/finishedGoods/jobScan/JobScanRecordEditor.test.tsx",
+        "src/features/finishedGoods/jobScan/JobScanRecords.test.tsx",
+        "--reporter=json",
+        "--outputFile=output/ui-loop/s2/loop-10/focused-attempt-2.json"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 10.76
+    },
+    {
+      "check": "lint",
+      "command": ["pnpm", "lint"],
+      "exitCode": 0,
+      "durationSeconds": 36.06
+    },
+    {
+      "check": "typecheck",
+      "command": [
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/.cache/bun-checker/bun-v1.4.3-bun-darwin-aarch64/bun",
+        "--check",
+        "--no-pretty"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 1.55
+    },
+    {
+      "check": "a11y",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--project",
+        "a11y"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 9.92
+    }
+  ]
+}

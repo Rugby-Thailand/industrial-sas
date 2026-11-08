@@ -1,0 +1,9 @@
+{
+  "mode": "offline pure compose, no browser or image rendering",
+  "currentOnlyNoMissingImage": true,
+  "currentOnlyBeforeScoreAbsent": true,
+  "actualAfterReferenceRetained": true,
+  "nullBoxesNoMarkers": true,
+  "sourceCaptureIndexSha256": "162b7ab019384f4bc48ed60b7108401d9e138b1a7af948835dc5422abdd7bf19",
+  "adapterSha256": "4f1f7b422c233e5a095d47375a9e60ef50edd3b66f1402f591b59c588516335d"
+}

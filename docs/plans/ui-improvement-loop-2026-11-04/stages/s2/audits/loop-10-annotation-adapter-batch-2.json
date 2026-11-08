@@ -1,0 +1,215 @@
+{
+  "batch": 2,
+  "sourceCommit": "4cb6cdc1e97db15336e6ea7da0425fee23425faa",
+  "rendererBinding": {
+    "rendererSha256": "6d7c5dc64dc44f66c67a6e4ecf8c0a9a034bb01c2e72da1ae754cce49821072a",
+    "escSha256": "42fe5e3e031d05aac8cda5f4513afa7fc47128f876e06c6eceaf5dcfa9628c97",
+    "styleAndComposeSha256": "3cd974d9351d78035fdda590f591c10ec2e29e19a7de04a7104d1022f9fee100",
+    "adapterSha256": "4f1f7b422c233e5a095d47375a9e60ef50edd3b66f1402f591b59c588516335d",
+    "beforeLoop": 9,
+    "afterLoop": 10,
+    "method": "Exact shared compose extraction; stage-owned absent-baseline label for two new desktop variants; original captures untouched; no marker coordinates.",
+    "initialBindingPreserved": "annotation-renderer-binding-initial.json"
+  },
+  "frames": [
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-10-scan-records__th-mobile-light.jpg",
+      "sha256": "8db66faecc75e0b83c55768b1da45c2288c1f87dc027936cb0e6dea78a9741ca",
+      "beforeSha256": "a608a1b8dfbe06e4c486d2e927c5348336651b2c2bbe034d51ce2f2cfff3d131",
+      "comparison": "exact matching capture",
+      "afterSha256": "2330f3534ea22d3ab834b1eb9e58b2e3a4cb65bcafe8b8633e0bb0ac8d8cd4ef",
+      "markerCoordinates": "none; explicit null boxes"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-10-scan-records__th-desktop-light.jpg",
+      "sha256": "35fde6e8166d53955b9ac1738a6f933224b5df009483b0cb81590b5dc18d3213",
+      "beforeSha256": "c61b7283f89dd9c6e0b85c1258ba00b8c4060aad0fc940e545d7ae7da07d3be9",
+      "comparison": "exact matching capture",
+      "afterSha256": "f7f341da0865cd14cb51264250b9f4a06ce67fffa6221d0b5a09597143741213",
+      "markerCoordinates": "none; explicit null boxes"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-10-scan-records-all__th-mobile-light.jpg",
+      "sha256": "2fdea1e3d75c7e0e598c742c7c770ef8bc4d508d52c8b5e1db6455ffcc51b8ff",
+      "beforeSha256": "10467883927fa3346194f18d04954fc53dc16fbb921eaf506422b96a9a4a32e5",
+      "comparison": "exact matching capture",
+      "afterSha256": "e6ab8389d38e99543c41b165aa8035fa2e768dc8e8d678f9c17026113e1389e0",
+      "markerCoordinates": "none; explicit null boxes"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-10-scan-records-no-match__th-mobile-light.jpg",
+      "sha256": "7a32503c6a01fe21c7d7f9dac8cae7c26c74c09f79b362eb5134d9853fbbd15d",
+      "beforeSha256": "38324e1536ed02309e7bc4fcbca4e4b6e04c51b9dabbc39edb4ad6647663b53c",
+      "comparison": "exact matching capture",
+      "afterSha256": "38324e1536ed02309e7bc4fcbca4e4b6e04c51b9dabbc39edb4ad6647663b53c",
+      "markerCoordinates": "none; explicit null boxes"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-10-scan-ticket-manual__th-mobile-light.jpg",
+      "sha256": "b1c9bb5ad332c888646f8f904b82f86ed55ed1979cd7e7d2b28f265f1d021741",
+      "beforeSha256": "e32a643f7cd9ccfab039f94a7d5c6f2ebc2af3476254f62129d93fbb4d2666e2",
+      "comparison": "exact matching capture",
+      "afterSha256": "5a1629d9cc6261b17b192b7480909ece20d01d41fb87fcdd84d726d8769f892c",
+      "markerCoordinates": "none; explicit null boxes"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-10-scan-ticket-manual__th-desktop-light.jpg",
+      "sha256": "33522125a72871ec2f03a2034e38e0357f9215e9d9540a37c893ee2bc8afe83e",
+      "beforeSha256": "021d4f5ca629b1edff075896877067d5358cc008d9a08650597b59b1c46f8f75",
+      "comparison": "exact matching capture",
+      "afterSha256": "3187f2eba74b9b18e2b1d575a8c7326940df591a97a72ec2defe727ef1d9a1dd",
+      "markerCoordinates": "none; explicit null boxes"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-10-scan-ticket-photo__th-mobile-light.jpg",
+      "sha256": "3aa10fc4d04505fceb2a13943d0c4e05aa40e1a8345ce7f51ec976191b207255",
+      "beforeSha256": "4a90a4cfcb357b89144c1b779031cd29f99760771b2f9d99a53c7c4a90049a49",
+      "comparison": "exact matching capture",
+      "afterSha256": "30f51c184ba771c713647d60b21ee49737f8d07558900300524b2d40996765e9",
+      "markerCoordinates": "none; explicit null boxes"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-10-scan-image-crop__th-mobile-light.jpg",
+      "sha256": "4348bd5f750fd20c91d819def8e6dcd7e529d2bdbe95135574172e2e8e6b1595",
+      "beforeSha256": "f31cd529d39b39dd8093510e644d5dd7f76247f5e7a317d5ce9294165065a1b1",
+      "comparison": "exact matching capture",
+      "afterSha256": "d027be9e70b6abe534637c5be5566527a43cb2301ac7bd81b9305ae0d7756771",
+      "markerCoordinates": "none; explicit null boxes"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-10-scan-record-editor__th-mobile-light.jpg",
+      "sha256": "f30e6498c7b0c8cc3cfa04395bf00a25c16127ae855f36de0ccb35736208aa2f",
+      "beforeSha256": "ad4806a5b592b342977947fcd7fe2d4c43fdcc6b7189443a906673ebebf33f39",
+      "comparison": "exact matching capture",
+      "afterSha256": "9b5b89e8ce48b9b5b45a104f222e92bb19f1b199b53513977f30eb5b27e0d368",
+      "markerCoordinates": "none; explicit null boxes"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-10-scan-record-editor__th-desktop-light.jpg",
+      "sha256": "309f718dfc1268c30b6beac4e0aae5a77066c516ccf5d8679dc25a90699dd5b9",
+      "beforeSha256": "64a8b96ef2999f56858522ebfd87cea9cd3602b9ef8577005ffb2382ea585d68",
+      "comparison": "exact matching capture",
+      "afterSha256": "dd2c094f69400f9a4bb64b8cacfe71ca6b755e1544a74d5656de04f550eb79f0",
+      "markerCoordinates": "none; explicit null boxes"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-10-scan-records-loading__th-mobile-light.jpg",
+      "sha256": "dfaf47d6da636170b213f7496118db0f0335e9a1b95543c680e3bb481d34d502",
+      "beforeSha256": "ca133bb82f58bd9e1e46a55ae533116b06a6328d3f6187f613d94e52a05e3b4b",
+      "comparison": "exact matching capture",
+      "afterSha256": "ca133bb82f58bd9e1e46a55ae533116b06a6328d3f6187f613d94e52a05e3b4b",
+      "markerCoordinates": "none; explicit null boxes"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-10-scan-records-loading__th-desktop-light.jpg",
+      "sha256": "fb670798dc9b627efba0819104361d2627f48f9b31dfff2140b82efe1bbcf724",
+      "beforeSha256": "a58f6f9c33f4ea60dc8d7e268bc5fd49b0b6e7292e227826ab74316fc06690f6",
+      "comparison": "exact matching capture",
+      "afterSha256": "a58f6f9c33f4ea60dc8d7e268bc5fd49b0b6e7292e227826ab74316fc06690f6",
+      "markerCoordinates": "none; explicit null boxes"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-10-scan-records__en-mobile-dark.jpg",
+      "sha256": "372294ebfd5b444517e22a5176e2c94f0d44d88630fa02387baec779792d0607",
+      "beforeSha256": "714aea78b808acd2caa5bd28445c9e642d9d7064b9449b6cfbe9fb4b7c4aa111",
+      "comparison": "exact matching capture",
+      "afterSha256": "39bb8399816288a46a5e4b20c443971e089ea72a6bb483c48dd45f8a7ff125cf",
+      "markerCoordinates": "none; explicit null boxes"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-10-scan-records__en-desktop-dark.jpg",
+      "sha256": "044ff68d1cd7f1118fc23e458e6b0dc098d1ec1799af352f26f4911cc7423eae",
+      "beforeSha256": "c901c5af7a5e9aa1e6a1f2339e6117b560cde144f15a72fec9d99d68ef5810f2",
+      "comparison": "exact matching capture",
+      "afterSha256": "af2713a4bb1552d3c2ea1777e4ee33163dc6f66d9e418dd2ac99ce829b481a21",
+      "markerCoordinates": "none; explicit null boxes"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-10-scan-records-all__en-mobile-dark.jpg",
+      "sha256": "8bc06f8ed8e9e98cc8fe03fc0b9ee646ed173d98866dc4534d628e450c414eed",
+      "beforeSha256": "56e3cdbc03f29950f09ff2a438f4cf48eef9e0e80f1bcef8ece3eb8b0f09fbd0",
+      "comparison": "exact matching capture",
+      "afterSha256": "d110aacd0783f32981bd6b3e888afc8704ada0c6f5dea39d3832c2851a2cfdb3",
+      "markerCoordinates": "none; explicit null boxes"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-10-scan-records-no-match__en-mobile-dark.jpg",
+      "sha256": "a426890f2691f81d199dc39ebcf18bcd1d385920f9abd1e1d087e6c1266e2ddd",
+      "beforeSha256": "6b1f6e37fda83c76f91cc1fa50d851fd5256ea09473539e8cb70fb0d7def1b44",
+      "comparison": "exact matching capture",
+      "afterSha256": "6b1f6e37fda83c76f91cc1fa50d851fd5256ea09473539e8cb70fb0d7def1b44",
+      "markerCoordinates": "none; explicit null boxes"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-10-scan-ticket-manual__en-mobile-dark.jpg",
+      "sha256": "6fe7ba44cfbc6d1fd25297c34e4c19160221e0696801a2883340a717451fde5e",
+      "beforeSha256": "74c6f028646cf77003816744894df823e8cde8fb74414af2b7d3495e251c613a",
+      "comparison": "exact matching capture",
+      "afterSha256": "92f5a93de28bd0b350d86137221d547b99e0ec4315cd299af10a2e26e540a4a1",
+      "markerCoordinates": "none; explicit null boxes"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-10-scan-ticket-manual__en-desktop-dark.jpg",
+      "sha256": "806cb5d6b84f3532a51fe82a2485983017b8f90dcf6961a2a86ce2661c1bacc8",
+      "beforeSha256": "f4ff3a30492d8b656d3314b6b37e8161d00bc49e9dc8125b8ca88215a82bd641",
+      "comparison": "exact matching capture",
+      "afterSha256": "0c866351437b2adc0d8e7936e2e3ffc369b1f886ccbb6eda3bb53cb31bb2d505",
+      "markerCoordinates": "none; explicit null boxes"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-10-scan-ticket-photo__en-mobile-dark.jpg",
+      "sha256": "9af84822137c9ff6d1c7f9206f0f3d056ac0b5121906264702117d7afbf65ddb",
+      "beforeSha256": "06c6fee5a4da15cff56a466afd3a253bd9f05d1dcdbf8a99e295573722fcd52f",
+      "comparison": "exact matching capture",
+      "afterSha256": "ca3597708c82f1e72923eb138ff1e356a004f83de9fa3084d7936ef4ba49ea6b",
+      "markerCoordinates": "none; explicit null boxes"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-10-scan-image-crop__en-mobile-dark.jpg",
+      "sha256": "8d8bc519fb286a5ac011640f2a8cc8be7d18f22e9c483133076396d31ff2e816",
+      "beforeSha256": "95c295b8dd6bf0100e34644d1ef025de10d17b863f7e79f405f56cac815a7b18",
+      "comparison": "exact matching capture",
+      "afterSha256": "33b7aa2d1bdb987e8958921fd5d1509817c67fce668ec6ea70a9953e84f0ac32",
+      "markerCoordinates": "none; explicit null boxes"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-10-scan-record-editor__en-mobile-dark.jpg",
+      "sha256": "80a9f44f3f0127d1db090f39dcd8150b938da47225cde9461fc38a401541e755",
+      "beforeSha256": "6a5c7a6cf7a49a66a7cb037bafec89973123b45d73c7d43da6f67ef6c0486b16",
+      "comparison": "exact matching capture",
+      "afterSha256": "8b4849dde7fd85a7514c721353396b868780610087c4e9267bfe014c228ca1f6",
+      "markerCoordinates": "none; explicit null boxes"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-10-scan-record-editor__en-desktop-dark.jpg",
+      "sha256": "54fe83c25ad31efd8649960b81deb5e0454c102c5d8ad860f1a32e267aaafad9",
+      "beforeSha256": "bd0af903952f5f4d7e49404e389ee209cf1433df459ac83119250ece68df7cfe",
+      "comparison": "exact matching capture",
+      "afterSha256": "144778ccb9e23c1ffaaf57ab5ee61309a0cb7d30af8bf31c69efb445f929b041",
+      "markerCoordinates": "none; explicit null boxes"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-10-scan-records-loading__en-mobile-dark.jpg",
+      "sha256": "2eb074fc04d6e03460eb02d267dbf3b92f8723a0455446cc3b72414d83fe0684",
+      "beforeSha256": "9079276b9cf1776c3caf50a1704f02abc9cc79c29ec857a2f8052fd15171a7ef",
+      "comparison": "exact matching capture",
+      "afterSha256": "9079276b9cf1776c3caf50a1704f02abc9cc79c29ec857a2f8052fd15171a7ef",
+      "markerCoordinates": "none; explicit null boxes"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-10-scan-records-loading__en-desktop-dark.jpg",
+      "sha256": "8c431f0147bf5932901bb6ccde6ea59cedbf4cb3b2632f846fb89e9236190f7e",
+      "beforeSha256": "e4e26b374d71ee0742c571bd5161fda33c9719bd0a9b4a0bf3938d007b4ff868",
+      "comparison": "exact matching capture",
+      "afterSha256": "e4e26b374d71ee0742c571bd5161fda33c9719bd0a9b4a0bf3938d007b4ff868",
+      "markerCoordinates": "none; explicit null boxes"
+    }
+  ],
+  "originalCaptureIndexUnchanged": true,
+  "markerMeasurementsUnavailable": true,
+  "limits": [
+    "68 exact paired original PNGs plus2 new current-only desktop review frames; no invented before image or selector coordinates.",
+    "Numeric scores displayed without repairing protocol; Loop10 mandatory-input limitations and package-completion gap remain.",
+    "No source, runtime, auth or business execution."
+  ]
+}

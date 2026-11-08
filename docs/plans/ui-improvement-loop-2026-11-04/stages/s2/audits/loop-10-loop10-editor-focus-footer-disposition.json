@@ -1,0 +1,82 @@
+{
+  "kind": "s2-next-boundary-editor-focus-and-owned-footer-disposition",
+  "inputs": [
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/docs/plans/ui-improvement-loop-2026-11-04/stages/s2/loop-10-editor-focus-proposal.md",
+      "sha256": "ea2d7788feeec0e2b797acaee6d8f1a64a0d59d580756f265fa8514a16a18f49"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/docs/plans/ui-improvement-loop-2026-11-04/stages/s2/loop-9-footer-proposal.md",
+      "sha256": "7fc597d3d01730386b1481e327197306f8041d2f03b0d22092b9fc718ed24581"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/JobScanRecordRow.tsx",
+      "sha256": "3703323916f4bd5e8c0a1134525835c3f486a2eb57bb530191df0cd4b5ca71f9"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx",
+      "sha256": "92b72a85c2fb57197cce943669702926bbd4404173357eb6d93074c50dd1fd7f"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/PackageScanScreen.tsx",
+      "sha256": "4a6c498771d2b90f541d2396546619b961688612b05852ece42f48c83d780758"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/components/ui/dialog.tsx",
+      "sha256": "885048022c0ebb40f887739f3a62747778772c48f4608aabf8c461510e27ae50"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/docs/contracts/back-navigation.md",
+      "sha256": "bbbc690c2c3e0b069fe3237eccc70eef3f4d971d1fa395615ac25dfcddfa4056"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/docs/contracts/back-navigation.json",
+      "sha256": "3d634930a27f361e2cc83e8bde4811701e1075122c63aaadb5a36a8cdb5f762e"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-9/footer-baseline-attempt-2-summary.json",
+      "sha256": "61537e87d3059335db2d911f7f4cb69c5dca5501136d1717e0b049df9bdd631c"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-baseline-loop-9/result.json",
+      "sha256": "7733a33865106b65611178e40ddb9d554565ec097c458f94e478699e4af4dce5"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-baseline-loop-9/probe.mjs",
+      "sha256": "d0147ded400c13805afc4d1594abf6223660e44c9b9ad2d92b1bb52218a26248"
+    }
+  ],
+  "decision": "Approved only after immutable Loop9 checkpoint and no active frozen-source consumers. No edits to frozen evidence.",
+  "approvedChanges": [
+    {
+      "file": "JobScanRecordRow.tsx",
+      "change": "Only Edit onSelect sets afterMenuClose.current = onEdit, reusing existing onCloseAutoFocus stable actionTrigger focus then callback. Leave Delete and Change location unchanged."
+    },
+    {
+      "file": "JobScanRecordEditor.tsx",
+      "change": "Add flex-col only to correction DialogFooter; preserve desktop sm:flex-row, DOM order, labels, callbacks and pending/disabled predicates."
+    },
+    {
+      "file": "PackageScanScreen.tsx",
+      "change": "Add flex-col only to review DialogFooter containing Back to edit and Confirm stored; leave scanner/remap/shared footers unchanged."
+    }
+  ],
+  "baseline": {
+    "outcome": "FAILED, partial 5 of 8; permanent claim remains; no third attempt",
+    "observed": "Editor four variants: phone order mismatch, desktop order match, Keep restores Cancel, Discard returns BODY, row unchanged and exact next Back pass. TH phone review order mismatch, keyboard/geometry/closure pass. Three review variants unrun.",
+    "submitClassification": "Global capture submit listener prevents default but not propagation. Actual two package forms resolve via convex.query. Four submit-blocked records concatenate binding/window channels without event identity; unique count and exact submitting form are unproven. No Mutation/Action/API mutation records; no Confirm activation. Preserve original fatal verbatim, not a business-delivery claim.",
+    "cleanupLimits": "Browser closed, one ticket and own revoke returned; remote readback and ticket revocation not established."
+  },
+  "sourceReason": "Existing menu close callback focuses stable actionTrigger before invoking Delete; Edit opens directly from menu selection. Shared Dialog captures activeElement at opening and restores only connected non-BODY opener. This supports narrow correction, not a fully traced runtime cause.",
+  "requiredChecks": [
+    "Actual Records row/menu to editor using keyboard and pointer entry; editor initial focus, local dirty Cancel -> Keep restores Cancel and retains draft, Cancel -> Discard restores same connected row actionTrigger; pristine closure and repeated opening should not retain stale callback.",
+    "Exact next native Back preserves locale/query/hash; existing pending protection/settlement tests retained without live writes. Delete and Change location behavior retained.",
+    "Relevant row/editor/records/package caller tests at existing worker/timeouts, normal navigation and full ESLint. Add only literal actual caller evidence to existing inventory owner where appropriate; no new exemption.",
+    "New-source actual phone/desktop rectangles and native Tab/ShiftTab, focus and closure required before claiming runtime resolution. Missing three old review variants stay missing; no inferred baseline pass."
+  ],
+  "notAuthorized": [
+    "No new live baseline/auth attempt, retry, package assignment, Save/Confirm activation, fixture window or backend action. Future browser execution needs separate concrete scope.",
+    "No shared Dialog, timer, prop, history owner, numeric/validation, command or disabled-expression change.",
+    "No raw result/fatal/claim/score rewrite or source success claim before checks."
+  ]
+}

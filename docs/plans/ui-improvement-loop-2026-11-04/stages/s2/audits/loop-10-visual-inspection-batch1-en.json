@@ -1,0 +1,16 @@
+{
+  "sourceCommit": "4cb6cdc1e97db15336e6ea7da0425fee23425faa",
+  "method": "Direct original PNG inspection; implementer observations, not blind audit scores",
+  "images": {
+    "scan-ticket-incomplete__en-mobile-dark.png": "2cdb82bd7e65830c0656eea0cb64e035149e5e793741f240c91ad2d43c549866",
+    "scan-location-camera-denied__en-mobile-dark.png": "21e80561c70919af4292bcae4342d7d76e4c97217b7b0deca542e7751466309a"
+  },
+  "observations": [
+    "Incomplete EN dark: empty Job No control, missing-field text and Go to ticket action visible. The product input is below the sticky-bar boundary and needs scrolling, while that same retained product code is visible in the Latest progress line above. No claim that all input fields fit.",
+    "Denied-camera EN dark: existing denial guidance and Retry camera/Choose image actions visible, with location list retained below."
+  ],
+  "limits": [
+    "No physical permission/camera proof.",
+    "Pixel observations do not establish actual target rectangles, keyboard behavior or audit eligibility."
+  ]
+}

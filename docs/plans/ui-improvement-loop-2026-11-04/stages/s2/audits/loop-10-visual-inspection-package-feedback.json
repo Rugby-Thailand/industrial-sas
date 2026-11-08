@@ -1,0 +1,16 @@
+{
+  "sourceCommit": "4cb6cdc1e97db15336e6ea7da0425fee23425faa",
+  "method": "Direct original PNG inspection; not audit score",
+  "images": {
+    "package-scan-camera-error__th-mobile-light.png": "6da9484cd7c69f957a1d434044275b0651adfea1a39d2dea233832744191562b",
+    "package-scan-camera-error__en-mobile-dark.png": "180198045b15b4cbdf1e2c4c83aecefc65150b0c410251257900163379597503"
+  },
+  "observations": [
+    "Both phone frames visibly retain accepted count1 and P-000006/product identity above the rejected code and error message inside the same open dialog.",
+    "Camera/image recovery controls and both ordered footer actions remain visible; no clipped error text observed in these frames."
+  ],
+  "limits": [
+    "Actual resolve/dedup/Back/pending behavior remains separate runtime/caller evidence.",
+    "No assignment executed or physical storage confirmed."
+  ]
+}

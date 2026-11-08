@@ -1,0 +1,13 @@
+{
+  "sourceCommit": "4cb6cdc1e97db15336e6ea7da0425fee23425faa",
+  "status": "Read-only corroboration for later paired triage; no source fix or next-loop priority selected.",
+  "findingSource": "raw-sol-g2.json, scan-records-all, Location-path boundaries disappear from accessible text",
+  "sourcePath": "src/features/finishedGoods/jobScan/JobScanRecordRow.tsx",
+  "sourceSha256": "862a5bf06b2ecfa47d018d333eaa1987c573ae57c1f447095b2bf5166ff090ed",
+  "sourceLines": "153-158 hide the entire middot and surrounding NBSP separator with aria-hidden; adjacent segment spans supply no other separator.",
+  "ariaPath": "output/ui-loop/s2/loop-10/scan-records-all__th-mobile-light.aria.yml",
+  "ariaSha256": "c0bdebf8ececad7016a483615722e674dc2d221f325c113af9834dbf9e4c3d8f",
+  "literalSnapshot": "paragraph: อาคารสาธิต DEMO-ANNEXชั้น 1พื้นที่รับเข้า ชั้น 1",
+  "observation": "Visible separation exists in pixels, but exact accessible paragraph concatenates building/floor/location. Axe-clean capture does not establish readable spoken boundaries.",
+  "implementation": "Deferred until current frozen full paired audit checkpoint/source boundary; preserve current source and audit scores."
+}

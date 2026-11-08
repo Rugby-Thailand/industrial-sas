@@ -1,0 +1,10 @@
+{
+  "previewStatusAvailableBeforeOpen": false,
+  "previewOpenAvailable": true,
+  "previewProfile": "incognito",
+  "previewOpenedBlankOnly": true,
+  "previewClosed": true,
+  "authCalls": 0,
+  "backendCalls": 0,
+  "chosenCaptureMechanism": "User explicitly requested established scripts/ui-loop Playwright capture/runtime harness with fair serialization; use that reproducible harness for batch evidence. No claim that preview is unavailable."
+}

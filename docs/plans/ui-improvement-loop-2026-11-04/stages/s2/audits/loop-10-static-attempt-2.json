@@ -1,0 +1,82 @@
+{
+  "head": "d891c4883b99a2b412b9fd487572d583a9598339",
+  "results": [
+    {
+      "check": "format",
+      "command": [
+        "node",
+        "node_modules/prettier/bin/prettier.cjs",
+        "--write",
+        "docs/contracts/back-navigation.json",
+        "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/screens.json",
+        "messages/en.json",
+        "messages/th.json",
+        "scripts/ui-loop/stage2/runtime.mjs",
+        "src/features/finishedGoods/BarcodeCameraBox.tsx",
+        "src/features/finishedGoods/BarcodeImagePicker.test.tsx",
+        "src/features/finishedGoods/BarcodeImagePicker.tsx",
+        "src/features/finishedGoods/PackageScanScreen.tsx",
+        "src/features/finishedGoods/jobScan/AcquisitionModes.tsx",
+        "src/features/finishedGoods/jobScan/JobScanGuard.test.tsx",
+        "src/features/finishedGoods/jobScan/JobScanRecordEditor.test.tsx",
+        "src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx",
+        "src/features/finishedGoods/jobScan/JobScanRecordRow.tsx",
+        "src/features/finishedGoods/jobScan/JobScanRecords.test.tsx",
+        "src/features/finishedGoods/jobScan/JobScanRecords.tsx",
+        "src/features/finishedGoods/jobScan/JobScanScreen.capacity.test.tsx",
+        "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx",
+        "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
+        "src/features/finishedGoods/jobScan/JobScanScreen.tsx",
+        "src/features/finishedGoods/jobScan/LocationPicker.test.tsx",
+        "src/features/finishedGoods/jobScan/LocationPicker.tsx",
+        "src/features/finishedGoods/jobScan/PhotoCapture.test.tsx",
+        "src/features/finishedGoods/jobScan/PhotoCapture.tsx",
+        "src/features/finishedGoods/jobScan/ScanProgress.tsx",
+        "src/features/finishedGoods/jobScan/TicketCard.tsx",
+        "tests/e2e/workspace/barcode.spec.ts",
+        "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/loop-10-checks.md",
+        "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/loop-10-footer-runtime-proposal.md"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 1.3
+    },
+    {
+      "check": "footer-guard",
+      "command": [
+        "node",
+        "--test",
+        "output/ui-loop/s2/footer-runtime-loop-10/guard.test.mjs"
+      ],
+      "exitCode": 0,
+      "durationSeconds": 0.95
+    },
+    {
+      "check": "navigation",
+      "command": ["pnpm", "check:navigation"],
+      "exitCode": 0,
+      "durationSeconds": 5.03
+    },
+    {
+      "check": "lint",
+      "command": ["pnpm", "lint"],
+      "exitCode": 0,
+      "durationSeconds": 35.1
+    },
+    {
+      "check": "typegen",
+      "command": ["node", "node_modules/next/dist/bin/next", "typegen"],
+      "exitCode": 0,
+      "durationSeconds": 0.78
+    },
+    {
+      "check": "typecheck",
+      "command": [
+        "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/.cache/bun-checker/bun-v1.4.3-bun-darwin-aarch64/bun",
+        "--check",
+        "--no-pretty"
+      ],
+      "exitCode": 1,
+      "durationSeconds": 1.54
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "scope": "Offline future input-format comparison only; no serialized artifacts or current inputs changed.",
+  "currentSourceSha256": "388eb0176fdce3bacd2eb2e96b10df95f9bd9a76f6990f586e6f1cb469773c0a",
+  "formats": [
+    {
+      "format": "reserialized indent=2 with ensure_ascii=False (not the original byte encoding)",
+      "utf8Bytes": 450950,
+      "characters": 446916,
+      "lines": 12522,
+      "longestLineCharacters": 823,
+      "roundtripEqual": true,
+      "serializedArtifactWritten": false
+    },
+    {
+      "format": "no indentation newline separated",
+      "utf8Bytes": 304770,
+      "characters": 300736,
+      "lines": 12522,
+      "longestLineCharacters": 821,
+      "roundtripEqual": true,
+      "serializedArtifactWritten": false
+    },
+    {
+      "format": "fully minified",
+      "utf8Bytes": 286293,
+      "characters": 282259,
+      "lines": 1,
+      "longestLineCharacters": 282258,
+      "roundtripEqual": true,
+      "serializedArtifactWritten": false
+    }
+  ],
+  "analysis": [
+    "Single-line minification needs character-range reads; line-offset tools cannot recover a truncated first line by moving to a later line.",
+    "indent=0 keeps complete JSON structure and line boundaries while removing whitespace indentation; no key/value projection.",
+    "Size/round-trip equality never prove auditor full reading. Future use requires new-source preparation, exact provenance/equality and coordinator disposition; current inputs/prompt/runner stay frozen.",
+    "All compared alternatives use ensure_ascii=False; the actual original is457021bytes. Whitespace plus equivalent Unicode escaping can account for byte differences without changing parsed values."
+  ],
+  "currentSourceBytes": 457021
+}

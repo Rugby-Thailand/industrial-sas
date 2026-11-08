@@ -1,0 +1,55 @@
+{
+  "batch": 4,
+  "sourceCommit": "4cb6cdc1e97db15336e6ea7da0425fee23425faa",
+  "rendererBinding": {
+    "rendererSha256": "6d7c5dc64dc44f66c67a6e4ecf8c0a9a034bb01c2e72da1ae754cce49821072a",
+    "escSha256": "42fe5e3e031d05aac8cda5f4513afa7fc47128f876e06c6eceaf5dcfa9628c97",
+    "styleAndComposeSha256": "3cd974d9351d78035fdda590f591c10ec2e29e19a7de04a7104d1022f9fee100",
+    "adapterSha256": "4f1f7b422c233e5a095d47375a9e60ef50edd3b66f1402f591b59c588516335d",
+    "beforeLoop": 9,
+    "afterLoop": 10,
+    "method": "Exact shared compose extraction; stage-owned absent-baseline label for two new desktop variants; original captures untouched; no marker coordinates.",
+    "initialBindingPreserved": "annotation-renderer-binding-initial.json"
+  },
+  "frames": [
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-10-scan-saved__th-mobile-light.jpg",
+      "sha256": "d7c182970c8995b1c252bddd68dd27d4c19e086097328cb3f4922c7394e7f628",
+      "beforeSha256": "d269749603fce2b6d77ed9114d631d9b78ad1fa363eaf85e49dfa60555853c9d",
+      "comparison": "exact matching capture",
+      "afterSha256": "d269749603fce2b6d77ed9114d631d9b78ad1fa363eaf85e49dfa60555853c9d",
+      "markerCoordinates": "none; explicit null boxes"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-10-scan-records-delete-confirm__th-mobile-light.jpg",
+      "sha256": "b1d44213ba7172578c5b0593a85fb0ce79f0074546efd317d8a3d7e6bff07e09",
+      "beforeSha256": "814c5b46e0104f5e4c1efb6535bdcaf5529e1820a4207ae177ae73d00ae9f245",
+      "comparison": "exact matching capture",
+      "afterSha256": "5b3d05ed18e19f959e00c8b161baccc3c31438fb85f2a5a959556498c852cdcf",
+      "markerCoordinates": "none; explicit null boxes"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-10-scan-saved__en-mobile-dark.jpg",
+      "sha256": "acc9a36d30c577b7d9969da1327132bf0b8b3b71e91445f700745468820c4713",
+      "beforeSha256": "4bac901066a3b5867b3631fb5821ca25d80b26e89cb1f26356f46f01425962e2",
+      "comparison": "exact matching capture",
+      "afterSha256": "4bac901066a3b5867b3631fb5821ca25d80b26e89cb1f26356f46f01425962e2",
+      "markerCoordinates": "none; explicit null boxes"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/docs/plans/ui-improvement-loop-2026-11-04/stages/s2/annotated/loop-10-scan-records-delete-confirm__en-mobile-dark.jpg",
+      "sha256": "c80b9878cd1ea1be77a6687d01c78551a211e1a983be2489b9fee5bc45ea58b4",
+      "beforeSha256": "1556da7dbfe0c72961734f8beca2f01dae0445685bba1ab1e7305254af54de84",
+      "comparison": "exact matching capture",
+      "afterSha256": "dd86be16e0e9c76450467e58e32793f129e77f3d33dccd95aa165963aa4c0687",
+      "markerCoordinates": "none; explicit null boxes"
+    }
+  ],
+  "originalCaptureIndexUnchanged": true,
+  "markerMeasurementsUnavailable": true,
+  "limits": [
+    "68 exact paired original PNGs plus2 new current-only desktop review frames; no invented before image or selector coordinates.",
+    "Numeric scores displayed without repairing protocol; Loop10 mandatory-input limitations and package-completion gap remain.",
+    "No source, runtime, auth or business execution."
+  ]
+}

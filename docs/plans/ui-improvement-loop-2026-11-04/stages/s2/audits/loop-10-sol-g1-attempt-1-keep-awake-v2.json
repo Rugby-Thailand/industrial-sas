@@ -1,0 +1,45 @@
+{
+  "version": 2,
+  "phaseId": "db5d2c2a-f694-4a22-9c4b-024bc80dfa0c",
+  "model": "sol",
+  "group": 1,
+  "attempt": 1,
+  "sourceCommit": "4cb6cdc1e97db15336e6ea7da0425fee23425faa",
+  "lifecycle": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/sol-g1-attempt-1-lifecycle-v2.json",
+  "requestedAt": "2026-11-07T15:37:07.589572+00:00",
+  "deadlineMsUnchanged": 1800000,
+  "globalPowerSettingsChanged": false,
+  "activeInferenceTimeClaim": false,
+  "runner": {
+    "pid": 27374,
+    "parentPid": 27363,
+    "startIdentity": "Sat Nov  7 22:37:07 2026     /opt/homebrew/Cellar/node@24/24.19.0/bin/node",
+    "cwd": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "executable": "/opt/homebrew/Cellar/node@24/24.19.0/bin/node"
+  },
+  "child": {
+    "pid": 27380,
+    "parentPid": 27374,
+    "startIdentity": "Sat Nov  7 22:37:07 2026     codex",
+    "cwd": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "executable": "/Users/macbook/.codex/packages/standalone/releases/0.167.0-aarch64-apple-darwin/bin/codex"
+  },
+  "guard": {
+    "pid": 27391,
+    "parentPid": 27363,
+    "startIdentity": "Sat Nov  7 22:37:07 2026     /usr/bin/caffeinate",
+    "cwd": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "executable": "/usr/bin/caffeinate"
+  },
+  "status": "closed",
+  "verifiedImmediatelyBeforeSpawnAt": "2026-11-07T15:37:07.685976+00:00",
+  "command": ["/usr/bin/caffeinate", "-i", "-s", "-w", "27380"],
+  "guardSpawnObservedAt": "2026-11-07T15:37:07.736178+00:00",
+  "verifiedImmediatelyAfterSpawnAt": "2026-11-07T15:37:07.833304+00:00",
+  "guardExitCode": 0,
+  "closedAt": "2026-11-07T15:43:46.275326+00:00",
+  "childIdentityAfter": null,
+  "guardIdentityAfter": null,
+  "exactOwnedChildGone": true,
+  "exactOwnedGuardGone": true
+}

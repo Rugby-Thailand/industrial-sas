@@ -1,0 +1,248 @@
+{
+  "sourceCommit": "4cb6cdc1e97db15336e6ea7da0425fee23425faa",
+  "model": "gpt-6.1-sol",
+  "group": 2,
+  "rawSha256": "b1ca61e131d59ff39d8bc1865c89827131badbc399737be1ec9b76d977b4ee25",
+  "logSha256": "e881396768853cbc2ddbfbc5e15670182c25ae338e7cf149cb4407461a2d67d9",
+  "mandatoryInputCount": 25,
+  "allRequiredExactPathsPresentInAttestation": true,
+  "attestation": "Scope: independent read-only audit of the five supplied screen states across all 12 images. Shared intake density is filed on both affected intake screens; the accessible location-path issue is filed where mapped paths are captured. The shell, semantic status colours, required-field explanations and primary target sizing are coherent across the supplied themes/locales. Coverage findings did not reduce captured-state dimensions. No agents, other models, git commands, browser sessions, application writes, temporary files or derivatives were created. No prohibited audit reports, implementer notes, changes files, ledger, secrets or environment files were inspected. Historical identifiers embedded in the required decisions and verification documents were encountered only within those explicitly required inputs.\n\nRequired-input access attestation; every path below is exact. All 25 supplied SHA-256 values were independently checked with shasum and matched. Text was read through exec_command using cat or bounded sed output; initial truncated outputs were superseded by complete bounded reads. Pixel inspection used view_image in image-number order at its default high detail, without crops. These are supplied captures, not a new runtime execution.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/frozen-inputs/PRODUCT.md — READ FULL, cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/frozen-inputs/design-system.md — READ FULL, bounded sed covering lines 1–274; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/frozen-inputs/rubric.md — READ FULL, cat; binding seven dimensions and severity rules retained.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/frozen-inputs/decisions.md — READ FULL, cat; accepted decisions respected.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/frozen-inputs/ui-competitive-benchmark-2026-11-04.md — READ FULL, overlapping bounded sed reads collectively covering lines 1–264; no external benchmark browsing or live reference-product inspection.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/frozen-inputs/audit.schema.json — READ FULL, cat; output follows its existing fields.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/runtime-qa-compact.json — READ FULL, consecutive bounded sed reads covering lines 1–12522, stripping leading indentation only from displayed output; every caller entry, browser check, historyTrace event, supplemental section and compactEvidence field inspected. No unread portion. Runtime claims are attributed to the supplied evidence, not independently rerun.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/runtime-compaction-verification.json — READ FULL, cat; receipt reports sole caller-title replacement at index 158 and recursive equality after reversal.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/runtime-enrichment-verification.json — READ FULL, cat; metadata additions and appended limits inspected.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/runtime-independent-verification.json — READ FULL, cat; structural verification and its limitations inspected, without opening its linked artifacts.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/barcode-browser-verification.json — READ FULL, cat; all 28 cases, warning counts and synthetic-adapter limitations inspected.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/barcode-browser-attempt-1-exit.json — READ FULL, cat; exit receipt inspected.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/footer-runtime-root-result.json — READ FULL, cat; eight-case structural/geometry scope and absence of independent root pixel inspection respected.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/scan-ticket-incomplete__th-mobile-light.png — READ, actual pixels through view_image, image 1; static 2× phone capture.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/scan-ticket-incomplete__en-mobile-dark.png — READ, actual pixels through view_image, image 2; static 2× phone capture.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/scan-ticket-complete__th-mobile-light.png — READ, actual pixels through view_image, image 3; static 2× phone capture.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/scan-ticket-complete__en-mobile-dark.png — READ, actual pixels through view_image, image 4; static 2× phone capture.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/scan-save-blocked__th-mobile-light.png — READ, actual pixels through view_image, image 5; static 2× phone capture.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/scan-save-blocked__en-mobile-dark.png — READ, actual pixels through view_image, image 6; static 2× phone capture.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/scan-records__th-mobile-light.png — READ, actual pixels through view_image, image 7; static 2× phone capture.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/scan-records__th-desktop-light.png — READ, actual pixels through view_image, image 8; static desktop capture.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/scan-records__en-mobile-dark.png — READ, actual pixels through view_image, image 9; static 2× phone capture.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/scan-records__en-desktop-dark.png — READ, actual pixels through view_image, image 10; static desktop capture.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/scan-records-all__th-mobile-light.png — READ, actual pixels through view_image, image 11; static 2× phone capture.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/scan-records-all__en-mobile-dark.png — READ, actual pixels through view_image, image 12; static 2× phone capture.\n\nOptional original /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/runtime-qa.json — UNREAD and not independently hashed. Reading the compact companion is not described as reading this original. The inspected receipts bind its reported SHA-256 212d67ff7c8024a66b1862114a83350cad660ce30f9da11997ebb865522f516d; I did not independently perform the equality reversal. The non-frozen originals of PRODUCT.md, design-system.md, rubric.md, decisions.md, the benchmark and audit.schema.json were not opened; their required frozen copies were used.\n\nAdditional accessibility snapshots READ FULL with cat: /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/scan-ticket-incomplete__en-mobile-dark.aria.yml; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/scan-ticket-complete__th-mobile-light.aria.yml; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/scan-save-blocked__en-mobile-dark.aria.yml; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/scan-records__en-mobile-dark.aria.yml; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/scan-records-all__th-mobile-light.aria.yml. The other seven supplied snapshots were not opened; their reported axe/overflow results remain user-supplied evidence.\n\nAdditional application source inspected with numbered bounded reads: /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/JobScanScreen.tsx, PARTIAL lines 593–930; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/TicketCard.tsx, FULL lines 1–259; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/JobScanRecordRow.tsx, FULL lines 1–253; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/ScanProgress.tsx, FULL lines 1–105; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/AcquisitionModes.tsx, FULL lines 1–71. Targeted rg matches only were inspected in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/messages/th.json and /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/messages/en.json; these message files were not read in full. Source filename discovery stayed within the specified src/ directories, and content searches stayed within src/ and messages/. Other listed application source was not opened. The impeccable SKILL.md and audit reference were read; its context loader/detector were not run because this blind audit restricts additional inputs and writes. The supplied rubric overrides the skill’s alternative scoring format.\n\nRuntime scope: the compact evidence reports 424 passing caller assertions, 34 passing ordinary browser checks and eight separately scoped footer cases; the separate barcode receipt reports 28 passing synthetic browser cases. These establish their stated scopes, not physical-device acceptance. Package assignment pending/completion remains explicitly unexecuted and belongs to the package group, not a deduction here. Live deletion-pending behavior has mocked caller evidence only. Supplemental runtime PNGs were not opened; only the 12 required screen PNGs received direct pixel inspection.",
+  "textOutputChecks": [
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/frozen-inputs/PRODUCT.md",
+      "fullTextInLog": true,
+      "method": "Complete document text appears contiguously in log."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/frozen-inputs/design-system.md",
+      "fullTextInLog": true,
+      "method": "Complete document text appears contiguously in log."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/frozen-inputs/rubric.md",
+      "fullTextInLog": true,
+      "method": "Complete document text appears contiguously in log."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/frozen-inputs/decisions.md",
+      "fullTextInLog": true,
+      "method": "Complete document text appears contiguously in log."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/frozen-inputs/ui-competitive-benchmark-2026-11-04.md",
+      "fullTextInLog": true,
+      "method": "Complete logged ranges1-135,136-205,206-end cover full264line benchmark; overlapping reread also present."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/frozen-inputs/audit.schema.json",
+      "fullTextInLog": true,
+      "method": "Complete document text appears contiguously in log."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/runtime-qa-compact.json",
+      "fullTextInLog": true,
+      "method": "All12522 source lines in consecutive logged ranges; leading JSON indentation removed only, all non-indentation text matched."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/runtime-compaction-verification.json",
+      "fullTextInLog": true,
+      "method": "Complete document text appears contiguously in log."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/runtime-enrichment-verification.json",
+      "fullTextInLog": true,
+      "method": "Complete document text appears contiguously in log."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/runtime-independent-verification.json",
+      "fullTextInLog": true,
+      "method": "Complete document text appears contiguously in log."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/barcode-browser-verification.json",
+      "fullTextInLog": true,
+      "method": "Complete document text appears contiguously in log."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/barcode-browser-attempt-1-exit.json",
+      "fullTextInLog": true,
+      "method": "Complete document text appears contiguously in log."
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/footer-runtime-root-result.json",
+      "fullTextInLog": true,
+      "method": "Complete document text appears contiguously in log."
+    }
+  ],
+  "observedRuntimeReadRanges": [
+    {
+      "startLine": 1,
+      "endLine": 1200,
+      "leadingIndentationOnlyRemoved": false,
+      "wholeRenderedRangePresentInLog": true
+    },
+    {
+      "startLine": 1,
+      "endLine": 900,
+      "leadingIndentationOnlyRemoved": true,
+      "wholeRenderedRangePresentInLog": true
+    },
+    {
+      "startLine": 901,
+      "endLine": 1800,
+      "leadingIndentationOnlyRemoved": true,
+      "wholeRenderedRangePresentInLog": true
+    },
+    {
+      "startLine": 1801,
+      "endLine": 2700,
+      "leadingIndentationOnlyRemoved": true,
+      "wholeRenderedRangePresentInLog": true
+    },
+    {
+      "startLine": 2701,
+      "endLine": 3600,
+      "leadingIndentationOnlyRemoved": true,
+      "wholeRenderedRangePresentInLog": true
+    },
+    {
+      "startLine": 3601,
+      "endLine": 4500,
+      "leadingIndentationOnlyRemoved": true,
+      "wholeRenderedRangePresentInLog": true
+    },
+    {
+      "startLine": 4501,
+      "endLine": 5400,
+      "leadingIndentationOnlyRemoved": true,
+      "wholeRenderedRangePresentInLog": true
+    },
+    {
+      "startLine": 5401,
+      "endLine": 6300,
+      "leadingIndentationOnlyRemoved": true,
+      "wholeRenderedRangePresentInLog": true
+    },
+    {
+      "startLine": 6301,
+      "endLine": 7200,
+      "leadingIndentationOnlyRemoved": true,
+      "wholeRenderedRangePresentInLog": true
+    },
+    {
+      "startLine": 7201,
+      "endLine": 8100,
+      "leadingIndentationOnlyRemoved": true,
+      "wholeRenderedRangePresentInLog": true
+    },
+    {
+      "startLine": 8101,
+      "endLine": 9000,
+      "leadingIndentationOnlyRemoved": true,
+      "wholeRenderedRangePresentInLog": true
+    },
+    {
+      "startLine": 9001,
+      "endLine": 9900,
+      "leadingIndentationOnlyRemoved": true,
+      "wholeRenderedRangePresentInLog": true
+    },
+    {
+      "startLine": 9901,
+      "endLine": 10800,
+      "leadingIndentationOnlyRemoved": true,
+      "wholeRenderedRangePresentInLog": true
+    },
+    {
+      "startLine": 10801,
+      "endLine": 11700,
+      "leadingIndentationOnlyRemoved": true,
+      "wholeRenderedRangePresentInLog": true
+    },
+    {
+      "startLine": 11701,
+      "endLine": 12522,
+      "leadingIndentationOnlyRemoved": true,
+      "wholeRenderedRangePresentInLog": true
+    }
+  ],
+  "runtimeLines": 12522,
+  "originalRuntimeContentRead": false,
+  "observedCommands": [
+    "/bin/zsh -lc 'cat .agents/skills/impeccable/SKILL.md' in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc 'wc -l output/ui-loop/s2/loop-10/frozen-inputs/PRODUCT.md output/ui-loop/s2/loop-10/frozen-inputs/design-system.md output/ui-loop/s2/loop-10/frozen-inputs/rubric.md output/ui-loop/s2/loop-10/frozen-inputs/decisions.md output/ui-loop/s2/loop-10/frozen-inputs/ui-competitive-benchmark-2026-11-04.md output/ui-loop/s2/loop-10/frozen-inputs/audit.schema.json output/ui-loop/s2/loop-10/runtime-qa-compact.json output/ui-loop/s2/loop-10/runtime-compaction-verification.json output/ui-loop/s2/loop-10/runtime-enrichment-verification.json output/ui-loop/s2/loop-10/runtime-independent-verification.json output/ui-loop/s2/loop-10/barcode-browser-verification.json output/ui-loop/s2/loop-10/barcode-browser-attempt-1-exit.json output/ui-loop/s2/loop-10/footer-runtime-root-result.json' in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc 'cat .agents/skills/impeccable/reference/audit.md' in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc 'cat output/ui-loop/s2/loop-10/frozen-inputs/design-system.md' in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc 'wc -c output/ui-loop/s2/loop-10/runtime-qa-compact.json' in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc 'cat output/ui-loop/s2/loop-10/frozen-inputs/rubric.md output/ui-loop/s2/loop-10/frozen-inputs/decisions.md output/ui-loop/s2/loop-10/frozen-inputs/PRODUCT.md output/ui-loop/s2/loop-10/frozen-inputs/audit.schema.json' in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc 'cat output/ui-loop/s2/loop-10/frozen-inputs/PRODUCT.md output/ui-loop/s2/loop-10/frozen-inputs/audit.schema.json' in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '1,150p' output/ui-loop/s2/loop-10/frozen-inputs/design-system.md\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '151,300p' output/ui-loop/s2/loop-10/frozen-inputs/design-system.md\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '1,135p' output/ui-loop/s2/loop-10/frozen-inputs/ui-competitive-benchmark-2026-11-04.md\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '60,100p' output/ui-loop/s2/loop-10/frozen-inputs/ui-competitive-benchmark-2026-11-04.md\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '136,205p' output/ui-loop/s2/loop-10/frozen-inputs/ui-competitive-benchmark-2026-11-04.md\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '206,280p' output/ui-loop/s2/loop-10/frozen-inputs/ui-competitive-benchmark-2026-11-04.md\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc 'cat output/ui-loop/s2/loop-10/runtime-compaction-verification.json output/ui-loop/s2/loop-10/runtime-enrichment-verification.json output/ui-loop/s2/loop-10/barcode-browser-attempt-1-exit.json output/ui-loop/s2/loop-10/footer-runtime-root-result.json' in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc 'cat output/ui-loop/s2/loop-10/runtime-independent-verification.json' in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc 'cat output/ui-loop/s2/loop-10/barcode-browser-verification.json' in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '1,1200p' output/ui-loop/s2/loop-10/runtime-qa-compact.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '1,900p' output/ui-loop/s2/loop-10/runtime-qa-compact.json | sed 's/\"'^ *//'\"'\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '901,1800p' output/ui-loop/s2/loop-10/runtime-qa-compact.json | sed 's/\"'^ *//'\"'\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"rg --files src/features/finishedGoods/jobScan src/app/'[locale]'/'(desktop)'/finished-goods/scan src/app/'[locale]'/'(desktop)'/finished-goods/packages/scan\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"rg -n 'scanNext|latest|nextScan|BarcodeCameraBox|CloseCode|codeTools|closeCode|TicketCard|On-device|intake|saveBlocked|sticky' src/features/finishedGoods/jobScan/JobScanScreen.tsx src/features/finishedGoods/jobScan/JobScanTicketCard.tsx messages/th.json messages/en.json\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"nl -ba src/features/finishedGoods/jobScan/JobScanScreen.tsx | sed -n '593,930p'\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"nl -ba src/features/finishedGoods/jobScan/JobScanRecordRow.tsx | sed -n '1,300p'\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"nl -ba src/features/finishedGoods/jobScan/TicketCard.tsx | sed -n '1,280p'\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '1801,2700p' output/ui-loop/s2/loop-10/runtime-qa-compact.json | sed 's/\"'^ *//'\"'\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc 'cat output/ui-loop/s2/loop-10/scan-ticket-incomplete__en-mobile-dark.aria.yml output/ui-loop/s2/loop-10/scan-ticket-complete__th-mobile-light.aria.yml output/ui-loop/s2/loop-10/scan-save-blocked__en-mobile-dark.aria.yml' in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '2701,3600p' output/ui-loop/s2/loop-10/runtime-qa-compact.json | sed 's/\"'^ *//'\"'\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '3601,4500p' output/ui-loop/s2/loop-10/runtime-qa-compact.json | sed 's/\"'^ *//'\"'\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '4501,5400p' output/ui-loop/s2/loop-10/runtime-qa-compact.json | sed 's/\"'^ *//'\"'\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '5401,6300p' output/ui-loop/s2/loop-10/runtime-qa-compact.json | sed 's/\"'^ *//'\"'\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '6301,7200p' output/ui-loop/s2/loop-10/runtime-qa-compact.json | sed 's/\"'^ *//'\"'\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '7201,8100p' output/ui-loop/s2/loop-10/runtime-qa-compact.json | sed 's/\"'^ *//'\"'\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '8101,9000p' output/ui-loop/s2/loop-10/runtime-qa-compact.json | sed 's/\"'^ *//'\"'\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '9001,9900p' output/ui-loop/s2/loop-10/runtime-qa-compact.json | sed 's/\"'^ *//'\"'\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '9901,10800p' output/ui-loop/s2/loop-10/runtime-qa-compact.json | sed 's/\"'^ *//'\"'\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '10801,11700p' output/ui-loop/s2/loop-10/runtime-qa-compact.json | sed 's/\"'^ *//'\"'\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"sed -n '11701,12522p' output/ui-loop/s2/loop-10/runtime-qa-compact.json | sed 's/\"'^ *//'\"'\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc 'cat output/ui-loop/s2/loop-10/scan-records__en-mobile-dark.aria.yml output/ui-loop/s2/loop-10/scan-records-all__th-mobile-light.aria.yml' in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"nl -ba src/features/finishedGoods/jobScan/ScanProgress.tsx | sed -n '1,240p'\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc \"nl -ba src/features/finishedGoods/jobScan/AcquisitionModes.tsx | sed -n '1,200p'\" in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc 'shasum -a 256 output/ui-loop/s2/loop-10/frozen-inputs/PRODUCT.md output/ui-loop/s2/loop-10/frozen-inputs/design-system.md output/ui-loop/s2/loop-10/frozen-inputs/rubric.md output/ui-loop/s2/loop-10/frozen-inputs/decisions.md output/ui-loop/s2/loop-10/frozen-inputs/ui-competitive-benchmark-2026-11-04.md output/ui-loop/s2/loop-10/frozen-inputs/audit.schema.json output/ui-loop/s2/loop-10/runtime-qa-compact.json output/ui-loop/s2/loop-10/runtime-compaction-verification.json output/ui-loop/s2/loop-10/runtime-enrichment-verification.json output/ui-loop/s2/loop-10/runtime-independent-verification.json output/ui-loop/s2/loop-10/barcode-browser-verification.json output/ui-loop/s2/loop-10/barcode-browser-attempt-1-exit.json output/ui-loop/s2/loop-10/footer-runtime-root-result.json' in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9",
+    "/bin/zsh -lc 'shasum -a 256 output/ui-loop/s2/loop-10/scan-ticket-incomplete__th-mobile-light.png output/ui-loop/s2/loop-10/scan-ticket-incomplete__en-mobile-dark.png output/ui-loop/s2/loop-10/scan-ticket-complete__th-mobile-light.png output/ui-loop/s2/loop-10/scan-ticket-complete__en-mobile-dark.png output/ui-loop/s2/loop-10/scan-save-blocked__th-mobile-light.png output/ui-loop/s2/loop-10/scan-save-blocked__en-mobile-dark.png output/ui-loop/s2/loop-10/scan-records__th-mobile-light.png output/ui-loop/s2/loop-10/scan-records__th-desktop-light.png output/ui-loop/s2/loop-10/scan-records__en-mobile-dark.png output/ui-loop/s2/loop-10/scan-records__en-desktop-dark.png output/ui-loop/s2/loop-10/scan-records-all__th-mobile-light.png output/ui-loop/s2/loop-10/scan-records-all__en-mobile-dark.png' in /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9"
+  ],
+  "imageEvidence": {
+    "runnerAttachments": [
+      "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/scan-ticket-incomplete__th-mobile-light.png",
+      "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/scan-ticket-incomplete__en-mobile-dark.png",
+      "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/scan-ticket-complete__th-mobile-light.png",
+      "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/scan-ticket-complete__en-mobile-dark.png",
+      "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/scan-save-blocked__th-mobile-light.png",
+      "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/scan-save-blocked__en-mobile-dark.png",
+      "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/scan-records__th-mobile-light.png",
+      "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/scan-records__th-desktop-light.png",
+      "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/scan-records__en-mobile-dark.png",
+      "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/scan-records__en-desktop-dark.png",
+      "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/scan-records-all__th-mobile-light.png",
+      "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/scan-records-all__en-mobile-dark.png"
+    ],
+    "requiredPNGs": 12,
+    "modelAttestation": "Original PNG pixels via view_image in supplied order, no derivatives.",
+    "observationLimit": "No distinct view_image invocation lines in CLI log; direct original PNG attachments independently established by runner/results. Do not claim tool invocation proof from notes."
+  },
+  "knownProtocolDeviation": null,
+  "finalGateEligible": true,
+  "meaning": "No identified group-specific mandatory-input/blind-audit disqualifier in inspected report/log. Not a stage gate or independently rerun runtime.",
+  "process": {
+    "exitCode": 0,
+    "cleanupPassed": true,
+    "runnerGone": true,
+    "childGone": true
+  },
+  "limits": [
+    "Model attests initial truncation and bounded recovery; full textual output matching is not proof of every internally exposed read.",
+    "Only exact listed evidence paths used for hashing; source searches constrained to src/messages. Log absence is not proof of no other writes/activity.",
+    "Physical-device, remote Clerk and actual package-assignment gaps remain."
+  ]
+}

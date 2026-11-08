@@ -1,0 +1,38 @@
+{
+  "kind": "Stage2 next-boundary additive/manual and correction-state copy disposition",
+  "status": "approved-next-safe-source-boundary-only",
+  "approved": {
+    "JobScan.manual": {
+      "en": "Add ticket",
+      "th": "เพิ่มใบ Job"
+    },
+    "FinishedGoods.packageScan.reviewSummary": {
+      "en": "UNCHANGED existing pluralized to review message",
+      "th": "บรรจุภัณฑ์รอตรวจ {count} รายการ"
+    },
+    "JobScan.noCorrectionChanges": {
+      "en": "No changes yet.",
+      "th": "ยังไม่มีการแก้ไข"
+    }
+  },
+  "basis": [
+    "Manual handler appends newTicket(MANUAL) up to existing cap, retaining photos; wording clarifies additive action. This supersedes Type ticket / กรอกใบ Job only on new source; frozen captions retain historical wording.",
+    "reviewSummary receives existing units.length; Thai now describes same to-review status as English, not stored/assigned completion.",
+    "No changes yet describes equality to local editor baseline only; not persistence/server certainty."
+  ],
+  "constraints": [
+    "Keep all handlers/caps/payload/numeric/parser/navigation/guard and disabled expressions byte-behavior unchanged.",
+    "Correction description derives only current busy/pendingCommand/stale/dirty/isComplete/hasInvalidQuantity. Busy may use saving; when pendingCommand enables Retry do not show no-change/missing/stale blocker as if disabled.",
+    "Outside busy and pendingCommand, use actual stale recordConflict, actual first missing required field via requiredTicketField, invalidQuantity, or !dirty noCorrectionChanges as applicable. Do not add new required fields or native validation.",
+    "Connect existing/new explanatory node to actual Save through unique aria-describedby; retain any existing describedby IDs and appropriate field names. Test enabled Retry, pending state, stale, blank required, invalid quantity and return to valid dirty state.",
+    "No footer reorder approval from this copy disposition. No shared guard/Close/camera mode/routing/business/fixture expansion. Fresh source caller/static/build/pixels required."
+  ],
+  "inputs": {
+    "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/loop-10-copy-proposal.md": "25677e65548157f759f633360c9ccc7c8de3e91a55d811d0ff5bf7bcefbd65a8",
+    "src/features/finishedGoods/jobScan/JobScanScreen.tsx": "47ce137101cd3813d9b9a7ac1fce6364bf8f7a544c3abcbaca4da9e7a26330ea",
+    "src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx": "92b72a85c2fb57197cce943669702926bbd4404173357eb6d93074c50dd1fd7f",
+    "src/features/finishedGoods/PackageScanScreen.tsx": "4a6c498771d2b90f541d2396546619b961688612b05852ece42f48c83d780758",
+    "messages/en.json": "f475539319a8e9fd6b881dcc45a0d0640565c82967427cef0a8c8a18997f66ba",
+    "messages/th.json": "22b21d242aeb524c84cdb93b3ff03c5e136c3cdf81647128d9a16647c432d122"
+  }
+}

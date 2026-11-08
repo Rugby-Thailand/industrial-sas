@@ -1,0 +1,34 @@
+{
+  "sourceCommit": "4cb6cdc1e97db15336e6ea7da0425fee23425faa",
+  "model": "claude-opus-5.5 via requested Kiro CLI",
+  "group": 4,
+  "rawSha256": "7d5b826c1dfe8d8a06142bfe36f8385aec842d09d842f7e6f7c31f24deba28e3",
+  "logSha256": "48a956cdf116f1d1a7e76aebb8ce11726e03b20667f415f74db77df111078829",
+  "mandatoryManifestSha256": "ed4c52123b0c8ed27f91172a9d1e2ad583077f603cbff97570334496f98bb7b1",
+  "attestation": "Blind audit by Opus 5.5 via Kiro CLI, image group 4 (Warehouse mobile scanning), frozen source 4cb6cdc1e97db15336e6ea7da0425fee23425faa, build sz8B9jgd2pEow80Rk-Lyc. Cross-screen: (1) The Thai/English term for picking a file differs between siblings: Photo AI uses 'เลือกรูป / Choose photos' while the package dialog and the crop screen use 'เลือกภาพ / Choose image' (messages/th.json:1738 vs the package/crop captures). Pick one Thai noun. (2) Pressed mode buttons ('ปิดตัวสแกน', 'ปิดถ่ายรูป AI') and 'Cancel crop' share one accent-tinted style, so a cancel looks like an active mode (filed on scan-image-crop). (3) The primary scan control is labelled, 48px and blue on the ticket screens, which meets the benchmark anchor. The package dialog has no filled primary (filed on package-scan-camera). (4) Touch targets I checked in source meet 48px: crop handles size-12 (BarcodeCropControls.tsx:127) and remove-photo size-12 (PhotoCapture.tsx:87), even though they look smaller. Camera content in every capture is the harness's illustrated fake feed, so real framing and glare were not judged. EVIDENCE ATTESTATION, per input. [read] output/ui-loop/s2/loop-10/frozen-inputs/rubric.md: full, one read. [read] frozen-inputs/decisions.md: full, one read. [read] frozen-inputs/PRODUCT.md: full, one read. [read] frozen-inputs/design-system.md: full, in two contiguous bounded reads (offset 0 truncated at 30000 chars ≈ line 182, then offset 183 to EOF). [read] frozen-inputs/ui-competitive-benchmark-2026-11-04.md: full, in three contiguous bounded reads (offsets 0, 85, 216; each truncation point matched the next start). [read] frozen-inputs/audit.schema.json: full. [partial] output/ui-loop/s2/loop-10/runtime-qa-compact.json: read only through jq projections, not as a whole document. Read: top-level keys/types, compactEvidence, sourceCommit/evidence/command/commands/tests/limits/buildId/backendBinding/packageAssignment/deletePendingEvidence, packageFeedbackEvidence and photoViewportEvidence in full, all 171 callerCases (case title, file, status; all passed), all 34 browser.checks (case, width, pass=true, consoleErrors count=0, historyTrace length, first ~160 chars of urls), browser.limits/reconciliation, editorReviewFooterEvidence keys, and the first ~3000 chars of footerEvidence. NOT read: attempts[], browserAttempts[], the individual historyTrace events, full urls arrays, the editorReviewFooterEvidence contents and the rest of footerEvidence. [unread] optional original output/ui-loop/s2/loop-10/runtime-qa.json: not opened; nothing here describes reading it. [read] runtime-compaction-verification.json: full. [read] runtime-enrichment-verification.json: full. [read] runtime-independent-verification.json: full. [read] barcode-browser-verification.json: full. [read] barcode-browser-attempt-1-exit.json: full. [read] footer-runtime-root-result.json: full. PNGs inspected directly as image pixels with the image read tool, original files, no crops or transforms: package-scan-camera__th-mobile-light.png, package-scan-camera__en-mobile-dark.png, scan-ticket-manual__th-mobile-light.png, scan-ticket-manual__th-desktop-light.png, scan-ticket-manual__en-mobile-dark.png, scan-ticket-manual__en-desktop-dark.png, scan-ticket-photo__th-mobile-light.png, scan-ticket-photo__en-mobile-dark.png, scan-image-crop__th-mobile-light.png, scan-image-crop__en-mobile-dark.png, runtime-a1-photo-reach-en-0.png, runtime-a1-photo-reach-en-1.png, runtime-a1-photo-reach-th-0.png, runtime-a1-photo-reach-th-1.png [all read]. Limitation: pixel positions are my visual estimates on the 2x grid (CSS = px/2), except where photoViewportEvidence gives DOM rectangles; I did not zoom. SHA-256 hashes: I did not recompute any hash; the listed hashes are taken from the manifest and receipts, not verified by me. Accessibility snapshots read in full: package-scan-camera__th-mobile-light.aria.yml, scan-image-crop__en-mobile-dark.aria.yml, scan-ticket-photo__en-mobile-dark.aria.yml, scan-ticket-manual__th-mobile-light.aria.yml. The other six .aria.yml files were not read. Source inspected read-only: src/features/finishedGoods/PackageScanScreen.tsx lines 700-814; grep hits in src/features/finishedGoods/BarcodeCropControls.tsx (125-186); src/features/finishedGoods/jobScan/PhotoCapture.tsx (84-91); jobScan/JobScanScreen.tsx, TicketCard.tsx, TicketFieldScanner.tsx, JobScanRecordRow.tsx, LocationImageReader.tsx, LocationPicker.tsx (grep lines only); messages/th.json (JobScan/packageScan keys near 1630-1740). Grep scope was limited to src/ and messages/. One grep also returned lines from src test files (JobScanScreen.retention.test.tsx, PhotoCapture.test.tsx), which are application source, not audit material. No other audit outputs, prior scores, ledger, changes notes, git diff or env files were read or exposed. The only file written is this raw-opus-g4.json.",
+  "mandatoryInputCount": 27,
+  "mandatoryContentAttestedRead": false,
+  "runtimeRead": "Explicitly PARTIAL through jq projections; attempts, browserAttempts, individual history events, full URL arrays, editorReviewFooterEvidence contents and most footerEvidence unread.",
+  "otherDocuments": "All six frozen docs and six small receipts attested full.",
+  "requiredPngReadAttested": 14,
+  "optionalAriaReadAttested": 4,
+  "finalGateEligible": false,
+  "eligibilityMeaning": "Mandatory full companion not read. Raw findings retained; no repair/retry.",
+  "noKnownPriorAuditContamination": true,
+  "process": {
+    "exitCode": 0,
+    "ownedCleanupPassed": true,
+    "runnerGone": true,
+    "childGone": true
+  },
+  "triageCaution": [
+    "Group-local accepted/rejected camera and completed ticket omissions are not stage-wide absence.",
+    "Source contains white border-2 and 40% outside-mask box-shadow; absence-of-mask claim conflicts with current source and inspected pixels. Preserve raw finding without score edits.",
+    "Overall hierarchy/photography priority remains a visual judgment; no default lifecycle change authorized by the report."
+  ],
+  "limits": [
+    "Generic tool log does not reconstruct exact read arguments/results or absence of unobserved writes.",
+    "Optional ARIA/source omissions and no independently recomputed hashes are not themselves mandatory-input violations.",
+    "No hardware, remote Clerk or live package assignment proof."
+  ]
+}

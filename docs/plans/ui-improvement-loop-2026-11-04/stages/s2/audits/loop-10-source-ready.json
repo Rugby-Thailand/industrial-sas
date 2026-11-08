@@ -1,0 +1,11 @@
+{
+  "sourceCommit": "4cb6cdc1e97db15336e6ea7da0425fee23425faa",
+  "sourceSha256": "397cc75aab8e51c7837d59705874bf4ed58d65a19b980a9753349336a8e2378c",
+  "sourceFiles": 888,
+  "integratedMain": "34145ae568b763bd63d94bf802928fc7b67fa2ad",
+  "focused": "424 reconciled assertions:372 unchanged from broad424-pass phase plus52 latest affected caller tests; both raw phases and failed earlier attempts retained",
+  "static": "navigation68+inventory, full ESLint, Next typegen, pinned Bun1.4.3 typecheck, a11y20 passed",
+  "packageAssignment": "CLOSED",
+  "supplementalFooterRuntime": "OFFLINE PREPARED only, no release",
+  "visualRuntimeAudits": "Fresh current-source build/evidence pending"
+}

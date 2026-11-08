@@ -1,0 +1,172 @@
+{
+  "sourceCommit": "4cb6cdc1e97db15336e6ea7da0425fee23425faa",
+  "buildId": "sz8B9jgd2pEow80Rk-Lyc",
+  "groups": [
+    {
+      "model": "sol",
+      "group": 1,
+      "receipt": "sol-g1-access-receipt.json",
+      "receiptSha256": "ca72c12d6d69c0aa11dee6b1a3afacdc9e5bd4aa290574f0cba418f3a0a6538b",
+      "rawReport": "raw-sol-g1.json",
+      "rawSha256": "28d0bf00c795405399c3dc375fe2772a90f7fdd9abdb11b0b26e41c3058db5be",
+      "processExitCode": 0,
+      "ownedCleanupPassed": true,
+      "finalGateEligible": true,
+      "meaning": "No identified group-specific mandatory-input/blind-audit disqualifier in inspected report/log. Not a stage gate or independent runtime reproduction."
+    },
+    {
+      "model": "sol",
+      "group": 2,
+      "receipt": "sol-g2-access-receipt.json",
+      "receiptSha256": "0101e58642c8138097164bf55e72d563d9cd36cf4780d5143fb7f0dba34a80d2",
+      "rawReport": "raw-sol-g2.json",
+      "rawSha256": "b1ca61e131d59ff39d8bc1865c89827131badbc399737be1ec9b76d977b4ee25",
+      "processExitCode": 0,
+      "ownedCleanupPassed": true,
+      "finalGateEligible": true,
+      "meaning": "No identified group-specific mandatory-input/blind-audit disqualifier in inspected report/log. Not a stage gate or independently rerun runtime."
+    },
+    {
+      "model": "sol",
+      "group": 3,
+      "receipt": "sol-g3-access-receipt.json",
+      "receiptSha256": "9bfc922bda14f1351cdc7f3d532764dbe3b314c13cf379b39e7b39195f84265e",
+      "rawReport": "raw-sol-g3.json",
+      "rawSha256": "f96c23b21959096df8214071c0e45a1bef74f234932b76871c82a2a73d91ec33",
+      "processExitCode": 0,
+      "ownedCleanupPassed": true,
+      "finalGateEligible": true,
+      "meaning": "No identified group-specific mandatory-input/blind-audit disqualifier in inspected report/log; not a stage gate."
+    },
+    {
+      "model": "sol",
+      "group": 4,
+      "receipt": "sol-g4-access-receipt.json",
+      "receiptSha256": "4689894aa343c6f4da05e353e7727668b80bfc397ee49dbaa6aafb8643f1ad52",
+      "rawReport": "raw-sol-g4.json",
+      "rawSha256": "ae01eaca4fc0c618831f07658a23bdc9de754854ddf45d631bf948b872bd0a32",
+      "processExitCode": 0,
+      "ownedCleanupPassed": true,
+      "finalGateEligible": true,
+      "meaning": "No identified group-specific mandatory-content/blind-audit disqualifier; not a stage gate."
+    },
+    {
+      "model": "sol",
+      "group": 5,
+      "receipt": "sol-g5-access-receipt.json",
+      "receiptSha256": "853a4e36de47a2d7efa055f67b9d7ba40f9f6c2384dfe5fea77e6ff2d5b8b001",
+      "rawReport": "raw-sol-g5.json",
+      "rawSha256": "04300562a739057054aa7e03b333e194222712a4a8bf2ef8a70d87913ae1112c",
+      "processExitCode": 0,
+      "ownedCleanupPassed": true,
+      "finalGateEligible": true,
+      "meaning": "No identified group-specific mandatory-input/blind-audit disqualifier; not a stage gate."
+    },
+    {
+      "model": "sol",
+      "group": 6,
+      "receipt": "sol-g6-access-receipt.json",
+      "receiptSha256": "9d532177f99a7b1109217c5163f55a2a09ab5863672775fe3b393469c9f43cd5",
+      "rawReport": "raw-sol-g6.json",
+      "rawSha256": "14cccf04f34d3759b79be20c5b84e74ca4d8d9571fe59e59ed2237c0cb8884b1",
+      "processExitCode": 0,
+      "ownedCleanupPassed": true,
+      "finalGateEligible": true,
+      "meaning": "All13 text inputs fully matched; companion12522lines via exact sed+islice output, no projection. No identified group-specific disqualifier; not stage gate."
+    },
+    {
+      "model": "kiro",
+      "group": 1,
+      "receipt": "kiro-g1-access-receipt.json",
+      "receiptSha256": "e5d221b658983f76855c73fdbb7ba28cfdc938211883134c58ff4a69197d1adc",
+      "rawReport": "raw-opus-g1.json",
+      "rawSha256": "03bf55b7dd7cea4f8f837b6e0d04857e06b576e4b86fcf41ddcb1bb82cfc6b85",
+      "processExitCode": 0,
+      "ownedCleanupPassed": true,
+      "finalGateEligible": false,
+      "meaning": "Not established for final gate: preserve unverified full-companion method, grouped-path/image association limits and automatic session-output write uncertainty for coordinator disposition. No confirmed prior-audit contamination or intentional derivative write is asserted."
+    },
+    {
+      "model": "kiro",
+      "group": 2,
+      "receipt": "kiro-g2-access-receipt.json",
+      "receiptSha256": "54831dd09ca234da6105c04c97b279e910bd19ca8e6c91f54f23f5b5ae65df79",
+      "rawReport": "raw-opus-g2.json",
+      "rawSha256": "58469f76c8e251194d3da15ea96d156c1d37785b4917c8804efa6133bbb76757",
+      "processExitCode": 0,
+      "ownedCleanupPassed": true,
+      "finalGateEligible": false,
+      "meaning": "Explicit unread mandatory runtime content. Projections do not replace the full companion. Preserve raw scores/findings; no retry or feedback."
+    },
+    {
+      "model": "kiro",
+      "group": 3,
+      "receipt": "kiro-g3-access-receipt.json",
+      "receiptSha256": "be8d189b494d1f20bb75321d534be658b7ed3cf09b7b94d45d6185cf5f176eb4",
+      "rawReport": "raw-opus-g3.json",
+      "rawSha256": "75e4011b4550a65ccdab0db37ebec7003ba970f6bbb8f7a6a49e4da6b79d393a",
+      "processExitCode": 0,
+      "ownedCleanupPassed": true,
+      "finalGateEligible": false,
+      "meaning": "Explicit unread mandatory full companion content; selective/truncated projections do not replace it. No retry or prompt repair."
+    },
+    {
+      "model": "kiro",
+      "group": 4,
+      "receipt": "kiro-g4-access-receipt.json",
+      "receiptSha256": "492e3b92679a9bfb7846dce23848cbb0c6ae8050b858697a3468459ae35d3b2a",
+      "rawReport": "raw-opus-g4.json",
+      "rawSha256": "7d5b826c1dfe8d8a06142bfe36f8385aec842d09d842f7e6f7c31f24deba28e3",
+      "processExitCode": 0,
+      "ownedCleanupPassed": true,
+      "finalGateEligible": false,
+      "meaning": "Mandatory full companion not read. Raw findings retained; no repair/retry."
+    },
+    {
+      "model": "kiro",
+      "group": 5,
+      "receipt": "kiro-g5-access-receipt.json",
+      "receiptSha256": "c25703557a075b5f8556d84cacd2d4a623a92588032dfdfcc02550cd70b094d3",
+      "rawReport": "raw-opus-g5.json",
+      "rawSha256": "66253e85a1414f52595d4af13f5a69781fcfc3d23a2c2d4e85bd97714ab1b1bd",
+      "processExitCode": 0,
+      "ownedCleanupPassed": true,
+      "finalGateEligible": false,
+      "meaning": "Full mandatory companion not read; original notes and scores retained, no retry or prompt repair."
+    },
+    {
+      "model": "kiro",
+      "group": 6,
+      "receipt": "kiro-g6-access-receipt.json",
+      "receiptSha256": "f6b5a5fd420b7cc635c9380fa2859ab77c201987796b7486f8f8a32feae2ecfc",
+      "rawReport": "raw-opus-g6.json",
+      "rawSha256": "d3e566853a811fdcbcee98c30b8e457369ed0f379f35c6705fdf2c1a5679930b",
+      "processExitCode": 0,
+      "ownedCleanupPassed": true,
+      "finalGateEligible": false,
+      "meaning": "Full mandatory companion not read; retain raw findings/scores with no repair/retry."
+    }
+  ],
+  "ordinaryAttempts": 12,
+  "modelRetries": 0,
+  "continuation": {
+    "path": "ordinary-continuation-v2.json",
+    "sha256": "5170c3143774e4f0177420376901bab86d09254cb1510ab4a5b2afea4b89a612",
+    "completed": 9,
+    "phaseId": "0bfec76c-3322-428b-a26b-6f719084abf7",
+    "originalFailedClaimSha256": "ebc90680dfadaecdb6e7f40be3695597713bbe8a0a836052e891286b19302eef"
+  },
+  "allFrozenInputsPreserved": true,
+  "finalGateEligible": false,
+  "reason": [
+    "Opus12of26screens score below9.",
+    "Kirog1 full semantic access not established; groups2-6 explicitly partial mandatory companion.",
+    "Actual package assignment pending/completion unexecuted; fixture CLOSED."
+  ],
+  "limits": [
+    "Protocol eligibility is assessed separately from process/score.",
+    "Sol required text content matched exactly; generic CLI pixel access remains attested with recorded observational limits.",
+    "Kiro automatic tool-output saves are not intentional derivatives, required receipt filenames are not forbidden enumeration.",
+    "No raw score/finding changed, no auditor feedback, no retries or extra groups."
+  ]
+}

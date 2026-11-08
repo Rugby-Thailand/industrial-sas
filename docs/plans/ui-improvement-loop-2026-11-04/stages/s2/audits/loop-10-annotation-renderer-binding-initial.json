@@ -1,0 +1,9 @@
+{
+  "rendererSha256": "6d7c5dc64dc44f66c67a6e4ecf8c0a9a034bb01c2e72da1ae754cce49821072a",
+  "escSha256": "42fe5e3e031d05aac8cda5f4513afa7fc47128f876e06c6eceaf5dcfa9628c97",
+  "styleAndComposeSha256": "3cd974d9351d78035fdda590f591c10ec2e29e19a7de04a7104d1022f9fee100",
+  "adapterSha256": "f6eaee92b2a92a327fd0424298113e1b4ac212bb564a2fc62f1a109ad8d85400",
+  "beforeLoop": 9,
+  "afterLoop": 10,
+  "method": "Exact shared compose extraction; stage-owned absent-baseline label for two new desktop variants; original captures untouched; no marker coordinates."
+}

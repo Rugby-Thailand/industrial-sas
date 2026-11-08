@@ -1,0 +1,11 @@
+--- prior/test_audit_guard_v3.py
++++ test_audit_guard_v4.py
+@@ -9,7 +9,7 @@
+ 
+ from audit_guard_v2 import (GuardError, System, binding_path, exclusive_json, finish_guard,
+                             start_guard)
+-from audit_observer_v3 import expected_identity, verify_lock
++from audit_observer_v4 import expected_identity, verify_lock
+ 
+ 
+ def snap(pid, parent, executable):

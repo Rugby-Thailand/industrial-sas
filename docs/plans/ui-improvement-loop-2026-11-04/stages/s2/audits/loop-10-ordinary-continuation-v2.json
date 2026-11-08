@@ -1,0 +1,224 @@
+{
+  "phaseId": "0bfec76c-3322-428b-a26b-6f719084abf7",
+  "startedAt": "2026-11-07T16:53:05.289871+00:00",
+  "plan": [
+    ["kiro", 2],
+    ["sol", 3],
+    ["kiro", 3],
+    ["sol", 4],
+    ["kiro", 4],
+    ["sol", 5],
+    ["kiro", 5],
+    ["sol", 6],
+    ["kiro", 6]
+  ],
+  "completed": [
+    {
+      "model": "kiro",
+      "group": 2,
+      "attempt": 1,
+      "rawSha256": "58469f76c8e251194d3da15ea96d156c1d37785b4917c8804efa6133bbb76757",
+      "processAndOwnedCleanupPassed": true,
+      "frozenEquality": {
+        "sourceCommit": "4cb6cdc1e97db15336e6ea7da0425fee23425faa",
+        "sourceSha256": "397cc75aab8e51c7837d59705874bf4ed58d65a19b980a9753349336a8e2378c",
+        "sourceFiles": 888,
+        "counts": {
+          "artifacts": 304,
+          "harness": 15,
+          "runnerHashes": 5,
+          "frozenInputs": 10,
+          "promptsAndManifests": 18
+        },
+        "allBytesEqual": true,
+        "writesPerformed": false
+      },
+      "protocolEligibility": "Separate manual access assessment required; never inferred from exit."
+    },
+    {
+      "model": "sol",
+      "group": 3,
+      "attempt": 1,
+      "rawSha256": "f96c23b21959096df8214071c0e45a1bef74f234932b76871c82a2a73d91ec33",
+      "processAndOwnedCleanupPassed": true,
+      "frozenEquality": {
+        "sourceCommit": "4cb6cdc1e97db15336e6ea7da0425fee23425faa",
+        "sourceSha256": "397cc75aab8e51c7837d59705874bf4ed58d65a19b980a9753349336a8e2378c",
+        "sourceFiles": 888,
+        "counts": {
+          "artifacts": 304,
+          "harness": 15,
+          "runnerHashes": 5,
+          "frozenInputs": 10,
+          "promptsAndManifests": 18
+        },
+        "allBytesEqual": true,
+        "writesPerformed": false
+      },
+      "protocolEligibility": "Separate manual access assessment required; never inferred from exit."
+    },
+    {
+      "model": "kiro",
+      "group": 3,
+      "attempt": 1,
+      "rawSha256": "75e4011b4550a65ccdab0db37ebec7003ba970f6bbb8f7a6a49e4da6b79d393a",
+      "processAndOwnedCleanupPassed": true,
+      "frozenEquality": {
+        "sourceCommit": "4cb6cdc1e97db15336e6ea7da0425fee23425faa",
+        "sourceSha256": "397cc75aab8e51c7837d59705874bf4ed58d65a19b980a9753349336a8e2378c",
+        "sourceFiles": 888,
+        "counts": {
+          "artifacts": 304,
+          "harness": 15,
+          "runnerHashes": 5,
+          "frozenInputs": 10,
+          "promptsAndManifests": 18
+        },
+        "allBytesEqual": true,
+        "writesPerformed": false
+      },
+      "protocolEligibility": "Separate manual access assessment required; never inferred from exit."
+    },
+    {
+      "model": "sol",
+      "group": 4,
+      "attempt": 1,
+      "rawSha256": "ae01eaca4fc0c618831f07658a23bdc9de754854ddf45d631bf948b872bd0a32",
+      "processAndOwnedCleanupPassed": true,
+      "frozenEquality": {
+        "sourceCommit": "4cb6cdc1e97db15336e6ea7da0425fee23425faa",
+        "sourceSha256": "397cc75aab8e51c7837d59705874bf4ed58d65a19b980a9753349336a8e2378c",
+        "sourceFiles": 888,
+        "counts": {
+          "artifacts": 304,
+          "harness": 15,
+          "runnerHashes": 5,
+          "frozenInputs": 10,
+          "promptsAndManifests": 18
+        },
+        "allBytesEqual": true,
+        "writesPerformed": false
+      },
+      "protocolEligibility": "Separate manual access assessment required; never inferred from exit."
+    },
+    {
+      "model": "kiro",
+      "group": 4,
+      "attempt": 1,
+      "rawSha256": "7d5b826c1dfe8d8a06142bfe36f8385aec842d09d842f7e6f7c31f24deba28e3",
+      "processAndOwnedCleanupPassed": true,
+      "frozenEquality": {
+        "sourceCommit": "4cb6cdc1e97db15336e6ea7da0425fee23425faa",
+        "sourceSha256": "397cc75aab8e51c7837d59705874bf4ed58d65a19b980a9753349336a8e2378c",
+        "sourceFiles": 888,
+        "counts": {
+          "artifacts": 304,
+          "harness": 15,
+          "runnerHashes": 5,
+          "frozenInputs": 10,
+          "promptsAndManifests": 18
+        },
+        "allBytesEqual": true,
+        "writesPerformed": false
+      },
+      "protocolEligibility": "Separate manual access assessment required; never inferred from exit."
+    },
+    {
+      "model": "sol",
+      "group": 5,
+      "attempt": 1,
+      "rawSha256": "04300562a739057054aa7e03b333e194222712a4a8bf2ef8a70d87913ae1112c",
+      "processAndOwnedCleanupPassed": true,
+      "frozenEquality": {
+        "sourceCommit": "4cb6cdc1e97db15336e6ea7da0425fee23425faa",
+        "sourceSha256": "397cc75aab8e51c7837d59705874bf4ed58d65a19b980a9753349336a8e2378c",
+        "sourceFiles": 888,
+        "counts": {
+          "artifacts": 304,
+          "harness": 15,
+          "runnerHashes": 5,
+          "frozenInputs": 10,
+          "promptsAndManifests": 18
+        },
+        "allBytesEqual": true,
+        "writesPerformed": false
+      },
+      "protocolEligibility": "Separate manual access assessment required; never inferred from exit."
+    },
+    {
+      "model": "kiro",
+      "group": 5,
+      "attempt": 1,
+      "rawSha256": "66253e85a1414f52595d4af13f5a69781fcfc3d23a2c2d4e85bd97714ab1b1bd",
+      "processAndOwnedCleanupPassed": true,
+      "frozenEquality": {
+        "sourceCommit": "4cb6cdc1e97db15336e6ea7da0425fee23425faa",
+        "sourceSha256": "397cc75aab8e51c7837d59705874bf4ed58d65a19b980a9753349336a8e2378c",
+        "sourceFiles": 888,
+        "counts": {
+          "artifacts": 304,
+          "harness": 15,
+          "runnerHashes": 5,
+          "frozenInputs": 10,
+          "promptsAndManifests": 18
+        },
+        "allBytesEqual": true,
+        "writesPerformed": false
+      },
+      "protocolEligibility": "Separate manual access assessment required; never inferred from exit."
+    },
+    {
+      "model": "sol",
+      "group": 6,
+      "attempt": 1,
+      "rawSha256": "14cccf04f34d3759b79be20c5b84e74ca4d8d9571fe59e59ed2237c0cb8884b1",
+      "processAndOwnedCleanupPassed": true,
+      "frozenEquality": {
+        "sourceCommit": "4cb6cdc1e97db15336e6ea7da0425fee23425faa",
+        "sourceSha256": "397cc75aab8e51c7837d59705874bf4ed58d65a19b980a9753349336a8e2378c",
+        "sourceFiles": 888,
+        "counts": {
+          "artifacts": 304,
+          "harness": 15,
+          "runnerHashes": 5,
+          "frozenInputs": 10,
+          "promptsAndManifests": 18
+        },
+        "allBytesEqual": true,
+        "writesPerformed": false
+      },
+      "protocolEligibility": "Separate manual access assessment required; never inferred from exit."
+    },
+    {
+      "model": "kiro",
+      "group": 6,
+      "attempt": 1,
+      "rawSha256": "d3e566853a811fdcbcee98c30b8e457369ed0f379f35c6705fdf2c1a5679930b",
+      "processAndOwnedCleanupPassed": true,
+      "frozenEquality": {
+        "sourceCommit": "4cb6cdc1e97db15336e6ea7da0425fee23425faa",
+        "sourceSha256": "397cc75aab8e51c7837d59705874bf4ed58d65a19b980a9753349336a8e2378c",
+        "sourceFiles": 888,
+        "counts": {
+          "artifacts": 304,
+          "harness": 15,
+          "runnerHashes": 5,
+          "frozenInputs": 10,
+          "promptsAndManifests": 18
+        },
+        "allBytesEqual": true,
+        "writesPerformed": false
+      },
+      "protocolEligibility": "Separate manual access assessment required; never inferred from exit."
+    }
+  ],
+  "onePhaseAtATime": true,
+  "retries": 0,
+  "status": "completed",
+  "current": {
+    "model": "kiro",
+    "group": 6,
+    "attempt": 1
+  },
+  "closedAt": "2026-11-07T19:12:39.272398+00:00"
+}

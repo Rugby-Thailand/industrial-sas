@@ -1,0 +1,306 @@
+{
+  "beforeLoop": 9,
+  "afterLoop": 10,
+  "sourceCommit": "4cb6cdc1e97db15336e6ea7da0425fee23425faa",
+  "originalCaptureIndexSha256": "162b7ab019384f4bc48ed60b7108401d9e138b1a7af948835dc5422abdd7bf19",
+  "items": [
+    {
+      "screen": "scan-location",
+      "summary": "Keep location search, building and acquisition controls at explicit 48px minimums.",
+      "findingIds": ["S2-L9-opus-01"],
+      "why": "Existing labels, filters, values and lookup behavior remain; no routing change.",
+      "explanationLoop": 10,
+      "measurement": "No recorded selector box; no coordinates inferred."
+    },
+    {
+      "screen": "scan-location-image-read",
+      "summary": "Group the existing image result and current-image AI fallback before unrelated acquisition controls.",
+      "findingIds": ["S2-L9-opus-07", "S2-L9-opus-40"],
+      "why": "Optional caller presentation only. Success means a barcode was read, not that its location is verified. Default DestinationScanner behavior and the image-context restriction remain.",
+      "explanationLoop": 10,
+      "measurement": "No recorded selector box; no coordinates inferred."
+    },
+    {
+      "screen": "scan-image-crop",
+      "summary": "Group the existing image result and current-image AI fallback before unrelated acquisition controls.",
+      "findingIds": ["S2-L9-opus-07", "S2-L9-opus-40"],
+      "why": "Optional caller presentation only. Success means a barcode was read, not that its location is verified. Default DestinationScanner behavior and the image-context restriction remain.",
+      "explanationLoop": 10,
+      "measurement": "No recorded selector box; no coordinates inferred."
+    },
+    {
+      "screen": "scan-tickets-empty",
+      "summary": "Stabilize the three acquisition columns, use approved Add ticket wording, expose Details, and reduce intake spacing.",
+      "findingIds": [
+        "S2-L9-sol-02",
+        "S2-L9-sol-03",
+        "S2-L9-sol-05",
+        "S2-L9-sol-06",
+        "S2-L9-opus-11",
+        "S2-L9-opus-35",
+        "S2-L9-opus-38"
+      ],
+      "why": "Keep 48px controls and current event/history behavior. Current audits still identify density and summary-padding issues; this is an implemented change, not a resolution claim.",
+      "explanationLoop": 10,
+      "measurement": "No recorded selector box; no coordinates inferred."
+    },
+    {
+      "screen": "scan-ticket-incomplete",
+      "summary": "Stabilize the three acquisition columns, use approved Add ticket wording, expose Details, and reduce intake spacing.",
+      "findingIds": [
+        "S2-L9-sol-02",
+        "S2-L9-sol-03",
+        "S2-L9-sol-05",
+        "S2-L9-sol-06",
+        "S2-L9-opus-11",
+        "S2-L9-opus-35",
+        "S2-L9-opus-38"
+      ],
+      "why": "Keep 48px controls and current event/history behavior. Current audits still identify density and summary-padding issues; this is an implemented change, not a resolution claim.",
+      "explanationLoop": 10,
+      "measurement": "No recorded selector box; no coordinates inferred."
+    },
+    {
+      "screen": "scan-ticket-complete",
+      "summary": "Stabilize the three acquisition columns, use approved Add ticket wording, expose Details, and reduce intake spacing.",
+      "findingIds": [
+        "S2-L9-sol-02",
+        "S2-L9-sol-03",
+        "S2-L9-sol-05",
+        "S2-L9-sol-06",
+        "S2-L9-opus-11",
+        "S2-L9-opus-35",
+        "S2-L9-opus-38"
+      ],
+      "why": "Keep 48px controls and current event/history behavior. Current audits still identify density and summary-padding issues; this is an implemented change, not a resolution claim.",
+      "explanationLoop": 10,
+      "measurement": "No recorded selector box; no coordinates inferred."
+    },
+    {
+      "screen": "scan-save-blocked",
+      "summary": "Stabilize the three acquisition columns, use approved Add ticket wording, expose Details, and reduce intake spacing.",
+      "findingIds": [
+        "S2-L9-sol-02",
+        "S2-L9-sol-03",
+        "S2-L9-sol-05",
+        "S2-L9-sol-06",
+        "S2-L9-opus-11",
+        "S2-L9-opus-35",
+        "S2-L9-opus-38"
+      ],
+      "why": "Keep 48px controls and current event/history behavior. Current audits still identify density and summary-padding issues; this is an implemented change, not a resolution claim.",
+      "explanationLoop": 10,
+      "measurement": "No recorded selector box; no coordinates inferred."
+    },
+    {
+      "screen": "scan-ticket-manual",
+      "summary": "Stabilize the three acquisition columns, use approved Add ticket wording, expose Details, and reduce intake spacing.",
+      "findingIds": [
+        "S2-L9-sol-02",
+        "S2-L9-sol-03",
+        "S2-L9-sol-05",
+        "S2-L9-sol-06",
+        "S2-L9-opus-11",
+        "S2-L9-opus-35",
+        "S2-L9-opus-38"
+      ],
+      "why": "Keep 48px controls and current event/history behavior. Current audits still identify density and summary-padding issues; this is an implemented change, not a resolution claim.",
+      "explanationLoop": 10,
+      "measurement": "No recorded selector box; no coordinates inferred."
+    },
+    {
+      "screen": "scan-ticket-photo",
+      "summary": "Stabilize the three acquisition columns, use approved Add ticket wording, expose Details, and reduce intake spacing.",
+      "findingIds": [
+        "S2-L9-sol-02",
+        "S2-L9-sol-03",
+        "S2-L9-sol-05",
+        "S2-L9-sol-06",
+        "S2-L9-opus-11",
+        "S2-L9-opus-35",
+        "S2-L9-opus-38"
+      ],
+      "why": "Keep 48px controls and current event/history behavior. Current audits still identify density and summary-padding issues; this is an implemented change, not a resolution claim.",
+      "explanationLoop": 10,
+      "measurement": "No recorded selector box; no coordinates inferred."
+    },
+    {
+      "screen": "scan-ticket-incomplete",
+      "summary": "Compact the ticket header while retaining its existing remove control and source/status values.",
+      "findingIds": ["S2-L9-opus-11"],
+      "why": "No ticket validation, numeric, barcode or payload change. Bare source wording remains for current paired triage.",
+      "explanationLoop": 10,
+      "measurement": "No recorded selector box; no coordinates inferred."
+    },
+    {
+      "screen": "scan-ticket-complete",
+      "summary": "Compact the ticket header while retaining its existing remove control and source/status values.",
+      "findingIds": ["S2-L9-opus-11"],
+      "why": "No ticket validation, numeric, barcode or payload change. Bare source wording remains for current paired triage.",
+      "explanationLoop": 10,
+      "measurement": "No recorded selector box; no coordinates inferred."
+    },
+    {
+      "screen": "scan-save-blocked",
+      "summary": "Compact the ticket header while retaining its existing remove control and source/status values.",
+      "findingIds": ["S2-L9-opus-11"],
+      "why": "No ticket validation, numeric, barcode or payload change. Bare source wording remains for current paired triage.",
+      "explanationLoop": 10,
+      "measurement": "No recorded selector box; no coordinates inferred."
+    },
+    {
+      "screen": "scan-ticket-manual",
+      "summary": "Compact the ticket header while retaining its existing remove control and source/status values.",
+      "findingIds": ["S2-L9-opus-11"],
+      "why": "No ticket validation, numeric, barcode or payload change. Bare source wording remains for current paired triage.",
+      "explanationLoop": 10,
+      "measurement": "No recorded selector box; no coordinates inferred."
+    },
+    {
+      "screen": "scan-ticket-photo",
+      "summary": "Reserve the photo-count strip before the first capture and preserve the thumbnail remove control contrast.",
+      "findingIds": ["S2-L9-opus-37", "S2-L9-opus-39"],
+      "why": "Separate current-source TH/EN runtime traces show the 48px shutter at the same y before and after one retained photo. This static checkpoint does not itself prove focus, camera hardware or keyboard behavior.",
+      "explanationLoop": 10,
+      "measurement": "No recorded selector box; no coordinates inferred."
+    },
+    {
+      "screen": "scan-records",
+      "summary": "Place location metadata before timestamp/source and use inline path separators.",
+      "findingIds": ["S2-L9-sol-07", "S2-L9-sol-08", "S2-L9-opus-21"],
+      "why": "Current accessibility snapshot reveals hidden separators also remove spoken boundaries; retain that new finding. No claim all path wrapping or desktop gaps are resolved.",
+      "explanationLoop": 10,
+      "measurement": "No recorded selector box; no coordinates inferred."
+    },
+    {
+      "screen": "scan-records-all",
+      "summary": "Place location metadata before timestamp/source and use inline path separators.",
+      "findingIds": ["S2-L9-sol-07", "S2-L9-sol-08", "S2-L9-opus-21"],
+      "why": "Current accessibility snapshot reveals hidden separators also remove spoken boundaries; retain that new finding. No claim all path wrapping or desktop gaps are resolved.",
+      "explanationLoop": 10,
+      "measurement": "No recorded selector box; no coordinates inferred."
+    },
+    {
+      "screen": "scan-records-no-match",
+      "summary": "Place location metadata before timestamp/source and use inline path separators.",
+      "findingIds": ["S2-L9-sol-07", "S2-L9-sol-08", "S2-L9-opus-21"],
+      "why": "Current accessibility snapshot reveals hidden separators also remove spoken boundaries; retain that new finding. No claim all path wrapping or desktop gaps are resolved.",
+      "explanationLoop": 10,
+      "measurement": "No recorded selector box; no coordinates inferred."
+    },
+    {
+      "screen": "scan-records-delete-confirm",
+      "summary": "Label the existing Job number and recorded location preview values.",
+      "findingIds": ["S2-L9-opus-27"],
+      "why": "Delete behavior and pending predicates are unchanged. New wrapping and label observations remain for current paired triage.",
+      "explanationLoop": 10,
+      "measurement": "No recorded selector box; no coordinates inferred."
+    },
+    {
+      "screen": "scan-record-editor",
+      "summary": "Explain the existing disabled correction action and align the phone footer with DOM order.",
+      "findingIds": ["S2-L9-sol-16", "S2-L9-opus-43", "S2-L9-opus-44"],
+      "why": "Approved row-menu close handoff precedes editor opening. Separate 8-case runtime proves current opener/focus/closure within its limited scope; no Save business operation was executed.",
+      "explanationLoop": 10,
+      "measurement": "No recorded selector box; no coordinates inferred."
+    },
+    {
+      "screen": "package-scan-progress",
+      "summary": "Use approved Thai pending-review summary with the existing count.",
+      "findingIds": ["S2-L9-opus-30"],
+      "why": "English, sameSize, fullness, routing, validation and assignment semantics remain unchanged.",
+      "explanationLoop": 10,
+      "measurement": "No recorded selector box; no coordinates inferred."
+    },
+    {
+      "screen": "package-scan-camera",
+      "summary": "Fit scanner height to content within the viewport bound and place unchanged rejection feedback near accepted identity/count.",
+      "findingIds": ["S2-L9-opus-33", "S2-L9-opus-57"],
+      "why": "No resolver, deduplication, camera lifecycle or Back/Close change. Original accepted/rejected captures and runtime remain the evidence.",
+      "explanationLoop": 10,
+      "measurement": "No recorded selector box; no coordinates inferred."
+    },
+    {
+      "screen": "package-scan-camera-accepted",
+      "summary": "Fit scanner height to content within the viewport bound and place unchanged rejection feedback near accepted identity/count.",
+      "findingIds": ["S2-L9-opus-33", "S2-L9-opus-57"],
+      "why": "No resolver, deduplication, camera lifecycle or Back/Close change. Original accepted/rejected captures and runtime remain the evidence.",
+      "explanationLoop": 10,
+      "measurement": "No recorded selector box; no coordinates inferred."
+    },
+    {
+      "screen": "package-scan-camera-error",
+      "summary": "Fit scanner height to content within the viewport bound and place unchanged rejection feedback near accepted identity/count.",
+      "findingIds": ["S2-L9-opus-33", "S2-L9-opus-57"],
+      "why": "No resolver, deduplication, camera lifecycle or Back/Close change. Original accepted/rejected captures and runtime remain the evidence.",
+      "explanationLoop": 10,
+      "measurement": "No recorded selector box; no coordinates inferred."
+    },
+    {
+      "screen": "package-scan-review",
+      "summary": "Align phone review footer with existing DOM/Tab order; add desktop capture coverage.",
+      "findingIds": ["S2-L9-sol-17"],
+      "why": "Separate current-source footer traces cover closure and retained draft without activating Confirm. Real package-assignment pending/completion remains CLOSED.",
+      "explanationLoop": 10,
+      "measurement": "No recorded selector box; no coordinates inferred."
+    },
+    {
+      "screen": "scan-location-camera",
+      "summary": "Retain unchanged context in this checkpoint.",
+      "findingIds": [],
+      "why": "No new fix, score or runtime claim is inferred from this frame.",
+      "explanationLoop": 10,
+      "measurement": "No recorded selector box; no coordinates inferred."
+    },
+    {
+      "screen": "scan-location-camera-denied",
+      "summary": "Retain unchanged context in this checkpoint.",
+      "findingIds": [],
+      "why": "No new fix, score or runtime claim is inferred from this frame.",
+      "explanationLoop": 10,
+      "measurement": "No recorded selector box; no coordinates inferred."
+    },
+    {
+      "screen": "scan-records-loading",
+      "summary": "Retain unchanged context in this checkpoint.",
+      "findingIds": [],
+      "why": "No new fix, score or runtime claim is inferred from this frame.",
+      "explanationLoop": 10,
+      "measurement": "No recorded selector box; no coordinates inferred."
+    },
+    {
+      "screen": "package-scan",
+      "summary": "Retain unchanged context in this checkpoint.",
+      "findingIds": [],
+      "why": "No new fix, score or runtime claim is inferred from this frame.",
+      "explanationLoop": 10,
+      "measurement": "No recorded selector box; no coordinates inferred."
+    },
+    {
+      "screen": "scan-ticket-dirty-guard",
+      "summary": "Retain unchanged context in this checkpoint.",
+      "findingIds": [],
+      "why": "No new fix, score or runtime claim is inferred from this frame.",
+      "explanationLoop": 10,
+      "measurement": "No recorded selector box; no coordinates inferred."
+    },
+    {
+      "screen": "scan-editor-dirty-guard",
+      "summary": "Retain unchanged context in this checkpoint.",
+      "findingIds": [],
+      "why": "No new fix, score or runtime claim is inferred from this frame.",
+      "explanationLoop": 10,
+      "measurement": "No recorded selector box; no coordinates inferred."
+    },
+    {
+      "screen": "scan-saved",
+      "summary": "Retain unchanged context in this checkpoint.",
+      "findingIds": [],
+      "why": "No new fix, score or runtime claim is inferred from this frame.",
+      "explanationLoop": 10,
+      "measurement": "No recorded selector box; no coordinates inferred."
+    }
+  ],
+  "rawPixelsOrFrozenInputsModified": false,
+  "scores": "Pending both full current model batches; captions do not establish resolution or protocol eligibility."
+}

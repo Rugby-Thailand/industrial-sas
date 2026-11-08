@@ -1,0 +1,109 @@
+{
+  "screens": [
+    {
+      "id": "scan-record-editor",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "On a phone the record identity scrolls away while a 3-4 line policy paragraph stays pinned",
+          "evidence": "footer-runtime-loop-10/editor-th-390.png and editor-en-390.png: after scrolling to the lower fields, the pinned header holds only the generic title plus the 3-line (th) / 4-line (en) description, and 'รายการเดิม: FO69070999 / ประตู 5 · 27 ก.ย. 2569' has scrolled out. The field area is roughly y 150-665 of 844. Pristine capture scan-record-editor__en-mobile-dark.png: the header and paragraph take the top ~300 of 1688 device px before the identity. Source: JobScanRecordEditor.tsx:197-206 (DialogHeader with DialogDescription stays outside the scroll area), :258-275 (the original-record block is inside EditorScroll), :386-404",
+          "fix": "In the pinned DialogHeader, show a one-line identity under the title (font-mono job number · location code). Move the long editRecordDescription into the scroll body, or shorten it on small screens to one line with the full text under the existing About/Info pattern, so the job being corrected stays visible while editing quantity.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Quantity and sheets/pallet corrections can only be typed with the soft keyboard",
+          "evidence": "scan-record-editor__th-mobile-light.png and __en-mobile-dark.png: จำนวน / Quantity and both จ.น.แผ่น/พาเลท fields are plain empty inputs with no stepper. a11y: spinbutton \"จำนวน\" (scan-record-editor__th-mobile-light.aria.yml). Source: JobScanRecordEditor.tsx:163-167 (type number, min 0, step any; no other controls)",
+          "fix": "Add the existing 48px outline Button pair (−1 / +1) beside the numeric Field on mobile. Keep the typed input as the fallback and keep the current validation (hasInvalidQuantity).",
+          "benchmark": "Odoo 18 Barcode: +1/-1 buttons and a number pad in the line editor"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Stale-record conflict, pending save, retry-after-uncertain and save-failure states of the editor are not captured",
+          "evidence": "Only pristine captures (images 1-4) and a dirty local-draft footer (footer-runtime-loop-10/editor-*.png) are provided. Source paths exist for recordConflict + reloadRecord (JobScanRecordEditor.tsx:276-292), correctionRecovery (:293-297) and ErrorNotice (:337). Runtime caller tests cover the pending write and stale draft (JobScanRecordEditor.test.tsx 'keeps the contextual correction protected during a pending write…', 'retains a stale correction draft…'), but there are no pixels for them.",
+          "fix": "Capture th/en × light/dark × 390/1440 for the stale conflict, saving…, retryCorrection and save-error states, including the dirty-discard guard dialog.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Keep the job number visible in the pinned phone header instead of the long policy paragraph, and add keyboard-free quantity steppers."
+    },
+    {
+      "id": "scan-records-loading",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Ordinary first-load (pending), access-denied and populated/empty list states of Scanned records are not in this group",
+          "evidence": "Images 5-8 show only the sustained backend outage. A caller test covers the denied state ('shows a denied query instead of loading indefinitely', JobScanRecords.test.tsx), but there are no pixels for it in this group.",
+          "fix": "Capture the initial loading placeholder, denied, empty and filtered-to-nothing states in th/en × light/dark × 390/1440, or point this group at those captures if other groups hold them.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Thai page description leaves a lone word on its second line at 390 px",
+          "evidence": "scan-records-loading__th-mobile-light.png, under the h1: 'การบันทึกใบ Job หรือระบุจุดจัดเก็บ ไม่ใช่การยืนยันว่าจัดเก็บพาเลท' then 'แล้ว' alone on line 2. The word break is correct; the result is a typographic orphan.",
+          "fix": "Apply text-wrap: pretty (Tailwind text-pretty) to the PageHeader description, or shorten the Thai copy slightly.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "With the outage presentation already settled by decisions.md, only the missing ordinary loading, denied and empty captures stand between this screen and a 9."
+    },
+    {
+      "id": "package-scan-review",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Assignment pending, success/completion, failure and uncertain-retry states of the review are not captured",
+          "evidence": "Images 9-12 and footer-runtime-loop-10/review-*.png show only before-confirmation states (unchecked and checked). runtime-qa-compact.json packageAssignment.status = 'CLOSED/unexecuted'. Source has busy, ErrorNotice and an uncertain status line (PackageScanScreen.tsx:868-905) with no pixels.",
+          "fix": "Run and capture Confirm stored → pending → completion, a failed write with ErrorNotice, and the uncertain 'Retry the same assignment' state in th/en × light/dark × 390/1440.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Dialog close (X) and the footer button share the accessible name 'Back to edit / กลับไปแก้ไข'",
+          "evidence": "package-scan-review__en-desktop-dark.aria.yml and __th-mobile-light.aria.yml list button 'Back to edit' twice. PackageScanScreen.tsx:819 closeLabel. The editor has the same pattern with 'Cancel / ยกเลิก' (JobScanRecordEditor.tsx:190).",
+          "fix": "Keep the same action, but name the X 'Close review / ปิดหน้าตรวจ' (or hide the X on this footer-owned dialog) so screen-reader users don't hear two identical buttons.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "SAP EWM RF",
+      "reachesNineIf": "It already reaches 9 on the captured states; it needs the pending, completion and failure captures before the gate can count on it."
+    }
+  ],
+  "notes": "Scoring: package-scan-review is a clean final check. It shows the location code and name, a 'Location verified' badge with a check icon and text, numbered top-to-bottom packages with fullness, a physical-placement attestation checkbox on a 48px label row (CheckboxControl.tsx:19-22), and Confirm disabled until the box is checked, with aria-describedby pointing to the attestation. Footer buttons are 48px stacked on the phone and 36px right-aligned on desktop (verified by the runtime rectangles). The editor and the review share one footer pattern: secondary outline first, primary below or right. The outage screen follows the decisions.md loading resolution (banner owns the explanation and Reload; page shows the short local 'ยังโหลดข้อมูลไม่ได้ / Data not loaded'; warehouse and org slots show a quiet dash), so I did not score it down for missing skeletons or local actions. Cross-screen: dialog X close buttons reuse the footer button's name (Cancel / Back to edit) in both the editor and the review. On load the editor's programmatically focused title shows a visible focus ring, which reads like a control to pointer users (P3, not filed). I filed coverage findings as P2 to record importance. Under D9 they should not lower dimensions or count toward caps. I could not resolve whether the font-mono slashed-zero renders distinguishably between 'FO' and '0' at capture resolution, so I made no claim about it. EVIDENCE ATTESTATION. (1) …/frozen-inputs/PRODUCT.md: read in full, read_file. (2) …/frozen-inputs/design-system.md: read in full over two consecutive read_file calls (offset 0 and 183; the second resumed at the cut line). (3) …/frozen-inputs/rubric.md: read in full. (4) …/frozen-inputs/decisions.md: read in full. (5) …/frozen-inputs/ui-competitive-benchmark-2026-11-04.md: read in full over three read_file calls (offsets 0, 85, 216). (6) …/frozen-inputs/audit.schema.json: read in full. (7) …/loop-10/runtime-qa-compact.json: PARTIAL. Raw read_file covered lines 1 to about 2662 of 12522: commands, tests, attempts, all 171 callerCases including index 158 with literalSource/originalTitleSha256, limits, and the first four browser checks with their full historyTrace arrays. The rest I read through jq projections: all 34 browser checks' case/width/pass/screenshot/consoleErrors plus URL and historyTrace event COUNTS (not every remaining event); browser metadata and limits; packageAssignment, deletePendingEvidence, packageFeedbackEvidence, photoViewportEvidence and compactEvidence in full; backendBinding only its head (output was truncated); footerEvidence keys only; editorReviewFooterEvidence method/limits/rootVerification/result/authReceipt and, for all 8 traces, rectangles, closureChecks and focus results (one trace's other fields capped at 1800 chars each). Not every historyTrace event was read. (8) …/loop-10/runtime-qa.json (original, optional): NOT read. (9) runtime-compaction-verification.json: read in full. (10) runtime-enrichment-verification.json: read in full. (11) runtime-independent-verification.json: read in full; it lists other artifact paths, but I opened none of them beyond this manifest. (12) barcode-browser-verification.json: read in full. (13) barcode-browser-attempt-1-exit.json: read in full. (14) footer-runtime-root-result.json: read in full. (15-22) footer-runtime-loop-10/editor-th-390, editor-th-1440, editor-en-390, editor-en-1440, review-th-390, review-th-1440, review-en-390, review-en-1440 .png: each viewed as image pixels with read_file's image mode. The 390 files are 1× (390×844). (23-34) the 12 listed loop-10 captures (scan-record-editor ×4, scan-records-loading ×4, package-scan-review ×4): each viewed as image pixels in order. Limitation: I viewed whole frames at tool resolution without zoom or crops (none created), so sub-pixel glyph details are not verifiable. HASHES: I did not compute SHA-256 for any input; I did not verify the bindings myself. Accessibility snapshots read: scan-record-editor th-mobile-light and en-desktop-dark, scan-records-loading th-mobile-light and en-desktop-dark, package-scan-review th-mobile-light and en-desktop-dark. The other six .aria.yml were not read. Source (read-only): JobScanRecordEditor.tsx lines 151-405 plus grep; PackageScanScreen.tsx lines 811-910 plus grep; CheckboxControl.tsx grep; directory listing of src/features/finishedGoods/jobScan (it shows a '_prototype' folder name, not opened). Not inspected: the route folders, BarcodeCameraBox/ImagePicker/CropControls, CameraFrame, useBarcodeCamera, shared.tsx, JobScanRecords.tsx, messages/th.json and messages/en.json. Shell commands used: wc and jq on the compact runtime only. Exposure: I read no other auditor outputs, ledgers, change notes, prior scores, git diffs, secrets or env files. The only file I wrote is this one."
+}

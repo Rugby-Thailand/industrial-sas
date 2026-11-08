@@ -1,0 +1,16 @@
+{
+  "sourceCommit": "4cb6cdc1e97db15336e6ea7da0425fee23425faa",
+  "method": "Direct original PNG inspection, not independent audit score",
+  "images": {
+    "scan-ticket-photo__th-mobile-light.png": "30f51c184ba771c713647d60b21ee49737f8d07558900300524b2d40996765e9",
+    "scan-ticket-photo__en-mobile-dark.png": "ca3597708c82f1e72923eb138ff1e356a004f83de9fa3084d7936ef4ba49ea6b"
+  },
+  "observations": [
+    "Both retained-photo phone frames show count1/20, preview/remove controls, choose-photo and AI-read controls, full emulated feed and visible Take photo shutter within the captured viewport.",
+    "The EN instructions wrap to two lines while the shutter remains visible; TH framing and one-photo/one-ticket context remain visible."
+  ],
+  "limits": [
+    "Exact before/after0\u21921 viewport rectangles and active camera lifecycle are still separate current-source runtime checks.",
+    "Fake camera feed/emulated phone, not physical capture/keyboard/field proof."
+  ]
+}

@@ -1,0 +1,227 @@
+{
+  "base": "d891c4883b99a2b412b9fd487572d583a9598339",
+  "files": [
+    {
+      "path": "src/features/finishedGoods/BarcodeCameraBox.tsx",
+      "beforeSha256": "62f69d5655dcab6cedf14d514be90773d169590f0eb65b5cfa8f1d684489ef18",
+      "afterSha256": "54574c5aa3b226a577548afd1f8f7735917b7abe6a26d82f857362524333d87f",
+      "existingNonRenderCallbacks": 10,
+      "allExistingNonRenderCallbacksPreserved": true,
+      "approvedAdded": {
+        "src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx": [
+          "(field) => !ticket.values[field]?.trim()"
+        ],
+        "src/features/finishedGoods/jobScan/JobScanRecordRow.tsx": [
+          "() => {\n    afterMenuClose.current = onEdit;\n}"
+        ]
+      }
+    },
+    {
+      "path": "src/features/finishedGoods/BarcodeImagePicker.tsx",
+      "beforeSha256": "25f19b74f3af4c43933950f28e0125d0a991fcfe21085cfb1bd30ae6bf137841",
+      "afterSha256": "9ddda90157d38e262d367e7ced03ecfee1f4b006f0a992a52979b1eb7d5c25b2",
+      "existingNonRenderCallbacks": 22,
+      "allExistingNonRenderCallbacksPreserved": true,
+      "approvedAdded": {
+        "src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx": [
+          "(field) => !ticket.values[field]?.trim()"
+        ],
+        "src/features/finishedGoods/jobScan/JobScanRecordRow.tsx": [
+          "() => {\n    afterMenuClose.current = onEdit;\n}"
+        ]
+      }
+    },
+    {
+      "path": "src/features/finishedGoods/PackageScanScreen.tsx",
+      "beforeSha256": "4a6c498771d2b90f541d2396546619b961688612b05852ece42f48c83d780758",
+      "afterSha256": "31009f659e915df26fe52b90f4113e0bfde1ab4402e0809ad73e1678d3e7305a",
+      "existingNonRenderCallbacks": 50,
+      "allExistingNonRenderCallbacksPreserved": true,
+      "approvedAdded": {
+        "src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx": [
+          "(field) => !ticket.values[field]?.trim()"
+        ],
+        "src/features/finishedGoods/jobScan/JobScanRecordRow.tsx": [
+          "() => {\n    afterMenuClose.current = onEdit;\n}"
+        ]
+      }
+    },
+    {
+      "path": "src/features/finishedGoods/jobScan/AcquisitionModes.tsx",
+      "beforeSha256": "b97964200ddc0a558ad0cf605c4183e0d0238ff4342aac29a12b4fcd970ab7d8",
+      "afterSha256": "0f76cdea4e4a5538c02deb5bd95140202e8c9ee894311656653a0f1f4235026f",
+      "existingNonRenderCallbacks": 0,
+      "allExistingNonRenderCallbacksPreserved": true,
+      "approvedAdded": {
+        "src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx": [
+          "(field) => !ticket.values[field]?.trim()"
+        ],
+        "src/features/finishedGoods/jobScan/JobScanRecordRow.tsx": [
+          "() => {\n    afterMenuClose.current = onEdit;\n}"
+        ]
+      }
+    },
+    {
+      "path": "src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx",
+      "beforeSha256": "92b72a85c2fb57197cce943669702926bbd4404173357eb6d93074c50dd1fd7f",
+      "afterSha256": "2016e2f53357a35ad1b3d65744ed72453f38a43ee1b842a933be740351d3a0e7",
+      "existingNonRenderCallbacks": 20,
+      "allExistingNonRenderCallbacksPreserved": true,
+      "approvedAdded": {
+        "src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx": [
+          "(field) => !ticket.values[field]?.trim()"
+        ],
+        "src/features/finishedGoods/jobScan/JobScanRecordRow.tsx": [
+          "() => {\n    afterMenuClose.current = onEdit;\n}"
+        ]
+      }
+    },
+    {
+      "path": "src/features/finishedGoods/jobScan/JobScanRecordRow.tsx",
+      "beforeSha256": "3703323916f4bd5e8c0a1134525835c3f486a2eb57bb530191df0cd4b5ca71f9",
+      "afterSha256": "862a5bf06b2ecfa47d018d333eaa1987c573ae57c1f447095b2bf5166ff090ed",
+      "existingNonRenderCallbacks": 3,
+      "allExistingNonRenderCallbacksPreserved": true,
+      "approvedAdded": {
+        "src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx": [
+          "(field) => !ticket.values[field]?.trim()"
+        ],
+        "src/features/finishedGoods/jobScan/JobScanRecordRow.tsx": [
+          "() => {\n    afterMenuClose.current = onEdit;\n}"
+        ]
+      }
+    },
+    {
+      "path": "src/features/finishedGoods/jobScan/JobScanRecords.tsx",
+      "beforeSha256": "0df951739627cf4cc5c04e25fd0334d7f8579f8c452a9db1a849f738f722424f",
+      "afterSha256": "23ec59b93ae35e8668f4255d9362c69d033535eab484e10ca7b0515c138d792e",
+      "existingNonRenderCallbacks": 65,
+      "allExistingNonRenderCallbacksPreserved": true,
+      "approvedAdded": {
+        "src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx": [
+          "(field) => !ticket.values[field]?.trim()"
+        ],
+        "src/features/finishedGoods/jobScan/JobScanRecordRow.tsx": [
+          "() => {\n    afterMenuClose.current = onEdit;\n}"
+        ]
+      }
+    },
+    {
+      "path": "src/features/finishedGoods/jobScan/JobScanScreen.tsx",
+      "beforeSha256": "47ce137101cd3813d9b9a7ac1fce6364bf8f7a544c3abcbaca4da9e7a26330ea",
+      "afterSha256": "5ff3fb0a541085f40057b37afd4d0b750c57eaf3d3c237e9bba7f65d79dd9ade",
+      "existingNonRenderCallbacks": 75,
+      "allExistingNonRenderCallbacksPreserved": true,
+      "approvedAdded": {
+        "src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx": [
+          "(field) => !ticket.values[field]?.trim()"
+        ],
+        "src/features/finishedGoods/jobScan/JobScanRecordRow.tsx": [
+          "() => {\n    afterMenuClose.current = onEdit;\n}"
+        ]
+      }
+    },
+    {
+      "path": "src/features/finishedGoods/jobScan/LocationPicker.tsx",
+      "beforeSha256": "220636e56330fe75aceaa604c81a6757989725b256ee565b38da8be27d1dfba3",
+      "afterSha256": "078dbb9d04a61c19fcfc08abe1f5285b792b8aa6f1c8d12533febcda0c09938b",
+      "existingNonRenderCallbacks": 56,
+      "allExistingNonRenderCallbacksPreserved": true,
+      "approvedAdded": {
+        "src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx": [
+          "(field) => !ticket.values[field]?.trim()"
+        ],
+        "src/features/finishedGoods/jobScan/JobScanRecordRow.tsx": [
+          "() => {\n    afterMenuClose.current = onEdit;\n}"
+        ]
+      }
+    },
+    {
+      "path": "src/features/finishedGoods/jobScan/PhotoCapture.tsx",
+      "beforeSha256": "c62127b644a757122445ea49eef7b364a560a1ad0f33a667edb366abc54ef384",
+      "afterSha256": "5e84dd49c80d0f999932aeacbd95fcc0eef0f8687881256673349681bb0ea302",
+      "existingNonRenderCallbacks": 9,
+      "allExistingNonRenderCallbacksPreserved": true,
+      "approvedAdded": {
+        "src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx": [
+          "(field) => !ticket.values[field]?.trim()"
+        ],
+        "src/features/finishedGoods/jobScan/JobScanRecordRow.tsx": [
+          "() => {\n    afterMenuClose.current = onEdit;\n}"
+        ]
+      }
+    },
+    {
+      "path": "src/features/finishedGoods/jobScan/ScanProgress.tsx",
+      "beforeSha256": "257ed142bb23b2afe726f723e1b507ca5274d3c393ca697308efede5e2f447f6",
+      "afterSha256": "377307a40365270798d4934d208c9008038dfd60a9159a2db588cbccd0580211",
+      "existingNonRenderCallbacks": 4,
+      "allExistingNonRenderCallbacksPreserved": true,
+      "approvedAdded": {
+        "src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx": [
+          "(field) => !ticket.values[field]?.trim()"
+        ],
+        "src/features/finishedGoods/jobScan/JobScanRecordRow.tsx": [
+          "() => {\n    afterMenuClose.current = onEdit;\n}"
+        ]
+      }
+    },
+    {
+      "path": "src/features/finishedGoods/jobScan/TicketCard.tsx",
+      "beforeSha256": "3aa7c789d7ecc5f1605dd7bbd8c8da82ab05e7573c1687ca4914e8fe2236a0f9",
+      "afterSha256": "0b232d23e8d12e0cbf77263f07ea76d25c2da61000ad814c9a5eb667acac227e",
+      "existingNonRenderCallbacks": 7,
+      "allExistingNonRenderCallbacksPreserved": true,
+      "approvedAdded": {
+        "src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx": [
+          "(field) => !ticket.values[field]?.trim()"
+        ],
+        "src/features/finishedGoods/jobScan/JobScanRecordRow.tsx": [
+          "() => {\n    afterMenuClose.current = onEdit;\n}"
+        ]
+      }
+    }
+  ],
+  "preservedCameraDecoderAndNumericDefaults": [
+    {
+      "path": "src/features/finishedGoods/jobScan/useStillPhotoCamera.ts",
+      "sha256": "1517b55f91dca6812e5f86429d23bfb5e7c4157e15540e418a9d2c126eff689c",
+      "exactBytesEqual": true
+    },
+    {
+      "path": "src/features/finishedGoods/CameraFrame.tsx",
+      "sha256": "812e8346966e67a0946eac1b30cecddc25645ef0fe0bfe7a192ff545641ed75e",
+      "exactBytesEqual": true
+    },
+    {
+      "path": "src/features/finishedGoods/useBarcodeCamera.ts",
+      "sha256": "f14b8590784029daf02735440931d913f44debe14471e858f358bc1ec93cf0c5",
+      "exactBytesEqual": true
+    },
+    {
+      "path": "src/features/finishedGoods/barcodeDecoder.ts",
+      "sha256": "a8ed0ce5a20aea57b857335aa4d36571cc8de4bb41bd5aad97a364bb699f283f",
+      "exactBytesEqual": true
+    },
+    {
+      "path": "src/features/finishedGoods/jobScan/ticketDraft.ts",
+      "sha256": "0f9e3b8cf616d6c9eccf22e4a8a53014f2fe1b027a1d0f32d8c3af7f48398c8a",
+      "exactBytesEqual": true
+    },
+    {
+      "path": "src/features/finishedGoods/barcodeImage.ts",
+      "sha256": "d1fcc30b771bfdb1d747ab0d7e797cd070faa5a02f24d7d4b9c1f1615bd44ed5",
+      "exactBytesEqual": true
+    }
+  ],
+  "translationChanges": {
+    "en": ["JobScan.manual", "JobScan.noCorrectionChanges"],
+    "th": [
+      "FinishedGoods.packageScan.reviewSummary",
+      "JobScan.manual",
+      "JobScan.noCorrectionChanges"
+    ]
+  },
+  "backendFilesChanged": [],
+  "limit": "AST equality verifies non-render functions/callbacks only. JSX event placement, rendering, focus, layout and navigation still require actual caller/runtime tests; this is not a behavior or gate pass."
+}

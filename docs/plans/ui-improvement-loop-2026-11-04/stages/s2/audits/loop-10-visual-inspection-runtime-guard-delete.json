@@ -1,0 +1,29 @@
+{
+  "sourceCommit": "4cb6cdc1e97db15336e6ea7da0425fee23425faa",
+  "buildId": "sz8B9jgd2pEow80Rk-Lyc",
+  "method": "Stage implementation agent directly viewed all 12 original PNGs in six two-image view_image calls. No derivatives generated.",
+  "images": {
+    "runtime-a1-footer-correction-guard-en-1440.png": "1b57665962a1cc14f24f6f05600fe0e020e17501c206cccdcc0054bc4770ebf3",
+    "runtime-a1-footer-correction-guard-en-390.png": "046272a9590f474ed547c6d7db97885f46003ec4f97ad8906df22b2f6e8ca976",
+    "runtime-a1-footer-correction-guard-th-1440.png": "8ca389192da0c1243f818258f05d6172254eaab1a0d9481f9acc28f2826e8369",
+    "runtime-a1-footer-correction-guard-th-390.png": "1840bdf4dda19ebc14e6abaec7afddb950450183929e0c09c96251eceb917617",
+    "runtime-a1-footer-intake-guard-en-1440.png": "63892a4312b765e04e0ede012bfd146ea14cff5668f01bbd617395726d10030c",
+    "runtime-a1-footer-intake-guard-en-390.png": "8ef55e02346b225899e4b3131668a8d1f01d91dc8230927d98a331bfc1d3f6bc",
+    "runtime-a1-footer-intake-guard-th-1440.png": "c6cc2c14ba424667706ad6ce6af2953c6d6e545bf119d13269907118a44f01dc",
+    "runtime-a1-footer-intake-guard-th-390.png": "ce76724751195351f36c258750234a81c453f11489f31c6ae6bd857b2d2ff687",
+    "runtime-a1-footer-record-delete-en-1440.png": "bdd222afb7ff45e03648b89f0db43861ef9a2c5fd832af4ac5f22224425cf1fe",
+    "runtime-a1-footer-record-delete-en-390.png": "bd9b35b32624223237930f83d21da6234878a04592f066be55e8c1016bf23cf2",
+    "runtime-a1-footer-record-delete-th-1440.png": "84e9a1bab2dc852ab2e949ae735f183309dbb294dd060c1cb3563a495d51c05a",
+    "runtime-a1-footer-record-delete-th-390.png": "0ac50e4b5a9889be1f15687ef675fefd10d301a53154f35f3d01ca509a3c5a9b"
+  },
+  "observations": [
+    "Intake and correction guards: complete localized description, outlined focused Keep editing first, text-danger Discard second; phone vertical order and desktop left-to-right order visible.",
+    "Delete confirmation: labeled Job No. and recorded location text visible, Cancel first and danger Delete second; phone vertical and desktop horizontal order visible.",
+    "All inspected modal titles, descriptions, footer actions and close affordances are inside their frame with no visible clipping. Phone focus outline clearly visible around first safe action."
+  ],
+  "limits": [
+    "Pixel observations do not independently prove keyboard/pending/closure behavior; exact runtime traces and focused pending tests remain separate.",
+    "No live delete or package assignment from this inspection; no complete a11y/stage gate claim.",
+    "Coordinator footer verification is filesystem-only and separately attributed."
+  ]
+}

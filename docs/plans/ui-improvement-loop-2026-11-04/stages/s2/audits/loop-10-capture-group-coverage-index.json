@@ -1,0 +1,945 @@
+{
+  "sourceCommit": "4cb6cdc1e97db15336e6ea7da0425fee23425faa",
+  "purpose": "Implementer reconciliation after completed group reports; NOT added to or supplied as blind audit input.",
+  "screens": [
+    {
+      "screen": "scan-location",
+      "title": "Scan job ticket: location step (start)",
+      "manifestState": "populated",
+      "declaredNotes": "First screen of Scan job ticket: search, scan or photograph the storage location; first page of seeded locations listed.",
+      "assignedGroups": [1],
+      "captures": [
+        {
+          "name": "scan-location__th-mobile-light",
+          "locale": "th",
+          "theme": "light",
+          "viewport": "mobile",
+          "pngSha256": "d61c08a4832b73b60ae9f70b7f6ffa2089f3d843577dfeb1891f514f28cf2917",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "scan-location__th-desktop-light",
+          "locale": "th",
+          "theme": "light",
+          "viewport": "desktop",
+          "pngSha256": "1fb2cbc9a6079910b2dc14d8775986da10804d40c75ea7696c845afeea2c686b",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "scan-location__en-mobile-dark",
+          "locale": "en",
+          "theme": "dark",
+          "viewport": "mobile",
+          "pngSha256": "24ebbfc5587639552b5e9e314a1c3c647db97eaba57d1109bc12f5774a678d7c",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "scan-location__en-desktop-dark",
+          "locale": "en",
+          "theme": "dark",
+          "viewport": "desktop",
+          "pngSha256": "1d4a75a78577004b7de91a6c388817333c4e59bd216186377a4fef0cbfcf9db6",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        }
+      ]
+    },
+    {
+      "screen": "scan-location-camera",
+      "title": "Location step with the live camera open",
+      "manifestState": "camera-live",
+      "declaredNotes": "Chromium fake camera plays a code-free pallet scene, so the viewfinder stays open (decoder timing and glare are not represented).",
+      "assignedGroups": [1],
+      "captures": [
+        {
+          "name": "scan-location-camera__th-mobile-light",
+          "locale": "th",
+          "theme": "light",
+          "viewport": "mobile",
+          "pngSha256": "7194e465c96c3b8e7056d1c0e9479cdd7bc9c71025d3ae485c90cfe5a9355d7e",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "scan-location-camera__en-mobile-dark",
+          "locale": "en",
+          "theme": "dark",
+          "viewport": "mobile",
+          "pngSha256": "0d169da96190804580ba91b53ab4b0073de77dadd48557d82fa6aefcd143c0f4",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        }
+      ]
+    },
+    {
+      "screen": "scan-location-camera-denied",
+      "title": "Location step after camera permission is denied",
+      "manifestState": "error",
+      "declaredNotes": "getUserMedia rejects with NotAllowedError (init script).",
+      "assignedGroups": [1],
+      "captures": [
+        {
+          "name": "scan-location-camera-denied__th-mobile-light",
+          "locale": "th",
+          "theme": "light",
+          "viewport": "mobile",
+          "pngSha256": "3b9fce548c09f373b7db70ad49c29e873e9a63c0fa80c994afe8e24e17db9358",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "scan-location-camera-denied__en-mobile-dark",
+          "locale": "en",
+          "theme": "dark",
+          "viewport": "mobile",
+          "pngSha256": "21e80561c70919af4292bcae4342d7d76e4c97217b7b0deca542e7751466309a",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        }
+      ]
+    },
+    {
+      "screen": "scan-location-image-read",
+      "title": "Camera denied: location label read from a chosen image, awaiting confirmation",
+      "manifestState": "review",
+      "declaredNotes": "Image fallback: the generated label photo (Code128 DEMO-ANNEX-F01-Z01) is decoded on the device; the Use button is not pressed.",
+      "assignedGroups": [1],
+      "captures": [
+        {
+          "name": "scan-location-image-read__th-mobile-light",
+          "locale": "th",
+          "theme": "light",
+          "viewport": "mobile",
+          "pngSha256": "a96b8e56d435ba9272a8d4fc2bb196b2fb17c107b79931db97ab28d011eefbf2",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "scan-location-image-read__en-mobile-dark",
+          "locale": "en",
+          "theme": "dark",
+          "viewport": "mobile",
+          "pngSha256": "6ee866f8e729e0eaf0a8652638f3720dc5c85eb7b642ff45510be346daec7e40",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        }
+      ]
+    },
+    {
+      "screen": "scan-tickets-empty",
+      "title": "Ticket intake after choosing a location, no tickets yet",
+      "manifestState": "empty",
+      "declaredNotes": "Location DEMO-ANNEX-F01-Z01 chosen by search; the pallet step before any ticket.",
+      "assignedGroups": [1],
+      "captures": [
+        {
+          "name": "scan-tickets-empty__th-mobile-light",
+          "locale": "th",
+          "theme": "light",
+          "viewport": "mobile",
+          "pngSha256": "306b891887dd50c6291ac323607dac742d66dc459ff1ac6c3a6245fd843503f6",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "scan-tickets-empty__en-mobile-dark",
+          "locale": "en",
+          "theme": "dark",
+          "viewport": "mobile",
+          "pngSha256": "aa0ea98108345f1890d68ad94f22b11e1a8559c354bb2ecc94146e62d19986e9",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        }
+      ]
+    },
+    {
+      "screen": "scan-ticket-incomplete",
+      "title": "Ticket intake: one ticket with the product barcode read, Job No. missing",
+      "manifestState": "partial",
+      "declaredNotes": "Scan code mode; a ticket photo whose Job No. barcode label is missing is chosen in the image picker and confirmed, so only product barcode UILOOP-PRODUCT-02 is read. Save is blocked naming ticket 1. (The ticket image reader returns nothing for a photo without a product barcode, so a Job-No.-only image cannot be used.)",
+      "assignedGroups": [2],
+      "captures": [
+        {
+          "name": "scan-ticket-incomplete__th-mobile-light",
+          "locale": "th",
+          "theme": "light",
+          "viewport": "mobile",
+          "pngSha256": "1f484b630f9e22db69121e648c09ae807f25b3ccdd0f707a81c08da581c0ac73",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "scan-ticket-incomplete__en-mobile-dark",
+          "locale": "en",
+          "theme": "dark",
+          "viewport": "mobile",
+          "pngSha256": "2cdb82bd7e65830c0656eea0cb64e035149e5e793741f240c91ad2d43c549866",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        }
+      ]
+    },
+    {
+      "screen": "scan-ticket-complete",
+      "title": "Ticket intake: complete Job No. + product barcode pair, ready to save",
+      "manifestState": "ready",
+      "declaredNotes": "Ticket photo with both barcodes (FO99990001 + UILOOP-PRODUCT-01) chosen in Scan code mode; nothing is saved.",
+      "assignedGroups": [2],
+      "captures": [
+        {
+          "name": "scan-ticket-complete__th-mobile-light",
+          "locale": "th",
+          "theme": "light",
+          "viewport": "mobile",
+          "pngSha256": "18a08571aec46ad741a2e728566303f5191b6f9725c15e37d2bfd601f682cbb5",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "scan-ticket-complete__en-mobile-dark",
+          "locale": "en",
+          "theme": "dark",
+          "viewport": "mobile",
+          "pngSha256": "c89b7055da7cfd5052b8a5ea4cc920538db3ad8e4d1724459684d24db4b5e8e7",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        }
+      ]
+    },
+    {
+      "screen": "scan-save-blocked",
+      "title": "Save blocked: ticket 2 is incomplete, after following the blocker link",
+      "manifestState": "blocked",
+      "declaredNotes": "Two tickets from two chosen images: a complete pair, then a product barcode without Job No. The save bar names ticket 2; its Go to ticket link has been followed. Nothing is saved.",
+      "assignedGroups": [2],
+      "captures": [
+        {
+          "name": "scan-save-blocked__th-mobile-light",
+          "locale": "th",
+          "theme": "light",
+          "viewport": "mobile",
+          "pngSha256": "d2b013ed0fc50f2d35ee27f520399cbf52aed5753bf501d2479b4d995c5bdc8f",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "scan-save-blocked__en-mobile-dark",
+          "locale": "en",
+          "theme": "dark",
+          "viewport": "mobile",
+          "pngSha256": "1261cd18b2eb5a65714fa2f427c4cfb0755ca84cd06369afb33e69fd3e502ae6",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        }
+      ]
+    },
+    {
+      "screen": "scan-records",
+      "title": "Scanned records list (default view: awaiting location)",
+      "manifestState": "populated",
+      "declaredNotes": "Seeded job-scan records (convex/staging/jobScanDemo.ts).",
+      "assignedGroups": [2],
+      "captures": [
+        {
+          "name": "scan-records__th-mobile-light",
+          "locale": "th",
+          "theme": "light",
+          "viewport": "mobile",
+          "pngSha256": "2330f3534ea22d3ab834b1eb9e58b2e3a4cb65bcafe8b8633e0bb0ac8d8cd4ef",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "scan-records__th-desktop-light",
+          "locale": "th",
+          "theme": "light",
+          "viewport": "desktop",
+          "pngSha256": "f7f341da0865cd14cb51264250b9f4a06ce67fffa6221d0b5a09597143741213",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "scan-records__en-mobile-dark",
+          "locale": "en",
+          "theme": "dark",
+          "viewport": "mobile",
+          "pngSha256": "39bb8399816288a46a5e4b20c443971e089ea72a6bb483c48dd45f8a7ff125cf",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "scan-records__en-desktop-dark",
+          "locale": "en",
+          "theme": "dark",
+          "viewport": "desktop",
+          "pngSha256": "af2713a4bb1552d3c2ea1777e4ee33163dc6f66d9e418dd2ac99ce829b481a21",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        }
+      ]
+    },
+    {
+      "screen": "scan-records-all",
+      "title": "Scanned records list, All filter",
+      "manifestState": "populated",
+      "declaredNotes": null,
+      "assignedGroups": [2],
+      "captures": [
+        {
+          "name": "scan-records-all__th-mobile-light",
+          "locale": "th",
+          "theme": "light",
+          "viewport": "mobile",
+          "pngSha256": "e6ab8389d38e99543c41b165aa8035fa2e768dc8e8d678f9c17026113e1389e0",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "scan-records-all__en-mobile-dark",
+          "locale": "en",
+          "theme": "dark",
+          "viewport": "mobile",
+          "pngSha256": "d110aacd0783f32981bd6b3e888afc8704ada0c6f5dea39d3832c2851a2cfdb3",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        }
+      ]
+    },
+    {
+      "screen": "scan-records-no-match",
+      "title": "Scanned records: search with no matches",
+      "manifestState": "empty",
+      "declaredNotes": null,
+      "assignedGroups": [3],
+      "captures": [
+        {
+          "name": "scan-records-no-match__th-mobile-light",
+          "locale": "th",
+          "theme": "light",
+          "viewport": "mobile",
+          "pngSha256": "38324e1536ed02309e7bc4fcbca4e4b6e04c51b9dabbc39edb4ad6647663b53c",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "scan-records-no-match__en-mobile-dark",
+          "locale": "en",
+          "theme": "dark",
+          "viewport": "mobile",
+          "pngSha256": "6b1f6e37fda83c76f91cc1fa50d851fd5256ea09473539e8cb70fb0d7def1b44",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        }
+      ]
+    },
+    {
+      "screen": "scan-saved",
+      "title": "After a successful save",
+      "manifestState": "success",
+      "declaredNotes": "Writes one finishedGoodsJobScans record (FO99990001 at DEMO-ANNEX-F01-Z01). scan-records-delete-confirm, captured next, deletes every FO99990001 record.",
+      "assignedGroups": [3],
+      "captures": [
+        {
+          "name": "scan-saved__th-mobile-light",
+          "locale": "th",
+          "theme": "light",
+          "viewport": "mobile",
+          "pngSha256": "d269749603fce2b6d77ed9114d631d9b78ad1fa363eaf85e49dfa60555853c9d",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "scan-saved__en-mobile-dark",
+          "locale": "en",
+          "theme": "dark",
+          "viewport": "mobile",
+          "pngSha256": "4bac901066a3b5867b3631fb5821ca25d80b26e89cb1f26356f46f01425962e2",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        }
+      ]
+    },
+    {
+      "screen": "scan-records-delete-confirm",
+      "title": "Delete confirmation for selected scanned records",
+      "manifestState": "confirm",
+      "declaredNotes": "Cleanup for scan-saved: searches FO99990001, selects all and opens the delete dialog (captured); after capture it confirms the delete. Needs scan-saved (or a leftover FO99990001 record) first.",
+      "assignedGroups": [3],
+      "captures": [
+        {
+          "name": "scan-records-delete-confirm__th-mobile-light",
+          "locale": "th",
+          "theme": "light",
+          "viewport": "mobile",
+          "pngSha256": "5b3d05ed18e19f959e00c8b161baccc3c31438fb85f2a5a959556498c852cdcf",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "scan-records-delete-confirm__en-mobile-dark",
+          "locale": "en",
+          "theme": "dark",
+          "viewport": "mobile",
+          "pngSha256": "dd86be16e0e9c76450467e58e32793f129e77f3d33dccd95aa165963aa4c0687",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        }
+      ]
+    },
+    {
+      "screen": "package-scan",
+      "title": "Record package storage: package scan start",
+      "manifestState": "empty",
+      "declaredNotes": null,
+      "assignedGroups": [3],
+      "captures": [
+        {
+          "name": "package-scan__th-mobile-light",
+          "locale": "th",
+          "theme": "light",
+          "viewport": "mobile",
+          "pngSha256": "de904afec5a9d3b2363f0ca5c161c52dc19a93961459c8739a606c673193c04c",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "package-scan__th-desktop-light",
+          "locale": "th",
+          "theme": "light",
+          "viewport": "desktop",
+          "pngSha256": "be9bd69179a274456e23e761cf37c5721df0b2ed1a88b1b3e4eb58aff16b0d8b",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "package-scan__en-mobile-dark",
+          "locale": "en",
+          "theme": "dark",
+          "viewport": "mobile",
+          "pngSha256": "a0c01891b8554db2234df3e9b59f7daf998136f092fcf56518cbbc1f19cedc50",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "package-scan__en-desktop-dark",
+          "locale": "en",
+          "theme": "dark",
+          "viewport": "desktop",
+          "pngSha256": "3f39154d8b3def91c7fa0707ee56bd22c093fa55809a8cae1d554262258a0091",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        }
+      ]
+    },
+    {
+      "screen": "package-scan-progress",
+      "title": "Package scan in progress: two packages added, location verified",
+      "manifestState": "partial",
+      "declaredNotes": "Typed codes for seeded AWAITING_PLACEMENT pallets P-000006/P-000007 and zone DEMO-ANNEX-F01-Z03. Nothing is confirmed, so nothing is written.",
+      "assignedGroups": [3],
+      "captures": [
+        {
+          "name": "package-scan-progress__th-mobile-light",
+          "locale": "th",
+          "theme": "light",
+          "viewport": "mobile",
+          "pngSha256": "44d9e3ee20e51315370cc968267fd91c445b3ef1acaa7a50287f9aab2bca5bd0",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "package-scan-progress__en-mobile-dark",
+          "locale": "en",
+          "theme": "dark",
+          "viewport": "mobile",
+          "pngSha256": "22a4be3be347d93482f6aabe9f8c5791094a8a4570b11d52c132b3b1e2cd1752",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        }
+      ]
+    },
+    {
+      "screen": "package-scan-camera",
+      "title": "Package scanner dialog with the live camera",
+      "manifestState": "camera-live",
+      "declaredNotes": null,
+      "assignedGroups": [4],
+      "captures": [
+        {
+          "name": "package-scan-camera__th-mobile-light",
+          "locale": "th",
+          "theme": "light",
+          "viewport": "mobile",
+          "pngSha256": "9d1e7cf97910a51e5896707078db1a94d742e5faa1ee0acc9f25d9460e88b0a4",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "package-scan-camera__en-mobile-dark",
+          "locale": "en",
+          "theme": "dark",
+          "viewport": "mobile",
+          "pngSha256": "a882277dce58d8e4b1368b66f60030969c23ebcd19cfce48abc8b42d028786f2",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        }
+      ]
+    },
+    {
+      "screen": "scan-ticket-manual",
+      "title": "Manual ticket entry with required fields",
+      "manifestState": "editor",
+      "declaredNotes": null,
+      "assignedGroups": [4],
+      "captures": [
+        {
+          "name": "scan-ticket-manual__th-mobile-light",
+          "locale": "th",
+          "theme": "light",
+          "viewport": "mobile",
+          "pngSha256": "5a1629d9cc6261b17b192b7480909ece20d01d41fb87fcdd84d726d8769f892c",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "scan-ticket-manual__th-desktop-light",
+          "locale": "th",
+          "theme": "light",
+          "viewport": "desktop",
+          "pngSha256": "3187f2eba74b9b18e2b1d575a8c7326940df591a97a72ec2defe727ef1d9a1dd",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "scan-ticket-manual__en-mobile-dark",
+          "locale": "en",
+          "theme": "dark",
+          "viewport": "mobile",
+          "pngSha256": "92f5a93de28bd0b350d86137221d547b99e0ec4315cd299af10a2e26e540a4a1",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "scan-ticket-manual__en-desktop-dark",
+          "locale": "en",
+          "theme": "dark",
+          "viewport": "desktop",
+          "pngSha256": "0c866351437b2adc0d8e7936e2e3ffc369b1f886ccbb6eda3bb53cb31bb2d505",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        }
+      ]
+    },
+    {
+      "screen": "scan-ticket-photo",
+      "title": "Ticket Photo AI camera with a collected photo before submission",
+      "manifestState": "photo-review",
+      "declaredNotes": null,
+      "assignedGroups": [4],
+      "captures": [
+        {
+          "name": "scan-ticket-photo__th-mobile-light",
+          "locale": "th",
+          "theme": "light",
+          "viewport": "mobile",
+          "pngSha256": "30f51c184ba771c713647d60b21ee49737f8d07558900300524b2d40996765e9",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "scan-ticket-photo__en-mobile-dark",
+          "locale": "en",
+          "theme": "dark",
+          "viewport": "mobile",
+          "pngSha256": "ca3597708c82f1e72923eb138ff1e356a004f83de9fa3084d7936ef4ba49ea6b",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        }
+      ]
+    },
+    {
+      "screen": "scan-image-crop",
+      "title": "Crop a selected location label image",
+      "manifestState": "crop",
+      "declaredNotes": null,
+      "assignedGroups": [4],
+      "captures": [
+        {
+          "name": "scan-image-crop__th-mobile-light",
+          "locale": "th",
+          "theme": "light",
+          "viewport": "mobile",
+          "pngSha256": "d027be9e70b6abe534637c5be5566527a43cb2301ac7bd81b9305ae0d7756771",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "scan-image-crop__en-mobile-dark",
+          "locale": "en",
+          "theme": "dark",
+          "viewport": "mobile",
+          "pngSha256": "33b7aa2d1bdb987e8958921fd5d1509817c67fce668ec6ea70a9953e84f0ac32",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        }
+      ]
+    },
+    {
+      "screen": "scan-record-editor",
+      "title": "Correct a saved ticket without submitting",
+      "manifestState": "editor",
+      "declaredNotes": null,
+      "assignedGroups": [5],
+      "captures": [
+        {
+          "name": "scan-record-editor__th-mobile-light",
+          "locale": "th",
+          "theme": "light",
+          "viewport": "mobile",
+          "pngSha256": "9b5b89e8ce48b9b5b45a104f222e92bb19f1b199b53513977f30eb5b27e0d368",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "scan-record-editor__th-desktop-light",
+          "locale": "th",
+          "theme": "light",
+          "viewport": "desktop",
+          "pngSha256": "dd2c094f69400f9a4bb64b8cacfe71ca6b755e1544a74d5656de04f550eb79f0",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "scan-record-editor__en-mobile-dark",
+          "locale": "en",
+          "theme": "dark",
+          "viewport": "mobile",
+          "pngSha256": "8b4849dde7fd85a7514c721353396b868780610087c4e9267bfe014c228ca1f6",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "scan-record-editor__en-desktop-dark",
+          "locale": "en",
+          "theme": "dark",
+          "viewport": "desktop",
+          "pngSha256": "144778ccb9e23c1ffaaf57ab5ee61309a0cb7d30af8bf31c69efb445f929b041",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        }
+      ]
+    },
+    {
+      "screen": "scan-records-loading",
+      "title": "Scanned records with backend connection unavailable",
+      "manifestState": "loading-unavailable",
+      "declaredNotes": null,
+      "assignedGroups": [5],
+      "captures": [
+        {
+          "name": "scan-records-loading__th-mobile-light",
+          "locale": "th",
+          "theme": "light",
+          "viewport": "mobile",
+          "pngSha256": "ca133bb82f58bd9e1e46a55ae533116b06a6328d3f6187f613d94e52a05e3b4b",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "scan-records-loading__th-desktop-light",
+          "locale": "th",
+          "theme": "light",
+          "viewport": "desktop",
+          "pngSha256": "a58f6f9c33f4ea60dc8d7e268bc5fd49b0b6e7292e227826ab74316fc06690f6",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "scan-records-loading__en-mobile-dark",
+          "locale": "en",
+          "theme": "dark",
+          "viewport": "mobile",
+          "pngSha256": "9079276b9cf1776c3caf50a1704f02abc9cc79c29ec857a2f8052fd15171a7ef",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "scan-records-loading__en-desktop-dark",
+          "locale": "en",
+          "theme": "dark",
+          "viewport": "desktop",
+          "pngSha256": "e4e26b374d71ee0742c571bd5161fda33c9719bd0a9b4a0bf3938d007b4ff868",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        }
+      ]
+    },
+    {
+      "screen": "package-scan-review",
+      "title": "Review package storage assignment before confirmation",
+      "manifestState": "review",
+      "declaredNotes": null,
+      "assignedGroups": [5],
+      "captures": [
+        {
+          "name": "package-scan-review__th-mobile-light",
+          "locale": "th",
+          "theme": "light",
+          "viewport": "mobile",
+          "pngSha256": "3b635cced8fadb7b0c7213b7572cb77d0a1067a4f93002b836af90122e58963f",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "package-scan-review__th-desktop-light",
+          "locale": "th",
+          "theme": "light",
+          "viewport": "desktop",
+          "pngSha256": "89edeabef5542ed5333d4bd20e075ec78a2dab36ed8bca3a5a7e6079500b3fdf",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "package-scan-review__en-mobile-dark",
+          "locale": "en",
+          "theme": "dark",
+          "viewport": "mobile",
+          "pngSha256": "7a50c3df2cd158384d0e29f7eb0051e039c16fe4e03c724966cd9a616916b98a",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "package-scan-review__en-desktop-dark",
+          "locale": "en",
+          "theme": "dark",
+          "viewport": "desktop",
+          "pngSha256": "ecd949a77dea4bdcc037b5fed065323105a5af35bb384c549833350f299e0227",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        }
+      ]
+    },
+    {
+      "screen": "scan-ticket-dirty-guard",
+      "title": "Leave ticket intake with an unsaved manual ticket",
+      "manifestState": "dirty-guard",
+      "declaredNotes": "Existing intake draft has no Save guard action. Header Back restores location step before another Back requests discard. No business mutation.",
+      "assignedGroups": [6],
+      "captures": [
+        {
+          "name": "scan-ticket-dirty-guard__th-mobile-light",
+          "locale": "th",
+          "theme": "light",
+          "viewport": "mobile",
+          "pngSha256": "77756962d3709af922b7ab6804363587eadf4fb00f5e419b08c33a317ba8842d",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "scan-ticket-dirty-guard__th-desktop-light",
+          "locale": "th",
+          "theme": "light",
+          "viewport": "desktop",
+          "pngSha256": "97ea78d34e62ef774347455a2e14c211d7bfa112ef63a271e0d81c3c5b880272",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "scan-ticket-dirty-guard__en-mobile-dark",
+          "locale": "en",
+          "theme": "dark",
+          "viewport": "mobile",
+          "pngSha256": "d7a649243eef7a19ffc90bdcd38cf26cd23c3a17e103d0f6228d3bb7b5fc5a1c",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "scan-ticket-dirty-guard__en-desktop-dark",
+          "locale": "en",
+          "theme": "dark",
+          "viewport": "desktop",
+          "pngSha256": "844703bb141baee2ead13228404e2da38b832a4da434d39fb8299a594fe0aee8",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        }
+      ]
+    },
+    {
+      "screen": "scan-editor-dirty-guard",
+      "title": "Cancel a changed saved-ticket correction",
+      "manifestState": "dirty-guard",
+      "declaredNotes": "Change only browser editor draft, then Cancel to show no-save guard. No correction submitted.",
+      "assignedGroups": [6],
+      "captures": [
+        {
+          "name": "scan-editor-dirty-guard__th-mobile-light",
+          "locale": "th",
+          "theme": "light",
+          "viewport": "mobile",
+          "pngSha256": "d285c2909a1a22dc4296b7629d60b97c204704831e35076f8e5f5a4a95d6e0be",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "scan-editor-dirty-guard__th-desktop-light",
+          "locale": "th",
+          "theme": "light",
+          "viewport": "desktop",
+          "pngSha256": "1a10c18f0bcd180065a04fc08cf4474dda80d04d0f2a1686edfcc6cb5e98a8cf",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "scan-editor-dirty-guard__en-mobile-dark",
+          "locale": "en",
+          "theme": "dark",
+          "viewport": "mobile",
+          "pngSha256": "a5c570ada320f63072140aa4c5cc78d400ad3257dfef85b5276192a0a5d5a867",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "scan-editor-dirty-guard__en-desktop-dark",
+          "locale": "en",
+          "theme": "dark",
+          "viewport": "desktop",
+          "pngSha256": "54b8a29d2e3afbe6703522fb50d196567d3e10c96e2ef0afa205d9de3d4f9b3d",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        }
+      ]
+    },
+    {
+      "screen": "package-scan-camera-accepted",
+      "title": "Package scanner after accepting an existing package",
+      "manifestState": "accepted-feedback",
+      "declaredNotes": "Real read-only resolvePackageCode of seeded P-000006 through the image reader; dialog remains open and no assignment is submitted.",
+      "assignedGroups": [6],
+      "captures": [
+        {
+          "name": "package-scan-camera-accepted__th-mobile-light",
+          "locale": "th",
+          "theme": "light",
+          "viewport": "mobile",
+          "pngSha256": "0a89dd42601a3ce4ccf304178122df5f2e7fa256a7283fb2a4c938766b1fa767",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "package-scan-camera-accepted__en-mobile-dark",
+          "locale": "en",
+          "theme": "dark",
+          "viewport": "mobile",
+          "pngSha256": "c136ca5fc48ccc9ab98de17a31f7a4dd19e908572d5e7548fc775ebc10a20ba8",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        }
+      ]
+    },
+    {
+      "screen": "package-scan-camera-error",
+      "title": "Package scanner rejects a label while retaining the accepted package",
+      "manifestState": "rejected-feedback",
+      "declaredNotes": "After real accepted resolution, resolve a nonexistent UILOOP label. Existing error and accepted count stay in the same dialog. Read-only; no assignment.",
+      "assignedGroups": [6],
+      "captures": [
+        {
+          "name": "package-scan-camera-error__th-mobile-light",
+          "locale": "th",
+          "theme": "light",
+          "viewport": "mobile",
+          "pngSha256": "6da9484cd7c69f957a1d434044275b0651adfea1a39d2dea233832744191562b",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        },
+        {
+          "name": "package-scan-camera-error__en-mobile-dark",
+          "locale": "en",
+          "theme": "dark",
+          "viewport": "mobile",
+          "pngSha256": "180198045b15b4cbdf1e2c4c83aecefc65150b0c410251257900163379597503",
+          "overflowPx": 0,
+          "seriousCriticalAxeCount": 0,
+          "unexpectedConsoleCount": 0
+        }
+      ]
+    }
+  ],
+  "limits": [
+    "A group-local omission is not proof of stage-wide absence.",
+    "Named captures do not establish unshown loading/error/permission/pending/completion variants.",
+    "Real package assignment remains CLOSED; physical device and worker persona coverage remain unestablished."
+  ]
+}

@@ -1,0 +1,165 @@
+{
+  "screens": [
+    {
+      "id": "scan-ticket-incomplete",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 7,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Unlabelled source word beside the 1/2 badge reads as the missing code",
+          "evidence": "scan-ticket-incomplete__th-mobile-light.png and __en-mobile-dark.png, ticket #1 header: '▲ รหัสที่ต้องมี 1/2' followed by muted 'บาร์โค้ด' / '1/2 required codes  Barcode', while the barcode is the code that IS present and Job No. is the one missing. Source: TicketCard.tsx:155-157 renders t(`source.${ticket.source}`) as a bare text-xs span with no label.",
+          "fix": "Prefix the source with a label (e.g. 'ที่มา: สแกนบาร์โค้ด' / 'Source: barcode scan'), or move it into the ticket metadata line under the fields, so the word directly beside the warning badge is never a field name.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Pressed mode toggle label 'ปิดเครื่องมือรหัส / Close code tools' is jargon and competes with the primary action",
+          "evidence": "scan-ticket-incomplete__th-mobile-light.png, mode row top-left: blue-tinted two-line 'ปิดเครื่องมือรหัส' button beside 'ถ่ายรูป AI' and 'เพิ่มใบ Job', then 'เลิกทำ', then 'เปิดกล้อง'/'เลือกภาพ', then the on-device disclosure: seven controls before ticket #1. messages/th.json:1638; JobScanScreen.tsx:776-783.",
+          "fix": "Keep the pressed segment label as the task name the worker recognises ('สแกนบาร์โค้ด' / 'Scan barcode') with the pressed state carrying 'open', and use the neutral selected surface rather than the brand-blue tint, so 'เปิดกล้อง' stays the only blue control.",
+          "benchmark": "SAP Fiori barcode guideline: the scan action is the single highlighted main action"
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Stray space in 'สแกน เลขที่ Job' and 'กรอกหรือสแกน เลขที่ Job'",
+          "evidence": "scan-ticket-incomplete__th-mobile-light.png, 'ถัดไป: สแกน เลขที่ Job ของใบ Job #1' and field hint under Job No.",
+          "fix": "Join the verb and field name in the Thai templates ('สแกนเลขที่ Job').",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Live camera frame, camera-denied and unrecognised-code states are not captured on this screen",
+          "evidence": "Images 1-2 show the barcode panel with the camera closed; no capture of aim/hold-still prompts, the denied reason, or a wrong/unknown code message. Browser checks in runtime-qa-compact.json cover navigation/retention, and barcode-browser-verification.json covers 'camera denial still allows local location QR and paired ticket intake through save' in a credential-free harness only.",
+          "fix": "Capture th/en × light/dark for camera running with a guide prompt, camera denied with the reason under manual entry, and a rejected storage-QR / unknown code showing the value and next action.",
+          "benchmark": "ML Kit Material showcase live prompts; Odoo unknown-product message with action"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The ticket header stops placing an unlabelled field-like word next to the warning badge and the mode row reads as plain task names with only Start camera highlighted."
+    },
+    {
+      "id": "scan-ticket-complete",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 7,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Thai footer note breaks the word พาเลท mid-word",
+          "evidence": "scan-ticket-complete__th-mobile-light.png, sticky footer under 'บันทึก 1 ใบ': '…ไม่ใช่การยืนยันว่าจัดเก็บพา' / 'เลทแล้ว'. String messages/th.json:1749 rendered at JobScanScreen.tsx:948-953 (break-normal does not help the browser dictionary with the loan word).",
+          "fix": "Wrap 'พาเลท' in a whitespace-nowrap span (or insert a word joiner) in the rendered message, or shorten the note so it fits one line at 390 px.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Done state badge shares the unlabelled source word",
+          "evidence": "scan-ticket-complete__th-mobile-light.png, ticket #1 header '✓ รหัสที่ต้องมี 2/2  บาร์โค้ด'; TicketCard.tsx:155-157.",
+          "fix": "Same fix as on the incomplete screen: label the source or move it out of the status row.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "Odoo 18 Barcode",
+      "reachesNineIf": "The Thai footer note wraps on word boundaries and the status row carries only the progress badge and labelled metadata."
+    },
+    {
+      "id": "scan-save-blocked",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Focused missing field loses its danger border; error shown only by the hint text",
+          "evidence": "scan-save-blocked__th-mobile-light.png and __en-mobile-dark.png, ticket #2 Job No. input: blue focus ring replaces the red border visible on the unfocused invalid field in image 1.",
+          "fix": "Keep the danger border (or a danger inner outline) under the focus ring when aria-invalid is true.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The jumped-to field keeps its invalid styling while focused and the ticket header source word is labelled (see scan-ticket-incomplete)."
+    },
+    {
+      "id": "scan-records",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Every row repeats the 'Needs location' badge inside the Needs location tab",
+          "evidence": "scan-records__th-mobile-light.png and __en-desktop-dark.png: each row shows 'รอระบุตำแหน่ง' / 'Needs location' badge next to the 'Set location' button while the active tab already filters to that status.",
+          "fix": "Hide the status badge when the active filter fixes the status, keeping it in the All tab, so the row's Set location action stands alone.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Empty, loading, denied and bulk-selection states of the records list are not captured",
+          "evidence": "Images 7-10 show populated lists only; 'Select all on this page' exists but no selected state/bulk action bar is shown. Caller test 'shows a denied query instead of loading indefinitely' exists in runtime-qa-compact.json.",
+          "fix": "Capture empty tab, filtered-to-nothing search, loading, denied, and one or more rows selected with the bulk action bar, in th/en.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Rows drop the redundant status in filtered tabs and the empty/filtered/selection states are captured at the same quality."
+    },
+    {
+      "id": "scan-records-all",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Location path orphans the floor number on its own line in English",
+          "evidence": "scan-records-all__en-mobile-dark.png, rows '2' and '1': 'อาคารสาธิต DEMO-ANNEX · Floor 1 · พื้นที่รับเข้า ชั้น' then '1' alone on the next line.",
+          "fix": "Render each path segment as an inline-block/nowrap unit so a segment wraps whole.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Path segments wrap as whole units and the list's empty/selection states are evidenced."
+    }
+  ],
+  "notes": "Auditor: Opus 5.5 via Kiro CLI. Cross-screen: the unlabelled ticket source word beside the progress badge (TicketCard.tsx:155-157) appears on all three intake screens; filed on scan-ticket-incomplete and scan-ticket-complete. Thai text in both locales renders through Noto Sans Thai (loopless), per src/app/[locale]/layout.tsx and globals.css; not treated as a defect. Status badges pair colour with text and icon in both modes. Evidence access attestation: frozen-inputs/rubric.md READ in full; frozen-inputs/audit.schema.json READ in full; frozen-inputs/decisions.md READ in full; frozen-inputs/PRODUCT.md READ in full; frozen-inputs/design-system.md READ in full (two bounded reads, lines 0-183 and 183-end); frozen-inputs/ui-competitive-benchmark-2026-11-04.md READ in full (three bounded reads); runtime-qa-compact.json PARTIAL: lines 1-1000 read directly (commands, tests summary, all callerCases, limits, start of browser checks), plus a grep projection listing every browser check's case/width/pass (34 checks, all pass:true) and the compactEvidence block; the bulk of browser historyTrace events (approx. lines 1000-12512) and footer/packageFeedback/photoViewport/editorReviewFooter evidence bodies were NOT read; runtime-qa.json (original) UNREAD; runtime-compaction-verification.json READ in full; runtime-enrichment-verification.json READ in full; runtime-independent-verification.json READ in full; barcode-browser-verification.json READ in full; barcode-browser-attempt-1-exit.json READ in full; footer-runtime-root-result.json READ in full. Images: all 12 listed PNGs READ as image pixels with the image tool, original files, no crops (scan-ticket-incomplete th/en, scan-ticket-complete th/en, scan-save-blocked th/en, scan-records th-mobile/th-desktop/en-mobile/en-desktop, scan-records-all th/en); hashes not recomputed. Accessibility .aria.yml snapshots: NOT inspected. Source inspected read-only: src/features/finishedGoods/jobScan/TicketCard.tsx lines 120-190, JobScanScreen.tsx lines 760-970, messages/th.json JobScan grep hits, src/app font grep. Searches were limited to src/, messages/ and the exact runtime file; no other audit outputs, ledger, notes or prior scores were seen."
+}

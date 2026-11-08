@@ -1,0 +1,15 @@
+{
+  "sourceCommit": "4cb6cdc1e97db15336e6ea7da0425fee23425faa",
+  "method": "Direct original PNG inspection by stage implementer; independent auditors unchanged.",
+  "images": {
+    "scan-records__th-desktop-light.png": "f7f341da0865cd14cb51264250b9f4a06ce67fffa6221d0b5a09597143741213",
+    "scan-records__en-mobile-dark.png": "39bb8399816288a46a5e4b20c443971e089ea72a6bb483c48dd45f8a7ff125cf"
+  },
+  "observations": [
+    "EN phone shows location text/status/action before timestamp/source, with all first-row information visible. Second-row content remains visible through timestamp; lower rows continue below viewport.",
+    "TH desktop keeps product identity left and location/status/action right with row separators; the broad intercolumn gap remains visible and is not silently called resolved."
+  ],
+  "limits": [
+    "Not a score or a source change; preserve findings from both current independent auditors before choosing next priorities."
+  ]
+}

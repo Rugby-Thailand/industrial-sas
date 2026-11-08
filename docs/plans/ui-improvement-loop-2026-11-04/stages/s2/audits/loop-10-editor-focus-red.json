@@ -1,0 +1,352 @@
+{
+  "numTotalTestSuites": 4,
+  "numPassedTestSuites": 3,
+  "numFailedTestSuites": 1,
+  "numPendingTestSuites": 0,
+  "numTotalTests": 34,
+  "numPassedTests": 0,
+  "numFailedTests": 2,
+  "numPendingTests": 32,
+  "numTodoTests": 0,
+  "snapshot": {
+    "added": 0,
+    "failure": false,
+    "filesAdded": 0,
+    "filesRemoved": 0,
+    "filesRemovedList": [],
+    "filesUnmatched": 0,
+    "filesUpdated": 0,
+    "matched": 0,
+    "total": 0,
+    "unchecked": 0,
+    "uncheckedKeysByFile": [],
+    "unmatched": 0,
+    "updated": 0,
+    "didUpdate": false
+  },
+  "startTime": 1794060573938,
+  "success": false,
+  "testResults": [
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [],
+          "fullName": "returns the pointer-opened correction to its row after Keep, Discard and pristine Cancel before exact native Back",
+          "status": "failed",
+          "title": "returns the pointer-opened correction to its row after Keep, Discard and pristine Cancel before exact native Back",
+          "duration": 1616.6019999999999,
+          "failureMessages": [
+            "Error: expect(element).toHaveFocus()\n\nExpected element with focus:\n  <button\n  aria-expanded=\"false\"\n  aria-haspopup=\"menu\"\n  aria-label=\"Actions for record FO001\"\n  class=\"group/button inline-flex shrink-0 items-center justify-center rounded-md border border-transparent bg-clip-padding text-sm font-semibold whitespace-nowrap transition-colors select-none focus-ring active:not-aria-[haspopup]:not-aria-disabled:translate-y-px disabled:pointer-events-none aria-disabled:cursor-not-allowed aria-disabled:text-disabled aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-raised aria-expanded:bg-raised disabled:bg-transparent disabled:text-disabled aria-disabled:bg-transparent min-h-touch min-w-touch dense:min-h-control dense:min-w-control aria-pressed:border-transparent aria-pressed:bg-transparent aria-pressed:text-link aria-pressed:hover:bg-transparent aria-pressed:hover:text-link disabled:aria-pressed:text-disabled aria-disabled:aria-pressed:text-disabled text-muted\"\n  data-size=\"icon\"\n  data-slot=\"button\"\n  data-state=\"closed\"\n  data-variant=\"ghost\"\n  id=\"radix-_r_5_\"\n  title=\"Actions for record FO001\"\n  type=\"button\"\n>\n  <svg\n    aria-hidden=\"true\"\n    class=\"lucide lucide-ellipsis-vertical size-5\"\n    fill=\"none\"\n    height=\"24\"\n    stroke=\"currentColor\"\n    stroke-linecap=\"round\"\n    stroke-linejoin=\"round\"\n    stroke-width=\"2\"\n    viewBox=\"0 0 24 24\"\n    width=\"24\"\n    xmlns=\"http://www.w3.org/2000/svg\"\n  >\n    <circle\n      cx=\"12\"\n      cy=\"12\"\n      r=\"1\"\n    />\n    <circle\n      cx=\"12\"\n      cy=\"5\"\n      r=\"1\"\n    />\n    <circle\n      cx=\"12\"\n      cy=\"19\"\n      r=\"1\"\n    />\n  </svg>\n</button>\nReceived element with focus:\n  <body\n  style=\"\"\n>\n  <div>\n    <div\n      class=\"min-w-0 mx-auto w-full pb-[var(--sticky-action-height,10rem)] md:pb-0 max-w-5xl space-y-2\"\n      data-action-scope=\"\"\n    >\n      <header\n        class=\"mb-4 space-y-2\"\n      >\n        <div\n          class=\"flex flex-wrap items-start justify-between gap-x-4 gap-y-2\"\n        >\n          <div … />\n        </div>\n      </header>\n      <div\n        class=\"space-y-2\"\n      >\n        <div\n          aria-label=\"Record status\"\n          class=\"grid grid-cols-3 border-b border-border sm:flex\"\n          role=\"group\"\n        >\n          <button … />\n          <button … />\n          <button … />\n        </div>\n        <fieldset>\n          <div … />\n        </fieldset>\n      </div>\n      <div>\n        <div\n          class=\"flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border\"\n        >\n          <label … />\n          <p … />\n        </div>\n        <ul\n          aria-busy=\"false\"\n          class=\"divide-y divide-border border-b border-border\"\n        >\n          <li … />\n          <li … />\n        </ul>\n      </div>\n    </div>\n  </div>\n</body>\n\nIgnored nodes: comments, script, style\n\u001b[36m<html>\u001b[39m\n  \u001b[36m<head />\u001b[39m\n  \u001b[36m<body\u001b[39m\n    \u001b[33mstyle\u001b[39m=\u001b[32m\"\"\u001b[39m\n  \u001b[36m>\u001b[39m\n    \u001b[36m<div>\u001b[39m\n      \u001b[36m<div\u001b[39m\n        \u001b[33mclass\u001b[39m=\u001b[32m\"min-w-0 mx-auto w-full pb-[var(--sticky-action-height,10rem)] md:pb-0 max-w-5xl space-y-2\"\u001b[39m\n        \u001b[33mdata-action-scope\u001b[39m=\u001b[32m\"\"\u001b[39m\n      \u001b[36m>\u001b[39m\n        \u001b[36m<header\u001b[39m\n          \u001b[33mclass\u001b[39m=\u001b[32m\"mb-4 space-y-2\"\u001b[39m\n        \u001b[36m>\u001b[39m\n          \u001b[36m<div\u001b[39m\n            \u001b[33mclass\u001b[39m=\u001b[32m\"flex flex-wrap items-start justify-between gap-x-4 gap-y-2\"\u001b[39m\n          \u001b[36m>\u001b[39m\n            \u001b[36m<div\u001b[39m\n              \u001b[33mclass\u001b[39m=\u001b[32m\"min-w-0 flex-1 basis-64\"\u001b[39m\n            \u001b[36m>\u001b[39m\n              \u001b[36m<div\u001b[39m\n                \u001b[33mclass\u001b[39m=\u001b[32m\"flex min-h-touch items-center gap-1\"\u001b[39m\n              \u001b[36m>\u001b[39m\n                \u001b[36m<button\u001b[39m\n                  \u001b[33maria-label\u001b[39m=\u001b[32m\"Back\"\u001b[39m\n                  \u001b[33mclass\u001b[39m=\u001b[32m\"group/button inline-flex items-center justify-center rounded-md border border-transparent bg-clip-padding text-sm font-semibold whitespace-nowrap transition-colors select-none focus-ring active:not-aria-[haspopup]:not-aria-disabled:translate-y-px disabled:pointer-events-none aria-disabled:cursor-not-allowed aria-disabled:text-disabled aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-raised aria-expanded:bg-raised disabled:bg-transparent disabled:text-disabled aria-disabled:bg-transparent min-h-touch min-w-touch dense:min-h-control dense:min-w-control aria-pressed:border-transparent aria-pressed:bg-transparent aria-pressed:text-link aria-pressed:hover:bg-transparent aria-pressed:hover:text-link disabled:aria-pressed:text-disabled aria-disabled:aria-pressed:text-disabled -mr-1 -ml-3 shrink-0 text-muted hover:text-text\"\u001b[39m\n                  \u001b[33mdata-size\u001b[39m=\u001b[32m\"icon\"\u001b[39m\n                  \u001b[33mdata-slot\u001b[39m=\u001b[32m\"button\"\u001b[39m\n                  \u001b[33mdata-variant\u001b[39m=\u001b[32m\"ghost\"\u001b[39m\n                  \u001b[33mtitle\u001b[39m=\u001b[32m\"Back\"\u001b[39m\n                  \u001b[33mtype\u001b[39m=\u001b[32m\"button\"\u001b[39m\n                \u001b[36m>\u001b[39m\n                  \u001b[36m<svg\u001b[39m\n                    \u001b[33maria-hidden\u001b[39m=\u001b[32m\"true\"\u001b[39m\n                    \u001b[33mclass\u001b[39m=\u001b[32m\"lucide lucide-arrow-left\"\u001b[39m\n                    \u001b[33mfill\u001b[39m=\u001b[32m\"none\"\u001b[39m\n                    \u001b[33mheight\u001b[39m=\u001b[32m\"24\"\u001b[39m\n                    \u001b[33mstroke\u001b[39m=\u001b[32m\"currentColor\"\u001b[39m\n                    \u001b[33mstroke-linecap\u001b[39m=\u001b[32m\"round\"\u001b[39m\n                    \u001b[33mstroke-linejoin\u001b[39m=\u001b[32m\"round\"\u001b[39m\n                    \u001b[33mstroke-width\u001b[39m=\u001b[32m\"2\"\u001b[39m\n                    \u001b[33mviewBox\u001b[39m=\u001b[32m\"0 0 24 24\"\u001b[39m\n                    \u001b[33mwidth\u001b[39m=\u001b[32m\"24\"\u001b[39m\n                    \u001b[33mxmlns\u001b[39m=\u001b[32m\"http://www.w3.org/2000/svg\"\u001b[39m\n                  \u001b[36m>\u001b[39m\n                    \u001b[36m<path\u001b[39m\n                      \u001b[33md\u001b[39m=\u001b[32m\"m12 19-7-7 7-7\"\u001b[39m\n                    \u001b[36m/>\u001b[39m\n                    \u001b[36m<path\u001b[39m\n                      \u001b[33md\u001b[39m=\u001b[32m\"M19 12H5\"\u001b[39m\n                    \u001b[36m/>\u001b[39m\n                  \u001b[36m</svg>\u001b[39m\n                \u001b[36m</button>\u001b[39m\n                \u001b[36m<h1\u001b[39m\n                  \u001b[33mclass\u001b[39m=\u001b[32m\"min-w-0 text-[22px] leading-8 font-semibold tracking-tight break-words text-text sm:text-2xl\"\u001b[39m\n                \u001b[36m>\u001b[39m\n                  \u001b[0mScanned records\u001b[0m\n                \u001b[36m</h1>\u001b[39m\n                \u001b[36m<button\u001b[39m\n                  \u001b[33maria-expanded\u001b[39m=\u001b[32m\"false\"\u001b[39m\n                  \u001b[33maria-haspopup\u001b[39m=\u001b[32m\"dialog\"\u001b[39m\n                  \u001b[33maria-label\u001b[39m=\u001b[32m\"About this page\"\u001b[39m\n                  \u001b[33mclass\u001b[39m=\u001b[32m\"group/button inline-flex shrink-0 items-center justify-center rounded-md border border-transparent bg-clip-padding text-sm font-semibold whitespace-nowrap transition-colors select-none focus-ring active:not-aria-[haspopup]:not-aria-disabled:translate-y-px disabled:pointer-events-none aria-disabled:cursor-not-allowed aria-disabled:text-disabled aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-raised aria-expanded:bg-raised disabled:bg-transparent disabled:text-disabled aria-disabled:bg-transparent min-h-touch min-w-touch dense:min-h-control dense:min-w-control aria-pressed:border-transparent aria-pressed:bg-transparent aria-pressed:text-link aria-pressed:hover:bg-transparent aria-pressed:hover:text-link disabled:aria-pressed:text-disabled aria-disabled:aria-pressed:text-disabled text-muted\"\u001b[39m\n                  \u001b[33mdata-size\u001b[39m=\u001b[32m\"icon\"\u001b[39m\n                  \u001b[33mdata-slot\u001b[39m=\u001b[32m\"dialog-trigger\"\u001b[39m\n                  \u001b[33mdata-state\u001b[39m=\u001b[32m\"closed\"\u001b[39m\n                  \u001b[33mdata-variant\u001b[39m=\u001b[32m\"ghost\"\u001b[39m\n                  \u001b[33mtitle\u001b[39m=\u001b[32m\"About this page\"\u001b[39m\n                  \u001b[33mtype\u001b[39m=\u001b[32m\"button\"\u001b[39m\n                \u001b[36m>\u001b[39m\n                  \u001b[36m<svg\u001b[39m\n                    \u001b[33maria-hidden\u001b[39m=\u001b[32m\"true\"\u001b[39m\n                    \u001b[33mclass\u001b[39m=\u001b[32m\"lucide lucide-info size-4\"\u001b[39m\n                    \u001b[33mfill\u001b[39m=\u001b[32m\"none\"\u001b[39m\n                    \u001b[33mheight\u001b[39m=\u001b[32m\"24\"\u001b[39m\n                    \u001b[33mstroke\u001b[39m=\u001b[32m\"currentColor\"\u001b[39m\n                    \u001b[33mstroke-linecap\u001b[39m=\u001b[32m\"round\"\u001b[39m\n                    \u001b[33mstroke-linejoin\u001b[39m=\u001b[32m\"round\"\u001b[39m\n                    \u001b[33mstroke-width\u001b[39m=\u001b[32m\"2\"\u001b[39m\n                    \u001b[33mviewBox\u001b[39m=\u001b[32m\"0 0 24 24\"\u001b[39m\n                    \u001b[33mwidth\u001b[39m=\u001b[32m\"24\"\u001b[39m\n                    \u001b[33mxmlns\u001b[39m=\u001b[32m\"http://www.w3.org/2000/svg\"\u001b[39m\n                  \u001b[36m>\u001b[39m\n                    \u001b[36m<circle\u001b[39m\n                      \u001b[33mcx\u001b[39m=\u001b[32m\"12\"\u001b[39m\n                      \u001b[33mcy\u001b[39m=\u001b[32m\"12\"\u001b[39m\n                      \u001b[33mr\u001b[39m=\u001b[32m\"10\"\u001b[39m\n                    \u001b[36m/>\u001b[39m\n                    \u001b[36m<path\u001b[39m\n                      \u001b[33md\u001b[39m=\u001b[32m\"M12 16v-4\"\u001b[39m\n                    \u001b[36m/>\u001b[39m\n                    \u001b[36m<path\u001b[39m\n                      \u001b[33md\u001b[39m=\u001b[32m\"M12 8h.01\"\u001b[39m\n                    \u001b[36m/>\u001b[39m\n                  \u001b[36m</svg>\u001b[39m\n                \u001b[36m</button>\u001b[39m\n              \u001b[36m</div>\u001b[39m\n              \u001b[36m<p\u001b[39m\n                \u001b[33mclass\u001b[39m=\u001b[32m\"mt-1 max-w-prose text-sm leading-5 text-muted\"\u001b[39m\n              \u001b[36m>\u001b[39m\n                \u001b[0mSaving a ticket or setting its location does not confirm pallet storage.\u001b[0m\n              \u001b[36m</p>\u001b[39m\n            \u001b[36m</div>\u001b[39m\n          \u001b[36m</div>\u001b[39m\n        \u001b[36m</header>\u001b[39m\n        \u001b[36m<div\u001b[39m\n          \u001b[33mclass\u001b[39m=\u001b[32m\"space-y-2\"\u001b[39m\n        \u001b[36m>\u001b[39m\n          \u001b[36m<div\u001b[39m\n            \u001b[33maria-label\u001b[39m=\u001b[32m\"Record status\"\u001b[39m\n            \u001b[33mclass\u001b[39m=\u001b[32m\"grid grid-cols-3 border-b border-border sm:flex\"\u001b[39m\n            \u001b[33mrole\u001b[39m=\u001b[32m\"group\"\u001b[39m\n          \u001b[3...\n    at Proxy.__VITEST_EXTEND_ASSERTION__ (file:///Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/@vitest+expect@4.1.11/node_modules/@vitest/expect/dist/index.js:1888:12)\n    at Proxy.<anonymous> (file:///Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/@vitest+expect@4.1.11/node_modules/@vitest/expect/dist/index.js:1156:15)\n    at Proxy.methodWrapper (file:///Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/chai@6.2.2/node_modules/chai/index.js:1700:25)\n    at /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/JobScanRecords.test.tsx:221:43\n    at runWithExpensiveErrorDiagnosticsDisabled (/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/config.js:47:12)\n    at checkCallback (/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:124:77)\n    at Timeout.checkRealTimersCallback (/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:118:16)\n    at listOnTimeout (node:internal/timers:635:17)\n    at processTimers (node:internal/timers:571:7)"
+          ],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "returns the keyboard-opened correction to its row after Keep, Discard and pristine Cancel before exact native Back",
+          "status": "failed",
+          "title": "returns the keyboard-opened correction to its row after Keep, Discard and pristine Cancel before exact native Back",
+          "duration": 1379.7730840000004,
+          "failureMessages": [
+            "Error: expect(element).toHaveFocus()\n\nExpected element with focus:\n  <button\n  aria-expanded=\"false\"\n  aria-haspopup=\"menu\"\n  aria-label=\"Actions for record FO001\"\n  class=\"group/button inline-flex shrink-0 items-center justify-center rounded-md border border-transparent bg-clip-padding text-sm font-semibold whitespace-nowrap transition-colors select-none focus-ring active:not-aria-[haspopup]:not-aria-disabled:translate-y-px disabled:pointer-events-none aria-disabled:cursor-not-allowed aria-disabled:text-disabled aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-raised aria-expanded:bg-raised disabled:bg-transparent disabled:text-disabled aria-disabled:bg-transparent min-h-touch min-w-touch dense:min-h-control dense:min-w-control aria-pressed:border-transparent aria-pressed:bg-transparent aria-pressed:text-link aria-pressed:hover:bg-transparent aria-pressed:hover:text-link disabled:aria-pressed:text-disabled aria-disabled:aria-pressed:text-disabled text-muted\"\n  data-size=\"icon\"\n  data-slot=\"button\"\n  data-state=\"closed\"\n  data-variant=\"ghost\"\n  id=\"radix-_r_1k_\"\n  title=\"Actions for record FO001\"\n  type=\"button\"\n>\n  <svg\n    aria-hidden=\"true\"\n    class=\"lucide lucide-ellipsis-vertical size-5\"\n    fill=\"none\"\n    height=\"24\"\n    stroke=\"currentColor\"\n    stroke-linecap=\"round\"\n    stroke-linejoin=\"round\"\n    stroke-width=\"2\"\n    viewBox=\"0 0 24 24\"\n    width=\"24\"\n    xmlns=\"http://www.w3.org/2000/svg\"\n  >\n    <circle\n      cx=\"12\"\n      cy=\"12\"\n      r=\"1\"\n    />\n    <circle\n      cx=\"12\"\n      cy=\"5\"\n      r=\"1\"\n    />\n    <circle\n      cx=\"12\"\n      cy=\"19\"\n      r=\"1\"\n    />\n  </svg>\n</button>\nReceived element with focus:\n  <body\n  style=\"\"\n>\n  <div>\n    <div\n      class=\"min-w-0 mx-auto w-full pb-[var(--sticky-action-height,10rem)] md:pb-0 max-w-5xl space-y-2\"\n      data-action-scope=\"\"\n    >\n      <header\n        class=\"mb-4 space-y-2\"\n      >\n        <div\n          class=\"flex flex-wrap items-start justify-between gap-x-4 gap-y-2\"\n        >\n          <div … />\n        </div>\n      </header>\n      <div\n        class=\"space-y-2\"\n      >\n        <div\n          aria-label=\"Record status\"\n          class=\"grid grid-cols-3 border-b border-border sm:flex\"\n          role=\"group\"\n        >\n          <button … />\n          <button … />\n          <button … />\n        </div>\n        <fieldset>\n          <div … />\n        </fieldset>\n      </div>\n      <div>\n        <div\n          class=\"flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border\"\n        >\n          <label … />\n          <p … />\n        </div>\n        <ul\n          aria-busy=\"false\"\n          class=\"divide-y divide-border border-b border-border\"\n        >\n          <li … />\n          <li … />\n        </ul>\n      </div>\n    </div>\n  </div>\n</body>\n\nIgnored nodes: comments, script, style\n\u001b[36m<html>\u001b[39m\n  \u001b[36m<head />\u001b[39m\n  \u001b[36m<body\u001b[39m\n    \u001b[33mstyle\u001b[39m=\u001b[32m\"\"\u001b[39m\n  \u001b[36m>\u001b[39m\n    \u001b[36m<div>\u001b[39m\n      \u001b[36m<div\u001b[39m\n        \u001b[33mclass\u001b[39m=\u001b[32m\"min-w-0 mx-auto w-full pb-[var(--sticky-action-height,10rem)] md:pb-0 max-w-5xl space-y-2\"\u001b[39m\n        \u001b[33mdata-action-scope\u001b[39m=\u001b[32m\"\"\u001b[39m\n      \u001b[36m>\u001b[39m\n        \u001b[36m<header\u001b[39m\n          \u001b[33mclass\u001b[39m=\u001b[32m\"mb-4 space-y-2\"\u001b[39m\n        \u001b[36m>\u001b[39m\n          \u001b[36m<div\u001b[39m\n            \u001b[33mclass\u001b[39m=\u001b[32m\"flex flex-wrap items-start justify-between gap-x-4 gap-y-2\"\u001b[39m\n          \u001b[36m>\u001b[39m\n            \u001b[36m<div\u001b[39m\n              \u001b[33mclass\u001b[39m=\u001b[32m\"min-w-0 flex-1 basis-64\"\u001b[39m\n            \u001b[36m>\u001b[39m\n              \u001b[36m<div\u001b[39m\n                \u001b[33mclass\u001b[39m=\u001b[32m\"flex min-h-touch items-center gap-1\"\u001b[39m\n              \u001b[36m>\u001b[39m\n                \u001b[36m<button\u001b[39m\n                  \u001b[33maria-label\u001b[39m=\u001b[32m\"Back\"\u001b[39m\n                  \u001b[33mclass\u001b[39m=\u001b[32m\"group/button inline-flex items-center justify-center rounded-md border border-transparent bg-clip-padding text-sm font-semibold whitespace-nowrap transition-colors select-none focus-ring active:not-aria-[haspopup]:not-aria-disabled:translate-y-px disabled:pointer-events-none aria-disabled:cursor-not-allowed aria-disabled:text-disabled aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-raised aria-expanded:bg-raised disabled:bg-transparent disabled:text-disabled aria-disabled:bg-transparent min-h-touch min-w-touch dense:min-h-control dense:min-w-control aria-pressed:border-transparent aria-pressed:bg-transparent aria-pressed:text-link aria-pressed:hover:bg-transparent aria-pressed:hover:text-link disabled:aria-pressed:text-disabled aria-disabled:aria-pressed:text-disabled -mr-1 -ml-3 shrink-0 text-muted hover:text-text\"\u001b[39m\n                  \u001b[33mdata-size\u001b[39m=\u001b[32m\"icon\"\u001b[39m\n                  \u001b[33mdata-slot\u001b[39m=\u001b[32m\"button\"\u001b[39m\n                  \u001b[33mdata-variant\u001b[39m=\u001b[32m\"ghost\"\u001b[39m\n                  \u001b[33mtitle\u001b[39m=\u001b[32m\"Back\"\u001b[39m\n                  \u001b[33mtype\u001b[39m=\u001b[32m\"button\"\u001b[39m\n                \u001b[36m>\u001b[39m\n                  \u001b[36m<svg\u001b[39m\n                    \u001b[33maria-hidden\u001b[39m=\u001b[32m\"true\"\u001b[39m\n                    \u001b[33mclass\u001b[39m=\u001b[32m\"lucide lucide-arrow-left\"\u001b[39m\n                    \u001b[33mfill\u001b[39m=\u001b[32m\"none\"\u001b[39m\n                    \u001b[33mheight\u001b[39m=\u001b[32m\"24\"\u001b[39m\n                    \u001b[33mstroke\u001b[39m=\u001b[32m\"currentColor\"\u001b[39m\n                    \u001b[33mstroke-linecap\u001b[39m=\u001b[32m\"round\"\u001b[39m\n                    \u001b[33mstroke-linejoin\u001b[39m=\u001b[32m\"round\"\u001b[39m\n                    \u001b[33mstroke-width\u001b[39m=\u001b[32m\"2\"\u001b[39m\n                    \u001b[33mviewBox\u001b[39m=\u001b[32m\"0 0 24 24\"\u001b[39m\n                    \u001b[33mwidth\u001b[39m=\u001b[32m\"24\"\u001b[39m\n                    \u001b[33mxmlns\u001b[39m=\u001b[32m\"http://www.w3.org/2000/svg\"\u001b[39m\n                  \u001b[36m>\u001b[39m\n                    \u001b[36m<path\u001b[39m\n                      \u001b[33md\u001b[39m=\u001b[32m\"m12 19-7-7 7-7\"\u001b[39m\n                    \u001b[36m/>\u001b[39m\n                    \u001b[36m<path\u001b[39m\n                      \u001b[33md\u001b[39m=\u001b[32m\"M19 12H5\"\u001b[39m\n                    \u001b[36m/>\u001b[39m\n                  \u001b[36m</svg>\u001b[39m\n                \u001b[36m</button>\u001b[39m\n                \u001b[36m<h1\u001b[39m\n                  \u001b[33mclass\u001b[39m=\u001b[32m\"min-w-0 text-[22px] leading-8 font-semibold tracking-tight break-words text-text sm:text-2xl\"\u001b[39m\n                \u001b[36m>\u001b[39m\n                  \u001b[0mScanned records\u001b[0m\n                \u001b[36m</h1>\u001b[39m\n                \u001b[36m<button\u001b[39m\n                  \u001b[33maria-expanded\u001b[39m=\u001b[32m\"false\"\u001b[39m\n                  \u001b[33maria-haspopup\u001b[39m=\u001b[32m\"dialog\"\u001b[39m\n                  \u001b[33maria-label\u001b[39m=\u001b[32m\"About this page\"\u001b[39m\n                  \u001b[33mclass\u001b[39m=\u001b[32m\"group/button inline-flex shrink-0 items-center justify-center rounded-md border border-transparent bg-clip-padding text-sm font-semibold whitespace-nowrap transition-colors select-none focus-ring active:not-aria-[haspopup]:not-aria-disabled:translate-y-px disabled:pointer-events-none aria-disabled:cursor-not-allowed aria-disabled:text-disabled aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-raised aria-expanded:bg-raised disabled:bg-transparent disabled:text-disabled aria-disabled:bg-transparent min-h-touch min-w-touch dense:min-h-control dense:min-w-control aria-pressed:border-transparent aria-pressed:bg-transparent aria-pressed:text-link aria-pressed:hover:bg-transparent aria-pressed:hover:text-link disabled:aria-pressed:text-disabled aria-disabled:aria-pressed:text-disabled text-muted\"\u001b[39m\n                  \u001b[33mdata-size\u001b[39m=\u001b[32m\"icon\"\u001b[39m\n                  \u001b[33mdata-slot\u001b[39m=\u001b[32m\"dialog-trigger\"\u001b[39m\n                  \u001b[33mdata-state\u001b[39m=\u001b[32m\"closed\"\u001b[39m\n                  \u001b[33mdata-variant\u001b[39m=\u001b[32m\"ghost\"\u001b[39m\n                  \u001b[33mtitle\u001b[39m=\u001b[32m\"About this page\"\u001b[39m\n                  \u001b[33mtype\u001b[39m=\u001b[32m\"button\"\u001b[39m\n                \u001b[36m>\u001b[39m\n                  \u001b[36m<svg\u001b[39m\n                    \u001b[33maria-hidden\u001b[39m=\u001b[32m\"true\"\u001b[39m\n                    \u001b[33mclass\u001b[39m=\u001b[32m\"lucide lucide-info size-4\"\u001b[39m\n                    \u001b[33mfill\u001b[39m=\u001b[32m\"none\"\u001b[39m\n                    \u001b[33mheight\u001b[39m=\u001b[32m\"24\"\u001b[39m\n                    \u001b[33mstroke\u001b[39m=\u001b[32m\"currentColor\"\u001b[39m\n                    \u001b[33mstroke-linecap\u001b[39m=\u001b[32m\"round\"\u001b[39m\n                    \u001b[33mstroke-linejoin\u001b[39m=\u001b[32m\"round\"\u001b[39m\n                    \u001b[33mstroke-width\u001b[39m=\u001b[32m\"2\"\u001b[39m\n                    \u001b[33mviewBox\u001b[39m=\u001b[32m\"0 0 24 24\"\u001b[39m\n                    \u001b[33mwidth\u001b[39m=\u001b[32m\"24\"\u001b[39m\n                    \u001b[33mxmlns\u001b[39m=\u001b[32m\"http://www.w3.org/2000/svg\"\u001b[39m\n                  \u001b[36m>\u001b[39m\n                    \u001b[36m<circle\u001b[39m\n                      \u001b[33mcx\u001b[39m=\u001b[32m\"12\"\u001b[39m\n                      \u001b[33mcy\u001b[39m=\u001b[32m\"12\"\u001b[39m\n                      \u001b[33mr\u001b[39m=\u001b[32m\"10\"\u001b[39m\n                    \u001b[36m/>\u001b[39m\n                    \u001b[36m<path\u001b[39m\n                      \u001b[33md\u001b[39m=\u001b[32m\"M12 16v-4\"\u001b[39m\n                    \u001b[36m/>\u001b[39m\n                    \u001b[36m<path\u001b[39m\n                      \u001b[33md\u001b[39m=\u001b[32m\"M12 8h.01\"\u001b[39m\n                    \u001b[36m/>\u001b[39m\n                  \u001b[36m</svg>\u001b[39m\n                \u001b[36m</button>\u001b[39m\n              \u001b[36m</div>\u001b[39m\n              \u001b[36m<p\u001b[39m\n                \u001b[33mclass\u001b[39m=\u001b[32m\"mt-1 max-w-prose text-sm leading-5 text-muted\"\u001b[39m\n              \u001b[36m>\u001b[39m\n                \u001b[0mSaving a ticket or setting its location does not confirm pallet storage.\u001b[0m\n              \u001b[36m</p>\u001b[39m\n            \u001b[36m</div>\u001b[39m\n          \u001b[36m</div>\u001b[39m\n        \u001b[36m</header>\u001b[39m\n        \u001b[36m<div\u001b[39m\n          \u001b[33mclass\u001b[39m=\u001b[32m\"space-y-2\"\u001b[39m\n        \u001b[36m>\u001b[39m\n          \u001b[36m<div\u001b[39m\n            \u001b[33maria-label\u001b[39m=\u001b[32m\"Record status\"\u001b[39m\n            \u001b[33mclass\u001b[39m=\u001b[32m\"grid grid-cols-3 border-b border-border sm:flex\"\u001b[39m\n            \u001b[33mrole\u001b[39m=\u001b[32m\"group\"\u001b[39m\n          \u001b[3...\n    at Proxy.__VITEST_EXTEND_ASSERTION__ (file:///Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/@vitest+expect@4.1.11/node_modules/@vitest/expect/dist/index.js:1888:12)\n    at Proxy.<anonymous> (file:///Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/@vitest+expect@4.1.11/node_modules/@vitest/expect/dist/index.js:1156:15)\n    at Proxy.methodWrapper (file:///Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/chai@6.2.2/node_modules/chai/index.js:1700:25)\n    at /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/JobScanRecords.test.tsx:221:43\n    at runWithExpensiveErrorDiagnosticsDisabled (/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/config.js:47:12)\n    at checkCallback (/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:124:77)\n    at Timeout.checkRealTimersCallback (/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/wait-for.js:118:16)\n    at listOnTimeout (node:internal/timers:635:17)\n    at processTimers (node:internal/timers:571:7)"
+          ],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["scanned record deletion"],
+          "fullName": "scanned record deletion retains assignment targets and reuses the request after a lost response",
+          "status": "skipped",
+          "title": "retains assignment targets and reuses the request after a lost response",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["scanned record deletion"],
+          "fullName": "scanned record deletion selects and deselects every record on the current page",
+          "status": "skipped",
+          "title": "selects and deselects every record on the current page",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["scanned record deletion"],
+          "fullName": "scanned record deletion changes the location of only the record chosen from its actions menu",
+          "status": "skipped",
+          "title": "changes the location of only the record chosen from its actions menu",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["scanned record deletion"],
+          "fullName": "scanned record deletion clears selection when changing pages, returning, or changing page size",
+          "status": "skipped",
+          "title": "clears selection when changing pages, returning, or changing page size",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["scanned record deletion"],
+          "fullName": "scanned record deletion drops a live removed record from the selected deletion targets",
+          "status": "skipped",
+          "title": "drops a live removed record from the selected deletion targets",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["scanned record deletion"],
+          "fullName": "scanned record deletion locks the assignment workflow until saving completes",
+          "status": "skipped",
+          "title": "locks the assignment workflow until saving completes",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["scanned record deletion"],
+          "fullName": "scanned record deletion shows a denied query instead of loading indefinitely",
+          "status": "skipped",
+          "title": "shows a denied query instead of loading indefinitely",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["scanned record deletion"],
+          "fullName": "scanned record deletion does not assign a QR lookup that finishes after cancelling its picker",
+          "status": "skipped",
+          "title": "does not assign a QR lookup that finishes after cancelling its picker",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["scanned record deletion"],
+          "fullName": "scanned record deletion confirms individual deletion and lets the user cancel without deleting",
+          "status": "skipped",
+          "title": "confirms individual deletion and lets the user cancel without deleting",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["scanned record deletion"],
+          "fullName": "scanned record deletion deletes selected mapped and unmapped records and clears the action bar",
+          "status": "skipped",
+          "title": "deletes selected mapped and unmapped records and clears the action bar",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["scanned record deletion"],
+          "fullName": "scanned record deletion keeps the selection and confirmation after failure, reusing the request on retry",
+          "status": "skipped",
+          "title": "keeps the selection and confirmation after failure, reusing the request on retry",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["scanned record deletion"],
+          "fullName": "scanned record deletion prevents repeated confirmation and dismissal while deletion is pending",
+          "status": "skipped",
+          "title": "prevents repeated confirmation and dismissal while deletion is pending",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["scanned record deletion"],
+          "fullName": "scanned record deletion shows Thai deletion labels and hides write controls for viewers",
+          "status": "skipped",
+          "title": "shows Thai deletion labels and hides write controls for viewers",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["saved record search and paging"],
+          "fullName": "saved record search and paging shows rows found so far while a bounded search continues, then settles",
+          "status": "skipped",
+          "title": "shows rows found so far while a bounded search continues, then settles",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["saved record search and paging"],
+          "fullName": "saved record search and paging separates a settled no-match result from an unfinished search",
+          "status": "skipped",
+          "title": "separates a settled no-match result from an unfinished search",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["saved record search and paging"],
+          "fullName": "saved record search and paging restores status and search from the URL after Back or refresh",
+          "status": "skipped",
+          "title": "restores status and search from the URL after Back or refresh",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["saved record search and paging"],
+          "fullName": "saved record search and paging retries a refused first page with a new subscription identity",
+          "status": "skipped",
+          "title": "retries a refused first page with a new subscription identity",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["retained rows and scan recovery"],
+          "fullName": "retained rows and scan recovery keeps retained rows readable but blocks every action while the continuation is pending",
+          "status": "skipped",
+          "title": "keeps retained rows readable but blocks every action while the continuation is pending",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["retained rows and scan recovery"],
+          "fullName": "retained rows and scan recovery holds an open deletion confirmation while its rows are being updated",
+          "status": "skipped",
+          "title": "holds an open deletion confirmation while its rows are being updated",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["retained rows and scan recovery"],
+          "fullName": "retained rows and scan recovery dismisses deletion when a live result removes its target from the page",
+          "status": "skipped",
+          "title": "dismisses deletion when a live result removes its target from the page",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["retained rows and scan recovery"],
+          "fullName": "retained rows and scan recovery holds an open location assignment while its rows are being updated",
+          "status": "skipped",
+          "title": "holds an open location assignment while its rows are being updated",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["retained rows and scan recovery"],
+          "fullName": "retained rows and scan recovery stops automatic continuation when a scanning answer repeats the cursor it was sent",
+          "status": "skipped",
+          "title": "stops automatic continuation when a scanning answer repeats the cursor it was sent",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["retained rows and scan recovery"],
+          "fullName": "retained rows and scan recovery stops automatic continuation when a scanning answer omits its continuation cursor",
+          "status": "skipped",
+          "title": "stops automatic continuation when a scanning answer omits its continuation cursor",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["retained rows and scan recovery"],
+          "fullName": "retained rows and scan recovery pauses a long search after its automatic budget and resumes on request",
+          "status": "skipped",
+          "title": "pauses a long search after its automatic budget and resumes on request",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "renders a saved provider URL in the record thumbnail and full photo dialog",
+          "status": "skipped",
+          "title": "renders a saved provider URL in the record thumbnail and full photo dialog",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "native Back closes Location assignment and retains the selected records",
+          "status": "skipped",
+          "title": "native Back closes Location assignment and retains the selected records",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "explicit location Cancel consumes its step before the next Back",
+          "status": "skipped",
+          "title": "explicit location Cancel consumes its step before the next Back",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "requires review and blocks a stale multi-ticket location snapshot without writing",
+          "status": "skipped",
+          "title": "requires review and blocks a stale multi-ticket location snapshot without writing",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "successful location remap consumes review and picker before the next native Back",
+          "status": "skipped",
+          "title": "successful location remap consumes review and picker before the next native Back",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "successful deletion consumes confirmation before the next native Back without a stale pending prompt",
+          "status": "skipped",
+          "title": "successful deletion consumes confirmation before the next native Back without a stale pending prompt",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "retries the immutable reviewed location command after response loss and advanced record versions",
+          "status": "skipped",
+          "title": "retries the immutable reviewed location command after response loss and advanced record versions",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "a delayed picker focus must not steal a user's newly focused search field",
+          "status": "skipped",
+          "title": "a delayed picker focus must not steal a user's newly focused search field",
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        }
+      ],
+      "startTime": 1794060576663,
+      "endTime": 1794060579659.7732,
+      "status": "failed",
+      "message": "",
+      "name": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/JobScanRecords.test.tsx"
+    }
+  ]
+}

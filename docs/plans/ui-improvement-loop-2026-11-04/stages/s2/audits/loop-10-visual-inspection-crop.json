@@ -1,0 +1,23 @@
+{
+  "sourceCommit": "4cb6cdc1e97db15336e6ea7da0425fee23425faa",
+  "method": "Implementer viewed both original PNGs directly using view_image; no crop, derivative or coordinate inference.",
+  "files": [
+    {
+      "path": "scan-image-crop__th-mobile-light.png",
+      "sha256": "d027be9e70b6abe534637c5be5566527a43cb2301ac7bd81b9305ae0d7756771"
+    },
+    {
+      "path": "scan-image-crop__en-mobile-dark.png",
+      "sha256": "33b7aa2d1bdb987e8958921fd5d1509817c67fce668ec6ea70a9953e84f0ac32"
+    }
+  ],
+  "observations": [
+    "Active crop shows Cancel crop and Read selected area, then Fine adjustment, current-image AI action, and camera/image replacement buttons.",
+    "The local-only/no-AI-or-upload explanation appears below the AI alternative and replacement controls; the screenshot does not visually attach it specifically to local decoding.",
+    "Cancel crop retains a selected-style surface; current source/handler semantics require separate triage."
+  ],
+  "limits": [
+    "No new browser interaction, media request, hardware, keyboard or access-control verification.",
+    "These observations supplement raw audit findings without modifying them or selecting final next-loop scope."
+  ]
+}

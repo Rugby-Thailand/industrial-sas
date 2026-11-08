@@ -1,0 +1,24 @@
+{
+  "sourceCommit": "4cb6cdc1e97db15336e6ea7da0425fee23425faa",
+  "buildId": "sz8B9jgd2pEow80Rk-Lyc",
+  "method": "Stage implementer directly viewed original TH/light and EN/dark phone images before and after retaining one photo.",
+  "images": {
+    "runtime-a1-photo-reach-th-0.png": "7deaec975b86259ae253d35bd0d4991eb00b46deaa49756388880ef232ba124c",
+    "runtime-a1-photo-reach-th-1.png": "b1dc44c4538565235d39984309ec1c55534988a83451831cb2864c3bd34b53af",
+    "runtime-a1-photo-reach-en-0.png": "93e2244f565a13f5f0672248fa4807d7fd56ee24ec03b1c004c24520dc3e8ed7",
+    "runtime-a1-photo-reach-en-1.png": "98339037227fd19fd21a1001c9169bd936ff630f771d6147aca53e2bc121436d"
+  },
+  "observations": [
+    "In all four 390x844 frames, location context, ticket/photo limits, acquisition controls, current AI action, full camera frame, shutter and explanatory text are visible without scrolling.",
+    "Adding one photo shows its thumbnail and remove control, increments count and AI label to one; shutter remains at the same position in each localized pair.",
+    "Before photo capture the shutter is primary. With a retained photo the AI action is primary and shutter is outline; both remain visible."
+  ],
+  "runtimeEvidence": [
+    "runtime-a1-photo-reach-th.json",
+    "runtime-a1-photo-reach-en.json"
+  ],
+  "limits": [
+    "Emulated browser and fake feed; not physical camera/keyboard/field reachability.",
+    "Pixel inspection alone does not establish capture bytes, media lifecycle or AI request behavior; separate caller/runtime assertions cover their tested scope."
+  ]
+}

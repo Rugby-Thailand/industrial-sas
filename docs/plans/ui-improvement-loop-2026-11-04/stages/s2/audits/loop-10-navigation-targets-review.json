@@ -1,0 +1,99 @@
+[
+  {
+    "id": "src/features/finishedGoods/BarcodeImagePicker.tsx#BarcodeImagePicker:result",
+    "state": "result",
+    "caller": "BarcodeImagePicker",
+    "uses": ["branch", "hidden"],
+    "integrated": [],
+    "render": [
+      {
+        "shape": "and",
+        "truthy": [
+          "div[role=region]",
+          "li",
+          "lucide-react#CheckCircle2",
+          "p",
+          "p[role=status]",
+          "src/components/ui/Notice#Notice",
+          "src/components/ui/button#Button",
+          "ul"
+        ],
+        "falsy": []
+      },
+      {
+        "shape": "and",
+        "truthy": [
+          "lucide-react#ChevronDown",
+          "src/components/ui/button#Button"
+        ],
+        "falsy": []
+      },
+      {
+        "shape": "conditional",
+        "truthy": ["p", "src/components/ui/button#Button"],
+        "falsy": ["src/components/ui/button#Button"]
+      },
+      {
+        "shape": "conditional",
+        "truthy": ["src/components/ui/Notice#Notice"],
+        "falsy": ["lucide-react#CheckCircle2", "p[role=status]"]
+      },
+      {
+        "shape": "prop:hidden",
+        "truthy": ["div"],
+        "falsy": []
+      }
+    ],
+    "line": 64
+  },
+  {
+    "id": "src/features/finishedGoods/PackageScanScreen.tsx#PackageAssignment:rejectedCode",
+    "state": "rejectedCode",
+    "caller": "PackageAssignment",
+    "uses": ["branch"],
+    "integrated": [],
+    "render": [
+      {
+        "shape": "and",
+        "truthy": ["p"],
+        "falsy": []
+      }
+    ],
+    "line": 152
+  },
+  {
+    "id": "src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx#JobScanRecordEditor:baseline",
+    "state": "baseline",
+    "caller": "JobScanRecordEditor",
+    "uses": ["branch"],
+    "integrated": [],
+    "render": [
+      {
+        "shape": "and",
+        "truthy": ["div[role=alert]", "p", "src/components/ui/button#Button"],
+        "falsy": []
+      },
+      {
+        "shape": "and",
+        "truthy": ["p[role=status]"],
+        "falsy": []
+      }
+    ],
+    "line": 72
+  },
+  {
+    "id": "src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx#JobScanRecordEditor:ticket",
+    "state": "ticket",
+    "caller": "JobScanRecordEditor",
+    "uses": ["branch"],
+    "integrated": [],
+    "render": [
+      {
+        "shape": "and",
+        "truthy": ["p[role=status]"],
+        "falsy": []
+      }
+    ],
+    "line": 73
+  }
+]

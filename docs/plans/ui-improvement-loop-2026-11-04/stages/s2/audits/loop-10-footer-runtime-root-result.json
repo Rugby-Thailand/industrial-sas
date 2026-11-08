@@ -1,0 +1,138 @@
+{
+  "kind": "root-filesystem-verification-s2-loop10-footer-result",
+  "source": "4cb6cdc1e97db15336e6ea7da0425fee23425faa",
+  "buildId": "sz8B9jgd2pEow80Rk-Lyc",
+  "authorizationSha256": "3cc7ab934744e436ec8ed84cf57862ba938869c76c5a664f78cd7b682a4032a7",
+  "summarySha256": "62747cdc45ea14dc081dbedd376781e1de9bd85a237f0872c3bc764ea12f88f7",
+  "resultSha256": "c853b121c5c16b61c845ee89fc2cb518a42b9d2c5ad73efc029ac66b3799300c",
+  "postcheckSha256": "3e14128f178057877f455ab09c101c8488113671bd4d85cee220f5d221f71f48",
+  "phaseResultSha256": "59865b726f318be151480e16ca60434563acfd7b5199f4741fcb24aed6f0f74f",
+  "artifactHashesVerified": [
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-10/editor-th-390.json",
+      "sha256": "f8b9e3c10fd0d9c6441f2c5dccfeda6adff5cf5f77f813bac99bb9f9b5cbada3"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-10/editor-th-390-observed.json",
+      "sha256": "7b9ec0a9a30c62da387008ee706684cbfb07909c027108fcc4b3d8c2296920c3"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-10/editor-th-390.png",
+      "sha256": "b7bb7e9394ba139bab2d1719d27c6fac427a6b0b2b11771295f5d174238bf314"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-10/editor-th-1440.json",
+      "sha256": "e6a5e645a25b3e05b8c69b299392e63f5f59ed13207d974544c9ef956a8dd2ff"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-10/editor-th-1440-observed.json",
+      "sha256": "57b81bdae05ab51d87d8173e0ea8efb23d93a9de9e77526d7d011ce7d7272746"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-10/editor-th-1440.png",
+      "sha256": "589898db64b9851dc950d4d431b06e991d21991d5105ba807a28a1112fddc6a2"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-10/editor-en-390.json",
+      "sha256": "44298453f49edaa1fef60f99f837692ea376a2be7a8626dca948a5669b003905"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-10/editor-en-390-observed.json",
+      "sha256": "2555ed11d708b67e65e18e6e15536db9ed2293ab54f7e9df308bea3eb83d72ab"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-10/editor-en-390.png",
+      "sha256": "5ee2cf2484be6995bf3b2c2f95328fb46531fb609d1484df5d2103d2472361cb"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-10/editor-en-1440.json",
+      "sha256": "24cbe435352aaae32dee170ee4632320b022ab798d8e9516a7a75c01fc1079eb"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-10/editor-en-1440-observed.json",
+      "sha256": "ecdc46045d0efee5098b83b8a730c8ed92a48a622094388f9f7f2f94b63e653d"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-10/editor-en-1440.png",
+      "sha256": "fd9ba2f32da3c52c733c0a24a3c33532fc74f80e9e3f702ee473e87dfb30d3e1"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-10/review-th-390.json",
+      "sha256": "5ea3e672aa90a01a34b07fc9bdd9312e25868f8924bccfc68ce33f3fc4e77e4b"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-10/review-th-390-observed.json",
+      "sha256": "923a82c18f9b51bc60a8e9f9a1ae9ea352d2191f6bf58b4261e931ac4f547e4e"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-10/review-th-390.png",
+      "sha256": "44b13d292f7c4e9dc773b7f3c5c4d6ce3ae8781948621ec80eee8f673b5ccc42"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-10/review-th-1440.json",
+      "sha256": "1cf9054572433bf3b2177f86de5ec69779951ed1e86eb1448848abb2773ed043"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-10/review-th-1440-observed.json",
+      "sha256": "7d441facff57dfc3e0bcf1cad822a73b4359f77401eca687ca13c18a3cb9c9fd"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-10/review-th-1440.png",
+      "sha256": "93ec8e9cb4d608c346dbb643ebb80f42aa06c807eedba92c03ab7e22f8a4f760"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-10/review-en-390.json",
+      "sha256": "79fdc8c3baf38f30b1890e122e45f00c77027aada4c126d2cc27ba733256a39e"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-10/review-en-390-observed.json",
+      "sha256": "90e9cae8b3e3ddd167e46eaaaaea9c14c0611a1994f38512f70e2efaac63c920"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-10/review-en-390.png",
+      "sha256": "da6401b6bf47297b78df914ff6b4162c5f578014ccfd5ab236b37d19365b9f65"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-10/review-en-1440.json",
+      "sha256": "9e7c563f2b8f1702998aeace90dad2963b402de63374110766e716a801deffc7"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-10/review-en-1440-observed.json",
+      "sha256": "16d48ac4f1a014e7f652f341854699fb90d4963ee0b6bdc84b7dd6bf451e068c"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-10/review-en-1440.png",
+      "sha256": "8b03765e207a4bf9bfaead9219795a1f9d8b23161d54297532cc9fc38e796878"
+    }
+  ],
+  "rawCasesEqualIndividualTraces": true,
+  "casesPassed": 8,
+  "contextsClosed": 8,
+  "querySetupSubmits": 8,
+  "uniqueQueryIdsWithinEachCase": true,
+  "blockedOperations": 0,
+  "currentAuthorizationInputsVerified": 19,
+  "strictOrderAndHeightRecomputed": true,
+  "editorDiscardSameNamedButton": 4,
+  "privateFileModesVerifiedWithoutReadingValues": "0600",
+  "authReceipt": {
+    "createAttempts": 1,
+    "sessionObserved": true,
+    "revokeAttempts": 1,
+    "revokeReturned": true,
+    "remoteReadback": false,
+    "ticketRevocationEstablished": false,
+    "guardEvents": [],
+    "browserClosed": true
+  },
+  "scopeAcceptance": "Accept scoped current-source footer order/native keyboard/caller closure and opener restoration based on exact raw test evidence. Release consumed.",
+  "visualInspection": "Stage reports all8 original PNGs inspected; root verified hashes/measurements only in this review, not independent pixel inspection.",
+  "postcheckLimits": "Source fingerprint/build/asset full postcheck claims remain bound to stage receipt; root independently rechecked19 input hashes, raw result consistency, case measurements, private modes and recorded backend hash equality. No network/browser run.",
+  "limits": [
+    "Eight current-source caller cases only, not whole-stage/a11y/audit acceptance.",
+    "No live save/delete/assignment or write pending/completion; existing focused pending caller tests remain separate.",
+    "No remote session/ticket revocation readback; no global business-write quiescence claim.",
+    "Loop9 failed5/8/fatal/three-unrun/claims remain unchanged."
+  ],
+  "noNewRelease": true
+}

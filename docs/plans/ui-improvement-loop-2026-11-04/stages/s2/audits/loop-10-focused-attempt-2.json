@@ -1,0 +1,569 @@
+{
+  "numTotalTestSuites": 5,
+  "numPassedTestSuites": 5,
+  "numFailedTestSuites": 0,
+  "numPendingTestSuites": 0,
+  "numTotalTests": 52,
+  "numPassedTests": 52,
+  "numFailedTests": 0,
+  "numPendingTests": 0,
+  "numTodoTests": 0,
+  "snapshot": {
+    "added": 0,
+    "failure": false,
+    "filesAdded": 0,
+    "filesRemoved": 0,
+    "filesRemovedList": [],
+    "filesUnmatched": 0,
+    "filesUpdated": 0,
+    "matched": 0,
+    "total": 0,
+    "unchecked": 0,
+    "uncheckedKeysByFile": [],
+    "unmatched": 0,
+    "updated": 0,
+    "didUpdate": false
+  },
+  "startTime": 1794062484205,
+  "success": true,
+  "testResults": [
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [],
+          "fullName": "opens on the correction title and keeps the original identity beside quantity-first fields",
+          "status": "passed",
+          "title": "opens on the correction title and keeps the original identity beside quantity-first fields",
+          "duration": 191.83466599999997,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "describes the actual correction blocker in 'en' and clears it for a valid dirty draft",
+          "status": "passed",
+          "title": "describes the actual correction blocker in 'en' and clears it for a valid dirty draft",
+          "duration": 129.604959,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "describes the actual correction blocker in 'th' and clears it for a valid dirty draft",
+          "status": "passed",
+          "title": "describes the actual correction blocker in 'th' and clears it for a valid dirty draft",
+          "duration": 107.86362499999996,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "explains printed date entry and saves the Buddhist year without conversion",
+          "status": "passed",
+          "title": "explains printed date entry and saves the Buddhist year without conversion",
+          "duration": 79.96441699999991,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "saves only ticket fields with the reviewed version and preserves correction after conflict",
+          "status": "passed",
+          "title": "saves only ticket fields with the reviewed version and preserves correction after conflict",
+          "duration": 143.6182080000001,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "retains a stale correction draft until the user explicitly loads the current ticket",
+          "status": "passed",
+          "title": "retains a stale correction draft until the user explicitly loads the current ticket",
+          "duration": 64.58075000000008,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "guards dirty ticket Cancel and keeps the correction when dismissal is canceled",
+          "status": "passed",
+          "title": "guards dirty ticket Cancel and keeps the correction when dismissal is canceled",
+          "duration": 60.06808299999989,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "ticket Cancel consumes its editor before the next native Back",
+          "status": "passed",
+          "title": "ticket Cancel consumes its editor before the next native Back",
+          "duration": 87.05966699999999,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "ticket Save correction consumes its editor before the next native Back",
+          "status": "passed",
+          "title": "ticket Save correction consumes its editor before the next native Back",
+          "duration": 107.61608300000012,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "retries an accepted ticket correction after losing the response and observing the advanced revision",
+          "status": "passed",
+          "title": "retries an accepted ticket correction after losing the response and observing the advanced revision",
+          "duration": 147.4605419999998,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "keeps normal new correction writes blocked on a newer revision after a known rejection",
+          "status": "passed",
+          "title": "keeps normal new correction writes blocked on a newer revision after a known rejection",
+          "duration": 98.73641600000019,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "describes only the unsaved Thai correction before keeping or discarding it",
+          "status": "passed",
+          "title": "describes only the unsaved Thai correction before keeping or discarding it",
+          "duration": 147.45649999999978,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "keeps the contextual correction protected during a pending write and retains edits after refusal",
+          "status": "passed",
+          "title": "keeps the contextual correction protected during a pending write and retains edits after refusal",
+          "duration": 107.00933299999997,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "preserves optional quantity '''' in the exact correction payload",
+          "status": "passed",
+          "title": "preserves optional quantity '''' in the exact correction payload",
+          "duration": 58.654083999999784,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "preserves optional quantity ''0'' in the exact correction payload",
+          "status": "passed",
+          "title": "preserves optional quantity ''0'' in the exact correction payload",
+          "duration": 66.1049579999999,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "preserves optional quantity ''0.1'' in the exact correction payload",
+          "status": "passed",
+          "title": "preserves optional quantity ''0.1'' in the exact correction payload",
+          "duration": 43.998041000000285,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "preserves optional quantity ''1.1'' in the exact correction payload",
+          "status": "passed",
+          "title": "preserves optional quantity ''1.1'' in the exact correction payload",
+          "duration": 42.84270900000001,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "retains quantity validation after clearing a decimal and rejects scientific notation",
+          "status": "passed",
+          "title": "retains quantity validation after clearing a decimal and rejects scientific notation",
+          "duration": 46.57508400000006,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        }
+      ],
+      "startTime": 1794062492890,
+      "endTime": 1794062494620.5752,
+      "status": "passed",
+      "message": "",
+      "name": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/JobScanRecordEditor.test.tsx"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [],
+          "fullName": "returns the pointer-opened correction to its row after Keep, Discard and pristine Cancel before exact native Back",
+          "status": "passed",
+          "title": "returns the pointer-opened correction to its row after Keep, Discard and pristine Cancel before exact native Back",
+          "duration": 718.7218330000001,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "returns the keyboard-opened correction to its row after Keep, Discard and pristine Cancel before exact native Back",
+          "status": "passed",
+          "title": "returns the keyboard-opened correction to its row after Keep, Discard and pristine Cancel before exact native Back",
+          "duration": 356.36454200000026,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["scanned record deletion"],
+          "fullName": "scanned record deletion retains assignment targets and reuses the request after a lost response",
+          "status": "passed",
+          "title": "retains assignment targets and reuses the request after a lost response",
+          "duration": 271.19562499999984,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["scanned record deletion"],
+          "fullName": "scanned record deletion selects and deselects every record on the current page",
+          "status": "passed",
+          "title": "selects and deselects every record on the current page",
+          "duration": 150.64483400000017,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["scanned record deletion"],
+          "fullName": "scanned record deletion changes the location of only the record chosen from its actions menu",
+          "status": "passed",
+          "title": "changes the location of only the record chosen from its actions menu",
+          "duration": 244.38070900000002,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["scanned record deletion"],
+          "fullName": "scanned record deletion clears selection when changing pages, returning, or changing page size",
+          "status": "passed",
+          "title": "clears selection when changing pages, returning, or changing page size",
+          "duration": 238.6949169999998,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["scanned record deletion"],
+          "fullName": "scanned record deletion drops a live removed record from the selected deletion targets",
+          "status": "passed",
+          "title": "drops a live removed record from the selected deletion targets",
+          "duration": 72.23183300000028,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["scanned record deletion"],
+          "fullName": "scanned record deletion locks the assignment workflow until saving completes",
+          "status": "passed",
+          "title": "locks the assignment workflow until saving completes",
+          "duration": 256.04349999999977,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["scanned record deletion"],
+          "fullName": "scanned record deletion shows a denied query instead of loading indefinitely",
+          "status": "passed",
+          "title": "shows a denied query instead of loading indefinitely",
+          "duration": 7.362791999999899,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["scanned record deletion"],
+          "fullName": "scanned record deletion does not assign a QR lookup that finishes after cancelling its picker",
+          "status": "passed",
+          "title": "does not assign a QR lookup that finishes after cancelling its picker",
+          "duration": 163.17216699999972,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["scanned record deletion"],
+          "fullName": "scanned record deletion confirms individual deletion and lets the user cancel without deleting",
+          "status": "passed",
+          "title": "confirms individual deletion and lets the user cancel without deleting",
+          "duration": 178.61512500000026,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["scanned record deletion"],
+          "fullName": "scanned record deletion deletes selected mapped and unmapped records and clears the action bar",
+          "status": "passed",
+          "title": "deletes selected mapped and unmapped records and clears the action bar",
+          "duration": 106.22075000000041,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["scanned record deletion"],
+          "fullName": "scanned record deletion keeps the selection and confirmation after failure, reusing the request on retry",
+          "status": "passed",
+          "title": "keeps the selection and confirmation after failure, reusing the request on retry",
+          "duration": 76.3823339999999,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["scanned record deletion"],
+          "fullName": "scanned record deletion prevents repeated confirmation and dismissal while deletion is pending",
+          "status": "passed",
+          "title": "prevents repeated confirmation and dismissal while deletion is pending",
+          "duration": 74.3760000000002,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["scanned record deletion"],
+          "fullName": "scanned record deletion shows Thai deletion labels and hides write controls for viewers",
+          "status": "passed",
+          "title": "shows Thai deletion labels and hides write controls for viewers",
+          "duration": 41.90616599999976,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["saved record search and paging"],
+          "fullName": "saved record search and paging shows rows found so far while a bounded search continues, then settles",
+          "status": "passed",
+          "title": "shows rows found so far while a bounded search continues, then settles",
+          "duration": 354.53499999999985,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["saved record search and paging"],
+          "fullName": "saved record search and paging separates a settled no-match result from an unfinished search",
+          "status": "passed",
+          "title": "separates a settled no-match result from an unfinished search",
+          "duration": 553.9148340000002,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["saved record search and paging"],
+          "fullName": "saved record search and paging restores status and search from the URL after Back or refresh",
+          "status": "passed",
+          "title": "restores status and search from the URL after Back or refresh",
+          "duration": 83.18541600000026,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["saved record search and paging"],
+          "fullName": "saved record search and paging retries a refused first page with a new subscription identity",
+          "status": "passed",
+          "title": "retries a refused first page with a new subscription identity",
+          "duration": 23.792374999999993,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["retained rows and scan recovery"],
+          "fullName": "retained rows and scan recovery keeps retained rows readable but blocks every action while the continuation is pending",
+          "status": "passed",
+          "title": "keeps retained rows readable but blocks every action while the continuation is pending",
+          "duration": 37.447832999999264,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["retained rows and scan recovery"],
+          "fullName": "retained rows and scan recovery holds an open deletion confirmation while its rows are being updated",
+          "status": "passed",
+          "title": "holds an open deletion confirmation while its rows are being updated",
+          "duration": 95.39183400000002,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["retained rows and scan recovery"],
+          "fullName": "retained rows and scan recovery dismisses deletion when a live result removes its target from the page",
+          "status": "passed",
+          "title": "dismisses deletion when a live result removes its target from the page",
+          "duration": 71.15187500000047,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["retained rows and scan recovery"],
+          "fullName": "retained rows and scan recovery holds an open location assignment while its rows are being updated",
+          "status": "passed",
+          "title": "holds an open location assignment while its rows are being updated",
+          "duration": 116.96291700000074,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["retained rows and scan recovery"],
+          "fullName": "retained rows and scan recovery stops automatic continuation when a scanning answer repeats the cursor it was sent",
+          "status": "passed",
+          "title": "stops automatic continuation when a scanning answer repeats the cursor it was sent",
+          "duration": 39.7475000000004,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["retained rows and scan recovery"],
+          "fullName": "retained rows and scan recovery stops automatic continuation when a scanning answer omits its continuation cursor",
+          "status": "passed",
+          "title": "stops automatic continuation when a scanning answer omits its continuation cursor",
+          "duration": 37.66395800000009,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": ["retained rows and scan recovery"],
+          "fullName": "retained rows and scan recovery pauses a long search after its automatic budget and resumes on request",
+          "status": "passed",
+          "title": "pauses a long search after its automatic budget and resumes on request",
+          "duration": 297.72712500000034,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "renders a saved provider URL in the record thumbnail and full photo dialog",
+          "status": "passed",
+          "title": "renders a saved provider URL in the record thumbnail and full photo dialog",
+          "duration": 30.31420800000069,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "native Back closes Location assignment and retains the selected records",
+          "status": "passed",
+          "title": "native Back closes Location assignment and retains the selected records",
+          "duration": 50.04137499999979,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "explicit location Cancel consumes its step before the next Back",
+          "status": "passed",
+          "title": "explicit location Cancel consumes its step before the next Back",
+          "duration": 65.6844170000004,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "requires review and blocks a stale multi-ticket location snapshot without writing",
+          "status": "passed",
+          "title": "requires review and blocks a stale multi-ticket location snapshot without writing",
+          "duration": 90.61979200000042,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "successful location remap consumes review and picker before the next native Back",
+          "status": "passed",
+          "title": "successful location remap consumes review and picker before the next native Back",
+          "duration": 140.401167,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "successful deletion consumes confirmation before the next native Back without a stale pending prompt",
+          "status": "passed",
+          "title": "successful deletion consumes confirmation before the next native Back without a stale pending prompt",
+          "duration": 79.82395799999995,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "retries the immutable reviewed location command after response loss and advanced record versions",
+          "status": "passed",
+          "title": "retries the immutable reviewed location command after response loss and advanced record versions",
+          "duration": 212.59129100000064,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [],
+          "fullName": "a delayed picker focus must not steal a user's newly focused search field",
+          "status": "passed",
+          "title": "a delayed picker focus must not steal a user's newly focused search field",
+          "duration": 81.6743749999996,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        }
+      ],
+      "startTime": 1794062486388,
+      "endTime": 1794062491807.6743,
+      "status": "passed",
+      "message": "",
+      "name": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/JobScanRecords.test.tsx"
+    }
+  ]
+}

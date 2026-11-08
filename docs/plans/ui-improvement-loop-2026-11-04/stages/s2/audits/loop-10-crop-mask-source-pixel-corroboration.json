@@ -1,0 +1,31 @@
+{
+  "sourceCommit": "4cb6cdc1e97db15336e6ea7da0425fee23425faa",
+  "sourcePath": "src/features/finishedGoods/BarcodeCropControls.tsx",
+  "sourceSha256": "7ad2cceac74fc894cf0c7076f614beab77d2a4627f45f1d28eb7b45305185271",
+  "literal": "0 0 0 1px #000, 0 0 0 999px rgb(0 0 0 / 0.4)",
+  "sourceLines": "106-108: border-2 border-white and outside-mask boxShadow",
+  "originalPngs": [
+    {
+      "path": "scan-image-crop__th-mobile-light.png",
+      "sha256": "d027be9e70b6abe534637c5be5566527a43cb2301ac7bd81b9305ae0d7756771"
+    },
+    {
+      "path": "scan-image-crop__en-mobile-dark.png",
+      "sha256": "33b7aa2d1bdb987e8958921fd5d1509817c67fce668ec6ea70a9953e84f0ac32"
+    }
+  ],
+  "pixelObservation": "Direct view_image inspection shows darker paper outside selection than inside. No numerical luminance or perceptual-quality score is claimed.",
+  "pointSamplingAttempts": [
+    {
+      "method": "Python PIL",
+      "result": "ModuleNotFoundError: No module named PIL; no sample produced"
+    },
+    {
+      "method": "Node sharp",
+      "result": "ERR_MODULE_NOT_FOUND from worktree root; no sample produced"
+    }
+  ],
+  "disposition": "Literal absence of a mask/white border is unsupported. Raw finding/scores retained; overall clarity and handle overlap remain separate visual questions.",
+  "imageWrites": 0,
+  "dependenciesInstalled": 0
+}

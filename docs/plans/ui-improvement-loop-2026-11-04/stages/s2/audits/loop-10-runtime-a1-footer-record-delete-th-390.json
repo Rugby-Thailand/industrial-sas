@@ -1,0 +1,54 @@
+{
+  "name": "record-delete",
+  "locale": "th",
+  "width": 390,
+  "rectangles": [
+    {
+      "label": "ยกเลิก",
+      "x": 33,
+      "y": 475.5,
+      "width": 324,
+      "height": 48,
+      "disabled": false
+    },
+    {
+      "label": "ลบ",
+      "x": 33,
+      "y": 531.5,
+      "width": 324,
+      "height": 48,
+      "disabled": false
+    }
+  ],
+  "forward": [
+    {
+      "text": "ยกเลิก",
+      "label": null,
+      "tag": "BUTTON"
+    },
+    {
+      "text": "ลบ",
+      "label": null,
+      "tag": "BUTTON"
+    },
+    {
+      "text": "ยกเลิก",
+      "label": null,
+      "tag": "BUTTON"
+    }
+  ],
+  "reverse": [
+    {
+      "text": "ลบ",
+      "label": null,
+      "tag": "BUTTON"
+    },
+    {
+      "text": "ยกเลิก",
+      "label": null,
+      "tag": "BUTTON"
+    }
+  ],
+  "start": "Explicit first-footer focus; subsequent real Tab and Shift+Tab",
+  "limitation": "Caller footer geometry/focus only; not an overall accessibility, hardware or pending-write pass"
+}

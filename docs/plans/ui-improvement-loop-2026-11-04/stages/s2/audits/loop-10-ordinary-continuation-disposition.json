@@ -1,0 +1,33 @@
+{
+  "approved": true,
+  "scope": "Stage-only sequential scheduling of already authorized ordinary Loop10 audits; no additional model attempts",
+  "wrapperSha256": "db0f40397c5b2b1f428fb43713cf4f701354327b17206006d25a931e9d7f95ac",
+  "queueSha256": "166ab6e16ab0a0e05adc8571b91e864fd3ed0f387bcce114d436aa620fcfb9d6",
+  "observerSha256": "fa9ca06fc475be2555dffac86deda4211aa2056a53c099c8a446cc0c2aae0328",
+  "remainingPlan": [
+    ["kiro", 2],
+    ["sol", 3],
+    ["kiro", 3],
+    ["sol", 4],
+    ["kiro", 4],
+    ["sol", 5],
+    ["kiro", 5],
+    ["sol", 6],
+    ["kiro", 6]
+  ],
+  "review": [
+    "Exact fixed nine-item plan, ordinary attempt1 only.",
+    "Startup verifies closed successful Sol1/Kiro1/Sol2 process receipts, cleanup and frozen/mandatory equality. Protocol acceptance is separate.",
+    "Exclusive continuation receipt prevents duplicate start. Existing queue separately claims each attempt and waits for heavy-wrapper exit, releasing slot before next queue.",
+    "Each successful queue is followed by runner/child absence, guard cleanup, raw screens list, frozen and mandatory hash checks; exception records stopped and rethrows.",
+    "No retry/resume/skip path, held slot, extra waiter, findings feedback, prompt/model/deadline edits."
+  ],
+  "conditions": [
+    "Launch once only from exact S2 worktree with normal Python assertions enabled after Sol2 fully closed.",
+    "Keep continuation outside fair wrapper; every existing audit_queue obtains its own separate slot.",
+    "Any failure or interruption stops this continuation; preserve its receipt and per-phase claims. No automatic restart or manual reset authorized.",
+    "Manual access/protocol eligibility assessment remains separate and can hold results regardless of process exit.",
+    "No authorization for auth/backend/package activity."
+  ],
+  "verificationLimit": "Read-only source/AST review; root did not execute wrapper or simulate subprocesses."
+}

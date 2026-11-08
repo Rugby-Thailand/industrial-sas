@@ -1,0 +1,41 @@
+{
+  "command": [
+    "/opt/homebrew/opt/python@3.14/bin/python3.14",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10",
+    "-p",
+    "test_continuation_v2.py",
+    "-v"
+  ],
+  "exitCode": 0,
+  "before": {
+    "continue-ordinary-audits.py": "db0f40397c5b2b1f428fb43713cf4f701354327b17206006d25a931e9d7f95ac",
+    "continue-ordinary-audits-v2.py": "ee62e04f3f1c73187540a4e5f47d2496356f32280b1f179454646f7e7940a0fb",
+    "ordinary-continuation-v2.diff": "dec1c5877905b0f070d34a8634f3c9a858e52f78c7bf3b20537093a6df055c33",
+    "test_continuation_v2.py": "946fc3cdc15ca747abec3f1b3e01c50ba4eede49f350de5cabb5aa5ee5c13ce5",
+    "audit_guard_v2.py": "30ab6d6e132943f09f009585126631049ff2813aea77bb6f7fb2bbe387817412",
+    "audit_frozen_v2.py": "054972bb16edb73b918815b74e506d38488a7feeb1679cd740e938d9d818c0fd",
+    "ordinary-continuation.json": "ebc90680dfadaecdb6e7f40be3695597713bbe8a0a836052e891286b19302eef"
+  },
+  "after": {
+    "continue-ordinary-audits.py": "db0f40397c5b2b1f428fb43713cf4f701354327b17206006d25a931e9d7f95ac",
+    "continue-ordinary-audits-v2.py": "ee62e04f3f1c73187540a4e5f47d2496356f32280b1f179454646f7e7940a0fb",
+    "ordinary-continuation-v2.diff": "dec1c5877905b0f070d34a8634f3c9a858e52f78c7bf3b20537093a6df055c33",
+    "test_continuation_v2.py": "946fc3cdc15ca747abec3f1b3e01c50ba4eede49f350de5cabb5aa5ee5c13ce5",
+    "audit_guard_v2.py": "30ab6d6e132943f09f009585126631049ff2813aea77bb6f7fb2bbe387817412",
+    "audit_frozen_v2.py": "054972bb16edb73b918815b74e506d38488a7feeb1679cd740e938d9d818c0fd",
+    "ordinary-continuation.json": "ebc90680dfadaecdb6e7f40be3695597713bbe8a0a836052e891286b19302eef"
+  },
+  "exactInputBytesUnchanged": true,
+  "actualAtomicWriters": true,
+  "actualFrozenVerifier": true,
+  "fakeQueueModelSubprocessesOnly": true,
+  "realModelCalls": 0,
+  "authCalls": 0,
+  "backendCalls": 0,
+  "temporaryReceiptsOnly": true,
+  "newLiveContinuationReceiptExists": false
+}

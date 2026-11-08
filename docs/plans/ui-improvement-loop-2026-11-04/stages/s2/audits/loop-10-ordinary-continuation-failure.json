@@ -1,0 +1,21 @@
+{
+  "recordedAt": "2026-11-07T16:47:26.915356+00:00",
+  "sourceCommit": "4cb6cdc1e97db15336e6ea7da0425fee23425faa",
+  "wrapperSha256": "db0f40397c5b2b1f428fb43713cf4f701354327b17206006d25a931e9d7f95ac",
+  "dispositionSha256": "5c1c6228ef969d08677726c05a7caafd51103bef20cd2fe66d2c837c1ea32dca",
+  "originalClaimSha256": "ebc90680dfadaecdb6e7f40be3695597713bbe8a0a836052e891286b19302eef",
+  "originalClaimRetainedUnchanged": true,
+  "wrapperExitCode": 1,
+  "error": "KeyError: 'phaseId' in audit_guard_v2.py:26 update_owned_json; called from continue-ordinary-audits.py:50 before subprocess.run at52, then again in finally at61.",
+  "cause": "Continuation initial receipt omitted required phaseId field; atomic writer checks current[phaseId] equals data[phaseId].",
+  "claimStatusCaveat": "Original exclusive receipt still says running because all update attempts failed. This separate failure receipt records actual exit1; do not treat stale status as active process.",
+  "plannedGroupArtifactsFound": [],
+  "newModelOrQueueStarted": false,
+  "completedBeforeFailure": [
+    ["sol", 1],
+    ["kiro", 1],
+    ["sol", 2]
+  ],
+  "nextAction": "No retry/resume/reset/skip. Preserve original helper/claim and report a distinct offline correction proposal to coordinator.",
+  "noAuthBackendBusinessActivity": true
+}

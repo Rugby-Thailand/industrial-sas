@@ -1,0 +1,20 @@
+{
+  "status": "stopped-before-first-new-queue",
+  "rootReviewCorrection": "Prior root source review missed mandatory phaseId contract of update_owned_json. Prior disposition is consumed by failed invocation; not a standing restart authorization.",
+  "verified": {
+    "wrapperSha256": "db0f40397c5b2b1f428fb43713cf4f701354327b17206006d25a931e9d7f95ac",
+    "claimSha256": "ebc90680dfadaecdb6e7f40be3695597713bbe8a0a836052e891286b19302eef",
+    "failureReceiptSha256": "764d5877b6b21afa4e04403a20591427eba2aeb55f381bc25fa7e82308dcf02b",
+    "plannedQueueObserverRawFilesPresent": 0,
+    "initialReceiptMissingPhaseId": true,
+    "writerRequiresPhaseIdEquality": true
+  },
+  "interpretation": "Stale claim status running is retained failed-write data, not proof of an active process. Failure happens before first subprocess.run.",
+  "offlineScope": [
+    "Preserve original source/claim/log/failure/disposition hashes.",
+    "Prepare separate versioned wrapper and separate exclusive receipt path; initialize unique phaseId once before exclusive_json and retain same value throughout.",
+    "Use actual unchanged exclusive_json/update_owned_json with temporary test paths; mock queue/model subprocesses only.",
+    "Reproduce original missing-phaseId red before first queue. Test valid lifecycle, exclusive duplicate refusal, ownership mismatch, subprocess failure, cleanup/hash failure, interruption, and no next queue after failure.",
+    "Return exact diff/tests/hash and fresh no-start state for separate disposition. No claim reset, restart, resume, queue/model/auth/backend activity authorized by this offline assessment."
+  ]
+}

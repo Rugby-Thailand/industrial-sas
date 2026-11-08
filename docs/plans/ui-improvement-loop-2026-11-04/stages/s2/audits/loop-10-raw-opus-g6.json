@@ -1,0 +1,133 @@
+{
+  "screens": [
+    {
+      "id": "scan-ticket-dirty-guard",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Intake leave guard does not say the job ticket is unsaved and will be lost on leaving",
+          "evidence": "scan-ticket-dirty-guard__th-mobile-light.png and __en-mobile-dark.png, dialog body: 'ร่างนี้มีใบ Job 1 ใบ เลือกละทิ้งร่างนี้ หรือแก้ไขต่อ' / 'This draft contains 1 job ticket. Discard this draft, or keep editing.' (messages/th.json:1640; JobScanScreen.tsx:226-227). The sibling correction guard in scan-editor-dirty-guard__th-desktop-light.png says 'ที่ยังไม่ได้บันทึก' / 'unsaved' (messages/th.json:1643). A worker who has scanned a ticket can read 'contains 1 job ticket' as already recorded, and the title 'Discard changes?' understates that a captured ticket is about to be dropped.",
+          "fix": "Change discardDraftTickets/discardDraftPhotos/discardDraftBoth in messages/th.json and en.json to name the unsaved state and the loss, e.g. 'ใบ Job 1 ใบยังไม่ได้บันทึกเข้าคลัง ถ้าออกจากหน้านี้ ใบนี้จะหายไป' / '1 job ticket is not saved yet. Leaving this page discards it.' Keep the existing Dialog, Keep editing and Discard buttons unchanged.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Photo-only and tickets-plus-photos guard variants are not captured",
+          "evidence": "Only the discardDraftTickets copy appears in images #1-#4; discardDraftPhotos and discardDraftBoth (messages/th.json:1641-1642) have no capture. Keyboard Keep/Discard and exact-origin return are covered by runtime case 'Intake dirty guard keyboard Keep and Discard preserve the draft then return to exact origin' (390/1440, pass) and runtime-a1-footer-intake-guard-*.png.",
+          "fix": "Capture the guard with selected photos only and with tickets plus photos in th/en at 390 px.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The guard copy states that the captured ticket is unsaved and will be discarded on leaving, using the same 'unsaved' wording as the correction guard."
+    },
+    {
+      "id": "scan-editor-dirty-guard",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Correction guard does not identify which saved job ticket or field changed",
+          "evidence": "scan-editor-dirty-guard__en-desktop-dark.png and __th-mobile-light.png, dialog body 'Discard the unsaved changes to this job ticket, or keep editing.' / 'เลือกละทิ้งการแก้ไขใบ Job ที่ยังไม่ได้บันทึก หรือแก้ไขต่อ' (messages/th.json:1643; JobScanRecordEditor.tsx:82). The editor behind it, which shows the Job number, is blurred by the overlay, so the dialog alone does not show the record.",
+          "fix": "Pass the Job number into discardCorrection (e.g. 'ละทิ้งการแก้ไขใบ Job {jobNo} ที่ยังไม่ได้บันทึก หรือแก้ไขต่อ' / 'Discard unsaved changes to job ticket {jobNo}, or keep editing.'), rendering the code in the existing font-mono style.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Guard during a pending correction save is not captured",
+          "evidence": "Images #5-#8 show the idle dirty guard only. Pending-write protection is covered only by the caller test 'keeps the contextual correction protected during a pending write and retains edits after refusal' (runtime-qa-compact.json callerCases, passed).",
+          "fix": "Capture Cancel during a held correction save in th/en at 390 px.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Already at the polish level; naming the Job number in the guard body would remove the remaining ambiguity."
+    },
+    {
+      "id": "package-scan-camera-accepted",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Scanner shows only a count and the latest package, not the running list of accepted packages",
+          "evidence": "package-scan-camera-accepted__th-mobile-light.png and __en-mobile-dark.png, status block: '1 package added' chip plus 'Latest accepted package: P-000006 · …'. PackageScanScreen.tsx:723-748 renders units.at(-1) only. The page's package list is covered by the modal, so after several scans the worker cannot check which earlier labels were accepted, or their order (the instruction asks for top-to-bottom order), without closing the scanner.",
+          "fix": "Under the StatusBadge, show a compact ordered list of accepted codes inside the existing scrollable dialog body (font-mono code plus position number, latest highlighted, newest at the bottom), keeping the existing role=status announcement for the latest only.",
+          "benchmark": "Odoo 18 Barcode: scanned lines stay visible with per-line counters; benchmark 'patterns to avoid' (NetSuite) says to keep the running list and the scan target on one screen"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "The live camera state (reticle, aim/hold-still prompts) and accepted-scan sound/vibration are not captured",
+          "evidence": "The screen is named 'camera-accepted', but images #9-#10 show the scanner sheet with 'Start camera' idle. No live preview, reticle or live prompt is shown, and audio/haptic feedback cannot be seen in a static capture. Runtime checks 'Package scanner accepts then rejects a real label…' pass on a Chromium fake camera only (browser.limits).",
+          "fix": "Capture the running camera with the guide frame and its live prompt, and the moment just after acceptance, in th/en and light/dark at 390 px; record whether a beep or vibration fires.",
+          "benchmark": "Google ML Kit Material showcase: live 'Point your camera at a barcode' / 'move closer' prompts; Sortly: beep and vibrate on each accepted scan"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The scanner keeps an ordered list of the accepted package codes visible next to the scan controls, so the worker can check the stack order without leaving the camera."
+    },
+    {
+      "id": "package-scan-camera-error",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 7,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Thai rejection message breaks บรรจุภัณฑ์ in the middle of the word",
+          "evidence": "package-scan-camera-error__th-mobile-light.png, red alert title: line 1 ends 'ตรวจฉลากบรรจุ', line 2 starts 'ภัณฑ์แล้วลองอีกครั้ง'. The string is messages/th.json:1613, rendered as the Notice title at PackageScanScreen.tsx:755-770. This is the main error copy on the phone path in the primary language.",
+          "fix": "Shorten NOT_FOUND to match the INVALID_IDENTITY wording, e.g. 'ไม่พบบรรจุภัณฑ์ตามรหัสนี้ ตรวจฉลากแล้วลองอีกครั้ง', or wrap 'บรรจุภัณฑ์' in a whitespace-nowrap span through a rich-text tag. Then recheck the wrap at 390 px.",
+          "benchmark": "Cross-cutting anchor: W3C Thai line breaking, wrap a word at a time"
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Invalid and ambiguous package-code rejections are not captured",
+          "evidence": "Only NOT_FOUND appears in images #11-#12; INVALID_IDENTITY and AMBIGUOUS_IDENTITY (messages/th.json:1614-1615) have different next steps ('ให้ผู้ดูแลคลังตรวจฉลาก') and no capture.",
+          "fix": "Capture both variants in th/en at 390 px to check wrapping and the stated next step.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The Thai rejection text wraps at word boundaries, and the accepted-package list stays visible beside the rejection so the worker can see that nothing was lost."
+    }
+  ],
+  "notes": "Auditor: Opus 5.5 via Kiro CLI. Blind audit; no prior scores, other auditor outputs, ledger, changes notes, git diff or env files were read. Only this file was written. Source commit 4cb6cdc1e97db15336e6ea7da0425fee23425faa, build sz8B9jgd2pEow80Rk-Lyc.\n\nCROSS-SCREEN: (1) The two dirty guards share one Dialog with the same shape (stacked 324x48 Keep/Discard on phone, 36 px inline on desktop, safe action outlined first, destructive action as red text, visible focus ring in runtime-a1-footer-*-guard PNGs). They differ in copy: the intake guard omits 'unsaved' and the correction guard includes it (filed on scan-ticket-dirty-guard). (2) Thai copy uses 'ใบ Job' consistently across JobScan strings; I treated this as the app's domain term, not a defect. (3) The package scanner's accepted and rejected states keep Start camera / Choose image / footer at the same phone y-positions (runtime packageFeedbackEvidence, assertedPhoneYDifferenceAtMost 1). The dialog's top edge moves up when the alert appears, but the controls do not shift. (4) runtime-a1-package-feedback-390.png and -1440.png show Start camera rendered disabled (grey) after the rejection in the runtime harness, while audited images #11-#12 show it enabled. I did not score this, because the runtime image comes from a different harness state (focus cycled to Close), but it should be confirmed.\n\nINPUT ATTESTATION (exact path: status; method; limitation):\n- /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/frozen-inputs/PRODUCT.md: read in full; read_file. Hash not recomputed.\n- .../frozen-inputs/design-system.md: read in full; read_file in two bounded reads (offset 0 and 183). Hash not recomputed.\n- .../frozen-inputs/rubric.md: read in full; read_file.\n- .../frozen-inputs/decisions.md: read in full; read_file.\n- .../frozen-inputs/ui-competitive-benchmark-2026-11-04.md: read in full; read_file in three bounded reads (offsets 0, 85, 216).\n- .../frozen-inputs/audit.schema.json: read in full; read_file.\n- .../loop-10/runtime-qa-compact.json: PARTIAL. SHA-256 recomputed and matches 388eb017…3c0a. Read through python3 projections, not a raw full-text read. Fully printed: sourceCommit, evidence, commands, command, tests (424/424 passed), attempts, limits, buildId, backendBinding, packageAssignment, deletePendingEvidence, compactEvidence, browser.limits, packageFeedbackEvidence, photoViewportEvidence, editorReviewFooterEvidence top-level fields. footerEvidence: the first traces were printed in full and the remaining traces as rectangles plus Tab order. The 34 browser checks were listed by case, width, pass, screenshot, console-error count, URL count and historyTrace length. Not read: the individual urls/historyTrace events of each browser check, and editorReviewFooterEvidence.traces. Caller cases: all 171 statuses counted (all passed). A full title listing was truncated by the tool output limit and I did not open the saved overflow file. I then printed in full only the titles of cases matching the package/job-scan/guard/discard filter.\n- .../loop-10/runtime-qa.json (optional original): NOT read and not hashed.\n- .../loop-10/runtime-compaction-verification.json: read in full; read_file.\n- .../loop-10/runtime-enrichment-verification.json: read in full; read_file.\n- .../loop-10/runtime-independent-verification.json: read in full; read_file. It lists paths of other files (tests.json, focused-attempt-2.json, compact-runtime.py, enrich-runtime.py, footer-runtime-loop-10/*). I saw only those names and hashes and opened none of them.\n- .../loop-10/barcode-browser-verification.json: read in full; read_file.\n- .../loop-10/barcode-browser-attempt-1-exit.json: read in full; read_file.\n- .../loop-10/footer-runtime-root-result.json: read in full; read_file.\n- Audited PNGs #1-#12 (scan-ticket-dirty-guard__th-mobile-light, __th-desktop-light, __en-mobile-dark, __en-desktop-dark; scan-editor-dirty-guard__th-mobile-light, __th-desktop-light, __en-mobile-dark, __en-desktop-dark; package-scan-camera-accepted__th-mobile-light, __en-mobile-dark; package-scan-camera-error__th-mobile-light, __en-mobile-dark): all read as image pixels with read_file, directly from the originals with no crops or transforms. Limitation: the phone captures were viewed downscaled by the image tool, so I judged small text and 1-2 px alignment visually without pixel measurement. PNG hashes not recomputed.\n- Runtime PNGs runtime-a1-footer-intake-guard-{en-1440,en-390,th-1440,th-390}.png, runtime-a1-footer-correction-guard-{en-1440,en-390,th-1440,th-390}.png, runtime-a1-package-feedback-{1440,390}.png: all 10 read as image pixels with read_file; hashes not recomputed.\n- Accessibility snapshots: read package-scan-camera-error__th-mobile-light.aria.yml and scan-ticket-dirty-guard__th-mobile-light.aria.yml in full. The other 10 aria.yml files were NOT read.\n- Source (read-only): messages/th.json, via grep only (lines ~1599-1644, JobScan/packageScan keys). src/features/finishedGoods/PackageScanScreen.tsx lines 700-809. Grep hits in JobScanRecordEditor.tsx:82 and JobScanScreen.tsx:225-229. messages/en.json was not opened; I took the English copy from the pixels. The other listed source directories and files (scan routes, BarcodeCameraBox, BarcodeImagePicker, BarcodeCropControls, CameraFrame, useBarcodeCamera, shared.tsx) were NOT inspected.\n- I made no repository-wide searches. All searches were constrained to src/ and messages/. Disallowed material was not accidentally exposed beyond the file names listed in runtime-independent-verification.json."
+}

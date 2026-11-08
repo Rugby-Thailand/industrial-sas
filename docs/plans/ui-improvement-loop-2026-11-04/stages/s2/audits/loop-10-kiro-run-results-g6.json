@@ -1,0 +1,18 @@
+[
+  {
+    "status": "fulfilled",
+    "value": {
+      "group": 6,
+      "startedAt": "2026-11-07T19:08:23.632Z",
+      "finishedAt": "2026-11-07T19:12:38.914Z",
+      "exitCode": 0,
+      "runtimeCompanion": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/runtime-qa-compact.json",
+      "screens": [
+        "scan-ticket-dirty-guard",
+        "scan-editor-dirty-guard",
+        "package-scan-camera-accepted",
+        "package-scan-camera-error"
+      ]
+    }
+  }
+]

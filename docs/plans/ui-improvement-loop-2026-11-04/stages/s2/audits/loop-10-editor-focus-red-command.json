@@ -1,0 +1,14 @@
+{
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "src/features/finishedGoods/jobScan/JobScanRecords.test.tsx",
+    "-t",
+    "returns the .*opened correction",
+    "--reporter=json",
+    "--outputFile=output/ui-loop/s2/loop-10/editor-focus-red.json"
+  ],
+  "exitCode": 1,
+  "seconds": 6.158294166991254
+}

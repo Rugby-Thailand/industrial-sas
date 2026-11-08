@@ -1,0 +1,73 @@
+{
+  "logSha256": "741e812544d9e1ed7cfc20ab4c93ebda58f13d487a70b02047544a4008110a95",
+  "sourceSha256": "388eb0176fdce3bacd2eb2e96b10df95f9bd9a76f6990f586e6f1cb469773c0a",
+  "sourceLines": 12522,
+  "verifiedCoveredLines": 12522,
+  "allLinesCovered": true,
+  "previousSedRanges": [
+    {
+      "start": 1,
+      "end": 1500,
+      "matchedForm": "original"
+    },
+    {
+      "start": 550,
+      "end": 950,
+      "matchedForm": "original"
+    },
+    {
+      "start": 1501,
+      "end": 2300,
+      "matchedForm": "original"
+    }
+  ],
+  "pythonIsliceRanges": [
+    {
+      "firstLine": 2301,
+      "lastLine": 3500,
+      "exactLeadingWhitespaceRemovedTextInLog": true
+    },
+    {
+      "firstLine": 3501,
+      "lastLine": 4700,
+      "exactLeadingWhitespaceRemovedTextInLog": true
+    },
+    {
+      "firstLine": 4701,
+      "lastLine": 5900,
+      "exactLeadingWhitespaceRemovedTextInLog": true
+    },
+    {
+      "firstLine": 5901,
+      "lastLine": 7100,
+      "exactLeadingWhitespaceRemovedTextInLog": true
+    },
+    {
+      "firstLine": 7101,
+      "lastLine": 8300,
+      "exactLeadingWhitespaceRemovedTextInLog": true
+    },
+    {
+      "firstLine": 8301,
+      "lastLine": 9500,
+      "exactLeadingWhitespaceRemovedTextInLog": true
+    },
+    {
+      "firstLine": 9501,
+      "lastLine": 10600,
+      "exactLeadingWhitespaceRemovedTextInLog": true
+    },
+    {
+      "firstLine": 10601,
+      "lastLine": 11700,
+      "exactLeadingWhitespaceRemovedTextInLog": true
+    },
+    {
+      "firstLine": 11701,
+      "lastLine": 12522,
+      "exactLeadingWhitespaceRemovedTextInLog": true
+    }
+  ],
+  "missingLines": [],
+  "method": "Combine exact matched sed spans with exact matched Python islice spans; lstrip removes leading whitespace only; no projection."
+}

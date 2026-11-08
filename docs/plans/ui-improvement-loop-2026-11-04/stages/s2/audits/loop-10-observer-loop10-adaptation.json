@@ -1,0 +1,14 @@
+{
+  "beforeSha256": "772619474a93c8d203dd8c0375937de09d3c6e1f1a4ec3c7e1f864dbfccaedef",
+  "afterSha256": "fa9ca06fc475be2555dffac86deda4211aa2056a53c099c8a446cc0c2aae0328",
+  "diffSha256": "0a247e1e7267fdc1bd255facf816123e1478de662b4a684bc1fd22672f26791c",
+  "changes": [
+    "Runner loop argument 9 to 10; same reviewed runner/model/group/prompt construction/deadline.",
+    "Refusal text Loop9 to Loop10; unchanged attempt1-only guard."
+  ],
+  "foundBeforeLiveAudit": true,
+  "modelCalls": 0,
+  "sourceBuildRuntimeInputsUnchanged": true,
+  "priorCopyTestsReceipt": "observer-v4-tests-attempt-1.json",
+  "rerunRequired": true
+}

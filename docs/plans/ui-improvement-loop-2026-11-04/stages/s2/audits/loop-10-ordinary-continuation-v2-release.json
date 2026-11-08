@@ -1,0 +1,25 @@
+{
+  "status": "released-once",
+  "wrapperSha256": "ee62e04f3f1c73187540a4e5f47d2496356f32280b1f179454646f7e7940a0fb",
+  "diffSha256": "dec1c5877905b0f070d34a8634f3c9a858e52f78c7bf3b20537093a6df055c33",
+  "preparationSha256": "188600976c3fa52b1fc9b69ac53b36610eabcf7b5bcec62c398703a35b92563c",
+  "testReceiptSha256": "4926d860cba593a4bd98f9cdbf5fd9579438d05a9ff42aab2a29eeac135a7e63",
+  "testSourceSha256": "946fc3cdc15ca747abec3f1b3e01c50ba4eede49f350de5cabb5aa5ee5c13ce5",
+  "testLogSha256": "541a1c5ed2f370e69421fc4f10d83c20d3491a87250c9231c403cbd430d7d86f",
+  "originalClaimSha256": "ebc90680dfadaecdb6e7f40be3695597713bbe8a0a836052e891286b19302eef",
+  "scope": "One distinct v2 invocation scheduling only previously authorized ordinary Kiro2/Sol3/Kiro3/Sol4/Kiro4/Sol5/Kiro5/Sol6/Kiro6 attempt1 phases. Not a model retry.",
+  "review": [
+    "Exact three changes verified: uuid import, separate receipt path, unique phaseId initialized once.",
+    "Read actual11tests: real atomic receipt helpers and frozen verifier, fake queue execution. Prior bug reproduced, normal lifecycle and stop cases covered.",
+    "All27 future attempt paths and v2 claim absent at review; original stopped claim bytes unchanged."
+  ],
+  "conditions": [
+    "Run from exact S2 worktree, Python assertions enabled, once after fresh unchanged hashes/predecessor closure check.",
+    "Use ordinary-continuation-v2.json exclusively; never alter/reuse original claim.",
+    "Outside fair wrapper; each unchanged queue owns and releases its own slot.",
+    "Failure/interruption stops; no restart/resume/reset/skip/additional attempt.",
+    "Manual protocol assessment separate; no findings feedback or gate inherited from process exit.",
+    "No auth/backend/package activity or prompt/model/deadline changes."
+  ],
+  "rootVerificationLimit": "Source/diff/hash/test-evidence review; tests not rerun by root."
+}

@@ -1,0 +1,16 @@
+{
+  "method": "Direct original PNG inspection by implementer; no audit score",
+  "sourceCommit": "4cb6cdc1e97db15336e6ea7da0425fee23425faa",
+  "images": {
+    "scan-ticket-complete__th-mobile-light.png": "18a08571aec46ad741a2e728566303f5191b6f9725c15e37d2bfd601f682cbb5",
+    "scan-location-image-read__th-mobile-light.png": "a96b8e56d435ba9272a8d4fc2bb196b2fb17c107b79931db97ab28d011eefbf2"
+  },
+  "observations": [
+    "Thai complete ticket: required Job/product controls and Remove icon remain visible above the sticky save region in this frame; Unit type continues below the viewport. No broad claim that all ticket details fit.",
+    "Thai decoded location image: actual decoded code, explicit Use this location code and read-another controls are grouped within a success surface; wording says barcode read, not location verified."
+  ],
+  "limits": [
+    "Two images inspected so far, not full batch or runtime/audit acceptance.",
+    "Target dimensions/focus still require exact runtime; camera/photo viewport not in these frames."
+  ]
+}

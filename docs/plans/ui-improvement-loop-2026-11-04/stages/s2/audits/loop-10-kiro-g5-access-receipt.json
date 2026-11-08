@@ -1,0 +1,34 @@
+{
+  "sourceCommit": "4cb6cdc1e97db15336e6ea7da0425fee23425faa",
+  "model": "claude-opus-5.5 via requested Kiro CLI",
+  "group": 5,
+  "rawSha256": "66253e85a1414f52595d4af13f5a69781fcfc3d23a2c2d4e85bd97714ab1b1bd",
+  "logSha256": "e77c0807b461afca4ba445a7101c10cb7a661acd651dcd3780478023f6583c06",
+  "mandatoryManifestSha256": "3c8aab038eb3162fb09c0309e09935d77d84ef6423ff5cf34c51862d3d689117",
+  "mandatoryInputCount": 33,
+  "attestation": "Scoring: package-scan-review is a clean final check. It shows the location code and name, a 'Location verified' badge with a check icon and text, numbered top-to-bottom packages with fullness, a physical-placement attestation checkbox on a 48px label row (CheckboxControl.tsx:19-22), and Confirm disabled until the box is checked, with aria-describedby pointing to the attestation. Footer buttons are 48px stacked on the phone and 36px right-aligned on desktop (verified by the runtime rectangles). The editor and the review share one footer pattern: secondary outline first, primary below or right. The outage screen follows the decisions.md loading resolution (banner owns the explanation and Reload; page shows the short local 'ยังโหลดข้อมูลไม่ได้ / Data not loaded'; warehouse and org slots show a quiet dash), so I did not score it down for missing skeletons or local actions. Cross-screen: dialog X close buttons reuse the footer button's name (Cancel / Back to edit) in both the editor and the review. On load the editor's programmatically focused title shows a visible focus ring, which reads like a control to pointer users (P3, not filed). I filed coverage findings as P2 to record importance. Under D9 they should not lower dimensions or count toward caps. I could not resolve whether the font-mono slashed-zero renders distinguishably between 'FO' and '0' at capture resolution, so I made no claim about it. EVIDENCE ATTESTATION. (1) …/frozen-inputs/PRODUCT.md: read in full, read_file. (2) …/frozen-inputs/design-system.md: read in full over two consecutive read_file calls (offset 0 and 183; the second resumed at the cut line). (3) …/frozen-inputs/rubric.md: read in full. (4) …/frozen-inputs/decisions.md: read in full. (5) …/frozen-inputs/ui-competitive-benchmark-2026-11-04.md: read in full over three read_file calls (offsets 0, 85, 216). (6) …/frozen-inputs/audit.schema.json: read in full. (7) …/loop-10/runtime-qa-compact.json: PARTIAL. Raw read_file covered lines 1 to about 2662 of 12522: commands, tests, attempts, all 171 callerCases including index 158 with literalSource/originalTitleSha256, limits, and the first four browser checks with their full historyTrace arrays. The rest I read through jq projections: all 34 browser checks' case/width/pass/screenshot/consoleErrors plus URL and historyTrace event COUNTS (not every remaining event); browser metadata and limits; packageAssignment, deletePendingEvidence, packageFeedbackEvidence, photoViewportEvidence and compactEvidence in full; backendBinding only its head (output was truncated); footerEvidence keys only; editorReviewFooterEvidence method/limits/rootVerification/result/authReceipt and, for all 8 traces, rectangles, closureChecks and focus results (one trace's other fields capped at 1800 chars each). Not every historyTrace event was read. (8) …/loop-10/runtime-qa.json (original, optional): NOT read. (9) runtime-compaction-verification.json: read in full. (10) runtime-enrichment-verification.json: read in full. (11) runtime-independent-verification.json: read in full; it lists other artifact paths, but I opened none of them beyond this manifest. (12) barcode-browser-verification.json: read in full. (13) barcode-browser-attempt-1-exit.json: read in full. (14) footer-runtime-root-result.json: read in full. (15-22) footer-runtime-loop-10/editor-th-390, editor-th-1440, editor-en-390, editor-en-1440, review-th-390, review-th-1440, review-en-390, review-en-1440 .png: each viewed as image pixels with read_file's image mode. The 390 files are 1× (390×844). (23-34) the 12 listed loop-10 captures (scan-record-editor ×4, scan-records-loading ×4, package-scan-review ×4): each viewed as image pixels in order. Limitation: I viewed whole frames at tool resolution without zoom or crops (none created), so sub-pixel glyph details are not verifiable. HASHES: I did not compute SHA-256 for any input; I did not verify the bindings myself. Accessibility snapshots read: scan-record-editor th-mobile-light and en-desktop-dark, scan-records-loading th-mobile-light and en-desktop-dark, package-scan-review th-mobile-light and en-desktop-dark. The other six .aria.yml were not read. Source (read-only): JobScanRecordEditor.tsx lines 151-405 plus grep; PackageScanScreen.tsx lines 811-910 plus grep; CheckboxControl.tsx grep; directory listing of src/features/finishedGoods/jobScan (it shows a '_prototype' folder name, not opened). Not inspected: the route folders, BarcodeCameraBox/ImagePicker/CropControls, CameraFrame, useBarcodeCamera, shared.tsx, JobScanRecords.tsx, messages/th.json and messages/en.json. Shell commands used: wc and jq on the compact runtime only. Exposure: I read no other auditor outputs, ledgers, change notes, prior scores, git diffs, secrets or env files. The only file I wrote is this one.",
+  "mandatoryContentAttestedRead": false,
+  "runtimeRead": "Explicit PARTIAL: first~2662 lines then projections/counts; not all historyTrace events, footerEvidence keys only, backendBinding truncated and some supplemental trace fields capped.",
+  "otherDocuments": "All six mandatory frozen documents and six small receipts attested full.",
+  "requiredPngReadAttested": 20,
+  "optionalAriaReadAttested": 6,
+  "finalGateEligible": false,
+  "eligibilityMeaning": "Full mandatory companion not read; original notes and scores retained, no retry or prompt repair.",
+  "noKnownPriorAuditContamination": true,
+  "process": {
+    "exitCode": 0,
+    "ownedCleanupPassed": true,
+    "runnerGone": true,
+    "childGone": true
+  },
+  "triageCaution": [
+    "Loading screen taskFocus/hierarchy/feedback=8 have no matching concrete UI finding beyond typographic orphan; reachesNineIf points to missing coverage despite D9 disclaimer. Do not repair raw dimensions or interpret coverage as UI authorization.",
+    "Matching X/footer action names are not automatically an accessibility defect; preserve semantic closure behavior.",
+    "Numeric controls require exact blank/zero/decimal/validation and pending semantics."
+  ],
+  "limits": [
+    "Generic tool log does not establish every read argument/result or absence of other writes.",
+    "Abbreviated attestation paths and uncomputed hashes alone are not evidence of wrong-file reads.",
+    "No overall accessibility, physical-device, remote Clerk or live assignment proof."
+  ]
+}

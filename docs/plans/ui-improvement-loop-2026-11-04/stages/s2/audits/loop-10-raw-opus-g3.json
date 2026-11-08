@@ -1,0 +1,157 @@
+{
+  "screens": [
+    {
+      "id": "scan-records-no-match",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Page-level disclaimer repeats on the records list and costs two lines above the tabs on a phone",
+          "evidence": "scan-records-no-match__th-mobile-light.png, y≈260-330 (2x px): 'การบันทึกใบ Job หรือระบุจุดจัดเก็บ ไม่ใช่การยืนยันว่าจัดเก็บพาเลท / แล้ว' wraps to a second line holding only 'แล้ว'; the same sentence also appears on scan-saved and in the aria node 'paragraph' under h1. The page already has an 'เกี่ยวกับหน้านี้ / About this page' info button beside the h1.",
+          "fix": "Keep the sentence in the existing 'About this page' popover (or shorten it to one line on phone widths) so the status tabs and search sit higher; leave the full sentence on the post-save screen where it matters.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "It already reaches 9: the no-match state names the query, says which fields were searched, keeps the result count, and offers one Clear search action in both locales and themes; only a minor copy-placement nit remains."
+    },
+    {
+      "id": "scan-saved",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "The 'does not confirm pallet storage' note gives no next step",
+          "evidence": "scan-saved__en-mobile-dark.png and scan-saved__th-mobile-light.png, card y≈670-745 (2x px): 'Saving a ticket or setting its location does not confirm pallet storage.' sits between the identities and the actions with no link or hint about where storage is confirmed.",
+          "fix": "Append a short pointer to the place where storage is confirmed (for example a text link to the pallet storage flow when the member has that permission), or move the note into the records page's About popover, so the success card ends with the two actions.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "Odoo 18 Barcode",
+      "reachesNineIf": "It already reaches 9: an h1 count, a status announcement, a check icon with the saved location, the Job No. and barcode, a labelled primary 'Keep scanning at <location>' that returns to the same spot, and a secondary View records link."
+    },
+    {
+      "id": "scan-records-delete-confirm",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The location code wraps mid-code in the English dialog",
+          "evidence": "scan-records-delete-confirm__en-mobile-dark.png, record box y≈810-880 (2x px): 'Recorded location text DEMO-ANNEX-F01-' then 'Z01' on the next line. The Thai capture fits on one line only because the label is shorter. Source: JobScanRecords.tsx:784-788 puts label and value in one 'break-words' paragraph with no protection for the code.",
+          "fix": "Render the location as its own line under a small muted label (same pattern as the Job No./Product barcode pairs on the saved screen, JobScanScreen.tsx:535-544), and give the code span 'font-mono slashed-zero' with 'whitespace-nowrap' or 'break-all' only as a last resort, so a code is never split at a hyphen next to a label.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Delete dialog labels a mapped code as 'location text' and drops the slashed zero used for Job numbers elsewhere",
+          "evidence": "JobScanRecords.tsx:780 renders record.factoryOrder with 'font-mono font-semibold break-all' but no 'slashed-zero', while JobScanScreen.tsx:536 and JobScanRecordRow.tsx:80 add 'slashed-zero' for the same value (aria shows 'FO99990001', letter O followed by digits). JobScanRecords.tsx:786 shows record.locationCode under the 'savedLocationLabel' ('Recorded location text / ข้อความตำแหน่งที่บันทึก') even when a mapped code exists.",
+          "fix": "Add 'slashed-zero' to the Job No. span in the dialog, and use the plain 'Location / ตำแหน่ง' label when locationCode is present, keeping 'Recorded location text' for unmapped text only.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Keep the location code on one unbroken line in English and align the dialog's code styling and label with the records list and saved screen."
+    },
+    {
+      "id": "package-scan",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "'Packages are a similar size' checkbox gives no reason or consequence",
+          "evidence": "package-scan__en-mobile-dark.png y≈900-930 and package-scan__th-mobile-light.png y≈820-850 (2x px): a bare checkbox 'Packages are a similar size / บรรจุภัณฑ์มีขนาดใกล้เคียงกัน' with no helper text; PackageScanScreen.tsx:574-580 passes only a label to CheckboxField, while the value is saved with the assignment (PackageScanScreen.tsx:340). A new worker cannot tell when to tick it or what it changes.",
+          "fix": "Pass a one-line description to CheckboxField (Thai first) that says what the choice affects in the saved record, using the existing FormField/description styling (14px muted), and keep the label short.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "behaviour",
+          "title": "Worker must choose 'Scan packages' or 'Scan location' before scanning; codes are not routed automatically",
+          "evidence": "package-scan__en-mobile-dark.png: two separate scan entries, 'Scan packages' (primary, y≈460-550) and 'Scan location' (outline, y≈1125-1220), each tied to its own field (PackageScanScreen.tsx:167 scanner state 'PACKAGES' | 'LOCATION').",
+          "fix": "Product-owner decision: offer one scan camera that classifies a package label vs a location QR and fills the right slot, keeping the two labelled buttons as explicit fallbacks.",
+          "benchmark": "Katana Warehouse app: scan in any order without tapping a field first; the app routes each code type."
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Open package/location camera, rejected code and camera-denied states are not captured in this group",
+          "evidence": "Only the empty start state is captured (images 7-10). runtime-qa-compact.json browser checks 'Package scanner accepts then rejects a real label…' (390 and 1440, pass) and packageFeedbackEvidence record control geometry, but no pixels of those states are in this image group.",
+          "fix": "Capture the package scanner open (aim prompt), an accepted code, a rejected/unknown label with its message and actions, and camera denied with manual entry, in th light and en dark at 390 px.",
+          "benchmark": "Google ML Kit Material showcase live prompts; Odoo unknown-code message with an action"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Explain the similar-size choice in one line and capture the scanner and rejected-code states so the scan feedback can be judged against the benchmark."
+    },
+    {
+      "id": "package-scan-progress",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Per-package fullness editor is tall and only steps by 1 %, so partial fullness needs the keyboard and long stacks push the location step far down",
+          "evidence": "package-scan-progress__th-mobile-light.png and __en-mobile-dark.png: each package row uses ≈160 CSS px (code, product, 'Fullness (%)' label, a row of four 48 px controls −, input, +, 100%); with two packages the location section already starts at y≈900 (2x). PackageScanScreen.tsx:505-519 decreases by 1 per tap and the only shortcut is 'Set fullness to 100%'. Going from 100 to 50 takes 50 taps or the soft keyboard.",
+          "fix": "Keep the stepper but add keyboard-free presets (for example 25/50/75/100 as a segmented choice using the existing Button outline style), and collapse each row to a one-line '100%' summary that expands to the editor on tap, so 10+ packages stay scannable and the location step stays near the fold.",
+          "benchmark": "Odoo 18 Barcode: +1/−1, number pad and a fill-to-expected button for keyboard-free quantity editing"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Review, pending write and completion of the package assignment are not evidenced",
+          "evidence": "runtime-qa-compact.json packageAssignment.status 'CLOSED/unexecuted' and limits: 'Package assignment pending/completion has not been executed'. The capture stops at the verified location with 'Review storage assignment' enabled.",
+          "fix": "Capture the review step, the pending submit state and the success/completion state (th light, en dark, 390 px), and run the live assignment pending/completion runtime case.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Make fullness editable without the keyboard in a compact row and capture the review/pending/completion states."
+    }
+  ],
+  "notes": "Cross-screen observations: (1) Location presentation differs between sibling screens: the saved screen shows building · floor under the code, the package progress shows code · zone name; the codes embed the building so this is low risk and not filed. (2) Job numbers are shown with 'slashed-zero' on the saved screen and records rows but not in the delete dialog (filed on scan-records-delete-confirm). (3) The 'does not confirm pallet storage' sentence repeats on records and saved screens (P3s). (4) Primary mobile actions measured 48 px in captures and runtime traces (delete dialog Cancel/Delete 324x48 at 390, 36 px at 1440); initial focus lands on Cancel with a visible ring in runtime-a1-footer-record-delete PNGs. Desktop 1440 controls are 36 px, acceptable for pointer use. Seeded Thai building/zone names in English locale were not reported (D8).\n\nEvidence access attestation (all reads via the read_file tool unless stated; PNGs viewed directly as image pixels, no crops or derivatives created):\n- frozen-inputs/PRODUCT.md: read in full.\n- frozen-inputs/design-system.md: read in full in two bounded reads (offset 0 and 183).\n- frozen-inputs/rubric.md: read in full; SHA-256 checked = 859e2454…d680.\n- frozen-inputs/decisions.md: read in full.\n- frozen-inputs/ui-competitive-benchmark-2026-11-04.md: read in full in three bounded reads (offsets 0, 85, 216).\n- frozen-inputs/audit.schema.json: read in full.\n- runtime-qa-compact.json (12,522 lines, 457,021 bytes; SHA-256 checked = 388eb017…3c0a): PARTIAL. Read directly: lines 1-~3,200, which include sourceCommit, commands, tests totals, attempts, every callerCases entry, limits, and the first four browser checks with their urls/historyTrace. The rest was read only as jq projections: all 34 browser.checks with case/width/pass/screenshot/consoleErrors (urls and historyTrace removed for checks 5-34, so those traces were NOT read), compactEvidence, deletePendingEvidence, packageAssignment, browserAttempts, buildId, packageFeedbackEvidence (full), footerEvidence method plus each of 12 traces truncated to 900 characters. NOT read: editorReviewFooterEvidence, photoViewportEvidence, backendBinding, and historyTrace/urls of browser checks 5-34. Not a complete read.\n- runtime-qa.json (original): NOT read; only its SHA as recorded in the companion and receipts.\n- runtime-compaction-verification.json: read in full; SHA-256 checked = 933c1cfd…5f93.\n- runtime-enrichment-verification.json: read in full.\n- runtime-independent-verification.json: read in full (it lists file paths such as compact-runtime.py, enrich-runtime.py and footer-runtime-loop-10 artefacts; none of those were opened).\n- barcode-browser-verification.json: read in full.\n- barcode-browser-attempt-1-exit.json: read in full.\n- footer-runtime-root-result.json: read in full.\n- Images 1-12 (scan-records-no-match th/en, scan-saved th/en, scan-records-delete-confirm th/en, package-scan th-mobile/th-desktop/en-mobile/en-desktop, package-scan-progress th/en): each viewed as image pixels. Limitation: I could not resolve glyph-level detail such as whether zeros render slashed, so no finding depends on that.\n- runtime-a1-footer-record-delete-en-1440.png, -en-390.png, -th-1440.png, -th-390.png: each viewed as image pixels.\n- Accessibility snapshots: all 12 .aria.yml files for the listed images read in full.\n- Source (read-only): PackageScanScreen.tsx lines 440-519, 560-679 and grep hits; JobScanRecords.tsx lines 755-804; grep hits for font-mono/slashed-zero across src/features/finishedGoods/jobScan; StickyActionBar.tsx grep hits. messages/th.json and messages/en.json were not opened; the route folders, BarcodeCameraBox, BarcodeImagePicker, BarcodeCropControls, CameraFrame, useBarcodeCamera and shared.tsx were not inspected.\n- Hashes of the other listed inputs were not recomputed. No other audit outputs, ledgers, change notes, prior scores, git diff or environment files were read or exposed. Searches were limited to src/."
+}
