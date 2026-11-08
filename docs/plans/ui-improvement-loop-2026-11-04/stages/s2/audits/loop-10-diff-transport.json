@@ -1,0 +1,23 @@
+{
+  "reason": "Cached diff check found trailing whitespace in raw unified-diff blank context lines. The shell sequence continued and committed605fe524 despite this failure; that cached check is not claimed passed. This follow-up transports only those three owned raw patch copies as reversible JSON. Canonical output patches, frozen inputs and scores unchanged; earlier copy paths mapped here.",
+  "items": [
+    {
+      "originalCopiedPath": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-10-ordinary-continuation-v2.diff",
+      "transportPath": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-10-ordinary-continuation-v2.diff.json",
+      "originalSha256": "dec1c5877905b0f070d34a8634f3c9a858e52f78c7bf3b20537093a6df055c33",
+      "exactReversalVerified": true
+    },
+    {
+      "originalCopiedPath": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-10-test_audit_admission_v4.py.diff",
+      "transportPath": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-10-test_audit_admission_v4.py.diff.json",
+      "originalSha256": "db410c0e1eab62308816a88ff94d663b1813568b4cd3b7153abfc52339090600",
+      "exactReversalVerified": true
+    },
+    {
+      "originalCopiedPath": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-10-test_audit_guard_v4.py.diff",
+      "transportPath": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-10-test_audit_guard_v4.py.diff.json",
+      "originalSha256": "3f23c2ece5fd024205308add834ad93935c1bd0fe0b3ba963c9b3a31d5f906c2",
+      "exactReversalVerified": true
+    }
+  ]
+}

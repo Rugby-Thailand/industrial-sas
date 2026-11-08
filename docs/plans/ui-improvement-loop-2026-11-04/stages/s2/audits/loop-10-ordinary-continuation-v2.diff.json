@@ -1,0 +1,6 @@
+{
+  "encoding": "utf-8",
+  "sha256": "dec1c5877905b0f070d34a8634f3c9a858e52f78c7bf3b20537093a6df055c33",
+  "original": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-10-ordinary-continuation-v2.diff",
+  "content": "--- continue-ordinary-audits.py\n+++ continue-ordinary-audits-v2.py\n@@ -8,6 +8,7 @@\n import json\n import subprocess\n import sys\n+import uuid\n from audit_frozen_v2 import verify_frozen\n from audit_guard_v2 import exclusive_json, now, update_owned_json\n \n@@ -40,8 +41,8 @@\n if __name__ == \"__main__\":\n     for pair in [(\"sol\", 1), (\"kiro\", 1), (\"sol\", 2)]:\n         verify_completed(*pair)\n-    receipt_path = OUT / \"ordinary-continuation.json\"\n-    receipt = {\"startedAt\": now(), \"plan\": PLAN, \"completed\": [],\n+    receipt_path = OUT / \"ordinary-continuation-v2.json\"\n+    receipt = {\"phaseId\": str(uuid.uuid4()), \"startedAt\": now(), \"plan\": PLAN, \"completed\": [],\n                \"onePhaseAtATime\": True, \"retries\": 0, \"status\": \"running\"}\n     exclusive_json(receipt_path, receipt)\n     try:\n"
+}
