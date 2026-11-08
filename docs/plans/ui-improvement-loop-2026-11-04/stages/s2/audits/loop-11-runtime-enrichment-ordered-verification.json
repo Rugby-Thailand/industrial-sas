@@ -1,0 +1,20 @@
+{
+  "method": "Read-only independent local recursive reversal; types/dict key order/list order/values checked. No original bytes changed.",
+  "addedFieldsRemoved": [
+    "buildId",
+    "backendBinding",
+    "packageAssignment",
+    "deletePendingEvidence",
+    "footerEvidence",
+    "packageFeedbackEvidence",
+    "photoViewportEvidence",
+    "editorReviewFooterEvidence"
+  ],
+  "appendedLimitsRemoved": 4,
+  "passed": true,
+  "hashes": {
+    "runtime-qa.json": "c379993bb059142f73729ed557eee693c7a27de9c348d4df917a7426dbbb824a",
+    "runtime-qa-generated.json": "12a7553a3fccfe2383ff23bab52914add9f10429c6b6cce64aabd5e558cc035a",
+    "runtime-enrichment-verification.json": "55d871d7c6b4004f26aed64cb5e964c1705cee9ba2714535c1d7c99906947056"
+  }
+}

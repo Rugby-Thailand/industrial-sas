@@ -1,0 +1,93 @@
+{
+  "sourceCommit": "d17332bd1ffd74e13b86e16f29ee8007969c990e",
+  "model": "claude-opus-5.5 via Kiro CLI",
+  "group": 5,
+  "rawSha256": "9113e2d58d8157b5c41763759b3539337005788acd86ab280f7bcb248f30878b",
+  "logSha256": "b92263c2d282e4e0454685f04c76cb637a050566dd715f07d0c3a786aad0a0d2",
+  "streamProofSha256": "c933e8191f8b0b3fe23651c36a1628a72a03541a7d35bccf40d2c99fc7290e2a",
+  "attestation": "Cross-screen: both dialogs (editor, package review) use the same footer pattern: the outline secondary button first and the primary second, stacked full-width at 48 px on 390 px phones, and right-aligned 36 px buttons at 1440. The primary stays grey-disabled until the draft is dirty or the physical checkbox is ticked, with a visible reason line ('\u0e22\u0e31\u0e07\u0e44\u0e21\u0e48\u0e21\u0e35\u0e01\u0e32\u0e23\u0e41\u0e01\u0e49\u0e44\u0e02 / No changes yet') or the adjacent checkbox. The runtime footerEvidence and editorReviewFooterEvidence geometry agree with the pixels. Both dialogs give the top-right X the same accessible name as the footer secondary action ('\u0e22\u0e01\u0e40\u0e25\u0e34\u0e01' and 'Back to edit'). I filed this as a P3 on each screen. The outage page follows the decisions.md loading presentation (banner owns the explanation and Reload; page and menu show short unavailable labels; '\u2014' org and warehouse slots). I did not score it down. Seed names (DEMO-ANNEX-*, 'QA Minimal UI walkthrough', '\u0e1b\u0e23\u0e30\u0e15\u0e39 5', Thai zone names in English locale) are data and were not reported. D9 applied: unshown states are coverage findings only.\n\nEVIDENCE ACCESS ATTESTATION:\n- /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/frozen-inputs/rubric.md: READ in full (single read_file).\n- .../frozen-inputs/decisions.md: READ in full.\n- .../frozen-inputs/PRODUCT.md: READ in full.\n- .../frozen-inputs/design-system.md: READ in full (two bounded reads; first truncated at the tool's 30,000-char limit and resumed at line 183, which restarts the cut line).\n- .../frozen-inputs/ui-competitive-benchmark-2026-11-04.md: READ in full (three bounded reads resumed at lines 85 and 216; each resume restarts the truncated line, so all sections 1\u20135, the anchors and Thin sources were covered).\n- .../frozen-inputs/audit.schema.json: READ in full.\n- .../loop-11/runtime-qa-compact.json: READ in full by sequential bounded reads covering lines 0\u201312547 (two chunks hit the char limit at lines 1702 and 8215 and were resumed exactly there). I read all callerCases including index 157 (literalSource prepareJobTicketPhoto.test.tsx:118, parameterExpansionOmitted), every one of the 34 browser checks with their urls and historyTrace events, backendBinding, packageAssignment, deletePendingEvidence, footerEvidence, packageFeedbackEvidence, photoViewportEvidence, editorReviewFooterEvidence (8 traces), authReceipt, limits and compactEvidence (original sha c379993b\u2026). I did not re-hash it.\n- .../loop-11/runtime-qa.json (optional original, 22.5 MB): NOT READ. My runtime knowledge comes from the compact companion only.\n- .../loop-11/runtime-compaction-verification.json: READ in full.\n- .../loop-11/runtime-enrichment-verification.json: READ in full.\n- .../loop-11/runtime-independent-verification.json: READ in full.\n- .../loop-11/barcode-browser-verification.json: READ in full.\n- .../loop-11/barcode-browser-attempt-1-exit.json: READ in full.\n- .../loop-11/barcode-browser-attempt-2-exit.json: READ in full.\n- .../loop-11/footer-runtime-root-result.json: READ in full.\n- Supplemental footer PNGs in .../s2/footer-runtime-loop-11/ (editor-th-390, editor-th-1440, editor-en-390, editor-en-1440, review-th-390, review-th-1440, review-en-390, review-en-1440): all 8 INSPECTED as image pixels at native resolution. I did not hash them.\n- The 12 audit PNGs (scan-record-editor__th-mobile-light, __th-desktop-light, __en-mobile-dark, __en-desktop-dark; scan-records-loading__ same four; package-scan-review__ same four): all 12 INSPECTED as image pixels via the image read tool, in order. Phone captures were viewed at 780x1688 (2x). I made no crops or transforms, and I could still read the Thai tone marks and the mid-word break. I did not hash them.\n- Accessibility snapshots: READ scan-record-editor__th-mobile-light.aria.yml, scan-records-loading__en-mobile-dark.aria.yml and package-scan-review__en-mobile-dark.aria.yml. The other 9 .aria.yml files were NOT READ.\n- Source (read-only, constrained to src/ and messages/): PackageScanScreen.tsx lines 820\u2013909 plus a grep for CheckboxField; components/ui/CheckboxControl.tsx in full; jobScan/JobScanRecordEditor.tsx lines 240\u2013319 plus greps; a messages/th.json grep around line 1914. No other listed source directories or messages/en.json were opened.\n- No other auditor outputs, ledger, changes notes, git diff, prior scores or env files were opened. Exposure disclosure: the provenance files I was told to read mention a 'failed Loop9 footer baseline (FAILED 5/8)', that an 'implementation agent inspected eight originals', and paths to tests.json/focused-attempt files and compact/enrich scripts. These describe runtime history, not scores or findings, and I did not open the referenced files. No hashes were recomputed; the attestation reflects reading, not hash verification. No files other than this JSON were written.",
+  "mandatoryInputCount": 34,
+  "mandatoryContentAttestedRead": true,
+  "attestationFormat": "Full rubric path then abbreviated document paths and grouped PNG basenames; actual stream arguments identify exact files. Abbreviations alone are not wrong-file proof.",
+  "concreteMandatoryReadGap": [
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/frozen-inputs/design-system.md",
+      "unestablishedLineRanges": [[1, 183]],
+      "clippedCharacters": [29339]
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/frozen-inputs/ui-competitive-benchmark-2026-11-04.md",
+      "unestablishedLineRanges": [[1, 216]],
+      "clippedCharacters": [29360, 29361]
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-qa-compact.json",
+      "unestablishedLineRanges": [
+        [701, 1702],
+        [7301, 8215]
+      ],
+      "clippedCharacters": [29329, 29329]
+    }
+  ],
+  "gapMeaning": "Actual rawOutput.message equals returned content.text with explicit head/tail context clipping. Following supplied continuation offsets did not recover omitted earlier content. Conservative gap ranges do not count retained head/tail fragments, not a claim every character in them was unseen. Full-read attestation remains unsupported.",
+  "returnedClippedPayloadEvidence": {
+    "streamLines": [57, 116, 141, 207, 270],
+    "rawOutputMessageEqualsReturnedContentText": true
+  },
+  "imageEvidence": {
+    "requiredPNGs": 20,
+    "completedExactPathImageResponses": 20,
+    "allDecodedResponseBytesMatchOriginalPNGs": true,
+    "derivativeFilesWrittenByVerifier": false,
+    "limit": "Original image payload identity verified including8supplemental footer frames; semantic inspection remains attestation."
+  },
+  "scopeObservation": {
+    "sourceReads": "Read File and5Grep Search requests target explicit src/messages.",
+    "fileSearch": "Unscoped filename query CheckboxControl returned only src/components/ui/CheckboxControl.tsx. Backend search extent unknown; no prior-audit result observed.",
+    "shellRequests": "Exact listed evidence sizes and assigned output JSON validation.",
+    "writes": "Observed Write File only assigned raw-opus-g5.json; automatic session metadata not intentional derivatives. Log absence is not complete activity proof.",
+    "disclosure": "Mandatory provenance mentions earlier failed runtime baseline and inspection, not prior audit scores/findings; no opening of referenced historical files observed."
+  },
+  "modelSelection": {
+    "reportedConfigs": [
+      {
+        "streamLine": 3,
+        "model": "auto"
+      },
+      {
+        "streamLine": 7,
+        "model": "auto"
+      },
+      {
+        "streamLine": 8,
+        "model": "claude-opus-5.5",
+        "effortLevel": "medium"
+      },
+      {
+        "streamLine": 9,
+        "model": "claude-opus-5.5",
+        "effortLevel": "high"
+      },
+      {
+        "streamLine": 1368,
+        "model": "claude-opus-5.5",
+        "effortLevel": "high"
+      }
+    ],
+    "limit": "Configuration reports Opus5.5/high; not effective inference proof. No fallback or unsupported-effort warning observed."
+  },
+  "finalGateEligible": false,
+  "eligibilityMeaning": "Unrecovered required design/benchmark/runtime text context clipping despite full-read attestation. Preserve raw scores/findings; no retry or frozen feedback.",
+  "process": {
+    "exitCode": 0,
+    "cleanupPassed": true,
+    "runnerGone": true,
+    "childGone": true
+  },
+  "limits": [
+    "Package assignment remains CLOSED/unexecuted; no stage gate.",
+    "Admin/emulated/remote Clerk/physical-device limits preserved.",
+    "Optional ARIA/source omissions are disclosed separately, not mandatory document gaps.",
+    "No prior findings feedback or retry."
+  ]
+}

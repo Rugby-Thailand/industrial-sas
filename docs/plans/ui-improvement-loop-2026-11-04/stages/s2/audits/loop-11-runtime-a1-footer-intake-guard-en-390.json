@@ -1,0 +1,54 @@
+{
+  "name": "intake-guard",
+  "locale": "en",
+  "width": 390,
+  "rectangles": [
+    {
+      "label": "Keep editing",
+      "x": 33,
+      "y": 428.5,
+      "width": 324,
+      "height": 48,
+      "disabled": false
+    },
+    {
+      "label": "Discard changes",
+      "x": 33,
+      "y": 484.5,
+      "width": 324,
+      "height": 48,
+      "disabled": false
+    }
+  ],
+  "forward": [
+    {
+      "text": "Keep editing",
+      "label": null,
+      "tag": "BUTTON"
+    },
+    {
+      "text": "Discard changes",
+      "label": null,
+      "tag": "BUTTON"
+    },
+    {
+      "text": "Close dialog",
+      "label": null,
+      "tag": "BUTTON"
+    }
+  ],
+  "reverse": [
+    {
+      "text": "Discard changes",
+      "label": null,
+      "tag": "BUTTON"
+    },
+    {
+      "text": "Keep editing",
+      "label": null,
+      "tag": "BUTTON"
+    }
+  ],
+  "start": "Explicit first-footer focus; subsequent real Tab and Shift+Tab",
+  "limitation": "Caller footer geometry/focus only; not an overall accessibility, hardware or pending-write pass"
+}

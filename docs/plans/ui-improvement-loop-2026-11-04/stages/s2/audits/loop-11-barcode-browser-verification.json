@@ -1,0 +1,452 @@
+{
+  "verifiedAt": "2026-11-08T03:53:30.317223+00:00",
+  "sourceCommit": "d17332bd1ffd74e13b86e16f29ee8007969c990e",
+  "productionBuildId": "Tqtw7-rcpv-rzXV9PtY-0",
+  "productionSourceSha256": "d72485a18d6cef61b399f999d8861c1338b1c26eded5db16bb163d89efea63dd",
+  "sourceFiles": 888,
+  "allCasesPassed": true,
+  "stats": {
+    "expected": 44,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "statsMeaning": "Latest exact-case reconciliation: 28 cases from attempt1 plus 16 affected-spec cases from attempt2. Not a single 44-pass execution.",
+  "reportErrors": [],
+  "executions": [
+    {
+      "attempt": 1,
+      "exitCode": 1,
+      "stats": {
+        "startTime": "2026-11-08T03:42:26.061Z",
+        "duration": 432809.911,
+        "expected": 38,
+        "skipped": 0,
+        "unexpected": 6,
+        "flaky": 0
+      }
+    },
+    {
+      "attempt": 2,
+      "exitCode": 0,
+      "stats": {
+        "startTime": "2026-11-08T03:51:03.449Z",
+        "duration": 77326.328,
+        "expected": 16,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    }
+  ],
+  "cases": [
+    {
+      "file": "barcode-scanning.spec.ts",
+      "title": "reads the original Code 128 photos without camera permission (en)",
+      "project": "workspace-desktop",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 1
+    },
+    {
+      "file": "barcode-scanning.spec.ts",
+      "title": "reads the original Code 128 photos without camera permission (th)",
+      "project": "workspace-desktop",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 1
+    },
+    {
+      "file": "barcode-scanning.spec.ts",
+      "title": "the production photo decoder returns exactly the expected payloads",
+      "project": "workspace-desktop",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 1
+    },
+    {
+      "file": "barcode-scanning.spec.ts",
+      "title": "QR images still decode through the shared file picker",
+      "project": "workspace-desktop",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 1
+    },
+    {
+      "file": "barcode-scanning.spec.ts",
+      "title": "two distinct barcodes require a choice before applying a value",
+      "project": "workspace-desktop",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 1
+    },
+    {
+      "file": "barcode-scanning.spec.ts",
+      "title": "two distinct QR locations retain the explicit choice",
+      "project": "workspace-desktop",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 1
+    },
+    {
+      "file": "barcode-scanning.spec.ts",
+      "title": "the real camera decoder reads a skewed label and stops its owned track",
+      "project": "workspace-desktop",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 1
+    },
+    {
+      "file": "barcode-scanning.spec.ts",
+      "title": "camera preview and scan guide follow the actual feed through orientation and viewport changes",
+      "project": "workspace-desktop",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 1
+    },
+    {
+      "file": "barcode-scanning.spec.ts",
+      "title": "reads the original Code 128 photos without camera permission (en)",
+      "project": "workspace-mobile",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 1
+    },
+    {
+      "file": "barcode-scanning.spec.ts",
+      "title": "reads the original Code 128 photos without camera permission (th)",
+      "project": "workspace-mobile",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 1
+    },
+    {
+      "file": "barcode-scanning.spec.ts",
+      "title": "the production photo decoder returns exactly the expected payloads",
+      "project": "workspace-mobile",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 1
+    },
+    {
+      "file": "barcode-scanning.spec.ts",
+      "title": "QR images still decode through the shared file picker",
+      "project": "workspace-mobile",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 1
+    },
+    {
+      "file": "barcode-scanning.spec.ts",
+      "title": "two distinct barcodes require a choice before applying a value",
+      "project": "workspace-mobile",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 1
+    },
+    {
+      "file": "barcode-scanning.spec.ts",
+      "title": "two distinct QR locations retain the explicit choice",
+      "project": "workspace-mobile",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 1
+    },
+    {
+      "file": "barcode-scanning.spec.ts",
+      "title": "the real camera decoder reads a skewed label and stops its owned track",
+      "project": "workspace-mobile",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 1
+    },
+    {
+      "file": "barcode-scanning.spec.ts",
+      "title": "camera preview and scan guide follow the actual feed through orientation and viewport changes",
+      "project": "workspace-mobile",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 1
+    },
+    {
+      "file": "barcode.spec.ts",
+      "title": "real image worker decodes barcode pixels, QR, rotation and negatives",
+      "project": "workspace-desktop",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 1
+    },
+    {
+      "file": "barcode.spec.ts",
+      "title": "camera denial still allows local location QR and paired ticket intake through save",
+      "project": "workspace-desktop",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 1
+    },
+    {
+      "file": "barcode.spec.ts",
+      "title": "repeated image pairs retain two physical units and require duplicate review",
+      "project": "workspace-desktop",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 1
+    },
+    {
+      "file": "barcode.spec.ts",
+      "title": "pending image cancellation releases its worker and cannot resolve a location",
+      "project": "workspace-desktop",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 1
+    },
+    {
+      "file": "barcode.spec.ts",
+      "title": "field image replacement requires confirmation and Escape preserves the prior value",
+      "project": "workspace-desktop",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 1
+    },
+    {
+      "file": "barcode.spec.ts",
+      "title": "image controls fit narrow screens in both languages and themes",
+      "project": "workspace-desktop",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 1
+    },
+    {
+      "file": "barcode.spec.ts",
+      "title": "real image worker decodes barcode pixels, QR, rotation and negatives",
+      "project": "workspace-mobile",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 1
+    },
+    {
+      "file": "barcode.spec.ts",
+      "title": "camera denial still allows local location QR and paired ticket intake through save",
+      "project": "workspace-mobile",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 1
+    },
+    {
+      "file": "barcode.spec.ts",
+      "title": "repeated image pairs retain two physical units and require duplicate review",
+      "project": "workspace-mobile",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 1
+    },
+    {
+      "file": "barcode.spec.ts",
+      "title": "pending image cancellation releases its worker and cannot resolve a location",
+      "project": "workspace-mobile",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 1
+    },
+    {
+      "file": "barcode.spec.ts",
+      "title": "field image replacement requires confirmation and Escape preserves the prior value",
+      "project": "workspace-mobile",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 1
+    },
+    {
+      "file": "barcode.spec.ts",
+      "title": "image controls fit narrow screens in both languages and themes",
+      "project": "workspace-mobile",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 1
+    },
+    {
+      "file": "location-image-ai.spec.ts",
+      "title": "short location photos keep the return control reachable and crop aligned (en)",
+      "project": "workspace-desktop",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 2
+    },
+    {
+      "file": "location-image-ai.spec.ts",
+      "title": "short location photos keep the return control reachable and crop aligned (th)",
+      "project": "workspace-desktop",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 2
+    },
+    {
+      "file": "location-image-ai.spec.ts",
+      "title": "Job location rereads the same photo once through its centred overlay",
+      "project": "workspace-desktop",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 2
+    },
+    {
+      "file": "location-image-ai.spec.ts",
+      "title": "Job location camera uses the available width and preserves the whole feed",
+      "project": "workspace-desktop",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 2
+    },
+    {
+      "file": "location-image-ai.spec.ts",
+      "title": "AI location photo remains usable after camera denial and requires review (en)",
+      "project": "workspace-desktop",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 2
+    },
+    {
+      "file": "location-image-ai.spec.ts",
+      "title": "AI location photo remains usable after camera denial and requires review (th)",
+      "project": "workspace-desktop",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 2
+    },
+    {
+      "file": "location-image-ai.spec.ts",
+      "title": "AI multiple candidates require a choice and a fresh photo discards a late response",
+      "project": "workspace-desktop",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 2
+    },
+    {
+      "file": "location-image-ai.spec.ts",
+      "title": "AI opens a live camera, captures once, stops its stream and automatically extracts one image",
+      "project": "workspace-desktop",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 2
+    },
+    {
+      "file": "location-image-ai.spec.ts",
+      "title": "short location photos keep the return control reachable and crop aligned (en)",
+      "project": "workspace-mobile",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 2
+    },
+    {
+      "file": "location-image-ai.spec.ts",
+      "title": "short location photos keep the return control reachable and crop aligned (th)",
+      "project": "workspace-mobile",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 2
+    },
+    {
+      "file": "location-image-ai.spec.ts",
+      "title": "Job location rereads the same photo once through its centred overlay",
+      "project": "workspace-mobile",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 2
+    },
+    {
+      "file": "location-image-ai.spec.ts",
+      "title": "Job location camera uses the available width and preserves the whole feed",
+      "project": "workspace-mobile",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 2
+    },
+    {
+      "file": "location-image-ai.spec.ts",
+      "title": "AI location photo remains usable after camera denial and requires review (en)",
+      "project": "workspace-mobile",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 2
+    },
+    {
+      "file": "location-image-ai.spec.ts",
+      "title": "AI location photo remains usable after camera denial and requires review (th)",
+      "project": "workspace-mobile",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 2
+    },
+    {
+      "file": "location-image-ai.spec.ts",
+      "title": "AI multiple candidates require a choice and a fresh photo discards a late response",
+      "project": "workspace-mobile",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 2
+    },
+    {
+      "file": "location-image-ai.spec.ts",
+      "title": "AI opens a live camera, captures once, stops its stream and automatically extracts one image",
+      "project": "workspace-mobile",
+      "status": "expected",
+      "attemptStatuses": ["passed"],
+      "executionAttempt": 2
+    }
+  ],
+  "bindings": {
+    "barcode-browser-attempt-1.json": "b15e014a8095340ae1920361dae1293880a3268522e5e271c3b8f627f8cac8e6",
+    "barcode-browser-attempt-1.log": "0e54c58a54ec5b9ec7bfdae09c14b016443d5f33cb05fe152d4a9455fe91331a",
+    "barcode-browser-attempt-1-exit.json": "d6553cf18efd4b443210ac57a245c055513ba9f341f6c3c09cab18fef7ce4917",
+    "barcode-browser-attempt-2.json": "e270c47c9a54b5152e4bbaf392a8f76fee2e642153cde9803c4ab626899acf2f",
+    "barcode-browser-attempt-2.log": "f2b217afc71f2da136de006feabc0b40aa3c4cd9f6db6847275046cda6d31117",
+    "barcode-browser-attempt-2-exit.json": "ec1126629de2cfe769401b89bca480409cdeab480b1d11bc689e5bc9422af3fa",
+    "tests/e2e/workspace/barcode.spec.ts": "ecccdb1d8d8726b66cc34d88e38ea0e43ccb1d6170e9395430dfcbf034e70abc",
+    "tests/e2e/workspace/barcode-scanning.spec.ts": "4dabe5b2edd1164ed2481e357da9785fc192e1a29284ae099021f828fc0a89c0",
+    "barcode-attempt-1-archive.json": "c5da2e676c4a567f9d9a54d068412ff9cddf3b889e80af4fc36dbbdae380e182",
+    "root-location-image-ai-test-correction-disposition.json": "8c11b9c8857f414287ebee363182c547e29b41fb120254fa82925e364560f1b0",
+    "location-image-ai-test-correction-adoption.json": "51ba014eb10ced1f0eb47c6ae388b7f687940b12d417f2f2aef719dd49803c22",
+    "location-image-ai-formatter-adoption.json": "8691307c5ce80dfe561db53d152b3ded2717cd78750fd0e72cc9401ba7f76d79",
+    "location-image-ai-formatter-equivalence.json": "ce2c3c697589254d4c0cc16375db483ffc94bd72b399982bae607a88e5d0ea3c",
+    "root-barcode-reconciliation-preflight-disposition.json": "278721538e50347180bd6451c59eba09a8fc21082d77dbbbdfbccde3f220c1dc"
+  },
+  "logReview": [
+    {
+      "attempt": 1,
+      "consoleWarnCounts": {
+        "MultiFormatReader: non-ReaderException from reader: FormatException": 24,
+        "MultiFormatReader: non-ReaderException from reader: NotFoundException": 684,
+        "MultiFormatReader: non-ReaderException from reader: NotFoundException: No Micro QR finder pattern found.": 54,
+        "MultiFormatReader: non-ReaderException from reader: ChecksumException": 58,
+        "MultiFormatReader: non-ReaderException from reader: NotFoundException: Dimensions could be not found.": 8
+      },
+      "consoleErrorOrPageerrorMarkers": [],
+      "nodeColorWarnings": 14
+    },
+    {
+      "attempt": 2,
+      "consoleWarnCounts": {
+        "MultiFormatReader: non-ReaderException from reader: NotFoundException": 757,
+        "MultiFormatReader: non-ReaderException from reader: NotFoundException: No Micro QR finder pattern found.": 101,
+        "MultiFormatReader: non-ReaderException from reader: ChecksumException": 101
+      },
+      "consoleErrorOrPageerrorMarkers": [],
+      "nodeColorWarnings": 8
+    }
+  ],
+  "testBoundary": {
+    "file": "tests/e2e/workspace/location-image-ai.spec.ts",
+    "executedAttempt1Sha256": "5af15c3bfa8db049edeec87eef98df82e6c709ce3b6ca99dcf606577d071e62e",
+    "executedAttempt2Sha256": "87eeefb9f8967de347f1eabc6447e8fece0488ca41d04b7d9931fba10cac839e",
+    "outsideApplicationFingerprint": true,
+    "currentFormattedSha256": "b3ddbf18a662fa1d4d69dca131a571e16c2a414800365bdf2347bb6b28eda899",
+    "formatterOnlyAfterRun": true,
+    "preFormatVerificationSha256": "2c462d18bd13d199178767bd5db2018eeb8e423bf517993076b6be9f611d82b7"
+  },
+  "limits": [
+    "First attempt remains exit1 with38pass/6fail; all failed inputs/results and6PNGs archived before correction.",
+    "Credential-free Vite real components/decoder with synthetic adapters; not authenticated production-backend or physical camera/keyboard evidence.",
+    "Multi-format decoder unsuccessful-format warnings retained. No console.error/pageerror marker found by explicit scan; not a zero-console claim.",
+    "Application source/build/runtime remain d173; the approved test-only working-tree correction is outside that fingerprint.",
+    "Executed affected test bytes87eeef were then formatted to b3ddbf under exact root authorization; scoped format/lint/diff passed. No additional browser run is claimed. Failed standalone scanner and initial AST comparator attempts are preserved; corrected parser comparison excludes SourceFile.text."
+  ]
+}

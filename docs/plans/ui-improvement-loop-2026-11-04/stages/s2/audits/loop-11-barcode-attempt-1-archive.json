@@ -1,0 +1,160 @@
+{
+  "exitCode": 1,
+  "stats": {
+    "startTime": "2026-11-08T03:42:26.061Z",
+    "duration": 432809.911,
+    "expected": 38,
+    "skipped": 0,
+    "unexpected": 6,
+    "flaky": 0
+  },
+  "files": [
+    {
+      "original": "tests/e2e/workspace/location-image-ai.spec.ts",
+      "archive": "output/ui-loop/s2/loop-11/barcode-attempt-1-archive/tests/e2e/workspace/location-image-ai.spec.ts",
+      "sha256": "5af15c3bfa8db049edeec87eef98df82e6c709ce3b6ca99dcf606577d071e62e",
+      "bytes": 14093
+    },
+    {
+      "original": "output/ui-loop/s2/loop-11/barcode-browser-phase.py",
+      "archive": "output/ui-loop/s2/loop-11/barcode-attempt-1-archive/output/ui-loop/s2/loop-11/barcode-browser-phase.py",
+      "sha256": "ed16341cfde315287d25153ecd31fb334a1e4c763935040d14a974e0ab007444",
+      "bytes": 1417
+    },
+    {
+      "original": "output/ui-loop/s2/loop-11/barcode-browser-attempt-1.json",
+      "archive": "output/ui-loop/s2/loop-11/barcode-attempt-1-archive/output/ui-loop/s2/loop-11/barcode-browser-attempt-1.json",
+      "sha256": "b15e014a8095340ae1920361dae1293880a3268522e5e271c3b8f627f8cac8e6",
+      "bytes": 68590
+    },
+    {
+      "original": "output/ui-loop/s2/loop-11/barcode-browser-attempt-1.log",
+      "archive": "output/ui-loop/s2/loop-11/barcode-attempt-1-archive/output/ui-loop/s2/loop-11/barcode-browser-attempt-1.log",
+      "sha256": "0e54c58a54ec5b9ec7bfdae09c14b016443d5f33cb05fe152d4a9455fe91331a",
+      "bytes": 1451926
+    },
+    {
+      "original": "output/ui-loop/s2/loop-11/barcode-browser-attempt-1-exit.json",
+      "archive": "output/ui-loop/s2/loop-11/barcode-attempt-1-archive/output/ui-loop/s2/loop-11/barcode-browser-attempt-1-exit.json",
+      "sha256": "d6553cf18efd4b443210ac57a245c055513ba9f341f6c3c09cab18fef7ce4917",
+      "bytes": 722
+    },
+    {
+      "original": "test-results/workspace/.last-run.json",
+      "archive": "output/ui-loop/s2/loop-11/barcode-attempt-1-archive/test-results/workspace/.last-run.json",
+      "sha256": "4dcc4a680dd54b6db20ea97d131d5ae9a6100081702c51ad12f35c2796b391e7",
+      "bytes": 341
+    },
+    {
+      "original": "test-results/workspace/location-image-ai-Job-loca-c68bc-nd-preserves-the-whole-feed-workspace-desktop/error-context.md",
+      "archive": "output/ui-loop/s2/loop-11/barcode-attempt-1-archive/test-results/workspace/location-image-ai-Job-loca-c68bc-nd-preserves-the-whole-feed-workspace-desktop/error-context.md",
+      "sha256": "5f3c8ae9a05b93e37023285ac2f811b92774989cc90278cca69559f26a8f794a",
+      "bytes": 10235
+    },
+    {
+      "original": "test-results/workspace/location-image-ai-Job-loca-c68bc-nd-preserves-the-whole-feed-workspace-desktop/test-failed-1.png",
+      "archive": "output/ui-loop/s2/loop-11/barcode-attempt-1-archive/test-results/workspace/location-image-ai-Job-loca-c68bc-nd-preserves-the-whole-feed-workspace-desktop/test-failed-1.png",
+      "sha256": "70f6aa5a38d098c7693a7d73aa71e80da8d837c0e322172488fdd729e010032c",
+      "bytes": 29941
+    },
+    {
+      "original": "test-results/workspace/location-image-ai-Job-loca-c68bc-nd-preserves-the-whole-feed-workspace-desktop/trace.zip",
+      "archive": "output/ui-loop/s2/loop-11/barcode-attempt-1-archive/test-results/workspace/location-image-ai-Job-loca-c68bc-nd-preserves-the-whole-feed-workspace-desktop/trace.zip",
+      "sha256": "bac8b5ffdddc484ce8c705dcae35deb4cd8f3bfbe95e7ab93384930ef2b871d8",
+      "bytes": 241752
+    },
+    {
+      "original": "test-results/workspace/location-image-ai-Job-loca-c68bc-nd-preserves-the-whole-feed-workspace-mobile/error-context.md",
+      "archive": "output/ui-loop/s2/loop-11/barcode-attempt-1-archive/test-results/workspace/location-image-ai-Job-loca-c68bc-nd-preserves-the-whole-feed-workspace-mobile/error-context.md",
+      "sha256": "5f3c8ae9a05b93e37023285ac2f811b92774989cc90278cca69559f26a8f794a",
+      "bytes": 10235
+    },
+    {
+      "original": "test-results/workspace/location-image-ai-Job-loca-c68bc-nd-preserves-the-whole-feed-workspace-mobile/test-failed-1.png",
+      "archive": "output/ui-loop/s2/loop-11/barcode-attempt-1-archive/test-results/workspace/location-image-ai-Job-loca-c68bc-nd-preserves-the-whole-feed-workspace-mobile/test-failed-1.png",
+      "sha256": "1ba52c636aea8d8a16fcb3291b6997aa9a23fe986a84b523ff6ad6d15db00ff8",
+      "bytes": 89010
+    },
+    {
+      "original": "test-results/workspace/location-image-ai-Job-loca-c68bc-nd-preserves-the-whole-feed-workspace-mobile/trace.zip",
+      "archive": "output/ui-loop/s2/loop-11/barcode-attempt-1-archive/test-results/workspace/location-image-ai-Job-loca-c68bc-nd-preserves-the-whole-feed-workspace-mobile/trace.zip",
+      "sha256": "3693b796d8ce7806fa10b61fdf85ea3dc9c1fa74fe27170dd10ecd97f84914bd",
+      "bytes": 462540
+    },
+    {
+      "original": "test-results/workspace/location-image-ai-short-lo-9a91b-chable-and-crop-aligned-en--workspace-desktop/error-context.md",
+      "archive": "output/ui-loop/s2/loop-11/barcode-attempt-1-archive/test-results/workspace/location-image-ai-short-lo-9a91b-chable-and-crop-aligned-en--workspace-desktop/error-context.md",
+      "sha256": "a8e74fd35e59fd73bb3243a5d6c21a60121e1482f664e44a45c838c47374c7c0",
+      "bytes": 9167
+    },
+    {
+      "original": "test-results/workspace/location-image-ai-short-lo-9a91b-chable-and-crop-aligned-en--workspace-desktop/test-failed-1.png",
+      "archive": "output/ui-loop/s2/loop-11/barcode-attempt-1-archive/test-results/workspace/location-image-ai-short-lo-9a91b-chable-and-crop-aligned-en--workspace-desktop/test-failed-1.png",
+      "sha256": "ab70843ad4b11a63be22c2421b5ab06f364c125a47b5f544c309727fcbfd02ab",
+      "bytes": 62737
+    },
+    {
+      "original": "test-results/workspace/location-image-ai-short-lo-9a91b-chable-and-crop-aligned-en--workspace-desktop/trace.zip",
+      "archive": "output/ui-loop/s2/loop-11/barcode-attempt-1-archive/test-results/workspace/location-image-ai-short-lo-9a91b-chable-and-crop-aligned-en--workspace-desktop/trace.zip",
+      "sha256": "6e298f66b7c76ad0d700aae9021a92b25988e3861c04cd21b962ebb9784fb30a",
+      "bytes": 1286443
+    },
+    {
+      "original": "test-results/workspace/location-image-ai-short-lo-9a91b-chable-and-crop-aligned-en--workspace-mobile/error-context.md",
+      "archive": "output/ui-loop/s2/loop-11/barcode-attempt-1-archive/test-results/workspace/location-image-ai-short-lo-9a91b-chable-and-crop-aligned-en--workspace-mobile/error-context.md",
+      "sha256": "a8e74fd35e59fd73bb3243a5d6c21a60121e1482f664e44a45c838c47374c7c0",
+      "bytes": 9167
+    },
+    {
+      "original": "test-results/workspace/location-image-ai-short-lo-9a91b-chable-and-crop-aligned-en--workspace-mobile/test-failed-1.png",
+      "archive": "output/ui-loop/s2/loop-11/barcode-attempt-1-archive/test-results/workspace/location-image-ai-short-lo-9a91b-chable-and-crop-aligned-en--workspace-mobile/test-failed-1.png",
+      "sha256": "c2a1c2ade6eb8bfa86d0f90e4c3d9cb0b850bcdad87d4d5c0a27e19efd05e75c",
+      "bytes": 165434
+    },
+    {
+      "original": "test-results/workspace/location-image-ai-short-lo-9a91b-chable-and-crop-aligned-en--workspace-mobile/trace.zip",
+      "archive": "output/ui-loop/s2/loop-11/barcode-attempt-1-archive/test-results/workspace/location-image-ai-short-lo-9a91b-chable-and-crop-aligned-en--workspace-mobile/trace.zip",
+      "sha256": "8dd4a1377b382a933dfca0ba92000eaf967c7a8c094ab2c1a92e1138ff027455",
+      "bytes": 2011961
+    },
+    {
+      "original": "test-results/workspace/location-image-ai-short-lo-f9eb0-chable-and-crop-aligned-th--workspace-desktop/error-context.md",
+      "archive": "output/ui-loop/s2/loop-11/barcode-attempt-1-archive/test-results/workspace/location-image-ai-short-lo-f9eb0-chable-and-crop-aligned-th--workspace-desktop/error-context.md",
+      "sha256": "d1148a755cdb27592f5c24ea36d6c7ea959b14c8e6a567131ed3ce665b71d6e2",
+      "bytes": 10154
+    },
+    {
+      "original": "test-results/workspace/location-image-ai-short-lo-f9eb0-chable-and-crop-aligned-th--workspace-desktop/test-failed-1.png",
+      "archive": "output/ui-loop/s2/loop-11/barcode-attempt-1-archive/test-results/workspace/location-image-ai-short-lo-f9eb0-chable-and-crop-aligned-th--workspace-desktop/test-failed-1.png",
+      "sha256": "12dcad2cd21489c14d1872c598da7d0281a56a820b4ea811a258824bfa6e428d",
+      "bytes": 61219
+    },
+    {
+      "original": "test-results/workspace/location-image-ai-short-lo-f9eb0-chable-and-crop-aligned-th--workspace-desktop/trace.zip",
+      "archive": "output/ui-loop/s2/loop-11/barcode-attempt-1-archive/test-results/workspace/location-image-ai-short-lo-f9eb0-chable-and-crop-aligned-th--workspace-desktop/trace.zip",
+      "sha256": "4b2b9105bd145af03767a7ca9bd4d63de61d98306afdd6c69d54cbaa0587c460",
+      "bytes": 1095351
+    },
+    {
+      "original": "test-results/workspace/location-image-ai-short-lo-f9eb0-chable-and-crop-aligned-th--workspace-mobile/error-context.md",
+      "archive": "output/ui-loop/s2/loop-11/barcode-attempt-1-archive/test-results/workspace/location-image-ai-short-lo-f9eb0-chable-and-crop-aligned-th--workspace-mobile/error-context.md",
+      "sha256": "d1148a755cdb27592f5c24ea36d6c7ea959b14c8e6a567131ed3ce665b71d6e2",
+      "bytes": 10154
+    },
+    {
+      "original": "test-results/workspace/location-image-ai-short-lo-f9eb0-chable-and-crop-aligned-th--workspace-mobile/test-failed-1.png",
+      "archive": "output/ui-loop/s2/loop-11/barcode-attempt-1-archive/test-results/workspace/location-image-ai-short-lo-f9eb0-chable-and-crop-aligned-th--workspace-mobile/test-failed-1.png",
+      "sha256": "428e7aada1b40889582a6a856dd375b7244d1f8a3745c997526c8b272d273ff9",
+      "bytes": 174909
+    },
+    {
+      "original": "test-results/workspace/location-image-ai-short-lo-f9eb0-chable-and-crop-aligned-th--workspace-mobile/trace.zip",
+      "archive": "output/ui-loop/s2/loop-11/barcode-attempt-1-archive/test-results/workspace/location-image-ai-short-lo-f9eb0-chable-and-crop-aligned-th--workspace-mobile/trace.zip",
+      "sha256": "593eec02b529d547513400d9fca17c6c07c6cb2935912a9ee445a805f803d005",
+      "bytes": 2012943
+    }
+  ],
+  "pngs": 6,
+  "sourceCommit": "d17332bd1ffd74e13b86e16f29ee8007969c990e",
+  "archiveBeforeTestCorrection": true
+}

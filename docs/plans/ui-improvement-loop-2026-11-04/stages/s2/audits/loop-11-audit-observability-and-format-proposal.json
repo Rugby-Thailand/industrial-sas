@@ -1,0 +1,36 @@
+{
+  "status": "OFFLINE_PROPOSAL_NOT_ADOPTED_OR_EXECUTED",
+  "sourceBoundary": "d17332bd1ffd74e13b86e16f29ee8007969c990e",
+  "observability": {
+    "oldRunnerSha256": "56d46c176826eed1a0d1c5abed61a6466209611b5f16eb5cc951ac58ce3ec92c",
+    "proposedRunnerSha256": "790b9e061f27d213b3730758f4b44c1a4cd19ac6dde0c2267c93f5e708042850",
+    "diffSha256": "3ae295447a551abebd617a6250ed0040431162f17574496c1b1a81f4cf12476e",
+    "onlyArgvDelta": ["--output-format", "stream-json"],
+    "helpEvidence": "output/ui-loop/s2/loop-10/future-audit-observability-offline-note.json",
+    "modelEffortPromptDeadlineLifecycleUnchanged": true,
+    "limitations": [
+      "Advertised ACP stdout format only; actual emitted tool inputs/results untested. First already-planned ordinary group would be the first observation, not an extra pilot/retry.",
+      "Raw stdout/stderr combined log remains untouched; non-JSON warning lines retained. No verbose/debug/private-session inspection.",
+      "Full input read must still be demonstrated; output format never establishes compliance by itself."
+    ]
+  },
+  "runtimeFormatting": {
+    "proposal": "Serialize the future full verified compact companion with indent=0, ensure_ascii=False, retaining newline boundaries and every key/value/array/order. Both auditors receive the same file. Canonical/generated original reports remain untouched.",
+    "historicalOfflineStudy": "output/ui-loop/s2/loop-10/future-runtime-format-comparison.json",
+    "comparisonBytes": {
+      "actualLoop10": 457021,
+      "losslessIndent0": 304770
+    },
+    "requiredProof": "New-source exact original/source-title/metadata reversal plus recursive type-sensitive equivalence, independent root verification before freeze. Full companion remains mandatory, no projections/chunk omission.",
+    "noNewArtifactSerializedYet": true
+  },
+  "unchanged": [
+    "Rubric/benchmark/decisions/scoring",
+    "All required documents/pixels and full runtime traces/limits",
+    "Group count6permodel; one ordinary attempt pergroup unless separately released",
+    "Model/provider/effort/deadline/prompt content",
+    "No prior scores/findings supplied",
+    "No auth/business/fixture/package scope"
+  ],
+  "request": "Disposition for future Loop11 only before audit freeze. Independent capture/runtime continues; existing Loop10 raw/access/evidence unchanged."
+}

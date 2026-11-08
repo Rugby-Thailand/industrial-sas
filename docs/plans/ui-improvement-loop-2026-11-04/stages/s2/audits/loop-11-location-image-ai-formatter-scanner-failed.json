@@ -1,0 +1,9 @@
+{
+  "status": "FAILED",
+  "method": "Standalone scanner skipTrivia; no parser-driven template rescanning.",
+  "tokenArraysEqual": false,
+  "firstDifference": 61,
+  "tokenKinds": [15, 15],
+  "tokenLengths": [3248, 3214],
+  "note": "Not used as equivalence proof; raw scanner consumed later source inside a template token. Root exact whitespace approval is independent."
+}

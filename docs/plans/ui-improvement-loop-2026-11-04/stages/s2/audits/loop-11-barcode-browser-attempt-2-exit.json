@@ -1,0 +1,28 @@
+{
+  "sourceCommit": "d17332bd1ffd74e13b86e16f29ee8007969c990e",
+  "productionBuildId": "Tqtw7-rcpv-rzXV9PtY-0",
+  "testSha256": "87eeefb9f8967de347f1eabc6447e8fece0488ca41d04b7d9931fba10cac839e",
+  "authorizationSha256": "8c11b9c8857f414287ebee363182c547e29b41fb120254fa82925e364560f1b0",
+  "startedAt": "2026-11-08T03:50:59.340631+00:00",
+  "command": [
+    "pnpm",
+    "exec",
+    "playwright",
+    "test",
+    "--config",
+    "playwright.workspace.config.ts",
+    "tests/e2e/workspace/location-image-ai.spec.ts",
+    "--workers=1",
+    "--retries=0"
+  ],
+  "exitCode": 0,
+  "elapsedSeconds": 81.54,
+  "retries": 0,
+  "workers": 1,
+  "finishedAt": "2026-11-08T03:52:20.881855+00:00",
+  "testSha256After": "87eeefb9f8967de347f1eabc6447e8fece0488ca41d04b7d9931fba10cac839e",
+  "portsVerifiedFreeBefore": [3190, 3199, 3219],
+  "harness": "Credential-free Vite real components/decoder; synthetic adapter, not production-backend evidence.",
+  "authCalls": 0,
+  "businessWrites": 0
+}

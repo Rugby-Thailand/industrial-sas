@@ -1,0 +1,64 @@
+[
+  {
+    "command": [
+      "node",
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "src/features/finishedGoods/jobScan",
+      "src/features/finishedGoods/PackageScanScreen.test.tsx",
+      "src/features/finishedGoods/BarcodeCameraBox.test.tsx",
+      "src/features/finishedGoods/BarcodeImagePicker.test.tsx",
+      "src/features/finishedGoods/BarcodeCropControls.test.tsx",
+      "src/features/finishedGoods/BarcodeLocationImage.test.tsx",
+      "src/features/finishedGoods/useBarcodeCamera.test.tsx",
+      "src/features/finishedGoods/DestinationScanner.test.tsx",
+      "src/components/providers/AppProviders.test.tsx",
+      "src/components/providers/HrAccessProvider.test.tsx",
+      "src/components/system/WebVitals.test.tsx",
+      "src/app/[locale]/error.test.tsx",
+      "src/app/[locale]/(desktop)/error.test.tsx",
+      "tests/integration/vercel-source-upload.integration.test.ts",
+      "--reporter=json",
+      "--outputFile=output/ui-loop/s2/loop-11/focused-attempt-1.json"
+    ],
+    "exitCode": 1,
+    "seconds": 142.62790441699326,
+    "env": {
+      "VITEST_MAX_WORKERS": "1"
+    },
+    "attempt": 1,
+    "sourceReceipt": "focused-attempt-1-source.json",
+    "sourceReceiptSha256": "0be56c9341f7f48063ca809e0f78c7627c26245d609a1a374c5520bedf44fdf2"
+  },
+  {
+    "command": [
+      "node",
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "src/features/finishedGoods/jobScan",
+      "src/features/finishedGoods/PackageScanScreen.test.tsx",
+      "src/features/finishedGoods/BarcodeCameraBox.test.tsx",
+      "src/features/finishedGoods/BarcodeImagePicker.test.tsx",
+      "src/features/finishedGoods/BarcodeCropControls.test.tsx",
+      "src/features/finishedGoods/BarcodeLocationImage.test.tsx",
+      "src/features/finishedGoods/useBarcodeCamera.test.tsx",
+      "src/features/finishedGoods/DestinationScanner.test.tsx",
+      "src/components/providers/AppProviders.test.tsx",
+      "src/components/providers/HrAccessProvider.test.tsx",
+      "src/components/system/WebVitals.test.tsx",
+      "src/app/[locale]/error.test.tsx",
+      "src/app/[locale]/(desktop)/error.test.tsx",
+      "tests/integration/vercel-source-upload.integration.test.ts",
+      "--reporter=json",
+      "--outputFile=output/ui-loop/s2/loop-11/focused-attempt-2.json"
+    ],
+    "exitCode": 0,
+    "seconds": 129.8621908329951,
+    "env": {
+      "VITEST_MAX_WORKERS": "1"
+    },
+    "attempt": 2,
+    "sourceReceipt": "focused-attempt-2-source.json",
+    "sourceReceiptSha256": "036c85ffe6cef1b19b8311c47354f2e181390022e6a65cd5655ba2d139932c00"
+  }
+]

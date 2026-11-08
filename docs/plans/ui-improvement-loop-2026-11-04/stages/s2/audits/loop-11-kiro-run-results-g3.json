@@ -1,0 +1,19 @@
+[
+  {
+    "status": "fulfilled",
+    "value": {
+      "group": 3,
+      "startedAt": "2026-11-08T04:45:04.117Z",
+      "finishedAt": "2026-11-08T04:51:19.147Z",
+      "exitCode": 0,
+      "runtimeCompanion": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-qa-compact.json",
+      "screens": [
+        "scan-records-no-match",
+        "scan-saved",
+        "scan-records-delete-confirm",
+        "package-scan",
+        "package-scan-progress"
+      ]
+    }
+  }
+]

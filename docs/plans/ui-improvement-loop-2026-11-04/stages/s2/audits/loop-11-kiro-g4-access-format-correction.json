@@ -1,0 +1,7 @@
+{
+  "receipt": "kiro-g4-access-receipt.json",
+  "receiptSha256": "7d4cee59f130e53e02f63dfdaf18e54e79d201512b959ce6aa8b9893d774ac1f",
+  "field": "attestationFormat",
+  "correction": "The raw group4 notes use a full first PNG path, a full rubric path and a full optional-original path, with ellipsis-prefixed document/PNG paths elsewhere. The inherited receipt wording about full PRODUCT/runtime paths is imprecise. Actual stream arguments identify exact mandatory files. Abbreviations alone are not wrong-file proof.",
+  "impact": "No change to raw report, returned-payload proof, gaps, scores or finalGateEligible=false."
+}

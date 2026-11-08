@@ -1,0 +1,20 @@
+{
+  "status": "PROPOSAL_ONLY_NOT_APPLIED",
+  "file": "tests/e2e/workspace/location-image-ai.spec.ts",
+  "beforeSha256": "5af15c3bfa8db049edeec87eef98df82e6c709ce3b6ca99dcf606577d071e62e",
+  "proposedAfterSha256": "87eeefb9f8967de347f1eabc6447e8fece0488ca41d04b7d9931fba10cac839e",
+  "diffSha256": "c461eeed30f84d7d3daad56aa6044af047b8b07f0f3c40cfea36b48e8337d258",
+  "scope": [
+    "Two exact localized selected-image AI labels reflect current JobScan.readSelectedImageAi.",
+    "Replace obsolete icon-width<=48 expectation with actual approved full-width labeled action geometry plus minimum48pxheight and viewport bounds.",
+    "Existing camera-feed aspect/width/contain/overflow, crop geometry, lower-edge close, exact labels/flags/handlers/actions/timeouts otherwise unchanged."
+  ],
+  "sourceBasis": [
+    "BarcodeCameraBox no longer passes compact for expanded presentation since214ec14a; unchanged in Loop11.",
+    "BarcodeImagePicker selected-image AI key introduced99db4f83; exact EN/TH current strings."
+  ],
+  "limits": [
+    "Current firstattempt incomplete; preserve full failures before repair.",
+    "No app/shared/harness changes or retry authorized by this proposal; root-owned test requires disposition."
+  ]
+}

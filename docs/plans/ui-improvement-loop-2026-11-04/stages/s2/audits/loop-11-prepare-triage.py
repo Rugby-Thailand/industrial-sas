@@ -1,0 +1,59 @@
+from pathlib import Path
+import json
+p=Path(__file__).resolve().parent
+raw=json.loads((p/'raw-triage-index.json').read_text())
+d={}
+def put(ids,status,decision):
+    for key in ids.split():
+        assert key not in d,key
+        d[key]=(status,decision)
+put('sol-01 sol-03','copy-proposal','The existing barcode mode includes local image reading. Prepare exact compact TH/EN acquisition labels with source/camera context and no AI/validation implication; do not add a new source flow or hide explicit Close.')
+put('sol-02 sol-06 sol-08 sol-11 sol-12 sol-13','coverage-open','Physical camera, software keyboard, touch crop, glare/gloves and field use remain unverified. Emulated camera/viewport and synthetic-adapter tests are not hardware proof; preserve the limitation without inventing a device pass.')
+put('sol-04 sol-05 opus-12','next-owned-density','Both auditors identify the same acquisition stack crowding the required pair. Direct TH pixel inspection confirms product input under footer. Prepare a default-compatible compact placement of existing camera/image/help controls and distinct photo-AI icon; preserve 48px targets, visible latest identity, next-field/status/Undo, camera instance and every source action. Do not auto-close/stop scanning or invent readiness behavior.')
+put('sol-07','coverage-bounded-only','Pending delete remains mocked caller evidence. Existing live delete cleanup authorization is not a release for a new held deletion trace; no live delete solely for footer order.')
+put('sol-09 sol-10 sol-15 sol-16 opus-53','coverage-blocked','Real package assignment pending/completion remains CLOSED/unexecuted. Only a separate pinned root OPEN window may execute it; do not infer assignment from review pixels, checkbox or mocked callers. Preserve no-retry/write/auth budgets.')
+put('sol-14 opus-44','next-owned-wrap','Both auditors and direct TH pixel inspection confirm จำนวน splits inside the approved sentence. Preserve exact factual copy; use a narrow owned word-boundary presentation that keeps this compound intact, without global typography or making the entire long sentence nowrap.')
+put('opus-01','copy-deferred','Task-title alternative is a P3; retain current approved title/step instruction for this bounded next loop. Any title rename needs exact localized disposition and caller selectors, not score-driven churn.')
+put('opus-02 opus-05 opus-08 opus-13 opus-17 opus-25 opus-33 opus-41 opus-43 opus-48 opus-50 opus-57 opus-59','coverage-open','Retain the exact missing state or transition. Existing caller/synthetic evidence is not a screenshot or live backend/hardware proof. Add only truthful states within ordinary approved capture scope; no new mutation/auth retry, fabricated decoder lifecycle, beep/torch capability or business completion.')
+put('opus-03 opus-34','unsupported-behavior','Decoder exposes no reliable candidate-size/hold-still signal. Do not invent dynamic prompts or alter recognition/lifecycle. Raw finding retained; truthful current aim/starting/error statuses remain.')
+put('opus-04','presentation-deferred','Retain current local-only/no-AI and format/size guidance. Do not move limits solely to failure or silently omit them; density work may reuse the existing disclosure without changing meaning.')
+put('opus-06','partly-not-adopted','Close scanner closes the owning panel including denied/image states; it does not assert video is running. Existing search fallback remains. An additional focus shortcut is a separate behavior proposal, not necessary for current owned density work.')
+put('opus-07','unapproved-seam','Pre-accept resolver/query and invalidity claims are not authorized. Optional loaded-row bridge proof did not establish freshness; no source adoption or new queries. Unknown/ambiguous/filtered-out context is not invalidity evidence.')
+put('opus-09','copy-proposal','Prepare concise exact empty-ticket explanation that includes existing Add ticket/manual route and required-pair context. Retain one primary acquisition and avoid decorative empty-state filler or a duplicate CTA.')
+put('opus-10 opus-15 opus-19 opus-21 opus-30 opus-36 opus-38','coverage-partly-present','Other frozen groups already contain incomplete/complete intake, saved, blocked, populated/all/no-match/outage records and accepted/rejected package states. Do not call them stage-wide absent. Initial-load, duplicate/bulk and named unrepresented transitions remain separate; assignment remains CLOSED.')
+put('opus-11','next-owned-tone','Actual input source applies aria-invalid destructive border while missing hint/badge use warning; TH pixel confirms mismatch. Add owned missing-field aria-invalid warning border override, preserving aria-invalid, describedby, focus and validation. No shared Input/token edit.')
+put('opus-14','next-owned-wrap','Keep exact factual locationNotStock text. Bind only the cited Thai word พาเลท in owned display; avoid break-keep on the whole sentence because long Thai phrases may overflow. Apply to existing owned callers and inspect phone/desktop.')
+put('opus-16','copy-proposal','The moved source caption remains ambiguous. Propose an explicit source label while retaining its metadata position away from code-progress badges; do not move Barcode back beside required-code status or imply every source was read by a decoder.')
+put('opus-18','partial-owned-layout','Keep per-record status even in filtered views; it remains meaningful for selection and announcements. Evaluate a narrower desktop facts column and compact wrapping with 48px Set location action; no hidden status or new row behavior.')
+put('opus-20','owned-wrap-evaluate','Distinguish localized Floor 1 (already bound) from trailing numeral in stored locationName. Preserve original data and spoken path separators; evaluate only display binding of trailing name word+number, not nowrap on unbounded entire segments.')
+put('opus-22','behavior-out-of-scope','Scan-to-search is a new foreground/routing interaction. Do not add a scanner or change scan routing as a presentation correction.')
+put('opus-23','copy-source-review','Compare actual search fields before proposing a term: partName source may support product name wording, but no unsupported search capability claim. Exact bilingual copy disposition required before change.')
+put('opus-24','copy-deferred','More explicit destination wording is P3; existing href/action remains correct. Retain during bounded density/wrap loop unless combined exact copy disposition is supplied.')
+put('opus-26','next-owned-layout','Stack existing Job label/value like the already stacked location fact in delete preview. Preserve values, labels, handlers, pending predicates and footer order; no live deletion for visual proof.')
+put('opus-27 opus-28 opus-31','behavior-out-of-scope','No change to sameSize meaning, fullness, order, automatic routing or assignment. Do not invent dimensional assumptions in copy. Existing separate scanners and remove/rescan semantics remain.')
+put('opus-29','copy-deferred','Retain root-reviewed record-storage purpose and current locale titles. A literal title alignment is not justification for changing factual lifecycle meaning.')
+put('opus-32','presentation-deferred','A full-width fullness row retains usable targets and long product identity. Avoid forcing code/product and all stepper controls into one390px row. Revisit only with actual bounds and no numeric/assignment changes.')
+put('opus-35','not-adopted','Retain existing root-reviewed outline Done hierarchy and enabled zero-count closure. Do not reverse prior choice solely for this score; captured group has zero accepted units and the proposed conditional priority concerns another state.')
+put('opus-37','next-owned-spacing','Evaluate acquisition icon/gap proportions with the density correction; preserve full visible labels, 48px targets and desktop order. Do not add 2+1 rows that worsen primary-pair reach without actual pixels.')
+put('opus-39','not-adopted','English Close photos was an exact coordinator-approved Loop11 correction. Retain actual retained-photo behavior and explicit label; do not revert to previously criticized long Close Photo AI solely for a conflicting opinion.')
+put('opus-40','next-owned-icon','Use existing Trash2/ghost IconButton for removing one photo, retaining exact localized accessible name,48px target, remove callback/selection lifetime. Keep X for closing a foreground.')
+put('opus-42','next-owned-density','Group existing crop confirmation controls as primary and keep current-image AI separate from new-source alternatives. Consider a default-compatible existing disclosure layout; no new source route, auto-cancel, crop reset or hidden required controls. Preserve DestinationScanner defaults and actual selected-image lifecycle.')
+put('opus-45','next-owned-context','Show the same actual mapped/unmapped status and recorded-location label in the correction context using existing baseline fields and strings. No query, resolver, location editing or mapping inference; keep date as secondary metadata.')
+put('opus-46','not-approved-numeric','Root explicitly declined ±1 because min0/stepany does not define a domain increment. Preserve direct entry, blank/zero/decimal, parser/payload and pending semantics. No arithmetic/control utility.')
+put('opus-47 opus-52','not-adopted','Same semantic dismissal may have two controls with the same name; no established accessibility defect. Do not hide valid controls from accessibility tree or modify shared Dialog solely to make names unique.')
+put('opus-49','shared-copy-boundary','Unavailable label belongs to shared presentation decision. Retain existing copy and source; no shared banner/query-state edit by Stage2.')
+put('opus-51','shared-boundary','Native checkbox dark-mode styling is shared. Keep raw P3 observation; no appearance-none replacement or token change without shared owner review and contrast/keyboard evidence.')
+put('opus-54 opus-55','shared-copy-not-adopted','Keep exact approved contextual discard strings and optional plain-string API. Do not add ticket identities/rich markup or mutate shared metadata semantics solely for P3; caller focus/history proof remains.')
+put('opus-56','behavior-out-of-scope','Audio/vibration changes behavior and physical feedback, not only pixels. No such effect is exposed by current scanner and no device preference contract is approved. Preserve raw benchmark concern without adding beep/haptics.')
+put('opus-58','next-owned-wrap','Keep existing factual rejection copy and resolver error. Use narrowly owned Thai word-boundary presentation if feasible; do not shorten shared Notice text or change error meaning without exact copy disposition.')
+assert len(d)==75,(len(d),[r['id'] for r in raw if '-'.join(r['id'].split('-')[2:]) not in d])
+group_by_screen={}
+for model in ['sol','opus']:
+ for group in range(1,7):
+  for screen in json.loads((p/f'raw-{model}-g{group}.json').read_text())['screens']:group_by_screen[(model,screen['id'])]=group
+rows=[]
+for f in raw:
+ key='-'.join(f['id'].split('-')[2:]);status,decision=d[key]
+ rows.append({**f,'group':group_by_screen[(f['auditor'],f['screen'])],'disposition':status,'decision':decision,'rawFindingPreserved':True,'protocolLimit':'Required text context clipping unrecovered; all image payloads exact but semantic attention remains attestation' if f['auditor']=='opus' else 'Full text returned; supplemental PNG accesses attested with generic CLI observation limit'})
+with (p/'triage.json').open('x') as stream:json.dump({'sourceCommit':'d17332bd1ffd74e13b86e16f29ee8007969c990e','findings':rows,'all75Preserved':True,'implementedByThisTriage':False,'gate':'NOT PASSED: Sol2/Opus9screens below9; allKirogroups mandatory-text ineligible; packageassignment CLOSED'},stream,ensure_ascii=False,indent=2);stream.write('\n')
+print('75 unchanged raw findings individually triaged')

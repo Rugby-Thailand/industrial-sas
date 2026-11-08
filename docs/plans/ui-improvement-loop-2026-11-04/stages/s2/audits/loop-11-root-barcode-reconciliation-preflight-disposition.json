@@ -1,0 +1,88 @@
+{
+  "createdAt": "2026-11-08T03:53:58.123315+00:00",
+  "status": "approved-format-only-and-offline-preflight-v2",
+  "barcodeIndependentStructuralReview": {
+    "attempt1": {
+      "passed": 38,
+      "failed": 6,
+      "cases": 44
+    },
+    "attempt2AffectedFile": {
+      "passed": 16,
+      "failed": 0
+    },
+    "retainedOtherSpecsPassed": 28,
+    "reconciledUniqueCases": 44,
+    "matchedBy": "exact file/title/project",
+    "perCaseTimeoutsUnchanged": true,
+    "retries": 0,
+    "reportErrors": 0,
+    "singleRun44PassClaim": false
+  },
+  "formatter": {
+    "beforeSha256": "87eeefb9f8967de347f1eabc6447e8fece0488ca41d04b7d9931fba10cac839e",
+    "afterSha256": "b3ddbf18a662fa1d4d69dca131a571e16c2a414800365bdf2347bb6b28eda899",
+    "delta": "Only collapse the exact localized name ternary onto one line; no tokens/values/actions/assertions changed.",
+    "mayApplyNowAfterClosedAttempt": true
+  },
+  "preparer": {
+    "sha256": "0179eae6e7907327cd2f3f7d407c763081a43b35a0e7c7c0abe9232ec63e8424",
+    "sourceDiffRead": true,
+    "syntaxParsedNotExecuted": true,
+    "delta": "Reconciled current-source allCasesPassed + authorized attempt2 exit0; preserve first exit1 and include both exit receipts identically for auditors.",
+    "mayPrepareOfflineAfterReconciliationWritten": true
+  },
+  "conditions": [
+    "Preserve original first failed reports, execution receipts, test hashes, formatting failure and authorized passing attempt without rewriting.",
+    "Apply only exact formatter delta, then scoped formatting/ESLint/diff check; no browser rerun needed for whitespace-only change.",
+    "Write source-bound barcode reconciliation referencing both raw reports/exits and exact test correction/format hashes; all44 is reconciliation, never a single clean run.",
+    "Keep original preparer unchanged. V2 may generate frozen inputs offline only after current hashes/reconciliation and all prior prerequisites pass. Confirm pairwise mandatory inputs include first failed exit receipt and second passing exit receipt.",
+    "Provide final freeze/prompt/runner/preflight hashes before model launch. No audit/model/auth launch or retry is granted by this review."
+  ],
+  "bindings": [
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/audit-input-v2-preparation.json",
+      "sha256": "316465b8d4e6871f0ed9afae9deecec53d904308a201a68bab68ba361165478d"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/prepare-audit-inputs.py",
+      "sha256": "2ecce39c1b12d04de5a1de09347dd0affa364a6291655a70e20b091e66f5ea50"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/prepare-audit-inputs-v2.py",
+      "sha256": "0179eae6e7907327cd2f3f7d407c763081a43b35a0e7c7c0abe9232ec63e8424"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/prepare-audit-inputs-v2.py.diff",
+      "sha256": "1b41c4ddd4c8ac421d72dc202a4155bb39e1585afc8651cf877d7b6e88c10761"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/location-image-ai-formatter-only.diff",
+      "sha256": "8058379ff3aadd0907c0275b5ff935b9a88800c985defd197021a6810c623112"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/location-image-ai-formatted-proposal.spec.ts.txt",
+      "sha256": "b3ddbf18a662fa1d4d69dca131a571e16c2a414800365bdf2347bb6b28eda899"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/barcode-browser-attempt-1.json",
+      "sha256": "b15e014a8095340ae1920361dae1293880a3268522e5e271c3b8f627f8cac8e6"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/barcode-browser-attempt-2.json",
+      "sha256": "e270c47c9a54b5152e4bbaf392a8f76fee2e642153cde9803c4ab626899acf2f"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/barcode-browser-attempt-1-exit.json",
+      "sha256": "d6553cf18efd4b443210ac57a245c055513ba9f341f6c3c09cab18fef7ce4917"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/barcode-browser-attempt-2-exit.json",
+      "sha256": "ec1126629de2cfe769401b89bca480409cdeab480b1d11bc689e5bc9422af3fa"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/barcode-attempt-1-archive.json",
+      "sha256": "c5da2e676c4a567f9d9a54d068412ff9cddf3b889e80af4fc36dbbdae380e182"
+    }
+  ]
+}

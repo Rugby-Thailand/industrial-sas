@@ -1,0 +1,63 @@
+{
+  "sourceCommit": "d17332bd1ffd74e13b86e16f29ee8007969c990e",
+  "base": "dd9a2d01e2bb9574af4f59a1ba46932560b603ed",
+  "method": "TypeScript AST enumerates function declarations/expressions/arrows whose body contains no JSX. Exact function text multisets compared, including callback bodies; rendering functions deliberately excluded. This source check is not runtime/permission/completion proof.",
+  "records": [
+    {
+      "file": "src/features/finishedGoods/BarcodeImagePicker.tsx",
+      "nonRenderFunctionCount": 22,
+      "exactFunctionTextMultisetEqual": true,
+      "beforeSha256": "9ddda90157d38e262d367e7ced03ecfee1f4b006f0a992a52979b1eb7d5c25b2",
+      "afterSha256": "904a866b14177643fc0e64ccd23ece2b17a86b85534304c8d52c87df7ac739d6"
+    },
+    {
+      "file": "src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx",
+      "nonRenderFunctionCount": 21,
+      "exactFunctionTextMultisetEqual": true,
+      "beforeSha256": "2016e2f53357a35ad1b3d65744ed72453f38a43ee1b842a933be740351d3a0e7",
+      "afterSha256": "8f2e1fcb4466776fcb59bb098625079fb4f51c12b934f8db62ca6bffa4669700"
+    },
+    {
+      "file": "src/features/finishedGoods/jobScan/JobScanRecordRow.tsx",
+      "nonRenderFunctionCount": 4,
+      "exactFunctionTextMultisetEqual": true,
+      "beforeSha256": "862a5bf06b2ecfa47d018d333eaa1987c573ae57c1f447095b2bf5166ff090ed",
+      "afterSha256": "2de85ecce1c40a6b921adb47e5da875ea5d21b0a43e8d496f1215b1fcd84bf7d"
+    },
+    {
+      "file": "src/features/finishedGoods/jobScan/JobScanRecords.tsx",
+      "nonRenderFunctionCount": 65,
+      "exactFunctionTextMultisetEqual": true,
+      "beforeSha256": "23ec59b93ae35e8668f4255d9362c69d033535eab484e10ca7b0515c138d792e",
+      "afterSha256": "781b5263d66807765ab0318b46465bac0a8f73cf96ceffd456a4ac78117c35d5"
+    },
+    {
+      "file": "src/features/finishedGoods/jobScan/JobScanScreen.tsx",
+      "nonRenderFunctionCount": 75,
+      "exactFunctionTextMultisetEqual": true,
+      "beforeSha256": "5ff3fb0a541085f40057b37afd4d0b750c57eaf3d3c237e9bba7f65d79dd9ade",
+      "afterSha256": "dd8fd3669276b911b74666c7bf99e507cbf89eb9595fdf68ce8562cbf799386e"
+    },
+    {
+      "file": "src/features/finishedGoods/jobScan/PhotoCapture.tsx",
+      "nonRenderFunctionCount": 9,
+      "exactFunctionTextMultisetEqual": true,
+      "beforeSha256": "5e84dd49c80d0f999932aeacbd95fcc0eef0f8687881256673349681bb0ea302",
+      "afterSha256": "f3baa1ed8348f0fc71285418632270a8ea29b365fe458c1c384200583c40e44f"
+    },
+    {
+      "file": "src/features/finishedGoods/jobScan/ScanProgress.tsx",
+      "nonRenderFunctionCount": 4,
+      "exactFunctionTextMultisetEqual": true,
+      "beforeSha256": "377307a40365270798d4934d208c9008038dfd60a9159a2db588cbccd0580211",
+      "afterSha256": "519e795e68e552e58fa52b7cedf1bdfe2957ec82e88175e8322100500e7f2842"
+    },
+    {
+      "file": "src/features/finishedGoods/jobScan/TicketCard.tsx",
+      "nonRenderFunctionCount": 7,
+      "exactFunctionTextMultisetEqual": true,
+      "beforeSha256": "0b232d23e8d12e0cbf77263f07ea76d25c2da61000ad814c9a5eb667acac227e",
+      "afterSha256": "01598da5c3139933b4010229c9f6b15020f7f93eb5faebd6f6cf9122ce136ece"
+    }
+  ]
+}

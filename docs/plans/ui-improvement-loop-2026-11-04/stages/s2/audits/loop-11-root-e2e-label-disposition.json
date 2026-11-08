@@ -1,0 +1,18 @@
+{
+  "kind": "s2-loop11-root-owned-e2e-exact-label-delta",
+  "status": "approved-exact-test-only-delta",
+  "copyDispositionSha256": "43c36e3b50b507cffff6af0c90187f76c171fcc0bbbf6cb0bdeb8ae145693e39",
+  "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/tests/e2e/workspace/location-image-ai.spec.ts",
+  "beforeSha256": "5e0e40d2185e05f001ef6142945b512eaa1aa50ff203eef4e8cc93b8eca866f6",
+  "afterSha256": "5af15c3bfa8db049edeec87eef98df82e6c709ce3b6ca99dcf606577d071e62e",
+  "replacement": {
+    "before": "Close Photo AI",
+    "after": "Close photos",
+    "occurrences": 2
+  },
+  "conditions": [
+    "Only these two string replacements; unchanged exact flags, selectors, actions, assertions, locale Thai and timeouts.",
+    "Bind before/after bytes and run relevant existing coverage in an already authorized phase. This approval alone adds no auth/browser/backend scope.",
+    "Retain prior failed reports; no numerical controls or other root-owned test changes."
+  ]
+}

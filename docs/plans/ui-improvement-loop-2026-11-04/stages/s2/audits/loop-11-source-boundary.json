@@ -1,0 +1,15 @@
+{
+  "parentCheckpoint": "ebfafb6bda29bd3ec0b4452947bcc691e5893b12",
+  "integratedMain": "568c36e311a03e600d67c3c0cb301a08c9251815",
+  "mergeCommit": "dd9a2d01e2bb9574af4f59a1ba46932560b603ed",
+  "mergeTree": "d47e7e68da3bf437d20ddf717bf2c9a408551f64",
+  "preflightTreeEqual": true,
+  "conflicts": [],
+  "manualSharedEdits": [],
+  "productionAndHarnessDeltaFromCheckpoint": false,
+  "archiveDeltaPaths": 924,
+  "nonDocsChanges": [".prettierignore", "eslint.config.mjs"],
+  "backendAction": "none",
+  "frozenLoop10Source": "4cb6cdc1e97db15336e6ea7da0425fee23425faa",
+  "logSha256": "52844f0c59606a3f964da865635f4ba1b537ee7d4d28f0f669534f39cf2796e5"
+}

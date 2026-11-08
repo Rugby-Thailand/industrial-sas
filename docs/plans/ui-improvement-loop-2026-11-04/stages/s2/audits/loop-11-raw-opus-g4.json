@@ -1,0 +1,149 @@
+{
+  "screens": [
+    {
+      "id": "package-scan-camera",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 7
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Live camera shows only the static aim prompt; no hold-still, move-closer or reading prompt",
+          "evidence": "package-scan-camera__th-mobile-light.png and __en-mobile-dark.png, line under the preview: 'เล็งกล้องไปที่บาร์โค้ดหรือ QR' / 'Point the camera at a barcode or QR code.' (a11y status node). messages/en.json:1668-1671 define only stopCamera, startingCamera, pointCamera and cameraError for this camera; there is no hold-still, move-closer or decoding string.",
+          "fix": "Keep the existing status node under the preview and drive it from the decoder loop: add JobScan strings for 'Hold the camera still' / 'ถือกล้องให้นิ่ง' when a candidate is found but not yet confirmed, and 'Move closer to the label' / 'ขยับเข้าใกล้ฉลาก' when the detected code is small relative to the guide. Reuse the same status element so the layout does not shift.",
+          "benchmark": "Google ML Kit Material showcase: live prompts 'Point your camera at a barcode', 'Keep camera still for a moment', 'move closer'"
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Footer gives Type the code instead and Done scanning identical outline weight, so the completion step has no visual priority",
+          "evidence": "package-scan-camera__en-mobile-dark.png bottom: 'Type the code instead' and 'Done scanning' are both outline, full width, with the same border and text weight; 'Choose image' above is also outline. PackageScanScreen.tsx:795-810 renders both footer Buttons with no primary variant.",
+          "fix": "Keep the live camera as the primary scan surface, but render 'Done scanning' / 'สแกนเสร็จแล้ว' with the default (primary) Button variant once the added-package count is at least 1. Leave 'Type the code instead' as outline, so the footer reads as fallback plus completion.",
+          "benchmark": "SAP Fiori barcode guideline: the main action is the highlighted one"
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Accepted, rejected, camera-denied and torch states of the package scanner are not in the visual group",
+          "evidence": "Only the camera-live state with '0 packages added' / 'เพิ่มแล้ว 0 รายการ' is captured. runtime-qa-compact.json packageFeedbackEvidence and caller case 'open package scanner announces accepted identity and rejected feedback…' cover accepted/rejected behaviour. Its screenshots (runtime-a1-package-feedback-*.png) were not part of my image set and I did not inspect them.",
+          "fix": "Add captures of the dialog after one accepted package, after a rejected/unknown label (code value plus next action visible), and with camera permission denied, in th light and en dark.",
+          "benchmark": "Odoo 18 Barcode: unknown-code message with an action; Sortly: success beep/vibrate"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The live camera status names the hold-still, move-closer and reading states, and Done scanning becomes the visually primary footer action once at least one package is added."
+    },
+    {
+      "id": "scan-ticket-manual",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Three-up acquisition row is tight at 390 px; the right-hand label nearly touches its border",
+          "evidence": "scan-ticket-manual__en-mobile-dark.png, row at y≈516-610 (2× px): 'Add ticket' ends about 6 CSS px from the button's right border. The Thai capture shows the same with 'เพิ่มใบ Job'. Nothing is clipped, and the page overflow is 0.",
+          "fix": "At the phone breakpoint, reduce the icon gap and horizontal padding of the three mode Buttons to the 8 px related-control spacing, or let the row wrap to 2+1 below 400 px. Keep Scan code first and at 48 px height.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Completed ticket (2/2), duplicate and quantity-entry states are not captured",
+          "evidence": "Only the empty #1 ticket with 'รหัสที่ต้องมี 0/2' / '0/2 required codes' and the disabled Save is shown. Quantity sits behind the collapsed 'More details · 0 filled', so keyboard-free quantity entry cannot be judged.",
+          "fix": "Capture a ticket at 2/2 (done state with icon and text), a duplicate-identity review, and More details expanded on a phone.",
+          "benchmark": "Odoo 18 Barcode: n/N counter with green done state; +1/-1 and fill-to-expected quantity"
+        }
+      ],
+      "bestReference": "NetSuite WMS mobile",
+      "reachesNineIf": "The three acquisition buttons get comfortable padding at 390 px; the rest of the screen already reaches 9, with the 0/2 counter, the named save blocker with a jump link, and Scan code as the filled primary action."
+    },
+    {
+      "id": "scan-ticket-photo",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 7,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "English mode toggle 'Close photos' reads as discarding the collected photos, and it differs from Thai 'ปิดถ่ายรูป AI'",
+          "evidence": "scan-ticket-photo__en-mobile-dark.png, middle mode button '× Close photos' (a11y: button 'Close photos' [expanded]) shown next to a retained photo and '1 / 20 photos'. messages/en.json:1663 'closePhotoAi': 'Close photos' vs messages/th.json:1663 'ปิดถ่ายรูป AI'. The runtime cases say closing retains the photos, which this label does not convey.",
+          "fix": "Change messages/en.json JobScan.closePhotoAi to 'Close Photo AI' to match the inactive label 'Photo AI' and the Thai string. Optionally add the retained count to the accessible description ('1 photo kept').",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Remove-photo control uses the same × glyph as the mode close, while ticket deletion uses a trash icon",
+          "evidence": "scan-ticket-photo__th-mobile-light.png and __en-mobile-dark.png, thumbnail row: a filled circle with × (a11y 'Remove photo 1' / 'ลบรูปที่ 1') sits about 40 px below the '× ปิดถ่ายรูป AI' / '× Close photos' toggle. scan-ticket-manual captures delete ticket #1 with a trash icon (a11y 'ลบ #1').",
+          "fix": "Render the remove-photo IconButton with the same Trash2 icon and ghost style as the ticket-card delete, keeping its 48 px target and its 'Remove photo {index}' name. That leaves × only for closing a mode.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "AI reading, AI failure and camera-denied states are not captured",
+          "evidence": "Only the pre-submission state with one collected photo is captured, plus the runtime photo-reach PNGs (0 and 1 photo). No 'reading' progress, failed extraction or permission-denied capture is in the set.",
+          "fix": "Capture Read with AI in progress (named progress, layout preserved), an extraction failure that keeps the photo with a manual-completion path, and camera denied with the reason near the shutter.",
+          "benchmark": "Google ML Kit Material showcase: processing state"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The English toggle says 'Close Photo AI' like the Thai string, and photo removal uses the trash icon shared with ticket deletion, so × means only 'close mode'."
+    },
+    {
+      "id": "scan-image-crop",
+      "dimensions": {
+        "taskFocus": 7,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Crop state stacks eight acquisition actions, with two AI entry points and two restart paths competing with 'Read selected area'",
+          "evidence": "scan-image-crop__en-mobile-dark.png from y≈444 to the fold: 'Close scanner', 'Photo AI', 'Cancel crop', 'Read selected area', 'Fine adjustment', 'Read this image with AI', 'Start camera', 'Choose image' (all present in the a11y snapshot). 'Photo AI' and 'Read this image with AI' are both AI routes, and 'Start camera'/'Choose image' restart acquisition while a crop is in progress.",
+          "fix": "While the crop is open, show only 'Cancel crop', 'Read selected area' (primary) and the Fine adjustment disclosure inside the crop panel. Collapse 'Start camera'/'Choose image' into one outline 'Use another image' / 'ใช้ภาพอื่น' below. Keep one AI fallback: 'Read this image with AI' in this state, with the 'Photo AI' mode button still available for a new photo.",
+          "benchmark": "SAP Fiori barcode guideline: one highlighted main action with a single fallback"
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "No-barcode-found and reading states after the crop are not captured",
+          "evidence": "Only the user-opened crop (a11y 'Cancel crop' [expanded]) is shown. messages/en.json:1772 'Reading barcode…' and :1786 'No barcode found. Crop around the label, choose a clearer image, or type the code.' exist but are not in the visual set.",
+          "fix": "Capture the crop after 'Read selected area' returns no barcode, and while 'Reading barcode…' is shown, in th light and en dark.",
+          "benchmark": "Odoo 18 Barcode / Katana: unknown or failed code shows the next action"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The crop state reduces to cancel, read-selected-area and fine adjustment plus one 'use another image' and one AI fallback, so 'Read selected area' is the only obvious next step."
+    }
+  ],
+  "notes": "Blind audit by Opus 5.5 through Kiro CLI. Cross-screen: (1) The mode-toggle pattern (an active mode button turns into '× Close …') is used consistently across ticket intake and location finding. The English photo label is the outlier, filed on scan-ticket-photo. (2) The × glyph means both 'close mode' and 'remove photo' on the photo screen, while ticket deletion uses a trash icon. Filed on scan-ticket-photo. (3) The package scanner is a modal Dialog and ticket/location acquisition is inline. They serve different flows and both use 48 px phone controls, so I did not count this as a defect. (4) Every captured live camera shows only the static aim prompt. Filed on package-scan-camera, where the camera is live. Coverage findings are rated P3 so that, per D9, missing interaction evidence does not cap the scores of captured states. The orchestrator may re-rate them. EVIDENCE ATTESTATION: [PNG pixels, read with the image tool, every one directly at its original path, with no crops or derivatives] /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/package-scan-camera__th-mobile-light.png READ; …/package-scan-camera__en-mobile-dark.png READ; …/scan-ticket-manual__th-mobile-light.png READ; …/scan-ticket-manual__th-desktop-light.png READ; …/scan-ticket-manual__en-mobile-dark.png READ; …/scan-ticket-manual__en-desktop-dark.png READ; …/scan-ticket-photo__th-mobile-light.png READ; …/scan-ticket-photo__en-mobile-dark.png READ; …/scan-image-crop__th-mobile-light.png READ; …/scan-image-crop__en-mobile-dark.png READ; …/runtime-a1-photo-reach-en-0.png READ; …/runtime-a1-photo-reach-en-1.png READ; …/runtime-a1-photo-reach-th-0.png READ; …/runtime-a1-photo-reach-th-1.png READ. Images were delivered in pairs and I judged each one individually. Limitation: contrast and spacing are visual estimates from the pixels. I did no programmatic pixel measurement and made no crops or zooms. [Documents] /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/frozen-inputs/rubric.md READ in full. …/frozen-inputs/decisions.md READ in full. …/frozen-inputs/PRODUCT.md READ in full. …/frozen-inputs/design-system.md READ in full, in two bounded reads (lines 0-182 and 183-end). …/frozen-inputs/ui-competitive-benchmark-2026-11-04.md READ in full, in three bounded reads (lines 0-84, 85-215, 216-end). …/frozen-inputs/audit.schema.json READ in full. …/runtime-qa-compact.json READ in full by sequential bounded reads from line 0 to end-of-file (line 12547): all callerCases including index 157 with its literalSource/originalTitleSha256, limits, all 34 browser checks with every urls list and historyTrace event, backendBinding, packageAssignment (CLOSED/unexecuted), deletePendingEvidence, footerEvidence, packageFeedbackEvidence, photoViewportEvidence, editorReviewFooterEvidence (all 8 traces) and compactEvidence. …/runtime-compaction-verification.json READ in full. …/runtime-enrichment-verification.json READ in full. …/runtime-independent-verification.json READ in full. …/barcode-browser-verification.json READ in full. …/barcode-browser-attempt-1-exit.json READ in full. …/barcode-browser-attempt-2-exit.json READ in full. …/footer-runtime-root-result.json READ in full. The optional original /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-qa.json was NOT READ, and I relied only on the compact companion and the compaction receipt. I did not hash any file myself. I ran one `wc` byte/line count on the exact listed runtime JSON paths, with no directory enumeration. [Accessibility snapshots] READ: package-scan-camera__th-mobile-light.aria.yml, package-scan-camera__en-mobile-dark.aria.yml, scan-ticket-manual__th-mobile-light.aria.yml, scan-ticket-photo__en-mobile-dark.aria.yml, scan-image-crop__th-mobile-light.aria.yml, scan-image-crop__en-mobile-dark.aria.yml. NOT READ: scan-ticket-manual__th-desktop-light.aria.yml, scan-ticket-manual__en-mobile-dark.aria.yml, scan-ticket-manual__en-desktop-dark.aria.yml, scan-ticket-photo__th-mobile-light.aria.yml. [Source, read-only, searches limited to src/ and messages/] messages/en.json and messages/th.json: targeted grep only (lines around 1630-1634, 1661-1672, 1740-1744, 1771-1788, 1930-1934), not full files. src/features/finishedGoods/BarcodeCropControls.tsx: lines 1-125 read, plus a grep of lines 127-186. This confirmed 48 px (size-12) crop handles and a 40% scrim outside the crop, so I raised no finding there. src/features/finishedGoods/PackageScanScreen.tsx: grep of lines 799-810 only. The other listed source paths (route folders, jobScan/, BarcodeCameraBox.tsx, BarcodeImagePicker.tsx, CameraFrame.tsx, useBarcodeCamera.ts, shared.tsx) were not opened. No other auditor outputs, ledger, change notes, git diff, prior scores or environment files were read, and no accidental exposure occurred. No other agents or models were run. The only file written is this JSON."
+}

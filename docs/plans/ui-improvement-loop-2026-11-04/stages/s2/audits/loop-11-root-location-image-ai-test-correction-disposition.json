@@ -1,0 +1,48 @@
+{
+  "createdAt": "2026-11-08T03:48:52.421150+00:00",
+  "status": "approved-exact-test-only-delta-after-active-phase-closes",
+  "file": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/tests/e2e/workspace/location-image-ai.spec.ts",
+  "beforeSha256": "5af15c3bfa8db049edeec87eef98df82e6c709ce3b6ca99dcf606577d071e62e",
+  "afterSha256": "87eeefb9f8967de347f1eabc6447e8fece0488ca41d04b7d9931fba10cac839e",
+  "diffSha256": "c461eeed30f84d7d3daad56aa6044af047b8b07f0f3c40cfea36b48e8337d258",
+  "sourceReview": "Selected-image AI uses JobScan.readSelectedImageAi; exact EN/TH verified. Expanded camera no longer supplies compact since214ec14a; current noncompact picker is min-h-12 w-full and active camera has no adjacent source action. Fixture already asserts viewport width-32 for camera.",
+  "rootPreparationNote": "Initial in-memory check refused a global English literal replacement because it occurs twice. Exact localized block matched once and proposed after hash verified; no file was edited.",
+  "conditions": [
+    "Wait for current three-spec phase to finish normally; do not edit or interrupt it. Archive exact original test, report/logs and failed screenshots with hashes before applying.",
+    "Apply only supplied exact diff. The other English Read location with AI occurrence remains unchanged. Retain other assertions/actions/timeouts/camera/crop/close semantics; no app/shared/fixture/decoder changes.",
+    "After closure, run affected location-image-ai.spec.ts once in a separate ordinary fair slot with retries0/workers1 and unchanged timeouts. Do not rerun already-passing other specs merely for aggregation. Preserve first failures and reconcile exact file/case/source.",
+    "Any additional failure must be preserved and inspected; no further assertion changes or repeated retries authorized.",
+    "Record test-only source boundary/hashes honestly; production build/runtime evidence stays bound to d17332bd. Required lane and final preflight must pass before audit freeze/model launch."
+  ],
+  "bindings": [
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/tests/e2e/workspace/location-image-ai.spec.ts",
+      "sha256": "5af15c3bfa8db049edeec87eef98df82e6c709ce3b6ca99dcf606577d071e62e"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/location-image-ai-proposed.diff",
+      "sha256": "c461eeed30f84d7d3daad56aa6044af047b8b07f0f3c40cfea36b48e8337d258"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/location-image-ai-failure-proposal.json",
+      "sha256": "92bac887804da76906fb17c48f05192f1b5caa6efeb72dda7a9c5980546baa68"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/BarcodeCameraBox.tsx",
+      "sha256": "54574c5aa3b226a577548afd1f8f7735917b7abe6a26d82f857362524333d87f"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/BarcodeImagePicker.tsx",
+      "sha256": "904a866b14177643fc0e64ccd23ece2b17a86b85534304c8d52c87df7ac739d6"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/messages/en.json",
+      "sha256": "db3fdeca325ead04e90f9f75e3db2ff01fd61b871e7f269c01310335ebe4c884"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/messages/th.json",
+      "sha256": "a4e721ff762b85ba0ca037ebce17612cb34a06fd68e2915ed0959f2dbeaf621e"
+    }
+  ],
+  "noLiveAuthOrModelRelease": true
+}

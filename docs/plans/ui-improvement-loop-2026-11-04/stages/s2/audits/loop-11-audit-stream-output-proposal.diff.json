@@ -1,0 +1,5 @@
+{
+  "encoding": "utf8-exact-patch",
+  "sourceSha256": "3ae295447a551abebd617a6250ed0040431162f17574496c1b1a81f4cf12476e",
+  "text": "--- output/ui-loop/s2/loop-10/frozen-inputs/audit-kiro.mjs\n+++ output/ui-loop/s2/loop-11/audit-kiro-stream-json-proposed.mjs\n@@ -77,6 +77,8 @@\n             \"high\",\n             \"--trust-all-tools\",\n             \"--no-interactive\",\n+            \"--output-format\",\n+            \"stream-json\",\n             runtimeNote + prompt + \"\\n\\n\" + mandatoryNote,\n           ],\n           { stdio: [\"ignore\", \"pipe\", \"pipe\"] },\n"
+}

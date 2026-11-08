@@ -1,0 +1,133 @@
+{
+  "screens": [
+    {
+      "id": "scan-record-editor",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Thai scope description breaks mid-word (จำ|นวน) at 390 px",
+          "evidence": "scan-record-editor__th-mobile-light.png, description paragraph under the title: line 2 ends 'สินค้าคงคลัง จำ' and line 3 starts 'นวนในสต็อก'. String is messages/th.json:1914 (JobScan.editRecordDescription), rendered by JobScanRecordEditor.tsx:264 via DialogDescription. The same sentence fits on one line at 1440 (image #2), so the defect is phone-only.",
+          "fix": "Keep the compound together. Wrap 'จำนวนในสต็อก' (and 'ตำแหน่งที่ผูกไว้') in a rich-text tag rendered as <span className=\"whitespace-nowrap\">, or rewrite the sentence as short clauses separated by spaces at word boundaries. Then re-check the 390 px Thai capture.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Editor context line shows an unlabeled location and drops the record's location status",
+          "evidence": "All four editor captures: muted line 'ประตู 5 · 27 ก.ย. 2569 18:21' / 'ประตู 5 · Sep 27, 2026, 6:21 PM' with no label. JobScanRecordEditor.tsx:265-272 renders `locationCode ?? locationText` plus the date only. The saved row in the same flow is labelled 'ข้อความตำแหน่งที่บันทึก / Recorded location text' and carries 'รอระบุตำแหน่ง / Needs location' (originalRowText in the editorReviewFooterEvidence traces). Inside the editor the worker cannot tell whether 'ประตู 5' is a mapped location code or free text still waiting for a location.",
+          "fix": "Render this line as a small dl with the existing row wording: label 'ข้อความตำแหน่งที่บันทึก' or 'ตำแหน่ง', depending on which value is shown. Add the same StatusBadge the row uses ('รอระบุตำแหน่ง', warning tone with icon) when the record has no mapped location. Keep the date as 12 px metadata.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Quantity and sheets/pallet corrections need the soft keyboard",
+          "evidence": "scan-record-editor__th-mobile-light.png and __en-mobile-dark.png: 'จำนวน / Quantity' and both 'จ.น.แผ่น/พาเลท / Sheets/pallet' fields are plain 48 px inputs. The aria snapshot shows them as bare spinbuttons with no adjacent −/+ controls.",
+          "fix": "Add the existing IconButton −1/+1 pair (48 px targets, Thai/English accessible names that include the field name) beside the three numeric fields on phone layouts. Keep typed entry and the existing invalid-quantity blocker.",
+          "benchmark": "Odoo 18 Barcode: line editor offers +1/−1 and a number pad so quantity changes do not need the keyboard"
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Dialog close icon shares the accessible name 'ยกเลิก / Cancel' with the footer Cancel button",
+          "evidence": "scan-record-editor__th-mobile-light.aria.yml: two `button \"ยกเลิก\"` nodes, one for the footer and one for the top-right X.",
+          "fix": "Name the X control 'ปิด / Close' in the shared dialog close slot, or hide one of the two from the accessibility tree if they are deliberately identical, so screen-reader users do not hear two Cancel buttons.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Stale-record conflict, invalid-quantity blocker, pending save and save failure are not captured",
+          "evidence": "Only the pristine editor (images #1–4) and a locally dirty draft (supplemental footer PNGs) are captured. JobScanRecordEditor.tsx:274-296 renders recordConflict/reloadRecord and correctionRecovery states. The runtime companion lists passing caller tests for these states (JobScanRecordEditor.test.tsx: 'retains a stale correction draft…', 'keeps the contextual correction protected during a pending write…', 'describes the actual correction blocker in th/en'), but no pixels exist for them.",
+          "fix": "Capture th-390 and en-1440 frames of the editor with a stale record, an invalid quantity, a held save and a failed save.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The Thai description wraps at word boundaries on phones, the context line names what 'ประตู 5' is and shows its location status, and the numeric fields gain keyboard-free −/+ steppers."
+    },
+    {
+      "id": "scan-records-loading",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "English unavailable label is flatter than the Thai and loses the 'not yet' meaning",
+          "evidence": "scan-records-loading__th-mobile-light.png card text 'ยังโหลดข้อมูลไม่ได้' (can't load the data yet), compared with scan-records-loading__en-mobile-dark.png 'Data not loaded'. The banner above says the app keeps retrying, which the Thai card echoes and the English card does not.",
+          "fix": "Change the English string to 'Can't load records yet' so it matches the Thai meaning and the banner's retry message.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Initial animated loading and the reconnect-and-recover transition are not captured",
+          "evidence": "Images #5–8 show only the sustained-outage state. The decisions note describes an initial animated placeholder before this state, and the runtime shows the caller test 'shows a denied query instead of loading indefinitely'. No capture shows the first-load placeholder, the denied query, or the list repopulating after the connection returns.",
+          "fix": "Capture the first-second loading placeholder, the permission-denied variant and the post-reconnect list at th-390 and en-1440.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "It already meets the 9 bar on captured evidence; only English copy parity on the unavailable card remains."
+    },
+    {
+      "id": "package-scan-review",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 8,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Unchecked physical-placement checkbox in dark mode looks like a filled grey block",
+          "evidence": "package-scan-review__en-mobile-dark.png and __en-desktop-dark.png: the unchecked box next to 'I placed these packages…' renders as a solid grey square, close to how disabled controls look. CheckboxControl.tsx:11 uses a native input with accent-link only. The 48 px label row (choiceTargetClassName) keeps the touch target fine.",
+          "fix": "Give CheckboxControl an explicit dark-mode unchecked style: transparent fill with a 3:1 border using the existing input border token, for example `appearance-none` plus border and checked-state check icon, or set `color-scheme` on the dialog so the native glyph shows an outline.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Top-right X carries the same name as the footer 'Back to edit' button",
+          "evidence": "package-scan-review__en-mobile-dark.aria.yml: two `button \"Back to edit\"` nodes, one for the footer and one for the X icon.",
+          "fix": "Name the X 'ปิด / Close' (it performs the same dismissal) so the two controls have distinct names, consistent with the shared dialog close label.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Confirm pending, failure, uncertain-result and completion states are not captured",
+          "evidence": "Images #9–12 show the review before the checkbox is ticked, and the supplemental footer PNGs show it after ticking. PackageScanScreen.tsx:878-886 renders ErrorNotice and the 'uncertain' retry status. The runtime companion records packageAssignment 'CLOSED/unexecuted', so no assignment pending or completion state has been rendered or executed.",
+          "fix": "When the assignment window opens, capture a held Confirm (busy), a failed write with ErrorNotice, the uncertain-result retry copy, and the completion screen at th-390 and en-1440.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "SAP EWM RF putaway",
+      "reachesNineIf": "It meets the 9 bar on captured evidence; tidy the dark-mode checkbox outline and the duplicate close name to remove the remaining polish."
+    }
+  ],
+  "notes": "Cross-screen: both dialogs (editor, package review) use the same footer pattern: the outline secondary button first and the primary second, stacked full-width at 48 px on 390 px phones, and right-aligned 36 px buttons at 1440. The primary stays grey-disabled until the draft is dirty or the physical checkbox is ticked, with a visible reason line ('ยังไม่มีการแก้ไข / No changes yet') or the adjacent checkbox. The runtime footerEvidence and editorReviewFooterEvidence geometry agree with the pixels. Both dialogs give the top-right X the same accessible name as the footer secondary action ('ยกเลิก' and 'Back to edit'). I filed this as a P3 on each screen. The outage page follows the decisions.md loading presentation (banner owns the explanation and Reload; page and menu show short unavailable labels; '—' org and warehouse slots). I did not score it down. Seed names (DEMO-ANNEX-*, 'QA Minimal UI walkthrough', 'ประตู 5', Thai zone names in English locale) are data and were not reported. D9 applied: unshown states are coverage findings only.\n\nEVIDENCE ACCESS ATTESTATION:\n- /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/frozen-inputs/rubric.md: READ in full (single read_file).\n- .../frozen-inputs/decisions.md: READ in full.\n- .../frozen-inputs/PRODUCT.md: READ in full.\n- .../frozen-inputs/design-system.md: READ in full (two bounded reads; first truncated at the tool's 30,000-char limit and resumed at line 183, which restarts the cut line).\n- .../frozen-inputs/ui-competitive-benchmark-2026-11-04.md: READ in full (three bounded reads resumed at lines 85 and 216; each resume restarts the truncated line, so all sections 1–5, the anchors and Thin sources were covered).\n- .../frozen-inputs/audit.schema.json: READ in full.\n- .../loop-11/runtime-qa-compact.json: READ in full by sequential bounded reads covering lines 0–12547 (two chunks hit the char limit at lines 1702 and 8215 and were resumed exactly there). I read all callerCases including index 157 (literalSource prepareJobTicketPhoto.test.tsx:118, parameterExpansionOmitted), every one of the 34 browser checks with their urls and historyTrace events, backendBinding, packageAssignment, deletePendingEvidence, footerEvidence, packageFeedbackEvidence, photoViewportEvidence, editorReviewFooterEvidence (8 traces), authReceipt, limits and compactEvidence (original sha c379993b…). I did not re-hash it.\n- .../loop-11/runtime-qa.json (optional original, 22.5 MB): NOT READ. My runtime knowledge comes from the compact companion only.\n- .../loop-11/runtime-compaction-verification.json: READ in full.\n- .../loop-11/runtime-enrichment-verification.json: READ in full.\n- .../loop-11/runtime-independent-verification.json: READ in full.\n- .../loop-11/barcode-browser-verification.json: READ in full.\n- .../loop-11/barcode-browser-attempt-1-exit.json: READ in full.\n- .../loop-11/barcode-browser-attempt-2-exit.json: READ in full.\n- .../loop-11/footer-runtime-root-result.json: READ in full.\n- Supplemental footer PNGs in .../s2/footer-runtime-loop-11/ (editor-th-390, editor-th-1440, editor-en-390, editor-en-1440, review-th-390, review-th-1440, review-en-390, review-en-1440): all 8 INSPECTED as image pixels at native resolution. I did not hash them.\n- The 12 audit PNGs (scan-record-editor__th-mobile-light, __th-desktop-light, __en-mobile-dark, __en-desktop-dark; scan-records-loading__ same four; package-scan-review__ same four): all 12 INSPECTED as image pixels via the image read tool, in order. Phone captures were viewed at 780x1688 (2x). I made no crops or transforms, and I could still read the Thai tone marks and the mid-word break. I did not hash them.\n- Accessibility snapshots: READ scan-record-editor__th-mobile-light.aria.yml, scan-records-loading__en-mobile-dark.aria.yml and package-scan-review__en-mobile-dark.aria.yml. The other 9 .aria.yml files were NOT READ.\n- Source (read-only, constrained to src/ and messages/): PackageScanScreen.tsx lines 820–909 plus a grep for CheckboxField; components/ui/CheckboxControl.tsx in full; jobScan/JobScanRecordEditor.tsx lines 240–319 plus greps; a messages/th.json grep around line 1914. No other listed source directories or messages/en.json were opened.\n- No other auditor outputs, ledger, changes notes, git diff, prior scores or env files were opened. Exposure disclosure: the provenance files I was told to read mention a 'failed Loop9 footer baseline (FAILED 5/8)', that an 'implementation agent inspected eight originals', and paths to tests.json/focused-attempt files and compact/enrich scripts. These describe runtime history, not scores or findings, and I did not open the referenced files. No hashes were recomputed; the attestation reflects reading, not hash verification. No files other than this JSON were written."
+}

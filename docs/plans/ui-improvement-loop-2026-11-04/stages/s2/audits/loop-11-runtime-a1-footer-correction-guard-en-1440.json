@@ -1,0 +1,54 @@
+{
+  "name": "correction-guard",
+  "locale": "en",
+  "width": 1440,
+  "rectangles": [
+    {
+      "label": "Keep editing",
+      "x": 775.953125,
+      "y": 480.5,
+      "width": 109.421875,
+      "height": 36,
+      "disabled": false
+    },
+    {
+      "label": "Discard changes",
+      "x": 893.375,
+      "y": 480.5,
+      "width": 137.625,
+      "height": 36,
+      "disabled": false
+    }
+  ],
+  "forward": [
+    {
+      "text": "Keep editing",
+      "label": null,
+      "tag": "BUTTON"
+    },
+    {
+      "text": "Discard changes",
+      "label": null,
+      "tag": "BUTTON"
+    },
+    {
+      "text": "Close dialog",
+      "label": null,
+      "tag": "BUTTON"
+    }
+  ],
+  "reverse": [
+    {
+      "text": "Discard changes",
+      "label": null,
+      "tag": "BUTTON"
+    },
+    {
+      "text": "Keep editing",
+      "label": null,
+      "tag": "BUTTON"
+    }
+  ],
+  "start": "Explicit first-footer focus; subsequent real Tab and Shift+Tab",
+  "limitation": "Caller footer geometry/focus only; not an overall accessibility, hardware or pending-write pass"
+}

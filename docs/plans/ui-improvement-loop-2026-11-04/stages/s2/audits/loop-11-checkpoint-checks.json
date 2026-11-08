@@ -1,0 +1,42 @@
+{
+  "commands": [
+    {
+      "command": ["pnpm", "check:navigation"],
+      "exitCode": 0
+    },
+    {
+      "command": ["pnpm", "exec", "eslint", ".", "--max-warnings=0"],
+      "exitCode": 0
+    }
+  ],
+  "allPassed": true,
+  "frozenBefore": {
+    "sourceCommit": "d17332bd1ffd74e13b86e16f29ee8007969c990e",
+    "sourceSha256": "d72485a18d6cef61b399f999d8861c1338b1c26eded5db16bb163d89efea63dd",
+    "sourceFiles": 888,
+    "counts": {
+      "artifacts": 320,
+      "harness": 15,
+      "runnerHashes": 5,
+      "frozenInputs": 10,
+      "promptsAndManifests": 18
+    },
+    "allBytesEqual": true,
+    "writesPerformed": false
+  },
+  "frozenAfter": {
+    "sourceCommit": "d17332bd1ffd74e13b86e16f29ee8007969c990e",
+    "sourceSha256": "d72485a18d6cef61b399f999d8861c1338b1c26eded5db16bb163d89efea63dd",
+    "sourceFiles": 888,
+    "counts": {
+      "artifacts": 320,
+      "harness": 15,
+      "runnerHashes": 5,
+      "frozenInputs": 10,
+      "promptsAndManifests": 18
+    },
+    "allBytesEqual": true,
+    "writesPerformed": false
+  },
+  "pinnedFooterProposalSha256": "029cdff7811660ff3a35aeffd80733ebc31569069662e0dbed172dc2c65efecd"
+}

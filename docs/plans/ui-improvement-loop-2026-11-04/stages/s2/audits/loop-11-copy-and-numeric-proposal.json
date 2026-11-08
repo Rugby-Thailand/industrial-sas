@@ -1,0 +1,47 @@
+{
+  "sourceBoundary": "dd9a2d01e2bb9574af4f59a1ba46932560b603ed",
+  "status": "proposal only; not adopted",
+  "copy": [
+    {
+      "namespace": "JobScan",
+      "locale": "en",
+      "key": "closePhotoAi",
+      "before": "Close Photo AI",
+      "proposed": "Close photos",
+      "basis": ["S2-L10-sol-10", "S2-L10-opus-36"],
+      "constraints": "Same visible and accessible localized label; explicit Close remains; same owner/handlers/48px target; Thai unchanged."
+    },
+    {
+      "namespace": "JobScan",
+      "locale": "th",
+      "key": "requiredTicketField",
+      "before": "กรอกหรือสแกน {field}",
+      "proposed": "กรอกหรือสแกน{field}",
+      "basis": ["S2-L10-opus-14"]
+    },
+    {
+      "namespace": "JobScan",
+      "locale": "th",
+      "key": "scanNextField",
+      "before": "ถัดไป: สแกน {field} ของใบ Job #{number}",
+      "proposed": "ถัดไป: สแกน{field} ของใบ Job #{number}",
+      "basis": ["S2-L10-opus-14"]
+    },
+    {
+      "namespace": "JobScan",
+      "locale": "th",
+      "key": "cameraPermissionHelp",
+      "before": "อนุญาตให้ใช้กล้องในการตั้งค่าเบราว์เซอร์ แล้วลองอีกครั้ง หรือเลือกภาพหรือกรอกรหัส",
+      "proposed": "อนุญาตให้ใช้กล้องในการตั้งค่าเบราว์เซอร์ แล้วลองอีกครั้ง หากไม่ใช้กล้อง เลือกภาพหรือกรอกรหัสได้",
+      "basis": ["S2-L10-opus-06"],
+      "constraints": "Same browser permission recovery and image/manual fallback; no new permission/decoder state. English unchanged."
+    }
+  ],
+  "numeric": {
+    "status": "not implemented; no domain-authorized increment identified",
+    "source": "JobScanRecordEditor.tsx number input min=0 step=any; ticketDraft numeric validation permits nonnegative finite values and optional blanks",
+    "proposalForDisposition": "If a one-unit step is explicitly accepted, show -1/+1 only alongside numeric correction inputs. Leave blank, invalid, nonfinite and exponent-form text untouched with both buttons disabled. Disable decrement below1 and during existing pending protection. On valid plain decimal input, calculate exact decimal +/-1 only on explicit button activation; retain fractional scale, do not change field until activated, no blank-to-zero/defaulting. Direct typing and existing parser/payload validation unchanged. No source adoption in current loop without disposition.",
+    "openProductPoint": "Neither step=any nor domain prompt establishes that1 is the intended quantity/sheets-per-pallet step; auditor suggestion alone is not source authority."
+  },
+  "unchanged": "No source copy/numeric change made by this proposal; completed Loop10 raw findings preserved."
+}

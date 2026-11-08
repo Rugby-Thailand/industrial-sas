@@ -1,0 +1,5 @@
+{
+  "method": "TypeScript JSX scanner skipTrivia token kinds/text comparison",
+  "result": "failed",
+  "reason": "Not accepted as formatting equivalence; token-level check includes formatter-controlled punctuation. No source changes or test result relabeling."
+}

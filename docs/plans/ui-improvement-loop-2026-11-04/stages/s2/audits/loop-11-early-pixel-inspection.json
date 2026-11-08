@@ -1,0 +1,19 @@
+{
+  "sourceCommit": "d17332bd1ffd74e13b86e16f29ee8007969c990e",
+  "capturePhaseStillActive": true,
+  "images": [
+    {
+      "path": "output/ui-loop/s2/loop-11/scan-ticket-incomplete__th-mobile-light.png",
+      "sha256": "681216f2e4f9bcbeddef08e69456d50437f2982ed5803f29b3ebc25adf362506",
+      "inspection": "Direct original PNG via view_image",
+      "observation": "Latest ticket identity and accepted product value remain visible above acquisition controls; next required Thai Job field is joined correctly. Missing Job input/hint are visible. Product input is still partly below the sticky save area at this captured scroll position; do not claim entire ticket visible or a gate pass."
+    },
+    {
+      "path": "output/ui-loop/s2/loop-11/scan-ticket-complete__th-mobile-light.png",
+      "sha256": "a91f96d6b7381027ac3b324cdcdfaf98768e1076beccf54df545860776cb78d9",
+      "inspection": "Direct original PNG via view_image",
+      "observation": "Latest identity and all-complete guidance visible; required-code badge no longer adjacent to source word. Both Job and product values visible above sticky Save; storage-format content continues below fold."
+    }
+  ],
+  "limitations": "Implementation inspection only; no auditor score, full-loop acceptance, physical device or new runtime proof."
+}

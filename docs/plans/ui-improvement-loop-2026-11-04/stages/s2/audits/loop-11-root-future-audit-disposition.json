@@ -1,0 +1,62 @@
+{
+  "kind": "s2-loop11-future-audit-observability-and-format-disposition",
+  "createdAt": "2026-11-08T03:20:34.987156+00:00",
+  "status": "approved-future-preparation-contingent-on-new-source-proof-and-freeze",
+  "proposalSha256": "6fd59e8750093e46553976b673fc888c58433e180ae8b936ea58bf176777df1c",
+  "sourceBoundary": "d17332bd1ffd74e13b86e16f29ee8007969c990e",
+  "observability": {
+    "approvedRunnerSha256": "790b9e061f27d213b3730758f4b44c1a4cd19ac6dde0c2267c93f5e708042850",
+    "baselineRunnerSha256": "56d46c176826eed1a0d1c5abed61a6466209611b5f16eb5cc951ac58ce3ec92c",
+    "diffSha256": "3ae295447a551abebd617a6250ed0040431162f17574496c1b1a81f4cf12476e",
+    "exactOnlyArgvAddition": ["--output-format", "stream-json"],
+    "rootExactDiffVerified": true,
+    "conditions": [
+      "Use only for future Loop11 ordinary attempts after current-source evidence and freeze prerequisites; no existing or historical runner/input/log changes.",
+      "Preserve requested executable, model, effort argument, prompts, tool scope, 20-minute deadline and lifecycle. CLI effort warning remains no proof of effective effort.",
+      "Use a stage-owned frozen runner copy with its actual execution path/hash bound by observer/preflight. Any additional wiring delta must be exact and inspected before models; do not silently edit shared runner.",
+      "Keep raw stdout/stderr including non-JSON warnings unchanged. Do not require every log line to parse as JSON or discard unknown events.",
+      "Actual ACP input/result completeness remains untested until the first already-planned ordinary group; no pilot, extra model call, retry/fallback or private-session/debug inspection.",
+      "Assess explicit partial-reading admissions and tool evidence separately. Stream format never establishes full reading or gate eligibility."
+    ]
+  },
+  "runtimeFormatting": {
+    "approvedPreparation": "Full compact companion JSON indent=0, ensure_ascii=False with newline boundaries, no key sorting/projection/value normalization. Same exact bytes and hash supplied to both auditors.",
+    "conditions": [
+      "Preserve generated/enriched canonical runtime originals and every failed attempt. Only the previously reviewed huge test-title replacement plus exact provenance metadata may differ semantically from canonical.",
+      "Before freeze provide new-source original/companion hashes and byte counts, sole-title/source binding, enrichment reversal and independent root type-sensitive recursive equivalence including key and array order, all traces/limits.",
+      "Require the FULL formatted companion in every group; no selected sections, jq filters, omissions or relaxed input obligations.",
+      "Historical byte-size study is illustrative only; do not claim current artifact equivalence until verified. Record Unicode escape/whitespace changes as serialization only."
+    ]
+  },
+  "noLiveRelease": "This disposition approves future preparation/options only. It creates no model attempt, retry, new audit group, auth, backend, fixture or assignment release. Existing first-attempt group limits remain.",
+  "otherUnchanged": [
+    "rubric",
+    "benchmark",
+    "decisions",
+    "scores",
+    "all required docs/PNGs",
+    "blindness/no findings feedback"
+  ],
+  "inputs": [
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/audit-observability-and-format-proposal.json",
+      "sha256": "6fd59e8750093e46553976b673fc888c58433e180ae8b936ea58bf176777df1c"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/audit-kiro-stream-json-proposed.mjs",
+      "sha256": "790b9e061f27d213b3730758f4b44c1a4cd19ac6dde0c2267c93f5e708042850"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/audit-stream-output-proposal.diff",
+      "sha256": "3ae295447a551abebd617a6250ed0040431162f17574496c1b1a81f4cf12476e"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/future-audit-observability-offline-note.json",
+      "sha256": "1e7ce16ac9266d147177d05e22cc33e3424bed66324e93ff70c10fa68be97114"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-10/future-runtime-format-comparison.json",
+      "sha256": "435f2d5d8bd1890d10a2f928e14eb86073cadd8754de1047215ffb1c56a3681e"
+    }
+  ]
+}

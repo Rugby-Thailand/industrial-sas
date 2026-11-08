@@ -1,0 +1,9 @@
+{
+  "baseline": "output/ui-loop/s2/loop-10/prepare-audit-inputs.py",
+  "baselineSha256": "343d5c5c7d3998dc8e24163aa43cec51235b043491ab24d6da2c58f852473e79",
+  "new": "output/ui-loop/s2/loop-11/prepare-audit-inputs.py",
+  "newSha256": "2ecce39c1b12d04de5a1de09347dd0affa364a6291655a70e20b091e66f5ea50",
+  "diffSha256": "7f2962e41fb50eec554d8e24d806ebae04f76dabfc937c467e39bdfa4e309b85",
+  "delta": "Loop11 paths/CLI loop argument/observer-test version; require only exact approved prepared Kiro file in frozen-inputs; bind actual stage-owned execution path and avoid copying file onto itself. Mandatory text/required docs/image selection/rubric/scoring unchanged.",
+  "executed": false
+}

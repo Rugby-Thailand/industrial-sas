@@ -1,0 +1,87 @@
+{
+  "sourceCommit": "d17332bd1ffd74e13b86e16f29ee8007969c990e",
+  "model": "claude-opus-5.5 via Kiro CLI",
+  "group": 6,
+  "rawSha256": "a6e7565ad77b1ceabe32332122dbd67fba8a3ada7b518d73dfd9682c5e0762e1",
+  "logSha256": "33dd2a6253770159defd38817726140506145a80c94fca2f2351ab5c6c2d597a",
+  "streamProofSha256": "6632f1998e95c8031e8e6a7e01100ca6112d477ffafea73f81245f041b705380",
+  "attestation": "Cross-screen: both dirty guards use one shared Back-aware dialog with identical footer order (Keep editing, then Discard; 48 px full-width on phone and 36 px inline on desktop per footerEvidence rectangles). The runtime PNGs show a visible focus ring on Keep editing in all four locale/width combinations. The package scanner keeps the accepted count and latest identity visible while showing the rejected code, which satisfies the benchmark anchor that an unknown code names the value and offers actions (rescan, Choose image, Type the code instead). The missing scan tone/vibration applies to both accept and reject; I filed it once, on package-scan-camera-accepted. '\u0e43\u0e1a Job' is used consistently across messages/th.json, so I did not treat it as a language defect. I did not report seeded names (QA Minimal UI walkthrough, DEMO-*, P-000006, UILOOP-NOT-A-PACKAGE) or the blurred shell (D8). Scores are mine alone; I read no prior scores, auditor outputs, ledger, changes notes or git diff. EVIDENCE ATTESTATION. Frozen inputs: output/ui-loop/s2/loop-11/frozen-inputs/PRODUCT.md read in full (1 read). frozen-inputs/design-system.md read in full (2 bounded reads, lines 0-182 and 183-end). frozen-inputs/rubric.md read in full. frozen-inputs/decisions.md read in full. frozen-inputs/ui-competitive-benchmark-2026-11-04.md read in full (3 bounded reads, lines 0-84, 85-144, 145-end). frozen-inputs/audit.schema.json read in full. output/ui-loop/s2/loop-11/runtime-qa-compact.json read in full in 13 bounded read_file calls covering lines 0-811, 812-1811, 1812-2911, 2912-4011, 4012-5111, 5112-6211, 6212-7311, 7312-8217, 8218-8411, 8412-9511, 9512-10611, 10612-11711 and 11712-end: all callerCases, the 34 browser checks with every historyTrace event, footerEvidence, packageFeedbackEvidence, photoViewportEvidence, editorReviewFooterEvidence, and compactEvidence. The compactEvidence entry and runtime-compaction-verification.json record caller case index 157 (literalSource prepareJobTicketPhoto.test.tsx:118, originalTitleSha256 232b406e\u2026) and original SHA c379993b\u2026. The original runtime-qa.json was NOT read; reading the companion is not a read of the original. runtime-compaction-verification.json read in full. runtime-enrichment-verification.json read in full. runtime-independent-verification.json read in full. barcode-browser-verification.json read in full. barcode-browser-attempt-1-exit.json read in full. barcode-browser-attempt-2-exit.json read in full. footer-runtime-root-result.json read in full; I did not open the footer-runtime-loop-11 files it lists. I did not compute or verify any SHA-256 hashes myself. Images, each inspected as pixels with read_file's image viewer at the rendered resolution, with no crops, zoom or derivatives created: scan-ticket-dirty-guard__th-mobile-light.png, __th-desktop-light.png, __en-mobile-dark.png, __en-desktop-dark.png; scan-editor-dirty-guard__th-mobile-light.png, __th-desktop-light.png, __en-mobile-dark.png, __en-desktop-dark.png; package-scan-camera-accepted__th-mobile-light.png, __en-mobile-dark.png; package-scan-camera-error__th-mobile-light.png, __en-mobile-dark.png; runtime-a1-footer-intake-guard-en-1440.png, -en-390.png, -th-1440.png, -th-390.png; runtime-a1-footer-correction-guard-en-1440.png, -en-390.png, -th-1440.png, -th-390.png; runtime-a1-package-feedback-1440.png and -390.png. All are read. Limitation: the 2x phone captures were viewed as delivered by the tool; I judged fine detail such as tone-mark clipping by eye without magnification. Accessibility snapshots read: scan-editor-dirty-guard__th-mobile-light.aria.yml, scan-ticket-dirty-guard__th-mobile-light.aria.yml, package-scan-camera-error__th-mobile-light.aria.yml. The other nine snapshots were not read. Source inspected read-only: src/features/finishedGoods/BarcodeCameraBox.tsx (full), src/features/finishedGoods/PackageScanScreen.tsx (lines 235-324 and 720-849 only, plus targeted greps), messages/th.json (grep hits around lines 1611-1645 only), src/components/ui/Notice.tsx (grep only), and greps scoped to src/features/finishedGoods and src/ for vibrate/beep/camera-start terms. messages/en.json, the route folders, jobScan/ components, BarcodeImagePicker, BarcodeCropControls, CameraFrame, useBarcodeCamera and shared.tsx were not opened. No accidental exposure of disallowed material occurred; the greps were scoped to src/ and messages/ and returned only application source. The only file written is this one.",
+  "mandatoryInputCount": 36,
+  "mandatoryContentAttestedRead": true,
+  "attestationFormat": "Relative document paths and grouped PNG basenames; actual stream arguments identify exact files. Abbreviations alone are not wrong-file proof.",
+  "concreteMandatoryReadGap": [
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/frozen-inputs/design-system.md",
+      "unestablishedLineRanges": [[1, 183]],
+      "clippedCharacters": [29339]
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/frozen-inputs/ui-competitive-benchmark-2026-11-04.md",
+      "unestablishedLineRanges": [[1, 85]],
+      "clippedCharacters": [29360]
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-qa-compact.json",
+      "unestablishedLineRanges": [
+        [1, 812],
+        [7313, 8218]
+      ],
+      "clippedCharacters": [29328, 29329]
+    }
+  ],
+  "gapMeaning": "Actual rawOutput.message equals returned content.text with explicit head/tail context clipping. Following supplied continuation offsets did not recover omitted earlier content. Conservative gap ranges do not count retained head/tail fragments, not a claim every character in them was unseen. Full-read attestation remains unsupported.",
+  "returnedClippedPayloadEvidence": {
+    "streamLines": [58, 92, 207, 276],
+    "rawOutputMessageEqualsReturnedContentText": true
+  },
+  "imageEvidence": {
+    "requiredPNGs": 22,
+    "completedExactPathImageResponses": 22,
+    "allDecodedResponseBytesMatchOriginalPNGs": true,
+    "derivativeFilesWrittenByVerifier": false,
+    "limit": "Original image payload identity verified including8guard-footer and2package-feedback frames; semantic inspection remains attestation."
+  },
+  "scopeObservation": {
+    "sourceReads": "Read File and6Grep Search requests target explicit src/messages paths, including src-wide beep/vibrate query.",
+    "fileSearch": "No File Search or directory enumeration observed.",
+    "shellRequests": "Exact listed runtime evidence sizes/counts and assigned output JSON validation.",
+    "writes": "Observed Write File only assigned raw-opus-g6.json; automatic session metadata not intentional derivatives. Log absence is not complete activity proof."
+  },
+  "modelSelection": {
+    "reportedConfigs": [
+      {
+        "streamLine": 3,
+        "model": "auto"
+      },
+      {
+        "streamLine": 7,
+        "model": "auto"
+      },
+      {
+        "streamLine": 8,
+        "model": "claude-opus-5.5",
+        "effortLevel": "medium"
+      },
+      {
+        "streamLine": 9,
+        "model": "claude-opus-5.5",
+        "effortLevel": "high"
+      }
+    ],
+    "limit": "Configuration reports Opus5.5/high; not effective inference proof. No fallback or unsupported-effort warning observed."
+  },
+  "finalGateEligible": false,
+  "eligibilityMeaning": "Unrecovered required design/benchmark/runtime text context clipping despite full-read attestation. Preserve raw scores/findings; no retry or frozen feedback.",
+  "process": {
+    "exitCode": 0,
+    "cleanupPassed": true,
+    "runnerGone": true,
+    "childGone": true
+  },
+  "limits": [
+    "Package assignment remains CLOSED/unexecuted; no stage gate.",
+    "Admin/emulated/remote Clerk/physical-device limits preserved.",
+    "Optional ARIA/source omissions are disclosed separately, not mandatory document gaps.",
+    "No prior findings feedback or retry."
+  ]
+}

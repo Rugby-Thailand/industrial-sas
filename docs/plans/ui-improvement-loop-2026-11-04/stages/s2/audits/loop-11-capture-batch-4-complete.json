@@ -1,0 +1,19 @@
+{
+  "sourceCommit": "d17332bd1ffd74e13b86e16f29ee8007969c990e",
+  "buildId": "Tqtw7-rcpv-rzXV9PtY-0",
+  "command": [
+    "node",
+    "scripts/ui-loop/stage2/capture.mjs",
+    "--loop",
+    "11",
+    "--only",
+    "scan-saved,scan-records-delete-confirm"
+  ],
+  "definitions": ["scan-saved", "scan-records-delete-confirm"],
+  "startedAt": "2026-11-08T03:33:16.403595+00:00",
+  "finishedAt": "2026-11-08T03:34:19.200945+00:00",
+  "exitCode": 0,
+  "backendBeforeSha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+  "backendAfterSha256": "f731d0ce03b4307395ebaa22f278fa46e5ba120a2968b2a821876ca17d985d20",
+  "packageAssignment": "CLOSED/unexecuted"
+}

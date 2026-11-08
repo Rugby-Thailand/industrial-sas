@@ -1,0 +1,5 @@
+{
+  "encoding": "utf8-exact-patch",
+  "sourceSha256": "8058379ff3aadd0907c0275b5ff935b9a88800c985defd197021a6810c623112",
+  "text": "--- approved-executing-test\n+++ formatter-only-proposal\n@@ -38,10 +38,7 @@\n       .click();\n     await page\n       .getByRole(\"button\", {\n-        name:\n-          locale === \"en\"\n-            ? \"Read this image with AI\"\n-            : \"อ่านรูปนี้ด้วย AI\",\n+        name: locale === \"en\" ? \"Read this image with AI\" : \"อ่านรูปนี้ด้วย AI\",\n         exact: true,\n       })\n       .click();\n"
+}

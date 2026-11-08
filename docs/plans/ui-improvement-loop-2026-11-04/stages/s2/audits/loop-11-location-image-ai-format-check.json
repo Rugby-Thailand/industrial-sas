@@ -1,0 +1,9 @@
+{
+  "eslintExitCode": 0,
+  "prettierExitCode": 1,
+  "diffCheckExitCode": 0,
+  "reason": "Exact approved test text retains long-form ternary; Prettier condenses it. Production/test behavior not inferred.",
+  "currentSha256": "87eeefb9f8967de347f1eabc6447e8fece0488ca41d04b7d9931fba10cac839e",
+  "formattedProposalSha256": "b3ddbf18a662fa1d4d69dca131a571e16c2a414800365bdf2347bb6b28eda899",
+  "applied": false
+}

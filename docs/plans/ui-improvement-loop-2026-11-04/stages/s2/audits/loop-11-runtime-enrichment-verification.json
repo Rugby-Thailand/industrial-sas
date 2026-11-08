@@ -1,0 +1,23 @@
+{
+  "generatedOriginal": "output/ui-loop/s2/loop-11/runtime-qa-generated.json",
+  "generatedOriginalSha256": "12a7553a3fccfe2383ff23bab52914add9f10429c6b6cce64aabd5e558cc035a",
+  "enrichedOriginalSha256": "c379993bb059142f73729ed557eee693c7a27de9c348d4df917a7426dbbb824a",
+  "addedTopLevelFields": [
+    "buildId",
+    "backendBinding",
+    "packageAssignment",
+    "deletePendingEvidence",
+    "footerEvidence",
+    "packageFeedbackEvidence",
+    "photoViewportEvidence",
+    "editorReviewFooterEvidence"
+  ],
+  "appendedLimits": [
+    "Package assignment pending/completion has not been executed; coordinator fixture window remains CLOSED.",
+    "Deletion pending protection is established by the mocked caller regression named in deletePendingEvidence; no live deletion was submitted solely to prove footer order.",
+    "Current runtime attempts Clerk session revocation when a session ID is established; remote revocation readback is not verified. Process exit does not establish revocation.",
+    "Historical Loop6 first authentication failure has unknown exact ticket/session cleanup; it remains separate from current browser closure and must not be relabelled revoked."
+  ],
+  "recursiveEqualityAfterReversal": true,
+  "rawCallerBrowserEvidenceUnchanged": true
+}

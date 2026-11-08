@@ -38,10 +38,7 @@ for (const locale of ["en", "th"] as const) {
       .click();
     await page
       .getByRole("button", {
-        name:
-          locale === "en"
-            ? "Read location with AI"
-            : "อ่านตำแหน่งจากรูปด้วย AI",
+        name: locale === "en" ? "Read this image with AI" : "อ่านรูปนี้ด้วย AI",
         exact: true,
       })
       .click();
@@ -199,7 +196,11 @@ test("Job location camera uses the available width and preserves the whole feed"
       exact: true,
     });
     await expect(choose).toBeVisible();
-    expect((await choose.boundingBox())!.width).toBeLessThanOrEqual(48);
+    const chooseBox = (await choose.boundingBox())!;
+    expect(chooseBox.width).toBeCloseTo(width - 32, 0);
+    expect(chooseBox.height).toBeGreaterThanOrEqual(48);
+    expect(chooseBox.x).toBeGreaterThanOrEqual(0);
+    expect(chooseBox.x + chooseBox.width).toBeLessThanOrEqual(width);
   }
 });
 for (const locale of ["en", "th"] as const) {

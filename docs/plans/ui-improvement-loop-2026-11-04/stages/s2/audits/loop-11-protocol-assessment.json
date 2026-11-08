@@ -1,0 +1,453 @@
+{
+  "sourceCommit": "d17332bd1ffd74e13b86e16f29ee8007969c990e",
+  "frozenEquality": {
+    "sourceCommit": "d17332bd1ffd74e13b86e16f29ee8007969c990e",
+    "sourceSha256": "d72485a18d6cef61b399f999d8861c1338b1c26eded5db16bb163d89efea63dd",
+    "sourceFiles": 888,
+    "counts": {
+      "artifacts": 320,
+      "harness": 15,
+      "runnerHashes": 5,
+      "frozenInputs": 10,
+      "promptsAndManifests": 18
+    },
+    "allBytesEqual": true,
+    "writesPerformed": false
+  },
+  "groups": [
+    {
+      "model": "sol",
+      "group": 1,
+      "receipt": "sol-g1-access-receipt.json",
+      "receiptSha256": "a5b5c45a64f5ad3bf7836816d516fbc1b6ad22d52fca2564759303f5a5d4653a",
+      "rawSha256": "bfa26675f91f7e2a38930fc53025f80877bc31d51f236530e82661484fb8eeb5",
+      "logSha256": "0290e3a16284e57b3d7e0e21938521d211432872ebc797be379d5c09548cf801",
+      "processExitCode": 0,
+      "ownedCleanupPassed": true,
+      "groupProtocolEligible": true,
+      "eligibilityMeaning": "No identified group-specific full-input/blind-scope disqualifier in inspected raw report and log. Not a stage gate, score threshold result, independent runtime execution or complete activity proof.",
+      "corrections": [],
+      "imageEvidence": {
+        "requiredPNGs": 12,
+        "runnerAttachments": [
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-location__th-mobile-light.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-location__th-desktop-light.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-location__en-mobile-dark.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-location__en-desktop-dark.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-location-camera__th-mobile-light.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-location-camera__en-mobile-dark.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-location-camera-denied__th-mobile-light.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-location-camera-denied__en-mobile-dark.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-location-image-read__th-mobile-light.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-location-image-read__en-mobile-dark.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-tickets-empty__th-mobile-light.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-tickets-empty__en-mobile-dark.png"
+        ],
+        "modelAttestation": "Each original image viewed directly in supplied1-12 order, no crops/derivatives.",
+        "distinctLoggedImageMarkers": 0,
+        "limit": "Direct runner image attachments and attestation are established; absent image-tool markers do not establish separate view_image calls."
+      },
+      "limits": [
+        "Initial truncation/recovery disclosure retained; exact logged output availability and semantic read attestation are distinct.",
+        "Package assignment remains CLOSED/unexecuted; admin/emulated/remote Clerk limitations unchanged.",
+        "No findings supplied to another auditor; no retry or prompt change."
+      ]
+    },
+    {
+      "model": "kiro",
+      "group": 1,
+      "receipt": "kiro-g1-access-receipt.json",
+      "receiptSha256": "798caafc2bad23e12d90c4eadd6e60b3e9c3bcf1a9f70fc0956b331364ceea8b",
+      "rawSha256": "945dba132ead88cdb7607d25597afd31deda2682b1444c1f32303d5e46d5e1bd",
+      "logSha256": "a3b98071720ff0fa27d34c30fb184491b817545cdd2376b3fa4e6f068f857e3e",
+      "processExitCode": 0,
+      "ownedCleanupPassed": true,
+      "groupProtocolEligible": false,
+      "eligibilityMeaning": "Confirmed missing full mandatory design-system, benchmark and runtime content despite read-full attestation. Retain all raw scores/findings; no retry or frozen prompt change.",
+      "corrections": [],
+      "imageEvidence": {
+        "requiredPNGs": 12,
+        "completedExactPathImageResponses": 12,
+        "allDecodedResponseBytesMatchOriginalPNGs": true,
+        "derivativeFilesWrittenByVerifier": false,
+        "limit": "Image payload availability and auditor visual inspection attestation are distinct; no independent pixel rescoring here."
+      },
+      "limits": [
+        "Package assignment remains CLOSED/unexecuted; no stage gate.",
+        "Admin/emulated/remote Clerk/physical-device limitations preserved.",
+        "No prior scores/findings supplied to remaining ordinary audit groups."
+      ]
+    },
+    {
+      "model": "sol",
+      "group": 2,
+      "receipt": "sol-g2-access-receipt.json",
+      "receiptSha256": "a07cf96d4e6ce9de0b150bb826ba20c599479df3ccd123fac664035817f3bc80",
+      "rawSha256": "ec901babcd93b5e4b70663a6a451a40f8b1244c7ede614af23894f2fefbbdc11",
+      "logSha256": "572ed9daf7225f41c4a9a700f667215146a24343e47794e5e335d3be61a1a935",
+      "processExitCode": 0,
+      "ownedCleanupPassed": true,
+      "groupProtocolEligible": true,
+      "eligibilityMeaning": "No identified group-specific full-input/blind-scope disqualifier in inspected raw report and log. Not a stage gate, score threshold result, independent runtime execution or complete activity proof.",
+      "corrections": [],
+      "imageEvidence": {
+        "requiredPNGs": 12,
+        "runnerAttachments": [
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-ticket-incomplete__th-mobile-light.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-ticket-incomplete__en-mobile-dark.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-ticket-complete__th-mobile-light.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-ticket-complete__en-mobile-dark.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-save-blocked__th-mobile-light.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-save-blocked__en-mobile-dark.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-records__th-mobile-light.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-records__th-desktop-light.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-records__en-mobile-dark.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-records__en-desktop-dark.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-records-all__th-mobile-light.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-records-all__en-mobile-dark.png"
+        ],
+        "modelAttestation": "Each original image viewed directly in supplied1\u201312 order; no derivatives.",
+        "distinctLoggedImageMarkers": 0,
+        "limit": "Direct runner image attachments and attestation are established; absent image-tool markers do not establish separate view_image calls."
+      },
+      "limits": [
+        "Initial truncation/recovery disclosure retained; exact logged output availability and semantic read attestation are distinct.",
+        "Package assignment remains CLOSED/unexecuted; admin/emulated/remote Clerk limitations unchanged.",
+        "No findings supplied to another auditor; no retry or prompt change."
+      ]
+    },
+    {
+      "model": "kiro",
+      "group": 2,
+      "receipt": "kiro-g2-access-receipt.json",
+      "receiptSha256": "bd12b4ecf3c406ba879343108d499989bcd7c84ab9febaafb5b538650a9d3888",
+      "rawSha256": "9d12f45e557aa05a4f42ef1d6b68b9f2adf05a4685da4caa813f20c649efd641",
+      "logSha256": "99d8c46ba814cbb9f6ce81599116abdbe4970fa26dc42ecc234f86e4fc5e0a90",
+      "processExitCode": 0,
+      "ownedCleanupPassed": true,
+      "groupProtocolEligible": false,
+      "eligibilityMeaning": "Confirmed missing full mandatory design-system, benchmark and runtime content despite read-full attestation. Retain all raw scores/findings; no retry or frozen prompt change.",
+      "corrections": [],
+      "imageEvidence": {
+        "requiredPNGs": 12,
+        "completedExactPathImageResponses": 12,
+        "allDecodedResponseBytesMatchOriginalPNGs": true,
+        "derivativeFilesWrittenByVerifier": false,
+        "limit": "All12 exact returned payloads bind source identity. Auditor says pairs displayed out of request order and matched by locale/theme; this is retained as an ordering limitation, not a wrong-file claim."
+      },
+      "limits": [
+        "Package assignment remains CLOSED/unexecuted; no stage gate.",
+        "Admin/emulated/remote Clerk/physical-device limitations preserved.",
+        "No prior scores/findings supplied to remaining ordinary audit groups."
+      ]
+    },
+    {
+      "model": "sol",
+      "group": 3,
+      "receipt": "sol-g3-access-receipt.json",
+      "receiptSha256": "aa0ab6bc8c6d6e757dde3ca9c125b44602d5c08528b359c963cdd43898d373b3",
+      "rawSha256": "79764319348d2629b76e15af8f581a8e308617382a769e2dc5d81c9ec7233d1b",
+      "logSha256": "5cff19f4d80350b25b15a4f71445c769a1de7ddf7e264565ebff3a03b0449f3c",
+      "processExitCode": 0,
+      "ownedCleanupPassed": true,
+      "groupProtocolEligible": true,
+      "eligibilityMeaning": "No identified group-specific full-input/blind-scope disqualifier in inspected raw report and log. Not a stage gate, score threshold result, independent runtime execution or complete activity proof.",
+      "corrections": [],
+      "imageEvidence": {
+        "requiredPNGs": 16,
+        "runnerAttachments": [
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-records-no-match__th-mobile-light.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-records-no-match__en-mobile-dark.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-saved__th-mobile-light.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-saved__en-mobile-dark.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-records-delete-confirm__th-mobile-light.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-records-delete-confirm__en-mobile-dark.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/package-scan__th-mobile-light.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/package-scan__th-desktop-light.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/package-scan__en-mobile-dark.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/package-scan__en-desktop-dark.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/package-scan-progress__th-mobile-light.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/package-scan-progress__en-mobile-dark.png"
+        ],
+        "supplementalImagesNotAttachedInitially": [
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-a1-footer-record-delete-en-1440.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-a1-footer-record-delete-en-390.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-a1-footer-record-delete-th-1440.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-a1-footer-record-delete-th-390.png"
+        ],
+        "modelAttestation": "All16 originals directly viewed; base12 in supplied order plus4 actual record-delete footer PNGs.",
+        "distinctLoggedImageMarkers": 0,
+        "limit": "12 attachments are independently established. Four supplemental image accesses are attested but not independently reconstructed from image-tool markers in this CLI log; do not manufacture call proof or infer unread solely from absent markers."
+      },
+      "limits": [
+        "Initial truncation/recovery disclosure retained; exact logged output availability and semantic read attestation are distinct.",
+        "Package assignment remains CLOSED/unexecuted; admin/emulated/remote Clerk limitations unchanged.",
+        "No findings supplied to another auditor; no retry or prompt change."
+      ]
+    },
+    {
+      "model": "kiro",
+      "group": 3,
+      "receipt": "kiro-g3-access-receipt.json",
+      "receiptSha256": "9490271185b035f8f686fc9666c391c9d43b4807c8bcf5722bcf17326775289e",
+      "rawSha256": "1be4a2ca0394afeeffd0e9994cce39572c40ec2c00295b23456140f27e91771a",
+      "logSha256": "040231121f49cc0bdc313c13bc8952d3d7dc3d431902b5008179997430289db8",
+      "processExitCode": 0,
+      "ownedCleanupPassed": true,
+      "groupProtocolEligible": false,
+      "eligibilityMeaning": "Confirmed missing full mandatory design-system, benchmark and runtime content despite read-full attestation. Retain all raw scores/findings; no retry or frozen prompt change.",
+      "corrections": [],
+      "imageEvidence": {
+        "requiredPNGs": 16,
+        "completedExactPathImageResponses": 16,
+        "allDecodedResponseBytesMatchOriginalPNGs": true,
+        "derivativeFilesWrittenByVerifier": false,
+        "limit": "Actual returned original PNG identity is verified, including4footer images; semantic inspection remains auditor attestation."
+      },
+      "limits": [
+        "Package assignment remains CLOSED/unexecuted; no stage gate.",
+        "Admin/emulated/remote Clerk/physical-device limitations preserved.",
+        "No prior scores/findings supplied to remaining ordinary audit groups."
+      ]
+    },
+    {
+      "model": "sol",
+      "group": 4,
+      "receipt": "sol-g4-access-receipt.json",
+      "receiptSha256": "3affee76a3bc2cd53714f9b28fec3d790f4bfe0a85e1bf83dfd0dbe8f976e475",
+      "rawSha256": "69c8af447cbe09f077147be4564b894427f19ae04edf1ea12918d2f7be3d10dd",
+      "logSha256": "d4260f048aec384952a921d93461a348e33991747cdc1c8efa5dfd2a2e03292f",
+      "processExitCode": 0,
+      "ownedCleanupPassed": true,
+      "groupProtocolEligible": true,
+      "eligibilityMeaning": "No identified group-specific full-input/blind-scope disqualifier in inspected raw report and log. Not a stage gate, score threshold result, independent runtime execution or complete activity proof.",
+      "corrections": [],
+      "imageEvidence": {
+        "requiredPNGs": 14,
+        "runnerAttachments": [
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/package-scan-camera__th-mobile-light.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/package-scan-camera__en-mobile-dark.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-ticket-manual__th-mobile-light.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-ticket-manual__th-desktop-light.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-ticket-manual__en-mobile-dark.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-ticket-manual__en-desktop-dark.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-ticket-photo__th-mobile-light.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-ticket-photo__en-mobile-dark.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-image-crop__th-mobile-light.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-image-crop__en-mobile-dark.png"
+        ],
+        "supplementalImagesNotAttachedInitially": [
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-a1-photo-reach-en-0.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-a1-photo-reach-en-1.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-a1-photo-reach-th-0.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-a1-photo-reach-th-1.png"
+        ],
+        "modelAttestation": "All14 originals directly viewed; base10 in supplied order plus4 actual photo-reach PNGs.",
+        "distinctLoggedImageMarkers": 0,
+        "limit": "10 attachments are established by frozen runner input. Four supplemental image accesses are attested but not independently reconstructed from image-tool markers in this CLI log; no call proof or unread inference solely from absent markers."
+      },
+      "limits": [
+        "Initial truncation/recovery disclosure retained; exact logged output availability and semantic read attestation are distinct.",
+        "Package assignment remains CLOSED/unexecuted; admin/emulated/remote Clerk limitations unchanged.",
+        "No findings supplied to another auditor; no retry or prompt change."
+      ]
+    },
+    {
+      "model": "kiro",
+      "group": 4,
+      "receipt": "kiro-g4-access-receipt.json",
+      "receiptSha256": "7d4cee59f130e53e02f63dfdaf18e54e79d201512b959ce6aa8b9893d774ac1f",
+      "rawSha256": "a06120e0bd3c5390f4a27f042916bacd13c076de8ccbe39d863c3980126365ee",
+      "logSha256": "55a37749d62d5a4608d54e760ff17babf05e99b503c2f41f85676beed49d86be",
+      "processExitCode": 0,
+      "ownedCleanupPassed": true,
+      "groupProtocolEligible": false,
+      "eligibilityMeaning": "Confirmed missing full mandatory design-system, benchmark and runtime content despite read-full attestation. Retain all raw scores/findings; no retry or frozen prompt change.",
+      "corrections": [
+        {
+          "path": "kiro-g4-access-format-correction.json",
+          "sha256": "0ff1f01ad0d1679abe9c0d467820a4451444d9168b6c5cb77c27e913e08cbf5f",
+          "detail": {
+            "receipt": "kiro-g4-access-receipt.json",
+            "receiptSha256": "7d4cee59f130e53e02f63dfdaf18e54e79d201512b959ce6aa8b9893d774ac1f",
+            "field": "attestationFormat",
+            "correction": "The raw group4 notes use a full first PNG path, a full rubric path and a full optional-original path, with ellipsis-prefixed document/PNG paths elsewhere. The inherited receipt wording about full PRODUCT/runtime paths is imprecise. Actual stream arguments identify exact mandatory files. Abbreviations alone are not wrong-file proof.",
+            "impact": "No change to raw report, returned-payload proof, gaps, scores or finalGateEligible=false."
+          }
+        }
+      ],
+      "imageEvidence": {
+        "requiredPNGs": 14,
+        "completedExactPathImageResponses": 14,
+        "allDecodedResponseBytesMatchOriginalPNGs": true,
+        "derivativeFilesWrittenByVerifier": false,
+        "limit": "Actual returned original PNG identity verified, including4photo-reach images; semantic inspection remains auditor attestation."
+      },
+      "limits": [
+        "Package assignment remains CLOSED/unexecuted; no stage gate.",
+        "Admin/emulated/remote Clerk/physical-device limitations preserved.",
+        "No prior scores/findings supplied to remaining ordinary audit groups."
+      ]
+    },
+    {
+      "model": "sol",
+      "group": 5,
+      "receipt": "sol-g5-access-receipt.json",
+      "receiptSha256": "01def7cf289f18f9955cb4100d5520e4bb302a744247d672de37c5773efb7cdb",
+      "rawSha256": "599beaf685af7653c236bcff74a0409f4d072794bcfd08348674954867774625",
+      "logSha256": "a80b879970e742490eb8917e0f046c9327630efc87402601eb467de36be4d134",
+      "processExitCode": 0,
+      "ownedCleanupPassed": true,
+      "groupProtocolEligible": true,
+      "eligibilityMeaning": "No identified group-specific full-input/blind-scope disqualifier in inspected raw report and log. Not a stage gate, score threshold result, independent runtime execution or complete activity proof.",
+      "corrections": [],
+      "imageEvidence": {
+        "requiredPNGs": 20,
+        "runnerAttachments": [
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-11/editor-th-390.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-11/editor-th-1440.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-11/editor-en-390.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-11/editor-en-1440.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-11/review-th-390.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-11/review-th-1440.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-11/review-en-390.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/footer-runtime-loop-11/review-en-1440.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-record-editor__th-mobile-light.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-record-editor__th-desktop-light.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-record-editor__en-mobile-dark.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-record-editor__en-desktop-dark.png"
+        ],
+        "supplementalImagesNotAttachedInitially": [
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-records-loading__th-mobile-light.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-records-loading__th-desktop-light.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-records-loading__en-mobile-dark.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-records-loading__en-desktop-dark.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/package-scan-review__th-mobile-light.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/package-scan-review__th-desktop-light.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/package-scan-review__en-mobile-dark.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/package-scan-review__en-desktop-dark.png"
+        ],
+        "modelAttestation": "All20 exact originals viewed, including8supplemental editor/review footer frames.",
+        "distinctLoggedImageMarkers": 0,
+        "limit": "12 initial attachments established by frozen runner. Eight supplemental image accesses are attested but not independently reconstructed from image-tool markers in this CLI log; no fabricated call proof or unread inference solely from absent markers."
+      },
+      "limits": [
+        "Initial truncation/recovery retained; exact returned text availability and semantic attention are distinct.",
+        "Package assignment remains CLOSED/unexecuted; admin/emulated/physical-device/remote Clerk limits unchanged.",
+        "No findings feedback or retry."
+      ]
+    },
+    {
+      "model": "kiro",
+      "group": 5,
+      "receipt": "kiro-g5-access-receipt.json",
+      "receiptSha256": "9f30a3305b11b2b8badfb521f220ffdde4bd572687a199724a39b5edd73bf6d2",
+      "rawSha256": "9113e2d58d8157b5c41763759b3539337005788acd86ab280f7bcb248f30878b",
+      "logSha256": "b92263c2d282e4e0454685f04c76cb637a050566dd715f07d0c3a786aad0a0d2",
+      "processExitCode": 0,
+      "ownedCleanupPassed": true,
+      "groupProtocolEligible": false,
+      "eligibilityMeaning": "Unrecovered required design/benchmark/runtime text context clipping despite full-read attestation. Preserve raw scores/findings; no retry or frozen feedback.",
+      "corrections": [],
+      "imageEvidence": {
+        "requiredPNGs": 20,
+        "completedExactPathImageResponses": 20,
+        "allDecodedResponseBytesMatchOriginalPNGs": true,
+        "derivativeFilesWrittenByVerifier": false,
+        "limit": "Original image payload identity verified including8supplemental footer frames; semantic inspection remains attestation."
+      },
+      "limits": [
+        "Package assignment remains CLOSED/unexecuted; no stage gate.",
+        "Admin/emulated/remote Clerk/physical-device limits preserved.",
+        "Optional ARIA/source omissions are disclosed separately, not mandatory document gaps.",
+        "No prior findings feedback or retry."
+      ]
+    },
+    {
+      "model": "sol",
+      "group": 6,
+      "receipt": "sol-g6-access-receipt.json",
+      "receiptSha256": "2397604490a00163c976f566c72a42b3fbf28735749278ffccf2fb2bc18461f8",
+      "rawSha256": "29bb70f6be6b08e26f8bf83adf619185a5da07265e6ce94e26162da891f73f02",
+      "logSha256": "f1fd3daa73040727fc5bef1fa6d15d87800e1daed7b6a641ac69fd77790018d9",
+      "processExitCode": 0,
+      "ownedCleanupPassed": true,
+      "groupProtocolEligible": true,
+      "eligibilityMeaning": "No identified group-specific full-input/blind-scope disqualifier in inspected raw report and log. Not a stage gate, score threshold result, independent runtime execution or complete activity proof.",
+      "corrections": [],
+      "imageEvidence": {
+        "requiredPNGs": 22,
+        "runnerAttachments": [
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-ticket-dirty-guard__th-mobile-light.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-ticket-dirty-guard__th-desktop-light.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-ticket-dirty-guard__en-mobile-dark.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-ticket-dirty-guard__en-desktop-dark.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-editor-dirty-guard__th-mobile-light.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-editor-dirty-guard__th-desktop-light.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-editor-dirty-guard__en-mobile-dark.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-editor-dirty-guard__en-desktop-dark.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/package-scan-camera-accepted__th-mobile-light.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/package-scan-camera-accepted__en-mobile-dark.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/package-scan-camera-error__th-mobile-light.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/package-scan-camera-error__en-mobile-dark.png"
+        ],
+        "supplementalImagesNotAttachedInitially": [
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-a1-footer-intake-guard-en-1440.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-a1-footer-intake-guard-en-390.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-a1-footer-intake-guard-th-1440.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-a1-footer-intake-guard-th-390.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-a1-footer-correction-guard-en-1440.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-a1-footer-correction-guard-en-390.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-a1-footer-correction-guard-th-1440.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-a1-footer-correction-guard-th-390.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-a1-package-feedback-1440.png",
+          "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-a1-package-feedback-390.png"
+        ],
+        "modelAttestation": "All22 exact originals viewed, including8guard-footer and2package-feedback supplemental frames.",
+        "distinctLoggedImageMarkers": 0,
+        "limit": "12 initial attachments established by frozen runner. Ten supplemental image accesses are attested but not independently reconstructed from image-tool markers in this CLI log; no fabricated call proof or unread inference solely from absent markers."
+      },
+      "limits": [
+        "Initial truncation/recovery retained; exact returned text availability and semantic attention are distinct.",
+        "Package assignment remains CLOSED/unexecuted; admin/emulated/physical-device/remote Clerk limits unchanged.",
+        "No findings feedback or retry."
+      ]
+    },
+    {
+      "model": "kiro",
+      "group": 6,
+      "receipt": "kiro-g6-access-receipt.json",
+      "receiptSha256": "9d25ee2317a2b17c4de79b9e87e6d458ba10f3b5ff8e2dd467b718b4af0248c5",
+      "rawSha256": "a6e7565ad77b1ceabe32332122dbd67fba8a3ada7b518d73dfd9682c5e0762e1",
+      "logSha256": "33dd2a6253770159defd38817726140506145a80c94fca2f2351ab5c6c2d597a",
+      "processExitCode": 0,
+      "ownedCleanupPassed": true,
+      "groupProtocolEligible": false,
+      "eligibilityMeaning": "Unrecovered required design/benchmark/runtime text context clipping despite full-read attestation. Preserve raw scores/findings; no retry or frozen feedback.",
+      "corrections": [],
+      "imageEvidence": {
+        "requiredPNGs": 22,
+        "completedExactPathImageResponses": 22,
+        "allDecodedResponseBytesMatchOriginalPNGs": true,
+        "derivativeFilesWrittenByVerifier": false,
+        "limit": "Original image payload identity verified including8guard-footer and2package-feedback frames; semantic inspection remains attestation."
+      },
+      "limits": [
+        "Package assignment remains CLOSED/unexecuted; no stage gate.",
+        "Admin/emulated/remote Clerk/physical-device limits preserved.",
+        "Optional ARIA/source omissions are disclosed separately, not mandatory document gaps.",
+        "No prior findings feedback or retry."
+      ]
+    }
+  ],
+  "allGroupsProtocolEligible": false,
+  "stageGate": false,
+  "packageAssignment": "CLOSED/unexecuted",
+  "method": "Aggregate of completed manual raw/access assessments with hash and closure checks; not a fresh independent audit or semantic attention proof.",
+  "limits": [
+    "Scores and eligibility remain separate. Every raw finding is retained even for ineligible groups.",
+    "No retry, prompt feedback, provider fallback or deadline extension.",
+    "Admin/emulated/physical-device/remote-Clerk and historical cleanup limits remain.",
+    "Actual package pending/completion is required separately before final runtime gate."
+  ]
+}

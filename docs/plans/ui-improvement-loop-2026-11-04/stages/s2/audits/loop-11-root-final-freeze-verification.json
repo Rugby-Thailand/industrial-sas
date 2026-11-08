@@ -1,0 +1,94 @@
+{
+  "verifiedAt": "2026-11-08T03:57:19.585650+00:00",
+  "status": "confirmed-ready-for-existing-ordinary-loop11-audit-scope",
+  "passed": true,
+  "sourceCommit": "d17332bd1ffd74e13b86e16f29ee8007969c990e",
+  "buildId": "Tqtw7-rcpv-rzXV9PtY-0",
+  "frozenEquality": {
+    "sourceCommit": "d17332bd1ffd74e13b86e16f29ee8007969c990e",
+    "sourceSha256": "d72485a18d6cef61b399f999d8861c1338b1c26eded5db16bb163d89efea63dd",
+    "sourceFiles": 888,
+    "counts": {
+      "artifacts": 320,
+      "harness": 15,
+      "runnerHashes": 5,
+      "frozenInputs": 10,
+      "promptsAndManifests": 18
+    },
+    "allBytesEqual": true,
+    "writesPerformed": false
+  },
+  "groups": [
+    {
+      "group": 1,
+      "mandatoryFiles": 26,
+      "pngs": 12,
+      "pairedPromptsEqual": true
+    },
+    {
+      "group": 2,
+      "mandatoryFiles": 26,
+      "pngs": 12,
+      "pairedPromptsEqual": true
+    },
+    {
+      "group": 3,
+      "mandatoryFiles": 30,
+      "pngs": 16,
+      "pairedPromptsEqual": true
+    },
+    {
+      "group": 4,
+      "mandatoryFiles": 28,
+      "pngs": 14,
+      "pairedPromptsEqual": true
+    },
+    {
+      "group": 5,
+      "mandatoryFiles": 34,
+      "pngs": 20,
+      "pairedPromptsEqual": true
+    },
+    {
+      "group": 6,
+      "mandatoryFiles": 36,
+      "pngs": 22,
+      "pairedPromptsEqual": true
+    }
+  ],
+  "preflightBindingsRechecked": 112,
+  "bindings": [
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/final-freeze-preflight.json",
+      "sha256": "9f01ed3c8afcb9480cd80ad9181bf314d046e4658332ef481592a1fc3d7e8934"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/observer-v5-live-preflight.json",
+      "sha256": "3e3d4fe597e0142c130cf92e2fb1ccc3e6f753a360dc4bfd69aa17a0cc547b9e"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/provenance.json",
+      "sha256": "ed2d6823fe267828fca09fa7c0757c7f73edce649ff95da84a77bfdbf80217bc"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/blind-input-binding.json",
+      "sha256": "66251e0cb97dac3e4c9b80e4fe48d0978cda34a637e02bee45ba7a794209b4f7"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/barcode-browser-verification.json",
+      "sha256": "c372fe58c3b814a47cee78853689e84a4b76cad6ae869db054601dc4982b1b58"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-independent-verification.json",
+      "sha256": "cb8b02feb5ded722d8202c4ee6e943157055e64fa5bb4614a6d1dffeb396980f"
+    }
+  ],
+  "conditions": [
+    "Existing ordinary Sol1 then Kiro1 interleaved through group6 only; one normal fair phase at a time, confirm owned cleanup before next. No additional attempt or retry authorization.",
+    "Keep every source/input/prompt/runner hash frozen and original failed barcode evidence mandatory for both auditors;44 barcode cases are reconciled, not single-run clean.",
+    "Only approved stage-owned Kiro790b runner with stream-json argv; first ordinary run is observation of actual payload coverage, no extra pilot/session-store/debug reads. Preserve raw warnings and unsupported-effort limits.",
+    "Process success is separate from semantic eligibility; inspect actual full-input evidence and disclosures. Partial/projection/extraneous-scope readings remain ineligible and raw scores unchanged.",
+    "No package assignment, auth/backend/business/fixture scope or stage-pass claim."
+  ],
+  "note": "Filesystem-only root verification; no model, guard or browser process launched by this review. source-ready.json is a historical pre-build checkpoint with stale future-tense fields; current build/runtime/footer readiness comes from separately bound receipts, not rewriting it."
+}

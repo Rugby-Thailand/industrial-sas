@@ -1,0 +1,43 @@
+{
+  "base": "dd9a2d01e2bb9574af4f59a1ba46932560b603ed",
+  "files": [
+    {
+      "path": "src/features/finishedGoods/jobScan/ticketDraft.ts",
+      "sha256": "0f9e3b8cf616d6c9eccf22e4a8a53014f2fe1b027a1d0f32d8c3af7f48398c8a",
+      "equalBoundaryBytes": true
+    },
+    {
+      "path": "src/features/finishedGoods/barcodeDecoder.ts",
+      "sha256": "a8ed0ce5a20aea57b857335aa4d36571cc8de4bb41bd5aad97a364bb699f283f",
+      "equalBoundaryBytes": true
+    },
+    {
+      "path": "src/features/finishedGoods/barcodeImage.ts",
+      "sha256": "d1fcc30b771bfdb1d747ab0d7e797cd070faa5a02f24d7d4b9c1f1615bd44ed5",
+      "equalBoundaryBytes": true
+    },
+    {
+      "path": "src/features/finishedGoods/useBarcodeCamera.ts",
+      "sha256": "f14b8590784029daf02735440931d913f44debe14471e858f358bc1ec93cf0c5",
+      "equalBoundaryBytes": true
+    },
+    {
+      "path": "src/features/finishedGoods/jobScan/StillPhotoCamera.tsx",
+      "sha256": "8ae5d874907b70ba83b150b894b52ed35cb0a732daae8376391e52ed35599685",
+      "equalBoundaryBytes": true
+    },
+    {
+      "path": "src/features/finishedGoods/PackageScanScreen.tsx",
+      "sha256": "31009f659e915df26fe52b90f4113e0bfde1ab4402e0809ad73e1678d3e7305a",
+      "equalBoundaryBytes": true
+    },
+    {
+      "path": "src/features/finishedGoods/DestinationScanner.tsx",
+      "sha256": "09fa800faf2a7348016dc53e365a75cf42b579f31e43999407dbcbe562563cc5",
+      "equalBoundaryBytes": true
+    }
+  ],
+  "scope": "Exact bytes only; not proof of integrated runtime or physical camera behavior.",
+  "numericControls": "Not adopted per root disposition",
+  "packageAssignment": "CLOSED"
+}

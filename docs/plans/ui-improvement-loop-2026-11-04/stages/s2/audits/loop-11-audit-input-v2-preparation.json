@@ -1,0 +1,10 @@
+{
+  "baseline": "output/ui-loop/s2/loop-11/prepare-audit-inputs.py",
+  "baselineSha256": "2ecce39c1b12d04de5a1de09347dd0affa364a6291655a70e20b091e66f5ea50",
+  "new": "output/ui-loop/s2/loop-11/prepare-audit-inputs-v2.py",
+  "newSha256": "0179eae6e7907327cd2f3f7d407c763081a43b35a0e7c7c0abe9232ec63e8424",
+  "diffSha256": "1b41c4ddd4c8ac421d72dc202a4155bb39e1585afc8651cf877d7b6e88c10761",
+  "executed": false,
+  "delta": "Require reconciled all-case current-source verification plus approved affected-spec second attempt exit0, retain first failed execution receipt and add second execution receipt to BOTH mandatory sets. No prompt body/group/pixel/rubric/runner/model/deadline changes.",
+  "reason": "Original preparer correctly refuses failed attempt1; preserve it and prepare distinct version for explicitly authorized test-only correction reconciliation."
+}

@@ -1,0 +1,5 @@
+{
+  "encoding": "utf8-exact-patch",
+  "sourceSha256": "df43e7ca43beaaf649bee9ca5274f486afc7ac85a88da21fd4f68c447a29627b",
+  "text": "--- output/ui-loop/s2/loop-10/test_audit_guard_v4.py\n+++ output/ui-loop/s2/loop-11/test_audit_guard_v5.py\n@@ -9,7 +9,7 @@\n \n from audit_guard_v2 import (GuardError, System, binding_path, exclusive_json, finish_guard,\n                             start_guard)\n-from audit_observer_v4 import expected_identity, verify_lock\n+from audit_observer_v5 import expected_identity, verify_lock\n \n \n def snap(pid, parent, executable):\n"
+}

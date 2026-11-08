@@ -1,0 +1,76 @@
+{
+  "sourceCommit": "d17332bd1ffd74e13b86e16f29ee8007969c990e",
+  "productionSourceSha256": "d72485a18d6cef61b399f999d8861c1338b1c26eded5db16bb163d89efea63dd",
+  "buildId": "Tqtw7-rcpv-rzXV9PtY-0",
+  "groups": [
+    {
+      "group": 1,
+      "requiredEntries": 26,
+      "requiredPngs": 12,
+      "manifestSha256": "a3fb540e1568f3cd7eaaf6d16bf3459fc7ff5fbdcbe9d7fd0d8b1f4941164244",
+      "solPromptSha256": "0abc758c29f1c2636278936dd18d311d6c0de6c527cbfb7dd810e8a78ceb06f0",
+      "opusPromptSha256": "0abc758c29f1c2636278936dd18d311d6c0de6c527cbfb7dd810e8a78ceb06f0",
+      "allCurrentBytesMatch": true
+    },
+    {
+      "group": 2,
+      "requiredEntries": 26,
+      "requiredPngs": 12,
+      "manifestSha256": "8787504e1b3b4506a282fabc26d98d6296f0e84c008db4927d599eeb9be4026c",
+      "solPromptSha256": "18b18786165f44dcb35d3a9673f4ae5b925681b1bc9045f65f95bf81868c7f05",
+      "opusPromptSha256": "18b18786165f44dcb35d3a9673f4ae5b925681b1bc9045f65f95bf81868c7f05",
+      "allCurrentBytesMatch": true
+    },
+    {
+      "group": 3,
+      "requiredEntries": 30,
+      "requiredPngs": 16,
+      "manifestSha256": "a9edc31b12badd9575076f0a53796c04938f5121ee84419cd78d503fbfc607a4",
+      "solPromptSha256": "33cd533d070a8303dd5f215729854e597693d944bd39c7d8488b424498b03263",
+      "opusPromptSha256": "33cd533d070a8303dd5f215729854e597693d944bd39c7d8488b424498b03263",
+      "allCurrentBytesMatch": true
+    },
+    {
+      "group": 4,
+      "requiredEntries": 28,
+      "requiredPngs": 14,
+      "manifestSha256": "28976930dcdccb80e728df0bcacdbddcc4bc402f3b87fd165e7a37681494bbe9",
+      "solPromptSha256": "3bd0ac21a586b6fa09239d52447c1d1b77d977eb6dcc814951ec09222cc24964",
+      "opusPromptSha256": "3bd0ac21a586b6fa09239d52447c1d1b77d977eb6dcc814951ec09222cc24964",
+      "allCurrentBytesMatch": true
+    },
+    {
+      "group": 5,
+      "requiredEntries": 34,
+      "requiredPngs": 20,
+      "manifestSha256": "af568c16819e5b57fd86c0e87dbe1920a4e2c811545f07f1ce5d3bceeb97ba1f",
+      "solPromptSha256": "7213df1ae55d2abcdd32c7588b86f1fa4d0340906fb20dbaff6bdb8c08167253",
+      "opusPromptSha256": "7213df1ae55d2abcdd32c7588b86f1fa4d0340906fb20dbaff6bdb8c08167253",
+      "allCurrentBytesMatch": true
+    },
+    {
+      "group": 6,
+      "requiredEntries": 36,
+      "requiredPngs": 22,
+      "manifestSha256": "41565b046d4f1e361ebd2836f14d99dc3305c50795a0d27344e05ad981e23e57",
+      "solPromptSha256": "bb9fa59ff111f820f3a8d2cb8d510fa5fd06aa94d69e5059940f4e4d68f1f01e",
+      "opusPromptSha256": "bb9fa59ff111f820f3a8d2cb8d510fa5fd06aa94d69e5059940f4e4d68f1f01e",
+      "allCurrentBytesMatch": true
+    }
+  ],
+  "requiredBothBarcodeExitReceipts": true,
+  "fullCompanionBytes": 305763,
+  "hashes": {
+    "provenance.json": "ed2d6823fe267828fca09fa7c0757c7f73edce649ff95da84a77bfdbf80217bc",
+    "blind-input-binding.json": "66251e0cb97dac3e4c9b80e4fe48d0978cda34a637e02bee45ba7a794209b4f7",
+    "observer-v5-live-preflight.json": "3e3d4fe597e0142c130cf92e2fb1ccc3e6f753a360dc4bfd69aa17a0cc547b9e",
+    "observer-preflight.py": "8042156c00f2d3acb381391ebdba8f6ef3df3d2b1361a6188bad89478fc4fca8",
+    "barcode-browser-verification.json": "c372fe58c3b814a47cee78853689e84a4b76cad6ae869db054601dc4982b1b58",
+    "runtime-independent-verification.json": "cb8b02feb5ded722d8202c4ee6e943157055e64fa5bb4614a6d1dffeb396980f",
+    "prepare-audit-inputs-v2.py": "0179eae6e7907327cd2f3f7d407c763081a43b35a0e7c7c0abe9232ec63e8424",
+    "audit_observer_v5.py": "67a5d28c6a059ace2531d5def0d4a3695021824fb6ef99b594213541e7a107ed",
+    "audit_queue_v5.py": "7db04fe0049af7e38e7fae0074b338e7c6944f9a1db36182abb80a7ca4f5a19b"
+  },
+  "modelsLaunched": 0,
+  "packageAssignment": "CLOSED"
+}

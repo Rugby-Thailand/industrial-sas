@@ -1,0 +1,19 @@
+{
+  "serialization": {
+    "indent": 0,
+    "ensure_ascii": false,
+    "sort_keys": false,
+    "newlineBoundaries": true
+  },
+  "typeSensitiveKeyAndArrayOrderVerified": true,
+  "original": "output/ui-loop/s2/loop-11/runtime-qa.json",
+  "originalSha256": "c379993bb059142f73729ed557eee693c7a27de9c348d4df917a7426dbbb824a",
+  "originalBytes": 22475567,
+  "companion": "output/ui-loop/s2/loop-11/runtime-qa-compact.json",
+  "companionSha256": "6faf69225171d643735f32a078d7d633a0489ae759639bed48e2c5138351a668",
+  "companionBytes": 305763,
+  "replacedCallerCaseIndices": [157],
+  "recursiveEqualityAfterExactAllowedReversal": true,
+  "originalBytesUnchanged": true,
+  "literalSourceVerified": "src/features/finishedGoods/jobScan/prepareJobTicketPhoto.test.tsx:118"
+}

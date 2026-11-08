@@ -1,0 +1,5 @@
+{
+  "encoding": "utf8-exact-patch",
+  "sourceSha256": "c461eeed30f84d7d3daad56aa6044af047b8b07f0f3c40cfea36b48e8337d258",
+  "text": "--- tests/e2e/workspace/location-image-ai.spec.ts\n+++ tests/e2e/workspace/location-image-ai.spec.ts\n@@ -40,8 +40,8 @@\n       .getByRole(\"button\", {\n         name:\n           locale === \"en\"\n-            ? \"Read location with AI\"\n-            : \"อ่านตำแหน่งจากรูปด้วย AI\",\n+            ? \"Read this image with AI\"\n+            : \"อ่านรูปนี้ด้วย AI\",\n         exact: true,\n       })\n       .click();\n@@ -199,7 +199,11 @@\n       exact: true,\n     });\n     await expect(choose).toBeVisible();\n-    expect((await choose.boundingBox())!.width).toBeLessThanOrEqual(48);\n+    const chooseBox = (await choose.boundingBox())!;\n+    expect(chooseBox.width).toBeCloseTo(width - 32, 0);\n+    expect(chooseBox.height).toBeGreaterThanOrEqual(48);\n+    expect(chooseBox.x).toBeGreaterThanOrEqual(0);\n+    expect(chooseBox.x + chooseBox.width).toBeLessThanOrEqual(width);\n   }\n });\n for (const locale of [\"en\", \"th\"] as const) {\n"
+}

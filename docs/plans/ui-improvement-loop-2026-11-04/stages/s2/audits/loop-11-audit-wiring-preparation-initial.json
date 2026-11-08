@@ -1,0 +1,60 @@
+{
+  "status": "OFFLINE_PREPARATION_NOT_LAUNCHED",
+  "approvedKiroRunnerSha256": "790b9e061f27d213b3730758f4b44c1a4cd19ac6dde0c2267c93f5e708042850",
+  "actualPlannedKiroPath": "output/ui-loop/s2/loop-11/frozen-inputs/audit-kiro.mjs",
+  "actualPlannedSolPath": "scripts/ui-loop/stage2/audit-sol.mjs",
+  "changes": [
+    {
+      "old": "output/ui-loop/s2/loop-10/audit_guard_v2.py",
+      "new": "output/ui-loop/s2/loop-11/audit_guard_v2.py",
+      "oldSha256": "30ab6d6e132943f09f009585126631049ff2813aea77bb6f7fb2bbe387817412",
+      "newSha256": "30ab6d6e132943f09f009585126631049ff2813aea77bb6f7fb2bbe387817412",
+      "diffSha256": null
+    },
+    {
+      "old": "output/ui-loop/s2/loop-10/audit_frozen_v2.py",
+      "new": "output/ui-loop/s2/loop-11/audit_frozen_v2.py",
+      "oldSha256": "054972bb16edb73b918815b74e506d38488a7feeb1679cd740e938d9d818c0fd",
+      "newSha256": "054972bb16edb73b918815b74e506d38488a7feeb1679cd740e938d9d818c0fd",
+      "diffSha256": null
+    },
+    {
+      "old": "output/ui-loop/s2/loop-10/test_audit_frozen_v2.py",
+      "new": "output/ui-loop/s2/loop-11/test_audit_frozen_v2.py",
+      "oldSha256": "7459ef76335b4580ee8cc68f9b561552c5954d3ea928bbbbe3a0c9aa7f6102fa",
+      "newSha256": "7459ef76335b4580ee8cc68f9b561552c5954d3ea928bbbbe3a0c9aa7f6102fa",
+      "diffSha256": null
+    },
+    {
+      "old": "output/ui-loop/s2/loop-10/test_audit_guard_v4.py",
+      "new": "output/ui-loop/s2/loop-11/test_audit_guard_v5.py",
+      "oldSha256": "4979a43f7c57773e9b15f74ba11730744682972fc558525fe0351a7acddb2d7f",
+      "newSha256": "7864ea9a1ec60dd6a19a3821a24c1a64534fceacf0e77008bb4142d7a9e1abfd",
+      "diffSha256": "df43e7ca43beaaf649bee9ca5274f486afc7ac85a88da21fd4f68c447a29627b"
+    },
+    {
+      "old": "output/ui-loop/s2/loop-10/test_audit_admission_v4.py",
+      "new": "output/ui-loop/s2/loop-11/test_audit_admission_v5.py",
+      "oldSha256": "6033c37b8065a81f3abc489864a041f50b5883f672eded749003876f296347fd",
+      "newSha256": "1f0e67349a4ee5a241ade8b716b440e391eb44a6371883a341f97bdb92f099ca",
+      "diffSha256": "7107529bce282e9683a56deaccff45b3b7b3b2c140bd64f880d7a9f86dce4320"
+    },
+    {
+      "old": "output/ui-loop/s2/loop-10/audit_observer_v4.py",
+      "new": "output/ui-loop/s2/loop-11/audit_observer_v5.py",
+      "oldSha256": "fa9ca06fc475be2555dffac86deda4211aa2056a53c099c8a446cc0c2aae0328",
+      "newSha256": "67a5d28c6a059ace2531d5def0d4a3695021824fb6ef99b594213541e7a107ed",
+      "diffSha256": "e7a7c6a0ce48fff3907f79826ab9ba5f2815098bde4a36bfc8c385c5fd939d34"
+    },
+    {
+      "old": "output/ui-loop/s2/loop-10/audit_queue_v4.py",
+      "new": "output/ui-loop/s2/loop-11/audit_queue_v5.py",
+      "oldSha256": "166ab6e16ab0a0e05adc8571b91e864fd3ed0f387bcce114d436aa620fcfb9d6",
+      "newSha256": "7db04fe0049af7e38e7fae0074b338e7c6944f9a1db36182abb80a7ca4f5a19b",
+      "diffSha256": "0114b89ee7db0e89abedb361f91373ed28569b38bde5728d88729ceda3e40bad"
+    }
+  ],
+  "mandatoryBindingRule": "Actual executed runner_file relative path is used verbatim for runnerHashes lookup before Popen; provenance/binding must include this stage-owned path. Root must inspect wiring before model launch.",
+  "tests": "Current-path 40 credential-free guard/admission/frozen cases pending in fair slot.",
+  "modelsLaunched": 0
+}

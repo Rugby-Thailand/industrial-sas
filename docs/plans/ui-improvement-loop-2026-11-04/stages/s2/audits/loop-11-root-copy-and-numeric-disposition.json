@@ -1,0 +1,100 @@
+{
+  "kind": "s2-loop11-copy-and-numeric-disposition",
+  "createdAt": "2026-11-08T02:56:01.483631+00:00",
+  "proposalSha256": "bda59e161b0e10dd86bd315569a968606711b9c90a040732e5807d74128be797",
+  "sourceBoundary": "dd9a2d01e2bb9574af4f59a1ba46932560b603ed",
+  "copy": {
+    "decision": "approved-exact-four-strings",
+    "changes": [
+      {
+        "namespace": "JobScan",
+        "locale": "en",
+        "key": "closePhotoAi",
+        "before": "Close Photo AI",
+        "proposed": "Close photos",
+        "basis": ["S2-L10-sol-10", "S2-L10-opus-36"],
+        "constraints": "Same visible and accessible localized label; explicit Close remains; same owner/handlers/48px target; Thai unchanged."
+      },
+      {
+        "namespace": "JobScan",
+        "locale": "th",
+        "key": "requiredTicketField",
+        "before": "กรอกหรือสแกน {field}",
+        "proposed": "กรอกหรือสแกน{field}",
+        "basis": ["S2-L10-opus-14"]
+      },
+      {
+        "namespace": "JobScan",
+        "locale": "th",
+        "key": "scanNextField",
+        "before": "ถัดไป: สแกน {field} ของใบ Job #{number}",
+        "proposed": "ถัดไป: สแกน{field} ของใบ Job #{number}",
+        "basis": ["S2-L10-opus-14"]
+      },
+      {
+        "namespace": "JobScan",
+        "locale": "th",
+        "key": "cameraPermissionHelp",
+        "before": "อนุญาตให้ใช้กล้องในการตั้งค่าเบราว์เซอร์ แล้วลองอีกครั้ง หรือเลือกภาพหรือกรอกรหัส",
+        "proposed": "อนุญาตให้ใช้กล้องในการตั้งค่าเบราว์เซอร์ แล้วลองอีกครั้ง หากไม่ใช้กล้อง เลือกภาพหรือกรอกรหัสได้",
+        "basis": ["S2-L10-opus-06"],
+        "constraints": "Same browser permission recovery and image/manual fallback; no new permission/decoder state. English unchanged."
+      }
+    ],
+    "constraints": [
+      "Apply only after the currently running focused phase closes and its source/report are preserved.",
+      "Same visible and accessible Close photos label; unchanged closure, draft, camera and ownership behavior.",
+      "Keep both ICU field and number variables; check actual factoryOrder and productBarcodeText Thai substitutions without inserting another space or changing field labels.",
+      "Permission sentence retains the existing browser settings/retry/image/manual alternatives; no state/permission/decoder change.",
+      "Update only affected literal caller expectations and localized assertions, then include changes in current-source static/build/pixel/runtime verification. No old evidence inheritance."
+    ]
+  },
+  "numeric": {
+    "decision": "not-approved-for-implementation",
+    "reason": "min=0 and step=any establish admissible values, not a domain increment of 1. Exact decimal arithmetic would prevent rounding error but would not establish the intended quantity step.",
+    "preserve": [
+      "Direct numeric entry, optional blank/zero/decimal semantics, existing parser/validation/payload and disabled/pending behavior.",
+      "No +/- controls, inferred increment, defaulting, coercion, normalization, rounding or new arithmetic utility in this loop."
+    ],
+    "futureRequirement": "A concrete product/domain requirement for step semantics before any implementation proposal is adopted."
+  },
+  "releaseScope": "Owned copy implementation only at the safe source boundary. Does not authorize model retries, new auth or business/fixture/package operations. Independent presentation work may continue.",
+  "inspectedInputs": [
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/copy-and-numeric-proposal.json",
+      "sha256": "bda59e161b0e10dd86bd315569a968606711b9c90a040732e5807d74128be797"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/messages/en.json",
+      "sha256": "6134bc202e8ca6607220c0e1cda9198f8fa5fe73208df91172316045dc213342"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/messages/th.json",
+      "sha256": "3fe570d982a3515e311281e160364a73b90852876006e56e215d4c18195969e4"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/JobScanScreen.tsx",
+      "sha256": "dd8fd3669276b911b74666c7bf99e507cbf89eb9595fdf68ce8562cbf799386e"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx",
+      "sha256": "8f2e1fcb4466776fcb59bb098625079fb4f51c12b934f8db62ca6bffa4669700"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/ScanProgress.tsx",
+      "sha256": "fcfc44ee743f270b20ce4e6841ef65aefdd75f02b27de1e7fd737f3174823835"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/TicketCard.tsx",
+      "sha256": "01598da5c3139933b4010229c9f6b15020f7f93eb5faebd6f6cf9122ce136ece"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/jobScan/ticketDraft.ts",
+      "sha256": "0f9e3b8cf616d6c9eccf22e4a8a53014f2fe1b027a1d0f32d8c3af7f48398c8a"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/src/features/finishedGoods/BarcodeCameraBox.tsx",
+      "sha256": "54574c5aa3b226a577548afd1f8f7735917b7abe6a26d82f857362524333d87f"
+    }
+  ]
+}

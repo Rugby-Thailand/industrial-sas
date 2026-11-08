@@ -1,0 +1,15 @@
+{
+  "sourceCommit": "d17332bd1ffd74e13b86e16f29ee8007969c990e",
+  "files": {
+    "scan-ticket-photo__en-mobile-dark.png": "a84622f1652e51016c85f63af50e478d0faf3f88d2be81d3b55c20d88b112320",
+    "scan-records__th-mobile-light.png": "2330f3534ea22d3ab834b1eb9e58b2e3a4cb65bcafe8b8633e0bb0ac8d8cd4ef",
+    "scan-records-all__th-mobile-light.aria.yml": "a541cb6e89f9b209923532263cc45570a89944118d44e0e8a30e9eb56e96fa40",
+    "scan-records-all__en-mobile-dark.aria.yml": "547836c3133d55612833bd29736d6b8a28094069d7df3ed00026154a98d56bb9"
+  },
+  "observations": [
+    "Direct EN photo PNG: Close photos is one line; retained-photo context/count, shutter then selection/AI actions visible. No zero-photo geometry claim until runtime.",
+    "Direct TH saved-record PNG: original values/actions remain visible, list continues below viewport.",
+    "Exact TH/EN all-records ARIA snapshots contain explicit commas between stored building name, localized floor and stored location name. Stored Thai names remain Thai in EN locale."
+  ],
+  "limits": "Source-bound implementation inspection, not an independent audit or physical screen-reader test."
+}

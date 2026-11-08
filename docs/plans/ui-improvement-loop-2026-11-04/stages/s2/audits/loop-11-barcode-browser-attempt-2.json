@@ -1,0 +1,656 @@
+{
+  "config": {
+    "argv": [
+      "/opt/homebrew/Cellar/node@24/24.19.0/bin/node",
+      "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/node_modules/@playwright/test/cli.js",
+      "test",
+      "--config",
+      "playwright.workspace.config.ts",
+      "tests/e2e/workspace/location-image-ai.spec.ts",
+      "--workers=1",
+      "--retries=0"
+    ],
+    "configFile": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/playwright.workspace.config.ts",
+    "rootDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/tests/e2e/workspace",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": true,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 900000,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "failures-only",
+    "projects": [
+      {
+        "outputDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/test-results/workspace",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "workspace-desktop",
+        "name": "workspace-desktop",
+        "testDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/tests/e2e/workspace",
+        "testIgnore": [],
+        "testMatch": ["/.*\\.spec\\.ts$/"],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/test-results/workspace",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "workspace-mobile",
+        "name": "workspace-mobile",
+        "testDir": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/tests/e2e/workspace",
+        "testIgnore": [],
+        "testMatch": ["/.*\\.spec\\.ts$/"],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      ["list", null],
+      [
+        "junit",
+        {
+          "outputFile": "test-results/workspace-junit.xml"
+        }
+      ],
+      [
+        "json",
+        {
+          "outputFile": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/barcode-browser-attempt-2.json"
+        }
+      ],
+      [
+        "html",
+        {
+          "open": "never",
+          "outputFolder": "playwright-report/workspace"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.62.1",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "location-image-ai.spec.ts",
+      "file": "location-image-ai.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "short location photos keep the return control reachable and crop aligned (en)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-desktop",
+              "projectName": "workspace-desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 7949,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-08T03:51:14.145Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a310016167636c6a07fc-de1079dca9ac513a8e3d",
+          "file": "location-image-ai.spec.ts",
+          "line": 7,
+          "column": 7
+        },
+        {
+          "title": "short location photos keep the return control reachable and crop aligned (th)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-desktop",
+              "projectName": "workspace-desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3427,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-08T03:51:23.012Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a310016167636c6a07fc-a87c911c083e39664d60",
+          "file": "location-image-ai.spec.ts",
+          "line": 7,
+          "column": 7
+        },
+        {
+          "title": "Job location rereads the same photo once through its centred overlay",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-desktop",
+              "projectName": "workspace-desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5312,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-08T03:51:26.467Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a310016167636c6a07fc-1f012f8330d43963b885",
+          "file": "location-image-ai.spec.ts",
+          "line": 98,
+          "column": 5
+        },
+        {
+          "title": "Job location camera uses the available width and preserves the whole feed",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-desktop",
+              "projectName": "workspace-desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 7743,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-08T03:51:31.815Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a310016167636c6a07fc-14cbce42d994fdbf844e",
+          "file": "location-image-ai.spec.ts",
+          "line": 158,
+          "column": 5
+        },
+        {
+          "title": "AI location photo remains usable after camera denial and requires review (en)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-desktop",
+              "projectName": "workspace-desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4610,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-08T03:51:39.612Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a310016167636c6a07fc-d38121f247c7c13c7723",
+          "file": "location-image-ai.spec.ts",
+          "line": 210,
+          "column": 7
+        },
+        {
+          "title": "AI location photo remains usable after camera denial and requires review (th)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-desktop",
+              "projectName": "workspace-desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4314,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-08T03:51:44.330Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a310016167636c6a07fc-7e71d31ac6e3ecf6814b",
+          "file": "location-image-ai.spec.ts",
+          "line": 210,
+          "column": 7
+        },
+        {
+          "title": "AI multiple candidates require a choice and a fresh photo discards a late response",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-desktop",
+              "projectName": "workspace-desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5259,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-08T03:51:48.716Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a310016167636c6a07fc-f7a16b2029d12333b2ca",
+          "file": "location-image-ai.spec.ts",
+          "line": 267,
+          "column": 5
+        },
+        {
+          "title": "AI opens a live camera, captures once, stops its stream and automatically extracts one image",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-desktop",
+              "projectName": "workspace-desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3171,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-08T03:51:54.069Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a310016167636c6a07fc-ae92f9e5e5f1184ea3df",
+          "file": "location-image-ai.spec.ts",
+          "line": 332,
+          "column": 5
+        },
+        {
+          "title": "short location photos keep the return control reachable and crop aligned (en)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-mobile",
+              "projectName": "workspace-mobile",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2213,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-08T03:51:58.740Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a310016167636c6a07fc-5761dc54cca7a854a909",
+          "file": "location-image-ai.spec.ts",
+          "line": 7,
+          "column": 7
+        },
+        {
+          "title": "short location photos keep the return control reachable and crop aligned (th)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-mobile",
+              "projectName": "workspace-mobile",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1821,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-08T03:52:01.321Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a310016167636c6a07fc-125b2803894048636f8c",
+          "file": "location-image-ai.spec.ts",
+          "line": 7,
+          "column": 7
+        },
+        {
+          "title": "Job location rereads the same photo once through its centred overlay",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-mobile",
+              "projectName": "workspace-mobile",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3684,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-08T03:52:03.161Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a310016167636c6a07fc-bd82cc41ac09425dab03",
+          "file": "location-image-ai.spec.ts",
+          "line": 98,
+          "column": 5
+        },
+        {
+          "title": "Job location camera uses the available width and preserves the whole feed",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-mobile",
+              "projectName": "workspace-mobile",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4770,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-08T03:52:06.879Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a310016167636c6a07fc-68390e812c4518465a41",
+          "file": "location-image-ai.spec.ts",
+          "line": 158,
+          "column": 5
+        },
+        {
+          "title": "AI location photo remains usable after camera denial and requires review (en)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-mobile",
+              "projectName": "workspace-mobile",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1956,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-08T03:52:11.681Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a310016167636c6a07fc-2fd3b9f939103d3993cb",
+          "file": "location-image-ai.spec.ts",
+          "line": 210,
+          "column": 7
+        },
+        {
+          "title": "AI location photo remains usable after camera denial and requires review (th)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-mobile",
+              "projectName": "workspace-mobile",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1758,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-08T03:52:13.662Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a310016167636c6a07fc-f14897783eacddced99f",
+          "file": "location-image-ai.spec.ts",
+          "line": 210,
+          "column": 7
+        },
+        {
+          "title": "AI multiple candidates require a choice and a fresh photo discards a late response",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-mobile",
+              "projectName": "workspace-mobile",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3443,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-08T03:52:15.441Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a310016167636c6a07fc-0009221a82c852fff0c8",
+          "file": "location-image-ai.spec.ts",
+          "line": 267,
+          "column": 5
+        },
+        {
+          "title": "AI opens a live camera, captures once, stops its stream and automatically extracts one image",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "workspace-mobile",
+              "projectName": "workspace-mobile",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1632,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-08T03:52:18.929Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a310016167636c6a07fc-1ef487f095a441aec3cd",
+          "file": "location-image-ai.spec.ts",
+          "line": 332,
+          "column": 5
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-08T03:51:03.449Z",
+    "duration": 77326.328,
+    "expected": 16,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

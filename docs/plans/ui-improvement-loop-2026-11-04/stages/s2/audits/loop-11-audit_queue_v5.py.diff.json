@@ -1,0 +1,5 @@
+{
+  "encoding": "utf8-exact-patch",
+  "sourceSha256": "0114b89ee7db0e89abedb361f91373ed28569b38bde5728d88729ceda3e40bad",
+  "text": "--- output/ui-loop/s2/loop-10/audit_queue_v4.py\n+++ output/ui-loop/s2/loop-11/audit_queue_v5.py\n@@ -21,7 +21,7 @@\n            \"timestampMeaning\": \"Flushed wrapper message observations; not exact fcntl syscall timestamps. No guard before acquired observer verifies actual child.\"}\n exclusive_json(path, receipt)\n command = [sys.executable, \"/tmp/industrial-ui-heavy.py\", sys.executable,\n-           str(out / \"audit_observer_v4.py\"), model, str(group), str(attempt)]\n+           str(out / \"audit_observer_v5.py\"), model, str(group), str(attempt)]\n with (out / f\"{stem}-phase-v2.log\").open(\"x\") as log:\n     wrapper = subprocess.Popen(command, stdout=subprocess.PIPE,\n                                stderr=subprocess.STDOUT, text=True, bufsize=1)\n"
+}

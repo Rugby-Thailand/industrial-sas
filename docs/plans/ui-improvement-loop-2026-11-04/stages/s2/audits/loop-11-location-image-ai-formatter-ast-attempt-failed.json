@@ -1,0 +1,4 @@
+{
+  "status": "FAILED",
+  "reason": "Initial AST comparator included SourceFile.text (entire unformatted source), so it compared whitespace despite stated goal. No equivalence claimed from that comparator."
+}

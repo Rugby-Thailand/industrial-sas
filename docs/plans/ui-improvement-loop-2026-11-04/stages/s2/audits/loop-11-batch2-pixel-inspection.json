@@ -1,0 +1,22 @@
+{
+  "sourceCommit": "d17332bd1ffd74e13b86e16f29ee8007969c990e",
+  "inspection": "Direct original PNG via view_image",
+  "images": [
+    {
+      "path": "output/ui-loop/s2/loop-11/scan-ticket-photo__th-mobile-light.png",
+      "sha256": "3a0d2225e928891a32e593b736313622ab76287ee1ecaf2bafa7e626ac8bbb00",
+      "observation": "Retained-photo strip, framing guidance, camera, shutter, then Choose photos/Read with AI actions visible in order. Shutter is within captured viewport. Zero-photo comparison/rectangles still require runtime."
+    },
+    {
+      "path": "output/ui-loop/s2/loop-11/scan-record-editor__th-mobile-light.png",
+      "sha256": "5658edac5987a5fd4eb397f89f32c0f000dc7a5d9aa42547c60e1ace05b99676",
+      "observation": "Original Job identity is in header; unchanged description and form scroll below it; Cancel/disabled Save visible. Thai description wraps within a compound word; do not claim all wrapping resolved."
+    },
+    {
+      "path": "output/ui-loop/s2/loop-11/scan-image-crop__th-mobile-light.png",
+      "sha256": "8fbc2a184de953e6c81ff5680204364ac80d9e072e3d8201d4425d1e18c9da99",
+      "observation": "Crop actions/fine adjustment visibly grouped; AI alternative separate from bordered local source controls. Outside mask remains visible. Local-source help continues below captured fold."
+    }
+  ],
+  "limits": "Implementation inspection only; no independent score, runtime completion, physical or whole-loop claim."
+}

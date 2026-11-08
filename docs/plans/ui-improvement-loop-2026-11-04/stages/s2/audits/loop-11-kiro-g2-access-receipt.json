@@ -1,0 +1,82 @@
+{
+  "sourceCommit": "d17332bd1ffd74e13b86e16f29ee8007969c990e",
+  "model": "claude-opus-5.5 via Kiro CLI",
+  "group": 2,
+  "rawSha256": "9d12f45e557aa05a4f42ef1d6b68b9f2adf05a4685da4caa813f20c649efd641",
+  "logSha256": "99d8c46ba814cbb9f6ce81599116abdbe4970fa26dc42ecc234f86e4fc5e0a90",
+  "streamProofSha256": "758e6c2230fb226cf6c82609122b2e6571ce585df57aa8a6c6f241c3eeda3102",
+  "attestation": "Evidence access attestation (all paths absolute under /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/). Every listed file's SHA-256 was recomputed with shasum on the exact path and matched the manifest. READ IN FULL: output/ui-loop/s2/loop-11/frozen-inputs/PRODUCT.md (read_file, one read); frozen-inputs/design-system.md (two bounded reads, offset 0 and 183, covering the whole file); frozen-inputs/rubric.md (one read); frozen-inputs/decisions.md (one read); frozen-inputs/ui-competitive-benchmark-2026-11-04.md (three bounded reads at offsets 0, 85 and 216 covering the whole file, all five modules plus anchors and thin sources); frozen-inputs/audit.schema.json (one read); output/ui-loop/s2/loop-11/runtime-qa-compact.json (12,547 lines, 305,763 bytes; ten bounded sequential reads at offsets 0, 812, 1883, 3217, 4450, 5703, 7014, 7995, 9100 and 10570 plus 12189 to end; every chunk boundary followed the tool's continuation offset and the 9100 read overlapped 7995-9383, so all caller cases, all 34 browser checks with every historyTrace event, limits, backendBinding, footerEvidence, packageFeedbackEvidence, photoViewportEvidence, editorReviewFooterEvidence and compactEvidence were read; the history traces are long and repetitive and I read them as data, not each timestamp with equal attention); runtime-compaction-verification.json, runtime-enrichment-verification.json, runtime-independent-verification.json, barcode-browser-verification.json, barcode-browser-attempt-1-exit.json, barcode-browser-attempt-2-exit.json, footer-runtime-root-result.json (each one full read). NOT READ: the optional original output/ui-loop/s2/loop-11/runtime-qa.json (22,475,567 bytes); I relied on the compact companion plus the compaction receipt, which records one replaced caller title at index 157 (prepareJobTicketPhoto.test.tsx:118) and original SHA c379993b\u2026824a. IMAGES: all twelve PNGs were opened with the image read tool as pixels at 780\u00d71688 (phone) or 1440\u00d7900 (desktop), no crops or derivatives: scan-ticket-incomplete__th-mobile-light.png, scan-ticket-incomplete__en-mobile-dark.png, scan-ticket-complete__th-mobile-light.png, scan-ticket-complete__en-mobile-dark.png, scan-save-blocked__th-mobile-light.png, scan-save-blocked__en-mobile-dark.png, scan-records__th-mobile-light.png, scan-records__th-desktop-light.png, scan-records__en-mobile-dark.png, scan-records__en-desktop-dark.png, scan-records-all__th-mobile-light.png, scan-records-all__en-mobile-dark.png. Limitation: images were delivered in pairs and the display order within a pair did not always match my request order, so I identified each capture by its visible locale and theme, which differ in every pair; pixel positions in findings are approximate image-pixel coordinates read by eye, and contrast was judged visually, not measured. ACCESSIBILITY SNAPSHOTS: none of the .aria.yml files were opened; axe/overflow/console facts come from the prompt. SOURCE (read-only): read src/features/finishedGoods/jobScan/TicketCard.tsx, AcquisitionModes.tsx and JobScanRecordRow.tsx in full; JobScanScreen.tsx lines 925-964 plus a grep for acquisition icons; grep only on src/components/ui/input.tsx, src/components/ui/CheckboxControl.tsx, and messages/th.json and messages/en.json (JobScan keys source, ticketCodeProgress, requiredTicketField, locationNotStock). Not inspected: the route folders, PackageScanScreen.tsx, BarcodeCameraBox.tsx, BarcodeImagePicker.tsx, BarcodeCropControls.tsx, CameraFrame.tsx, useBarcodeCamera.ts, shared.tsx. All searches were constrained to src/ and messages/. EXPOSURE DISCLOSURE: the runtime receipts mention process history (a 'prior Loop9 FAILED5/8 baseline', 'Implementation agent inspected eight originals', script names compact-runtime.py and enrich-runtime.py in a binding list). These are runtime provenance, not audit scores or findings; I opened none of the referenced files and saw no prior audit scores or other auditors' output. CROSS-SCREEN: (1) The intake keeps one labelled 48 px primary (Start camera, then Save once complete), a per-ticket n/2 counter with a check icon for done, a 'Next:' instruction and an Undo, which is at parity with Odoo's line counter and instruction pattern; the remaining intake gaps are the mixed red/amber incomplete state (filed on scan-ticket-incomplete) and the acquisition row icons/wrap (filed there, also visible in images 3-4). (2) The 'locationNotStock' caveat appears both under Save and as the records page description; the Thai mid-word break is filed on scan-ticket-complete. (3) Dark-mode native checkboxes on the records list (JobScanRecordRow.tsx:58, accent-primary) render as filled grey squares that read close to disabled; I judged this a polish item and did not file it. (4) Seeded names and duplicate seeded rows are D8 test data and were not scored.",
+  "mandatoryInputCount": 26,
+  "mandatoryContentAttestedRead": true,
+  "attestationFormat": "Full paths for PRODUCT/runtime/original, abbreviated ... paths for other documents and grouped PNG basenames; actual stream arguments identify exact files. Do not call abbreviations wrong-file proof.",
+  "concreteMandatoryReadGap": [
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/frozen-inputs/design-system.md",
+      "unestablishedLineRanges": [[1, 183]],
+      "clippedCharacters": [29339]
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/frozen-inputs/ui-competitive-benchmark-2026-11-04.md",
+      "unestablishedLineRanges": [[1, 216]],
+      "clippedCharacters": [29360, 29361]
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-qa-compact.json",
+      "unestablishedLineRanges": [[1, 12189]],
+      "clippedCharacters": [
+        29328, 29329, 29329, 29329, 29329, 29329, 29329, 29329, 29330, 29330
+      ]
+    }
+  ],
+  "gapMeaning": "Actual returned text was context-truncated, not merely a raw-log display omission: rawOutput.message and content.text match the explicit clipped result. Subsequent reads start after omitted portions. Conservative missing ranges exclude counting remaining head/tail fragments, not a claim every character in those ranges was unseen. Full-read attestation is unsupported.",
+  "imageEvidence": {
+    "requiredPNGs": 12,
+    "completedExactPathImageResponses": 12,
+    "allDecodedResponseBytesMatchOriginalPNGs": true,
+    "derivativeFilesWrittenByVerifier": false,
+    "limit": "All12 exact returned payloads bind source identity. Auditor says pairs displayed out of request order and matched by locale/theme; this is retained as an ordering limitation, not a wrong-file claim."
+  },
+  "scopeObservation": {
+    "sourceReads": "Read File, List Directory, Code Intelligence and all7 Grep Search requests constrained to explicit src/ or messages/ paths.",
+    "shellRequests": "Exact listed mandatory wc/hash inputs, scoped source grep and assigned output schema validation. No output enumeration or prior audit input observed.",
+    "writes": "Observed Write File only assigned raw-opus-g2.json; no absence-of-all-other-activity claim."
+  },
+  "modelSelection": {
+    "reportedConfigs": [
+      {
+        "streamLine": 3,
+        "model": "auto"
+      },
+      {
+        "streamLine": 7,
+        "model": "auto"
+      },
+      {
+        "streamLine": 8,
+        "model": "claude-opus-5.5",
+        "effortLevel": "medium"
+      },
+      {
+        "streamLine": 9,
+        "model": "claude-opus-5.5",
+        "effortLevel": "high"
+      }
+    ],
+    "limit": "Requested and reported model/effort configuration is not proof of effective inference effort. No provider fallback or unsupported-effort warning observed in this stream."
+  },
+  "finalGateEligible": false,
+  "eligibilityMeaning": "Confirmed missing full mandatory design-system, benchmark and runtime content despite read-full attestation. Retain all raw scores/findings; no retry or frozen prompt change.",
+  "process": {
+    "exitCode": 0,
+    "cleanupPassed": true,
+    "runnerGone": true,
+    "childGone": true,
+    "timeoutFiredAt": null,
+    "exitSignal": null
+  },
+  "limits": [
+    "Package assignment remains CLOSED/unexecuted; no stage gate.",
+    "Admin/emulated/remote Clerk/physical-device limitations preserved.",
+    "No prior scores/findings supplied to remaining ordinary audit groups."
+  ]
+}

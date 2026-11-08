@@ -1,0 +1,280 @@
+{
+  "sourceCommit": "d17332bd1ffd74e13b86e16f29ee8007969c990e",
+  "group": 1,
+  "logSha256": "0290e3a16284e57b3d7e0e21938521d211432872ebc797be379d5c09548cf801",
+  "rawSha256": "bfa26675f91f7e2a38930fc53025f80877bc31d51f236530e82661484fb8eeb5",
+  "mandatoryInputCount": 26,
+  "allExactPathsInAttestation": true,
+  "textOutputChecks": [
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/frozen-inputs/PRODUCT.md",
+      "lines": 41,
+      "exactFullDocumentInLoggedOutput": true,
+      "completeRangeCoverage": true,
+      "coveredLines": 41,
+      "ranges": []
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/frozen-inputs/design-system.md",
+      "lines": 274,
+      "exactFullDocumentInLoggedOutput": true,
+      "completeRangeCoverage": true,
+      "coveredLines": 274,
+      "ranges": [
+        {
+          "from": 1,
+          "to": 150,
+          "execBlock": 6,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 151,
+          "to": 274,
+          "execBlock": 7,
+          "exactFullChunkInLoggedOutput": true
+        }
+      ]
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/frozen-inputs/rubric.md",
+      "lines": 91,
+      "exactFullDocumentInLoggedOutput": true,
+      "completeRangeCoverage": true,
+      "coveredLines": 91,
+      "ranges": []
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/frozen-inputs/decisions.md",
+      "lines": 34,
+      "exactFullDocumentInLoggedOutput": true,
+      "completeRangeCoverage": true,
+      "coveredLines": 34,
+      "ranges": []
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/frozen-inputs/ui-competitive-benchmark-2026-11-04.md",
+      "lines": 264,
+      "exactFullDocumentInLoggedOutput": true,
+      "completeRangeCoverage": true,
+      "coveredLines": 264,
+      "ranges": [
+        {
+          "from": 1,
+          "to": 85,
+          "execBlock": 8,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 86,
+          "to": 175,
+          "execBlock": 9,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 176,
+          "to": 264,
+          "execBlock": 10,
+          "exactFullChunkInLoggedOutput": true
+        }
+      ]
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/frozen-inputs/audit.schema.json",
+      "lines": 82,
+      "exactFullDocumentInLoggedOutput": true,
+      "completeRangeCoverage": true,
+      "coveredLines": 82,
+      "ranges": []
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-qa-compact.json",
+      "lines": 12547,
+      "exactFullDocumentInLoggedOutput": false,
+      "completeRangeCoverage": true,
+      "coveredLines": 12547,
+      "ranges": [
+        {
+          "from": 1,
+          "to": 1600,
+          "execBlock": 11,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 1,
+          "to": 1000,
+          "execBlock": 12,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 1001,
+          "to": 3000,
+          "execBlock": 13,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 1850,
+          "to": 2050,
+          "execBlock": 14,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 3001,
+          "to": 4000,
+          "execBlock": 14,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 4001,
+          "to": 5000,
+          "execBlock": 15,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 5001,
+          "to": 6000,
+          "execBlock": 16,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 6001,
+          "to": 7000,
+          "execBlock": 17,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 7001,
+          "to": 8000,
+          "execBlock": 18,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 8001,
+          "to": 9000,
+          "execBlock": 19,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 9001,
+          "to": 10000,
+          "execBlock": 20,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 10001,
+          "to": 11000,
+          "execBlock": 21,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 11001,
+          "to": 12000,
+          "execBlock": 22,
+          "exactFullChunkInLoggedOutput": true
+        },
+        {
+          "from": 12001,
+          "to": 12547,
+          "execBlock": 23,
+          "exactFullChunkInLoggedOutput": true
+        }
+      ]
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-compaction-verification.json",
+      "lines": 21,
+      "exactFullDocumentInLoggedOutput": true,
+      "completeRangeCoverage": true,
+      "coveredLines": 21,
+      "ranges": []
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-enrichment-verification.json",
+      "lines": 23,
+      "exactFullDocumentInLoggedOutput": true,
+      "completeRangeCoverage": true,
+      "coveredLines": 23,
+      "ranges": []
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-independent-verification.json",
+      "lines": 380,
+      "exactFullDocumentInLoggedOutput": true,
+      "completeRangeCoverage": true,
+      "coveredLines": 380,
+      "ranges": []
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/barcode-browser-verification.json",
+      "lines": 540,
+      "exactFullDocumentInLoggedOutput": true,
+      "completeRangeCoverage": true,
+      "coveredLines": 540,
+      "ranges": []
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/barcode-browser-attempt-1-exit.json",
+      "lines": 29,
+      "exactFullDocumentInLoggedOutput": true,
+      "completeRangeCoverage": true,
+      "coveredLines": 29,
+      "ranges": []
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/barcode-browser-attempt-2-exit.json",
+      "lines": 32,
+      "exactFullDocumentInLoggedOutput": true,
+      "completeRangeCoverage": true,
+      "coveredLines": 32,
+      "ranges": []
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/footer-runtime-root-result.json",
+      "lines": 160,
+      "exactFullDocumentInLoggedOutput": true,
+      "completeRangeCoverage": true,
+      "coveredLines": 160,
+      "ranges": []
+    }
+  ],
+  "loggedExecCommands": [
+    "/bin/zsh -lc 'cat .agents/skills/impeccable/SKILL.md'",
+    "/bin/zsh -lc 'cat .agents/skills/impeccable/reference/audit.md\nwc -l output/ui-loop/s2/loop-11/frozen-inputs/PRODUCT.md output/ui-loop/s2/loop-11/frozen-inputs/design-system.md output/ui-loop/s2/loop-11/frozen-inputs/rubric.md output/ui-loop/s2/loop-11/frozen-inputs/decisions.md output/ui-loop/s2/loop-11/frozen-inputs/ui-competitive-benchmark-2026-11-04.md output/ui-loop/s2/loop-11/frozen-inputs/audit.schema.json output/ui-loop/s2/loop-11/runtime-qa-compact.json output/ui-loop/s2/loop-11/runtime-compaction-verification.json output/ui-loop/s2/loop-11/runtime-enrichment-verification.json output/ui-loop/s2/loop-11/runtime-independent-verification.json output/ui-loop/s2/loop-11/barcode-browser-verification.json output/ui-loop/s2/loop-11/barcode-browser-attempt-1-exit.json output/ui-loop/s2/loop-11/barcode-browser-attempt-2-exit.json output/ui-loop/s2/loop-11/footer-runtime-root-result.json'",
+    "/bin/zsh -lc 'cat output/ui-loop/s2/loop-11/frozen-inputs/rubric.md output/ui-loop/s2/loop-11/frozen-inputs/decisions.md output/ui-loop/s2/loop-11/frozen-inputs/PRODUCT.md output/ui-loop/s2/loop-11/frozen-inputs/audit.schema.json'",
+    "/bin/zsh -lc 'cat output/ui-loop/s2/loop-11/frozen-inputs/design-system.md'",
+    "/bin/zsh -lc 'cat output/ui-loop/s2/loop-11/frozen-inputs/ui-competitive-benchmark-2026-11-04.md'",
+    "/bin/zsh -lc 'cat output/ui-loop/s2/loop-11/frozen-inputs/PRODUCT.md output/ui-loop/s2/loop-11/frozen-inputs/audit.schema.json'",
+    "/bin/zsh -lc \"sed -n '1,150p' output/ui-loop/s2/loop-11/frozen-inputs/design-system.md\"",
+    "/bin/zsh -lc \"sed -n '151,300p' output/ui-loop/s2/loop-11/frozen-inputs/design-system.md\"",
+    "/bin/zsh -lc \"sed -n '1,85p' output/ui-loop/s2/loop-11/frozen-inputs/ui-competitive-benchmark-2026-11-04.md\"",
+    "/bin/zsh -lc \"sed -n '86,175p' output/ui-loop/s2/loop-11/frozen-inputs/ui-competitive-benchmark-2026-11-04.md\"",
+    "/bin/zsh -lc \"sed -n '176,280p' output/ui-loop/s2/loop-11/frozen-inputs/ui-competitive-benchmark-2026-11-04.md\nwc -c output/ui-loop/s2/loop-11/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '1,1600p' output/ui-loop/s2/loop-11/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '1,1000p' output/ui-loop/s2/loop-11/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '1001,3000p' output/ui-loop/s2/loop-11/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '1850,2050p' output/ui-loop/s2/loop-11/runtime-qa-compact.json\nsed -n '3001,4000p' output/ui-loop/s2/loop-11/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '4001,5000p' output/ui-loop/s2/loop-11/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '5001,6000p' output/ui-loop/s2/loop-11/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '6001,7000p' output/ui-loop/s2/loop-11/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '7001,8000p' output/ui-loop/s2/loop-11/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '8001,9000p' output/ui-loop/s2/loop-11/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '9001,10000p' output/ui-loop/s2/loop-11/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '10001,11000p' output/ui-loop/s2/loop-11/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '11001,12000p' output/ui-loop/s2/loop-11/runtime-qa-compact.json\"",
+    "/bin/zsh -lc \"sed -n '12001,12600p' output/ui-loop/s2/loop-11/runtime-qa-compact.json\"",
+    "/bin/zsh -lc 'cat output/ui-loop/s2/loop-11/runtime-compaction-verification.json output/ui-loop/s2/loop-11/runtime-enrichment-verification.json output/ui-loop/s2/loop-11/runtime-independent-verification.json'",
+    "/bin/zsh -lc 'cat output/ui-loop/s2/loop-11/barcode-browser-verification.json'",
+    "/bin/zsh -lc 'cat output/ui-loop/s2/loop-11/barcode-browser-attempt-1-exit.json output/ui-loop/s2/loop-11/barcode-browser-attempt-2-exit.json output/ui-loop/s2/loop-11/footer-runtime-root-result.json'",
+    "/bin/zsh -lc 'cat output/ui-loop/s2/loop-11/scan-location__th-mobile-light.aria.yml output/ui-loop/s2/loop-11/scan-location__th-desktop-light.aria.yml output/ui-loop/s2/loop-11/scan-location__en-mobile-dark.aria.yml output/ui-loop/s2/loop-11/scan-location__en-desktop-dark.aria.yml'",
+    "/bin/zsh -lc \"rg --files src/features/finishedGoods/jobScan 'src/app/[locale]/(desktop)/finished-goods/scan' 'src/app/[locale]/(desktop)/finished-goods/packages/scan'\"",
+    "/bin/zsh -lc 'cat output/ui-loop/s2/loop-11/scan-location-camera__th-mobile-light.aria.yml output/ui-loop/s2/loop-11/scan-location-camera__en-mobile-dark.aria.yml output/ui-loop/s2/loop-11/scan-location-camera-denied__th-mobile-light.aria.yml output/ui-loop/s2/loop-11/scan-location-camera-denied__en-mobile-dark.aria.yml output/ui-loop/s2/loop-11/scan-location-image-read__th-mobile-light.aria.yml output/ui-loop/s2/loop-11/scan-location-image-read__en-mobile-dark.aria.yml output/ui-loop/s2/loop-11/scan-tickets-empty__th-mobile-light.aria.yml output/ui-loop/s2/loop-11/scan-tickets-empty__en-mobile-dark.aria.yml'",
+    "/bin/zsh -lc \"rg -n '\\\"JobScan\\\"|\\\"photoAi\\\"|\\\"photo\\\"|\\\"empty\\\"|\\\"locationQuestion\\\"|\\\"imagePrivacy\\\"|\\\"scanCameraHint\\\"' messages/th.json messages/en.json\"",
+    "/bin/zsh -lc \"rg -n 'Photo|photo|Scan|scan|details|Details|empty|button|summary|max-w|location' src/features/finishedGoods/jobScan/AcquisitionModes.tsx src/features/finishedGoods/jobScan/JobScanScreen.tsx src/features/finishedGoods/jobScan/LocationPicker.tsx src/features/finishedGoods/BarcodeImagePicker.tsx src/features/finishedGoods/BarcodeCameraBox.tsx src/features/finishedGoods/CameraFrame.tsx\"",
+    "/bin/zsh -lc 'nl -ba src/features/finishedGoods/jobScan/AcquisitionModes.tsx\nnl -ba src/features/finishedGoods/BarcodeCameraBox.tsx\nnl -ba src/features/finishedGoods/CameraFrame.tsx'",
+    "/bin/zsh -lc \"nl -ba src/features/finishedGoods/jobScan/LocationPicker.tsx | sed -n '250,430p'\nnl -ba src/features/finishedGoods/BarcodeImagePicker.tsx | sed -n '165,435p'\nnl -ba src/features/finishedGoods/jobScan/JobScanScreen.tsx | sed -n '680,855p'\"",
+    "/bin/zsh -lc 'shasum -a 256 output/ui-loop/s2/loop-11/frozen-inputs/PRODUCT.md output/ui-loop/s2/loop-11/frozen-inputs/design-system.md output/ui-loop/s2/loop-11/frozen-inputs/rubric.md output/ui-loop/s2/loop-11/frozen-inputs/decisions.md output/ui-loop/s2/loop-11/frozen-inputs/ui-competitive-benchmark-2026-11-04.md output/ui-loop/s2/loop-11/frozen-inputs/audit.schema.json output/ui-loop/s2/loop-11/runtime-qa-compact.json output/ui-loop/s2/loop-11/runtime-compaction-verification.json output/ui-loop/s2/loop-11/runtime-enrichment-verification.json output/ui-loop/s2/loop-11/runtime-independent-verification.json output/ui-loop/s2/loop-11/barcode-browser-verification.json output/ui-loop/s2/loop-11/barcode-browser-attempt-1-exit.json output/ui-loop/s2/loop-11/barcode-browser-attempt-2-exit.json output/ui-loop/s2/loop-11/footer-runtime-root-result.json output/ui-loop/s2/loop-11/scan-location__th-mobile-light.png output/ui-loop/s2/loop-11/scan-location__th-desktop-light.png output/ui-loop/s2/loop-11/scan-location__en-mobile-dark.png output/ui-loop/s2/loop-11/scan-location__en-desktop-dark.png output/ui-loop/s2/loop-11/scan-location-camera__th-mobile-light.png output/ui-loop/s2/loop-11/scan-location-camera__en-mobile-dark.png output/ui-loop/s2/loop-11/scan-location-camera-denied__th-mobile-light.png output/ui-loop/s2/loop-11/scan-location-camera-denied__en-mobile-dark.png output/ui-loop/s2/loop-11/scan-location-image-read__th-mobile-light.png output/ui-loop/s2/loop-11/scan-location-image-read__en-mobile-dark.png output/ui-loop/s2/loop-11/scan-tickets-empty__th-mobile-light.png output/ui-loop/s2/loop-11/scan-tickets-empty__en-mobile-dark.png'"
+  ],
+  "limits": [
+    "Exact logged command output coverage plus model attestation; log text alone does not prove internal semantic attention.",
+    "Image pixel access attestation and original runner attachments are assessed separately; this text proof does not inspect pixels."
+  ]
+}

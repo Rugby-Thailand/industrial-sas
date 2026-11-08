@@ -1,0 +1,10 @@
+{
+  "file": "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
+  "executedSha256": "572df0aca7d9c69044a6804b36352d4c9b24afcc519590b9233704c944b7a57a",
+  "formattedSha256": "e399aa4d9cf683b602eeba82bb2c92ae9b45a8a35f5232886451f62a37907147",
+  "method": "Reconstructed executed bytes hash-match. Installed Prettier produces exact current bytes. Recursive TypeScript forEachChild kind/identifier/literal tree equality ignores positions, trivia and formatting punctuation.",
+  "prettierOutputExact": true,
+  "structuralTreeEqual": true,
+  "changedFiles": ["src/features/finishedGoods/jobScan/JobScanScreen.test.tsx"],
+  "priorTokenCheck": "failed and preserved"
+}

@@ -1,0 +1,117 @@
+{
+  "screens": [
+    {
+      "id": "scan-ticket-dirty-guard",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Intake guard counts the draft tickets but does not name them",
+          "evidence": "scan-ticket-dirty-guard__th-mobile-light.png and __en-mobile-dark.png, dialog body 'ร่างนี้มีใบ Job 1 ใบ…' / 'This draft contains 1 job ticket…'; the page behind is the location question, so the worker cannot see which ticket would be lost; messages/th.json:1640 discardDraftTickets takes only {ticketCount}",
+          "fix": "When the draft holds 1–3 tickets, add their Job numbers to the description (e.g. 'ร่างนี้มีใบ Job 1 ใบ (FO…)'), keeping the existing count-only text for larger drafts; reuse the current DialogDescription and the mono code style used for job numbers elsewhere",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "This already reaches 9: the safe action is the focused, visually stronger 48 px control, the destructive action is clearly secondary and red, the copy is natural in both languages, and runtime traces confirm focus and Back behaviour; only the polish of naming the draft tickets remains."
+    },
+    {
+      "id": "scan-editor-dirty-guard",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Correction guard does not name the ticket being corrected",
+          "evidence": "scan-editor-dirty-guard__th-desktop-light.png and __en-desktop-dark.png, dialog body 'เลือกละทิ้งการแก้ไขใบ Job ที่ยังไม่ได้บันทึก หรือแก้ไขต่อ' / 'Discard the unsaved changes to this job ticket…'; the editor behind it (with the original FO number) is blurred; messages/th.json:1643 discardCorrection has no parameter, unlike the intake guard at :1640",
+          "fix": "Pass the original Job number into discardCorrection ('…การแก้ไขใบ Job {jobNo} ที่ยังไม่ได้บันทึก…') so the guard matches the intake guard's specificity",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "This already reaches 9: it uses the same Back-aware guard as intake, Keep editing keeps focus and the larger target, the stacked overlay layering is clear in both themes, and Thai wraps cleanly; naming the ticket number in the copy is the only remaining polish."
+    },
+    {
+      "id": "package-scan-camera-accepted",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "An accepted package gives only visual feedback; there is no beep or vibration",
+          "evidence": "package-scan-camera-accepted__th-mobile-light.png, the 'เพิ่มแล้ว 1 รายการ' badge and latest-package line are the only acceptance signal; BarcodeCameraBox.tsx:89-93 (receive only forwards onCode) and PackageScanScreen.tsx:722-746 (status region); a search of src/ for navigator.vibrate or a scan tone finds nothing (the only sound is the ticket photo shutter in jobScan/playShutterSound)",
+          "fix": "After resolve() appends a unit, call navigator.vibrate with a short pattern where supported and play a short accept tone using the existing playShutterSound audio approach; use a distinct double-buzz/low tone for a rejected code. Keep the role=status text as it is, because it is the accessible equivalent",
+          "benchmark": "Sortly Quick Actions: Enable Sound beep and Vibrate on each successful scan"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Accepted state was captured with the camera stopped, not with a live preview",
+          "evidence": "Both package-scan-camera-accepted PNGs show the 'เปิดกล้อง / Start camera' button and no camera frame, reticle or 'point camera' prompt (BarcodeCameraBox.tsx:121-163 hides the frame when camera is false)",
+          "fix": "Capture the accepted state with the fake camera active (frame, reticle, pointCamera status) in th light and en dark at 390 px, so the live aim prompt and the camera's continuity after an accepted package can be judged",
+          "benchmark": "Google ML Kit Material showcase: live reticle and prompts"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Add a haptic/tone signal on accept (and a distinct one on reject), and capture the live-camera version of this state."
+    },
+    {
+      "id": "package-scan-camera-error",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Thai error title breaks the word บรรจุภัณฑ์ across two lines",
+          "evidence": "package-scan-camera-error__th-mobile-light.png, the red alert title wraps as 'ตรวจฉลากบรรจุ' / 'ภัณฑ์แล้วลองอีกครั้ง'; source text messages/th.json:1613 resolveError.PACKAGES.NOT_FOUND",
+          "fix": "Shorten the second clause to 'ตรวจฉลากแล้วลองอีกครั้ง' to match the sibling INVALID_IDENTITY copy at messages/th.json:1614, which removes the repeated long word. Where a compound must stay whole, keep it unbroken in the Notice title (for example with a nowrap span)",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Rescan control state after a rejected scan differs between captures",
+          "evidence": "package-scan-camera-error__*-mobile PNGs show an enabled blue 'Start camera'. runtime-a1-package-feedback-390.png (same rejected state) shows 'Start camera' greyed out, as if disabled, with no reason given; BarcodeCameraBox.tsx:96-98 disables it while startupPending",
+          "fix": "Capture the rejected state right after a live-camera rejection to confirm whether rescan is briefly disabled; if it is, show the existing startingCamera status next to the button instead of a silent grey control",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "Odoo 18 Barcode",
+      "reachesNineIf": "Fix the Thai mid-word break in the not-found message and confirm the rescan control is never silently disabled after a rejection."
+    }
+  ],
+  "notes": "Cross-screen: both dirty guards use one shared Back-aware dialog with identical footer order (Keep editing, then Discard; 48 px full-width on phone and 36 px inline on desktop per footerEvidence rectangles). The runtime PNGs show a visible focus ring on Keep editing in all four locale/width combinations. The package scanner keeps the accepted count and latest identity visible while showing the rejected code, which satisfies the benchmark anchor that an unknown code names the value and offers actions (rescan, Choose image, Type the code instead). The missing scan tone/vibration applies to both accept and reject; I filed it once, on package-scan-camera-accepted. 'ใบ Job' is used consistently across messages/th.json, so I did not treat it as a language defect. I did not report seeded names (QA Minimal UI walkthrough, DEMO-*, P-000006, UILOOP-NOT-A-PACKAGE) or the blurred shell (D8). Scores are mine alone; I read no prior scores, auditor outputs, ledger, changes notes or git diff. EVIDENCE ATTESTATION. Frozen inputs: output/ui-loop/s2/loop-11/frozen-inputs/PRODUCT.md read in full (1 read). frozen-inputs/design-system.md read in full (2 bounded reads, lines 0-182 and 183-end). frozen-inputs/rubric.md read in full. frozen-inputs/decisions.md read in full. frozen-inputs/ui-competitive-benchmark-2026-11-04.md read in full (3 bounded reads, lines 0-84, 85-144, 145-end). frozen-inputs/audit.schema.json read in full. output/ui-loop/s2/loop-11/runtime-qa-compact.json read in full in 13 bounded read_file calls covering lines 0-811, 812-1811, 1812-2911, 2912-4011, 4012-5111, 5112-6211, 6212-7311, 7312-8217, 8218-8411, 8412-9511, 9512-10611, 10612-11711 and 11712-end: all callerCases, the 34 browser checks with every historyTrace event, footerEvidence, packageFeedbackEvidence, photoViewportEvidence, editorReviewFooterEvidence, and compactEvidence. The compactEvidence entry and runtime-compaction-verification.json record caller case index 157 (literalSource prepareJobTicketPhoto.test.tsx:118, originalTitleSha256 232b406e…) and original SHA c379993b…. The original runtime-qa.json was NOT read; reading the companion is not a read of the original. runtime-compaction-verification.json read in full. runtime-enrichment-verification.json read in full. runtime-independent-verification.json read in full. barcode-browser-verification.json read in full. barcode-browser-attempt-1-exit.json read in full. barcode-browser-attempt-2-exit.json read in full. footer-runtime-root-result.json read in full; I did not open the footer-runtime-loop-11 files it lists. I did not compute or verify any SHA-256 hashes myself. Images, each inspected as pixels with read_file's image viewer at the rendered resolution, with no crops, zoom or derivatives created: scan-ticket-dirty-guard__th-mobile-light.png, __th-desktop-light.png, __en-mobile-dark.png, __en-desktop-dark.png; scan-editor-dirty-guard__th-mobile-light.png, __th-desktop-light.png, __en-mobile-dark.png, __en-desktop-dark.png; package-scan-camera-accepted__th-mobile-light.png, __en-mobile-dark.png; package-scan-camera-error__th-mobile-light.png, __en-mobile-dark.png; runtime-a1-footer-intake-guard-en-1440.png, -en-390.png, -th-1440.png, -th-390.png; runtime-a1-footer-correction-guard-en-1440.png, -en-390.png, -th-1440.png, -th-390.png; runtime-a1-package-feedback-1440.png and -390.png. All are read. Limitation: the 2x phone captures were viewed as delivered by the tool; I judged fine detail such as tone-mark clipping by eye without magnification. Accessibility snapshots read: scan-editor-dirty-guard__th-mobile-light.aria.yml, scan-ticket-dirty-guard__th-mobile-light.aria.yml, package-scan-camera-error__th-mobile-light.aria.yml. The other nine snapshots were not read. Source inspected read-only: src/features/finishedGoods/BarcodeCameraBox.tsx (full), src/features/finishedGoods/PackageScanScreen.tsx (lines 235-324 and 720-849 only, plus targeted greps), messages/th.json (grep hits around lines 1611-1645 only), src/components/ui/Notice.tsx (grep only), and greps scoped to src/features/finishedGoods and src/ for vibrate/beep/camera-start terms. messages/en.json, the route folders, jobScan/ components, BarcodeImagePicker, BarcodeCropControls, CameraFrame, useBarcodeCamera and shared.tsx were not opened. No accidental exposure of disallowed material occurred; the greps were scoped to src/ and messages/ and returned only application source. The only file written is this one."
+}

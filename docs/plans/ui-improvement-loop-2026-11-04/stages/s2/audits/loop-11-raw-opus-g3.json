@@ -1,0 +1,181 @@
+{
+  "screens": [
+    {
+      "id": "scan-records-no-match",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Record search has no scan-to-find entry; a worker holding a ticket must type the Job number",
+          "evidence": "scan-records-no-match__th-mobile-light.png and __en-mobile-dark.png, search field band (y≈484–576 px at 2x): only a magnifier icon and the clear X; aria snapshot group contains textbox \"ค้นหารายการสแกน\" and button \"ล้างการค้นหา\" only",
+          "fix": "Add a labelled IconButton (barcode icon, 48 px) inside the CollectionToolbar search slot that opens the existing BarcodeCameraBox/BarcodeImagePicker and writes the decoded Job No. into the search query",
+          "benchmark": "inFlow mobile: scanning a barcode shows its record/stock directly without opening an order"
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Empty-state search scope differs between locales (EN \"part\" vs TH \"ชื่อสินค้า\" product name)",
+          "evidence": "scan-records-no-match__en-mobile-dark.png empty-state body \"Job No., barcode, part, customer…\" vs __th-mobile-light.png \"เลขที่ Job บาร์โค้ด ชื่อสินค้า ลูกค้า…\"; same text in both aria snapshots",
+          "fix": "Use one term for the same field in both JobScan message files (e.g. EN \"product name\" to match TH and the \"Product barcode\" label elsewhere)",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Offer a scan-to-search control in the records search so lookup by ticket works without typing, and align the EN/TH search-scope wording."
+    },
+    {
+      "id": "scan-saved",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Thai secondary action \"ดูรายการ\" is vaguer than its destination name",
+          "evidence": "scan-saved__th-mobile-light.png secondary button (y≈910–1004 px at 2x) reads \"ดูรายการ\" while the sidebar/records page title is \"รายการที่สแกนแล้ว\"; JobScanScreen.tsx:563-567 (viewRecords link)",
+          "fix": "Change the TH viewRecords string to \"ดูรายการที่สแกนแล้ว\" so the link names the page it opens",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Multi-ticket success list and audible/haptic save feedback are not captured",
+          "evidence": "Only a 1-ticket save is captured; JobScanScreen.tsx:530-546 renders a max-h-48 scrolling list for several tickets that no image shows",
+          "fix": "Capture a 5+ ticket save in th/en at 390 px to show the scrolled list and that both actions stay visible",
+          "benchmark": "Sortly Quick Actions: beep/vibrate on accepted scan"
+        }
+      ],
+      "bestReference": "Odoo 18 Barcode",
+      "reachesNineIf": "Already at 9 on the captured state; only a Thai link-label polish and multi-ticket coverage remain."
+    },
+    {
+      "id": "scan-records-delete-confirm",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Record summary mixes inline and stacked label/value layouts",
+          "evidence": "scan-records-delete-confirm__th-mobile-light.png and __en-mobile-dark.png summary box: \"เลขที่ Job FO99990001\" on one line, but \"ข้อความตำแหน่งที่บันทึก\" label stacked above DEMO-ANNEX-F01-Z01; same in runtime-a1-footer-record-delete-*-390.png",
+          "fix": "Render both facts with the same stacked muted-label / semibold-value pattern used on the saved-ticket card",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Already at 9: named count in the title, record identity, irreversible consequence, Cancel first, 48 px stacked targets on phone; only label-layout polish remains."
+    },
+    {
+      "id": "package-scan",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "\"Packages are a similar size\" checkbox does not say what it changes, although it is saved with the assignment",
+          "evidence": "package-scan__th-mobile-light.png (y≈818–850 px at 2x) and __en-desktop-dark.png (y≈383): bare label, no description; PackageScanScreen.tsx:574-580 renders CheckboxField without description; PackageScanScreen.tsx:340 submits sameSize in the assignment",
+          "fix": "Pass the existing CheckboxField `description` prop with one short TH/EN sentence stating the effect on the saved record (e.g. what is assumed about package dimensions)",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "behaviour",
+          "title": "Worker must choose package scanner or location scanner first; codes are not routed automatically",
+          "evidence": "package-scan__th-mobile-light.png: separate \"สแกนบรรจุภัณฑ์\" (primary) and \"สแกนตำแหน่ง\" (outline) buttons; PackageScanScreen.tsx scanner state is \"PACKAGES\" | \"LOCATION\"",
+          "fix": "Product owner decision: let one scanner accept both package and location labels and classify by code type, keeping the two buttons as explicit fallbacks",
+          "benchmark": "Katana Warehouse app: scan in any order without tapping a field first"
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Page title differs in meaning between locales",
+          "evidence": "package-scan__th-mobile-light.png h1 \"จัดเก็บบรรจุภัณฑ์ตามฉลาก\" (store packages by label) vs __en-mobile-dark.png h1 \"Record package storage\"",
+          "fix": "Align the strings, e.g. TH \"บันทึกการจัดเก็บบรรจุภัณฑ์\" or EN \"Store packages by label\"",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Rejected/unknown package code, camera-denied and pending-assignment states are not in this image group",
+          "evidence": "Only the empty start state is captured here; runtime packageFeedbackEvidence names runtime-a1-package-feedback-*.png (not in my required set, not inspected); runtime packageAssignment status \"CLOSED/unexecuted\"",
+          "fix": "Capture the rejected-code feedback (code value + next action) and camera-denied fallback at 390 px th/en, and the assignment pending/complete states once the fixture window opens",
+          "benchmark": "Odoo 18 Barcode: unknown code shows the code with an action; SAP Fiori: reason under manual input"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Explain the similar-size checkbox's effect in place and align the TH/EN title; automatic code routing would close the remaining benchmark gap."
+    },
+    {
+      "id": "package-scan-progress",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "behaviour",
+          "title": "Changing package order requires removing and rescanning",
+          "evidence": "package-scan-progress__th-mobile-light.png hint \"หากต้องการเปลี่ยนลำดับให้ลบแล้วสแกนใหม่\" and __en-mobile-dark.png \"Remove and rescan a package to change its position\"; PackageScanScreen.tsx:568",
+          "fix": "Product owner decision: add 48 px move-up/move-down IconButtons per row (named with the package code) so a mis-ordered scan is fixed without a rescan",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Each package row is tall, so only about two packages fit between header and fixed action bar",
+          "evidence": "package-scan-progress__th-mobile-light.png: package 2 block spans y≈300–575 px at 2x (~138 CSS px) with code, product, label and a full-width stepper row; summary bar occupies y≈1470–1688",
+          "fix": "Put code + product on one line with the Remove IconButton and place the fullness stepper inline on the same row at 390 px, keeping the 48 px targets",
+          "benchmark": "Odoo 18 Barcode: compact per-line rows with scanned/expected counter"
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Remove-package confirmation/undo and below-100% stepper state not captured",
+          "evidence": "Both captured packages sit at 100 (Increase and Set-to-100% disabled per aria snapshot); no image shows Remove being used",
+          "fix": "Capture a row at e.g. 60% and the state after Remove in th/en",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Make package rows compact enough to show more packages per screen and give workers a way to reorder without rescanning."
+    }
+  ],
+  "notes": "Auditor: Opus 5.5 via Kiro CLI. Blind audit; no prior scores, other auditor outputs, ledger, changes notes, git diff, secrets or env files were read. No accidental exposure: searches were limited to src/ (grep in src/app/**/*.css, src/features/finishedGoods/**, src/components/ui/**); one `wc -c` listed only exact named evidence paths. I did not compute or verify any SHA-256 values myself; hashes below are the supplied manifest values. Score caps: coverage findings are filed as P3 so they do not affect caps; behaviour findings go to the product owner.\n\nInput attestation:\n- frozen-inputs/PRODUCT.md: READ in full (read tool).\n- frozen-inputs/design-system.md: READ in full (two bounded reads, offsets 0 and 183).\n- frozen-inputs/rubric.md: READ in full.\n- frozen-inputs/decisions.md: READ in full.\n- frozen-inputs/ui-competitive-benchmark-2026-11-04.md: READ in full (three bounded reads, offsets 0, 85, 205).\n- frozen-inputs/audit.schema.json: READ in full.\n- runtime-qa-compact.json: READ in full via 14 sequential bounded reads covering lines 0–end (all callerCases, limits, all 34 browser checks with every urls and historyTrace event, backendBinding, packageAssignment, deletePendingEvidence, footerEvidence, packageFeedbackEvidence, photoViewportEvidence, editorReviewFooterEvidence, compactEvidence).\n- runtime-qa.json (original, optional): UNREAD. I did not open it; nothing here is based on the original.\n- runtime-compaction-verification.json: READ in full.\n- runtime-enrichment-verification.json: READ in full.\n- runtime-independent-verification.json: READ in full.\n- barcode-browser-verification.json: READ in full.\n- barcode-browser-attempt-1-exit.json: READ in full.\n- barcode-browser-attempt-2-exit.json: READ in full.\n- footer-runtime-root-result.json: READ in full.\n- PNGs, all inspected directly as image pixels with the image read tool, no crops or derivatives: scan-records-no-match__th-mobile-light.png, scan-records-no-match__en-mobile-dark.png, scan-saved__th-mobile-light.png, scan-saved__en-mobile-dark.png, scan-records-delete-confirm__th-mobile-light.png, scan-records-delete-confirm__en-mobile-dark.png, package-scan__th-mobile-light.png, package-scan__th-desktop-light.png, package-scan__en-mobile-dark.png, package-scan__en-desktop-dark.png, package-scan-progress__th-mobile-light.png, package-scan-progress__en-mobile-dark.png, runtime-a1-footer-record-delete-en-1440.png, runtime-a1-footer-record-delete-en-390.png, runtime-a1-footer-record-delete-th-1440.png, runtime-a1-footer-record-delete-th-390.png. Limitation: no zoom; fine glyph detail (e.g. slashed zero vs letter O in FO99990001) cannot be resolved reliably at native size, so I checked source (JobScanScreen.tsx:536 and JobScanRecordRow.tsx:80 apply slashed-zero) and filed no finding on it. Other runtime-bound PNGs (package-feedback, photo-reach, footer-runtime-loop-11/*) were NOT inspected.\n- Accessibility snapshots: all 12 listed .aria.yml files READ in full.\n- Application source (read-only, partial): PackageScanScreen.tsx lines 561-640 plus targeted greps; StickyActionBar.tsx full; CheckboxControl.tsx full; JobScanScreen.tsx lines 496-569; globals.css grep for mono/numeric settings; font-mono grep across src/features/finishedGoods. NOT read: messages/th.json, messages/en.json, BarcodeCameraBox.tsx, BarcodeImagePicker.tsx, BarcodeCropControls.tsx, CameraFrame.tsx, useBarcodeCamera.ts, shared.tsx, route files under src/app/[locale]/(desktop)/finished-goods/.\n\nCross-screen observations: (1) Shared shell is consistent across all five screens (Back arrow + h1, 48 px phone controls, one blue primary per view, Thai wraps without clipped tone marks in buttons, badges, inputs and tabs). (2) On phone, the fixed StickyActionBar sits over the trailing \"ข้อมูลที่จะบันทึก / What this records\" disclosure at rest so only a sliver of its text shows (package-scan and package-scan-progress, y≈1415/1465 px at 2x); StickyActionBar.tsx reserves --sticky-action-height so the disclosure is reachable by scrolling, so I treated this as polish, not a defect. (3) Green success uses icon + text in both modes (saved check icon, \"Location verified\" badge with check). (4) Runtime companion shows caller and browser cases passing for Back/Close/Forward, delete pending protection, footer Tab order and 48 px phone footer targets; package assignment completion remains unexecuted (CLOSED), so no completion state is judged."
+}

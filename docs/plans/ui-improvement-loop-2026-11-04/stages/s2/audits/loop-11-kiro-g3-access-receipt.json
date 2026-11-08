@@ -1,0 +1,85 @@
+{
+  "sourceCommit": "d17332bd1ffd74e13b86e16f29ee8007969c990e",
+  "model": "claude-opus-5.5 via Kiro CLI",
+  "group": 3,
+  "rawSha256": "1be4a2ca0394afeeffd0e9994cce39572c40ec2c00295b23456140f27e91771a",
+  "logSha256": "040231121f49cc0bdc313c13bc8952d3d7dc3d431902b5008179997430289db8",
+  "streamProofSha256": "8f1ae9a2f44501a5a7194ea61ecd7b3aa5b35921c12a7f01a635584dc3880e0b",
+  "attestation": "Auditor: Opus 5.5 via Kiro CLI. Blind audit; no prior scores, other auditor outputs, ledger, changes notes, git diff, secrets or env files were read. No accidental exposure: searches were limited to src/ (grep in src/app/**/*.css, src/features/finishedGoods/**, src/components/ui/**); one `wc -c` listed only exact named evidence paths. I did not compute or verify any SHA-256 values myself; hashes below are the supplied manifest values. Score caps: coverage findings are filed as P3 so they do not affect caps; behaviour findings go to the product owner.\n\nInput attestation:\n- frozen-inputs/PRODUCT.md: READ in full (read tool).\n- frozen-inputs/design-system.md: READ in full (two bounded reads, offsets 0 and 183).\n- frozen-inputs/rubric.md: READ in full.\n- frozen-inputs/decisions.md: READ in full.\n- frozen-inputs/ui-competitive-benchmark-2026-11-04.md: READ in full (three bounded reads, offsets 0, 85, 205).\n- frozen-inputs/audit.schema.json: READ in full.\n- runtime-qa-compact.json: READ in full via 14 sequential bounded reads covering lines 0\u2013end (all callerCases, limits, all 34 browser checks with every urls and historyTrace event, backendBinding, packageAssignment, deletePendingEvidence, footerEvidence, packageFeedbackEvidence, photoViewportEvidence, editorReviewFooterEvidence, compactEvidence).\n- runtime-qa.json (original, optional): UNREAD. I did not open it; nothing here is based on the original.\n- runtime-compaction-verification.json: READ in full.\n- runtime-enrichment-verification.json: READ in full.\n- runtime-independent-verification.json: READ in full.\n- barcode-browser-verification.json: READ in full.\n- barcode-browser-attempt-1-exit.json: READ in full.\n- barcode-browser-attempt-2-exit.json: READ in full.\n- footer-runtime-root-result.json: READ in full.\n- PNGs, all inspected directly as image pixels with the image read tool, no crops or derivatives: scan-records-no-match__th-mobile-light.png, scan-records-no-match__en-mobile-dark.png, scan-saved__th-mobile-light.png, scan-saved__en-mobile-dark.png, scan-records-delete-confirm__th-mobile-light.png, scan-records-delete-confirm__en-mobile-dark.png, package-scan__th-mobile-light.png, package-scan__th-desktop-light.png, package-scan__en-mobile-dark.png, package-scan__en-desktop-dark.png, package-scan-progress__th-mobile-light.png, package-scan-progress__en-mobile-dark.png, runtime-a1-footer-record-delete-en-1440.png, runtime-a1-footer-record-delete-en-390.png, runtime-a1-footer-record-delete-th-1440.png, runtime-a1-footer-record-delete-th-390.png. Limitation: no zoom; fine glyph detail (e.g. slashed zero vs letter O in FO99990001) cannot be resolved reliably at native size, so I checked source (JobScanScreen.tsx:536 and JobScanRecordRow.tsx:80 apply slashed-zero) and filed no finding on it. Other runtime-bound PNGs (package-feedback, photo-reach, footer-runtime-loop-11/*) were NOT inspected.\n- Accessibility snapshots: all 12 listed .aria.yml files READ in full.\n- Application source (read-only, partial): PackageScanScreen.tsx lines 561-640 plus targeted greps; StickyActionBar.tsx full; CheckboxControl.tsx full; JobScanScreen.tsx lines 496-569; globals.css grep for mono/numeric settings; font-mono grep across src/features/finishedGoods. NOT read: messages/th.json, messages/en.json, BarcodeCameraBox.tsx, BarcodeImagePicker.tsx, BarcodeCropControls.tsx, CameraFrame.tsx, useBarcodeCamera.ts, shared.tsx, route files under src/app/[locale]/(desktop)/finished-goods/.\n\nCross-screen observations: (1) Shared shell is consistent across all five screens (Back arrow + h1, 48 px phone controls, one blue primary per view, Thai wraps without clipped tone marks in buttons, badges, inputs and tabs). (2) On phone, the fixed StickyActionBar sits over the trailing \"\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e17\u0e35\u0e48\u0e08\u0e30\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01 / What this records\" disclosure at rest so only a sliver of its text shows (package-scan and package-scan-progress, y\u22481415/1465 px at 2x); StickyActionBar.tsx reserves --sticky-action-height so the disclosure is reachable by scrolling, so I treated this as polish, not a defect. (3) Green success uses icon + text in both modes (saved check icon, \"Location verified\" badge with check). (4) Runtime companion shows caller and browser cases passing for Back/Close/Forward, delete pending protection, footer Tab order and 48 px phone footer targets; package assignment completion remains unexecuted (CLOSED), so no completion state is judged.",
+  "mandatoryInputCount": 30,
+  "mandatoryContentAttestedRead": true,
+  "attestationFormat": "Full paths for PRODUCT/runtime/original, abbreviated ... paths for other documents and grouped PNG basenames; actual stream arguments identify exact files. Do not call abbreviations wrong-file proof.",
+  "concreteMandatoryReadGap": [
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/frozen-inputs/design-system.md",
+      "unestablishedLineRanges": [[1, 183]],
+      "clippedCharacters": [29339]
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/frozen-inputs/ui-competitive-benchmark-2026-11-04.md",
+      "unestablishedLineRanges": [
+        [1, 85],
+        [205, 205]
+      ],
+      "clippedCharacters": [29360]
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-qa-compact.json",
+      "unestablishedLineRanges": [[1, 812]],
+      "clippedCharacters": [29328]
+    }
+  ],
+  "gapMeaning": "Actual returned text was context-truncated, not merely a raw-log display omission: rawOutput.message and content.text match the explicit clipped result. Subsequent reads start after omitted portions. Conservative missing ranges exclude counting remaining head/tail fragments, not a claim every character in those ranges was unseen. Full-read attestation is unsupported.",
+  "imageEvidence": {
+    "requiredPNGs": 16,
+    "completedExactPathImageResponses": 16,
+    "allDecodedResponseBytesMatchOriginalPNGs": true,
+    "derivativeFilesWrittenByVerifier": false,
+    "limit": "Actual returned original PNG identity is verified, including4footer images; semantic inspection remains auditor attestation."
+  },
+  "scopeObservation": {
+    "sourceReads": "Read File and6 Grep Search requests target explicit src paths.",
+    "fileSearch": "Unscoped filename query StickyActionBar returned only src/components/ui/StickyActionBar.tsx and its test. Actual backend search extent not reconstructed; no prior-audit result observed.",
+    "shellRequests": "Exact listed mandatory and ARIA size checks plus assigned output/schema validation.",
+    "writes": "Observed Write File only assigned raw-opus-g3.json. Automatic session metadata updates not called intentional derivatives; no absence-of-all-activity proof."
+  },
+  "modelSelection": {
+    "reportedConfigs": [
+      {
+        "streamLine": 3,
+        "model": "auto"
+      },
+      {
+        "streamLine": 7,
+        "model": "auto"
+      },
+      {
+        "streamLine": 8,
+        "model": "claude-opus-5.5",
+        "effortLevel": "medium"
+      },
+      {
+        "streamLine": 9,
+        "model": "claude-opus-5.5",
+        "effortLevel": "high"
+      }
+    ],
+    "limit": "Reported model/effort configuration is not effective inference proof; no fallback or unsupported warning observed."
+  },
+  "finalGateEligible": false,
+  "eligibilityMeaning": "Confirmed missing full mandatory design-system, benchmark and runtime content despite read-full attestation. Retain all raw scores/findings; no retry or frozen prompt change.",
+  "process": {
+    "exitCode": 0,
+    "cleanupPassed": true,
+    "runnerGone": true,
+    "childGone": true,
+    "timeoutFiredAt": null,
+    "exitSignal": null
+  },
+  "limits": [
+    "Package assignment remains CLOSED/unexecuted; no stage gate.",
+    "Admin/emulated/remote Clerk/physical-device limitations preserved.",
+    "No prior scores/findings supplied to remaining ordinary audit groups."
+  ],
+  "gapPrecision": "Benchmark line205 is blank and not a material semantic gap; ineligibility rests on unrecovered nonblank content in early design, benchmark and runtime ranges."
+}

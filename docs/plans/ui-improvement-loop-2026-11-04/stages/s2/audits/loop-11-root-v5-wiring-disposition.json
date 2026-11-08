@@ -1,0 +1,47 @@
+{
+  "kind": "s2-loop11-v5-wiring-source-disposition",
+  "createdAt": "2026-11-08T03:35:14.283536+00:00",
+  "status": "source-diff-accepted-with-pending-current-path-mock-and-freeze-proof",
+  "liveModelsReleasedByThisReceipt": false,
+  "approvedProductionWiring": {
+    "audit_observer_v5.py": "67a5d28c6a059ace2531d5def0d4a3695021824fb6ef99b594213541e7a107ed",
+    "audit_queue_v5.py": "7db04fe0049af7e38e7fae0074b338e7c6944f9a1db36182abb80a7ca4f5a19b",
+    "prepare-audit-inputs.py": "2ecce39c1b12d04de5a1de09347dd0affa364a6291655a70e20b091e66f5ea50"
+  },
+  "approvedKiroRunnerPath": "output/ui-loop/s2/loop-11/frozen-inputs/audit-kiro.mjs",
+  "approvedKiroRunnerSha256": "790b9e061f27d213b3730758f4b44c1a4cd19ac6dde0c2267c93f5e708042850",
+  "review": [
+    "Observer uses exact executed relative runner path for runnerHashes lookup before Popen; loop argument11.",
+    "Queue selects observer v5 only; preparation requires sole exact approved Kiro file and avoids self-copy.",
+    "Guard/frozen verifier unchanged; mandatory wording/docs/pixel selection unchanged."
+  ],
+  "rootTestCorrection": {
+    "file": "test_audit_admission_v5.py",
+    "beforeSha256": "1f0e67349a4ee5a241ade8b716b440e391eb44a6371883a341f97bdb92f099ca",
+    "afterSha256": "354493fd6b1a337e5beb2f86f299975d8e0047d002b71e5e61ef2eb2f94345a5",
+    "delta": "Only subprocess target with_name audit_queue_v4.py -> audit_queue_v5.py. Old test/metadata independently archived readonly.",
+    "syntaxPassed": true,
+    "runtimeTestExecuted": false
+  },
+  "requirements": [
+    "Refresh test hash/diff metadata preserving originals. Run existing40 current-path mocked tests after current sole capture phase closes.",
+    "Add separate credential-free wiring proof using actual observer.run with fake process/system ports: both model branches reach Popen with exact allowed runner and loop11/group; Kiro uses the stage-owned path. Wrong or missing runner hash must prevent Popen. No real model/native guard or extra pilot.",
+    "Keep this wiring proof separate from existing40 count if needed; bind its source/result and actual executed runner hash in final preflight. Do not manufacture passing counts or weaken prior tests.",
+    "Before audit freeze still require current-source complete runtime, approved full companion serialization and independent structural/root verification, barcode lane and full byte equality.",
+    "No current or prior prompts/outputs/claims changed; no retry/fallback/new groups or shared runner modification. Models remain unlaunched until all prerequisites and exact final preflight."
+  ],
+  "bindings": [
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/audit-wiring-preparation.json",
+      "sha256": "64e365d8210137b2877980bb445798ef972f9dfeb5c91d1aabf23fa01566bb22"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/audit-input-wiring-preparation.json",
+      "sha256": "d50722b5e290aa0009a8b376adaf208efbfaf63d9f12d8d22feb39938d0c1eca"
+    },
+    {
+      "path": "/Users/macbook/Development/industrial-sas-ui-loop/output/ui-loop/coordination/s2-loop11-wiring-review-originals/test_audit_admission_v5.py",
+      "sha256": "1f0e67349a4ee5a241ade8b716b440e391eb44a6371883a341f97bdb92f099ca"
+    }
+  ]
+}

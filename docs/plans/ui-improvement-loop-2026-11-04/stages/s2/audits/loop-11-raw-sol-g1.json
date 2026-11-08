@@ -1,0 +1,107 @@
+{
+  "screens": [
+    {
+      "id": "scan-location",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "The entry labels hide local barcode-image reading",
+          "evidence": "scan-location__th-mobile-light.png and scan-location__en-mobile-dark.png, acquisition row: only “สแกนรหัส / Scan code” and “ถ่ายรูป AI / Photo AI” are offered. The non-AI “Choose image” option becomes visible inside the scanner in images #5–6. src/features/finishedGoods/jobScan/LocationPicker.tsx:333–355 and :401–424 confirm that arrangement and automatic camera startup. Existing-photo users must discover that the scan action also reads images.",
+          "fix": "Clarify the existing AcquisitionModes labels in both locales so the barcode action explicitly covers camera scanning and image reading, while the AI action explicitly names AI reading. Allow wrapping within the existing 48px Button targets; preserve the current acquisition and Back ownership.",
+          "benchmark": "Google ML Kit Material showcase: camera scanning and a static-image/gallery acquisition path."
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Make the local barcode-image path explicit in the acquisition labels so task focus, language, and benchmark clarity also reach 9."
+    },
+    {
+      "id": "scan-location-camera",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Physical-phone scanning remains unverified",
+          "evidence": "runtime-qa-compact.json, limits and browser.limits explicitly describe an emulated viewport and Chromium fake camera. barcode-browser-verification.json describes real decoder/component checks with synthetic adapters and excludes physical camera/keyboard evidence. Images #5–6 establish the rendered frame, prompt, and fallback controls only.",
+          "fix": "Exercise the existing CameraFrame and BarcodeCameraBox on representative physical phones, checking focus acquisition, readable labels under warehouse glare, portrait/landscape framing, and one-handed operation. Record the device and outcomes without changing these captured-state scores.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "Google ML Kit Material showcase",
+      "reachesNineIf": "The captured state already meets 9; physical-phone validation remains a separate coverage follow-up."
+    },
+    {
+      "id": "scan-location-camera-denied",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "SAP Fiori barcode scanning",
+      "reachesNineIf": "Already meets 9 for the captured permission-denied state, with an explained failure, prominent image fallback, retry, and reachable manual search."
+    },
+    {
+      "id": "scan-location-image-read",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "Google ML Kit Material showcase",
+      "reachesNineIf": "Already meets 9 for the captured review state: the image, decoded identity, explicit acceptance, and retry are clear without implying that decoding has validated the location."
+    },
+    {
+      "id": "scan-tickets-empty",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Ticket acquisition repeats the hidden barcode-image path",
+          "evidence": "scan-tickets-empty__th-mobile-light.png and scan-tickets-empty__en-mobile-dark.png, three-button intake row: the photo-labelled option is AI, while “Scan code” does not disclose local image reading. src/features/finishedGoods/jobScan/JobScanScreen.tsx:774–811 defines those labels; :839–845 mounts BarcodeCameraBox with imageTarget=\"TICKET\" only after opening the barcode panel. src/features/finishedGoods/BarcodeImagePicker.tsx:199–207 confirms its existing image action.",
+          "fix": "Apply the same clarified barcode-camera/image and AI-reading labels through AcquisitionModes here. Keep Scan visually primary and manual ticket entry separate, using the existing wrapping and 48px targets.",
+          "benchmark": "Google ML Kit Material showcase: a static-image/gallery path alongside camera scanning."
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Make barcode-image reading discoverable in the intake labels while retaining the clear location status, ticket count, primary scan action, and manual alternative."
+    }
+  ],
+  "notes": "Shared observation: acquisition-channel wording is the only confirmed UI friction in this group, filed on both affected entry screens. The shared shell does not show a material defect in these captures. Thai marks are visibly intact; status treatments use text/icons as well as colour. Seeded names and mixed-language customer data were excluded under D8. Missing physical-device evidence did not lower captured-state dimensions under D9. Other screen groups were not treated as absent.\n\nEvidence access attestation: every required manifest input below was inspected and its SHA-256 independently checked with shasum against the supplied manifest; all matched. Text was read using cat or bounded sed reads. Initial tool-output truncation was recovered with bounded rereads; no required-document portion remains unread. PNGs were opened directly with view_image in the supplied #1–12 order, at their original supplied dimensions, without crops or derivatives.\n\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/frozen-inputs/PRODUCT.md — READ FULL, cat; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/frozen-inputs/design-system.md — READ FULL, bounded sed; no unread portion.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/frozen-inputs/rubric.md — READ FULL, cat; binding seven-dimension rubric used.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/frozen-inputs/decisions.md — READ FULL, cat; accepted decisions honoured.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/frozen-inputs/ui-competitive-benchmark-2026-11-04.md — READ FULL, bounded sed, including all modules, anchors, and source limitations; linked external pages were not independently opened.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/frozen-inputs/audit.schema.json — READ FULL, cat; used for output shape.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-qa-compact.json — READ FULL, bounded sed through all 12,547 lines, including every supplied caller entry, browser check, historyTrace event, supplemental evidence, limit, and compactEvidence metadata; reported executions were not rerun.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-compaction-verification.json — READ FULL, cat; receipt reports the sole caller-title replacement at index 157 and recursive reversal equality. I did not independently compare the optional original.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-enrichment-verification.json — READ FULL, cat; metadata additions and retained raw-evidence boundary inspected.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-independent-verification.json — READ FULL, cat; treated as structural verification, not pixel or hardware proof.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/barcode-browser-verification.json — READ FULL, cat; 44 latest-case reconciled passes span two executions, not one 44-pass run; synthetic-adapter and test-correction limitations retained.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/barcode-browser-attempt-1-exit.json — READ FULL, cat; exit 1 retained.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/barcode-browser-attempt-2-exit.json — READ FULL, cat; exit 0 for the affected-spec execution retained.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/footer-runtime-root-result.json — READ FULL, cat; filesystem verification and its stated limits only, not independently inspected footer pixels.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-location__th-mobile-light.png — READ, direct view_image pixels, image #1; static viewport only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-location__th-desktop-light.png — READ, direct view_image pixels, image #2; static viewport only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-location__en-mobile-dark.png — READ, direct view_image pixels, image #3; static viewport only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-location__en-desktop-dark.png — READ, direct view_image pixels, image #4; static viewport only.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-location-camera__th-mobile-light.png — READ, direct view_image pixels, image #5; static emulated-camera capture.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-location-camera__en-mobile-dark.png — READ, direct view_image pixels, image #6; static emulated-camera capture.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-location-camera-denied__th-mobile-light.png — READ, direct view_image pixels, image #7; static captured error state.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-location-camera-denied__en-mobile-dark.png — READ, direct view_image pixels, image #8; static captured error state.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-location-image-read__th-mobile-light.png — READ, direct view_image pixels, image #9; static captured review state.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-location-image-read__en-mobile-dark.png — READ, direct view_image pixels, image #10; static captured review state.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-tickets-empty__th-mobile-light.png — READ, direct view_image pixels, image #11; static captured empty state.\n/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-tickets-empty__en-mobile-dark.png — READ, direct view_image pixels, image #12; static captured empty state.\n\nOptional original /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-qa.json — UNREAD and not independently hashed. Reading the compact companion is not claimed as reading this original. Its SHA and exact replacement provenance were read from the required receipts. Unfrozen PRODUCT.md, docs/plans/design-system.md, docs/plans/ui-improvement-loop-2026-11-04/rubric.md, docs/plans/ui-improvement-loop-2026-11-04/decisions.md, docs/research/ui-competitive-benchmark-2026-11-04.md, and scripts/ui-loop/audit.schema.json were not opened; the manifest's frozen copies were used.\n\nAdditional accessibility evidence, each READ FULL with cat, with no live assistive-technology testing: /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-location__th-mobile-light.aria.yml; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-location__th-desktop-light.aria.yml; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-location__en-mobile-dark.aria.yml; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-location__en-desktop-dark.aria.yml; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-location-camera__th-mobile-light.aria.yml; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-location-camera__en-mobile-dark.aria.yml; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-location-camera-denied__th-mobile-light.aria.yml; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-location-camera-denied__en-mobile-dark.aria.yml; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-location-image-read__th-mobile-light.aria.yml; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-location-image-read__en-mobile-dark.aria.yml; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-tickets-empty__th-mobile-light.aria.yml; /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-tickets-empty__en-mobile-dark.aria.yml. The supplied no-overflow, no-console-error, and axe-clean statements were considered supplied capture evidence, not independently rerun checks.\n\nApplication source inspected using numbered text reads: src/features/finishedGoods/jobScan/AcquisitionModes.tsx FULL; src/features/finishedGoods/BarcodeCameraBox.tsx FULL; src/features/finishedGoods/CameraFrame.tsx FULL; src/features/finishedGoods/jobScan/LocationPicker.tsx PARTIAL, lines 250–430 plus scoped rg matches; src/features/finishedGoods/BarcodeImagePicker.tsx PARTIAL, lines 165–435 plus scoped rg matches; src/features/finishedGoods/jobScan/JobScanScreen.tsx PARTIAL, lines 680–855 plus scoped rg matches; messages/th.json and messages/en.json PARTIAL, scoped rg matches including JobScan.photoAi at line 1662. Other listed application files were not read; route/jobScan filenames were enumerated with scoped rg --files only. Current application source/build identity was not independently fingerprinted; the supplied runtime binding identifies d17332bd1ffd74e13b86e16f29ee8007969c990e / Tqtw7-rcpv-rzXV9PtY-0.\n\nThe impeccable SKILL.md and audit reference were read; its launcher/detector and alternate scoring system were not used because the user restricted blind evidence access and supplied a binding rubric. No agents or other models were run. No separate previous audits, scores, ledgers, change notes, git diff, secrets, or environment files were inspected. Historical references embedded inside the explicitly required documents and receipts were encountered only within those required inputs and were not used to infer earlier audit judgments. No files, crops, derivatives, or temporary scripts were created."
+}

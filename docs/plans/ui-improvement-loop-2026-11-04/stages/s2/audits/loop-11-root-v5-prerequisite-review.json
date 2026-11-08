@@ -1,0 +1,60 @@
+{
+  "verifiedAt": "2026-11-08T03:43:23.622941+00:00",
+  "passed": true,
+  "scope": "Read-only source, receipt and log inspection; no test rerun or process launch",
+  "originalMockCases": 40,
+  "separateActualObserverRunFakeProcessCases": 6,
+  "sourceInspection": "Actual observer.run called for both exact runner paths, loop11/group3; wrong and missing runner hash refuse before Popen. Process/system/freeze/guard ports mocked; no native/model proof.",
+  "bindings": [
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/audit_guard_v2.py",
+      "sha256": "30ab6d6e132943f09f009585126631049ff2813aea77bb6f7fb2bbe387817412"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/audit_observer_v5.py",
+      "sha256": "67a5d28c6a059ace2531d5def0d4a3695021824fb6ef99b594213541e7a107ed"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/audit_queue_v5.py",
+      "sha256": "7db04fe0049af7e38e7fae0074b338e7c6944f9a1db36182abb80a7ca4f5a19b"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/test_audit_guard_v5.py",
+      "sha256": "7864ea9a1ec60dd6a19a3821a24c1a64534fceacf0e77008bb4142d7a9e1abfd"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/audit_frozen_v2.py",
+      "sha256": "054972bb16edb73b918815b74e506d38488a7feeb1679cd740e938d9d818c0fd"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/test_audit_frozen_v2.py",
+      "sha256": "7459ef76335b4580ee8cc68f9b561552c5954d3ea928bbbbe3a0c9aa7f6102fa"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/test_audit_admission_v5.py",
+      "sha256": "354493fd6b1a337e5beb2f86f299975d8e0047d002b71e5e61ef2eb2f94345a5"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/observer-v5-tests-attempt-1.json",
+      "sha256": "b71c235cdddc7c035054351f560ae98871152d002dd3996d4ca322709962395d"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/observer-v5-tests-attempt-1.log",
+      "sha256": "3a981cebc469f69de27eaa736f6c25bb95abd06f2bfbd90938a402d614e20a16"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/wiring_proof.py",
+      "sha256": "a747c93e00568a325636a247daddfa6d9011a57c3823bbf59c074a15e748cba3"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/wiring-proof-attempt-1.json",
+      "sha256": "e3cbcb648a4de9453bf28c6dafc0746002c24c7c4b26aa4317df77f71e4ac2b8"
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/wiring-proof-attempt-1.log",
+      "sha256": "e3e7ba20a370555248e179bed7e2391a6bacc1469a80a553f0254bda6a756149"
+    }
+  ],
+  "liveAuditRelease": false,
+  "remaining": "Barcode completion and final frozen input/hash preflight remain required."
+}

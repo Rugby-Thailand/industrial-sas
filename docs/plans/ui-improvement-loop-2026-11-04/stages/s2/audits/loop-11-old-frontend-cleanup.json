@@ -1,0 +1,36 @@
+{
+  "oldSource": "4cb6cdc1e97db15336e6ea7da0425fee23425faa",
+  "oldBuildId": "sz8B9jgd2pEow80Rk-Lyc",
+  "ownedPid": 13630,
+  "checks": [
+    {
+      "command": ["ps", "-p", "13630", "-o", "pid=,ppid=,lstart=,command="],
+      "exitCode": 0,
+      "stdout": "13630 70643 Sat Nov  7 21:50:25 2026     next-server (v16.4.1)    \n",
+      "stderr": ""
+    },
+    {
+      "command": ["lsof", "-a", "-p", "13630", "-d", "cwd", "-Fn"],
+      "exitCode": 0,
+      "stdout": "p13630\nfcwd\nn/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9\n",
+      "stderr": ""
+    },
+    {
+      "command": ["lsof", "-nP", "-iTCP:3172", "-sTCP:LISTEN", "-Fp"],
+      "exitCode": 0,
+      "stdout": "p13630\nf12\n",
+      "stderr": ""
+    },
+    {
+      "command": ["lsof", "-nP", "-iTCP:3172", "-sTCP:LISTEN", "-Fp"],
+      "exitCode": 1,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "signal": "SIGTERM",
+  "backendTouched": false,
+  "noActiveOwnedBrowserConsumers": true,
+  "identityGone": true,
+  "portFree": true
+}

@@ -1,0 +1,39 @@
+{
+  "appliedAt": "2026-11-08T03:55:06.400377+00:00",
+  "beforeSha256": "87eeefb9f8967de347f1eabc6447e8fece0488ca41d04b7d9931fba10cac839e",
+  "afterSha256": "b3ddbf18a662fa1d4d69dca131a571e16c2a414800365bdf2347bb6b28eda899",
+  "authorizationSha256": "278721538e50347180bd6451c59eba09a8fc21082d77dbbbdfbccde3f220c1dc",
+  "checks": [
+    {
+      "command": [
+        "pnpm",
+        "exec",
+        "eslint",
+        "tests/e2e/workspace/location-image-ai.spec.ts"
+      ],
+      "exitCode": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "pnpm",
+        "exec",
+        "prettier",
+        "--check",
+        "tests/e2e/workspace/location-image-ai.spec.ts"
+      ],
+      "exitCode": 0,
+      "stdout": "Checking formatting...\nAll matched files use Prettier code style!\n",
+      "stderr": ""
+    },
+    {
+      "command": ["git", "diff", "--check"],
+      "exitCode": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "browserRerun": false,
+  "productionSourceUnchanged": true
+}

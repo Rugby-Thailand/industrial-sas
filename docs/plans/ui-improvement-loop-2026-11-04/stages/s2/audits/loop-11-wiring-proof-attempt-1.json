@@ -1,0 +1,12 @@
+{
+  "command": ["python3", "output/ui-loop/s2/loop-11/wiring_proof.py"],
+  "exitCode": 0,
+  "finishedAt": "2026-11-08T03:40:04.585192+00:00",
+  "sourceSha256": "a747c93e00568a325636a247daddfa6d9011a57c3823bbf59c074a15e748cba3",
+  "observerSha256": "67a5d28c6a059ace2531d5def0d4a3695021824fb6ef99b594213541e7a107ed",
+  "actualObserverRun": true,
+  "realModelProcesses": 0,
+  "nativeGuardProcesses": 0,
+  "authBackendCalls": 0,
+  "scope": "Separate six-case fake-process wiring proof; not added to original40 count or live audit evidence."
+}

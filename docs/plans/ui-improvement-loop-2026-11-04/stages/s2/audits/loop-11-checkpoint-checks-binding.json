@@ -1,0 +1,8 @@
+{
+  "source": "output/ui-loop/s2/loop-11/checkpoint-checks.json",
+  "sourceSha256": "f0d9efb561c93b0544568def5b056ec3ca2bb3da2848aa72411d30e486a29059",
+  "copy": "docs/plans/ui-improvement-loop-2026-11-04/stages/s2/audits/loop-11-checkpoint-checks.json",
+  "copySha256": "11a71667966540ed55f3799a6db1919b52608de8a26166fabb95d0db6b161ad4",
+  "jsonEqual": true,
+  "canonicalUntouched": true
+}

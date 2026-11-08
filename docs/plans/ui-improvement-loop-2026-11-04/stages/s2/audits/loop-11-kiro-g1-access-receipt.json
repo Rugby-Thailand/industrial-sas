@@ -1,0 +1,64 @@
+{
+  "sourceCommit": "d17332bd1ffd74e13b86e16f29ee8007969c990e",
+  "model": "claude-opus-5.5 via Kiro CLI",
+  "group": 1,
+  "rawSha256": "945dba132ead88cdb7607d25597afd31deda2682b1444c1f32303d5e46d5e1bd",
+  "logSha256": "a3b98071720ff0fa27d34c30fb184491b817545cdd2376b3fa4e6f068f857e3e",
+  "streamProofSha256": "ea3c92fe8f5cc6c1241280233f3bceb62ef8340682c45865ae6af172f3096e04",
+  "attestation": "Cross-screen: the location step and the ticket step share one AcquisitionModes row (48 px minimum height, AcquisitionModes.tsx:53-55; Scan code is the only filled primary), and both use the same step line and Back placement. The pressed mode always becomes an X with a close label ('\u0e1b\u0e34\u0e14\u0e15\u0e31\u0e27\u0e2a\u0e41\u0e01\u0e19' / 'Close scanner'), including after the camera was refused and while a still image is under review (captures 5-10). Filed on scan-location-camera-denied. The step 1 h1 '\u0e40\u0e23\u0e32\u0e2d\u0e22\u0e39\u0e48\u0e17\u0e35\u0e48\u0e44\u0e2b\u0e19?' differs from the nav label and the step 2 h1 '\u0e2a\u0e41\u0e01\u0e19\u0e43\u0e1a Job' (filed on scan-location). Status chips ('\u0e23\u0e30\u0e1a\u0e38\u0e15\u0e33\u0e41\u0e2b\u0e19\u0e48\u0e07\u0e41\u0e25\u0e49\u0e27', '\u0e2d\u0e48\u0e32\u0e19\u0e1a\u0e32\u0e23\u0e4c\u0e42\u0e04\u0e49\u0e14\u0e41\u0e25\u0e49\u0e27') pair colour with a check icon and text in both modes. No page overflow, clipped Thai tone marks or vowels, or mid-word Thai breaks were seen; the one wrap that leaves a lone '1' on a line (th list row 2) falls at a space inside a seeded zone name, so it is not reported (D8). Scores are capped by the rubric: every screen has at most one P2 UI finding, so each rounds to 9.\n\nEVIDENCE ACCESS ATTESTATION (exact paths; read = whole document inspected):\n1. /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/frozen-inputs/PRODUCT.md: read, single read_file call, no limitation.\n2. .../frozen-inputs/design-system.md: read in two bounded read_file calls (lines 1-182 and 183-end) after the first call hit the 30,000-character limit; no part unread.\n3. .../frozen-inputs/rubric.md: read, single call.\n4. .../frozen-inputs/decisions.md: read, single call.\n5. .../frozen-inputs/ui-competitive-benchmark-2026-11-04.md: read in three bounded calls (lines 1-84, 85-215, 216-end); all sections read, including modules 2-5, the rubric anchors and thin sources.\n6. .../frozen-inputs/audit.schema.json: read, single call.\n7. /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-qa-compact.json: read in bounded read_file calls covering every line range (0-812, 812-1100, 1100-2200, 2200-3300, 3300-4400, 4400-5500, 5500-6600, 6600-7700, 7700-8800, 8800-9900, 9900-11000, 11000-12100, 12100-12547 end). These cover the commands, all callerCases (including index 157 with literalSource prepareJobTicketPhoto.test.tsx:118 and originalTitleSha256), limits, all 34 browser checks with their urls/historyTrace events, backendBinding, packageAssignment, deletePendingEvidence, footerEvidence, packageFeedbackEvidence, photoViewportEvidence, editorReviewFooterEvidence and compactEvidence. Line count and SHA-256 (6faf6922\u2026a668, matches the manifest) were checked with wc and shasum. The history traces were read as data; I did not re-derive each event.\n8. Optional original /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-qa.json: NOT read. I rely on the compact companion plus the receipts below; reading the companion is not a reading of the original.\n9. .../loop-11/runtime-compaction-verification.json: read in full.\n10. .../loop-11/runtime-enrichment-verification.json: read in full.\n11. .../loop-11/runtime-independent-verification.json: read in full. It lists binding paths for other files (tests.json, focused-attempt-2.json, runtime-a1-*.png, footer-runtime-loop-11/*, compact-runtime.py and others); none of these were opened.\n12. .../loop-11/barcode-browser-verification.json: read in full.\n13. .../loop-11/barcode-browser-attempt-1-exit.json: read in full.\n14. .../loop-11/barcode-browser-attempt-2-exit.json: read in full.\n15. .../loop-11/footer-runtime-root-result.json: read in full.\n16-27. The 12 listed PNGs, each read as image pixels with the image read tool at original resolution (phones 780\u00d71688, desktops 1440\u00d7900), with no crops or derivatives: scan-location__th-mobile-light.png, scan-location__th-desktop-light.png, scan-location__en-mobile-dark.png, scan-location__en-desktop-dark.png, scan-location-camera__th-mobile-light.png, scan-location-camera__en-mobile-dark.png, scan-location-camera-denied__th-mobile-light.png, scan-location-camera-denied__en-mobile-dark.png, scan-location-image-read__th-mobile-light.png, scan-location-image-read__en-mobile-dark.png, scan-tickets-empty__th-mobile-light.png, scan-tickets-empty__en-mobile-dark.png. Limitation: pixel sizes and contrast were judged by eye from the 2\u00d7 captures, not measured with a colour picker, and the PNG hashes were not recomputed.\nAccessibility snapshots: read scan-location-camera-denied__th-mobile-light.aria.yml, scan-location-image-read__th-mobile-light.aria.yml and scan-tickets-empty__th-mobile-light.aria.yml in full. The other nine .aria.yml files were not read.\nApplication source (read-only, searches limited to src/ and messages/): read src/features/finishedGoods/jobScan/AcquisitionModes.tsx in full. Saw grep excerpts only from src/features/finishedGoods/jobScan/JobScanScreen.tsx (around line 903), src/features/finishedGoods/jobScan/LocationPicker.tsx (pagination imports and usage), LocationPicker.test.tsx, LocationPicker.image.test.tsx, BarcodeImagePicker.test.tsx, BarcodeCameraBox.test.tsx, BarcodeLocationImage.test.tsx and messages/en.json (lines around 1668-1700, 1838-1842 and 1930-1934). I did not open messages/th.json, PackageScanScreen.tsx, BarcodeCameraBox.tsx, BarcodeImagePicker.tsx, BarcodeCropControls.tsx, CameraFrame.tsx, useBarcodeCamera.ts, shared.tsx or the route files; I judged Thai copy from pixels and aria snapshots. No other auditor outputs, ledger, changes notes, prior scores, git diff, secrets or environment files were read, and none appeared in search results. I wrote no files except this one.",
+  "mandatoryInputCount": 26,
+  "mandatoryContentAttestedRead": true,
+  "attestationFormat": "Full paths for PRODUCT/runtime/original, abbreviated ... paths for other documents and grouped PNG basenames; actual stream arguments identify exact files. Do not call abbreviations wrong-file proof.",
+  "concreteMandatoryReadGap": [
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/frozen-inputs/design-system.md",
+      "unestablishedLineRanges": [[1, 183]],
+      "clippedCharacters": [29339]
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/frozen-inputs/ui-competitive-benchmark-2026-11-04.md",
+      "unestablishedLineRanges": [[1, 216]],
+      "clippedCharacters": [29360, 29361]
+    },
+    {
+      "path": "/Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-qa-compact.json",
+      "unestablishedLineRanges": [[1, 812]],
+      "clippedCharacters": [29328]
+    }
+  ],
+  "gapMeaning": "Actual returned text was context-truncated, not merely a raw-log display omission: rawOutput.message and content.text match the explicit clipped result. Subsequent reads start after omitted portions. Conservative missing ranges exclude counting remaining head/tail fragments, not a claim every character in those ranges was unseen. Full-read attestation is unsupported.",
+  "imageEvidence": {
+    "requiredPNGs": 12,
+    "completedExactPathImageResponses": 12,
+    "allDecodedResponseBytesMatchOriginalPNGs": true,
+    "derivativeFilesWrittenByVerifier": false,
+    "limit": "Image payload availability and auditor visual inspection attestation are distinct; no independent pixel rescoring here."
+  },
+  "scopeObservation": {
+    "grepRequests": "Six requests explicitly restricted to src/ or messages/.",
+    "fileSearch": "One File Search query AcquisitionModes has no explicit include scope; returned only src/features/finishedGoods/jobScan/AcquisitionModes.tsx. Wider backend search scope cannot be reconstructed; no prior-audit result observed.",
+    "shellRequests": "Exact runtime wc/hash and assigned-output schema validation only.",
+    "writes": "Observed Write File targeted assigned raw-opus-g1.json. Internal Update Session Information calls are not classified as intentional derivatives. No proof of absence of all other activity."
+  },
+  "modelSelection": {
+    "streamConfigLines": [8, 9],
+    "model": "claude-opus-5.5",
+    "finalReportedEffortConfig": "high",
+    "warning": "No unsupported-effort warning observed in this completed stream; earlier warnings remain historical. Config reporting does not establish effective inference effort."
+  },
+  "finalGateEligible": false,
+  "eligibilityMeaning": "Confirmed missing full mandatory design-system, benchmark and runtime content despite read-full attestation. Retain all raw scores/findings; no retry or frozen prompt change.",
+  "process": {
+    "exitCode": 0,
+    "cleanupPassed": true,
+    "runnerGone": true,
+    "childGone": true,
+    "timeoutFiredAt": null,
+    "exitSignal": null
+  },
+  "limits": [
+    "Package assignment remains CLOSED/unexecuted; no stage gate.",
+    "Admin/emulated/remote Clerk/physical-device limitations preserved.",
+    "No prior scores/findings supplied to remaining ordinary audit groups."
+  ]
+}

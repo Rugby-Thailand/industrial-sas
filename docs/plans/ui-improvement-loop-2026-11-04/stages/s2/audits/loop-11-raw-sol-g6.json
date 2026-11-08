@@ -1,0 +1,74 @@
+{
+  "screens": [
+    {
+      "id": "scan-ticket-dirty-guard",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "",
+      "reachesNineIf": "Already meets 9 for the captured state: contextual draft count, clear destructive choice, readable translations, and verified footer focus order."
+    },
+    {
+      "id": "scan-editor-dirty-guard",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "",
+      "reachesNineIf": "Already meets 9 for the captured state: the warning accurately limits discard to unsaved corrections and clearly preserves the editing alternative."
+    },
+    {
+      "id": "package-scan-camera-accepted",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Live package-assignment pending and completion remain unverified",
+          "evidence": "runtime-qa-compact.json, packageAssignment.status is CLOSED/unexecuted; editorReviewFooterEvidence explicitly excludes submission and uses a synthetic physical-placement checkbox.",
+          "fix": "Before the stage gate, execute the existing assignment workflow with an authorized fixture and record pending-write protection, failed-write draft retention, successful completion, and subsequent Back/refresh behavior.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "Odoo 18 Barcode",
+      "reachesNineIf": "Already meets 9 for this captured feedback state; the separate assignment execution gap does not reduce its dimensions."
+    },
+    {
+      "id": "package-scan-camera-error",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "Odoo 18 Barcode",
+      "reachesNineIf": "Already meets 9 for the captured state: rejection names the code and recovery, retains accepted identity/count, and keeps scan and manual alternatives reachable."
+    }
+  ],
+  "notes": "Assessment: no concrete P0–P2 UI defect was established in these captured states. Both guards consistently prioritize keeping work and distinguish discard with text and semantic danger color. Package feedback provides a count, check icon, accepted identity, explicit rejected code, and recovery controls. Supplemental pixels show visible focus; runtime footer traces establish matching visual/keyboard order, 48px mobile footer targets, and stable mobile acquisition/footer positions across accepted/rejected feedback. Axe-clean and zero-overflow statements originate from the supplied capture evidence; I did not rerun axe or a browser. Coverage is filed once on package-scan-camera-accepted and does not lower dimensions under D9. These state scores do not certify the entire stage or physical warehouse operation.\n\nEvidence access attestation: each following document was READ IN FULL using direct cat or bounded sed output. Initial output truncation was recovered with subsequent bounded reads; no required document portion remains unread. Frozen copies were used instead of the working originals.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/frozen-inputs/PRODUCT.md — full text, cat.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/frozen-inputs/design-system.md — full text, bounded sed.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/frozen-inputs/rubric.md — full text, cat; its seven dimensions and D9 govern this audit.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/frozen-inputs/decisions.md — full text, cat; accepted decisions were not penalized.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/frozen-inputs/ui-competitive-benchmark-2026-11-04.md — full text, bounded sed; no external benchmark browsing performed.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/frozen-inputs/audit.schema.json — full text, cat.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-qa-compact.json — all 12,547 lines, bounded sed, including every caller entry, browser check, historyTrace event, supplemental trace, limit, and compactEvidence field.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-compaction-verification.json — full text, cat.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-enrichment-verification.json — full text, cat.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-independent-verification.json — full text, cat; structural verification receipt, not independent pixel or hardware proof.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/barcode-browser-verification.json — full text, cat; latest-case reconciliation across two attempts, not one 44-pass execution, and synthetic adapters do not establish production-backend completion.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/barcode-browser-attempt-1-exit.json — full text, cat; exit 1 retained.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/barcode-browser-attempt-2-exit.json — full text, cat; affected-spec execution exited 0.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/footer-runtime-root-result.json — full text, cat; filesystem/raw-trace verification with its stated limits.\nUNREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-qa.json — optional original was not opened or independently hashed. The inspected companion and receipts identify original SHA-256 c379993bb059142f73729ed557eee693c7a27de9c348d4df917a7426dbbb824a and the sole caller-title replacement at index 157, with exact literal source title/hash and reversible-equality verification. Reading the companion is not claimed as reading the original. Supplied manifest hashes were not independently recomputed.\n\nPixel access attestation: every following PNG was READ directly through view_image, without crops or derivatives; the first twelve were inspected in numbered order. Phone captures were interpreted at their stated CSS dimensions, accounting for the supplied 2× density. Static pixels do not prove physical-device behavior.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-ticket-dirty-guard__th-mobile-light.png — actual pixels, view_image.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-ticket-dirty-guard__th-desktop-light.png — actual pixels, view_image.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-ticket-dirty-guard__en-mobile-dark.png — actual pixels, view_image.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-ticket-dirty-guard__en-desktop-dark.png — actual pixels, view_image.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-editor-dirty-guard__th-mobile-light.png — actual pixels, view_image.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-editor-dirty-guard__th-desktop-light.png — actual pixels, view_image.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-editor-dirty-guard__en-mobile-dark.png — actual pixels, view_image.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-editor-dirty-guard__en-desktop-dark.png — actual pixels, view_image.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/package-scan-camera-accepted__th-mobile-light.png — actual pixels, view_image.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/package-scan-camera-accepted__en-mobile-dark.png — actual pixels, view_image.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/package-scan-camera-error__th-mobile-light.png — actual pixels, view_image.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/package-scan-camera-error__en-mobile-dark.png — actual pixels, view_image.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-a1-footer-intake-guard-en-1440.png — actual pixels, view_image.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-a1-footer-intake-guard-en-390.png — actual pixels, view_image.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-a1-footer-intake-guard-th-1440.png — actual pixels, view_image.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-a1-footer-intake-guard-th-390.png — actual pixels, view_image.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-a1-footer-correction-guard-en-1440.png — actual pixels, view_image.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-a1-footer-correction-guard-en-390.png — actual pixels, view_image.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-a1-footer-correction-guard-th-1440.png — actual pixels, view_image.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-a1-footer-correction-guard-th-390.png — actual pixels, view_image.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-a1-package-feedback-1440.png — actual pixels, view_image.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-a1-package-feedback-390.png — actual pixels, view_image.\n\nAdditional accessibility evidence: each following snapshot was READ IN FULL by direct cat, confirming named dialogs, headings, explicit button labels, package status, and rejection alert semantics; these are supplied snapshots, not a new assistive-technology session.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-ticket-dirty-guard__th-mobile-light.aria.yml.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-ticket-dirty-guard__th-desktop-light.aria.yml.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-ticket-dirty-guard__en-mobile-dark.aria.yml.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-ticket-dirty-guard__en-desktop-dark.aria.yml.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-editor-dirty-guard__th-mobile-light.aria.yml.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-editor-dirty-guard__th-desktop-light.aria.yml.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-editor-dirty-guard__en-mobile-dark.aria.yml.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/scan-editor-dirty-guard__en-desktop-dark.aria.yml.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/package-scan-camera-accepted__th-mobile-light.aria.yml.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/package-scan-camera-accepted__en-mobile-dark.aria.yml.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/package-scan-camera-error__th-mobile-light.aria.yml.\nREAD — /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/package-scan-camera-error__en-mobile-dark.aria.yml.\n\nApplication source access was PARTIAL and constrained to src/ and messages/: src/features/finishedGoods/PackageScanScreen.tsx lines 685–818 plus targeted rg matches; src/features/finishedGoods/BarcodeCameraBox.tsx lines 1–220; src/features/finishedGoods/jobScan/JobScanScreen.tsx lines 194–245 plus targeted rg matches; src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx lines 65–120 plus targeted rg matches; messages/th.json and messages/en.json only matching guard/package translation lines. An attempted named search of src/features/finishedGoods/jobScan/JobScanGuard.tsx returned file-not-found and supplied no evidence. Other suggested application source files were not inspected. Skill instructions and its audit reference were read; launcher/detector execution was omitted to preserve the user's frozen evidence scope and binding rubric. No files were written, no agents or other models were run, and no git diff, secrets, environment files, prior audit reports, ledger, changes files, or separate implementer notes were inspected. Required documents and runtime receipts contain their own historical references; no referenced historical material was opened."
+}

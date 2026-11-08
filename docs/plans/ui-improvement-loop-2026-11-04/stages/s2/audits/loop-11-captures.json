@@ -1,0 +1,925 @@
+{
+  "stage": 2,
+  "loop": 11,
+  "capturedAt": "2026-11-08T03:34:13.007Z",
+  "screens": [
+    {
+      "id": "scan-location",
+      "title": "Scan job ticket: location step (start)",
+      "state": "populated",
+      "notes": "First screen of Scan job ticket: search, scan or photograph the storage location; first page of seeded locations listed."
+    },
+    {
+      "id": "scan-location-camera",
+      "title": "Location step with the live camera open",
+      "state": "camera-live",
+      "notes": "Chromium fake camera plays a code-free pallet scene, so the viewfinder stays open (decoder timing and glare are not represented)."
+    },
+    {
+      "id": "scan-location-camera-denied",
+      "title": "Location step after camera permission is denied",
+      "state": "error",
+      "notes": "getUserMedia rejects with NotAllowedError (init script)."
+    },
+    {
+      "id": "scan-location-image-read",
+      "title": "Camera denied: location label read from a chosen image, awaiting confirmation",
+      "state": "review",
+      "notes": "Image fallback: the generated label photo (Code128 DEMO-ANNEX-F01-Z01) is decoded on the device; the Use button is not pressed."
+    },
+    {
+      "id": "scan-tickets-empty",
+      "title": "Ticket intake after choosing a location, no tickets yet",
+      "state": "empty",
+      "notes": "Location DEMO-ANNEX-F01-Z01 chosen by search; the pallet step before any ticket."
+    },
+    {
+      "id": "scan-ticket-incomplete",
+      "title": "Ticket intake: one ticket with the product barcode read, Job No. missing",
+      "state": "partial",
+      "notes": "Scan code mode; a ticket photo whose Job No. barcode label is missing is chosen in the image picker and confirmed, so only product barcode UILOOP-PRODUCT-02 is read. Save is blocked naming ticket 1. (The ticket image reader returns nothing for a photo without a product barcode, so a Job-No.-only image cannot be used.)"
+    },
+    {
+      "id": "scan-ticket-complete",
+      "title": "Ticket intake: complete Job No. + product barcode pair, ready to save",
+      "state": "ready",
+      "notes": "Ticket photo with both barcodes (FO99990001 + UILOOP-PRODUCT-01) chosen in Scan code mode; nothing is saved."
+    },
+    {
+      "id": "scan-save-blocked",
+      "title": "Save blocked: ticket 2 is incomplete, after following the blocker link",
+      "state": "blocked",
+      "notes": "Two tickets from two chosen images: a complete pair, then a product barcode without Job No. The save bar names ticket 2; its Go to ticket link has been followed. Nothing is saved."
+    },
+    {
+      "id": "scan-records",
+      "title": "Scanned records list (default view: awaiting location)",
+      "state": "populated",
+      "notes": "Seeded job-scan records (convex/staging/jobScanDemo.ts)."
+    },
+    {
+      "id": "scan-records-all",
+      "title": "Scanned records list, All filter",
+      "state": "populated"
+    },
+    {
+      "id": "scan-records-no-match",
+      "title": "Scanned records: search with no matches",
+      "state": "empty"
+    },
+    {
+      "id": "scan-saved",
+      "title": "After a successful save",
+      "state": "success",
+      "notes": "Writes one finishedGoodsJobScans record (FO99990001 at DEMO-ANNEX-F01-Z01). scan-records-delete-confirm, captured next, deletes every FO99990001 record."
+    },
+    {
+      "id": "scan-records-delete-confirm",
+      "title": "Delete confirmation for selected scanned records",
+      "state": "confirm",
+      "notes": "Cleanup for scan-saved: searches FO99990001, selects all and opens the delete dialog (captured); after capture it confirms the delete. Needs scan-saved (or a leftover FO99990001 record) first."
+    },
+    {
+      "id": "package-scan",
+      "title": "Record package storage: package scan start",
+      "state": "empty"
+    },
+    {
+      "id": "package-scan-progress",
+      "title": "Package scan in progress: two packages added, location verified",
+      "state": "partial",
+      "notes": "Typed codes for seeded AWAITING_PLACEMENT pallets P-000006/P-000007 and zone DEMO-ANNEX-F01-Z03. Nothing is confirmed, so nothing is written."
+    },
+    {
+      "id": "package-scan-camera",
+      "title": "Package scanner dialog with the live camera",
+      "state": "camera-live"
+    },
+    {
+      "id": "scan-ticket-manual",
+      "title": "Manual ticket entry with required fields",
+      "state": "editor"
+    },
+    {
+      "id": "scan-ticket-photo",
+      "title": "Ticket Photo AI camera with a collected photo before submission",
+      "state": "photo-review"
+    },
+    {
+      "id": "scan-image-crop",
+      "title": "Crop a selected location label image",
+      "state": "crop"
+    },
+    {
+      "id": "scan-record-editor",
+      "title": "Correct a saved ticket without submitting",
+      "state": "editor"
+    },
+    {
+      "id": "scan-records-loading",
+      "title": "Scanned records with backend connection unavailable",
+      "state": "loading-unavailable"
+    },
+    {
+      "id": "package-scan-review",
+      "title": "Review package storage assignment before confirmation",
+      "state": "review"
+    },
+    {
+      "id": "scan-ticket-dirty-guard",
+      "title": "Leave ticket intake with an unsaved manual ticket",
+      "state": "dirty-guard",
+      "notes": "Existing intake draft has no Save guard action. Header Back restores location step before another Back requests discard. No business mutation."
+    },
+    {
+      "id": "scan-editor-dirty-guard",
+      "title": "Cancel a changed saved-ticket correction",
+      "state": "dirty-guard",
+      "notes": "Change only browser editor draft, then Cancel to show no-save guard. No correction submitted."
+    },
+    {
+      "id": "package-scan-camera-accepted",
+      "title": "Package scanner after accepting an existing package",
+      "state": "accepted-feedback",
+      "notes": "Real read-only resolvePackageCode of seeded P-000006 through the image reader; dialog remains open and no assignment is submitted."
+    },
+    {
+      "id": "package-scan-camera-error",
+      "title": "Package scanner rejects a label while retaining the accepted package",
+      "state": "rejected-feedback",
+      "notes": "After real accepted resolution, resolve a nonexistent UILOOP label. Existing error and accepted count stay in the same dialog. Read-only; no assignment."
+    }
+  ],
+  "results": [
+    {
+      "name": "scan-location__th-mobile-light",
+      "screen": "scan-location",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "url": "/th/finished-goods/scan",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-location__th-desktop-light",
+      "screen": "scan-location",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "desktop",
+      "url": "/th/finished-goods/scan",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-location-camera__th-mobile-light",
+      "screen": "scan-location-camera",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "url": "/th/finished-goods/scan?overlay_r_h_=1",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-location-camera-denied__th-mobile-light",
+      "screen": "scan-location-camera-denied",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "url": "/th/finished-goods/scan?overlay_r_h_=1",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-location-image-read__th-mobile-light",
+      "screen": "scan-location-image-read",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "url": "/th/finished-goods/scan?overlay_r_h_=1",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-tickets-empty__th-mobile-light",
+      "screen": "scan-tickets-empty",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "url": "/th/finished-goods/scan?jobScanStep=1",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-ticket-incomplete__th-mobile-light",
+      "screen": "scan-ticket-incomplete",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "url": "/th/finished-goods/scan?jobScanStep=1&overlay_r_d_=1",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-ticket-complete__th-mobile-light",
+      "screen": "scan-ticket-complete",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "url": "/th/finished-goods/scan?jobScanStep=1&overlay_r_d_=1",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-save-blocked__th-mobile-light",
+      "screen": "scan-save-blocked",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "url": "/th/finished-goods/scan?jobScanStep=1&overlay_r_d_=1",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-location__en-mobile-dark",
+      "screen": "scan-location",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "url": "/en/finished-goods/scan",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-location__en-desktop-dark",
+      "screen": "scan-location",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "desktop",
+      "url": "/en/finished-goods/scan",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-location-camera__en-mobile-dark",
+      "screen": "scan-location-camera",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "url": "/en/finished-goods/scan?overlay_r_h_=1",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-location-camera-denied__en-mobile-dark",
+      "screen": "scan-location-camera-denied",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "url": "/en/finished-goods/scan?overlay_r_h_=1",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-location-image-read__en-mobile-dark",
+      "screen": "scan-location-image-read",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "url": "/en/finished-goods/scan?overlay_r_h_=1",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-tickets-empty__en-mobile-dark",
+      "screen": "scan-tickets-empty",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "url": "/en/finished-goods/scan?jobScanStep=1",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-ticket-incomplete__en-mobile-dark",
+      "screen": "scan-ticket-incomplete",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "url": "/en/finished-goods/scan?jobScanStep=1&overlay_r_d_=1",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-ticket-complete__en-mobile-dark",
+      "screen": "scan-ticket-complete",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "url": "/en/finished-goods/scan?jobScanStep=1&overlay_r_d_=1",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-save-blocked__en-mobile-dark",
+      "screen": "scan-save-blocked",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "url": "/en/finished-goods/scan?jobScanStep=1&overlay_r_d_=1",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-records__th-mobile-light",
+      "screen": "scan-records",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "url": "/th/finished-goods/scan/records",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-records__th-desktop-light",
+      "screen": "scan-records",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "desktop",
+      "url": "/th/finished-goods/scan/records",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-records-all__th-mobile-light",
+      "screen": "scan-records-all",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "url": "/th/finished-goods/scan/records?scans=%7B%22filter%22%3A%22ALL%22%2C%22search%22%3A%22%22%7D",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-records-no-match__th-mobile-light",
+      "screen": "scan-records-no-match",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "url": "/th/finished-goods/scan/records?scans=%7B%22filter%22%3A%22ALL%22%2C%22search%22%3A%22%E0%B9%84%E0%B8%A1%E0%B9%88%E0%B8%A1%E0%B8%B5%E0%B8%A3%E0%B8%B2%E0%B8%A2%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%99%E0%B8%B5%E0%B9%89%22%7D",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-ticket-manual__th-mobile-light",
+      "screen": "scan-ticket-manual",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "url": "/th/finished-goods/scan?jobScanStep=1",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-ticket-manual__th-desktop-light",
+      "screen": "scan-ticket-manual",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "desktop",
+      "url": "/th/finished-goods/scan?jobScanStep=1",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-ticket-photo__th-mobile-light",
+      "screen": "scan-ticket-photo",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "url": "/th/finished-goods/scan?jobScanStep=1&overlay_r_d_=1",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-image-crop__th-mobile-light",
+      "screen": "scan-image-crop",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "url": "/th/finished-goods/scan?overlay_r_h_=1",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-record-editor__th-mobile-light",
+      "screen": "scan-record-editor",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "url": "/th/finished-goods/scan/records?overlay_r_1b_=1",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-record-editor__th-desktop-light",
+      "screen": "scan-record-editor",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "desktop",
+      "url": "/th/finished-goods/scan/records?overlay_r_1r_=1",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-records-loading__th-mobile-light",
+      "screen": "scan-records-loading",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "url": "/th/finished-goods/scan/records",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-records-loading__th-desktop-light",
+      "screen": "scan-records-loading",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "desktop",
+      "url": "/th/finished-goods/scan/records",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-records__en-mobile-dark",
+      "screen": "scan-records",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "url": "/en/finished-goods/scan/records",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-records__en-desktop-dark",
+      "screen": "scan-records",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "desktop",
+      "url": "/en/finished-goods/scan/records",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-records-all__en-mobile-dark",
+      "screen": "scan-records-all",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "url": "/en/finished-goods/scan/records?scans=%7B%22filter%22%3A%22ALL%22%2C%22search%22%3A%22%22%7D",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-records-no-match__en-mobile-dark",
+      "screen": "scan-records-no-match",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "url": "/en/finished-goods/scan/records?scans=%7B%22filter%22%3A%22ALL%22%2C%22search%22%3A%22%E0%B9%84%E0%B8%A1%E0%B9%88%E0%B8%A1%E0%B8%B5%E0%B8%A3%E0%B8%B2%E0%B8%A2%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%99%E0%B8%B5%E0%B9%89%22%7D",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-ticket-manual__en-mobile-dark",
+      "screen": "scan-ticket-manual",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "url": "/en/finished-goods/scan?jobScanStep=1",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-ticket-manual__en-desktop-dark",
+      "screen": "scan-ticket-manual",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "desktop",
+      "url": "/en/finished-goods/scan?jobScanStep=1",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-ticket-photo__en-mobile-dark",
+      "screen": "scan-ticket-photo",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "url": "/en/finished-goods/scan?jobScanStep=1&overlay_r_d_=1",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-image-crop__en-mobile-dark",
+      "screen": "scan-image-crop",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "url": "/en/finished-goods/scan?overlay_r_h_=1",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-record-editor__en-mobile-dark",
+      "screen": "scan-record-editor",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "url": "/en/finished-goods/scan/records?overlay_r_1b_=1",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-record-editor__en-desktop-dark",
+      "screen": "scan-record-editor",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "desktop",
+      "url": "/en/finished-goods/scan/records?overlay_r_1r_=1",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-records-loading__en-mobile-dark",
+      "screen": "scan-records-loading",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "url": "/en/finished-goods/scan/records",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-records-loading__en-desktop-dark",
+      "screen": "scan-records-loading",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "desktop",
+      "url": "/en/finished-goods/scan/records",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "package-scan__th-mobile-light",
+      "screen": "package-scan",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "url": "/th/finished-goods/packages/scan",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "package-scan__th-desktop-light",
+      "screen": "package-scan",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "desktop",
+      "url": "/th/finished-goods/packages/scan",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "package-scan-progress__th-mobile-light",
+      "screen": "package-scan-progress",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "url": "/th/finished-goods/packages/scan",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "package-scan-camera__th-mobile-light",
+      "screen": "package-scan-camera",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "url": "/th/finished-goods/packages/scan?overlay_r_h_=1",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "package-scan-review__th-mobile-light",
+      "screen": "package-scan-review",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "url": "/th/finished-goods/packages/scan?overlay_r_l_=1",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "package-scan-review__th-desktop-light",
+      "screen": "package-scan-review",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "desktop",
+      "url": "/th/finished-goods/packages/scan?overlay_r_14_=1",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-ticket-dirty-guard__th-mobile-light",
+      "screen": "scan-ticket-dirty-guard",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "url": "/th/finished-goods/scan",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-ticket-dirty-guard__th-desktop-light",
+      "screen": "scan-ticket-dirty-guard",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "desktop",
+      "url": "/th/finished-goods/scan",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-editor-dirty-guard__th-mobile-light",
+      "screen": "scan-editor-dirty-guard",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "url": "/th/finished-goods/scan/records?overlay_r_1b_=1",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-editor-dirty-guard__th-desktop-light",
+      "screen": "scan-editor-dirty-guard",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "desktop",
+      "url": "/th/finished-goods/scan/records?overlay_r_1r_=1",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "package-scan-camera-accepted__th-mobile-light",
+      "screen": "package-scan-camera-accepted",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "url": "/th/finished-goods/packages/scan?overlay_r_h_=1",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "package-scan-camera-error__th-mobile-light",
+      "screen": "package-scan-camera-error",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "url": "/th/finished-goods/packages/scan?overlay_r_h_=1",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "package-scan__en-mobile-dark",
+      "screen": "package-scan",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "url": "/en/finished-goods/packages/scan",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "package-scan__en-desktop-dark",
+      "screen": "package-scan",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "desktop",
+      "url": "/en/finished-goods/packages/scan",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "package-scan-progress__en-mobile-dark",
+      "screen": "package-scan-progress",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "url": "/en/finished-goods/packages/scan",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "package-scan-camera__en-mobile-dark",
+      "screen": "package-scan-camera",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "url": "/en/finished-goods/packages/scan?overlay_r_h_=1",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "package-scan-review__en-mobile-dark",
+      "screen": "package-scan-review",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "url": "/en/finished-goods/packages/scan?overlay_r_l_=1",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "package-scan-review__en-desktop-dark",
+      "screen": "package-scan-review",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "desktop",
+      "url": "/en/finished-goods/packages/scan?overlay_r_14_=1",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-ticket-dirty-guard__en-mobile-dark",
+      "screen": "scan-ticket-dirty-guard",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "url": "/en/finished-goods/scan",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-ticket-dirty-guard__en-desktop-dark",
+      "screen": "scan-ticket-dirty-guard",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "desktop",
+      "url": "/en/finished-goods/scan",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-editor-dirty-guard__en-mobile-dark",
+      "screen": "scan-editor-dirty-guard",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "url": "/en/finished-goods/scan/records?overlay_r_1b_=1",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-editor-dirty-guard__en-desktop-dark",
+      "screen": "scan-editor-dirty-guard",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "desktop",
+      "url": "/en/finished-goods/scan/records?overlay_r_1r_=1",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "package-scan-camera-accepted__en-mobile-dark",
+      "screen": "package-scan-camera-accepted",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "url": "/en/finished-goods/packages/scan?overlay_r_h_=1",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "package-scan-camera-error__en-mobile-dark",
+      "screen": "package-scan-camera-error",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "url": "/en/finished-goods/packages/scan?overlay_r_h_=1",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-saved__th-mobile-light",
+      "screen": "scan-saved",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "url": "/th/finished-goods/scan",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-records-delete-confirm__th-mobile-light",
+      "screen": "scan-records-delete-confirm",
+      "locale": "th",
+      "theme": "light",
+      "viewport": "mobile",
+      "url": "/th/finished-goods/scan/records?scans=%7B%22filter%22%3A%22ALL%22%2C%22search%22%3A%22FO99990001%22%7D&overlay_r_h_=1",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-saved__en-mobile-dark",
+      "screen": "scan-saved",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "url": "/en/finished-goods/scan",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    },
+    {
+      "name": "scan-records-delete-confirm__en-mobile-dark",
+      "screen": "scan-records-delete-confirm",
+      "locale": "en",
+      "theme": "dark",
+      "viewport": "mobile",
+      "url": "/en/finished-goods/scan/records?scans=%7B%22filter%22%3A%22ALL%22%2C%22search%22%3A%22FO99990001%22%7D&overlay_r_h_=1",
+      "overflowPx": 0,
+      "axe": [],
+      "consoleErrors": []
+    }
+  ]
+}

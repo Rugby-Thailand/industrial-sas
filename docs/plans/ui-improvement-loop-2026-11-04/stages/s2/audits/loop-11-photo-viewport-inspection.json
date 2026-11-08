@@ -1,0 +1,22 @@
+{
+  "sourceCommit": "d17332bd1ffd74e13b86e16f29ee8007969c990e",
+  "inspectedAt": "2026-11-08T03:44:13.050527+00:00",
+  "method": "Direct original PNG inspection using view_image, two per call; no derivatives.",
+  "files": {
+    "runtime-a1-photo-reach-th-0.png": "f330f3e059e47d53777fc23d7065986607618a35de02f2dc9bff88633a3c2544",
+    "runtime-a1-photo-reach-th-1.png": "91a8bdcf2888aa53d89554a7dc00a5a14b5bbe6752cfb470f68bb384dd4da428",
+    "runtime-a1-photo-reach-en-0.png": "fb3e04024254eb6e0f8a7b508f15f8be6852e6b5bb147335d12bdfb2be349224",
+    "runtime-a1-photo-reach-en-1.png": "374751519b00fea46b3e158630b6f44260ba53d6f0a0fb5be87295c2c4343b82"
+  },
+  "observations": [
+    "All four 390x844 frames show current location, ticket count, photo count, framing guidance, camera feed, shutter, Choose photos and Read with AI actions inside the viewport.",
+    "With no retained photo the shutter is primary; with one retained photo Read with AI (1) is primary and shutter remains visible. Retained thumbnail/remove control visible.",
+    "EN Close photos fits one line. TH/EN guidance and photo-context text remain visible."
+  ],
+  "limits": [
+    "Implementation pixel inspection, not independent auditor score or physical camera/keyboard proof.",
+    "No AI request or package assignment result inferred from pixels."
+  ],
+  "independentRuntimeReceiptSha256": "cb8b02feb5ded722d8202c4ee6e943157055e64fa5bb4614a6d1dffeb396980f",
+  "independentReceiptCurrentBindingsVerified": 64
+}

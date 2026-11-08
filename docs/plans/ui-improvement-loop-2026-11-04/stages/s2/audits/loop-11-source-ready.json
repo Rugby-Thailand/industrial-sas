@@ -1,0 +1,11 @@
+{
+  "sourceCommit": "d17332bd1ffd74e13b86e16f29ee8007969c990e",
+  "sourceSha256": "d72485a18d6cef61b399f999d8861c1338b1c26eded5db16bb163d89efea63dd",
+  "sourceFiles": 888,
+  "integratedMain": "568c36e311a03e600d67c3c0cb301a08c9251815",
+  "focused": "429 passed across33files; prior424pass/2failed new assertions preserved; one formatting-only test change structurally verified",
+  "static": "normal navigation68+inventory/fullESLint/typegen/pinnedBun1.4.3/a11y20 passed",
+  "packageAssignment": "CLOSED",
+  "supplementalFooterRuntime": "prior release consumed; new-source proposal not yet released",
+  "visualRuntimeAudits": "Fresh build/evidence pending"
+}

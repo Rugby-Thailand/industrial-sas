@@ -1,0 +1,173 @@
+{
+  "screens": [
+    {
+      "id": "scan-ticket-incomplete",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 7,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Missing Job No. field mixes a red error border with an amber warning hint",
+          "evidence": "scan-ticket-incomplete__th-mobile-light.png and __en-mobile-dark.png, ticket #1 Job No. input (y≈1140-1290 px): the input border is red/salmon while the hint 'กรอกหรือสแกนเลขที่ Job' / 'Enter or scan Job No.' is amber/brown, and the ticket badge is amber. Source: TicketCard.tsx:66 adds border-warning and TicketCard.tsx:76 renders the hint in text-warning, but aria-invalid also triggers input.tsx:11 'aria-invalid:border-destructive', which wins, so one field shows two status tones.",
+          "fix": "Use one tone for an incomplete pair. Either let the warning border win for this field (for example add 'aria-invalid:border-warning' when missing, in TicketCard inputProps.className) or, if it is an error, render the hint with text-danger and a matching icon. Keep the amber StatusBadge consistent with whichever tone is chosen.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Acquisition row has two camera-icon actions and a pressed toggle that wraps to two lines",
+          "evidence": "scan-ticket-incomplete__th-mobile-light.png and __en-mobile-dark.png, rows at y≈515-870 px: 'ถ่ายรูป AI / Photo AI' and 'เปิดกล้อง / Start camera' both use the same camera glyph (JobScanScreen.tsx:791 icon: Camera), and the pressed 'ปิดเครื่องมือรหัส / Close code tools' wraps to two lines in both locales inside the narrow 1.2fr column (AcquisitionModes.tsx:33). Three equal-weight outlined buttons, a latest/Undo row, the camera row and a disclosure stack above the ticket field that actually needs input.",
+          "fix": "Give Photo AI a distinct icon (for example the existing lucide ScanText or Sparkles) so the two camera paths are distinguishable, and shorten the pressed label to 'ปิด / Close' with the X icon while keeping 'Close code tools' as the accessible name, so the toggle stays on one line at 390 px.",
+          "benchmark": "SAP Fiori barcode guideline: the scan action is the single highlighted main action; Yongkit's labelled primary is right, but the secondary row should not repeat its icon"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Live camera prompts, unrecognised or wrong-type code, and camera denied states are not captured for ticket intake",
+          "evidence": "Only the closed-camera code-tools panel is captured (images 1-2). Runtime caller tests cover 'matches code length limits and rejects storage QR payloads without changing drafts' and barcode-browser-verification.json 'camera denial still allows local location QR and paired ticket intake through save', but no pixels show the camera frame prompt, a rejected code with its value and next action, or the camera-unavailable reason under manual entry.",
+          "fix": "Capture th/en × light/dark phone screenshots of the open camera frame (aim/hold/processing prompt), a rejected product/QR code message naming the value with Rescan / Enter manually, and camera permission denied with the reason under the input.",
+          "benchmark": "Google ML Kit Material showcase live prompts; Odoo/Katana unknown-code actions; SAP Fiori 'Scanner not available' under the input"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The incomplete field uses one consistent status tone and the acquisition row has distinct icons and a single-line close toggle, with the camera, rejected-code and camera-denied states captured."
+    },
+    {
+      "id": "scan-ticket-complete",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 7,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Thai note under Save breaks the word พาเลท mid-word",
+          "evidence": "scan-ticket-complete__th-mobile-light.png, sticky footer below 'บันทึก 1 ใบ' (y≈1580-1650 px): 'การบันทึกใบ Job หรือระบุจุดจัดเก็บ ไม่ใช่การยืนยันว่าจัดเก็บพา' / 'เลทแล้ว' splits the loanword พาเลท across lines. Source: JobScanScreen.tsx:950-953 renders messages/th.json:1749 'locationNotStock' with 'break-normal', leaving Thai word breaking to the engine dictionary.",
+          "fix": "Keep the word together: render the message with a rich-text tag that wraps พาเลท in a 'whitespace-nowrap' span, or apply Tailwind 'break-keep' to this Thai note so it wraps only at the phrase spaces already in the copy. Apply the same to the records header that reuses locationNotStock.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Save pending and saved success are not captured for the intake",
+          "evidence": "Image 3-4 show the ready state only. Runtime browser case 'Held save protects pending draft; released real write completes and saved tickets cannot replay on Back' passed (runtime-qa-compact.json browser.checks), but no screenshot of the 'saving' label, locked fields or the post-save confirmation is in this group.",
+          "fix": "Capture the held-save state (button shows saving, fields locked) and the post-save result in th/en × light/dark at 390 px.",
+          "benchmark": "Odoo 18 Barcode: small green banner after a count is applied"
+        }
+      ],
+      "bestReference": "Odoo 18 Barcode",
+      "reachesNineIf": "The Thai footer note wraps at word boundaries and the pending and saved states are captured with the same clarity as the ready state."
+    },
+    {
+      "id": "scan-save-blocked",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 7,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Unlabelled source caption at the bottom of each ticket card reads like an orphan field label",
+          "evidence": "scan-save-blocked__th-mobile-light.png and __en-mobile-dark.png, ticket #1 card bottom (y≈640-660 px): a lone muted 'บาร์โค้ด' / 'Barcode' sits under 'More details' with nothing after it, so it looks like the label of a missing barcode field next to a ticket that is already 2/2. Source: TicketCard.tsx:254 renders t(`source.${ticket.source}`) with no prefix.",
+          "fix": "Prefix the caption with its meaning ('อ่านจาก: บาร์โค้ด' / 'Read by: Barcode', or reuse the record row format '· Barcode') and move it into the card header row beside the code-progress StatusBadge, using the existing 12/16 metadata style.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Blocker with several incomplete tickets or a duplicate-review requirement is not captured",
+          "evidence": "Images 5-6 show one blocking ticket. Caller case 'names the incomplete tickets in the save blocker and jumps to the first one' passed, and ticketDraft 'finds all repeated complete identities' exists, but no screenshot shows the footer text when two or more tickets are incomplete or the duplicate-review checkbox blocking save.",
+          "fix": "Capture a 3-ticket draft with two incomplete tickets and a draft with a repeated identity in th/en × light/dark at 390 px.",
+          "benchmark": "NetSuite WMS: mismatch errors state the numbers"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Each ticket card's source caption is labelled and placed with the header, and the multi-ticket and duplicate blockers are captured."
+    },
+    {
+      "id": "scan-records",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 7,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Needs-location rows repeat the tab's status and stack a full-height button, so a phone shows about two records",
+          "evidence": "scan-records__th-mobile-light.png and __en-mobile-dark.png: every row in the 'รอระบุตำแหน่ง / Needs location' tab carries the same amber 'Needs location' badge, and the 48 px 'Set location' button sits on its own line, making each card about 235 CSS px; only two full records fit below the toolbar. On scan-records__th-desktop-light.png / __en-desktop-dark.png the facts column and the location/badge/action cluster are split by a ~300 px empty band. Source: JobScanRecordRow.tsx:124 always renders the StatusBadge; the lg grid uses two equal minmax(0,1fr) columns.",
+          "fix": "Hide the status badge when the active filter already equals the row status (keep it in the All tab), and place the Set location button on the location line at sm and up; on desktop, give the facts column a fixed max width (for example lg:grid-cols-[1.5rem_minmax(0,24rem)_minmax(0,1fr)_3rem]) so the location sits next to the job number.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Empty, search-no-result, loading, failure and bulk-selection states of the records list are not captured",
+          "evidence": "Images 7-10 show the populated default tab only. Caller cases 'shows a denied query instead of loading indefinitely', 'keeps retained rows readable but blocks every action while the continuation is pending' and 'locks the assignment workflow until saving completes' passed, but no pixels show the empty tab, a search with no result, the denied/failed state, or the selection action bar after 'Select all on this page'.",
+          "fix": "Capture the empty Needs-location tab, a no-match search, the denied query notice, and two selected rows with the bulk Set location bar, in th/en × light/dark at 390 and 1440 px.",
+          "benchmark": "Polaris empty state; inFlow quick lookup"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Rows drop the redundant status badge and keep the location action on the location line so more records fit, with the empty, failure and bulk-selection states captured."
+    },
+    {
+      "id": "scan-records-all",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 8,
+        "language": 8,
+        "accessibility": 8,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Location path in English wraps the floor number onto its own line",
+          "evidence": "scan-records-all__en-mobile-dark.png, rows '2' and '1' (y≈940-1000 and y≈1320-1380 px): 'อาคารสาธิต DEMO-ANNEX · Floor 1 · พื้นที่รับเข้า ชั้น' then a lone '1'. JobScanRecordRow.tsx joins the floor label with a non-breaking space but the location name segment wraps at its own last space; the Thai capture (image 11) fits on one line.",
+          "fix": "Render each path segment as an inline-block or replace the final space before a trailing number with \\u00a0 when formatting locationName, so a number never starts a line alone.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "All filter with a search that matches nothing, and the desktop All view, are not captured",
+          "evidence": "Images 11-12 are phone-only populated captures. The runtime cleanup case searched 'FO99990001' under filter ALL (runtime-qa-compact.json browser.checks 'Cleanup verifies no Stage 2 FO99990001 record remains') but no screenshot of that filtered-to-nothing result or of the 1440 px All view is in this group.",
+          "fix": "Capture the All filter with a no-match search and the 1440 px All view in th/en × light/dark.",
+          "benchmark": "Polaris empty state: filtered-to-nothing is distinct from empty"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Mixed-status rows keep compact height like the default view and the filtered-to-nothing and desktop All states are captured."
+    }
+  ],
+  "notes": "Evidence access attestation (all paths absolute under /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/). Every listed file's SHA-256 was recomputed with shasum on the exact path and matched the manifest. READ IN FULL: output/ui-loop/s2/loop-11/frozen-inputs/PRODUCT.md (read_file, one read); frozen-inputs/design-system.md (two bounded reads, offset 0 and 183, covering the whole file); frozen-inputs/rubric.md (one read); frozen-inputs/decisions.md (one read); frozen-inputs/ui-competitive-benchmark-2026-11-04.md (three bounded reads at offsets 0, 85 and 216 covering the whole file, all five modules plus anchors and thin sources); frozen-inputs/audit.schema.json (one read); output/ui-loop/s2/loop-11/runtime-qa-compact.json (12,547 lines, 305,763 bytes; ten bounded sequential reads at offsets 0, 812, 1883, 3217, 4450, 5703, 7014, 7995, 9100 and 10570 plus 12189 to end; every chunk boundary followed the tool's continuation offset and the 9100 read overlapped 7995-9383, so all caller cases, all 34 browser checks with every historyTrace event, limits, backendBinding, footerEvidence, packageFeedbackEvidence, photoViewportEvidence, editorReviewFooterEvidence and compactEvidence were read; the history traces are long and repetitive and I read them as data, not each timestamp with equal attention); runtime-compaction-verification.json, runtime-enrichment-verification.json, runtime-independent-verification.json, barcode-browser-verification.json, barcode-browser-attempt-1-exit.json, barcode-browser-attempt-2-exit.json, footer-runtime-root-result.json (each one full read). NOT READ: the optional original output/ui-loop/s2/loop-11/runtime-qa.json (22,475,567 bytes); I relied on the compact companion plus the compaction receipt, which records one replaced caller title at index 157 (prepareJobTicketPhoto.test.tsx:118) and original SHA c379993b…824a. IMAGES: all twelve PNGs were opened with the image read tool as pixels at 780×1688 (phone) or 1440×900 (desktop), no crops or derivatives: scan-ticket-incomplete__th-mobile-light.png, scan-ticket-incomplete__en-mobile-dark.png, scan-ticket-complete__th-mobile-light.png, scan-ticket-complete__en-mobile-dark.png, scan-save-blocked__th-mobile-light.png, scan-save-blocked__en-mobile-dark.png, scan-records__th-mobile-light.png, scan-records__th-desktop-light.png, scan-records__en-mobile-dark.png, scan-records__en-desktop-dark.png, scan-records-all__th-mobile-light.png, scan-records-all__en-mobile-dark.png. Limitation: images were delivered in pairs and the display order within a pair did not always match my request order, so I identified each capture by its visible locale and theme, which differ in every pair; pixel positions in findings are approximate image-pixel coordinates read by eye, and contrast was judged visually, not measured. ACCESSIBILITY SNAPSHOTS: none of the .aria.yml files were opened; axe/overflow/console facts come from the prompt. SOURCE (read-only): read src/features/finishedGoods/jobScan/TicketCard.tsx, AcquisitionModes.tsx and JobScanRecordRow.tsx in full; JobScanScreen.tsx lines 925-964 plus a grep for acquisition icons; grep only on src/components/ui/input.tsx, src/components/ui/CheckboxControl.tsx, and messages/th.json and messages/en.json (JobScan keys source, ticketCodeProgress, requiredTicketField, locationNotStock). Not inspected: the route folders, PackageScanScreen.tsx, BarcodeCameraBox.tsx, BarcodeImagePicker.tsx, BarcodeCropControls.tsx, CameraFrame.tsx, useBarcodeCamera.ts, shared.tsx. All searches were constrained to src/ and messages/. EXPOSURE DISCLOSURE: the runtime receipts mention process history (a 'prior Loop9 FAILED5/8 baseline', 'Implementation agent inspected eight originals', script names compact-runtime.py and enrich-runtime.py in a binding list). These are runtime provenance, not audit scores or findings; I opened none of the referenced files and saw no prior audit scores or other auditors' output. CROSS-SCREEN: (1) The intake keeps one labelled 48 px primary (Start camera, then Save once complete), a per-ticket n/2 counter with a check icon for done, a 'Next:' instruction and an Undo, which is at parity with Odoo's line counter and instruction pattern; the remaining intake gaps are the mixed red/amber incomplete state (filed on scan-ticket-incomplete) and the acquisition row icons/wrap (filed there, also visible in images 3-4). (2) The 'locationNotStock' caveat appears both under Save and as the records page description; the Thai mid-word break is filed on scan-ticket-complete. (3) Dark-mode native checkboxes on the records list (JobScanRecordRow.tsx:58, accent-primary) render as filled grey squares that read close to disabled; I judged this a polish item and did not file it. (4) Seeded names and duplicate seeded rows are D8 test data and were not scored."
+}

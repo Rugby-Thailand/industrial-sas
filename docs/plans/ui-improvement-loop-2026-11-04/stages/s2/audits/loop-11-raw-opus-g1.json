@@ -1,0 +1,165 @@
+{
+  "screens": [
+    {
+      "id": "scan-location",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Step 1 heading is a casual question that does not name the task or match the nav label",
+          "evidence": "scan-location__th-mobile-light.png and __th-desktop-light.png, h1 'เราอยู่ที่ไหน?' (aria: heading level 1). The sidebar item and step 2 h1 both read 'สแกนใบ Job' (scan-tickets-empty__th-mobile-light.png). English 'Where are we?' has the same issue. The supporting line 'ขั้นตอน 1 จาก 2 · ค้นหาหรือสแกนตำแหน่งจัดเก็บ' carries the real instruction.",
+          "fix": "Use a task heading such as 'สแกนตำแหน่งจัดเก็บ' / 'Scan the storage location' in the existing PageHeader, keep the step line, and keep the page-title pattern '{page} · โยงกิจ'.",
+          "benchmark": "Odoo 18 Barcode: an explicit 'Scan the source location' prompt"
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Location list loading, no-match and query-failure states are not captured",
+          "evidence": "Only the populated list is captured (scan-location__*.png). Caller tests in runtime-qa-compact.json cover them ('shows a persistent loading state while the first page is pending', 'reports no match only after a completed search', 'shows a recoverable failure when the list query fails'), but no pixels show them.",
+          "fix": "Add th/en × light/dark captures for loading, no match (with the Add location action) and query failure at 390 and 1440.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "It already reaches 9 in the captured state; a clearer task heading would remove the remaining language nit."
+    },
+    {
+      "id": "scan-location-camera",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 8,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Live camera has only a static aim prompt, with no hold-still, move-closer or reading state",
+          "evidence": "scan-location-camera__th-mobile-light.png and __en-mobile-dark.png, line under the frame: 'เล็งกล้องไปที่บาร์โค้ดหรือ QR' / 'Point the camera at a barcode or QR code.' (messages/en.json:1670 pointCamera). The 'Move closer…' guidance exists only for the image-failure path (messages/en.json:1840 barcodeImageRecovery). No live-camera string covers holding still, a code that is too small, or decoding in progress.",
+          "fix": "Drive the existing prompt line under CameraFrame from the decoder state: aim → 'ถือกล้องนิ่ง ๆ' / 'Hold steady' → 'ขยับเข้าใกล้' / 'Move closer' when the candidate is small → 'กำลังอ่าน…' / 'Reading…'. Announce changes through a polite status region.",
+          "benchmark": "Google ML Kit Material showcase: live prompts 'Keep camera still', 'move closer' and a processing state"
+        },
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Image-picker hint is technical and splits the file-type list across lines in Thai",
+          "evidence": "scan-location-camera__th-mobile-light.png, under 'เลือกภาพ': 'อ่านบาร์โค้ด/QR บนเครื่อง ไม่ส่งภาพขึ้นระบบและไม่ใช้ AI · JPEG,' then 'PNG, WebP ไม่เกิน 25 MB' on the next line.",
+          "fix": "Lead with the worker benefit ('อ่านในเครื่อง ไม่ส่งรูปขึ้นระบบ'), and move the format and size limits to the error text or a muted second line kept together with a no-wrap span.",
+          "benchmark": ""
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Successful live decode, camera starting and torch states are not captured",
+          "evidence": "Only the aiming frame is captured. Runtime evidence covers a real decode and feed geometry ('the real camera decoder reads a skewed label and stops its owned track', 'camera preview and scan guide follow the actual feed…' in barcode-browser-verification.json), not their pixels.",
+          "fix": "Capture 'Starting camera…', the decoded-code confirmation over the live feed, and the torch control on a device that supports it.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The camera prompt line changes with decoder state (hold steady, move closer, reading) in both languages."
+    },
+    {
+      "id": "scan-location-camera-denied",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P3",
+          "type": "ui",
+          "title": "Pressed mode still reads 'Close scanner' after the camera was refused, and 'enter the code' is not actionable",
+          "evidence": "scan-location-camera-denied__th-mobile-light.png and __en-mobile-dark.png: the pressed mode button reads 'ปิดตัวสแกน' / 'Close scanner' (aria: button 'ปิดตัวสแกน' [expanded]) although no scanner is running. The alert says 'เลือกภาพหรือกรอกรหัสได้', but the only typing path is the search box three rows above, with no link to it. AcquisitionModes.tsx:58-63 always swaps in the X icon and the close label when pressed.",
+          "fix": "Keep the mode label but describe the panel in the denied state (for example 'ปิดการสแกน' / 'Close scanning'), and add a ghost Button 'พิมพ์รหัสแทน' / 'Type the code instead' that focuses the existing search textbox, matching the package scanner's 'Type the code instead'.",
+          "benchmark": "SAP Fiori barcode guideline: manual input with the reason shown at the field"
+        }
+      ],
+      "bestReference": "SAP Fiori (barcode guideline)",
+      "reachesNineIf": "It reaches 9: the reason, Retry camera, the image fallback and the typed search are all on one screen; only label polish remains."
+    },
+    {
+      "id": "scan-location-image-read",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Decoded label is confirmed as a raw code before the app shows which location it matches",
+          "evidence": "scan-location-image-read__th-mobile-light.png and __en-mobile-dark.png, the green review panel shows only 'DEMO-ANNEX-F01-Z01' with 'ใช้รหัสตำแหน่งนี้' / 'Use location code'. No building, floor or zone is shown, and nothing says whether the code exists, even though the same location is listed below (aria: region 'อ่านบาร์โค้ดแล้ว' contains only the code). LocationPicker.image.test.tsx:117-121 shows the unknown-code 'Add location' path appears only after 'Use location code' is pressed.",
+          "fix": "Run the existing exact-code lookup while the review is shown. Render the matched row's path (อาคาร · ชั้น · พื้นที่) under the code with the location pin icon, or a warning StatusBadge 'ไม่พบตำแหน่งนี้' with Add location before the worker confirms.",
+          "benchmark": "SAP EWM RF: the scanned bin is verified against master data before the task continues"
+        },
+        {
+          "severity": "P3",
+          "type": "coverage",
+          "title": "Image not-read, curve-corrected review and multi-code choice states are not captured in this group",
+          "evidence": "Only a clean single decode is captured. Strings exist for 'Could not read a barcode' and 'Check the label before using this code' (messages/en.json:1839-1842), and the runtime covers 'two distinct barcodes require a choice before applying a value', but no pixels show them.",
+          "fix": "Capture the not-found recovery, the curve-correction review and the two-code choice in th/en, light/dark at 390 px.",
+          "benchmark": ""
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The review panel shows the matched location path, or an explicit 'not found' with Add location, before the worker presses Use location code."
+    },
+    {
+      "id": "scan-tickets-empty",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 8,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Empty ticket area is one muted sentence that does not explain the list or mention manual entry",
+          "evidence": "scan-tickets-empty__th-mobile-light.png and __en-mobile-dark.png: below the mode row there is only 'ยังไม่มีใบ Job สแกนบาร์โค้ดหรือถ่ายรูปใบ Job เพื่อเริ่ม' in muted 14 px text, then about 70% of the viewport is blank. The copy does not say that each pallet's ticket appears here with its required-code progress, and it omits the third mode, 'เพิ่มใบ Job' / 'Add ticket'. Source: JobScanScreen.tsx:903 renders a bare <p className=\"text-sm text-muted\">.",
+          "fix": "Use the shared EmptyState inside the ticket section: a short line saying what will appear ('ใบ Job ที่สแกนจะแสดงที่นี่ พร้อมรหัสที่ยังขาด'), with Scan code as the only primary action, which is already above, and mention typing via Add ticket. Keep it at normal foreground contrast rather than muted.",
+          "benchmark": "Polaris empty state: explain what the area is for, with one primary action"
+        },
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Populated, pending-save and blocked-save ticket states are not in this group",
+          "evidence": "Only the empty intake is captured. The per-ticket code-progress string exists ('{count}/{total} required codes', messages/en.json:1930), and runtime tests cover the save blocker, duplicates and pending save, but no pixels show the n/N counter, done marking or Save footer.",
+          "fix": "Capture intake with one incomplete and one complete ticket, the save-blocker message, the duplicate review and the pending save in th/en, light/dark at 390 and 1440.",
+          "benchmark": "Odoo 18 Barcode: per-line scanned/expected counter and done state"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The empty ticket section uses EmptyState to explain what will be listed and how to add a ticket by typing, and populated states are captured for audit."
+    }
+  ],
+  "notes": "Cross-screen: the location step and the ticket step share one AcquisitionModes row (48 px minimum height, AcquisitionModes.tsx:53-55; Scan code is the only filled primary), and both use the same step line and Back placement. The pressed mode always becomes an X with a close label ('ปิดตัวสแกน' / 'Close scanner'), including after the camera was refused and while a still image is under review (captures 5-10). Filed on scan-location-camera-denied. The step 1 h1 'เราอยู่ที่ไหน?' differs from the nav label and the step 2 h1 'สแกนใบ Job' (filed on scan-location). Status chips ('ระบุตำแหน่งแล้ว', 'อ่านบาร์โค้ดแล้ว') pair colour with a check icon and text in both modes. No page overflow, clipped Thai tone marks or vowels, or mid-word Thai breaks were seen; the one wrap that leaves a lone '1' on a line (th list row 2) falls at a space inside a seeded zone name, so it is not reported (D8). Scores are capped by the rubric: every screen has at most one P2 UI finding, so each rounds to 9.\n\nEVIDENCE ACCESS ATTESTATION (exact paths; read = whole document inspected):\n1. /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/frozen-inputs/PRODUCT.md: read, single read_file call, no limitation.\n2. .../frozen-inputs/design-system.md: read in two bounded read_file calls (lines 1-182 and 183-end) after the first call hit the 30,000-character limit; no part unread.\n3. .../frozen-inputs/rubric.md: read, single call.\n4. .../frozen-inputs/decisions.md: read, single call.\n5. .../frozen-inputs/ui-competitive-benchmark-2026-11-04.md: read in three bounded calls (lines 1-84, 85-215, 216-end); all sections read, including modules 2-5, the rubric anchors and thin sources.\n6. .../frozen-inputs/audit.schema.json: read, single call.\n7. /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-qa-compact.json: read in bounded read_file calls covering every line range (0-812, 812-1100, 1100-2200, 2200-3300, 3300-4400, 4400-5500, 5500-6600, 6600-7700, 7700-8800, 8800-9900, 9900-11000, 11000-12100, 12100-12547 end). These cover the commands, all callerCases (including index 157 with literalSource prepareJobTicketPhoto.test.tsx:118 and originalTitleSha256), limits, all 34 browser checks with their urls/historyTrace events, backendBinding, packageAssignment, deletePendingEvidence, footerEvidence, packageFeedbackEvidence, photoViewportEvidence, editorReviewFooterEvidence and compactEvidence. Line count and SHA-256 (6faf6922…a668, matches the manifest) were checked with wc and shasum. The history traces were read as data; I did not re-derive each event.\n8. Optional original /Users/macbook/.t3/worktrees/industrial-sas/t3-a57a18b9/output/ui-loop/s2/loop-11/runtime-qa.json: NOT read. I rely on the compact companion plus the receipts below; reading the companion is not a reading of the original.\n9. .../loop-11/runtime-compaction-verification.json: read in full.\n10. .../loop-11/runtime-enrichment-verification.json: read in full.\n11. .../loop-11/runtime-independent-verification.json: read in full. It lists binding paths for other files (tests.json, focused-attempt-2.json, runtime-a1-*.png, footer-runtime-loop-11/*, compact-runtime.py and others); none of these were opened.\n12. .../loop-11/barcode-browser-verification.json: read in full.\n13. .../loop-11/barcode-browser-attempt-1-exit.json: read in full.\n14. .../loop-11/barcode-browser-attempt-2-exit.json: read in full.\n15. .../loop-11/footer-runtime-root-result.json: read in full.\n16-27. The 12 listed PNGs, each read as image pixels with the image read tool at original resolution (phones 780×1688, desktops 1440×900), with no crops or derivatives: scan-location__th-mobile-light.png, scan-location__th-desktop-light.png, scan-location__en-mobile-dark.png, scan-location__en-desktop-dark.png, scan-location-camera__th-mobile-light.png, scan-location-camera__en-mobile-dark.png, scan-location-camera-denied__th-mobile-light.png, scan-location-camera-denied__en-mobile-dark.png, scan-location-image-read__th-mobile-light.png, scan-location-image-read__en-mobile-dark.png, scan-tickets-empty__th-mobile-light.png, scan-tickets-empty__en-mobile-dark.png. Limitation: pixel sizes and contrast were judged by eye from the 2× captures, not measured with a colour picker, and the PNG hashes were not recomputed.\nAccessibility snapshots: read scan-location-camera-denied__th-mobile-light.aria.yml, scan-location-image-read__th-mobile-light.aria.yml and scan-tickets-empty__th-mobile-light.aria.yml in full. The other nine .aria.yml files were not read.\nApplication source (read-only, searches limited to src/ and messages/): read src/features/finishedGoods/jobScan/AcquisitionModes.tsx in full. Saw grep excerpts only from src/features/finishedGoods/jobScan/JobScanScreen.tsx (around line 903), src/features/finishedGoods/jobScan/LocationPicker.tsx (pagination imports and usage), LocationPicker.test.tsx, LocationPicker.image.test.tsx, BarcodeImagePicker.test.tsx, BarcodeCameraBox.test.tsx, BarcodeLocationImage.test.tsx and messages/en.json (lines around 1668-1700, 1838-1842 and 1930-1934). I did not open messages/th.json, PackageScanScreen.tsx, BarcodeCameraBox.tsx, BarcodeImagePicker.tsx, BarcodeCropControls.tsx, CameraFrame.tsx, useBarcodeCamera.ts, shared.tsx or the route files; I judged Thai copy from pixels and aria snapshots. No other auditor outputs, ledger, changes notes, prior scores, git diff, secrets or environment files were read, and none appeared in search results. I wrote no files except this one."
+}
