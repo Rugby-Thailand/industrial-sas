@@ -66,8 +66,8 @@ export function JobScanRecordsScreen() {
       <Heading
         backFallbackHref="/finished-goods/scan"
         title={t("records")}
-        helpText={t("recordsSubtitle")}
-        description={t("locationNotStock")}
+        // The storage caveat lives in the help popover so records start higher on phones.
+        helpText={`${t("recordsSubtitle")} ${t("locationNotStock")}`}
       />
       {viewScope ? (
         <QueryGate scope="WAREHOUSE" loadingLabel={loadingLabel}>

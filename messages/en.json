@@ -1600,7 +1600,7 @@
       "resetFullness": "Set fullness to 100% for {code}",
       "scannerAccepted": "{count, plural, one {# package added} other {# packages added}}",
       "latestPackage": "Latest first:",
-      "instructions": "Scan packages from top to bottom, then verify their storage location.",
+      "instructions": "Start with the top package in the stack and scan down, then verify the storage location.",
       "nextPackages": "Add a package to begin.",
       "nextLocation": "Next, scan or enter the storage location.",
       "nextFullness": "Set every package fullness between 1% and 100%.",

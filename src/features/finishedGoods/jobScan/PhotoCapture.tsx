@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/IconButton";
 import { Notice } from "@/components/ui/Notice";
+import { StickyActionBar } from "@/components/ui/StickyActionBar";
 import { JobScanPhotoPreview } from "./JobScanPhotoPreview";
 import {
   StillPhotoCamera,
@@ -22,8 +23,11 @@ export function PhotoCapture({
   onSubmit,
   onClose,
   selection,
+  actionBar = false,
 }: {
   onSubmit: (files: File[]) => boolean | void;
+  /** Pin the send actions to the page's bottom bar once photos are collected. */
+  actionBar?: boolean;
   /** Omit when the containing acquisition mode owns closing. */
   onClose?: () => void;
   selection?: ReturnType<typeof usePhotoSelection>;
@@ -108,33 +112,6 @@ export function PhotoCapture({
         <p role="status" className="text-sm text-muted tabular-nums">
           {t("photoCount", { count: photos.length, max: limit })}
         </p>
-        {photos.length > 0 && (
-          <ul
-            aria-label={t("collectedPhotos")}
-            className="flex min-w-0 gap-6 overflow-x-auto pt-5 pr-5 pb-1"
-          >
-            {photos.map((photo, index) => (
-              <li key={photo.id} className="relative shrink-0">
-                <JobScanPhotoPreview
-                  src={photo.preview}
-                  triggerClassName="flex min-h-12 min-w-12 items-center justify-center"
-                  thumbnailClassName="h-28 w-21 rounded-md border border-border object-cover"
-                />
-                {/* A small disc on the corner; its 48px touch target extends past the photo. */}
-                <IconButton
-                  variant="ghost"
-                  onClick={() => remove(photo.id)}
-                  label={t("removePhoto", { index: index + 1 })}
-                  className="absolute -top-5 -right-5 size-12 rounded-full hover:bg-transparent"
-                >
-                  <span className="grid size-7 place-items-center rounded-full border border-border bg-surface shadow-sm">
-                    <Trash2 className="size-3.5" aria-hidden="true" />
-                  </span>
-                </IconButton>
-              </li>
-            ))}
-          </ul>
-        )}
       </div>
 
       {problem && (
@@ -145,8 +122,6 @@ export function PhotoCapture({
         />
       )}
 
-      {/* Once photos are collected, sending them is the next step: keep it above the camera. */}
-      {photos.length > 0 && actions}
       <p className="text-sm text-muted">{t("photoFramingHint")}</p>
       <StillPhotoCamera
         documentFrame
@@ -160,7 +135,41 @@ export function PhotoCapture({
         canCapture={canCapture}
         captureDisabled={full}
       />
-      {photos.length === 0 && actions}
+      {/* The camera and shutter stay in view; collected photos follow them. */}
+      {photos.length > 0 && (
+        <ul
+          aria-label={t("collectedPhotos")}
+          className="flex min-w-0 gap-6 overflow-x-auto pt-5 pr-5 pb-1"
+        >
+          {photos.map((photo, index) => (
+            <li key={photo.id} className="relative shrink-0">
+              <JobScanPhotoPreview
+                src={photo.preview}
+                triggerClassName="flex min-h-12 min-w-12 items-center justify-center"
+                thumbnailClassName="h-28 w-21 rounded-md border border-border object-cover"
+              />
+              {/* A small disc on the corner; its 48px touch target extends past the photo. */}
+              <IconButton
+                variant="ghost"
+                onClick={() => remove(photo.id)}
+                label={t("removePhoto", { index: index + 1 })}
+                className="absolute -top-5 -right-5 size-12 rounded-full hover:bg-transparent"
+              >
+                <span className="grid size-7 place-items-center rounded-full border border-border bg-surface shadow-sm">
+                  <Trash2 className="size-3.5" aria-hidden="true" />
+                </span>
+              </IconButton>
+            </li>
+          ))}
+        </ul>
+      )}
+      {photos.length > 0 && actionBar ? (
+        <StickyActionBar placement="responsive">
+          <div className="mx-auto max-w-3xl space-y-2">{actions}</div>
+        </StickyActionBar>
+      ) : (
+        actions
+      )}
     </div>
   );
 }

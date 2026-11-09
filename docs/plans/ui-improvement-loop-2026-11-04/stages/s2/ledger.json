@@ -2666,6 +2666,447 @@
       "gatePassed": false,
       "annotated": "annotated/checkpoint-loop-16-*.jpg (10 screens, Thai phone light)",
       "note": "Three unchanged screens (editor, records-loading, package review) fell 9->8 in Opus with no P2 findings: single-run variance."
+    },
+    {
+      "loop": 17,
+      "commit": "729ee11a",
+      "rule": "median of 3 blind runs (D-gate-median)",
+      "phase": "Sol phase-1 gate met: 26/26 at 9 by median; Opus 22/26",
+      "scores": {
+        "sol": {
+          "min": 9,
+          "median": 9,
+          "passing": 26,
+          "screens": {
+            "scan-location": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-location-camera": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-location-camera-denied": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-location-image-read": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-tickets-empty": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-ticket-incomplete": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-ticket-complete": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-save-blocked": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-records": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-records-all": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-records-no-match": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-saved": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-records-delete-confirm": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "package-scan": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "package-scan-progress": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "package-scan-camera": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-ticket-manual": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-ticket-photo": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-image-crop": {
+              "runs": [
+                9,
+                8,
+                9
+              ],
+              "median": 9
+            },
+            "scan-record-editor": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-records-loading": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "package-scan-review": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-ticket-dirty-guard": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-editor-dirty-guard": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "package-scan-camera-accepted": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "package-scan-camera-error": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            }
+          }
+        },
+        "opus": {
+          "min": 8,
+          "median": 9,
+          "passing": 22,
+          "screens": {
+            "scan-location": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-location-camera": {
+              "runs": [
+                9,
+                8,
+                9
+              ],
+              "median": 9
+            },
+            "scan-location-camera-denied": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-location-image-read": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-tickets-empty": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-ticket-incomplete": {
+              "runs": [
+                9,
+                9,
+                8
+              ],
+              "median": 9
+            },
+            "scan-ticket-complete": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-save-blocked": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-records": {
+              "runs": [
+                9,
+                8,
+                8
+              ],
+              "median": 8
+            },
+            "scan-records-all": {
+              "runs": [
+                9,
+                8,
+                8
+              ],
+              "median": 8
+            },
+            "scan-records-no-match": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-saved": {
+              "runs": [
+                8,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-records-delete-confirm": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "package-scan": {
+              "runs": [
+                8,
+                8,
+                9
+              ],
+              "median": 8
+            },
+            "package-scan-progress": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "package-scan-camera": {
+              "runs": [
+                9,
+                9,
+                8
+              ],
+              "median": 9
+            },
+            "scan-ticket-manual": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-ticket-photo": {
+              "runs": [
+                8,
+                9,
+                8
+              ],
+              "median": 8
+            },
+            "scan-image-crop": {
+              "runs": [
+                9,
+                9,
+                8
+              ],
+              "median": 9
+            },
+            "scan-record-editor": {
+              "runs": [
+                9,
+                9,
+                8
+              ],
+              "median": 9
+            },
+            "scan-records-loading": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "package-scan-review": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-ticket-dirty-guard": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-editor-dirty-guard": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "package-scan-camera-accepted": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "package-scan-camera-error": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            }
+          }
+        }
+      },
+      "captures": "70/70 clean",
+      "gatePassed": false,
+      "solGatePassed": true
     }
   ]
 }

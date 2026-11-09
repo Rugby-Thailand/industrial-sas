@@ -109,11 +109,10 @@ it("collects repeated captures with one shutter click each and sends them togeth
   expect(screen.getByText("1 photo ready · up to 20 per read")).toBeVisible();
   expect(container.querySelector("video")).toBe(video);
   expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledOnce();
-  // With photos collected, sending them sits above the camera.
   expect(
     shutter.compareDocumentPosition(
       screen.getByRole("button", { name: "Read with AI (1)" }),
-    ) & Node.DOCUMENT_POSITION_PRECEDING,
+    ) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Read with AI (1)" }));
   expect(onSubmit).toHaveBeenCalledWith([

@@ -459,7 +459,7 @@
           "click": {
             "role": "button",
             "name": {
-              "th": "ไปที่ใบที่ 2",
+              "th": "ไปที่ใบ Job #2",
               "en": "Go to ticket #2"
             }
           }

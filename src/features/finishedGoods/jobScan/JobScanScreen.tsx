@@ -616,6 +616,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
       </PageContainer>
     );
 
+  const photoBar = panel === "PHOTO" && photos.photos.length > 0;
   const reading = tickets.some((ticket) => ticket.status === "reading");
   const blocker = saveBlocker();
   const ready = tickets.length > 0 && !blocker;
@@ -736,7 +737,9 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
     <PageContainer
       size="form"
       className="space-y-2"
-      {...(tickets.length ? { actionInset: "responsive" as const } : {})}
+      {...(tickets.length || photoBar
+        ? { actionInset: "responsive" as const }
+        : {})}
     >
       <Heading
         backFallbackHref={FG_PATH}
@@ -838,6 +841,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
         />
         {panel === "PHOTO" && (
           <PhotoCapture
+            actionBar
             selection={photos}
             onSubmit={(files) => {
               if (acquisitionBlocked.current) return false;
@@ -966,7 +970,8 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
       </fieldset>
       <ErrorNotice message={operation.error} />
 
-      {tickets.length > 0 && (
+      {/* While photos wait to be read, their send bar replaces Save (Save is blocked then). */}
+      {tickets.length > 0 && !photoBar && (
         <StickyActionBar placement="responsive">
           <div className="mx-auto max-w-3xl">
             <Button
