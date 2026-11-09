@@ -1961,7 +1961,7 @@
     "recordsShown": "{count, plural, one {# record shown} other {# records shown}}",
     "barcodeImageUseLocation": "Use location code",
     "barcodeImageClear": "Read another image",
-    "readCropAi": "Read selected area with AI",
+    "readCropAi": "Can't read it? Send to AI",
     "readSelectedImageAi": "Read this image with AI"
   },
   "Hr": {

@@ -1648,7 +1648,7 @@
     "photoFramingHint": "ให้เห็นใบ Job หนึ่งใบเต็มกรอบ รวมบาร์โค้ดทั้งสองรหัส",
     "savedTickets": "ใบ Job ที่ส่งแล้ว",
     "fineCropAdjustment": "ปรับกรอบอย่างละเอียด",
-    "readBarcodeCrop": "อ่านเฉพาะในกรอบ",
+    "readBarcodeCrop": "อ่านในกรอบ",
     "details": "รายละเอียด",
     "title": "สแกนใบ Job",
     "records": "รายการที่สแกนแล้ว",
@@ -1961,7 +1961,7 @@
     "recordsShown": "แสดง {count} รายการ",
     "barcodeImageUseLocation": "ใช้รหัสตำแหน่งนี้",
     "barcodeImageClear": "อ่านรูปอื่น",
-    "readCropAi": "อ่านส่วนที่เลือกด้วย AI",
+    "readCropAi": "อ่านไม่ได้? ส่งให้ AI อ่าน",
     "readSelectedImageAi": "อ่านรูปนี้ด้วย AI"
   },
   "Hr": {

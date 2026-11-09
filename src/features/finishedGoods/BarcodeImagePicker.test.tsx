@@ -67,7 +67,7 @@ it.each([false, true])(
     );
     fireEvent.click(screen.getByRole("button", { name: "Crop barcode" }));
     const ai = screen.getByRole("button", {
-      name: "Read selected area with AI",
+      name: "Can't read it? Send to AI",
     });
     // Cropping is one task: other image sources return with the whole image.
     expect(

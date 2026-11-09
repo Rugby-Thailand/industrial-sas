@@ -2,7 +2,14 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
-import { CheckCircle2, ChevronDown, Crop, ImagePlus } from "lucide-react";
+import {
+  CheckCircle2,
+  ChevronDown,
+  Crop,
+  ImagePlus,
+  Maximize,
+  Sparkles,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/IconButton";
@@ -226,6 +233,7 @@ export function BarcodeImagePicker({
         onReadWithAi(file, selectedCrop);
       }}
     >
+      {cropping && <Sparkles aria-hidden="true" className="size-4" />}
       {t(cropping ? "readCropAi" : "readSelectedImageAi")}
     </Button>
   );
@@ -455,7 +463,11 @@ export function BarcodeImagePicker({
                     setResult(undefined);
                   }}
                 >
-                  <Crop aria-hidden="true" className="size-4" />
+                  {cropping ? (
+                    <Maximize aria-hidden="true" className="size-4" />
+                  ) : (
+                    <Crop aria-hidden="true" className="size-4" />
+                  )}
                   {t(cropping ? "cancelBarcodeCrop" : "cropBarcodeImage")}
                 </Button>
                 <Button
@@ -473,6 +485,12 @@ export function BarcodeImagePicker({
                 >
                   {t(cropping ? "readBarcodeCrop" : "readBarcodeImage")}
                 </Button>
+                {/* Says which read stays on the phone; the AI fallback below uploads. */}
+                {cropping && onReadWithAi && (
+                  <p className="basis-full text-xs text-muted">
+                    {t("barcodeImageLocalRead")}
+                  </p>
+                )}
               </div>
             )}
             {cropping && (
