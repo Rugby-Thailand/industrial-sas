@@ -1,0 +1,587 @@
+{
+  "auditor": "gpt-6.1-sol",
+  "stage": 2,
+  "loop": "14",
+  "capturedAt": "2026-11-09T14:28:59.402Z",
+  "screens": [
+    {
+      "id": "scan-location",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "NetSuite WMS mobile",
+      "reachesNineIf": "Already meets 9 for the captured state: the instruction, prominent scan action, manual search, and selectable locations form a clear workflow.",
+      "average": 9,
+      "cap": 10,
+      "score": 9
+    },
+    {
+      "id": "scan-location-camera",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Physical-phone camera usability remains unverified",
+          "evidence": "output/ui-loop/s2/loop-14/runtime-summary.md states that camera and viewport are emulated and the browser runtime suite was not rerun. Images scan-location-camera__th-mobile-light.png and scan-location-camera__en-mobile-dark.png establish layout, not physical scanning performance.",
+          "fix": "Verify the existing CameraFrame and BarcodeCameraBox on supported physical phones: small location labels, glare, low light, autofocus, orientation, permission recovery, and flashlight availability. Record results without changing the captured-state scores.",
+          "benchmark": "Google ML Kit Material showcase: usable camera framing, live guidance, and flashlight support.",
+          "id": "S2-L14-sol-01"
+        }
+      ],
+      "bestReference": "Google ML Kit Material showcase",
+      "reachesNineIf": "The captured UI already meets 9; physical-device verification remains a separate coverage requirement.",
+      "average": 9,
+      "cap": 10,
+      "score": 9
+    },
+    {
+      "id": "scan-location-camera-denied",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "SAP Fiori barcode guideline",
+      "reachesNineIf": "Already meets 9: the denial explains recovery, highlights the image alternative, and keeps manual location search reachable.",
+      "average": 9,
+      "cap": 10,
+      "score": 9
+    },
+    {
+      "id": "scan-location-image-read",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "",
+      "reachesNineIf": "Already meets 9 for this review state: the label preview, decoded code, explicit success indicator, and dominant confirmation action are clear.",
+      "average": 9,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "scan-tickets-empty",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Empty-state guidance repeats the acquisition instructions",
+          "evidence": "scan-tickets-empty__en-mobile-dark.png, below the action row: two consecutive paragraphs repeat scanning or photographing a ticket, occupying four lines. The Thai capture repeats the same guidance more compactly. src/features/finishedGoods/jobScan/JobScanScreen.tsx:777 supplies acquisitionHint and :906 separately renders noTickets.",
+          "fix": "Keep the existing zero-ticket status and AcquisitionModes guidance, then remove the repeated noTickets instruction or consolidate both paragraphs into one concise body using the existing text-sm and text-muted tokens.",
+          "benchmark": "Cross-cutting empty-state anchor: concise guidance with one primary call to action.",
+          "id": "S2-L14-sol-02"
+        }
+      ],
+      "bestReference": "Odoo 18 Barcode",
+      "reachesNineIf": "Consolidate the repeated empty-state guidance so the scan controls have one concise supporting instruction.",
+      "average": 8.9,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "scan-ticket-incomplete",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "Odoo 18 Barcode",
+      "reachesNineIf": "Already reaches 9: the next required scan, 1/2 progress, manual fallback, and save blocker are clear.",
+      "average": 9,
+      "cap": 10,
+      "score": 9
+    },
+    {
+      "id": "scan-ticket-complete",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "Odoo 18 Barcode",
+      "reachesNineIf": "Already reaches 9: completion uses text and an icon, acquisition becomes secondary, and Save is the dominant action.",
+      "average": 9,
+      "cap": 10,
+      "score": 9
+    },
+    {
+      "id": "scan-save-blocked",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Recovery with the phone keyboard remains unverified",
+          "evidence": "scan-save-blocked__th-mobile-light.png and scan-save-blocked__en-mobile-dark.png show the missing Job No. focused without a software keyboard. output/ui-loop/s2/loop-14/runtime-summary.md reports emulated viewports and no browser-runtime rerun.",
+          "fix": "Verify the blocker link on physical iOS and Android phones with the keyboard open: the focused ScanCodeInput, its hint, and StickyActionBar must remain reachable; typing must preserve both ticket drafts. Record the results.",
+          "benchmark": "",
+          "id": "S2-L14-sol-03"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Already reaches 9 for the captured state; physical keyboard recovery remains a separate coverage check.",
+      "average": 9,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "scan-records",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "",
+      "reachesNineIf": "Already reaches 9: record identity, recorded location text, and the location-setting action remain clear across mobile and desktop.",
+      "average": 9,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "scan-records-all",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "",
+      "reachesNineIf": "Already reaches 9: mixed location states have explicit labels, appropriate actions, and readable wrapping in both locales.",
+      "average": 9,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "scan-records-no-match",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "Polaris empty-state pattern",
+      "reachesNineIf": "Already reaches 9: the query, zero-result explanation, search scope, and clear-search recovery are explicit in both locales.",
+      "average": 9,
+      "cap": 10,
+      "score": 9
+    },
+    {
+      "id": "scan-saved",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "NetSuite WMS mobile",
+      "reachesNineIf": "Already reaches 9: the saved count, location, ticket identity, storage distinction, and dominant continuation action make the outcome clear.",
+      "average": 9,
+      "cap": 10,
+      "score": 9
+    },
+    {
+      "id": "scan-records-delete-confirm",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "",
+      "reachesNineIf": "Already reaches 9: the dialog identifies the affected record and location, explains irreversibility, and provides clearly separated Delete and Cancel actions.",
+      "average": 9,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "package-scan",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "SAP Fiori barcode scanning",
+      "reachesNineIf": "Already reaches 9 for the captured start state: scanning is dominant, manual entry remains available, and the disabled review action explains its prerequisite.",
+      "average": 9,
+      "cap": 10,
+      "score": 9
+    },
+    {
+      "id": "package-scan-progress",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Actual package storage completion remains unverified",
+          "evidence": "output/ui-loop/s2/loop-14/runtime-summary.md:14 explicitly states that the actual storage write was not exercised; images #11–12 show the pre-review state.",
+          "fix": "Exercise the existing review Dialog through a real storage write, verify the resulting package order, fullness values and location, and capture the resulting receipt and recovery after a failed write.",
+          "benchmark": "NetSuite WMS mobile: final confirmation of receiving details.",
+          "id": "S2-L14-sol-04"
+        }
+      ],
+      "bestReference": "Odoo 18 Barcode",
+      "reachesNineIf": "Already reaches 9 for the captured partial state; verifying actual storage completion would close the separate coverage gap.",
+      "average": 9,
+      "cap": 10,
+      "score": 9
+    },
+    {
+      "id": "package-scan-camera",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Physical-device scanning remains unverified",
+          "evidence": "output/ui-loop/s2/loop-14/runtime-summary.md: camera and viewport are emulated; the browser runtime suite was not rerun.",
+          "fix": "Record physical-phone QA for BarcodeCameraBox covering barcode acquisition, repeated scans, permission recovery, and controls remaining reachable with the actual camera feed.",
+          "benchmark": "",
+          "id": "S2-L14-sol-05"
+        }
+      ],
+      "bestReference": "Google ML Kit Material showcase",
+      "reachesNineIf": "The captured live state already meets 9; physical-device verification remains a separate coverage requirement.",
+      "average": 9,
+      "cap": 10,
+      "score": 9
+    },
+    {
+      "id": "scan-ticket-manual",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "SAP Fiori barcode scanning",
+      "reachesNineIf": "The captured editor already meets 9, with required-code progress, reachable scanning controls, and an actionable explanation for disabled Save.",
+      "average": 9,
+      "cap": 10,
+      "score": 9
+    },
+    {
+      "id": "scan-ticket-photo",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "Google ML Kit Material showcase",
+      "reachesNineIf": "The captured photo-review state already meets 9, with collected-photo feedback and AI submission clearly promoted above further capture.",
+      "average": 9,
+      "cap": 10,
+      "score": 9
+    },
+    {
+      "id": "scan-image-crop",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Location discovery competes with the active crop task",
+          "evidence": "scan-image-crop__th-mobile-light.png and scan-image-crop__en-mobile-dark.png: search, Building, Close scanner, and Photo AI remain above the crop, while location choices continue below its actions. The crop preview begins around 314–334 CSS px down the screen. src/features/finishedGoods/jobScan/LocationPicker.tsx:295–357 and :471–501 render discovery controls and results alongside the scanner.",
+          "fix": "While cropping, collapse unrelated location search, building filtering, and results into a secondary disclosure using CollapsibleSection. Keep the image and existing crop action panel prominent, preserving discovery values and current Back/crop ownership.",
+          "benchmark": "",
+          "id": "S2-L14-sol-06"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "The active crop becomes the clear foreground task, with alternative location discovery collapsed until needed.",
+      "average": 8.7,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "scan-record-editor",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 8,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Mobile quantity corrections require the software keyboard",
+          "evidence": "scan-record-editor__th-mobile-light.png and scan-record-editor__en-mobile-dark.png, quantity and sheets/pallet fields: no visible increment/decrement controls. src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx:155–179 renders these through plain numeric Field inputs.",
+          "fix": "Add labelled minus/plus controls using the existing Button beside each numeric Input, retaining direct entry, optional blank values, decimal support, and existing validation. Use 48px mobile targets with gap-2 spacing.",
+          "benchmark": "Odoo 18 Barcode: quantity editing offers +1/-1 controls without requiring the software keyboard.",
+          "id": "S2-L14-sol-07"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Keyboard-free quantity controls would bring ergonomics and benchmark parity to 9.",
+      "average": 8.7,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "scan-records-loading",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "",
+      "reachesNineIf": "The captured unavailable state already meets 9: it explains the connection failure, automatic retry, and manual recovery without presenting missing data as an empty list.",
+      "average": 9,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "package-scan-review",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "coverage",
+          "title": "Actual storage confirmation lacks end-to-end verification",
+          "evidence": "output/ui-loop/s2/loop-14/runtime-summary.md explicitly states that package assignment completion—the actual storage write—is not exercised. The four review captures show the unchecked acknowledgement and disabled confirmation.",
+          "fix": "Exercise acknowledgement and confirmation against the test backend; verify the saved location and package order, failure retention, duplicate-submit protection, and completion followed by the next Back.",
+          "benchmark": "",
+          "id": "S2-L14-sol-08"
+        }
+      ],
+      "bestReference": "NetSuite WMS mobile",
+      "reachesNineIf": "The captured review already meets 9; completing storage-write verification would close the separate coverage gap.",
+      "average": 9,
+      "cap": 10,
+      "score": 9
+    },
+    {
+      "id": "scan-ticket-dirty-guard",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "",
+      "reachesNineIf": "The captured state already meets 9: it explains the specific loss, prioritizes keeping the draft, and provides readable, accessible actions.",
+      "average": 9,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "scan-editor-dirty-guard",
+      "dimensions": {
+        "taskFocus": 9,
+        "hierarchy": 9,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 9
+      },
+      "findings": [],
+      "bestReference": "",
+      "reachesNineIf": "The captured state already meets 9: it identifies the affected job and clearly distinguishes discarded edits from the unchanged saved record.",
+      "average": 9,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "package-scan-camera-accepted",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Continuing scanning and finishing compete as primary actions",
+          "evidence": "package-scan-camera-accepted__th-mobile-light.png and package-scan-camera-accepted__en-mobile-dark.png: both Start camera and Done scanning have filled blue styling. BarcodeCameraBox.tsx:191 defaults acquisition to primary; PackageScanScreen.tsx:834–837 also promotes completion after one accepted package.",
+          "fix": "Keep Start camera as the sole filled primary action and use the existing Button outline variant for Done scanning, preserving its footer position and 48px target.",
+          "benchmark": "SAP Fiori barcode guideline: scanning is the highlighted main action when it is the primary task.",
+          "id": "S2-L14-sol-09"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Establish one primary action so continuing intake and ending the scan session have a clear visual hierarchy.",
+      "average": 8.6,
+      "cap": 9,
+      "score": 9
+    },
+    {
+      "id": "package-scan-camera-error",
+      "dimensions": {
+        "taskFocus": 8,
+        "hierarchy": 8,
+        "feedback": 9,
+        "ergonomics": 9,
+        "language": 9,
+        "accessibility": 9,
+        "consistency": 8
+      },
+      "findings": [
+        {
+          "severity": "P2",
+          "type": "ui",
+          "title": "Completion competes with the instructed recovery action",
+          "evidence": "package-scan-camera-error__th-mobile-light.png and package-scan-camera-error__en-mobile-dark.png: the error instructs the worker to scan again, but Start camera and Done scanning remain equally blue. PackageScanScreen.tsx:834–837 promotes completion based on accepted count even while the rejection is displayed.",
+          "fix": "Retain the existing danger Notice, rejected code, and accepted-package summary; make Done scanning an outline Button so Start camera remains the dominant recovery action.",
+          "benchmark": "SAP Fiori barcode guideline: highlight the main scanning action and retain a reachable manual alternative.",
+          "id": "S2-L14-sol-10"
+        }
+      ],
+      "bestReference": "",
+      "reachesNineIf": "Give rescanning clear visual priority over completion while retaining the accepted package and manual recovery option.",
+      "average": 8.6,
+      "cap": 9,
+      "score": 9
+    }
+  ],
+  "missing": [],
+  "stageScore": 9,
+  "stageMedian": 9,
+  "notes": [
+    "The shared shell and acquisition controls remain consistent across these captures. Primary mobile scan actions are 48 CSS px tall; supplied checks report no page overflow, console errors, or axe violations. Statuses use text or icons alongside colour. Runtime evidence reports passing caller tests, but no browser-runtime rerun for this loop; that limitation did not reduce captured-state dimensions. No missing screens from other image groups were inferred.",
+    "No substantiated P0–P2 UI defects in these captures. Thai text is legible, primary mobile controls meet the 48px anchor, and status meaning survives both themes without relying on colour. Save readiness and location assignment remain visibly distinct from confirmed pallet storage. Captures report zero overflow, console errors, or axe violations. Runtime evidence reports 608 passing tests but no browser-runtime rerun; unobserved interactions were not used to lower captured-state dimensions.",
+    "No substantiated P0–P2 UI defects appear in this group. Thai text remains readable without visible clipping; status combines text and icons with colour; mobile primary actions meet the 48 CSS px target. Desktop forms retain a sensible width. The package footer overlaps content at the captured scroll positions, but StickyActionBar.tsx measures its height and PageContainer.tsx reserves corresponding scroll space, so these images do not establish unreachable controls. Supplied accessibility checks report no axe violations or page overflow. Runtime evidence reports passing caller tests but no browser-suite rerun and no physical-device verification; these limits do not reduce captured-state dimensions under D9.",
+    "The supplied captures show readable Thai and English, clear status text, adequate primary touch targets, no page overflow, no console errors, and clean axe results. Manual entry adapts well between mobile and desktop. Runtime evidence reports 474 scanning/navigation tests and 134 shared-UI/caller tests passing; the real-browser runtime suite was not rerun. Missing interaction or hardware evidence does not reduce captured-state dimension scores. No absence is inferred for screens covered by other image groups.",
+    "Phone captures were assessed at their stated CSS dimensions. No shared-shell defect is evident. Both themes preserve readable status text, and Thai text wraps without visible clipping. The package acknowledgement has a shared 48px clickable label despite its smaller checkbox glyph. Runtime evidence reports passing caller tests but no browser-suite rerun for this loop; coverage gaps did not reduce captured-state dimension scores.",
+    "The competing primary actions are the shared defect across both package states. Otherwise, success uses text and a check icon, rejection names the code and recovery step, and the accepted package remains visible. The supplied captures show readable Thai, 48px mobile action targets, no page overflow, and clean axe results. Runtime evidence reports passing unit/caller checks; browser interactions were not rerun this loop and camera hardware was emulated. These coverage limits do not reduce captured-state dimensions."
+  ]
+}

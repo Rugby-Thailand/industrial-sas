@@ -43,8 +43,8 @@
           "click": {
             "role": "button",
             "name": {
-              "th": "สแกนหรือใช้ภาพ",
-              "en": "Scan or image"
+              "th": "สแกนรหัส",
+              "en": "Scan code"
             }
           }
         },
@@ -75,8 +75,8 @@
           "click": {
             "role": "button",
             "name": {
-              "th": "สแกนหรือใช้ภาพ",
-              "en": "Scan or image"
+              "th": "สแกนรหัส",
+              "en": "Scan code"
             }
           }
         },
@@ -100,8 +100,8 @@
           "click": {
             "role": "button",
             "name": {
-              "th": "สแกนหรือใช้ภาพ",
-              "en": "Scan or image"
+              "th": "สแกนรหัส",
+              "en": "Scan code"
             }
           }
         },
@@ -211,8 +211,8 @@
           "click": {
             "role": "button",
             "name": {
-              "th": "สแกนหรือใช้ภาพ",
-              "en": "Scan or image"
+              "th": "สแกนรหัส",
+              "en": "Scan code"
             }
           }
         },
@@ -299,8 +299,8 @@
           "click": {
             "role": "button",
             "name": {
-              "th": "สแกนหรือใช้ภาพ",
-              "en": "Scan or image"
+              "th": "สแกนรหัส",
+              "en": "Scan code"
             }
           }
         },
@@ -387,8 +387,8 @@
           "click": {
             "role": "button",
             "name": {
-              "th": "สแกนหรือใช้ภาพ",
-              "en": "Scan or image"
+              "th": "สแกนรหัส",
+              "en": "Scan code"
             }
           }
         },
@@ -558,8 +558,8 @@
           "click": {
             "role": "button",
             "name": {
-              "th": "สแกนหรือใช้ภาพ",
-              "en": "Scan or image"
+              "th": "สแกนรหัส",
+              "en": "Scan code"
             }
           }
         },
@@ -949,8 +949,8 @@
           "click": {
             "role": "button",
             "name": {
-              "th": "สแกนหรือใช้ภาพ",
-              "en": "Scan or image"
+              "th": "สแกนรหัส",
+              "en": "Scan code"
             }
           }
         },
