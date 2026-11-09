@@ -335,7 +335,7 @@ it("open package scanner announces accepted identity and rejected feedback while
   const dialog = await screen.findByRole("dialog", { name: "Scan packages" });
   expect(
     within(dialog).getByText(
-      "Scan from the top box of the stack down, then choose Done scanning.",
+      "Scan from the top box of the stack down, then tap “Done scanning”.",
     ),
   ).toBeVisible();
   await act(async () => mocks.decode!("P-A"));
@@ -666,7 +666,10 @@ it.each(["Type the code instead", "Done scanning"])(
     fireEvent.click(screen.getByRole("button", { name: "Scan packages" }));
     const dialog = await screen.findByRole("dialog", { name: "Scan packages" });
     await act(async () => mocks.decode!("P-A"));
-    fireEvent.click(within(dialog).getByRole("button", { name: action }));
+    // Done shows the accepted count, e.g. "Done scanning (1)".
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: new RegExp(`^${action}`) }),
+    );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() =>
       expect(window.location.search).toBe("?batchId=batch-a"),

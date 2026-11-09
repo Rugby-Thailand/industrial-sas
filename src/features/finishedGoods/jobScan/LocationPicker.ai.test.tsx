@@ -277,9 +277,7 @@ it.each(["typing", "warehouse", "replacement", "cancel", "back", "unmount"])(
     else if (change === "cancel")
       fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     else if (change === "back")
-      fireEvent.click(
-        screen.getByRole("button", { name: "Close location photo" }),
-      );
+      fireEvent.click(screen.getByRole("button", { name: "Photo AI" }));
     else unmount();
     await act(async () => finish(extracted()));
     expect(mocks.query).not.toHaveBeenCalled();
@@ -391,7 +389,7 @@ it("does not offer AI without the management affordance", () => {
 it("switches between one scan mode and one Photo AI mode without submitting an AI request", async () => {
   setup();
   const ai = screen.getByRole("button", { name: "Photo AI" });
-  const scan = screen.getByRole("button", { name: "Close scanner" });
+  const scan = screen.getByRole("button", { name: "Scan code" });
   expect(scan).toHaveAttribute("aria-expanded", "true");
   // The barcode fallback to AI appears only for a selected image.
   expect(

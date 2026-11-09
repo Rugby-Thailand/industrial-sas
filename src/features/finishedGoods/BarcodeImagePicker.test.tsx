@@ -69,11 +69,13 @@ it.each([false, true])(
     const ai = screen.getByRole("button", {
       name: "Read selected area with AI",
     });
-    // Cropping is one task: other image sources return after Cancel crop.
+    // Cropping is one task: other image sources return with the whole image.
     expect(
       screen.queryByRole("button", { name: "Choose image" }),
     ).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Cancel crop" })).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: "Use whole image" }),
+    ).toBeEnabled();
     const selected = mocks.read.mock.calls[0]![0];
     fireEvent.click(ai);
     expect(onReadWithAi).toHaveBeenCalledExactlyOnceWith(selected, {
@@ -271,7 +273,7 @@ it("successful image review keeps confirmation visible and preserves file and fo
   crop.focus();
   fireEvent.click(crop);
   expect(crop).toHaveFocus();
-  expect(crop).toHaveAccessibleName("Cancel crop");
+  expect(crop).toHaveAccessibleName("Use whole image");
   expect(crop).toHaveAttribute("aria-expanded", "true");
   fireEvent.keyDown(screen.getByRole("button", { name: /Move crop/ }), {
     key: "ArrowRight",

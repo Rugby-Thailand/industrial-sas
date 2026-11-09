@@ -1616,6 +1616,7 @@
           "WRONG_ENTITY_TYPE": "This label is not a package for this scan. Check the required package label and try again.",
           "UNIT_UNAVAILABLE": "This package is not available for storage assignment. Check its inventory status.",
           "ACCESS_DENIED": "You do not have access to verify this package. Contact a warehouse administrator.",
+          "ALREADY_ADDED": "This package is already in the list.",
           "UNKNOWN": "Could not verify this package. Check the code and try again."
         },
         "LOCATION": {
@@ -1625,17 +1626,17 @@
           "WRONG_ENTITY_TYPE": "This is not a storage location label. Scan or enter a storage location code.",
           "UNIT_UNAVAILABLE": "This location is not available. Check it with a warehouse administrator.",
           "ACCESS_DENIED": "You do not have access to verify this location. Contact a warehouse administrator.",
+          "ALREADY_ADDED": "This location is already selected.",
           "UNKNOWN": "Could not verify this location. Check the code and try again."
         }
       },
       "typeInstead": "Type the code instead",
       "doneScanning": "Done scanning",
       "packagesHeading": "Packages",
-      "scannerOrderHint": "Scan from the top box of the stack down, then choose Done scanning."
+      "scannerOrderHint": "Scan from the top box of the stack down, then tap “Done scanning”."
     }
   },
   "JobScan": {
-    "closeCodeScanner": "Close scanner",
     "barcodeImageInfo": "Image info",
     "ticketSource": "Added via: {source}",
     "scanOrImage": "Scan code",
@@ -1664,8 +1665,9 @@
     "scanCode": "Scan code",
     "photoAi": "Photo AI",
     "closePhotoAi": "Close Photo AI",
-    "closeMode": "Close",
     "acquisitionHint": "Scan the barcode first. Use Photo AI when the label has no readable barcode.",
+    "locationCodeUnknown": "Not a registered location yet",
+    "ticketHint": "Scan the barcode on each job ticket. If it won't read, use Photo AI or add the ticket by hand.",
     "backToPhoto": "Back to photo",
     "photoCameraPreview": "Camera preview",
     "noLocationMatch": "No matching location.",
@@ -1779,7 +1781,7 @@
     "barcodeImagePreview": "Selected barcode label",
     "readingBarcodeImage": "Reading barcode…",
     "cropBarcodeImage": "Crop barcode",
-    "cancelBarcodeCrop": "Cancel crop",
+    "cancelBarcodeCrop": "Use whole image",
     "readBarcodeImage": "Read image",
     "barcodeCropHint": "Adjust the crop to include the barcode and the white margins at both ends.",
     "barcodeCrop": {
@@ -1935,17 +1937,15 @@
     "sendPhotosFirst": "Send or remove the collected photos before saving this group.",
     "groupLimit": "This group holds up to {max} tickets. Save or remove a ticket before adding more.",
     "searchContinue": "No matches on this page. Continue to search older records.",
-    "ticketCodeProgress": "{count}/{total} required codes",
+    "ticketCodeProgress": "{count} of {total} codes",
     "locationModes": "Find a location",
-    "closeScanner": "Close scanner",
     "groupCapacityEmpty": "Up to {max} tickets per group",
     "ticketNeedsFields": "Ticket #{number} needs: {fields}",
     "requiredTicketField": "Enter or scan {field}",
     "scanNextField": "Next: scan {field} for ticket #{number}",
     "savedLocationLabel": "Recorded location text",
-    "recordedAs": "Recorded:",
+    "recordedAs": "Noted on ticket:",
     "setRecordLocation": "Set location",
-    "closeLocationPhoto": "Close location photo",
     "moreIncompleteTickets": "Also incomplete: {numbers}.",
     "buildingFilterLabel": "Building",
     "cameraPermissionHelp": "Allow camera access in your browser settings, then retry. You can also choose an image or enter the code.",

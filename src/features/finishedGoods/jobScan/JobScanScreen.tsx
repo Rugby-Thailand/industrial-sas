@@ -802,10 +802,8 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
             {
               key: "BARCODE",
               primary: !panel && !ready,
-              label: t(panel === "BARCODE" ? "closeMode" : "scanOrImage"),
-              ...(panel === "BARCODE"
-                ? { accessibleLabel: t("closeCodeScanner") }
-                : {}),
+              // Open modes keep their name; the X and pressed state say "close".
+              label: t("scanOrImage"),
               icon: ScanIcon,
               pressed: panel === "BARCODE",
               onSelect: () =>
@@ -815,10 +813,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
               key: "PHOTO",
               disabled:
                 tickets.length >= MAX_JOB_SCAN_ITEMS && !photos.photos.length,
-              label: t(panel === "PHOTO" ? "closeMode" : "photoAi"),
-              ...(panel === "PHOTO"
-                ? { accessibleLabel: t("closePhotoAi") }
-                : {}),
+              label: t("photoAi"),
               icon: ScanText,
               pressed: panel === "PHOTO",
               onSelect: () => changePanel(panel === "PHOTO" ? null : "PHOTO"),
@@ -934,7 +929,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
             // One empty state: what is missing, then which method to choose.
             <div className="rounded-lg border border-dashed border-border px-4 py-3 text-sm">
               <p className="font-medium">{t("noTickets")}</p>
-              <p className="text-muted">{t("acquisitionHint")}</p>
+              <p className="text-muted">{t("ticketHint")}</p>
             </div>
           )
         )}

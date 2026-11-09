@@ -1616,6 +1616,7 @@
           "WRONG_ENTITY_TYPE": "ฉลากนี้ไม่ตรงกับบรรจุภัณฑ์สำหรับการสแกนนี้ ตรวจฉลากที่ต้องใช้แล้วลองอีกครั้ง",
           "UNIT_UNAVAILABLE": "บรรจุภัณฑ์นี้ยังไม่พร้อมบันทึกการจัดเก็บ ตรวจสถานะสินค้าคงคลัง",
           "ACCESS_DENIED": "คุณไม่มีสิทธิ์ตรวจบรรจุภัณฑ์นี้ ติดต่อผู้ดูแลคลัง",
+          "ALREADY_ADDED": "บรรจุภัณฑ์นี้อยู่ในรายการแล้ว",
           "UNKNOWN": "ยังตรวจบรรจุภัณฑ์ไม่ได้ ตรวจรหัสแล้วลองอีกครั้ง"
         },
         "LOCATION": {
@@ -1625,17 +1626,17 @@
           "WRONG_ENTITY_TYPE": "ฉลากนี้ไม่ใช่ตำแหน่งจัดเก็บ สแกนหรือกรอกรหัสตำแหน่งจัดเก็บ",
           "UNIT_UNAVAILABLE": "ตำแหน่งนี้ยังไม่พร้อมใช้งาน ให้ผู้ดูแลคลังตรวจสอบ",
           "ACCESS_DENIED": "คุณไม่มีสิทธิ์ตรวจตำแหน่งนี้ ติดต่อผู้ดูแลคลัง",
+          "ALREADY_ADDED": "เลือกตำแหน่งนี้ไว้แล้ว",
           "UNKNOWN": "ยังตรวจตำแหน่งไม่ได้ ตรวจรหัสแล้วลองอีกครั้ง"
         }
       },
       "typeInstead": "กรอกรหัสแทน",
       "doneScanning": "สแกนเสร็จแล้ว",
       "packagesHeading": "บรรจุภัณฑ์",
-      "scannerOrderHint": "สแกนจากกล่องบนสุดของกองลงมา แล้วเลือกสแกนเสร็จแล้ว"
+      "scannerOrderHint": "สแกนจากกล่องบนสุดของกองลงมา แล้วแตะ “สแกนเสร็จแล้ว”"
     }
   },
   "JobScan": {
-    "closeCodeScanner": "ปิดตัวสแกน",
     "barcodeImageInfo": "ข้อมูลภาพ",
     "ticketSource": "เพิ่มจาก: {source}",
     "scanOrImage": "สแกนรหัส",
@@ -1664,8 +1665,9 @@
     "scanCode": "สแกนรหัส",
     "photoAi": "ถ่ายรูป AI",
     "closePhotoAi": "ปิดถ่ายรูป AI",
-    "closeMode": "ปิด",
     "acquisitionHint": "สแกนบาร์โค้ดก่อน ใช้ถ่ายรูป AI เมื่อป้ายไม่มีบาร์โค้ดหรืออ่านไม่ได้",
+    "locationCodeUnknown": "ยังไม่มีตำแหน่งนี้ในระบบ",
+    "ticketHint": "สแกนบาร์โค้ดบนใบ Job ก่อน ถ้าอ่านไม่ได้ใช้ถ่ายรูป AI หรือเพิ่มใบ Job เอง",
     "backToPhoto": "กลับไปที่รูป",
     "photoCameraPreview": "ภาพจากกล้อง",
     "noLocationMatch": "ไม่พบตำแหน่งที่ตรงกัน",
@@ -1754,7 +1756,7 @@
     "invalidQuantity": "กรุณาระบุจำนวนเป็นตัวเลขตั้งแต่ศูนย์ขึ้นไป",
     "photoProcessingFailed": "อ่านรูปภาพไม่ได้ กรุณากรอกข้อมูลใบ Job ด้วยตนเอง",
     "locationNotStock": "การบันทึกใบ Job หรือระบุจุดจัดเก็บ ไม่ใช่การยืนยันว่าจัดเก็บพาเลทแล้ว",
-    "confirmStorageNext": "บันทึกแล้ว ยืนยันการจัดเก็บพาเลทได้ที่หน้าพาเลท",
+    "confirmStorageNext": "หลังบันทึก ยืนยันการจัดเก็บพาเลทที่หน้าพาเลท",
     "scanField": "สแกน{field}",
     "scanTicketField": "ใบ Job #{index} · {field} ผลสแกนจะเติมเฉพาะช่องนี้",
     "replaceScanHint": "ยืนยันค่าที่สแกนก่อนแทนค่าปัจจุบัน",
@@ -1779,7 +1781,7 @@
     "barcodeImagePreview": "ภาพฉลากบาร์โค้ดที่เลือก",
     "readingBarcodeImage": "กำลังอ่านบาร์โค้ด…",
     "cropBarcodeImage": "ครอบบาร์โค้ด",
-    "cancelBarcodeCrop": "ยกเลิกการครอบ",
+    "cancelBarcodeCrop": "ใช้ทั้งภาพ",
     "readBarcodeImage": "อ่านรูปภาพ",
     "barcodeCropHint": "ปรับกรอบให้ครอบคลุมบาร์โค้ดและขอบสีขาวที่ปลายทั้งสองด้าน",
     "barcodeCrop": {
@@ -1935,9 +1937,8 @@
     "sendPhotosFirst": "ส่งหรือลบรูปที่เลือกก่อนบันทึกกลุ่มนี้",
     "groupLimit": "กลุ่มนี้รับได้ไม่เกิน {max} ใบ บันทึกหรือลบใบ Job ก่อนเพิ่มรายการ",
     "searchContinue": "หน้านี้ไม่มีรายการที่ตรงกัน ไปหน้าถัดไปเพื่อค้นหารายการเก่า",
-    "ticketCodeProgress": "รหัสที่ต้องมี {count}/{total}",
+    "ticketCodeProgress": "ได้รหัสแล้ว {count}/{total}",
     "locationModes": "ค้นหาตำแหน่ง",
-    "closeScanner": "ปิดตัวสแกน",
     "groupCapacityEmpty": "เพิ่มได้สูงสุด {max} ใบต่อชุด",
     "ticketNeedsFields": "ใบที่ {number} ยังขาด: {fields}",
     "requiredTicketField": "กรอกหรือสแกน{field}",
@@ -1945,7 +1946,6 @@
     "savedLocationLabel": "ข้อความตำแหน่งที่บันทึก",
     "recordedAs": "ที่จดไว้:",
     "setRecordLocation": "ระบุตำแหน่ง",
-    "closeLocationPhoto": "ปิดภาพตำแหน่ง",
     "moreIncompleteTickets": "ใบที่ยังขาดรหัสเพิ่มเติม: {numbers}",
     "buildingFilterLabel": "อาคาร",
     "cameraPermissionHelp": "อนุญาตให้ใช้กล้องในการตั้งค่าเบราว์เซอร์ แล้วลองอีกครั้ง หากไม่ใช้กล้อง เลือกภาพหรือกรอกรหัสได้",

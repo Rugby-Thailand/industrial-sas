@@ -566,9 +566,7 @@ it("the pressed Photo AI mode is the photo panel's only close, retaining photos 
   fireEvent.click(photo);
   const shutter = screen.getByRole("button", { name: "Take photo" });
   await waitFor(() => expect(shutter).toBeEnabled());
-  expect(screen.getAllByRole("button", { name: "Close Photo AI" })).toEqual([
-    photo,
-  ]);
+  expect(screen.getAllByRole("button", { name: "Photo AI" })).toEqual([photo]);
   expect(photo).toHaveAttribute("aria-expanded", "true");
   const file = new File(["retained"], "retained.jpg", { type: "image/jpeg" });
   fireEvent.change(
@@ -673,9 +671,10 @@ it("preserves the photo collection when adding a manual ticket", async () => {
   expect(screen.getByRole("button", { name: "Submit demo photo" })).toBe(
     collection,
   );
-  expect(
-    screen.getByRole("button", { name: "Close Photo AI" }),
-  ).toHaveAttribute("aria-expanded", "true");
+  expect(screen.getByRole("button", { name: "Photo AI" })).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
   fireEvent.click(collection);
   await waitFor(() =>
     expect(screen.getAllByRole("textbox", { name: /Job No\./ })).toHaveLength(

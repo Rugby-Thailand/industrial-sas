@@ -8,8 +8,6 @@ import { cn } from "@/lib/utils";
 export interface AcquisitionMode {
   readonly key: string;
   readonly label: string;
-  /** Fuller name when the visible label is short; must contain the label. */
-  readonly accessibleLabel?: string;
   readonly icon: LucideIcon;
   /** Omitted for a one-shot action that opens no panel. */
   readonly pressed?: boolean;
@@ -47,7 +45,6 @@ export function AcquisitionModes({
           ({
             key,
             label: name,
-            accessibleLabel,
             icon: Icon,
             pressed,
             onSelect,
@@ -59,7 +56,6 @@ export function AcquisitionModes({
               type="button"
               variant={pressed ? "active" : primary ? "default" : "outline"}
               aria-expanded={pressed}
-              aria-label={accessibleLabel}
               style={{ minHeight: 48 }}
               className={cn(
                 "min-h-12 min-w-0 gap-1 px-1 py-1 text-sm leading-5 whitespace-normal sm:gap-2 sm:px-3",

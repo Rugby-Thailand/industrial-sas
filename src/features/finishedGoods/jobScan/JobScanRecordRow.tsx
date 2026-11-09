@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { Fragment, useRef, type ReactNode } from "react";
 import { MapPin, MoreVertical, Trash2, Pencil } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { useFormatter, useTranslations } from "next-intl";
@@ -99,21 +99,22 @@ export function JobScanRecordRow({
         {record.partName && (
           <p className="text-sm break-words text-muted">{record.partName}</p>
         )}
-        {/* One meta line keeps rows short enough to scan several per screen. */}
-        <p className="text-sm text-muted tabular-nums">
-          <span>{t("quantity")}</span>{" "}
-          <span className="text-foreground">
-            {record.quantity === undefined
-              ? t("quantityNotEntered")
-              : format.number(record.quantity)}
-          </span>
-          {record.storageFormat && ` · ${t(`format.${record.storageFormat}`)}`}
-          {" · "}
-          {format.dateTime(record.createdAt, {
-            dateStyle: "medium",
-            timeStyle: "short",
-          })}
-          {` · ${t(`source.${record.source}`)}`}
+        <p className="text-sm tabular-nums">
+          <Segments
+            items={[
+              <>
+                <span className="text-muted">{t("quantity")}</span>{" "}
+                {record.quantity === undefined
+                  ? t("quantityNotEntered")
+                  : format.number(record.quantity)}
+              </>,
+              record.storageFormat && (
+                <span className="text-muted">
+                  {t(`format.${record.storageFormat}`)}
+                </span>
+              ),
+            ]}
+          />
         </p>
       </div>
       <div
@@ -125,7 +126,8 @@ export function JobScanRecordRow({
         )}
       >
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="flex min-w-0 items-center gap-2">
+          {/* A fixed desktop width lines up every row's Set location action. */}
+          <span className="flex min-w-0 items-center gap-2 lg:w-64">
             <MapPin className="size-5 shrink-0 text-muted" aria-hidden="true" />
             <span className="min-w-0">
               {!record.mapped && (
@@ -174,15 +176,26 @@ export function JobScanRecordRow({
                 <span key={index}>
                   {index > 0 && (
                     <>
-                      <span aria-hidden="true">{"\u00a0·\u00a0"}</span>
+                      <span aria-hidden="true"> · </span>
                       <span className="sr-only">{", "}</span>
                     </>
                   )}
-                  {segment}
+                  <span className="whitespace-nowrap">{segment}</span>
                 </span>
               ))}
           </p>
         )}
+        <p className="pl-7 text-xs text-muted">
+          <Segments
+            items={[
+              format.dateTime(record.createdAt, {
+                dateStyle: "medium",
+                timeStyle: "short",
+              }),
+              t(`source.${record.source}`),
+            ]}
+          />
+        </p>
       </div>
       {canManage && (
         <div
@@ -261,4 +274,19 @@ export function JobScanRecordRow({
       )}
     </li>
   );
+}
+
+/** Joins short values with " · ", breaking lines only between values. */
+function Segments({ items }: { items: readonly ReactNode[] }) {
+  return items
+    .filter(
+      (item) =>
+        item !== undefined && item !== null && item !== false && item !== "",
+    )
+    .map((item, index) => (
+      <Fragment key={index}>
+        {index > 0 && " · "}
+        <span className="whitespace-nowrap">{item}</span>
+      </Fragment>
+    ));
 }

@@ -290,6 +290,8 @@ export function PackageAssignment({
           throw new Error("WRONG_ENTITY_TYPE");
         if (batchId && unit.batchId !== batchId)
           throw new Error("WRONG_ENTITY_TYPE");
+        if (units.some((item) => item.id === unit.id))
+          throw new Error("ALREADY_ADDED");
         setUnits((current) =>
           current.some((item) => item.id === unit.id) || current.length >= 50
             ? current
@@ -317,6 +319,7 @@ export function PackageAssignment({
         "WRONG_ENTITY_TYPE",
         "UNIT_UNAVAILABLE",
         "ACCESS_DENIED",
+        "ALREADY_ADDED",
       ].includes(reason)
         ? reason
         : "UNKNOWN";
@@ -407,7 +410,7 @@ export function PackageAssignment({
   return (
     <PageContainer
       size="wide"
-      {...(canManage && !receiptId
+      {...(canManage && !receiptId && units.length > 0
         ? { actionInset: "responsive" as const }
         : {})}
     >
@@ -444,6 +447,11 @@ export function PackageAssignment({
             <h2 className="text-lg font-semibold">
               {t("packageScan.packagesHeading")}
             </h2>
+            {units.length === 0 && (
+              <p className="text-sm text-muted">
+                {t("packageScan.nextPackages")}
+              </p>
+            )}
             <Button
               type="button"
               className="min-h-12 w-full sm:w-auto"
@@ -658,40 +666,41 @@ export function PackageAssignment({
                 </p>
               )}
             </form>
-            <StickyActionBar
-              placement="responsive"
-              className="space-y-2 md:border-t md:border-border md:pt-4"
-            >
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                <p className="text-muted">
-                  {t("packageScan.reviewSummary", { count: units.length })}
-                  {location ? ` · ${location.code}` : ""}
-                </p>
-              </div>
-              {!valid && (
-                <p className="text-sm text-muted">
-                  {t(
-                    units.length === 0
-                      ? "packageScan.nextPackages"
-                      : !location
+            {/* The review bar appears once there is something to review. */}
+            {units.length > 0 && (
+              <StickyActionBar
+                placement="responsive"
+                className="space-y-2 md:border-t md:border-border md:pt-4"
+              >
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                  <p className="text-muted">
+                    {t("packageScan.reviewSummary", { count: units.length })}
+                    {location ? ` · ${location.code}` : ""}
+                  </p>
+                </div>
+                {!valid && (
+                  <p className="text-sm text-muted">
+                    {t(
+                      !location
                         ? "packageScan.nextLocation"
                         : !valid
                           ? "packageScan.nextFullness"
                           : "packageScan.nextReview",
-                  )}
-                </p>
-              )}
-              <Button
-                className="min-h-12 w-full md:w-auto"
-                disabled={!valid}
-                onClick={() => {
-                  scan(null);
-                  setReview(true);
-                }}
-              >
-                {tr("Review storage assignment", "ตรวจรายการจัดเก็บ")}
-              </Button>
-            </StickyActionBar>
+                    )}
+                  </p>
+                )}
+                <Button
+                  className="min-h-12 w-full md:w-auto"
+                  disabled={!valid}
+                  onClick={() => {
+                    scan(null);
+                    setReview(true);
+                  }}
+                >
+                  {tr("Review storage assignment", "ตรวจรายการจัดเก็บ")}
+                </Button>
+              </StickyActionBar>
+            )}
           </fieldset>
           <details className="text-sm text-muted">
             <summary className="min-h-11 cursor-pointer content-center rounded focus-ring">
@@ -822,8 +831,6 @@ export function PackageAssignment({
                   disabled={op.busy}
                   closeControl={false}
                   presentation={scanner === "PACKAGES" ? "expanded" : "default"}
-                  // Once a package is scanned, Done becomes the one filled action.
-                  primaryAction={scanner !== "PACKAGES" || !units.length}
                 />
               )}
             </div>
@@ -843,13 +850,14 @@ export function PackageAssignment({
               {t("packageScan.typeInstead")}
             </Button>
             <Button
-              variant={
-                scanner === "PACKAGES" && units.length ? "default" : "outline"
-              }
+              variant="outline"
               disabled={op.busy}
               onClick={() => scan(null)}
             >
               {t("packageScan.doneScanning")}
+              {scanner === "PACKAGES" &&
+                units.length > 0 &&
+                ` (${units.length})`}
             </Button>
           </DialogFooter>
         </DialogContent>

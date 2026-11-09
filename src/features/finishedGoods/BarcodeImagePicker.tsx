@@ -30,6 +30,7 @@ export function BarcodeImagePicker({
   sourceControl,
   primaryAction = false,
   reviewPresentation = "default",
+  describeCode,
 }: {
   target: BarcodeImageTarget;
   disabled: boolean;
@@ -44,6 +45,8 @@ export function BarcodeImagePicker({
   primaryAction?: boolean;
   /** Presentation only: a successful decode is not location validation. */
   reviewPresentation?: "default" | "grouped";
+  /** Read-only context under a decoded code, such as the location it names. */
+  describeCode?: ((code: string) => ReactNode) | undefined;
 }) {
   const t = useTranslations("JobScan");
   const cropControlsId = useId();
@@ -357,11 +360,11 @@ export function BarcodeImagePicker({
           )}
           <ul className="space-y-2">
             {result.codes.map((code) => (
-              <li
-                key={code}
-                className="font-mono text-base font-semibold break-all"
-              >
-                {code}
+              <li key={code} className="space-y-1">
+                <p className="font-mono text-base font-semibold break-all">
+                  {code}
+                </p>
+                {describeCode?.(code)}
               </li>
             ))}
           </ul>
@@ -491,7 +494,7 @@ export function BarcodeImagePicker({
           </div>
         )}
         {reviewPresentation === "grouped" && aiAction}
-        {/* Cropping is one task: other image sources return after Cancel crop. */}
+        {/* Cropping is one task: other image sources return with the whole image. */}
         {!cropping && sources}
         {reviewPresentation === "default" && aiAction}
       </div>

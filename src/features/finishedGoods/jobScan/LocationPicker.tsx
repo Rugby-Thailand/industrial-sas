@@ -337,7 +337,7 @@ function LocationPickerSession({
           {
             key: "barcode",
             primary: !camera && !ai,
-            label: t(camera && !ai ? "closeScanner" : "scanOrImage"),
+            label: t("scanOrImage"),
             icon: camera && !ai ? X : ScanIcon,
             pressed: camera && !ai,
             onSelect: toggleScanner,
@@ -346,7 +346,7 @@ function LocationPickerSession({
             ? [
                 {
                   key: "photo",
-                  label: t(ai ? "closeLocationPhoto" : "photoAi"),
+                  label: t("photoAi"),
                   icon: ai ? X : ScanText,
                   pressed: Boolean(ai),
                   onSelect: togglePhoto,
@@ -406,6 +406,9 @@ function LocationPickerSession({
             reviewPresentation={
               presentation === "jobScan" ? "grouped" : "default"
             }
+            describeCode={(code) => (
+              <LocationCodeMatch warehouseId={warehouseId} code={code} />
+            )}
             onCode={(code) => void onScan(code, scannerVersion)}
             // The pressed scan action owns closing; a second frame close would repeat it.
             closeControl={false}
@@ -862,11 +865,13 @@ function LocationChoices({
   );
 }
 
-function ChoiceText({ choice }: { choice: Choice }) {
-  const t = useTranslations("JobScan");
+function choiceDetail(
+  choice: Choice,
+  t: ReturnType<typeof useTranslations<"JobScan">>,
+) {
   // The code is always shown; an equal name would only repeat it.
   const name = choice.name === choice.code ? undefined : choice.name;
-  const detail = [
+  return [
     choice.buildingName,
     choice.buildingName && choice.floorNumber !== undefined
       ? t("floorNumber", { number: choice.floorNumber }).replaceAll(
@@ -878,6 +883,34 @@ function ChoiceText({ choice }: { choice: Choice }) {
   ]
     .filter(Boolean)
     .join(" · ");
+}
+
+/** Names the registered place a decoded label refers to before it is used. */
+function LocationCodeMatch({
+  warehouseId,
+  code,
+}: {
+  warehouseId: string;
+  code: string;
+}) {
+  const t = useTranslations("JobScan");
+  const answer = useQuery(fgRefs.resolveJobScanLocation, { warehouseId, code });
+  const value = answer?.ok ? answer.value : undefined;
+  if (!value) return null;
+  if (value.ok) {
+    const detail = choiceDetail(value.location as Choice, t);
+    return detail ? (
+      <p className="text-sm break-words text-muted">{detail}</p>
+    ) : null;
+  }
+  return value.error?.code === "LOCATION_NOT_FOUND" ? (
+    <StatusBadge tone="warning" label={t("locationCodeUnknown")} />
+  ) : null;
+}
+
+function ChoiceText({ choice }: { choice: Choice }) {
+  const t = useTranslations("JobScan");
+  const detail = choiceDetail(choice, t);
   return (
     <>
       <MapPin className="size-4 shrink-0 text-muted" aria-hidden="true" />

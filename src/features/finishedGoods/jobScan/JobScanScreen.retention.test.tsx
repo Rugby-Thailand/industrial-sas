@@ -552,7 +552,7 @@ it("undoes the latest scan with the camera still open, skips the undone code unt
   ).toBeVisible();
   // Undo is one step and leaves the camera running in the same panel.
   expect(screen.queryByRole("button", { name: /Undo last scan/ })).toBeNull();
-  expect(screen.getByRole("button", { name: "Close scanner" })).toHaveAttribute(
+  expect(screen.getByRole("button", { name: "Scan code" })).toHaveAttribute(
     "aria-expanded",
     "true",
   );
