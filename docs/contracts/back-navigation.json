@@ -2284,7 +2284,7 @@
       "id": "src/features/finishedGoods/BarcodeImagePicker.tsx#BarcodeImagePicker:cropping",
       "policy": "presentation",
       "uses": ["branch"],
-      "expectation": "BarcodeCropOverlay and the existing sliders adjust the same normalized crop inline within acquisition and retain the selected file. The toggle remains mounted when a crop change clears a stale decoded result. Pointer or keyboard correction does not open another editor or history entry; explicit acceptance is still required. The fine slider fieldset is revealed by a native details/summary in that same inline crop area; the larger image and smaller visual handle icons preserve 44px hit targets and the same adjustment callbacks. Loop6 caller re-audit: cropping additionally reveals the existing barcode-margin hint in an inline p above the same image. The existing details/summary slider disclosure moves after the Crop/Read row and gains an aria-hidden ChevronDown; no new foreground, data rule or history entry. Direct manipulation hit targets remain48px. Loop8 gives the same crop toggle an active surface and localized Cancel crop label while expanded; the existing selected-file crop, bounds, callbacks, focus and acceptance requirement remain unchanged.",
+      "expectation": "BarcodeCropOverlay and the existing sliders adjust the same normalized crop inline within acquisition and retain the selected file. The toggle remains mounted when a crop change clears a stale decoded result. Pointer or keyboard correction does not open another editor or history entry; explicit acceptance is still required. The fine slider fieldset is revealed by a native details/summary in that same inline crop area; the larger image and smaller visual handle icons preserve 44px hit targets and the same adjustment callbacks. Loop6 caller re-audit: cropping additionally reveals the existing barcode-margin hint in an inline p above the same image. The existing details/summary slider disclosure moves after the Crop/Read row and gains an aria-hidden ChevronDown; no new foreground, data rule or history entry. Direct manipulation hit targets remain48px. Loop8 gives the same crop toggle an active surface and localized Cancel crop label while expanded; the existing selected-file crop, bounds, callbacks, focus and acceptance requirement remain unchanged. Loop19: while cropping, the existing on-device privacy line (p) appears under the crop read pair, the crop toggle shows a Maximize icon for the Use whole image exit (Crop icon otherwise), and the AI fallback carries a Sparkles icon with Can't read it? Send to AI copy. All are read-only presentation inside the same picker; crop, read, AI hand-off and source ownership are unchanged.",
       "render": [
         {
           "shape": "and",
@@ -2298,6 +2298,11 @@
         },
         {
           "shape": "and",
+          "truthy": ["lucide-react#Sparkles"],
+          "falsy": []
+        },
+        {
+          "shape": "and",
           "truthy": ["p"],
           "falsy": []
         },
@@ -2307,6 +2312,11 @@
             "src/features/finishedGoods/BarcodeCropControls#BarcodeCropOverlay"
           ],
           "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["lucide-react#Maximize"],
+          "falsy": ["lucide-react#Crop"]
         }
       ],
       "tests": ["src/features/finishedGoods/BarcodeImagePicker.test.tsx"],
@@ -2351,7 +2361,7 @@
       "id": "src/features/finishedGoods/BarcodeImagePicker.tsx#BarcodeImagePicker:image",
       "policy": "presentation",
       "uses": ["branch"],
-      "expectation": "Chosen image remains preview data within acquisition, including BarcodeCropOverlay pointer/keyboard handles over the same image and the existing inline sliders. fullPreview owns the independent shared photo Dialog and acquisition owns scanner Back. Selected-image confirmation precedes the secondary repair disclosure; choosing another source still cancels only its pending decode. Fine sliders now sit in a native inline details/summary disclosure below the direct crop handles; opening it does not create a foreground or change normalized crop bounds. Loop6 exact target review: the existing inline fine-adjustment summary gains lucide-react#ChevronDown and follows the unchanged Crop/Read controls; the selected-image branch retains the same shared fullPreview Dialog and acquisition callbacks. The existing margin p is inside selected-image content and disappears on acceptance/clear even if the inline crop preference remains selected.",
+      "expectation": "Chosen image remains preview data within acquisition, including BarcodeCropOverlay pointer/keyboard handles over the same image and the existing inline sliders. fullPreview owns the independent shared photo Dialog and acquisition owns scanner Back. Selected-image confirmation precedes the secondary repair disclosure; choosing another source still cancels only its pending decode. Fine sliders now sit in a native inline details/summary disclosure below the direct crop handles; opening it does not create a foreground or change normalized crop bounds. Loop6 exact target review: the existing inline fine-adjustment summary gains lucide-react#ChevronDown and follows the unchanged Crop/Read controls; the selected-image branch retains the same shared fullPreview Dialog and acquisition callbacks. The existing margin p is inside selected-image content and disappears on acceptance/clear even if the inline crop preference remains selected. Loop19: while cropping, the existing on-device privacy line (p) appears under the crop read pair, the crop toggle shows a Maximize icon for the Use whole image exit (Crop icon otherwise), and the AI fallback carries a Sparkles icon with Can't read it? Send to AI copy. All are read-only presentation inside the same picker; crop, read, AI hand-off and source ownership are unchanged.",
       "render": [
         {
           "shape": "and",
@@ -2374,6 +2384,8 @@
             "div",
             "lucide-react#ChevronDown",
             "lucide-react#Crop",
+            "lucide-react#Maximize",
+            "p",
             "src/components/ui/button#Button",
             "src/features/finishedGoods/BarcodeCropControls#BarcodeCropControls",
             "summary"
@@ -2382,7 +2394,10 @@
         },
         {
           "shape": "and",
-          "truthy": ["src/components/ui/button#Button"],
+          "truthy": [
+            "lucide-react#Sparkles",
+            "src/components/ui/button#Button"
+          ],
           "falsy": []
         }
       ],
@@ -2406,13 +2421,15 @@
       "id": "src/features/finishedGoods/BarcodeImagePicker.tsx#BarcodeImagePicker:reading",
       "policy": "presentation",
       "uses": ["branch"],
-      "expectation": "Image decoding progress belongs to the same acquisition surface; Back closes its owning scanner.",
+      "expectation": "Image decoding progress belongs to the same acquisition surface; Back closes its owning scanner. Loop19: while cropping, the existing on-device privacy line (p) appears under the crop read pair, the crop toggle shows a Maximize icon for the Use whole image exit (Crop icon otherwise), and the AI fallback carries a Sparkles icon with Can't read it? Send to AI copy. All are read-only presentation inside the same picker; crop, read, AI hand-off and source ownership are unchanged.",
       "render": [
         {
           "shape": "and",
           "truthy": [
             "div",
             "lucide-react#Crop",
+            "lucide-react#Maximize",
+            "p",
             "src/components/ui/button#Button"
           ],
           "falsy": []
