@@ -6,7 +6,7 @@ import { useBackDisclosure } from "@/hooks/useBackDisclosure";
 import { useEffect, useId, useRef, useState } from "react";
 import { useConvex, useQuery } from "convex/react";
 import { Popover } from "radix-ui";
-import { Building2, Camera, MapPin, Plus, Search, X } from "lucide-react";
+import { Building2, MapPin, Plus, ScanText, Search, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { FormField } from "@/components/ui/FormField";
 import { IconButton } from "@/components/ui/IconButton";
@@ -347,7 +347,7 @@ function LocationPickerSession({
                 {
                   key: "photo",
                   label: t(ai ? "closeLocationPhoto" : "photoAi"),
-                  icon: ai ? X : Camera,
+                  icon: ai ? X : ScanText,
                   pressed: Boolean(ai),
                   onSelect: togglePhoto,
                 },

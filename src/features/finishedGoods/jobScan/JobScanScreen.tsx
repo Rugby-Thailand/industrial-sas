@@ -517,7 +517,16 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
             <span className="sr-only">
               {t("saved", { count: saved.count })}.{" "}
             </span>
-            {t("location")}: {saved.location.code ?? saved.location.text}
+            <span>
+              {t("location")}:{" "}
+              {saved.location.code ? (
+                <span className="font-mono slashed-zero">
+                  {saved.location.code}
+                </span>
+              ) : (
+                saved.location.text
+              )}
+            </span>
           </p>
           {saved.location.buildingName && (
             <p className="text-sm text-muted">
@@ -546,7 +555,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
               </li>
             ))}
           </ul>
-          <p className="text-sm text-muted">{t("locationNotStock")}</p>
+          <p className="text-sm text-muted">{t("confirmStorageNext")}</p>
           <div className="flex flex-wrap gap-3 pt-2">
             <Button
               className="min-h-12 w-full max-w-full break-words whitespace-normal sm:w-auto"
@@ -580,6 +589,21 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
           title={t("locationStepTitle")}
           description={t("locationStepHint")}
         />
+        {tickets.length > 0 && (
+          // The draft a discard guard warns about stays visible and reachable here.
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-raised px-3 py-2 text-sm">
+            <p>{t("ticketsKept", { count: tickets.length })}</p>
+            {location && (
+              <Button
+                variant="outline"
+                className="min-h-12"
+                onClick={() => locationStep.enter()}
+              >
+                {t("backToTickets")}
+              </Button>
+            )}
+          </div>
+        )}
         <LocationPicker
           warehouseId={warehouseId}
           onPick={(value) => {
@@ -774,14 +798,14 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
         </p>
         <AcquisitionModes
           label={t("ticketModes")}
-          hint={!panel && !tickets.length ? t("acquisitionHint") : undefined}
           modes={[
             {
               key: "BARCODE",
               primary: !panel && !ready,
-              label: t(
-                panel === "BARCODE" ? "closeCodeScanner" : "scanOrImage",
-              ),
+              label: t(panel === "BARCODE" ? "closeMode" : "scanOrImage"),
+              ...(panel === "BARCODE"
+                ? { accessibleLabel: t("closeCodeScanner") }
+                : {}),
               icon: ScanIcon,
               pressed: panel === "BARCODE",
               onSelect: () =>
@@ -791,7 +815,10 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
               key: "PHOTO",
               disabled:
                 tickets.length >= MAX_JOB_SCAN_ITEMS && !photos.photos.length,
-              label: t(panel === "PHOTO" ? "closePhotoAiShort" : "photoAi"),
+              label: t(panel === "PHOTO" ? "closeMode" : "photoAi"),
+              ...(panel === "PHOTO"
+                ? { accessibleLabel: t("closePhotoAi") }
+                : {}),
               icon: ScanText,
               pressed: panel === "PHOTO",
               onSelect: () => changePanel(panel === "PHOTO" ? null : "PHOTO"),
@@ -903,7 +930,13 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
             ))}
           </ol>
         ) : (
-          !panel && <p className="text-sm text-muted">{t("noTickets")}</p>
+          !panel && (
+            // One empty state: what is missing, then which method to choose.
+            <div className="rounded-lg border border-dashed border-border px-4 py-3 text-sm">
+              <p className="font-medium">{t("noTickets")}</p>
+              <p className="text-muted">{t("acquisitionHint")}</p>
+            </div>
+          )
         )}
         {fieldScan &&
           !saving &&
@@ -954,7 +987,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
                 className="min-w-0 flex-1 leading-5 break-normal text-muted"
               >
                 <JobScanText>
-                  {blocker?.text ?? t("locationNotStock")}
+                  {blocker?.text ?? t("confirmStorageNext")}
                 </JobScanText>
               </p>
               {blocker?.jump && (

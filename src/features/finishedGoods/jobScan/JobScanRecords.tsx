@@ -780,7 +780,7 @@ function Records({
                       <span className="block text-xs text-muted">
                         {t("factoryOrder")}
                       </span>
-                      <span className="block font-mono font-semibold break-all">
+                      <span className="block font-mono font-semibold break-all slashed-zero">
                         {record.factoryOrder}
                       </span>
                     </p>
@@ -792,7 +792,12 @@ function Records({
                             : "savedLocationLabel",
                         )}
                       </span>
-                      <span className="block font-medium text-foreground">
+                      <span
+                        className={cn(
+                          "block font-medium text-foreground",
+                          record.locationCode && "font-mono slashed-zero",
+                        )}
+                      >
                         {record.locationCode ?? record.locationText}
                       </span>
                     </p>

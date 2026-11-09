@@ -61,6 +61,14 @@ export function JobScanRecordEditor({
 }) {
   const t = useTranslations("JobScan");
   const format = useFormatter();
+  // Unit types are stored as codes; show them in the current language.
+  const historyValue = (field: string, value: unknown) =>
+    value === undefined || value === null || value === ""
+      ? "—"
+      : field === "storageFormat" &&
+          (value === "PALLET" || value === "BOX" || value === "OTHER")
+        ? t(`format.${value}`)
+        : String(value);
   const title = useRef<HTMLHeadingElement>(null);
   const draftScope = useId();
   const formatId = useId();
@@ -369,7 +377,10 @@ export function JobScanRecordEditor({
                   {history.value.items.map((item) => (
                     <li key={item.id}>
                       <time dateTime={new Date(item.at).toISOString()}>
-                        {new Date(item.at).toLocaleString()}
+                        {format.dateTime(item.at, {
+                          dateStyle: "medium",
+                          timeStyle: "short",
+                        })}
                       </time>
                       <ul>
                         {item.changes.map((change) => (
@@ -377,8 +388,8 @@ export function JobScanRecordEditor({
                             {t(
                               change.field as (typeof REQUIRED_FIELDS)[number],
                             )}
-                            : {String(change.from ?? "—")} →{" "}
-                            {String(change.to ?? "—")}
+                            : {historyValue(change.field, change.from)} →{" "}
+                            {historyValue(change.field, change.to)}
                           </li>
                         ))}
                       </ul>

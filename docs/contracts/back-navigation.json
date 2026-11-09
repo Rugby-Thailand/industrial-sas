@@ -2932,9 +2932,14 @@
     {
       "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWorkflow:location",
       "policy": "presentation",
-      "expectation": "Selected location data supplies status and the earlier location question only when the connected jobScanStep is inactive; jobScanStep enter/active owns the Location-to-ticket predecessor and retains ticket drafts. The selected-location strip now places its read-only descriptive metadata in a native details/summary disclosure; its code and status remain visible and Change retains the existing workflow transition. A visible Details span identifies this existing inline disclosure.",
+      "expectation": "Selected location data supplies status and the earlier location question only when the connected jobScanStep is inactive; jobScanStep enter/active owns the Location-to-ticket predecessor and retains ticket drafts. The selected-location strip now places its read-only descriptive metadata in a native details/summary disclosure; its code and status remain visible and Change retains the existing workflow transition. A visible Details span identifies this existing inline disclosure. Loop15: while ticket drafts are retained on the Location question, an inline div/p notice names them; when a selected location is also retained, its Back to tickets Button calls the same connected jobScanStep enter() used by choosing a location, so native Back returns to this question with drafts intact. It adds no new foreground or URL owner.",
       "uses": ["branch", "return"],
       "render": [
+        {
+          "shape": "and",
+          "truthy": ["src/components/ui/button#Button"],
+          "falsy": []
+        },
         {
           "shape": "conditional",
           "truthy": [
@@ -2954,7 +2959,10 @@
         {
           "shape": "early-return",
           "truthy": [
+            "div",
+            "p",
             "src/components/ui/PageContainer#PageContainer",
+            "src/components/ui/button#Button",
             "src/features/finishedGoods/jobScan/LocationPicker#LocationPicker",
             "src/features/finishedGoods/shared#Heading"
           ],
@@ -2962,12 +2970,17 @@
         }
       ],
       "tests": [
-        "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx"
+        "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx",
+        "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx"
       ],
       "cases": [
         {
           "file": "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx",
           "name": "location details preserve the ticket and add no history entry before Back to the location question"
+        },
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
+          "name": "shows kept tickets on the location step and returns to them without choosing again"
         }
       ]
     },
@@ -3058,12 +3071,17 @@
     {
       "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWorkflow:saved",
       "policy": "presentation",
-      "expectation": "Successful job-ticket persistence replaces entry controls with a terminal saved receipt. Live operation completion consumes the old task, and Scan more explicitly starts a fresh ticket group; Back must not replay saved inputs. The terminal receipt now lists identities from the successfully submitted ticket snapshot and uses the existing safe FG_PATH Heading parent. Its header Back is the shared real-origin/fallback action; completion and Scan more ownership are unchanged. The existing saved-location text is a polite atomic status with its decorative success icon, inside the same receipt Panel; no additional focus or history owner. Loop8 adds a screen-reader-only span containing the existing saved ticket count inside that atomic status, so the announcement includes count and location. The visible Heading and terminal receipt lifecycle remain unchanged.",
+      "expectation": "Successful job-ticket persistence replaces entry controls with a terminal saved receipt. Live operation completion consumes the old task, and Scan more explicitly starts a fresh ticket group; Back must not replay saved inputs. The terminal receipt now lists identities from the successfully submitted ticket snapshot and uses the existing safe FG_PATH Heading parent. Its header Back is the shared real-origin/fallback action; completion and Scan more ownership are unchanged. The existing saved-location text is a polite atomic status with its decorative success icon, inside the same receipt Panel; no additional focus or history owner. Loop8 adds a screen-reader-only span containing the existing saved ticket count inside that atomic status, so the announcement includes count and location. The visible Heading and terminal receipt lifecycle remain unchanged. Loop15: a mapped saved location code renders in a monospace span inside the existing status paragraph; free-text locations keep plain text. Presentation only.",
       "uses": ["branch", "return"],
       "render": [
         {
           "shape": "and",
           "truthy": ["p"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["span"],
           "falsy": []
         },
         {
@@ -3104,17 +3122,27 @@
       "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWorkflow:tickets",
       "policy": "presentation",
       "uses": ["branch"],
-      "expectation": "Retained ticket rows drive inline item fields, duplicate status and the selected scanner input. Actual Location and acquisition transitions retain these rows through their separate workflow/disclosure owners. The save blocker derived from the rows names the incomplete, invalid-quantity or repeated tickets; its inline link Button only scrolls to and focuses the first affected TicketCard row or the duplicate-review checkbox on the same page, creating no foreground, URL or Back entry. Loop12 wraps the unchanged footer text in the pure JobScanText span renderer so the audited Thai words stay intact; the same status paragraph, blocker predicates and jump action remain.",
+      "expectation": "Retained ticket rows drive inline item fields, duplicate status and the selected scanner input. Actual Location and acquisition transitions retain these rows through their separate workflow/disclosure owners. The save blocker derived from the rows names the incomplete, invalid-quantity or repeated tickets; its inline link Button only scrolls to and focuses the first affected TicketCard row or the duplicate-review checkbox on the same page, creating no foreground, URL or Back entry. Loop12 wraps the unchanged footer text in the pure JobScanText span renderer so the audited Thai words stay intact; the same status paragraph, blocker predicates and jump action remain. Loop15: the retained-row count also drives the inline kept-tickets div/p notice on the Location question (its Button belongs to the location step owner), and the empty ticket list is a div with two p lines (title plus acquisition hint) instead of one p. Both are read-only presentation.",
       "tests": [
-        "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx"
+        "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx",
+        "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx"
       ],
       "cases": [
         {
           "file": "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx",
           "name": "names the incomplete tickets in the save blocker and jumps to the first one"
+        },
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
+          "name": "shows kept tickets on the location step and returns to them without choosing again"
         }
       ],
       "render": [
+        {
+          "shape": "and",
+          "truthy": ["div", "p", "src/components/ui/button#Button"],
+          "falsy": []
+        },
         {
           "shape": "and",
           "truthy": [
@@ -3153,7 +3181,7 @@
             "ol",
             "src/features/finishedGoods/jobScan/TicketCard#TicketCard"
           ],
-          "falsy": ["p"]
+          "falsy": ["div", "p"]
         }
       ]
     },

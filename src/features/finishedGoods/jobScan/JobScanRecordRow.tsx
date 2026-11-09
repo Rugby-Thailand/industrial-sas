@@ -51,8 +51,8 @@ export function JobScanRecordRow({
       className={cn(
         "grid items-start gap-x-3 gap-y-1 py-3",
         record.imageUrl
-          ? "grid-cols-[1.5rem_2.75rem_minmax(0,1fr)_auto] sm:grid-cols-[1.5rem_3.5rem_minmax(0,1fr)_auto] lg:grid-cols-[1.5rem_3.5rem_minmax(0,1fr)_minmax(0,1fr)_3rem]"
-          : "grid-cols-[1.5rem_minmax(0,1fr)_auto] lg:grid-cols-[1.5rem_minmax(0,1fr)_minmax(0,1fr)_3rem]",
+          ? "grid-cols-[1.5rem_2.75rem_minmax(0,1fr)_auto] sm:grid-cols-[1.5rem_3.5rem_minmax(0,1fr)_auto] lg:grid-cols-[1.5rem_3.5rem_minmax(0,24rem)_minmax(0,1fr)_3rem]"
+          : "grid-cols-[1.5rem_minmax(0,1fr)_auto] lg:grid-cols-[1.5rem_minmax(0,24rem)_minmax(0,1fr)_3rem]",
       )}
     >
       {canManage && (
@@ -80,9 +80,18 @@ export function JobScanRecordRow({
           record.imageUrl ? "col-start-3" : "col-start-2",
         )}
       >
-        <p className="font-mono text-base font-semibold break-all slashed-zero">
-          {record.factoryOrder}
-        </p>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <p className="font-mono text-base font-semibold break-all slashed-zero">
+            {record.factoryOrder}
+          </p>
+          {showStatus && (
+            <StatusBadge
+              tone={record.mapped ? "success" : "warning"}
+              label={record.mapped ? t("mapped") : t("unmapped")}
+              icon={<span className="block size-1.5 rounded-full bg-current" />}
+            />
+          )}
+        </div>
         <p className="font-mono text-sm break-all text-muted slashed-zero">
           <span className="sr-only">{t("productBarcodeText")}: </span>
           {record.productBarcodeText}
@@ -90,11 +99,21 @@ export function JobScanRecordRow({
         {record.partName && (
           <p className="text-sm break-words text-muted">{record.partName}</p>
         )}
-        <p className="text-sm tabular-nums">
-          <span className="text-muted">{t("quantity")}</span>{" "}
-          {record.quantity === undefined
-            ? t("quantityNotEntered")
-            : format.number(record.quantity)}
+        {/* One meta line keeps rows short enough to scan several per screen. */}
+        <p className="text-sm text-muted tabular-nums">
+          <span>{t("quantity")}</span>{" "}
+          <span className="text-foreground">
+            {record.quantity === undefined
+              ? t("quantityNotEntered")
+              : format.number(record.quantity)}
+          </span>
+          {record.storageFormat && ` · ${t(`format.${record.storageFormat}`)}`}
+          {" · "}
+          {format.dateTime(record.createdAt, {
+            dateStyle: "medium",
+            timeStyle: "short",
+          })}
+          {` · ${t(`source.${record.source}`)}`}
         </p>
       </div>
       <div
@@ -110,9 +129,7 @@ export function JobScanRecordRow({
             <MapPin className="size-5 shrink-0 text-muted" aria-hidden="true" />
             <span className="min-w-0">
               {!record.mapped && (
-                <span className="block text-xs text-muted">
-                  {t("savedLocationLabel")}
-                </span>
+                <span className="text-sm text-muted">{t("recordedAs")} </span>
               )}
               <span
                 className={cn(
@@ -124,13 +141,6 @@ export function JobScanRecordRow({
               </span>
             </span>
           </span>
-          {showStatus && (
-            <StatusBadge
-              tone={record.mapped ? "success" : "warning"}
-              label={record.mapped ? t("mapped") : t("unmapped")}
-              icon={<span className="block size-1.5 rounded-full bg-current" />}
-            />
-          )}
           {canManage && !record.mapped && (
             <Button
               variant="outline"
@@ -173,18 +183,6 @@ export function JobScanRecordRow({
               ))}
           </p>
         )}
-        {record.storageFormat && (
-          <p className="text-sm text-muted">
-            {t(`format.${record.storageFormat}`)}
-          </p>
-        )}
-        <p className="text-xs text-muted sm:text-sm">
-          {format.dateTime(record.createdAt, {
-            dateStyle: "medium",
-            timeStyle: "short",
-          })}
-          {` · ${t(`source.${record.source}`)}`}
-        </p>
       </div>
       {canManage && (
         <div

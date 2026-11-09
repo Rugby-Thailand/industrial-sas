@@ -69,35 +69,35 @@ export function PhotoCapture({
         }}
       />
 
-      <div className="flex min-h-13 min-w-0 items-center gap-3">
-        <ul
-          aria-label={t("collectedPhotos")}
-          className="flex min-w-0 flex-1 gap-3 overflow-x-auto pb-1"
-        >
-          {photos.map((photo, index) => (
-            <li key={photo.id} className="flex shrink-0 items-start gap-1">
-              <JobScanPhotoPreview
-                src={photo.preview}
-                triggerClassName="flex min-h-12 min-w-12 items-center justify-center"
-                thumbnailClassName="h-24 w-18 rounded-md border border-border object-cover"
-              />
-              <IconButton
-                variant="ghost"
-                onClick={() => remove(photo.id)}
-                label={t("removePhoto", { index: index + 1 })}
-                className="size-12 shrink-0"
-              >
-                <Trash2 className="size-4" aria-hidden="true" />
-              </IconButton>
-            </li>
-          ))}
-        </ul>
-        <p
-          role="status"
-          className="shrink-0 text-sm whitespace-nowrap text-muted tabular-nums"
-        >
+      <div className="min-w-0 space-y-2">
+        <p role="status" className="text-sm text-muted tabular-nums">
           {t("photoCount", { count: photos.length, max: limit })}
         </p>
+        {photos.length > 0 && (
+          <ul
+            aria-label={t("collectedPhotos")}
+            className="flex min-w-0 gap-4 overflow-x-auto pt-3 pr-3 pb-1"
+          >
+            {photos.map((photo, index) => (
+              <li key={photo.id} className="relative shrink-0">
+                <JobScanPhotoPreview
+                  src={photo.preview}
+                  triggerClassName="flex min-h-12 min-w-12 items-center justify-center"
+                  thumbnailClassName="h-24 w-18 rounded-md border border-border object-cover"
+                />
+                {/* Remove sits on the photo it removes, keeping a full touch target. */}
+                <IconButton
+                  variant="outline"
+                  onClick={() => remove(photo.id)}
+                  label={t("removePhoto", { index: index + 1 })}
+                  className="absolute -top-3 -right-3 size-12 rounded-full bg-surface shadow-sm"
+                >
+                  <Trash2 className="size-4" aria-hidden="true" />
+                </IconButton>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       {problem && (

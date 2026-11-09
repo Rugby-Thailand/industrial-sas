@@ -335,7 +335,7 @@ it("open package scanner announces accepted identity and rejected feedback while
   const dialog = await screen.findByRole("dialog", { name: "Scan packages" });
   expect(
     within(dialog).getByText(
-      "Scan in top-to-bottom order. Choose Done scanning when the package list is complete.",
+      "Scan from the top box of the stack down, then choose Done scanning.",
     ),
   ).toBeVisible();
   await act(async () => mocks.decode!("P-A"));
@@ -358,7 +358,7 @@ it("open package scanner announces accepted identity and rejected feedback while
     "1 package added",
   );
   expect(within(dialog).getByRole("status")).toHaveTextContent(
-    "Recently added, newest first:1. P-A",
+    "Latest first:1. P-A",
   );
   fireEvent.click(
     within(dialog).getByRole("button", { name: "Close scanner" }),

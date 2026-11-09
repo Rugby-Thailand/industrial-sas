@@ -47,18 +47,24 @@ export function ScanProgress({
         className="min-w-0 flex-1 space-y-0.5"
       >
         <p className={cn(row, "text-muted")}>
-          {completePair && written
-            ? t("scanProgressCompletePair", {
-                number: index + 1,
-                field: t(written.field),
-              })
-            : ticket && written
-              ? t("scanProgressLatest", {
+          {ticket && written
+            ? t.rich(
+                completePair
+                  ? "scanProgressCompletePair"
+                  : "scanProgressLatest",
+                {
                   number: index + 1,
                   field: t(written.field),
-                  code: ticket.values[written.field] ?? "",
-                })
-              : t("scanProgressWaiting")}
+                  value: ticket.values[written.field] ?? "",
+                  // A code moves to the next line whole instead of splitting at a hyphen.
+                  c: (chunks) => (
+                    <span className="font-mono whitespace-nowrap">
+                      {chunks}
+                    </span>
+                  ),
+                },
+              )
+            : t("scanProgressWaiting")}
         </p>
         <div className="sr-only">
           {ticket &&

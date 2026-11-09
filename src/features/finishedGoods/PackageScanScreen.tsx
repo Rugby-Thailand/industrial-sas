@@ -54,6 +54,16 @@ type PendingRequest = { id: string; fingerprint: string };
 
 /** Fullness is a visual estimate; the typed value stays exact. */
 const FILL_STEP = 10;
+/** A short buzz confirms a camera scan; a double buzz flags a rejected label. */
+const ACCEPT_BUZZ = 40;
+const REJECT_BUZZ = [40, 60, 40];
+function buzz(pattern: number | number[]) {
+  try {
+    navigator.vibrate?.(pattern);
+  } catch {
+    // Vibration is best effort and unavailable on many devices.
+  }
+}
 
 export function PackageScanScreen(context: Context) {
   const scope = useDraftKey("fg-package-assignment");
@@ -294,8 +304,10 @@ export function PackageAssignment({
       }
       op.setError("");
       setRejectedCode("");
+      if (fromCamera) buzz(ACCEPT_BUZZ);
     } catch (error) {
       if (token !== generation.current) return;
+      if (fromCamera) buzz(REJECT_BUZZ);
       setRejectedCode(raw.length > 500 ? `${raw.slice(0, 500)}…` : raw);
       const reason = error instanceof Error ? error.message : "";
       const known = [
@@ -727,15 +739,12 @@ export function PackageAssignment({
                 : tr("Scan packages", "สแกนบรรจุภัณฑ์")}
             </DialogTitle>
             <DialogDescription>
-              {tr(
-                "Use the existing inventory label.",
-                "ใช้ฉลากสินค้าคงคลังที่มีอยู่",
-              )}
-              {scanner === "PACKAGES" && (
-                <span className="mt-1 block">
-                  {t("packageScan.scannerOrderHint")}
-                </span>
-              )}
+              {scanner === "PACKAGES"
+                ? t("packageScan.scannerOrderHint")
+                : tr(
+                    "Use the existing inventory label.",
+                    "ใช้ฉลากสินค้าคงคลังที่มีอยู่",
+                  )}
             </DialogDescription>
           </DialogHeader>
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1 sm:max-h-[60dvh]">
@@ -813,6 +822,8 @@ export function PackageAssignment({
                   disabled={op.busy}
                   closeControl={false}
                   presentation={scanner === "PACKAGES" ? "expanded" : "default"}
+                  // Once a package is scanned, Done becomes the one filled action.
+                  primaryAction={scanner !== "PACKAGES" || !units.length}
                 />
               )}
             </div>
@@ -838,9 +849,7 @@ export function PackageAssignment({
               disabled={op.busy}
               onClick={() => scan(null)}
             >
-              {scanner === "PACKAGES" && !units.length
-                ? tr("Close", "ปิด")
-                : t("packageScan.doneScanning")}
+              {t("packageScan.doneScanning")}
             </Button>
           </DialogFooter>
         </DialogContent>

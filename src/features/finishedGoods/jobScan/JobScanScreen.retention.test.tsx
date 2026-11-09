@@ -306,7 +306,12 @@ it("keeps the ticket image source and its privacy line through accepted scans an
   );
   expect(screen.getByText("Added via: Barcode")).toBeVisible();
   expect(
-    screen.getByText("Latest → ticket #1 · Product barcode read"),
+    screen.getByText(
+      (_, element) =>
+        element?.tagName === "P" &&
+        element.textContent ===
+          "Latest → ticket #1 · Product barcode PRODUCT-1 read",
+    ),
   ).toBeVisible();
   expect(screen.getByText("On-device read · no AI or upload")).toBe(privacy);
   expect(screen.getByLabelText("Choose image", { selector: "input" })).toBe(
@@ -469,8 +474,9 @@ it("shows above the camera which ticket each scan filled, even an older one, and
   expect(progress).toHaveTextContent("Next: scan Job No. for ticket #1");
 
   act(() => mocks.camera!("FOM6909081"));
-  expect(progress).toHaveTextContent("Latest → ticket #1 · Job No. read");
-  expect(progress).not.toHaveTextContent("FOM6909081");
+  expect(progress).toHaveTextContent(
+    "Latest → ticket #1 · Job No. FOM6909081 read",
+  );
   expect(progress).not.toHaveTextContent("OLD-SKU");
   expect(progress).toHaveTextContent(/Job No\.done/);
   expect(progress).toHaveTextContent(/Product barcodedone/);
@@ -491,11 +497,12 @@ it("shows above the camera which ticket each scan filled, even an older one, and
 
   // An image pair stops the camera; its result and progress stay visible.
   await chooseImageCodes(["PRODUCT-3", "FO22222222"]);
-  expect(
-    await screen.findByText("Latest → ticket #3 · Job No. read"),
-  ).toBeVisible();
+  await waitFor(() =>
+    expect(progress).toHaveTextContent(
+      "Latest → ticket #3 · Job No. FO22222222 read",
+    ),
+  );
   expect(screen.getByRole("button", { name: "Start camera" })).toBeVisible();
-  expect(progress).toHaveTextContent("Latest → ticket #3 · Job No. read");
   expect(screen.getAllByRole("textbox", { name: /Job No\./ })[2]).toHaveValue(
     "FO22222222",
   );
@@ -512,8 +519,14 @@ it("shows above the camera which ticket each scan filled, even an older one, and
   });
   fireEvent.click(screen.getByRole("button", { name: "Scan code" }));
   await chooseImageCodes(["PRODUCT-4", "FO33333333"]);
+  // Reopening the scanner mounts a new status region.
   expect(
-    screen.getByText("Latest → ticket #4 · Product barcode read"),
+    screen.getByText(
+      (_, element) =>
+        element?.tagName === "P" &&
+        element.textContent ===
+          "Latest → ticket #4 · Product barcode PRODUCT-4 read",
+    ),
   ).toBeVisible();
   expect(screen.getByText("All tickets complete")).toBeVisible();
 });
@@ -539,7 +552,7 @@ it("undoes the latest scan with the camera still open, skips the undone code unt
   ).toBeVisible();
   // Undo is one step and leaves the camera running in the same panel.
   expect(screen.queryByRole("button", { name: /Undo last scan/ })).toBeNull();
-  expect(screen.getByRole("button", { name: "Close scan" })).toHaveAttribute(
+  expect(screen.getByRole("button", { name: "Close scanner" })).toHaveAttribute(
     "aria-expanded",
     "true",
   );

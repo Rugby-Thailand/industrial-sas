@@ -212,8 +212,9 @@ export function BarcodeImagePicker({
   const aiAction = onReadWithAi && image && (
     <Button
       type="button"
-      variant="outline"
-      className="min-h-12 w-full"
+      // While cropping, Read selected area stays the one dominant action.
+      variant={cropping ? "ghost" : "outline"}
+      className={cn("min-h-12 w-full", cropping && "text-link")}
       disabled={disabled}
       onClick={() => {
         const file = selected.current,
@@ -222,7 +223,7 @@ export function BarcodeImagePicker({
         onReadWithAi(file, selectedCrop);
       }}
     >
-      {t("readSelectedImageAi")}
+      {t(cropping ? "readCropAi" : "readSelectedImageAi")}
     </Button>
   );
   return (

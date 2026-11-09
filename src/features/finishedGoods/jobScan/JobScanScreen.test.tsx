@@ -566,7 +566,9 @@ it("the pressed Photo AI mode is the photo panel's only close, retaining photos 
   fireEvent.click(photo);
   const shutter = screen.getByRole("button", { name: "Take photo" });
   await waitFor(() => expect(shutter).toBeEnabled());
-  expect(screen.getAllByRole("button", { name: "Close AI" })).toEqual([photo]);
+  expect(screen.getAllByRole("button", { name: "Close Photo AI" })).toEqual([
+    photo,
+  ]);
   expect(photo).toHaveAttribute("aria-expanded", "true");
   const file = new File(["retained"], "retained.jpg", { type: "image/jpeg" });
   fireEvent.change(
@@ -644,6 +646,24 @@ it("keeps drafts when the location changes and saves them at the new location", 
   });
 });
 
+it("shows kept tickets on the location step and returns to them without choosing again", async () => {
+  start();
+  addTicket();
+  fireEvent.click(screen.getByRole("button", { name: "Change" }));
+  await screen.findByRole("heading", { name: "Where are we?" });
+  expect(screen.getByText("1 unsaved job ticket is kept")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Back to tickets" }));
+  await waitFor(() =>
+    expect(screen.getByRole("textbox", { name: /Job No\./ })).toHaveValue(
+      "FO69070073",
+    ),
+  );
+  expect(screen.getByRole("region", { name: "Location" })).toBeVisible();
+  act(() => window.history.back());
+  await screen.findByRole("heading", { name: "Where are we?" });
+  expect(screen.getByText("1 unsaved job ticket is kept")).toBeVisible();
+});
+
 it("preserves the photo collection when adding a manual ticket", async () => {
   start();
   fireEvent.click(screen.getByRole("button", { name: "Photo AI" }));
@@ -653,10 +673,9 @@ it("preserves the photo collection when adding a manual ticket", async () => {
   expect(screen.getByRole("button", { name: "Submit demo photo" })).toBe(
     collection,
   );
-  expect(screen.getByRole("button", { name: "Close AI" })).toHaveAttribute(
-    "aria-expanded",
-    "true",
-  );
+  expect(
+    screen.getByRole("button", { name: "Close Photo AI" }),
+  ).toHaveAttribute("aria-expanded", "true");
   fireEvent.click(collection);
   await waitFor(() =>
     expect(screen.getAllByRole("textbox", { name: /Job No\./ })).toHaveLength(

@@ -66,7 +66,9 @@ it.each([false, true])(
       screen.getByRole("button", { name: "Image and scan options" }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Crop barcode" }));
-    const ai = screen.getByRole("button", { name: "Read this image with AI" });
+    const ai = screen.getByRole("button", {
+      name: "Read selected area with AI",
+    });
     // Cropping is one task: other image sources return after Cancel crop.
     expect(
       screen.queryByRole("button", { name: "Choose image" }),
