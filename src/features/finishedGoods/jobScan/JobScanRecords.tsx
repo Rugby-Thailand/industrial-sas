@@ -546,6 +546,7 @@ function Records({
                     key={record.id}
                     record={record}
                     canManage={canManage}
+                    showStatus={filter === "ALL"}
                     selected={selected.includes(record.id)}
                     disabled={!actionable || picking !== null}
                     onToggle={() => toggle(record.id)}
@@ -784,7 +785,13 @@ function Records({
                       </span>
                     </p>
                     <p className="text-sm break-words text-muted">
-                      <span className="block">{t("savedLocationLabel")}</span>
+                      <span className="block">
+                        {t(
+                          record.locationCode
+                            ? "location"
+                            : "savedLocationLabel",
+                        )}
+                      </span>
                       <span className="block font-medium text-foreground">
                         {record.locationCode ?? record.locationText}
                       </span>
@@ -803,7 +810,8 @@ function Records({
                 {t("recordList.actionsWait")}
               </p>
             )}
-            <DialogFooter className="flex-col">
+            {/* Default footer order keeps Cancel in the phone's thumb position. */}
+            <DialogFooter>
               <Button
                 variant="outline"
                 disabled={operation.busy || editing !== null}

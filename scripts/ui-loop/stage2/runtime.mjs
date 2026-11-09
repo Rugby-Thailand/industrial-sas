@@ -5,7 +5,6 @@ import { createClerkClient } from "@clerk/backend";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
-import { inlineHelpProof } from "./inline-help-runtime.mjs";
 process.loadEnvFile(".env.local");
 const base = "http://localhost:3172";
 if (
@@ -386,7 +385,7 @@ try {
             2,
           ) + "\n",
         );
-        await button(p, th ? "ปิดถ่ายรูป AI" : "Close photos").click();
+        await button(p, th ? "ปิดถ่ายรูป AI" : "Close Photo AI").click();
         await foregroundClosed(p);
         await p.goBack();
         await expect(
@@ -400,16 +399,6 @@ try {
       390,
       locale,
     );
-  }
-  for (const locale of ["th", "en"]) {
-    for (const width of [390, 1440]) {
-      await run(
-        `Ticket inline image help ${locale}: native keys, full guidance, source order, retained owner and exact Back`,
-        (p) => inlineHelpProof(p, { base, out, attempt, locale, width }),
-        width,
-        locale,
-      );
-    }
   }
   for (const width of [390, 1440]) {
     await run(
@@ -446,7 +435,7 @@ try {
         expect(removeBox.x).toBeGreaterThanOrEqual(
           previewBox.x + previewBox.width,
         );
-        await button(p, "Close photos").click();
+        await button(p, "Close Photo AI").click();
         await foregroundClosed(p);
         await expect(button(p, "Photo AI")).toHaveAttribute(
           "aria-expanded",
@@ -486,7 +475,7 @@ try {
         await p.goto(target);
         await location(p);
         await ticket(p);
-        await button(p, "Scan or image").click();
+        await button(p, "Scan code").click();
         await expect(p.locator("video")).toBeVisible();
         await expect(p).toHaveURL((url) =>
           [...url.searchParams.keys()].some((key) => key.startsWith("overlay")),
@@ -574,7 +563,7 @@ try {
       "Image repair disclosure retains the selected image while direct crop handles and sliders agree before explicit acceptance",
       async (p) => {
         await p.goto(base + "/en/finished-goods/scan?qa=crop#label");
-        await button(p, "Scan or image").click();
+        await button(p, "Scan code").click();
         const file = p.locator('input[type=file][accept^="image/jpeg"]');
         await file.setInputFiles("output/ui-loop/assets/location-label.jpg");
         await expect(button(p, "Use location code")).toBeVisible();
@@ -972,7 +961,7 @@ try {
     async (p) => {
       const target = base + "/en/finished-goods/scan?qa=nested#location";
       await p.goto(target);
-      await button(p, "Scan or image").click();
+      await button(p, "Scan code").click();
       await p
         .locator('input[type=file][accept^="image/jpeg"]')
         .setInputFiles("output/ui-loop/assets/location-label.jpg");

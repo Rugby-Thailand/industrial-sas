@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from "react";
+import { useId, type ComponentProps, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 export function CheckboxControl({
@@ -35,6 +35,8 @@ export function CheckboxField({
   readonly label: ReactNode;
   readonly description?: ReactNode;
 }) {
+  const labelId = useId();
+  const descriptionId = useId();
   return (
     <label
       className={cn(
@@ -45,14 +47,26 @@ export function CheckboxField({
     >
       <CheckboxControl
         {...props}
-        {...(description === undefined ? {} : { className: "mt-0.5" })}
+        {...(description === undefined
+          ? {}
+          : {
+              className: "mt-0.5",
+              // The name stays the label; the description is announced after it.
+              "aria-labelledby": labelId,
+              "aria-describedby": descriptionId,
+            })}
       />
       {description === undefined ? (
         label
       ) : (
         <span className="min-w-0">
-          <span className="block font-medium">{label}</span>
-          <span className="block text-xs leading-[1.125rem] text-muted">
+          <span id={labelId} className="block font-medium">
+            {label}
+          </span>
+          <span
+            id={descriptionId}
+            className="block text-xs leading-[1.125rem] text-muted"
+          >
             {description}
           </span>
         </span>

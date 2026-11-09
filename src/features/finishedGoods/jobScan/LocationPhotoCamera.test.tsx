@@ -71,7 +71,7 @@ it("opens immediately and delivers one still image only after capture, stopping 
 });
 it("offers one close control on the frame", async () => {
   const { onClose } = setup();
-  fireEvent.click(screen.getByRole("button", { name: "Close photos" }));
+  fireEvent.click(screen.getByRole("button", { name: "Close Photo AI" }));
   expect(onClose).toHaveBeenCalledOnce();
   expect(screen.getAllByRole("button")).toHaveLength(2);
 });

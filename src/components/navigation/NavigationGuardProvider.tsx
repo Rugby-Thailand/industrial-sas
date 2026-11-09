@@ -177,6 +177,8 @@ export function NavigationGuardProvider({
         <DialogContent
           closeLabel={labels.close}
           showCloseButton={!keepDisabled}
+          // On phones the decision opens near the thumb that just tapped Back or Cancel.
+          className="top-auto bottom-[max(1rem,env(safe-area-inset-bottom))] translate-y-0 sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2"
         >
           <DialogHeader>
             <DialogTitle>

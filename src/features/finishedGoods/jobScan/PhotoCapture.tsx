@@ -79,7 +79,7 @@ export function PhotoCapture({
               <JobScanPhotoPreview
                 src={photo.preview}
                 triggerClassName="flex min-h-12 min-w-12 items-center justify-center"
-                thumbnailClassName="h-12 w-10 rounded-md border border-border object-cover"
+                thumbnailClassName="h-24 w-18 rounded-md border border-border object-cover"
               />
               <IconButton
                 variant="ghost"

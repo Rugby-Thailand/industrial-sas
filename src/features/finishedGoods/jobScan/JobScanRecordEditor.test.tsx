@@ -279,7 +279,7 @@ it("guards dirty ticket Cancel and keeps the correction when dismissal is cancel
   expect(
     screen.getByRole("dialog", { name: "Discard changes?" }),
   ).toHaveAccessibleDescription(
-    "Discard the unsaved changes to this job ticket, or keep editing.",
+    "Your edits to Job FO12345 will be lost. The saved record stays as it was.",
   );
   fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
   expect(screen.getByRole("textbox", { name: "Job No." })).toHaveValue(
@@ -434,7 +434,7 @@ it("describes only the unsaved Thai correction before keeping or discarding it",
     name: "ละทิ้งการเปลี่ยนแปลง?",
   });
   expect(guard).toHaveAccessibleDescription(
-    "เลือกละทิ้งการแก้ไขใบ Job ที่ยังไม่ได้บันทึก หรือแก้ไขต่อ",
+    "การแก้ไขใบ Job FO12345 จะหายไป ข้อมูลที่บันทึกไว้จะไม่เปลี่ยน",
   );
   fireEvent.click(screen.getByRole("button", { name: "แก้ไขต่อ" }));
   expect(screen.getByRole("textbox", { name: "เลขที่ Job" })).toHaveValue(
@@ -481,7 +481,7 @@ it("keeps the contextual correction protected during a pending write and retains
   expect(
     screen.getByRole("dialog", { name: "Discard changes?" }),
   ).toHaveAccessibleDescription(
-    "Discard the unsaved changes to this job ticket, or keep editing.",
+    "Your edits to Job FO12345 will be lost. The saved record stays as it was.",
   );
   fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
   expect(screen.getByRole("textbox", { name: "Job No." })).toHaveValue(

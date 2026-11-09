@@ -160,7 +160,7 @@ it("reports photos beyond the limit without dropping accepted ones", async () =>
 
 it("closes from the single frame control", async () => {
   const { onClose } = await setup();
-  fireEvent.click(screen.getByRole("button", { name: "Close photos" }));
+  fireEvent.click(screen.getByRole("button", { name: "Close Photo AI" }));
   expect(onClose).toHaveBeenCalledOnce();
   expect(
     screen.queryByRole("button", { name: /Cancel|Stop camera/ }),
@@ -241,7 +241,7 @@ it.each(["close", "submit", "unmount"])(
     gallery(1);
     fireEvent.click(shutter);
     if (action === "close")
-      fireEvent.click(screen.getByRole("button", { name: "Close photos" }));
+      fireEvent.click(screen.getByRole("button", { name: "Close Photo AI" }));
     else if (action === "submit")
       fireEvent.click(screen.getByRole("button", { name: "Read with AI (1)" }));
     else unmount();
@@ -282,7 +282,7 @@ it("retains collected photos when acquisition closes and reopens", async () => {
     { target: { files: [file] } },
   );
   expect(screen.getByText("1 / 20 photos")).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Close photos" }));
+  fireEvent.click(screen.getByRole("button", { name: "Close Photo AI" }));
   expect(URL.revokeObjectURL).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Resume photos" }));
   expect(screen.getByText("1 / 20 photos")).toBeVisible();

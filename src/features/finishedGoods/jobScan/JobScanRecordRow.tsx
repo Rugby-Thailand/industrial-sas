@@ -24,6 +24,7 @@ export function JobScanRecordRow({
   onChangeLocation,
   onDelete,
   onEdit,
+  showStatus = true,
 }: {
   record: JobScanRecord;
   canManage: boolean;
@@ -33,6 +34,8 @@ export function JobScanRecordRow({
   onChangeLocation: () => void;
   onDelete: () => void;
   onEdit: () => void;
+  /** Hidden when the active filter already states every row's status. */
+  showStatus?: boolean;
 }) {
   const t = useTranslations("JobScan");
   const format = useFormatter();
@@ -121,11 +124,13 @@ export function JobScanRecordRow({
               </span>
             </span>
           </span>
-          <StatusBadge
-            tone={record.mapped ? "success" : "warning"}
-            label={record.mapped ? t("mapped") : t("unmapped")}
-            icon={<span className="block size-1.5 rounded-full bg-current" />}
-          />
+          {showStatus && (
+            <StatusBadge
+              tone={record.mapped ? "success" : "warning"}
+              label={record.mapped ? t("mapped") : t("unmapped")}
+              icon={<span className="block size-1.5 rounded-full bg-current" />}
+            />
+          )}
           {canManage && !record.mapped && (
             <Button
               variant="outline"
@@ -152,7 +157,9 @@ export function JobScanRecordRow({
                   ),
               locationName !== locationCode ? locationName : undefined,
             ]
-              .filter(Boolean)
+              .filter((segment): segment is string => Boolean(segment))
+              // Keep a short trailing token ("ชั้น 1", "Zone A") on the word before it.
+              .map((segment) => segment.replace(/ (\S{1,3})$/, "\u00a0$1"))
               .map((segment, index) => (
                 <span key={index}>
                   {index > 0 && (

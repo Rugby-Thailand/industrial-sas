@@ -138,7 +138,7 @@ function closeCamera() {
   fireEvent.click(scan);
 }
 async function openCamera() {
-  fireEvent.click(screen.getByRole("button", { name: "Scan or image" }));
+  fireEvent.click(screen.getByRole("button", { name: "Scan code" }));
   await screen.findByText("Location camera active");
   await waitFor(() => expect(window.location.search).toContain("overlay"));
 }
@@ -159,7 +159,7 @@ it("Location camera Close consumes its entry and the next native Back restores t
   closeCamera();
   await waitFor(() => expect(href()).toBe(page));
   expect(cameraActive()).toBeNull();
-  expect(screen.getByRole("button", { name: "Scan or image" })).toHaveAttribute(
+  expect(screen.getByRole("button", { name: "Scan code" })).toHaveAttribute(
     "aria-expanded",
     "false",
   );
@@ -242,7 +242,7 @@ it.each(["default", "jobScan"] as const)(
     await screen.findByRole("region", { name: "Read a location label" });
     const ai = screen.getByRole("button", { name: "Close location photo" });
     expect(ai).toHaveAttribute("aria-expanded", "true");
-    fireEvent.click(screen.getByRole("button", { name: "Close photos" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close Photo AI" }));
     await screen.findByText("Location camera active");
     expect(
       screen.getByRole("button", { name: "Close scanner" }),
@@ -250,7 +250,7 @@ it.each(["default", "jobScan"] as const)(
     fireEvent.click(
       screen.getByRole("button", { name: "Read barcode photo with AI" }),
     );
-    await screen.findByRole("button", { name: "Close photos" });
+    await screen.findByRole("button", { name: "Close Photo AI" });
     fireEvent.click(ai);
     await waitFor(() => expect(href()).toBe(page));
     expect(cameraActive()).toBeNull();
@@ -452,7 +452,7 @@ it.each(["default", "jobScan"] as const)(
     act(() => window.history.go(2));
     await waitFor(() => expect(href()).toBe(aiUrl));
     fireEvent.click(
-      await screen.findByRole("button", { name: "Close photos" }),
+      await screen.findByRole("button", { name: "Close Photo AI" }),
     );
     await waitFor(() => expect(href()).toBe(qrUrl));
     expect(cameraActive()).toBeVisible();

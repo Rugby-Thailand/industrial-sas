@@ -52,6 +52,9 @@ type ResolvedLocation = Extract<
 type Unit = ResolvedUnit & { fill: string };
 type PendingRequest = { id: string; fingerprint: string };
 
+/** Fullness is a visual estimate; the typed value stays exact. */
+const FILL_STEP = 10;
+
 export function PackageScanScreen(context: Context) {
   const scope = useDraftKey("fg-package-assignment");
   if (!scope) return <Loading />;
@@ -510,7 +513,12 @@ export function PackageAssignment({
                             !canAdjustFill(unit.fill) || Number(unit.fill) <= 1
                           }
                           onClick={() =>
-                            updateFill(unit.id, String(Number(unit.fill) - 1))
+                            updateFill(
+                              unit.id,
+                              String(
+                                Math.max(1, Number(unit.fill) - FILL_STEP),
+                              ),
+                            )
                           }
                         >
                           <Minus aria-hidden="true" className="size-4" />
@@ -542,7 +550,12 @@ export function PackageAssignment({
                             Number(unit.fill) >= 100
                           }
                           onClick={() =>
-                            updateFill(unit.id, String(Number(unit.fill) + 1))
+                            updateFill(
+                              unit.id,
+                              String(
+                                Math.min(100, Number(unit.fill) + FILL_STEP),
+                              ),
+                            )
                           }
                         >
                           <Plus aria-hidden="true" className="size-4" />
@@ -577,6 +590,10 @@ export function PackageAssignment({
               label={tr(
                 "Packages are a similar size",
                 "บรรจุภัณฑ์มีขนาดใกล้เคียงกัน",
+              )}
+              description={tr(
+                "Saved with this storage record. Leave unchecked when sizes are mixed.",
+                "บันทึกไว้กับการจัดเก็บนี้ ไม่ต้องเลือกหากขนาดต่างกัน",
               )}
             />
             <h2 className="border-t border-border pt-5 text-lg font-semibold">
@@ -629,7 +646,10 @@ export function PackageAssignment({
                 </p>
               )}
             </form>
-            <StickyActionBar placement="responsive" className="space-y-2">
+            <StickyActionBar
+              placement="responsive"
+              className="space-y-2 md:border-t md:border-border md:pt-4"
+            >
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                 <p className="text-muted">
                   {t("packageScan.reviewSummary", { count: units.length })}
@@ -736,14 +756,24 @@ export function PackageAssignment({
                     count: units.length,
                   })}
                 />
-                {units.at(-1) && (
-                  <p className="text-sm text-muted">
-                    {t("packageScan.latestPackage")}{" "}
-                    <span className="font-mono font-semibold text-foreground">
-                      {units.at(-1)!.code}
-                    </span>{" "}
-                    · {units.at(-1)!.productName}
-                  </p>
+                {units.length > 0 && (
+                  <div className="text-sm text-muted">
+                    <p>{t("packageScan.latestPackage")}</p>
+                    <ol className="space-y-0.5">
+                      {units
+                        .slice(-3)
+                        .reverse()
+                        .map((unit) => (
+                          <li key={unit.id} className="truncate">
+                            {units.indexOf(unit) + 1}.{" "}
+                            <span className="font-mono font-semibold text-foreground">
+                              {unit.code}
+                            </span>{" "}
+                            · {unit.productName}
+                          </li>
+                        ))}
+                    </ol>
+                  </div>
                 )}
               </div>
             )}
@@ -766,7 +796,7 @@ export function PackageAssignment({
                   className="pl-9"
                 >
                   {rejectedCode && (
-                    <p className="font-mono break-all slashed-zero">
+                    <p className="font-mono font-semibold break-all text-foreground slashed-zero">
                       {rejectedCode}
                     </p>
                   )}
@@ -782,6 +812,7 @@ export function PackageAssignment({
                   onClose={() => scan(null)}
                   disabled={op.busy}
                   closeControl={false}
+                  presentation={scanner === "PACKAGES" ? "expanded" : "default"}
                 />
               )}
             </div>
@@ -801,11 +832,15 @@ export function PackageAssignment({
               {t("packageScan.typeInstead")}
             </Button>
             <Button
-              variant="outline"
+              variant={
+                scanner === "PACKAGES" && units.length ? "default" : "outline"
+              }
               disabled={op.busy}
               onClick={() => scan(null)}
             >
-              {t("packageScan.doneScanning")}
+              {scanner === "PACKAGES" && !units.length
+                ? tr("Close", "ปิด")
+                : t("packageScan.doneScanning")}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -175,14 +175,17 @@ it("fullness touch controls keep the original bounds, manual validation and same
     name: "Set fullness to 100% for P-A",
   });
   expect(increase).toBeDisabled();
+  // Touch steps suit a visual estimate; typed values stay exact.
   fireEvent.click(decrease);
-  expect(fill).toHaveValue(99);
+  expect(fill).toHaveValue(90);
   fireEvent.click(increase);
   expect(fill).toHaveValue(100);
-  fireEvent.change(fill, { target: { value: "1" } });
+  fireEvent.change(fill, { target: { value: "5" } });
+  fireEvent.click(decrease);
+  expect(fill).toHaveValue(1);
   expect(decrease).toBeDisabled();
   fireEvent.click(increase);
-  expect(fill).toHaveValue(2);
+  expect(fill).toHaveValue(11);
   fireEvent.change(fill, { target: { value: "101" } });
   expect(decrease).toBeDisabled();
   expect(increase).toBeDisabled();
@@ -355,7 +358,7 @@ it("open package scanner announces accepted identity and rejected feedback while
     "1 package added",
   );
   expect(within(dialog).getByRole("status")).toHaveTextContent(
-    "Latest accepted package: P-A",
+    "Recently added, newest first:1. P-A",
   );
   fireEvent.click(
     within(dialog).getByRole("button", { name: "Close scanner" }),

@@ -332,6 +332,7 @@ function LocationPickerSession({
       </div>
       <AcquisitionModes
         label={t("locationModes")}
+        hint={!camera && !ai && canReadImage ? t("acquisitionHint") : undefined}
         modes={[
           {
             key: "barcode",

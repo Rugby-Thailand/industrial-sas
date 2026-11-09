@@ -116,7 +116,7 @@ const openFilter = () => {
 };
 function start(allowUnmapped = true) {
   const view = render({ allowUnmapped });
-  fireEvent.click(screen.getByRole("button", { name: "Scan or image" }));
+  fireEvent.click(screen.getByRole("button", { name: "Scan code" }));
   return view;
 }
 const search = () => screen.getByRole("textbox", { name: "Search location" });
@@ -429,7 +429,7 @@ it("does not silently override the filter for a scanned label in another buildin
   );
   const { onPick } = render();
   fireEvent.click(within(openFilter()).getByRole("button", { name: /BLDG-B/ }));
-  fireEvent.click(screen.getByRole("button", { name: "Scan or image" }));
+  fireEvent.click(screen.getByRole("button", { name: "Scan code" }));
   await act(async () => mocks.decode!("ZONE-A"));
   expect(mocks.query).toHaveBeenCalledWith(expect.anything(), {
     warehouseId: "warehouse-a",
@@ -552,7 +552,7 @@ it("keeps a manually chosen location when an earlier lookup arrives", async () =
   );
   const { onPick } = render();
   const choice = screen.getByRole("button", { name: /ZONE-B/ });
-  fireEvent.click(screen.getByRole("button", { name: "Scan or image" }));
+  fireEvent.click(screen.getByRole("button", { name: "Scan code" }));
   act(() => mocks.decode!("ZONE-A"));
   fireEvent.click(choice);
   await act(async () => finish(location()));
@@ -569,7 +569,7 @@ it("reports network failures and retains typing and scan retry", async () => {
     ),
   ).toBeVisible();
   expect(search()).toBeEnabled();
-  expect(screen.getByRole("button", { name: "Scan or image" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Scan code" })).toBeEnabled();
   expect(onPick).not.toHaveBeenCalled();
 });
 it("reports rejected identities when a real mapped location is required", async () => {

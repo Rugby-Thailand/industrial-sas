@@ -90,7 +90,7 @@ function setup(canReadImage = true, allowUnmapped = true) {
     />,
     { locale: "en", preserveProviders: true },
   );
-  fireEvent.click(screen.getByRole("button", { name: "Scan or image" }));
+  fireEvent.click(screen.getByRole("button", { name: "Scan code" }));
   return { onPick, ...view };
 }
 function select() {
@@ -163,7 +163,7 @@ it.each([
     "Review location code",
     "Take another photo",
     "Back to photo",
-    "Close photos",
+    "Close Photo AI",
     "Location label photo",
   ],
   [
@@ -443,12 +443,12 @@ it.each(["default", "jobScan"] as const)(
       screen.getByLabelText("Camera preview", { selector: "video" }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Close photos" }),
+      screen.queryByRole("button", { name: "Close Photo AI" }),
     ).not.toBeInTheDocument();
     select();
     await screen.findByRole("textbox", { name: "Review location code" });
     expect(
-      screen.queryByRole("button", { name: "Close photos" }),
+      screen.queryByRole("button", { name: "Close Photo AI" }),
     ).not.toBeInTheDocument();
     fireEvent.click(ai);
     await waitFor(() => expect(ai).toHaveAttribute("aria-expanded", "false"));
@@ -473,7 +473,7 @@ it.each(["default", "jobScan"] as const)(
       />,
       { locale: "en", preserveProviders: true },
     );
-    const scan = screen.getByRole("button", { name: "Scan or image" });
+    const scan = screen.getByRole("button", { name: "Scan code" });
     fireEvent.click(scan);
     const video = () =>
       screen.queryByLabelText("Barcode and QR camera preview", {
@@ -508,7 +508,7 @@ describe("Scan job ticket location step presentation", () => {
       />,
       { locale: "en", preserveProviders: true },
     );
-    fireEvent.click(screen.getByRole("button", { name: "Scan or image" }));
+    fireEvent.click(screen.getByRole("button", { name: "Scan code" }));
     return { onPick };
   }
   const liveFrame = () =>

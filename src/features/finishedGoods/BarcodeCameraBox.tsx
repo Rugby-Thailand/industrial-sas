@@ -35,8 +35,6 @@ export function BarcodeCameraBox({
   onReadWithAi,
   presentation = "default",
   primaryAction = true,
-  compactHelp = false,
-  inlineHelp = false,
   reviewPresentation = "default",
   children,
 }: {
@@ -62,10 +60,6 @@ export function BarcodeCameraBox({
   presentation?: "default" | "expanded";
   /** Let the owning review/save action take priority; acquisition lifecycle is unchanged. */
   primaryAction?: boolean;
-  /** Collapse secondary file-format guidance for a dense intake screen. */
-  compactHelp?: boolean;
-  /** Let the ticket intake's existing help share its source-action row. */
-  inlineHelp?: boolean;
   /** Group the existing decoded result and current-image actions in an owned review. */
   reviewPresentation?: "default" | "grouped";
   children?: (scan: { stopCamera: () => void }) => ReactNode;
@@ -189,25 +183,13 @@ export function BarcodeCameraBox({
         key={`${imageSession}:${imageTarget}:${disabled}`}
         target={imageTarget}
         primaryAction={Boolean(retry)}
-        compactHelp={compactHelp}
-        inlineHelp={inlineHelp}
         reviewPresentation={reviewPresentation}
         sourceControl={(reviewingImage) =>
           !camera ? (
             <Button
               type="button"
               variant={primaryAction && !reviewingImage ? "default" : "outline"}
-              className={cn(
-                "min-h-12 w-full",
-                inlineHelp &&
-                  compactHelp &&
-                  "h-auto px-2 py-1 whitespace-normal",
-              )}
-              style={
-                inlineHelp && compactHelp
-                  ? { minHeight: "var(--spacing-touch)" }
-                  : undefined
-              }
+              className="min-h-12 w-full"
               onClick={open}
               disabled={scanDisabled}
             >

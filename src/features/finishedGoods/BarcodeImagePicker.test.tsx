@@ -67,13 +67,11 @@ it.each([false, true])(
     );
     fireEvent.click(screen.getByRole("button", { name: "Crop barcode" }));
     const ai = screen.getByRole("button", { name: "Read this image with AI" });
-    const chooseAgain = screen.getByRole("button", { name: "Choose image" });
+    // Cropping is one task: other image sources return after Cancel crop.
     expect(
-      Boolean(
-        ai.compareDocumentPosition(chooseAgain) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-      ),
-    ).toBe(grouped);
+      screen.queryByRole("button", { name: "Choose image" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cancel crop" })).toBeEnabled();
     const selected = mocks.read.mock.calls[0]![0];
     fireEvent.click(ai);
     expect(onReadWithAi).toHaveBeenCalledExactlyOnceWith(selected, {
@@ -424,7 +422,7 @@ it("reviews the full label as an image without navigating to file contents", asy
   ).toBeVisible();
 });
 
-it("compact file help preserves acquisition and explicit acceptance without adding history", async () => {
+it("camera box keeps one short privacy line and explicit acceptance without adding history", async () => {
   const onCode = vi.fn();
   const onClose = vi.fn();
   const href = window.location.href;
@@ -432,17 +430,14 @@ it("compact file help preserves acquisition and explicit acceptance without addi
   renderWithIntl(
     <BarcodeCameraBox
       mode="PACKAGES"
-      compactHelp
       startOnMount={false}
       onCode={onCode}
       onClose={onClose}
     />,
     { locale: "en" },
   );
-  const formats = screen.getByText("JPEG, PNG or WebP, up to 25 MB.");
-  expect(formats).not.toBeVisible();
-  fireEvent.click(screen.getByText("On-device read · no AI or upload"));
-  expect(formats).toBeVisible();
+  expect(screen.getByText("On-device read · no AI or upload")).toBeVisible();
+  expect(screen.queryByText(/25 MB/)).not.toBeInTheDocument();
   expect(window.location.href).toBe(href);
   expect(window.history.length).toBe(length);
   expect(mocks.stop).not.toHaveBeenCalled();
@@ -455,11 +450,10 @@ it("compact file help preserves acquisition and explicit acceptance without addi
 });
 
 it.each(["en", "th"] as const)(
-  "inline ticket image help retains its full guidance and owner across source changes in %s",
+  "ticket image sources keep one picker owner across source changes in %s",
   async (locale) => {
     const onCode = vi.fn(),
       onSelect = vi.fn();
-    const help = locale === "en" ? "Image info" : "ข้อมูลภาพ";
     const chooseName = locale === "en" ? "Choose image" : "เลือกภาพ";
     const privacy =
       locale === "en"
@@ -471,8 +465,6 @@ it.each(["en", "th"] as const)(
       <BarcodeImagePicker
         target="TICKET"
         disabled={false}
-        compactHelp
-        inlineHelp
         onCodes={onCode}
         onSelect={onSelect}
         sourceControl={
@@ -484,18 +476,9 @@ it.each(["en", "th"] as const)(
       locale,
       preserveProviders: true,
     });
-    const summary = screen.getByText(help);
-    const details = summary.closest("details")!;
     const picker = screen.getByLabelText(chooseName, { selector: "input" });
-    expect(details.open).toBe(false);
-    expect(screen.getByText(privacy)).not.toBeVisible();
-    fireEvent.click(summary);
-    expect(details.open).toBe(true);
     expect(screen.getByText(privacy)).toBeVisible();
-    expect(details).toHaveTextContent(/JPEG.*PNG.*WebP.*25 MB/);
     view.rerender(renderPicker(false));
-    expect(screen.getByText(help).closest("details")).toBe(details);
-    expect(details.open).toBe(true);
     expect(screen.getByLabelText(chooseName, { selector: "input" })).toBe(
       picker,
     );
@@ -503,8 +486,7 @@ it.each(["en", "th"] as const)(
       screen.queryByRole("button", { name: "Camera source" }),
     ).not.toBeInTheDocument();
     view.rerender(renderPicker(true));
-    expect(details.open).toBe(true);
-    expect(screen.getAllByText(help)).toHaveLength(1);
+    expect(screen.getAllByText(privacy)).toHaveLength(1);
     expect(screen.getAllByRole("button", { name: chooseName })).toHaveLength(1);
     expect(window.location.href).toBe(href);
     expect(window.history.length).toBe(length);

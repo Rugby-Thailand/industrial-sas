@@ -81,7 +81,9 @@ export function JobScanRecordEditor({
     foregroundScope: draftScope,
     dirty,
     pending: op.busy,
-    discardDescription: t("discardCorrection"),
+    discardDescription: t("discardCorrection", {
+      jobNo: baseline.factoryOrder,
+    }),
     discard: () => {
       setTicket(recordDraft(record));
       setPendingCommand(undefined);
@@ -230,7 +232,8 @@ export function JobScanRecordEditor({
                     {saveDescription}
                   </p>
                 )}
-                <DialogFooter className="shrink-0 flex-col border-t border-border bg-popover pt-4">
+                {/* Side-by-side on phones leaves more of the form visible. */}
+                <DialogFooter className="grid shrink-0 grid-cols-2 border-t border-border bg-popover pt-4 sm:flex">
                   <Button
                     type="button"
                     variant="outline"

@@ -774,6 +774,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
         </p>
         <AcquisitionModes
           label={t("ticketModes")}
+          hint={!panel && !tickets.length ? t("acquisitionHint") : undefined}
           modes={[
             {
               key: "BARCODE",
@@ -790,7 +791,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
               key: "PHOTO",
               disabled:
                 tickets.length >= MAX_JOB_SCAN_ITEMS && !photos.photos.length,
-              label: t(panel === "PHOTO" ? "closePhotoAi" : "photoAi"),
+              label: t(panel === "PHOTO" ? "closePhotoAiShort" : "photoAi"),
               icon: ScanText,
               pressed: panel === "PHOTO",
               onSelect: () => changePanel(panel === "PHOTO" ? null : "PHOTO"),
@@ -842,8 +843,6 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
         {panel === "BARCODE" && !saving && (
           <BarcodeCameraBox
             mode="PACKAGES"
-            compactHelp
-            inlineHelp
             primaryAction={!ready}
             imageTarget="TICKET"
             onImageCodes={onImageCodes}

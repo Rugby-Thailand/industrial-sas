@@ -556,7 +556,7 @@ describe("scanned record deletion", () => {
     await user.click(
       screen.getByRole("button", { name: "Set location for 1 record" }),
     );
-    await user.click(screen.getByRole("button", { name: "Scan or image" }));
+    await user.click(screen.getByRole("button", { name: "Scan code" }));
     // Assignment keeps the default scanner; only Scan job ticket opts in.
     expect(
       screen.getByRole("button", { name: "Scan test location" }),
@@ -726,9 +726,10 @@ describe("scanned record deletion", () => {
       locale: "th",
       workspace: false,
     });
+    // The active "needs location" filter states each row's status once.
     expect(
-      within(screen.getByRole("list")).getAllByText("รอระบุตำแหน่ง"),
-    ).toHaveLength(2);
+      within(screen.getByRole("list")).queryAllByText("รอระบุตำแหน่ง"),
+    ).toHaveLength(0);
     expect(
       within(screen.getByRole("list")).queryByText("ระบุตำแหน่งแล้ว"),
     ).not.toBeInTheDocument();
