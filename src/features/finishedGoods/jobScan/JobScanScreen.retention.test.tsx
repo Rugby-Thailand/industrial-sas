@@ -181,7 +181,11 @@ function collectPhotos(count: number) {
       },
     },
   );
-  expect(screen.getByText(`${count} / 20 photos`)).toBeVisible();
+  expect(
+    screen.getByText(
+      `${count} ${count === 1 ? "photo" : "photos"} ready · up to 20 per read`,
+    ),
+  ).toBeVisible();
 }
 function typeTicket() {
   fireEvent.click(screen.getByRole("button", { name: "Add ticket" }));
@@ -241,7 +245,7 @@ it("asks before leaving with collected photos that were not sent to AI, and Keep
   ).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
   expect(leave).not.toHaveBeenCalled();
-  expect(screen.getByText("2 / 20 photos")).toBeVisible();
+  expect(screen.getByText("2 photos ready · up to 20 per read")).toBeVisible();
   expect(
     screen.getByRole("button", { name: "Read with AI (2)" }),
   ).toBeEnabled();
@@ -252,9 +256,11 @@ it("retains unsent photos when switching to Scan code and back to Photo AI", () 
   start();
   collectPhotos(2);
   fireEvent.click(screen.getByRole("button", { name: "Scan code" }));
-  expect(screen.queryByText("2 / 20 photos")).not.toBeInTheDocument();
+  expect(
+    screen.queryByText("2 photos ready · up to 20 per read"),
+  ).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Photo AI" }));
-  expect(screen.getByText("2 / 20 photos")).toBeVisible();
+  expect(screen.getByText("2 photos ready · up to 20 per read")).toBeVisible();
   expect(URL.revokeObjectURL).not.toHaveBeenCalled();
 });
 
@@ -281,7 +287,7 @@ it("native Back closes Photo AI and then the ticket step without discarding unse
     screen.getByRole("button", { name: "Choose dock in warehouse-a" }),
   );
   fireEvent.click(screen.getByRole("button", { name: "Photo AI" }));
-  expect(screen.getByText("1 / 20 photos")).toBeVisible();
+  expect(screen.getByText("1 photo ready · up to 20 per read")).toBeVisible();
   expect(URL.revokeObjectURL).not.toHaveBeenCalled();
   expect(mocks.save).not.toHaveBeenCalled();
 });
@@ -426,7 +432,7 @@ it("protects a photo-only collection from a cross-tab warehouse switch", () => {
   ).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
   expect(readStoredWarehouse()).toBe("warehouse-a");
-  expect(screen.getByText("1 / 20 photos")).toBeVisible();
+  expect(screen.getByText("1 photo ready · up to 20 per read")).toBeVisible();
 });
 
 it.each([
@@ -626,7 +632,7 @@ it("names the incomplete tickets in the save blocker and jumps to the first one"
     { target: { value: "SKU-1" } },
   );
   expect(
-    screen.getByText("Ticket #2 needs: Product barcode · Also incomplete: 3."),
+    screen.getByText("Ticket #2 needs: Product barcode · Also incomplete: #3."),
   ).toBeVisible();
   expect(screen.getByRole("button", { name: /^Save/ })).toBeDisabled();
 

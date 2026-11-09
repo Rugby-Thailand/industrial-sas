@@ -32,3 +32,7 @@ Loop 13 refines that presentation after S1-L12-opus-16/17: the desktop organizat
 ## English employee keyword parity (D18)
 
 Product owner, 2026-11-05: “ให้ค้นพบเหมือนกันทั้งสองภาษา”. The query `EMP` must find “ตรวจวันของพนักงาน / Review an employee's day” in both Thai and English. Add the shared `review employee day` alias; preserve the existing permission checks, relevance ranking, and employee/date requirements. This resolves the concrete mixed-result discrepancy reported in S1-L10-opus-12, S1-L12-opus-10 and S1-L13-opus-09.
+
+## D-gate-median — 2026-11-09 (product owner)
+
+A screen passes an auditor's bar when the **median of three independent blind runs** is 9 or higher. Both auditors (gpt-6.1-sol and Opus 5.5) get three runs on the same captures, prompts and runtime summary. Reason: single Opus runs moved ±1 on unchanged screens (loop 14–16), so one run cannot separate UI quality from scoring noise.

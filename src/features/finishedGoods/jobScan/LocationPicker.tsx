@@ -338,7 +338,7 @@ function LocationPickerSession({
             key: "barcode",
             primary: !camera && !ai,
             label: t("scanOrImage"),
-            icon: camera && !ai ? X : ScanIcon,
+            icon: ScanIcon,
             pressed: camera && !ai,
             onSelect: toggleScanner,
           },
@@ -347,7 +347,7 @@ function LocationPickerSession({
                 {
                   key: "photo",
                   label: t("photoAi"),
-                  icon: ai ? X : ScanText,
+                  icon: ScanText,
                   pressed: Boolean(ai),
                   onSelect: togglePhoto,
                 },

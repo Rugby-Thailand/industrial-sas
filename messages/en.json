@@ -1746,7 +1746,7 @@
     "takePhoto": "Take photo",
     "choosePhotos": "Choose photos",
     "photoHint": "Each photo creates one ticket to review.",
-    "photoCount": "{count, plural, other {#}} / {max} photos",
+    "photoCount": "{count, plural, one {# photo} other {# photos}} ready · up to {max} per read",
     "photoLimit": "You can add up to {max} photos.",
     "removePhoto": "Remove photo {index}",
     "collectedPhotos": "Collected photos",

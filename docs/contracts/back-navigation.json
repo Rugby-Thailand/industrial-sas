@@ -9412,7 +9412,7 @@
       "id": "src/features/finishedGoods/PackageScanScreen.tsx#PackageAssignment:units",
       "policy": "presentation",
       "uses": ["branch"],
-      "expectation": "Up to the three most recent retained package identities appear newest first in a div/p heading plus ol/li/span list inside the already owned scanner Dialog, beside its atomic accepted count; it is read-only and adds no remove/reorder action. The Done footer button changes only its visual weight/label (Close at zero) and still calls the same scan(null) close. An accepted resolution leaves the Dialog open; a later rejected resolution retains that same units data and displays the existing error inside the Dialog. No resolver, deduplication, assignment or foreground lifecycle changes. Close and the next Back retain the package draft and exact origin. The invalid-review helper paragraph is shown only while prerequisites are missing; it is inline guidance, not a new step. Valid review keeps its existing button and guard. The accepted badge shows Check only for a nonzero retained count; zero remains neutral. This changes no resolver or lifecycle. Loop16: with zero retained packages the review StickyActionBar (whose Review button was disabled at zero anyway) and its page action inset are not rendered; a plain p under the Packages heading carries the existing next-step hint instead. Once a package is retained the same bar, summary and Review button render with unchanged validity, review Dialog and guard ownership. Done shows the retained count in its label only.",
+      "expectation": "Up to the three most recent retained package identities appear newest first in a div/p heading plus ol/li/span list inside the already owned scanner Dialog, beside its atomic accepted count; it is read-only and adds no remove/reorder action. The Done footer button changes only its visual weight/label (Close at zero) and still calls the same scan(null) close. An accepted resolution leaves the Dialog open; a later rejected resolution retains that same units data and displays the existing error inside the Dialog. No resolver, deduplication, assignment or foreground lifecycle changes. Close and the next Back retain the package draft and exact origin. The invalid-review helper paragraph is shown only while prerequisites are missing; it is inline guidance, not a new step. Valid review keeps its existing button and guard. The accepted badge shows Check only for a nonzero retained count; zero remains neutral. This changes no resolver or lifecycle. Loop16: with zero retained packages the review StickyActionBar (whose Review button was disabled at zero anyway) and its page action inset are not rendered; a plain p under the Packages heading carries the existing next-step hint instead. Once a package is retained the same bar, summary and Review button render with unchanged validity, review Dialog and guard ownership. Done shows the retained count in its label only. Loop17: the order-hint p and same-size CheckboxField (label/span) render only once a package is retained; at zero the page shows the single next-step hint. After the first package, Done scanning uses the default (filled) variant and the camera source becomes outline; both keep their existing close/acquisition handlers.",
       "render": [
         {
           "shape": "and",
@@ -9427,6 +9427,11 @@
             "src/components/ui/StickyActionBar#StickyActionBar",
             "src/components/ui/button#Button"
           ],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": ["p", "src/components/ui/CheckboxControl#CheckboxField"],
           "falsy": []
         },
         {

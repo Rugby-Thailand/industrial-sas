@@ -688,7 +688,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
     return null;
   }
   function ticketNumbers(rows: readonly TicketDraft[]) {
-    const numbers = rows.map((row) => tickets.indexOf(row) + 1);
+    const numbers = rows.map((row) => `#${tickets.indexOf(row) + 1}`);
     return numbers.length > 5
       ? `${numbers.slice(0, 5).join(", ")} +${numbers.length - 5}`
       : numbers.join(", ");

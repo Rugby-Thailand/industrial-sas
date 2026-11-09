@@ -94,7 +94,7 @@ it("collects repeated captures with one shutter click each and sends them togeth
       screen.getByRole("button", { name: "Read with AI (0)" }),
     ) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();
-  expect(screen.getByText("0 / 20 photos")).toBeVisible();
+  expect(screen.getByText("0 photos ready · up to 20 per read")).toBeVisible();
   expect(
     screen.getByRole("button", { name: "Read with AI (0)" }),
   ).toBeDisabled();
@@ -104,28 +104,29 @@ it("collects repeated captures with one shutter click each and sends them togeth
   shoot(shutter);
   shoot(shutter);
   expect(sound.play).toHaveBeenCalledTimes(2);
-  expect(screen.getByText("2 / 20 photos")).toBeVisible();
+  expect(screen.getByText("2 photos ready · up to 20 per read")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Remove photo 1" }));
-  expect(screen.getByText("1 / 20 photos")).toBeVisible();
+  expect(screen.getByText("1 photo ready · up to 20 per read")).toBeVisible();
   expect(container.querySelector("video")).toBe(video);
   expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledOnce();
+  // With photos collected, sending them sits above the camera.
   expect(
     shutter.compareDocumentPosition(
       screen.getByRole("button", { name: "Read with AI (1)" }),
-    ) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ) & Node.DOCUMENT_POSITION_PRECEDING,
   ).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Read with AI (1)" }));
   expect(onSubmit).toHaveBeenCalledWith([
     expect.objectContaining({ type: "image/jpeg" }),
   ]);
   expect(sound.play).toHaveBeenCalledTimes(2);
-  expect(screen.getByText("0 / 20 photos")).toBeVisible();
+  expect(screen.getByText("0 photos ready · up to 20 per read")).toBeVisible();
 });
 
 it("never plays the shutter for gallery photos", async () => {
   await setup();
   gallery(2);
-  expect(screen.getByText("2 / 20 photos")).toBeVisible();
+  expect(screen.getByText("2 photos ready · up to 20 per read")).toBeVisible();
   expect(sound.prime).not.toHaveBeenCalled();
   expect(sound.play).not.toHaveBeenCalled();
 });
@@ -136,10 +137,10 @@ it("enforces the 20-photo limit for gallery selections and in-app captures", asy
   fireEvent.click(shutter);
   // Gallery photos fill the last slot while the capture is still encoding.
   gallery(1);
-  expect(screen.getByText("20 / 20 photos")).toBeVisible();
+  expect(screen.getByText("20 photos ready · up to 20 per read")).toBeVisible();
   act(() => blobs.shift()!(new Blob(["late"], { type: "image/jpeg" })));
   expect(sound.play).not.toHaveBeenCalled();
-  expect(screen.getByText("20 / 20 photos")).toBeVisible();
+  expect(screen.getByText("20 photos ready · up to 20 per read")).toBeVisible();
   expect(shutter).toBeDisabled();
   expect(screen.getByRole("button", { name: "Choose photos" })).toBeDisabled();
   fireEvent.click(shutter);
@@ -151,7 +152,7 @@ it("reports photos beyond the limit without dropping accepted ones", async () =>
   await setup();
   gallery(MAX_PHOTOS - 1);
   gallery(2);
-  expect(screen.getByText("19 / 20 photos")).toBeVisible();
+  expect(screen.getByText("19 photos ready · up to 20 per read")).toBeVisible();
   expect(URL.createObjectURL).toHaveBeenCalledTimes(19);
   expect(screen.getByRole("alert")).toHaveTextContent(
     "You can add up to 20 photos.",
@@ -177,7 +178,7 @@ it("skips reselected gallery duplicates while accepting the rest of a drop", asy
   fireEvent.drop(container.firstElementChild!, {
     dataTransfer: { files: [first, second, second] },
   });
-  expect(screen.getByText("2 / 20 photos")).toBeVisible();
+  expect(screen.getByText("2 photos ready · up to 20 per read")).toBeVisible();
   expect(URL.createObjectURL).toHaveBeenCalledTimes(2);
   fireEvent.click(screen.getByRole("button", { name: "Read with AI (2)" }));
   expect(onSubmit).toHaveBeenCalledWith([first, second]);
@@ -191,7 +192,7 @@ it("allows the same file again after removal and releases each owned preview onc
   fireEvent.change(input, { target: { files: [file] } });
   fireEvent.click(screen.getByRole("button", { name: "Remove photo 1" }));
   fireEvent.change(input, { target: { files: [file] } });
-  expect(screen.getByText("1 / 20 photos")).toBeVisible();
+  expect(screen.getByText("1 photo ready · up to 20 per read")).toBeVisible();
   unmount();
   expect(vi.mocked(URL.revokeObjectURL).mock.calls).toEqual([
     ["blob:photo-0"],
@@ -213,7 +214,7 @@ it("keeps valid photos when a selection also contains invalid or empty files", a
       },
     },
   );
-  expect(screen.getByText("1 / 20 photos")).toBeVisible();
+  expect(screen.getByText("1 photo ready · up to 20 per read")).toBeVisible();
   expect(screen.getByRole("alert")).toHaveTextContent(
     "Choose a non-empty image up to 25 MB",
   );
@@ -281,11 +282,11 @@ it("retains collected photos when acquisition closes and reopens", async () => {
     screen.getByLabelText("Choose photos", { selector: "input" }),
     { target: { files: [file] } },
   );
-  expect(screen.getByText("1 / 20 photos")).toBeVisible();
+  expect(screen.getByText("1 photo ready · up to 20 per read")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Close Photo AI" }));
   expect(URL.revokeObjectURL).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Resume photos" }));
-  expect(screen.getByText("1 / 20 photos")).toBeVisible();
+  expect(screen.getByText("1 photo ready · up to 20 per read")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Read with AI (1)" }));
   expect(submit).toHaveBeenCalledWith([file]);
 });
@@ -300,6 +301,6 @@ it("keeps collection previews when the parent refuses a photo group", async () =
   gallery(2);
   fireEvent.click(screen.getByRole("button", { name: "Read with AI (2)" }));
   expect(submit).toHaveBeenCalledOnce();
-  expect(screen.getByText("2 / 20 photos")).toBeVisible();
+  expect(screen.getByText("2 photos ready · up to 20 per read")).toBeVisible();
   expect(URL.revokeObjectURL).not.toHaveBeenCalled();
 });

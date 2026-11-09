@@ -598,24 +598,29 @@ export function PackageAssignment({
                 </li>
               ))}
             </ol>
-            <p className="text-sm text-muted">
-              {tr(
-                "Order is top to bottom. Remove and rescan a package to change its position.",
-                "ลำดับจากบนลงล่าง หากต้องการเปลี่ยนลำดับให้ลบแล้วสแกนใหม่",
-              )}
-            </p>
-            <CheckboxField
-              checked={sameSize}
-              onChange={(event) => setSameSize(event.target.checked)}
-              label={tr(
-                "Packages are a similar size",
-                "บรรจุภัณฑ์มีขนาดใกล้เคียงกัน",
-              )}
-              description={tr(
-                "Saved with this storage record. Leave unchecked when sizes are mixed.",
-                "บันทึกไว้กับการจัดเก็บนี้ ไม่ต้องเลือกหากขนาดต่างกัน",
-              )}
-            />
+            {/* List-level guidance appears once there is a list. */}
+            {units.length > 0 && (
+              <>
+                <p className="text-sm text-muted">
+                  {tr(
+                    "Order is top to bottom. Remove and rescan a package to change its position.",
+                    "ลำดับจากบนลงล่าง หากต้องการเปลี่ยนลำดับให้ลบแล้วสแกนใหม่",
+                  )}
+                </p>
+                <CheckboxField
+                  checked={sameSize}
+                  onChange={(event) => setSameSize(event.target.checked)}
+                  label={tr(
+                    "Packages are a similar size",
+                    "บรรจุภัณฑ์มีขนาดใกล้เคียงกัน",
+                  )}
+                  description={tr(
+                    "Saved with this storage record. Leave unchecked when sizes are mixed.",
+                    "บันทึกไว้กับการจัดเก็บนี้ ไม่ต้องเลือกหากขนาดต่างกัน",
+                  )}
+                />
+              </>
+            )}
             <h2 className="border-t border-border pt-5 text-lg font-semibold">
               {t("packageScan.location")}
             </h2>
@@ -831,6 +836,8 @@ export function PackageAssignment({
                   disabled={op.busy}
                   closeControl={false}
                   presentation={scanner === "PACKAGES" ? "expanded" : "default"}
+                  // After the first package, Done scanning is the one filled action.
+                  primaryAction={scanner !== "PACKAGES" || !units.length}
                 />
               )}
             </div>
@@ -850,7 +857,9 @@ export function PackageAssignment({
               {t("packageScan.typeInstead")}
             </Button>
             <Button
-              variant="outline"
+              variant={
+                scanner === "PACKAGES" && units.length ? "default" : "outline"
+              }
               disabled={op.busy}
               onClick={() => scan(null)}
             >

@@ -49,6 +49,41 @@ export function PhotoCapture({
 
   const full = photos.length >= limit;
 
+  const actions = (
+    <>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          className="min-h-12"
+          disabled={full}
+          onClick={() => input.current?.click()}
+        >
+          <ImagePlus className="size-5" aria-hidden="true" />
+          {t("choosePhotos")}
+        </Button>
+        <Button
+          type="button"
+          className="min-h-12 min-w-0 flex-1 whitespace-normal"
+          aria-describedby={photoContextId}
+          disabled={!photos.length || photos.length > limit}
+          onClick={() => {
+            const files = getFiles();
+            if (!files.length) return;
+            if (onSubmit(files) === false) return;
+            camera.current?.stop();
+            clear();
+          }}
+        >
+          <Sparkles className="size-4" aria-hidden="true" />
+          {t("sendToAi", { count: photos.length })}
+        </Button>
+      </div>
+      <p id={photoContextId} className="text-sm text-muted">
+        {t("photoHint")}
+      </p>
+    </>
+  );
   return (
     <div
       className="space-y-3"
@@ -110,6 +145,8 @@ export function PhotoCapture({
         />
       )}
 
+      {/* Once photos are collected, sending them is the next step: keep it above the camera. */}
+      {photos.length > 0 && actions}
       <p className="text-sm text-muted">{t("photoFramingHint")}</p>
       <StillPhotoCamera
         documentFrame
@@ -123,37 +160,7 @@ export function PhotoCapture({
         canCapture={canCapture}
         captureDisabled={full}
       />
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          className="min-h-12"
-          disabled={full}
-          onClick={() => input.current?.click()}
-        >
-          <ImagePlus className="size-5" aria-hidden="true" />
-          {t("choosePhotos")}
-        </Button>
-        <Button
-          type="button"
-          className="min-h-12 min-w-0 flex-1 whitespace-normal"
-          aria-describedby={photoContextId}
-          disabled={!photos.length || photos.length > limit}
-          onClick={() => {
-            const files = getFiles();
-            if (!files.length) return;
-            if (onSubmit(files) === false) return;
-            camera.current?.stop();
-            clear();
-          }}
-        >
-          <Sparkles className="size-4" aria-hidden="true" />
-          {t("sendToAi", { count: photos.length })}
-        </Button>
-      </div>
-      <p id={photoContextId} className="text-sm text-muted">
-        {t("photoHint")}
-      </p>
+      {photos.length === 0 && actions}
     </div>
   );
 }

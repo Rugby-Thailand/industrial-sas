@@ -434,7 +434,7 @@ it("requires duplicate review before saving repeated photographed physical units
   expect(mocks.save).not.toHaveBeenCalled();
   expect(
     screen.getByText(
-      "Tickets 1, 2 repeat the same Job No. and product barcode. Review before saving.",
+      "Tickets #1, #2 repeat the same Job No. and product barcode. Review before saving.",
     ),
   ).toBeVisible();
   Element.prototype.scrollIntoView = vi.fn();
@@ -586,7 +586,7 @@ it("the pressed Photo AI mode is the photo panel's only close, retaining photos 
   await waitFor(() =>
     expect(screen.getByRole("button", { name: "Take photo" })).toBeEnabled(),
   );
-  expect(screen.getByText("1 / 20 photos")).toBeVisible();
+  expect(screen.getByText("1 photo ready · up to 20 per read")).toBeVisible();
   fireEvent.click(photo);
   await waitFor(() => expect(window.location.search).not.toContain("overlay"));
   act(() => window.history.back());
@@ -1021,14 +1021,14 @@ it("Forward restores unsent Photo AI photos after Back returns to the location q
       },
     },
   );
-  expect(screen.getByText("1 / 20 photos")).toBeVisible();
+  expect(screen.getByText("1 photo ready · up to 20 per read")).toBeVisible();
   fireEvent.click(photo);
   await waitFor(() => expect(window.location.search).not.toContain("overlay"));
   act(() => window.history.back());
   await screen.findByRole("button", { name: "Choose demo location" });
   act(() => window.history.forward());
   fireEvent.click(await screen.findByRole("button", { name: "Photo AI" }));
-  expect(screen.getByText("1 / 20 photos")).toBeVisible();
+  expect(screen.getByText("1 photo ready · up to 20 per read")).toBeVisible();
   expect(URL.revokeObjectURL).not.toHaveBeenCalled();
   expect(mocks.save).not.toHaveBeenCalled();
 });
