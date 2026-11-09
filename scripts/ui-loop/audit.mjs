@@ -62,6 +62,17 @@ const benchmark = [
   section("\n### Cross-cutting anchors").trim(),
 ].join("\n\n");
 
+// Prefer the short human summary; the raw runtime JSON can be tens of MB.
+function runtimeEvidence() {
+  const summary = join(dir, "runtime-summary.md");
+  const raw = join(dir, "runtime-qa.json");
+  if (existsSync(summary))
+    return `- Verified runtime checks (read-only evidence, not implementer intent): ${summary}. Raw traces: ${raw} (large; optional, open only to confirm a specific point)\n`;
+  if (existsSync(raw))
+    return `- Verified runtime checks (read-only evidence, not implementer intent): ${raw}\n`;
+  return "";
+}
+
 function prompt(group) {
   const blocks = group.map(({ screen, shots }) => {
     const lines = shots.map(
@@ -86,7 +97,7 @@ This is one image group in a full-stage audit. Other groups cover the other scre
 - Rubric (binding): ${PLAN}/rubric.md
 - Accepted decisions (do not score these down): ${PLAN}/decisions.md
 - Product context: PRODUCT.md
-${existsSync(join(dir, "runtime-qa.json")) ? `- Verified runtime checks (read-only evidence, not implementer intent): ${join(dir, "runtime-qa.json")}\n` : ""}- Design system: docs/plans/design-system.md
+${runtimeEvidence()}- Design system: docs/plans/design-system.md
 - Source for these screens: ${spec.sources.join(", ")}. Use it to confirm a finding and to cite file:line, not to imagine UI that is not captured.
 
 ## Benchmark for this module (from docs/research/ui-competitive-benchmark-2026-11-04.md)
