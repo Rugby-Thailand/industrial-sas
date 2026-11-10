@@ -129,21 +129,21 @@ export function PhotoCapture({
         {photos.length > 0 && (
           <ul
             aria-label={t("collectedPhotos")}
-            className="flex min-w-0 flex-1 gap-6 overflow-x-auto pt-3 pr-4 pb-1"
+            className="flex min-w-0 flex-1 gap-2 overflow-x-auto"
           >
             {photos.map((photo, index) => (
-              <li key={photo.id} className="relative shrink-0">
+              <li key={photo.id} className="flex shrink-0 items-center">
                 <JobScanPhotoPreview
                   src={photo.preview}
                   triggerClassName="flex min-h-12 min-w-12 items-center justify-center"
                   thumbnailClassName="h-12 w-9 rounded-md border border-border object-cover"
                 />
-                {/* A small disc on the corner; its 48px touch target extends past the photo. */}
+                {/* Beside the photo, so the two touch targets never overlap. */}
                 <IconButton
                   variant="ghost"
                   onClick={() => remove(photo.id)}
                   label={t("removePhoto", { index: index + 1 })}
-                  className="absolute -top-4 -right-4 size-12 rounded-full hover:bg-transparent"
+                  className="size-12 shrink-0 rounded-full hover:bg-transparent"
                 >
                   <span className="grid size-6 place-items-center rounded-full border border-border bg-surface shadow-sm">
                     <Trash2 className="size-3" aria-hidden="true" />
