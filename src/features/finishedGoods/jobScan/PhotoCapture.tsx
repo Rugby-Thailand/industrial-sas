@@ -83,7 +83,12 @@ export function PhotoCapture({
           {t("sendToAi", { count: photos.length })}
         </Button>
       </div>
-      <p id={photoContextId} className="text-sm text-muted">
+      <p
+        id={photoContextId}
+        className={
+          photos.length > 0 && actionBar ? "sr-only" : "text-sm text-muted"
+        }
+      >
         {t("photoHint")}
       </p>
     </>
@@ -108,12 +113,6 @@ export function PhotoCapture({
         }}
       />
 
-      <div className="min-w-0 space-y-2">
-        <p role="status" className="text-sm text-muted tabular-nums">
-          {t("photoCount", { count: photos.length, max: limit })}
-        </p>
-      </div>
-
       {problem && (
         <Notice
           tone="warning"
@@ -122,35 +121,42 @@ export function PhotoCapture({
         />
       )}
 
-      {/* Compact strip above the camera: every photo stays visible above the send bar. */}
-      {photos.length > 0 && (
-        <ul
-          aria-label={t("collectedPhotos")}
-          className="flex min-w-0 gap-5 overflow-x-auto pt-4 pr-4 pb-1"
-        >
-          {photos.map((photo, index) => (
-            <li key={photo.id} className="relative shrink-0">
-              <JobScanPhotoPreview
-                src={photo.preview}
-                triggerClassName="flex min-h-12 min-w-12 items-center justify-center"
-                thumbnailClassName="h-16 w-12 rounded-md border border-border object-cover"
-              />
-              {/* A small disc on the corner; its 48px touch target extends past the photo. */}
-              <IconButton
-                variant="ghost"
-                onClick={() => remove(photo.id)}
-                label={t("removePhoto", { index: index + 1 })}
-                className="absolute -top-4 -right-4 size-12 rounded-full hover:bg-transparent"
-              >
-                <span className="grid size-6 place-items-center rounded-full border border-border bg-surface shadow-sm">
-                  <Trash2 className="size-3" aria-hidden="true" />
-                </span>
-              </IconButton>
-            </li>
-          ))}
-        </ul>
+      {/* Counter and compact strip share one row so camera, shutter and send bar fit together. */}
+      <div className="flex min-w-0 items-center gap-3">
+        <p role="status" className="shrink-0 text-sm text-muted tabular-nums">
+          {t("photoCount", { count: photos.length, max: limit })}
+        </p>
+        {photos.length > 0 && (
+          <ul
+            aria-label={t("collectedPhotos")}
+            className="flex min-w-0 flex-1 gap-6 overflow-x-auto pt-3 pr-4 pb-1"
+          >
+            {photos.map((photo, index) => (
+              <li key={photo.id} className="relative shrink-0">
+                <JobScanPhotoPreview
+                  src={photo.preview}
+                  triggerClassName="flex min-h-12 min-w-12 items-center justify-center"
+                  thumbnailClassName="h-12 w-9 rounded-md border border-border object-cover"
+                />
+                {/* A small disc on the corner; its 48px touch target extends past the photo. */}
+                <IconButton
+                  variant="ghost"
+                  onClick={() => remove(photo.id)}
+                  label={t("removePhoto", { index: index + 1 })}
+                  className="absolute -top-4 -right-4 size-12 rounded-full hover:bg-transparent"
+                >
+                  <span className="grid size-6 place-items-center rounded-full border border-border bg-surface shadow-sm">
+                    <Trash2 className="size-3" aria-hidden="true" />
+                  </span>
+                </IconButton>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      {photos.length === 0 && (
+        <p className="text-sm text-muted">{t("photoFramingHint")}</p>
       )}
-      <p className="text-sm text-muted">{t("photoFramingHint")}</p>
       <StillPhotoCamera
         documentFrame
         capturePrimary={photos.length === 0}
