@@ -1605,7 +1605,7 @@
       "nextLocation": "Next, scan or enter the storage location.",
       "nextFullness": "Set every package fullness between 1% and 100%.",
       "nextReview": "Ready to review the packages and their order.",
-      "recordingHelp": "What this records",
+      "recordingHelp": "What gets saved",
       "recordingExplanation": "This records a location without measured coordinates.",
       "topToBottom": "Top to bottom",
       "resolveError": {

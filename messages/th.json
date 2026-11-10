@@ -1591,7 +1591,7 @@
       "locationVerified": "ตรวจตำแหน่งแล้ว",
       "location": "ตำแหน่ง",
       "packageCount": "บรรจุภัณฑ์ {count} รายการ",
-      "title": "จัดเก็บบรรจุภัณฑ์ตามฉลาก",
+      "title": "บันทึกการจัดเก็บบรรจุภัณฑ์",
       "packageFullness": "ความเต็ม (%) ของบรรจุภัณฑ์ {code}",
       "removePackage": "ลบบรรจุภัณฑ์ {code}",
       "reviewSummary": "บรรจุภัณฑ์รอตรวจ {count} รายการ",

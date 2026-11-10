@@ -15,7 +15,16 @@ import { Button } from "@/components/ui/button";
 import { CheckboxField } from "@/components/ui/CheckboxControl";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Notice } from "@/components/ui/Notice";
-import { Check, CircleAlert, Minus, Plus, Trash2 } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Check,
+  CircleAlert,
+  Minus,
+  Plus,
+  Trash2,
+} from "lucide-react";
+import { IconButton } from "@/components/ui/IconButton";
 import {
   Dialog,
   DialogContent,
@@ -176,6 +185,15 @@ export function PackageAssignment({
     restored?.locationMethod ?? "MANUAL",
   );
   const [sameSize, setSameSize] = useState(restored?.sameSize ?? false);
+  function move(index: number, step: -1 | 1) {
+    setUnits((current) => {
+      const target = index + step;
+      if (target < 0 || target >= current.length) return current;
+      const next = [...current];
+      [next[index], next[target]] = [next[target]!, next[index]!];
+      return next;
+    });
+  }
   const [physical, setPhysical] = useState(restored?.physical ?? false);
   const [scanner, setScanner] = useState<"PACKAGES" | "LOCATION" | null>(null);
   const scannerRef = useRef<typeof scanner>(null);
@@ -475,13 +493,13 @@ export function PackageAssignment({
                   generation.current++;
                   setCode(value);
                 }}
-                required
                 maxLength={500}
               />
+              {/* Typing is the fallback to scanning, so it is not marked required. */}
               <Button
                 type="submit"
                 variant="outline"
-                disabled={units.length >= 50}
+                disabled={units.length >= 50 || !code.trim()}
               >
                 {tr("Add package", "เพิ่มบรรจุภัณฑ์")}
               </Button>
@@ -498,6 +516,31 @@ export function PackageAssignment({
                         {unit.productName}
                       </span>
                     </p>
+                    {/* Fix the stack order in place instead of removing and rescanning. */}
+                    <div className="flex shrink-0">
+                      <IconButton
+                        variant="ghost"
+                        label={tr(
+                          `Move ${unit.code} up`,
+                          `เลื่อน ${unit.code} ขึ้น`,
+                        )}
+                        disabled={index === 0}
+                        onClick={() => move(index, -1)}
+                      >
+                        <ArrowUp aria-hidden="true" className="size-4" />
+                      </IconButton>
+                      <IconButton
+                        variant="ghost"
+                        label={tr(
+                          `Move ${unit.code} down`,
+                          `เลื่อน ${unit.code} ลง`,
+                        )}
+                        disabled={index === units.length - 1}
+                        onClick={() => move(index, 1)}
+                      >
+                        <ArrowDown aria-hidden="true" className="size-4" />
+                      </IconButton>
+                    </div>
                     <Button
                       variant="ghost"
                       className="min-h-12 shrink-0 text-danger hover:bg-danger-surface hover:text-danger dense:min-h-11"
@@ -512,7 +555,7 @@ export function PackageAssignment({
                       }}
                     >
                       <Trash2 aria-hidden="true" className="size-4" />
-                      {tr("Remove", "ลบ")}
+                      {tr("Remove", "เอาออก")}
                     </Button>
                   </div>
                   <FormField
@@ -624,13 +667,23 @@ export function PackageAssignment({
             <h2 className="border-t border-border pt-5 text-lg font-semibold">
               {t("packageScan.location")}
             </h2>
+            {units.length === 0 && (
+              <p className="text-sm text-muted">
+                {tr(
+                  "Scan the location after the packages.",
+                  "สแกนตำแหน่งหลังสแกนบรรจุภัณฑ์",
+                )}
+              </p>
+            )}
             <Button
               type="button"
               className="min-h-12 w-full sm:w-auto"
               variant={units.length > 0 && !location ? "default" : "outline"}
               onClick={() => scan("LOCATION")}
             >
-              {tr("Scan location", "สแกนตำแหน่ง")}
+              {location
+                ? tr("Rescan location", "สแกนตำแหน่งใหม่")
+                : tr("Scan location", "สแกนตำแหน่ง")}
             </Button>
             <form
               ref={locationForm}
@@ -649,10 +702,13 @@ export function PackageAssignment({
                   setLocation(undefined);
                   setPhysical(false);
                 }}
-                required
                 maxLength={500}
               />
-              <Button type="submit" variant="outline">
+              <Button
+                type="submit"
+                variant="outline"
+                disabled={!locationCode.trim()}
+              >
                 {tr("Verify location", "ตรวจตำแหน่ง")}
               </Button>
               {location && (
@@ -666,7 +722,10 @@ export function PackageAssignment({
                     label={t("packageScan.locationVerified")}
                   />
                   <span className="min-w-0 break-words">
-                    {location.code} · {location.name}
+                    <span className="font-mono slashed-zero">
+                      {location.code}
+                    </span>{" "}
+                    · {location.name}
                   </span>
                 </p>
               )}

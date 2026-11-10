@@ -3548,6 +3548,886 @@
       "captures": "70/70 clean",
       "gatePassed": false,
       "solGatePassed": true
+    },
+    {
+      "loop": 19,
+      "commit": "ba0f1372",
+      "rule": "median of 3 blind runs (D-gate-median)",
+      "phase": "Photo strip above camera pushed the shutter under the send bar (Opus P1); Sol 25/26, Opus 20/26",
+      "scores": {
+        "sol": {
+          "min": 8,
+          "median": 9,
+          "passing": 25,
+          "screens": {
+            "scan-location": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-location-camera": {
+              "runs": [
+                9,
+                9,
+                8
+              ],
+              "median": 9
+            },
+            "scan-location-camera-denied": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-location-image-read": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-tickets-empty": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-ticket-incomplete": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-ticket-complete": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-save-blocked": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-records": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-records-all": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-records-no-match": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-saved": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-records-delete-confirm": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "package-scan": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "package-scan-progress": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "package-scan-camera": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-ticket-manual": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-ticket-photo": {
+              "runs": [
+                9,
+                8,
+                7
+              ],
+              "median": 8
+            },
+            "scan-image-crop": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-record-editor": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-records-loading": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "package-scan-review": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-ticket-dirty-guard": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-editor-dirty-guard": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "package-scan-camera-accepted": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "package-scan-camera-error": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            }
+          }
+        },
+        "opus": {
+          "min": 8,
+          "median": 9,
+          "passing": 20,
+          "screens": {
+            "scan-location": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-location-camera": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-location-camera-denied": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-location-image-read": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-tickets-empty": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-ticket-incomplete": {
+              "runs": [
+                9,
+                9,
+                8
+              ],
+              "median": 9
+            },
+            "scan-ticket-complete": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-save-blocked": {
+              "runs": [
+                8,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-records": {
+              "runs": [
+                8,
+                9,
+                8
+              ],
+              "median": 8
+            },
+            "scan-records-all": {
+              "runs": [
+                8,
+                9,
+                8
+              ],
+              "median": 8
+            },
+            "scan-records-no-match": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-saved": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-records-delete-confirm": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "package-scan": {
+              "runs": [
+                8,
+                9,
+                8
+              ],
+              "median": 8
+            },
+            "package-scan-progress": {
+              "runs": [
+                8,
+                9,
+                8
+              ],
+              "median": 8
+            },
+            "package-scan-camera": {
+              "runs": [
+                8,
+                9,
+                8
+              ],
+              "median": 8
+            },
+            "scan-ticket-manual": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-ticket-photo": {
+              "runs": [
+                8,
+                9,
+                7
+              ],
+              "median": 8
+            },
+            "scan-image-crop": {
+              "runs": [
+                9,
+                9,
+                8
+              ],
+              "median": 9
+            },
+            "scan-record-editor": {
+              "runs": [
+                9,
+                9,
+                8
+              ],
+              "median": 9
+            },
+            "scan-records-loading": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "package-scan-review": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-ticket-dirty-guard": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-editor-dirty-guard": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "package-scan-camera-accepted": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "package-scan-camera-error": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            }
+          }
+        }
+      },
+      "gatePassed": false,
+      "solGatePassed": false
+    },
+    {
+      "loop": 20,
+      "commit": "ef0ec4a4",
+      "rule": "median of 3 blind runs (D-gate-median)",
+      "phase": "Photo-only fix; other screenshots and group results reused from loop 19; Sol 26/26, Opus 22/26",
+      "scores": {
+        "sol": {
+          "min": 9,
+          "median": 9,
+          "passing": 26,
+          "screens": {
+            "scan-location": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-location-camera": {
+              "runs": [
+                9,
+                9,
+                8
+              ],
+              "median": 9
+            },
+            "scan-location-camera-denied": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-location-image-read": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-tickets-empty": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-ticket-incomplete": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-ticket-complete": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-save-blocked": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-records": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-records-all": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-records-no-match": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-saved": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-records-delete-confirm": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "package-scan": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "package-scan-progress": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "package-scan-camera": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-ticket-manual": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-ticket-photo": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-image-crop": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-record-editor": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-records-loading": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "package-scan-review": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-ticket-dirty-guard": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-editor-dirty-guard": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "package-scan-camera-accepted": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "package-scan-camera-error": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            }
+          }
+        },
+        "opus": {
+          "min": 8,
+          "median": 9,
+          "passing": 22,
+          "screens": {
+            "scan-location": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-location-camera": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-location-camera-denied": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-location-image-read": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-tickets-empty": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-ticket-incomplete": {
+              "runs": [
+                9,
+                9,
+                8
+              ],
+              "median": 9
+            },
+            "scan-ticket-complete": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-save-blocked": {
+              "runs": [
+                8,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-records": {
+              "runs": [
+                8,
+                9,
+                8
+              ],
+              "median": 8
+            },
+            "scan-records-all": {
+              "runs": [
+                8,
+                9,
+                8
+              ],
+              "median": 8
+            },
+            "scan-records-no-match": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-saved": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-records-delete-confirm": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "package-scan": {
+              "runs": [
+                8,
+                9,
+                8
+              ],
+              "median": 8
+            },
+            "package-scan-progress": {
+              "runs": [
+                8,
+                9,
+                8
+              ],
+              "median": 8
+            },
+            "package-scan-camera": {
+              "runs": [
+                8,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-ticket-manual": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-ticket-photo": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-image-crop": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-record-editor": {
+              "runs": [
+                9,
+                9,
+                8
+              ],
+              "median": 9
+            },
+            "scan-records-loading": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "package-scan-review": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-ticket-dirty-guard": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "scan-editor-dirty-guard": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "package-scan-camera-accepted": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            },
+            "package-scan-camera-error": {
+              "runs": [
+                9,
+                9,
+                9
+              ],
+              "median": 9
+            }
+          }
+        }
+      },
+      "gatePassed": false,
+      "solGatePassed": true
     }
   ]
 }

@@ -176,7 +176,7 @@ export function JobScanRecordRow({
                 <span key={index}>
                   {index > 0 && (
                     <>
-                      <span aria-hidden="true"> · </span>
+                      <span aria-hidden="true">{"\u00a0· "}</span>
                       <span className="sr-only">{", "}</span>
                     </>
                   )}

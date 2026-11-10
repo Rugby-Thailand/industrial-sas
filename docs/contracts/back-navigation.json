@@ -7885,7 +7885,7 @@
     {
       "id": "src/features/finishedGoods/PackageScanScreen.tsx#PackageAssignment:receiptId",
       "policy": "presentation",
-      "expectation": "Successful assignment replaces command fields with a terminal inventory receipt. Completion closes its owned review, and the receipt cannot resurrect an editable assignment on Back. The retained command form now uses the shared CheckboxField touch wrapper and an inline verified-location badge; the receipt branch, live operation completion, and separately owned scanner/review Dialogs are unchanged. The same Review action now occupies a responsive StickyActionBar within the disabled fieldset, with PageContainer reserving its height. Per-package FormField/Input controls retain the same numeric bounds and update callback while including the package code in their accessible names. The retained form adds Minus/Plus and reset-to-100 controls around the same fill input, with unchanged 1–100 bounds and sameSize rule. These controls do not alter the receipt or completion owner. The retained form puts existing Scan first and moves the unchanged no-coordinates explanation into native inline details/summary. Package Remove stays beside identity; numeric edits, sameSize, review and completion rules stay unchanged. Package and location section headings group the existing retained form; no new step or action. Loop8 caller review: an aria-hidden Trash2 identifies the existing remove action. Scan location precedes its manual form, with the same scan handler and manual focus target; only presentation order changes.",
+      "expectation": "Successful assignment replaces command fields with a terminal inventory receipt. Completion closes its owned review, and the receipt cannot resurrect an editable assignment on Back. The retained command form now uses the shared CheckboxField touch wrapper and an inline verified-location badge; the receipt branch, live operation completion, and separately owned scanner/review Dialogs are unchanged. The same Review action now occupies a responsive StickyActionBar within the disabled fieldset, with PageContainer reserving its height. Per-package FormField/Input controls retain the same numeric bounds and update callback while including the package code in their accessible names. The retained form adds Minus/Plus and reset-to-100 controls around the same fill input, with unchanged 1–100 bounds and sameSize rule. These controls do not alter the receipt or completion owner. The retained form puts existing Scan first and moves the unchanged no-coordinates explanation into native inline details/summary. Package Remove stays beside identity; numeric edits, sameSize, review and completion rules stay unchanged. Package and location section headings group the existing retained form; no new step or action. Loop8 caller review: an aria-hidden Trash2 identifies the existing remove action. Scan location precedes its manual form, with the same scan handler and manual focus target; only presentation order changes. Loop20: the editable (no receipt) branch adds per-package Move up/Move down IconButtons that only reorder the retained draft list in place, plus a muted next-step paragraph before any package exists; the terminal receipt branch and its completion ownership are unchanged.",
       "uses": ["branch"],
       "render": [
         {
@@ -7904,6 +7904,8 @@
             "form",
             "h2",
             "li",
+            "lucide-react#ArrowDown",
+            "lucide-react#ArrowUp",
             "lucide-react#Check",
             "lucide-react#Minus",
             "lucide-react#Plus",
@@ -7915,6 +7917,7 @@
             "span",
             "src/components/ui/CheckboxControl#CheckboxField",
             "src/components/ui/FormField#FormField",
+            "src/components/ui/IconButton#IconButton",
             "src/components/ui/StatusBadge#StatusBadge",
             "src/components/ui/StickyActionBar#StickyActionBar",
             "src/components/ui/button#Button",

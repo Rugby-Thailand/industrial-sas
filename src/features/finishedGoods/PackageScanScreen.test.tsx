@@ -158,6 +158,41 @@ async function review() {
     ).toBeVisible(),
   );
 }
+it("moves a package up or down to fix the stack order without rescanning", async () => {
+  const second = { ...unit, id: "pallet-b", code: "P-B" };
+  mocks.query.mockImplementation(
+    async (name: string, args?: { code?: string }) =>
+      querySuccess(
+        name.endsWith(":resolvePackageCode")
+          ? { ok: true, unit: args?.code === "P-B" ? second : unit }
+          : { ok: true, location },
+      ),
+  );
+  show();
+  await add();
+  fireEvent.change(screen.getByRole("textbox", { name: "Package code" }), {
+    target: { value: "P-B" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Add package" }));
+  await screen.findByRole("button", { name: "Move P-B up" });
+  const order = () =>
+    screen
+      .getAllByRole("spinbutton", { name: /Fullness \(%\) for package/ })
+      .map((input) => input.getAttribute("aria-label"));
+  expect(order()).toEqual([
+    "Fullness (%) for package P-A",
+    "Fullness (%) for package P-B",
+  ]);
+  expect(screen.getByRole("button", { name: "Move P-A up" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Move P-B down" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Move P-B up" }));
+  expect(order()).toEqual([
+    "Fullness (%) for package P-B",
+    "Fullness (%) for package P-A",
+  ]);
+  expect(mocks.query).toHaveBeenCalledTimes(2);
+});
+
 it("fullness touch controls keep the original bounds, manual validation and same-size choice", async () => {
   show();
   await add();

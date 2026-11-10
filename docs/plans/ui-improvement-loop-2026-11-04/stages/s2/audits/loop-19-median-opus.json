@@ -1,0 +1,244 @@
+{
+  "auditor": "opus-5.5",
+  "runs": 3,
+  "screens": [
+    {
+      "id": "scan-location",
+      "scores": [
+        9,
+        9,
+        9
+      ],
+      "median": 9
+    },
+    {
+      "id": "scan-location-camera",
+      "scores": [
+        9,
+        9,
+        9
+      ],
+      "median": 9
+    },
+    {
+      "id": "scan-location-camera-denied",
+      "scores": [
+        9,
+        9,
+        9
+      ],
+      "median": 9
+    },
+    {
+      "id": "scan-location-image-read",
+      "scores": [
+        9,
+        9,
+        9
+      ],
+      "median": 9
+    },
+    {
+      "id": "scan-tickets-empty",
+      "scores": [
+        9,
+        9,
+        9
+      ],
+      "median": 9
+    },
+    {
+      "id": "scan-ticket-incomplete",
+      "scores": [
+        9,
+        9,
+        8
+      ],
+      "median": 9
+    },
+    {
+      "id": "scan-ticket-complete",
+      "scores": [
+        9,
+        9,
+        9
+      ],
+      "median": 9
+    },
+    {
+      "id": "scan-save-blocked",
+      "scores": [
+        8,
+        9,
+        9
+      ],
+      "median": 9
+    },
+    {
+      "id": "scan-records",
+      "scores": [
+        8,
+        9,
+        8
+      ],
+      "median": 8
+    },
+    {
+      "id": "scan-records-all",
+      "scores": [
+        8,
+        9,
+        8
+      ],
+      "median": 8
+    },
+    {
+      "id": "scan-records-no-match",
+      "scores": [
+        9,
+        9,
+        9
+      ],
+      "median": 9
+    },
+    {
+      "id": "scan-saved",
+      "scores": [
+        9,
+        9,
+        9
+      ],
+      "median": 9
+    },
+    {
+      "id": "scan-records-delete-confirm",
+      "scores": [
+        9,
+        9,
+        9
+      ],
+      "median": 9
+    },
+    {
+      "id": "package-scan",
+      "scores": [
+        8,
+        9,
+        8
+      ],
+      "median": 8
+    },
+    {
+      "id": "package-scan-progress",
+      "scores": [
+        8,
+        9,
+        8
+      ],
+      "median": 8
+    },
+    {
+      "id": "package-scan-camera",
+      "scores": [
+        8,
+        9,
+        8
+      ],
+      "median": 8
+    },
+    {
+      "id": "scan-ticket-manual",
+      "scores": [
+        9,
+        9,
+        9
+      ],
+      "median": 9
+    },
+    {
+      "id": "scan-ticket-photo",
+      "scores": [
+        8,
+        9,
+        7
+      ],
+      "median": 8
+    },
+    {
+      "id": "scan-image-crop",
+      "scores": [
+        9,
+        9,
+        8
+      ],
+      "median": 9
+    },
+    {
+      "id": "scan-record-editor",
+      "scores": [
+        9,
+        9,
+        8
+      ],
+      "median": 9
+    },
+    {
+      "id": "scan-records-loading",
+      "scores": [
+        9,
+        9,
+        9
+      ],
+      "median": 9
+    },
+    {
+      "id": "package-scan-review",
+      "scores": [
+        9,
+        9,
+        9
+      ],
+      "median": 9
+    },
+    {
+      "id": "scan-ticket-dirty-guard",
+      "scores": [
+        9,
+        9,
+        9
+      ],
+      "median": 9
+    },
+    {
+      "id": "scan-editor-dirty-guard",
+      "scores": [
+        9,
+        9,
+        9
+      ],
+      "median": 9
+    },
+    {
+      "id": "package-scan-camera-accepted",
+      "scores": [
+        9,
+        9,
+        9
+      ],
+      "median": 9
+    },
+    {
+      "id": "package-scan-camera-error",
+      "scores": [
+        9,
+        9,
+        9
+      ],
+      "median": 9
+    }
+  ],
+  "passing": 20,
+  "total": 26,
+  "min": 8,
+  "median": 9
+}
