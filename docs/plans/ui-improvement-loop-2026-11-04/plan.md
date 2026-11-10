@@ -10,6 +10,10 @@ The owner now authorizes sub-agents to work on multiple parts concurrently and t
 
 The coordinator integrates shared files and merges stages sequentially after updating against current main, resolving review findings, and passing required checks. Run only one heavyweight build, full test suite, browser capture or audit batch at a time on the shared machine. Detailed ownership and resource rules are in [parallel execution](parallel-execution.md).
 
+## Stage 2 checkpoint — passed, 2026-11-10
+
+Loop 21 on source `73bd2d8e` passes the dual gate under the product owner's median-of-3 rule (decisions.md D-gate-median): **gpt-6.1-sol and Opus 5.5 each give all 26 Stage 2 screens a median of 9/10 or higher across three blind runs.** Opus ran as blind Claude Opus 5.5 subagents; Sol through `codex exec`. Both read the same prompts, images and a short runtime summary. Annotated loop 13 → 21 comparisons are in `stages/s2/annotated/checkpoint-loop-21-*.jpg`. Not merged (owner: do not merge yet).
+
 ## Stage 1 checkpoint — integrated source passes, 2026-11-06
 
 Loop 17 on source commit `c2c8067` passes the frozen dual gate: **gpt-6.1-sol and Opus 5.5 each score all 11 screens 9/10** (minimum 9, median 9). All ten independent audit groups exited successfully; Opus ran only through Kiro CLI. This source integrates current main, preserves bilingual `EMP` matching and the approved AI-provider disclosure, repairs retained-workflow Forward, and gives non-saveable dirty dialogs an accurate title.
