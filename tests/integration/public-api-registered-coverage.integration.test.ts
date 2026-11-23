@@ -545,7 +545,7 @@ describe("shipping registered job-ticket action", () => {
           partName: "Synthetic part",
           quantity: 50,
         },
-        raw: "{}",
+        raw: JSON.stringify(extraction),
       },
     });
     expect(transport).toHaveBeenCalledTimes(1);

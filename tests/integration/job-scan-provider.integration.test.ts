@@ -808,7 +808,7 @@ describe("registered extractJobTicket provider selection", () => {
         ok: true,
         mock: false,
         fields: { factoryOrder: "FO1", productBarcodeText: "BOX1" },
-        raw: "{}",
+        raw: modelText,
       },
     });
     expect(transport).toHaveBeenCalledOnce();

@@ -105,7 +105,7 @@ describe("AI usage ledger through authorized actions", () => {
           factoryOrder: "FO1",
           productBarcodeText: "BOX1",
           source: "AI" as const,
-          aiRaw: "synthetic raw model output from an older client",
+          aiRaw: '{"factory_order":"FO1"}',
           aiUsageOperationId: result.requestId,
         },
       ],
@@ -118,7 +118,7 @@ describe("AI usage ledger through authorized actions", () => {
       ctx.db.query("finishedGoodsJobScans").collect(),
     );
     expect(saved).toHaveLength(1);
-    expect(saved[0]?.aiRaw).toBeUndefined();
+    expect(saved[0]?.aiRaw).toBe('{"factory_order":"FO1"}');
     expect(after.summaries[0]?.operationCount).toBe(1);
     expect(after.summaries[0]?.knownCostUsdNano).toBe(588675);
     const reuse = await auth().mutation(

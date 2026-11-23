@@ -297,8 +297,7 @@ export const extractJobTicket = actionWithOrg({
         mock: false,
         aiUsageOperationId: ctx.requestId,
         fields: parseJobTicket(json),
-        // Preserve the response shape for older clients without returning raw output.
-        raw: "{}",
+        raw: JSON.stringify(json),
       };
     } catch {
       console.warn(
@@ -423,7 +422,6 @@ export const saveJobScans = mutationWithOrg({
         const factoryOrder = item.factoryOrder.trim();
         const id = (await ctx.tenantDb.insert(TABLE, {
           ...item,
-          aiRaw: undefined,
           ...customerLink,
           ...(reviewPending === undefined
             ? {}
