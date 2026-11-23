@@ -19,6 +19,7 @@ const modules = Object.fromEntries(
 );
 const transport = vi.fn<typeof fetch>();
 beforeEach(() => {
+  vi.stubEnv("AI_IMAGE_PROVIDER", "openrouter");
   vi.stubEnv("OPENROUTER_API_KEY", "synthetic");
   vi.stubGlobal("fetch", transport);
   transport.mockReset().mockImplementation(async () =>
