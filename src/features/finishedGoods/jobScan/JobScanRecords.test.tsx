@@ -75,6 +75,7 @@ const mocks = vi.hoisted(() => ({
   link: vi.fn(),
   linkVersion: 1,
   linkBatches: [] as Record<string, unknown>[],
+  linkCandidatesNull: false,
   purgeScans:
     vi.fn<
       (args: { ids: string[] }) => Promise<ReturnType<typeof writeSuccess>>
@@ -118,19 +119,21 @@ vi.mock("convex/react", () => ({
   ) => {
     const name = getFunctionName(ref);
     if (name.endsWith(":jobScanLinkCandidates"))
-      return querySuccess({
-        version: mocks.linkVersion,
-        linked: null,
-        products: [
-          {
-            productId: "product-a",
-            updatedAt: 10,
-            sku: "PRODUCT-A",
-            name: "Tray",
-            batches: mocks.linkBatches,
-          },
-        ],
-      });
+      return mocks.linkCandidatesNull
+        ? querySuccess(null)
+        : querySuccess({
+            version: mocks.linkVersion,
+            linked: null,
+            products: [
+              {
+                productId: "product-a",
+                updatedAt: 10,
+                sku: "PRODUCT-A",
+                name: "Tray",
+                batches: mocks.linkBatches,
+              },
+            ],
+          });
     if (name.endsWith(":searchPage"))
       return mocks.searchLocations
         ? mocks.searchLocations(args as unknown as Record<string, unknown>)
@@ -236,6 +239,7 @@ beforeEach(() => {
   mocks.link.mockReset().mockResolvedValue(writeSuccess("scan-a"));
   mocks.linkVersion = 1;
   mocks.linkBatches = [linkBatch()];
+  mocks.linkCandidatesNull = false;
   registerTestMutation(fgRefs.createJobScanLocation, mocks.createLocation);
 
   vi.clearAllMocks();
@@ -2044,6 +2048,27 @@ it("keeps a link choice retired after its candidate disappears and returns or ch
       }),
     ),
   );
+});
+
+it("shows an unavailable alert instead of spinning when link candidates return null for an archived ticket", async () => {
+  mocks.linkCandidatesNull = true;
+  const user = userEvent.setup();
+  renderWithIntl(<JobScanRecordsScreen />, {
+    locale: "en",
+    workspace: false,
+    preserveProviders: true,
+  });
+  await user.click(
+    screen.getByRole("button", { name: "Actions for record FO001" }),
+  );
+  await user.click(
+    await screen.findByRole("menuitem", { name: "Link to product or batch" }),
+  );
+  const dialog = within(
+    await screen.findByRole("dialog", { name: "Link FO001 to finished goods" }),
+  );
+  expect(dialog.getByRole("alert")).toBeInTheDocument();
+  expect(dialog.queryByRole("status")).toBeNull();
 });
 
 it("native Back dismisses the row actions menu before leaving, and a menu handoff leaves no dead entry", async () => {
