@@ -247,7 +247,7 @@ describe("canvas first workspace", () => {
     const original = window.matchMedia;
     const spy = vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
       ...original(query),
-      matches: query === "(max-width: 850px)",
+      matches: query === "(max-width: 1023px)",
     }));
     try {
       show();
@@ -327,7 +327,7 @@ describe("canvas first workspace", () => {
   });
 });
 
-describe("phone workspace (≤580px)", () => {
+describe("phone workspace (<640px)", () => {
   const phone = () => {
     const original = window.matchMedia;
     return vi.spyOn(window, "matchMedia").mockImplementation((query) => ({

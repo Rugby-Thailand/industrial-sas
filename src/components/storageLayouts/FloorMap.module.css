@@ -1,4 +1,7 @@
-/* Map states use the same blue selection and readable neutral surfaces as the app. */
+/* Map states use the same blue selection and readable neutral surfaces as the app.
+   Viewport breakpoints follow the app: phone < 640px (Tailwind sm), tablet
+   < 1024px (lg, the shell's mobile edge). @container floor-workspace rules
+   measure the workspace element itself, not the device. */
 .theme {
   --plan-background: var(--map-background);
   --plan-dot: var(--map-dot);
@@ -206,7 +209,7 @@
   position: sticky;
   bottom: -18px;
 }
-@media (max-width: 580px) {
+@media (max-width: 639px) {
   .metrics {
     gap: 18px;
   }
@@ -363,7 +366,7 @@
   top: 80px;
   z-index: 20;
 }
-@media (max-width: 850px) {
+@media (max-width: 1023px) {
   .workspaceToolbar {
     padding: 4px 8px;
   }
