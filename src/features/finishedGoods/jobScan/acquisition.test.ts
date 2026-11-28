@@ -4,7 +4,7 @@ import {
   MAX_JOB_TICKET_AI_DATA_URL,
   MAX_JOB_TICKET_UPLOAD_BYTES,
 } from "./prepareJobTicketPhoto";
-import type { TicketDraft } from "./ticketDraft";
+import { editTicketField, type TicketDraft } from "./ticketDraft";
 
 type Extraction = Awaited<ReturnType<AcquisitionPorts["extract"]>>;
 type Attachment = Awaited<ReturnType<AcquisitionPorts["upload"]>>;
@@ -447,4 +447,56 @@ it("retries reading and attachment independently, keeps typed fields and ignores
   h.controller.release(key);
   await h.controller.retryReading(key);
   expect(h.ports.extract).toHaveBeenCalledTimes(3);
+});
+
+it("a delayed re-read never refills a field the operator cleared or set to zero", async () => {
+  const h = harness();
+  h.ports.extract.mockResolvedValueOnce({
+    ok: true,
+    requestId: "first",
+    value: {
+      ok: true,
+      mock: false,
+      fields: {
+        factoryOrder: "FO1",
+        productBarcodeText: "SKU",
+        partName: "Tray",
+        quantity: 5,
+      },
+      raw: "{}",
+      aiUsageOperationId: "usage-1",
+    },
+  } as Extraction);
+  h.ports.upload.mockRejectedValueOnce(new Error("network"));
+  await h.controller.acquire(file);
+  const key = h.first().key;
+  // Reading succeeded but the attachment failed; a manual re-read is still
+  // possible from a failed-read ticket, so force a retryable read.
+  h.ports.updateTicket(key, (row) =>
+    editTicketField(editTicketField(row, "partName", ""), "quantity", "0"),
+  );
+  const late = deferred<Extraction>();
+  h.ports.extract.mockImplementationOnce(() => late.promise);
+  h.ports.updateTicket(key, (row) => ({
+    ...row,
+    retryable: { reading: true },
+  }));
+  const retry = h.controller.retryReading(key);
+  late.resolve({
+    ok: true,
+    requestId: "late",
+    value: {
+      ok: true,
+      mock: false,
+      fields: { partName: "Late tray", quantity: 99, customer: "Acme" },
+      raw: "{late}",
+      aiUsageOperationId: "usage-2",
+    },
+  } as Extraction);
+  await retry;
+  expect(h.first().values).toMatchObject({
+    partName: "",
+    quantity: "0",
+    customer: "Acme",
+  });
 });
