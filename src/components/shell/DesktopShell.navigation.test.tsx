@@ -32,8 +32,13 @@ const route = vi.hoisted(() => ({
   replace: vi.fn(),
   locale: "en" as "en" | "th",
   mobile: true,
-  auth: { userId: "user-a", orgId: "org-a" },
+  auth: { userId: "user-a", orgId: "org-a" } as {
+    userId: string;
+    orgId: string;
+    isLoaded?: boolean;
+  },
   aiUsageOnly: false,
+  quickMenu: undefined as unknown,
 }));
 const routeEvent = "test-router-commit";
 function subscribeRoute(listener: () => void) {
@@ -92,20 +97,35 @@ vi.mock("@/i18n/navigation", () => ({
     />
   ),
 }));
-vi.mock("convex/react", () => ({
-  useQuery: () => undefined,
-  useQuery_experimental: () => ({ status: "pending" }),
-  useAction: () => vi.fn(),
-  useConvex: () => ({
-    query: vi.fn(),
-    connectionState: () => ({
-      isWebSocketConnected: true,
-      hasEverConnected: true,
-      connectionCount: 1,
+vi.mock("convex/react", async () => {
+  const { getFunctionName } = await import("convex/server");
+  return {
+    useMutation: () => vi.fn(),
+    useQuery: () => undefined,
+    useQuery_experimental: ({
+      query,
+      args,
+    }: {
+      query: Parameters<typeof getFunctionName>[0];
+      args: unknown;
+    }) =>
+      args !== "skip" &&
+      route.quickMenu !== undefined &&
+      getFunctionName(query) === "workspace/quickMenus:current"
+        ? { status: "success", data: { ok: true, value: route.quickMenu } }
+        : { status: "pending" },
+    useAction: () => vi.fn(),
+    useConvex: () => ({
+      query: vi.fn(),
+      connectionState: () => ({
+        isWebSocketConnected: true,
+        hasEverConnected: true,
+        connectionCount: 1,
+      }),
+      subscribeToConnectionState: () => () => undefined,
     }),
-    subscribeToConnectionState: () => () => undefined,
-  }),
-}));
+  };
+});
 vi.mock("@clerk/nextjs", () => ({
   useAuth: () => ({
     ...route.auth,
@@ -159,6 +179,8 @@ vi.mock("@/components/shell/NavigationPendingIndicator", () => ({
 }));
 
 import { DesktopShell } from "./DesktopShell";
+import { messagesFor } from "@/i18n/messages";
+import { storeQuickMenuCommand } from "@/features/dashboard/quickMenuStore";
 import { useDraftGuard } from "@/components/providers/draftGuard";
 
 function initialRouteTree(
@@ -295,6 +317,8 @@ beforeEach(() => {
   route.mobile = true;
   route.auth = { userId: "user-a", orgId: "org-a" };
   route.aiUsageOnly = false;
+  route.quickMenu = undefined;
+  localStorage.clear();
   window.history.replaceState(
     { __NA: true, appNavigationIndex: 0 },
     "",
@@ -702,6 +726,71 @@ it("mobile same-page menu selection consumes the drawer and the next Back return
     ).toBe(previous),
   );
 });
+
+it.each(["en", "th"] as const)(
+  "mobile pin recovery in %s opens Home through the drawer handoff and Back restores the exact origin",
+  async (locale) => {
+    const labels = messagesFor(locale).Navigation;
+    route.locale = locale;
+    route.auth = { userId: "user-a", orgId: "org-a", isLoaded: true };
+    const clerkScope = { clerkOrgId: "org-a", clerkUserId: "user-a" };
+    route.quickMenu = {
+      clerkScope,
+      actorUserId: "actor-a",
+      version: 4,
+      maxVersion: 100,
+      customized: true,
+      availableKeys: ["hr.today"],
+      pinnedKeys: [],
+    };
+    // An earlier save from Home is still unconfirmed in this browser.
+    storeQuickMenuCommand({
+      requestId: "earlier-request",
+      expectedClerkScope: clerkScope,
+      expectedActorUserId: "actor-a",
+      expectedVersion: 4,
+      pinnedKeys: ["hr.today"],
+    });
+    const origin = `/${locale}/finished-goods/scan?location=wh-1&tag=a&tag=b#scanner`;
+    window.history.replaceState(
+      { __NA: true, appNavigationIndex: 0 },
+      "",
+      origin,
+    );
+    renderWithIntl(
+      <DesktopShell>
+        <Destination />
+      </DesktopShell>,
+      { locale },
+    );
+    fireEvent.click(screen.getByRole("button", { name: labels.openMenu }));
+    const drawer = await screen.findByRole("dialog", { name: labels.primary });
+    if (!within(drawer).queryByRole("link", { name: labels.hrToday }))
+      fireEvent.click(
+        within(drawer).getByRole("button", { name: labels.hrAttendance }),
+      );
+    fireEvent.click(
+      within(drawer).getByRole("button", {
+        name: labels.pinToHome.replace("{label}", labels.hrToday),
+      }),
+    );
+    fireEvent.click(
+      within(drawer).getByRole("link", { name: labels.pinRecoveryAction }),
+    );
+    await settleDestination();
+    expect(window.location.pathname).toBe(`/${locale}/dashboard`);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    act(() => window.history.back());
+    await waitFor(() =>
+      expect(
+        window.location.pathname +
+          window.location.search +
+          window.location.hash,
+      ).toBe(origin),
+    );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  },
+);
 
 it("remounting the mobile shell after navigation does not revive the consumed drawer on Back", async () => {
   const view = renderWithIntl(

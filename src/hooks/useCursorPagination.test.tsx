@@ -194,69 +194,78 @@ it("reads legacy history entries and preserves them when another scope is saved"
 });
 
 describe("remembered page size", () => {
-  beforeEach(() => localStorage.clear());
-  const wide = (matches: boolean) =>
+  const listeners = new Set<() => void>();
+  let wideNow = true;
+  beforeEach(() => {
+    localStorage.clear();
+    listeners.clear();
+    wideNow = true;
     vi.spyOn(window, "matchMedia").mockImplementation(
       (query) =>
         ({
-          matches,
+          get matches() {
+            return query.includes("min-width") && wideNow;
+          },
           media: query,
-          addEventListener: () => undefined,
-          removeEventListener: () => undefined,
+          addEventListener: (_: string, listener: () => void) =>
+            listeners.add(listener),
+          removeEventListener: (_: string, listener: () => void) =>
+            listeners.delete(listener),
         }) as unknown as MediaQueryList,
     );
-
-  it("keeps an opted-in list's size per viewport class and starts at page 1", () => {
-    const media = wide(true);
-    const first = renderHook(() =>
-      useCursorPagination({
-        scope: "customers:org-a:user-a",
-        criteria: { search: "" },
-        rememberSizeAs: "customers:org-a:user-a",
-      }),
+  });
+  const resize = (wide: boolean) =>
+    act(() => {
+      wideNow = wide;
+      for (const listener of [...listeners]) listener();
+    });
+  const list = "customers:null:anonymous";
+  const mount = (criteria: unknown = {}) =>
+    renderHook(() =>
+      useCursorPagination({ scope: list, criteria, rememberSizeAs: list }),
     );
-    act(() => first.result.current.next("cursor-2"));
-    act(() => first.result.current.setPageSize(50));
-    first.unmount();
-    clearCursorPositions();
 
-    const again = renderHook(() =>
-      useCursorPagination({
-        scope: "customers:org-a:user-a",
-        criteria: { search: "shared link criteria" },
-        rememberSizeAs: "customers:org-a:user-a",
-      }),
-    );
-    expect(again.result.current.pageSize).toBe(50);
-    expect(again.result.current.cursor).toBeNull();
-    expect(again.result.current.page).toBe(1);
+  it("rescopes size and cursor by viewport class on a live change and on remount without clearing cached positions", () => {
+    const hook = mount();
+    act(() => hook.result.current.setPageSize(50));
+    act(() => hook.result.current.next("wide-2"));
+    expect(hook.result.current.page).toBe(2);
+
+    resize(false);
+    expect(hook.result.current.pageSize).toBe(20);
+    expect(hook.result.current.cursor).toBeNull();
+    expect(hook.result.current.page).toBe(1);
+    act(() => hook.result.current.setPageSize(100));
+    act(() => hook.result.current.next("compact-2"));
+
+    resize(true);
+    expect(hook.result.current.pageSize).toBe(50);
+    expect(hook.result.current.cursor).toBe("wide-2");
+    hook.unmount();
+
+    // No clearCursorPositions(): the cached wide position must not leak.
+    resize(false);
+    const again = mount();
+    expect(again.result.current.pageSize).toBe(100);
+    expect(again.result.current.cursor).toBe("compact-2");
     again.unmount();
+    resize(true);
+    const wideAgain = mount();
+    expect(wideAgain.result.current.pageSize).toBe(50);
+    expect(wideAgain.result.current.cursor).toBe("wide-2");
+  });
 
-    media.mockRestore();
-    wide(false);
-    const phone = renderHook(() =>
-      useCursorPagination({
-        scope: "customers:org-a:user-a",
-        criteria: {},
-        rememberSizeAs: "customers:org-a:user-a",
-      }),
-    );
-    expect(phone.result.current.pageSize).toBe(20);
+  it("starts changed criteria at page 1 with the class's saved size", () => {
+    localStorage.setItem(`yongkit.pageSize.v1:${list}:wide`, "50");
+    const hook = mount({ search: "shared link criteria" });
+    expect(hook.result.current.pageSize).toBe(50);
+    expect(hook.result.current.page).toBe(1);
+    expect(hook.result.current.cursor).toBeNull();
   });
 
   it("falls back from an unsupported saved size and ignores lists that did not opt in", () => {
-    wide(true);
-    localStorage.setItem(
-      "yongkit.pageSize.v1:customers:org-a:user-a:wide",
-      "37",
-    );
-    const fallback = renderHook(() =>
-      useCursorPagination({
-        scope: "customers:org-a:user-a",
-        criteria: {},
-        rememberSizeAs: "customers:org-a:user-a",
-      }),
-    );
+    localStorage.setItem(`yongkit.pageSize.v1:${list}:wide`, "37");
+    const fallback = mount();
     expect(fallback.result.current.pageSize).toBe(20);
     fallback.unmount();
 
@@ -264,13 +273,15 @@ describe("remembered page size", () => {
       useCursorPagination({ scope: "pallet-moves:wh:p1", criteria: {} }),
     );
     act(() => plain.result.current.setPageSize(100));
+    resize(false);
+    // A list that did not opt in keeps one position across viewport classes.
+    expect(plain.result.current.pageSize).toBe(100);
     expect(
       Object.keys(localStorage).filter((key) => key.includes("pageSize")),
-    ).toEqual(["yongkit.pageSize.v1:customers:org-a:user-a:wide"]);
+    ).toEqual([`yongkit.pageSize.v1:${list}:wide`]);
   });
 
   it("keeps another member's size separate", () => {
-    wide(true);
     localStorage.setItem(
       "yongkit.pageSize.v1:customers:org-a:user-a:wide",
       "100",

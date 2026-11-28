@@ -46,7 +46,6 @@ import {
   useQuickMenuPinning,
   type QuickMenuPinning,
 } from "@/features/dashboard/useQuickMenuPinning";
-import { Link } from "@/i18n/navigation";
 
 /** Every destination row and submenu toggle, nested rows included. */
 const MENU_ROW_SELECTOR = "[data-sidebar=menu-item]";
@@ -129,7 +128,7 @@ export function SidebarNavigation({
             />
           </SidebarMenu>
         )}
-        {pins ? <PinNotice pins={pins} /> : null}
+        {pins ? <PinNotice pins={pins} onNavigate={onNavigate} /> : null}
         {navigationLoading ? (
           <p
             key={waiting ? "waiting" : "loading"}
@@ -350,7 +349,13 @@ function NavigationLeaf({
  * changes); a failure or an unresolved earlier save stays visible with its
  * next step.
  */
-function PinNotice({ pins }: { readonly pins: QuickMenuPinning }) {
+function PinNotice({
+  pins,
+  onNavigate,
+}: {
+  readonly pins: QuickMenuPinning;
+  readonly onNavigate: RowProps["onNavigate"];
+}) {
   const t = useTranslations("Navigation");
   const { notice, pending } = pins;
   const label = (key: Parameters<QuickMenuPinning["toggle"]>[0]) =>
@@ -383,12 +388,17 @@ function PinNotice({ pins }: { readonly pins: QuickMenuPinning }) {
         >
           {visible}{" "}
           {notice?.kind === "recovery" ? (
-            <Link
+            // The drawer's own handoff: it consumes the drawer entry first and
+            // honours the unsaved-work guard, like every destination row.
+            <SidebarNavigationLink
               href={ROUTES.dashboard}
               className="font-medium text-link underline-offset-2 focus-ring hover:underline"
+              {...(onNavigate === undefined
+                ? {}
+                : { navigate: () => onNavigate(ROUTES.dashboard) })}
             >
               {t("pinRecoveryAction")}
-            </Link>
+            </SidebarNavigationLink>
           ) : null}
         </p>
       ) : null}

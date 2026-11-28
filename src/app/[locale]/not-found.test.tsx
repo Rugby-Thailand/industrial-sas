@@ -28,6 +28,7 @@ vi.mock("@/i18n/navigation", () => ({
   ),
 }));
 
+import { retiredRouteReplacement } from "@/lib/navigation";
 import LocaleNotFound from "./not-found";
 
 async function renderNotFound(locale: AppLocale) {
@@ -124,6 +125,10 @@ describe("locale not-found page", () => {
     request.pathname = "/handheldish";
     await renderNotFound("en");
     expect(screen.queryByTestId("not-found-replacement")).toBeNull();
+    // A live dynamic route owns these; not-found never claims them.
+    expect(
+      retiredRouteReplacement("/master-data/storage-layouts/demo"),
+    ).toBeUndefined();
     const links = screen.getByRole("navigation", {
       name: "Application information",
     });

@@ -1245,6 +1245,8 @@ export function packageScanPath(
  * Retired addresses with an audited successor hub. Only the hub is linked:
  * it applies its own permission gate, and no record identity from the old
  * address is carried across. Matches the exact path or anything below it.
+ * Only addresses no live route matches belong here: a dynamic segment such as
+ * storage-layouts/[buildingId] answers its own unknown IDs before not-found.
  */
 const RETIRED_ROUTE_REPLACEMENTS: readonly (readonly [
   string,
@@ -1252,7 +1254,6 @@ const RETIRED_ROUTE_REPLACEMENTS: readonly (readonly [
 ])[] = [
   ["/handheld/attendance", "hr.today"],
   ["/master-data/locations", "planner.storageLayouts"],
-  ["/master-data/storage-layouts/demo", "planner.storageLayouts"],
 ];
 
 export function retiredRouteReplacement(

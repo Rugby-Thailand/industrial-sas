@@ -22,7 +22,7 @@ vi.mock("@clerk/nextjs", () => ({
   useAuth: () => ({ isLoaded: true, userId: "user-a", orgId: "org-a" }),
 }));
 vi.mock("convex/react", () => ({
-  useConvex: () => ({ mutation: state.mutation }),
+  useMutation: () => state.mutation,
   useQuery_experimental: ({ args }: { args: unknown }) =>
     args === "skip" ? { status: "pending" } : state.current,
 }));
@@ -125,7 +125,7 @@ describe("direct Home pinning from the menu", () => {
     ).not.toBeInTheDocument();
 
     fireEvent.click(pinButton("Customers"));
-    const sent = state.mutation.mock.calls[0]![1];
+    const sent = state.mutation.mock.calls[0]![0];
     expect(sent).toMatchObject({
       expectedClerkScope: clerkScope,
       expectedActorUserId: actorUserId,
@@ -177,7 +177,7 @@ describe("direct Home pinning from the menu", () => {
     });
     renderMenu();
     fireEvent.click(pinButton("Finished goods"));
-    expect(state.mutation.mock.calls[0]![1].pinnedKeys).toEqual([
+    expect(state.mutation.mock.calls[0]![0].pinnedKeys).toEqual([
       "planner.customers",
     ]);
     expect(
