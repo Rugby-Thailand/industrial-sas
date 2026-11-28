@@ -617,6 +617,38 @@ describe("BuildingModelWorkspace", () => {
     expect(primaryActive[0]).toHaveAccessibleName("Store goods");
   });
 
+  it("states the final setup step without repeating the header's Review and activate", () => {
+    layoutAccess.activate = true;
+    renderWithIntl(
+      <BuildingModelWorkspace
+        building={building}
+        floors={floors.map((floor, index) => ({
+          ...floor,
+          storageZones:
+            index === 0
+              ? [
+                  {
+                    ...occupiedTestZone(),
+                    mode: "SIMPLE" as const,
+                    positions: [],
+                  },
+                ]
+              : [],
+        }))}
+      />,
+      { locale: "en", workspace: false },
+    );
+    const progress = screen.getByTestId("building-setup-progress");
+    expect(progress).toHaveTextContent("Step 5/5");
+    expect(progress).toHaveTextContent("Ready to activate");
+    expect(within(progress).queryByRole("link")).toBeNull();
+    expect(within(progress).queryByRole("button")).toBeNull();
+    const header = screen.getByRole("banner");
+    expect(
+      within(header).getAllByRole("link", { name: "Review and activate" }),
+    ).toHaveLength(1);
+  });
+
   it("uses one name for the Storage hub matching sidebar navigation in en and th", () => {
     for (const locale of ["en", "th"] as const) {
       const messages = messagesFor(locale);

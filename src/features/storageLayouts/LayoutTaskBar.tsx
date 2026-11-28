@@ -60,6 +60,8 @@ function layoutChecklist(
 /**
  * Compact visible setup progress for Draft buildings, derived from the same
  * checklist used in Layout help. Hidden once a building is Active or Archived.
+ * The final step is text only: the header's primary Review and activate is
+ * the one action for it.
  */
 export function BuildingSetupProgress({
   building,
@@ -77,7 +79,6 @@ export function BuildingSetupProgress({
   readonly onAddPositions: () => void;
 }) {
   const t = useTranslations("StorageLayouts");
-  const canActivate = useCan("masterData.storageLayout.activate");
   if (building.status !== "DRAFT") return null;
 
   const steps = layoutChecklist(building, floors);
@@ -141,14 +142,6 @@ export function BuildingSetupProgress({
           {nextLabel}
           <ArrowRight aria-hidden="true" className="size-3.5" />
         </button>
-      ) : nextStep.key === "activate" && canActivate ? (
-        <Link
-          href={storageReviewPath(building.buildingId)}
-          className="inline-flex min-h-7 items-center gap-1 rounded-sm font-medium text-link underline-offset-4 focus-ring hover:underline"
-        >
-          {nextLabel}
-          <ArrowRight aria-hidden="true" className="size-3.5" />
-        </Link>
       ) : (
         <span className="text-muted">{nextLabel}</span>
       )}
