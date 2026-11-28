@@ -59,17 +59,16 @@ export function resumeAction(row: Row, canManage: boolean) {
         key: row.owner?.mine ? "continue-move" : "open-move",
       } as const;
     case "AWAITING_MEASUREMENT":
+    case "AWAITING_PLACEMENT":
+      if (row.state === "AWAITING_PLACEMENT" && !row.simplePacking)
+        return { href: storagePath(row.palletId), key: "store" } as const;
       return {
-        href: packageScanPath({ unitId: row.palletId }),
+        href: packageScanPath({
+          unitId: row.palletId,
+          ...(row.batchId ? { batchId: row.batchId } : {}),
+        }),
         key: "scan",
       } as const;
-    case "AWAITING_PLACEMENT":
-      return row.sameSize === undefined
-        ? ({ href: storagePath(row.palletId), key: "store" } as const)
-        : ({
-            href: packageScanPath({ unitId: row.palletId }),
-            key: "scan",
-          } as const);
     case "RESERVED":
       return { href: palletPath(row.palletId), key: "place" } as const;
   }

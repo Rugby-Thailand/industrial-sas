@@ -165,6 +165,59 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("open work queue", () => {
+  it("resumes simple packing and measurement in their batch scanner, and measured placement in storage", () => {
+    current = querySuccess({
+      ...queue,
+      groups: {
+        ...queue.groups,
+        measure: [{ ...queue.groups.measure[0]!, batchId: "batch-m" }],
+        place: [
+          {
+            ...queue.groups.place[0]!,
+            key: "unit:measured",
+            palletId: "measured",
+            palletCode: "P-MEASURED",
+            batchId: "batch-s",
+            sameSize: false,
+            simplePacking: false,
+          },
+          {
+            ...queue.groups.place[0]!,
+            key: "unit:simple",
+            palletId: "simple",
+            palletCode: "P-SIMPLE",
+            batchId: "batch-s",
+            sameSize: false,
+            simplePacking: true,
+          },
+        ],
+      },
+    });
+    renderWork();
+    expect(screen.getByText("P-MEASURED").closest("li")).toContainElement(
+      screen.getByRole("link", { name: "Choose storage" }),
+    );
+    expect(
+      screen.getByRole("link", { name: "Choose storage" }),
+    ).toHaveAttribute("href", "/finished-goods/pallets/measured/storage");
+    expect(
+      within(screen.getByText("P-SIMPLE").closest("li")!).getByRole("link", {
+        name: "Scan packages",
+      }),
+    ).toHaveAttribute(
+      "href",
+      "/finished-goods/packages/scan?unitId=simple&batchId=batch-s",
+    );
+    expect(
+      within(section(/^Awaiting measurement/)).getByRole("link", {
+        name: "Scan packages",
+      }),
+    ).toHaveAttribute(
+      "href",
+      "/finished-goods/packages/scan?unitId=pallet-m&batchId=batch-m",
+    );
+  });
+
   it("groups held work by state with age, owner and a resume action into the existing screens", () => {
     renderWork();
     expect(
