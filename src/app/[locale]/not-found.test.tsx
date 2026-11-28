@@ -83,6 +83,11 @@ async function renderNotFound(
     workspace: false,
     ...(environment ? { environment } : {}),
   });
+  // Search loads lazily: settle it so an absent trigger means "not offered",
+  // never "not loaded yet" (the signed-in cases read it synchronously).
+  await act(async () => {
+    await import("@/components/system/NotFoundSearch");
+  });
 }
 
 const signedOut = { authenticated: false, permissionsReady: false };

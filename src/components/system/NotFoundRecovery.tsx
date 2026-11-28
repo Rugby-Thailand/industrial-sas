@@ -1,13 +1,21 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { lazy, Suspense } from "react";
 
 import { START_HREF } from "@/components/shell/pageRecovery";
 import { Button } from "@/components/ui/button";
 import { Link, usePathname } from "@/i18n/navigation";
 import { retiredRouteReplacement } from "@/lib/navigation";
 
-import { NotFoundSearch } from "./NotFoundSearch";
+// As the locale not-found boundary, this module ships with every locale
+// route, public and sign-in pages included. The search stack (provider,
+// dialog, intent resolver) loads only when an unknown address renders.
+const NotFoundSearch = lazy(() =>
+  import("./NotFoundSearch").then((module) => ({
+    default: module.NotFoundSearch,
+  })),
+);
 
 /**
  * The way out of an unknown address. A retired address with an audited
@@ -46,7 +54,9 @@ export function NotFoundRecovery() {
           {t("action")}
         </Link>
       </Button>
-      <NotFoundSearch />
+      <Suspense fallback={null}>
+        <NotFoundSearch />
+      </Suspense>
     </div>
   );
 }
