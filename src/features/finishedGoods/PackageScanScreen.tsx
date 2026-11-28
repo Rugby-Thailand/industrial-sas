@@ -5,6 +5,7 @@ import { useDraftKey } from "@/hooks/useDraftKey";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useConvex, useMutation, useQuery } from "convex/react";
 import { ChevronDown, ChevronUp } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { QueryGate } from "@/components/system/QueryGate";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -72,6 +73,7 @@ export function PackageAssignment({
   batchId,
 }: Context & { warehouseId: string; scope: string }) {
   const { tr } = useFGText();
+  const scanT = useTranslations("JobScan");
   const canManage = useCanManage();
   const convex = useConvex();
   const key = `${scope}:${warehouseId}:${unitId ?? ""}:${batchId ?? ""}`;
@@ -702,6 +704,8 @@ export function PackageAssignment({
               disabled={op.busy}
               presentation="fullscreen"
               guide={scanner === "LOCATION" ? "barcode" : "label"}
+              {...(scanner === "PACKAGES" ? { aim: scanT("aimPackage") } : {})}
+              connectedReader
               closeControl={false}
               progress={
                 <div className="space-y-2">

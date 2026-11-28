@@ -2109,7 +2109,18 @@
       "archiving": "Archiving…",
       "purgeDescription": "These archived job tickets and their saved location details will be permanently removed. This cannot be undone.",
       "purge": "Delete permanently"
-    }
+    },
+    "aimBarcode": "Center the barcode in the frame",
+    "aimLabel": "Center the label or QR code",
+    "aimLocation": "Center the location QR or barcode",
+    "aimTicket": "Center the job ticket barcode",
+    "aimPackage": "Center the package label",
+    "latestCode": "Latest · {code}",
+    "switchCamera": "Switch camera",
+    "readerOpen": "Scan with connected reader",
+    "readerLabel": "Connected reader · ready",
+    "readerHint": "Keep this field focused and scan. Each code is added when the reader sends Enter or Tab.",
+    "readerExit": "Exit reader mode"
   },
   "Hr": {
     "duration": "{hours} h {minutes} min",

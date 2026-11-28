@@ -2695,7 +2695,7 @@
     {
       "id": "src/features/finishedGoods/BarcodeCameraBox.tsx#BarcodeCameraBox:camera",
       "policy": "presentation",
-      "expectation": "This flag controls acquisition hardware inside the current scanner. Starting, retrying or stopping replaces the live guide, permission notice or local Start control. The enclosing package, field, ticket, location or verification dialog owns focus and Back while the camera and image picker share its content.",
+      "expectation": "This flag controls acquisition hardware inside the current scanner. Starting, retrying, switching to another video input, or stopping replaces the live guide and its on-frame aim/latest overlays (aria-hidden; the dock keeps the single live status), the permission notice or the local Start and connected-reader controls. The enclosing package, field, ticket, location or verification dialog owns focus and Back while the camera and image picker share its content.",
       "uses": ["branch", "hidden"],
       "render": [
         {
@@ -2713,13 +2713,36 @@
         },
         {
           "shape": "and",
+          "truthy": [
+            "lucide-react#Flashlight",
+            "src/components/ui/IconButton#IconButton"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": [
+            "lucide-react#SwitchCamera",
+            "src/components/ui/IconButton#IconButton"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": ["p"],
+          "falsy": []
+        },
+        {
+          "shape": "and",
           "truthy": ["src/components/ui/button#Button"],
           "falsy": []
         },
         {
           "shape": "conditional",
           "truthy": [
+            "div",
             "lucide-react#Flashlight",
+            "lucide-react#SwitchCamera",
             "src/components/ui/IconButton#IconButton"
           ],
           "falsy": []
@@ -2737,11 +2760,107 @@
         {
           "shape": "prop:hidden",
           "truthy": [
+            "div",
             "lucide-react#Flashlight",
+            "lucide-react#SwitchCamera",
             "src/components/ui/IconButton#IconButton",
             "src/features/finishedGoods/CameraFrame#CameraFrame"
           ],
           "falsy": []
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/BarcodeCameraBox.tsx#BarcodeCameraBox:reader",
+      "policy": "presentation",
+      "expectation": "Connected-reader (keyboard-wedge) mode is an alternate acquisition source inside the same scanner surface, like the camera flag: it releases the camera stream and shows one focused input whose Enter/Tab-terminated values go to the caller's scoped onCode. Exit reader mode returns to the camera-off state and restores focus to its opener. It adds no history entry; the enclosing scanner dialog owns Back, which closes the whole scanner.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "and",
+          "truthy": [
+            "div",
+            "label",
+            "p",
+            "span",
+            "src/components/ui/button#Button",
+            "src/components/ui/input#Input"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": [
+            "div",
+            "src/features/finishedGoods/CameraFrame#CameraGuide"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": ["lucide-react#Camera", "src/components/ui/button#Button"],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": [
+            "lucide-react#Flashlight",
+            "src/components/ui/IconButton#IconButton"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": [
+            "lucide-react#ScanBarcode",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": [
+            "lucide-react#SwitchCamera",
+            "src/components/ui/IconButton#IconButton"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": ["p"],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": ["src/components/ui/button#Button"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "div",
+            "lucide-react#Flashlight",
+            "lucide-react#SwitchCamera",
+            "src/components/ui/IconButton#IconButton"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p[role=status]"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/Notice#Notice[role=alert]"],
+          "falsy": ["p[role=status]"]
+        }
+      ],
+      "tests": ["src/features/finishedGoods/useBarcodeCamera.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/useBarcodeCamera.test.tsx",
+          "name": "reads a connected reader only from its focused input, deduplicates a repeated trigger and restores focus on exit"
         }
       ]
     },

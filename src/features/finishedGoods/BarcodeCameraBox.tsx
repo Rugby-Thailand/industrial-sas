@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { Camera, Flashlight } from "lucide-react";
+import { useRef, useState, type ReactNode } from "react";
+import { Camera, Flashlight, ScanBarcode, SwitchCamera } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/IconButton";
 import { Notice } from "@/components/ui/Notice";
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { useBarcodeCamera } from "./useBarcodeCamera";
 import {
@@ -47,6 +48,9 @@ export function BarcodeCameraBox({
   guide = "barcode",
   progress,
   actions,
+  aim,
+  latest,
+  connectedReader = false,
   children,
 }: {
   mode: "PACKAGES" | "LOCATION";
@@ -79,6 +83,15 @@ export function BarcodeCameraBox({
   guide?: "barcode" | "label";
   progress?: ReactNode;
   actions?: ReactNode;
+  /** The target-specific prompt shown on the live frame (and announced once). */
+  aim?: string;
+  /** The last recognized code, shown on a compact rail at the frame's bottom. */
+  latest?: string | undefined;
+  /**
+   * Offer a keyboard-wedge (HID) reader mode: a dedicated focused input whose
+   * terminated values go to the same scoped `onCode` handler as the camera.
+   */
+  connectedReader?: boolean;
   children?: (scan: { stopCamera: () => void }) => ReactNode;
 }) {
   const t = useTranslations("JobScan");
@@ -87,6 +100,11 @@ export function BarcodeCameraBox({
   const [imageSession, setImageSession] = useState(0);
   const video = useVideoAspect(16 / 9);
   if (disabled && camera) setCamera(false);
+  const [reader, setReader] = useState(false);
+  const readerInput = useRef<HTMLInputElement>(null);
+  const readerOpener = useRef<HTMLButtonElement>(null);
+  const readerSeen = useRef<{ code: string; at: number } | null>(null);
+  if (disabled && reader) setReader(false);
   const {
     videoRef,
     state,
@@ -94,13 +112,24 @@ export function BarcodeCameraBox({
     torchAvailable,
     torchOn,
     toggleTorch,
+    canSwitchCamera,
+    switchCamera,
     start,
     stop,
   } = useBarcodeCamera({
     mode,
-    active: camera && !disabled,
+    active: camera && !disabled && !reader,
     onCode: receive,
   });
+  const aimText =
+    aim ??
+    t(
+      mode === "LOCATION"
+        ? "aimLocation"
+        : guide === "label"
+          ? "aimLabel"
+          : "aimBarcode",
+    );
   function receive(code: string) {
     if (disabled) return;
     if (stopAfterScan) close();
@@ -113,7 +142,28 @@ export function BarcodeCameraBox({
   const retry = failed && !cameraBlocked;
   const startupPending = !camera && state === "STARTING";
   const scanDisabled = disabled || startupPending;
+  function receiveFromReader(raw: string, now: number) {
+    const code = raw.trim();
+    if (!code || disabled) return;
+    // Readers can repeat one trigger; the camera applies the same 1 s window.
+    const last = readerSeen.current;
+    if (last && last.code === code && now - last.at < 1000) return;
+    readerSeen.current = { code, at: now };
+    receive(code);
+  }
+  function openReader() {
+    if (disabled) return;
+    stop();
+    setCamera(false);
+    setReader(true);
+  }
+  function exitReader() {
+    setReader(false);
+    // Restore focus to the control that entered reader mode.
+    queueMicrotask(() => readerOpener.current?.focus());
+  }
   function close() {
+    setReader(false);
     stop();
     setCamera(false);
     setImageSession((session) => session + 1);
@@ -121,14 +171,17 @@ export function BarcodeCameraBox({
   }
   function open() {
     if (scanDisabled || cameraBlocked) return;
+    setReader(false);
     onStart?.();
     onImageReviewChange?.(undefined);
     setImageSession((session) => session + 1);
     if (camera) start();
     else setCamera(true);
   }
-  const status =
-    feedback ?? (camera && state === "ACTIVE" ? t("pointCamera") : undefined);
+  const live = camera && state === "ACTIVE";
+  // The visible prompt sits on the frame; the dock keeps one live region.
+  const status = feedback ?? (live ? aimText : undefined);
+  const statusOnFrame = feedback === undefined && live;
   return (
     <div className={fullscreen ? fullscreenCameraLayoutClass : "space-y-3"}>
       <CameraFrame
@@ -146,19 +199,37 @@ export function BarcodeCameraBox({
         onClose={closeControl ? close : undefined}
         closeLabel={t("stopCamera")}
         topStart={
-          torchAvailable ? (
-            <IconButton
-              variant="ghost"
-              className={cameraOverlayButtonClass}
-              aria-pressed={torchOn}
-              label={t("flashlight")}
-              onClick={() => void toggleTorch()}
-            >
-              <Flashlight
-                className="size-5 drop-shadow-sm"
-                aria-hidden="true"
-              />
-            </IconButton>
+          torchAvailable || canSwitchCamera ? (
+            // Stacked, so the centred prompt keeps the top edge's middle.
+            <div className="flex flex-col gap-2">
+              {torchAvailable && (
+                <IconButton
+                  variant="ghost"
+                  className={cameraOverlayButtonClass}
+                  aria-pressed={torchOn}
+                  label={t("flashlight")}
+                  onClick={() => void toggleTorch()}
+                >
+                  <Flashlight
+                    className="size-5 drop-shadow-sm"
+                    aria-hidden="true"
+                  />
+                </IconButton>
+              )}
+              {canSwitchCamera && (
+                <IconButton
+                  variant="ghost"
+                  className={cameraOverlayButtonClass}
+                  label={t("switchCamera")}
+                  onClick={switchCamera}
+                >
+                  <SwitchCamera
+                    className="size-5 drop-shadow-sm"
+                    aria-hidden="true"
+                  />
+                </IconButton>
+              )}
+            </div>
           ) : undefined
         }
       >
@@ -179,6 +250,25 @@ export function BarcodeCameraBox({
               className="pointer-events-none absolute inset-x-[10%] top-[37.5%] h-1/4 rounded-xl border-2 border-white/80"
             />
           ))}
+        {live && (
+          // Guidance sits at the frame's top edge, clear of the reticle.
+          <p
+            aria-hidden="true"
+            data-testid="camera-aim"
+            className="pointer-events-none absolute inset-x-0 top-5 mx-auto w-fit max-w-[calc(100%-7.5rem)] truncate rounded-full bg-black/65 px-3 py-1 text-center text-xs font-medium text-white sm:text-sm"
+          >
+            {aimText}
+          </p>
+        )}
+        {live && latest && (
+          <p
+            aria-hidden="true"
+            data-testid="camera-latest"
+            className="pointer-events-none absolute inset-x-0 bottom-3 mx-auto w-fit max-w-[calc(100%-1.5rem)] truncate rounded-full bg-black/65 px-3 py-1 font-mono text-xs text-white sm:text-sm"
+          >
+            {t("latestCode", { code: latest })}
+          </p>
+        )}
       </CameraFrame>
       <div className={fullscreen ? fullscreenCameraDockClass : "space-y-3"}>
         {camera && error ? (
@@ -201,10 +291,49 @@ export function BarcodeCameraBox({
               : {})}
           />
         ) : status ? (
-          <p role="status" aria-live="polite" className="min-h-5 text-sm">
+          <p
+            role="status"
+            aria-live="polite"
+            className={statusOnFrame ? "sr-only" : "min-h-5 text-sm"}
+          >
             {status}
           </p>
         ) : null}
+        {reader && (
+          <div className="space-y-2 rounded-lg border border-link/40 bg-accent-surface p-3">
+            <label className="block space-y-1 text-sm">
+              <span className="font-medium">{t("readerLabel")}</span>
+              <Input
+                ref={readerInput}
+                // A dedicated, visibly focused target: keystrokes elsewhere
+                // never reach the scoped handler.
+                autoFocus
+                autoComplete="off"
+                autoCapitalize="off"
+                spellCheck={false}
+                enterKeyHint="done"
+                disabled={disabled}
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter" && event.key !== "Tab") return;
+                  const value = event.currentTarget.value;
+                  if (!value.trim()) return;
+                  event.preventDefault();
+                  event.currentTarget.value = "";
+                  receiveFromReader(value, event.timeStamp);
+                }}
+              />
+            </label>
+            <p className="text-xs text-muted">{t("readerHint")}</p>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-12 w-full"
+              onClick={exitReader}
+            >
+              {t("readerExit")}
+            </Button>
+          </div>
+        )}
         {camera && retry && (
           <Button
             type="button"
@@ -226,6 +355,19 @@ export function BarcodeCameraBox({
           >
             <Camera className="size-4" aria-hidden="true" />
             {t("startCamera")}
+          </Button>
+        )}
+        {connectedReader && !reader && (
+          <Button
+            ref={readerOpener}
+            type="button"
+            variant="ghost"
+            className="min-h-12 w-full"
+            onClick={openReader}
+            disabled={disabled}
+          >
+            <ScanBarcode className="size-4" aria-hidden="true" />
+            {t("readerOpen")}
           </Button>
         )}
         {progress}

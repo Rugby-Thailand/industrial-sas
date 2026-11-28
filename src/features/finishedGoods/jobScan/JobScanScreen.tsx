@@ -933,6 +933,13 @@ function JobScanWorkflow({
                 onCode={onBarcode}
                 closeControl={false}
                 presentation="fullscreen"
+                aim={t("aimTicket")}
+                latest={
+                  lastWrite
+                    ? Object.values(lastWrite.codes).join(" · ") || undefined
+                    : undefined
+                }
+                connectedReader
                 feedback={feedback ?? (lastWrite ? "" : undefined)}
                 progress={
                   <ScanProgress

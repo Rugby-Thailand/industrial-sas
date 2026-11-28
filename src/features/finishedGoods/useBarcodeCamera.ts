@@ -27,6 +27,32 @@ function stopDecoder(controls: IScannerControls | undefined) {
   }
 }
 
+/**
+ * An explicit camera choice lasts for this page session. It is a preference,
+ * not identity: a device that disappears falls back to the default rear camera.
+ */
+let chosenCamera: string | undefined;
+/** Tests only. */
+export function resetChosenCamera() {
+  chosenCamera = undefined;
+}
+
+const REAR = /back|rear|environment|world|หลัง/i;
+
+/** Viable alternates, rear-facing inputs first, in a stable device order. */
+async function videoInputs(): Promise<string[]> {
+  const devices = await navigator.mediaDevices
+    ?.enumerateDevices?.()
+    .catch(() => []);
+  const inputs = (devices ?? []).filter(
+    (device) => device.kind === "videoinput" && device.deviceId,
+  );
+  return [
+    ...inputs.filter((device) => REAR.test(device.label)),
+    ...inputs.filter((device) => !REAR.test(device.label)),
+  ].map((device) => device.deviceId);
+}
+
 /** Acquisition only: canonical identity validation and deduplication belong to the session. */
 export function useBarcodeCamera({
   active,
@@ -43,6 +69,11 @@ export function useBarcodeCamera({
   const [torchAvailable, setTorchAvailable] = useState(false);
   const [torchOn, setTorchOn] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [deviceId, setDeviceId] = useState(chosenCamera);
+  const [cameras, setCameras] = useState<{
+    current?: string | undefined;
+    all: string[];
+  }>({ all: [] });
   const controlsRef = useRef<IScannerControls | null>(null);
   const generation = useRef(0);
   const releaseRef = useRef<(() => void) | null>(null);
@@ -70,6 +101,7 @@ export function useBarcodeCamera({
       if (!current()) return;
       setTorchAvailable(false);
       setTorchOn(false);
+      setCameras({ all: [] });
       if (!active || !video) {
         setState("OFF");
         return;
@@ -86,14 +118,35 @@ export function useBarcodeCamera({
         const { BrowserMultiFormatReader } = await import("@zxing/browser");
         if (!current()) return;
         failedDuring = "STARTUP";
-        stream = await navigator.mediaDevices.getUserMedia({
+        const constraints = (exact?: string) => ({
           audio: false,
           video: {
-            facingMode: { ideal: "environment" },
+            ...(exact
+              ? { deviceId: { exact } }
+              : { facingMode: { ideal: "environment" } }),
             width: { ideal: 1920 },
             height: { ideal: 1080 },
           },
         });
+        try {
+          stream = await navigator.mediaDevices.getUserMedia(
+            constraints(deviceId),
+          );
+        } catch (cause) {
+          const name =
+            typeof cause === "object" && cause !== null && "name" in cause
+              ? cause.name
+              : "";
+          // A remembered camera that disappeared reverts to the default.
+          if (
+            !deviceId ||
+            !["OverconstrainedError", "NotFoundError"].includes(String(name))
+          )
+            throw cause;
+          if (chosenCamera === deviceId) chosenCamera = undefined;
+          if (!current()) return;
+          stream = await navigator.mediaDevices.getUserMedia(constraints());
+        }
         if (!current()) {
           release();
           return;
@@ -195,6 +248,10 @@ export function useBarcodeCamera({
           (MediaTrackCapabilities & { torch?: boolean }) | undefined;
         setTorchAvailable(Boolean(capabilities?.torch && controls.switchTorch));
         setState("ACTIVE");
+        // Labels and alternates are only meaningful once permission is granted.
+        const all = await videoInputs();
+        if (current())
+          setCameras({ current: track?.getSettings?.().deviceId, all });
       } catch (cause) {
         release();
         if (!current()) return;
@@ -218,7 +275,7 @@ export function useBarcodeCamera({
       disposed = true;
       release();
     };
-  }, [active, mode, attempt]);
+  }, [active, mode, attempt, deviceId]);
 
   const toggleTorch = useCallback(async () => {
     const controls = controlsRef.current;
@@ -242,6 +299,21 @@ export function useBarcodeCamera({
     releaseRef.current?.();
   }, []);
 
+  /** Another viable input exists: offer an explicit switch. */
+  const canSwitchCamera = state === "ACTIVE" && cameras.all.length > 1;
+  const switchCamera = useCallback(() => {
+    if (cameras.all.length < 2) return;
+    // An unreported current input is the default, the first (rear) one.
+    const at = Math.max(0, cameras.all.indexOf(cameras.current ?? ""));
+    const next = cameras.all[(at + 1) % cameras.all.length]!;
+    chosenCamera = next;
+    // Invalidate the running stream's callbacks before the new one starts.
+    generation.current += 1;
+    releaseRef.current?.();
+    setDeviceId(next);
+    setAttempt((value) => value + 1);
+  }, [cameras]);
+
   return {
     videoRef,
     state,
@@ -249,6 +321,8 @@ export function useBarcodeCamera({
     torchAvailable,
     torchOn,
     toggleTorch,
+    canSwitchCamera,
+    switchCamera,
     stop,
     start: () => setAttempt((value) => value + 1),
   };

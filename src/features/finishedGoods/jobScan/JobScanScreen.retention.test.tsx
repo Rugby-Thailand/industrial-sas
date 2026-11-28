@@ -1,3 +1,4 @@
+import userEvent from "@testing-library/user-event";
 import {
   getTestMutation,
   registerTestMutation,
@@ -332,6 +333,36 @@ it("protects a photo-only collection from a cross-tab warehouse switch", () => {
   fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
   expect(readStoredWarehouse()).toBe("warehouse-a");
   expect(screen.getByText("1 / 20 photos")).toBeVisible();
+});
+
+it("guides ticket scans on the frame and adds tickets from a connected reader through the same scoped intake", async () => {
+  const user = userEvent.setup();
+  start();
+  fireEvent.click(screen.getByRole("button", { name: "Scan code" }));
+  const dialog = within(screen.getByRole("dialog", { name: "Scan code" }));
+  expect(dialog.getByTestId("camera-aim")).toHaveTextContent(
+    "Center the job ticket barcode",
+  );
+  act(() => mocks.camera!("FOM6909081"));
+  expect(dialog.getByTestId("camera-latest")).toHaveTextContent(
+    "Latest · FOM6909081",
+  );
+  await user.click(
+    dialog.getByRole("button", { name: "Scan with connected reader" }),
+  );
+  const reader = dialog.getByRole("textbox", {
+    name: "Connected reader · ready",
+  });
+  expect(reader).toHaveFocus();
+  await user.keyboard("PRODUCT-9{Enter}");
+  // The reader value reaches the same intake as a camera code.
+  expect(screen.getByRole("dialog", { name: "Scan code" })).toHaveTextContent(
+    "Latest → ticket #1 · Product barcode PRODUCT-9",
+  );
+  await user.click(dialog.getByRole("button", { name: "Exit reader mode" }));
+  expect(
+    dialog.queryByRole("textbox", { name: "Connected reader · ready" }),
+  ).toBeNull();
 });
 
 it("shows which ticket each scan filled in the fullscreen dock, even while paused", async () => {
