@@ -3,7 +3,6 @@ import { completeTask } from "@/lib/taskNavigation";
 import { resolveWriteError } from "@/lib/resolveWriteError";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { drafts, sessionPreferences } from "@/lib/browser/storage";
-import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 
 import { useMutation, useQuery } from "convex/react";
 import { useEffect, useRef, useState } from "react";
