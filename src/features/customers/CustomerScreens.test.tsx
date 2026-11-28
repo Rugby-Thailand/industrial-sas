@@ -1420,7 +1420,7 @@ describe("new customer", () => {
       fireEvent.click(screen.getByRole("button", { name: "Save customer" }));
     });
     expect(await screen.findByTestId("customer-save-error")).toHaveTextContent(
-      "Check the marked field.",
+      "Check customer details and try again.",
     );
     expect(screen.getByRole("textbox", { name: /Customer name/ })).toHaveValue(
       "Unmapped refusal",

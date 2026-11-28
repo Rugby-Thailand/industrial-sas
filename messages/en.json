@@ -1188,7 +1188,7 @@
     "versionConflictBody": "Your edits are still here. Loading the latest version replaces them.",
     "reloadLatest": "Discard my edits and load the latest",
     "errors": {
-      "FIELD_INVALID": "Check the marked field.",
+      "FIELD_INVALID": "Check customer details and try again.",
       "DUPLICATE_KEY": "Another customer already uses this code.",
       "VERSION_CONFLICT": "Someone else changed this customer while you were editing",
       "NOT_FOUND": "This customer no longer exists.",

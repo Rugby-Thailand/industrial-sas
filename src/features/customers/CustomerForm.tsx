@@ -217,7 +217,7 @@ const TOP_LEVEL_INPUTS = new Set([
 /**
  * The rendered control a refusal belongs to: an input id suffix, the
  * establishment choice, or undefined when no control shows it (the form
- * notice explains it instead). Mirrors the prefixes `fieldError` matches.
+ * notice explains it instead). Both focus and field messages use this mapping.
  */
 function refusedControl(
   failure: CustomerWriteFailure | undefined,
@@ -343,9 +343,10 @@ function CustomerFormBody({
       if (name === "name") duplicates.forget();
     },
   });
-  const fieldError = (prefix: string) =>
-    failure?.code === "FIELD_INVALID" && failure.field?.startsWith(prefix)
-      ? t(`fieldErrors.${failure.field.split(".")[0] ?? "generic"}`, {
+  const invalidControl = refusedControl(failure);
+  const fieldError = (control: CustomerDraftField) =>
+    failure?.code === "FIELD_INVALID" && invalidControl === control
+      ? t(`fieldErrors.${failure.field?.split(".")[0] ?? "generic"}`, {
           reason: failure.reason ?? "",
         })
       : undefined;
@@ -496,7 +497,7 @@ function CustomerFormBody({
       ? undefined
       : failure.code === "FIELD_INVALID"
         ? // A refusal with no control to mark is explained here instead.
-          refusedControl(failure) === undefined
+          invalidControl === undefined
           ? t("errors.FIELD_INVALID")
           : undefined
         : t(`errors.${failure.code}`);
@@ -709,9 +710,7 @@ function CustomerFormBody({
                 id={`${idPrefix}-${name}`}
                 label={t(label)}
                 className={span}
-                error={fieldError(
-                  `deliveryAddress.${name === "addressLabel" ? "label" : name === "addressLine" ? "line" : name}`,
-                )}
+                error={fieldError(name)}
               >
                 {(props) => (
                   <Input
@@ -739,7 +738,7 @@ function CustomerFormBody({
             <FormField
               id={`${idPrefix}-contactName`}
               label={t("contactName")}
-              error={fieldError("contact.name")}
+              error={fieldError("contactName")}
             >
               {(props) => (
                 <Input {...props} {...field("contactName")} maxLength={200} />
@@ -748,7 +747,7 @@ function CustomerFormBody({
             <FormField
               id={`${idPrefix}-contactRole`}
               label={t("contactRole")}
-              error={fieldError("contact.role")}
+              error={fieldError("contactRole")}
             >
               {(props) => (
                 <Input {...props} {...field("contactRole")} maxLength={200} />
@@ -757,7 +756,7 @@ function CustomerFormBody({
             <FormField
               id={`${idPrefix}-phone`}
               label={t("phone")}
-              error={fieldError("contact.phone")}
+              error={fieldError("phone")}
             >
               {(props) => (
                 <Input
@@ -772,7 +771,7 @@ function CustomerFormBody({
             <FormField
               id={`${idPrefix}-email`}
               label={t("email")}
-              error={fieldError("contact.email")}
+              error={fieldError("email")}
             >
               {(props) => (
                 <Input
@@ -929,6 +928,7 @@ function EstablishmentField({
               name={`${idPrefix}-establishment`}
               value={value}
               checked={draft.establishment === value}
+              aria-describedby={describeChoice ? errorId : undefined}
               onChange={() => onChange({ establishment: value })}
               className="sr-only"
             />
