@@ -23,7 +23,7 @@ export default function PublicInfoLayout({
       ) : null}
       <main
         lang="en"
-        className="space-y-4 text-sm leading-7 [&_a]:text-link [&_a]:underline [&_a]:underline-offset-4 [&_h1]:text-2xl [&_h1]:font-semibold [&_h1]:tracking-tight [&_h2]:mt-6 [&_h2]:text-lg [&_h2]:font-semibold [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-6"
+        className="space-y-4 text-sm leading-7 wrap-anywhere [&_a]:text-link [&_a]:underline [&_a]:underline-offset-4 [&_h1]:text-2xl [&_h1]:font-semibold [&_h1]:tracking-tight [&_h2]:mt-6 [&_h2]:text-lg [&_h2]:font-semibold [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-6"
       >
         {children}
       </main>

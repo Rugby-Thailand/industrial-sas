@@ -22,6 +22,20 @@ export const feature = literals<Feature>(FEATURES);
 export const status = literals<UsageStatus>(USAGE_STATUSES);
 export const provider = v.union(v.literal("OPENROUTER"), v.literal("OPENAI"));
 
+const clerkScope = v.object({
+  clerkOrgId: v.string(),
+  clerkUserId: v.string(),
+});
+export type UsageClerkScope = Infer<typeof clerkScope>;
+
+// Optional for older clients. Current report readers bind each request to the
+// active account so Convex reauthentication cannot mix organizations.
+export const reportScopeArgs = { expectedClerkScope: v.optional(clerkScope) };
+export const reportScopePreconditions = {
+  expectedClerkScope: (args: { expectedClerkScope?: UsageClerkScope }) =>
+    args.expectedClerkScope,
+};
+
 export const usageFields = {
   providerGenerationId: v.optional(v.string()),
   actualModel: v.optional(v.string()),

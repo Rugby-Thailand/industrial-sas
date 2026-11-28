@@ -6696,6 +6696,10 @@
         {
           "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
           "name": "retries the same filtered report after a query failure and hides denied scope"
+        },
+        {
+          "file": "src/features/aiUsage/AiUsageScreen.clock.test.tsx",
+          "name": "does not redisplay a report after an authorization error on clock refresh"
         }
       ],
       "render": [
@@ -7173,13 +7177,28 @@
     {
       "id": "src/features/aiUsage/RecentActivity.tsx#RecentActivity:expanded",
       "policy": "presentation",
-      "expectation": "Activity detail reveals read-only table definition data within its row, without replacing the report.",
+      "expectation": "The failed status or successful operation time opens only its inline read-only call details. The operation ID copy reports status in place without a foreground entry.",
       "uses": ["branch"],
       "render": [
         {
           "shape": "conditional",
-          "truthy": ["dd", "div", "dl", "dt", "td", "tr"],
+          "truthy": [
+            "CopyOperationReference",
+            "dd",
+            "div",
+            "dl",
+            "dt",
+            "td",
+            "tr"
+          ],
           "falsy": []
+        }
+      ],
+      "tests": ["src/features/aiUsage/AiUsageScreen.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
+          "name": "opens a failed operation from its status and copies only its operation ID"
         }
       ]
     },
@@ -12605,29 +12624,10 @@
         {
           "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
           "name": "retries the same filtered report after a query failure and hides denied scope"
-        }
-      ]
-    },
-    {
-      "id": "src/features/aiUsage/AiUsageScreen.tsx#UsageReport:exportState",
-      "policy": "presentation",
-      "expectation": "An export in the live report scope changes the toolbar action state. A failure shows an inline Retry export action. An obsolete export is discarded without opening a foreground.",
-      "uses": ["branch"],
-      "render": [
-        {
-          "shape": "conditional",
-          "truthy": [
-            "src/components/ui/Notice#Notice[role=alert]",
-            "src/components/ui/button#Button"
-          ],
-          "falsy": []
-        }
-      ],
-      "tests": ["src/features/aiUsage/AiUsageScreen.test.tsx"],
-      "cases": [
+        },
         {
           "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
-          "name": "discards an older export when the operator changes report filters"
+          "name": "allows a new export after a report failure and retry of the same scope"
         }
       ]
     }

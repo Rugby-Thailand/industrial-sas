@@ -15,6 +15,7 @@ const state = vi.hoisted(() => ({
   access: { status: "READY", permissions: ["aiUsage.read"] } as {
     status: string;
     permissions: string[];
+    clerkScope?: { clerkOrgId: string; clerkUserId: string };
   },
   summary: undefined as unknown,
   summaryArgs: [] as unknown[],
@@ -711,6 +712,44 @@ const props = {
 };
 
 describe("RecentActivity", () => {
+  it("opens a failed operation from its status and copies only its operation ID", async () => {
+    const writeText = vi.fn(async () => undefined);
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    try {
+      state.query.mockResolvedValueOnce(
+        page([item("opaque-ref", { status: "TIMEOUT", attemptCount: 3 })]),
+      );
+      renderWithIntl(<RecentActivity {...props} args={{ period: "month" }} />, {
+        locale: "en",
+      });
+      const failed = await screen.findByRole("button", {
+        name: /Timed out.*show call details/i,
+      });
+      expect(failed).toHaveAttribute("aria-expanded", "false");
+      failed.focus();
+      fireEvent.click(failed);
+      expect(failed).toHaveAttribute("aria-expanded", "true");
+      expect(failed).toHaveFocus();
+      const details = document.getElementById(
+        failed.getAttribute("aria-controls") ?? "",
+      );
+      expect(details).toHaveTextContent(/Retries 2/i);
+      fireEvent.click(
+        screen.getByRole("button", { name: "Copy operation ID" }),
+      );
+      await waitFor(() =>
+        expect(writeText).toHaveBeenCalledExactlyOnceWith("opaque-ref"),
+      );
+      expect(
+        await screen.findByText("Operation ID copied"),
+      ).toBeInTheDocument();
+      fireEvent.click(failed);
+      expect(failed).toHaveAttribute("aria-expanded", "false");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it.each([
     ["en", "Includes estimated cost"],
     ["th", "รวมค่าใช้จ่ายโดยประมาณ"],
@@ -998,6 +1037,31 @@ describe("AiUsageScreen CSV export lifecycle", () => {
     expect(screen.getByRole("button", { name: EXPORT_NAME })).toBeEnabled();
   });
 
+  it("allows a new export after a report failure and retry of the same scope", async () => {
+    const previous = deferred<unknown>();
+    route({ "aiUsage/reports:operations": () => previous.promise });
+    const view = renderWithIntl(<AiUsageScreen />, {
+      locale: "en",
+      preserveProviders: true,
+    });
+    const button = screen.getByRole("button", { name: EXPORT_NAME });
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+    expect(screen.getByRole("button", { name: "Exporting…" })).toBeDisabled();
+    const answered = state.summary;
+    state.summary = Error("temporary report failure");
+    view.rerender(<AiUsageScreen />);
+    state.summary = undefined;
+    fireEvent.click(screen.getByRole("button", { name: "Retry report" }));
+    state.summary = answered;
+    view.rerender(<AiUsageScreen />);
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: EXPORT_NAME })).toBeEnabled(),
+    );
+    await act(async () => previous.resolve(opsPage([exportOp("obsolete")])));
+    expect(clicks).toHaveLength(0);
+  });
+
   it("discards an older export when the operator changes report filters", async () => {
     const previous = deferred<unknown>();
     route({
@@ -1035,44 +1099,61 @@ describe("AiUsageScreen CSV export lifecycle", () => {
   it.each([
     ["an operation page", "aiUsage/reports:operations"],
     ["an operation's attempts", "aiUsage/reports:attempts"],
-  ])(
-    "stops when an organization switch unmounts the report during %s",
-    async (_label, paused) => {
-      const reply = deferred<unknown>();
-      route({
-        "aiUsage/reports:operations": async () =>
-          opsPage([exportOp("op-a")], "cursor-1"),
-        "aiUsage/reports:attempts": async () => ({
-          ok: true,
-          value: [exportAttempt],
-        }),
-        [paused]: () => reply.promise,
-      });
-      const view = renderWithIntl(<AiUsageScreen />, { locale: "en" });
-      const button = await screen.findByRole("button", { name: EXPORT_NAME });
-      await waitFor(() => expect(button).toBeEnabled());
-      fireEvent.click(button);
-      await waitFor(() => expect(exportCalls()).toContain(paused));
-      // While busy the one trigger reports progress and cannot start again.
-      const busy = screen.getByRole("button", { name: "Exporting…" });
-      expect(busy).toBeDisabled();
-      fireEvent.click(busy);
-      const before = exportCalls().length;
-      // The real Convex/Clerk switch clears auth and unmounts UsageReport.
-      view.unmount();
-      await act(async () =>
-        reply.resolve(
-          paused === "aiUsage/reports:operations"
-            ? opsPage([exportOp("op-b")])
-            : { ok: true, value: [exportAttempt] },
-        ),
-      );
-      await act(async () => new Promise((done) => setTimeout(done, 0)));
-      expect(exportCalls()).toHaveLength(before);
-      expect(blobs).toHaveLength(0);
-      expect(clicks).toHaveLength(0);
-    },
-  );
+  ])("stops when the Clerk scope changes during %s", async (_label, paused) => {
+    const first = { clerkOrgId: "org_a", clerkUserId: "user_a" };
+    const second = { clerkOrgId: "org_b", clerkUserId: "user_a" };
+    state.access = { ...state.access, clerkScope: first };
+    const reply = deferred<unknown>();
+    route({
+      "aiUsage/reports:operations": async () =>
+        opsPage([exportOp("op-a")], "cursor-1"),
+      "aiUsage/reports:attempts": async () => ({
+        ok: true,
+        value: [exportAttempt],
+      }),
+      [paused]: () => reply.promise,
+    });
+    const view = renderWithIntl(<AiUsageScreen />, {
+      locale: "en",
+      preserveProviders: true,
+    });
+    const button = await screen.findByRole("button", { name: EXPORT_NAME });
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+    await waitFor(() => expect(exportCalls()).toContain(paused));
+    expect(state.query.mock.calls).toEqual(
+      expect.arrayContaining([
+        [
+          expect.anything(),
+          expect.objectContaining({ expectedClerkScope: first }),
+        ],
+      ]),
+    );
+    // While busy the one trigger reports progress and cannot start again.
+    const busy = screen.getByRole("button", { name: "Exporting…" });
+    expect(busy).toBeDisabled();
+    fireEvent.click(busy);
+    const before = exportCalls().length;
+    // Convex may still report authenticated while it exchanges JWTs.
+    state.summary = undefined;
+    state.access = { ...state.access, clerkScope: second };
+    view.rerender(<AiUsageScreen />);
+    expect(screen.queryByRole("button", { name: EXPORT_NAME })).toBeNull();
+    expect(state.summaryArgs.at(-1)).toMatchObject({
+      expectedClerkScope: second,
+    });
+    await act(async () =>
+      reply.resolve(
+        paused === "aiUsage/reports:operations"
+          ? opsPage([exportOp("op-b")])
+          : { ok: true, value: [exportAttempt] },
+      ),
+    );
+    await act(async () => new Promise((done) => setTimeout(done, 0)));
+    expect(exportCalls()).toHaveLength(before);
+    expect(blobs).toHaveLength(0);
+    expect(clicks).toHaveLength(0);
+  });
 });
 
 // Keep the reference used by the mock in sync with the registered name.

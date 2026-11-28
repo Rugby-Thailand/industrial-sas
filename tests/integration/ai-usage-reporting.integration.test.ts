@@ -15,6 +15,8 @@ const modules = {
   "../convex/lib/tenantFunctions.ts": () =>
     import("../../convex/lib/tenantFunctions"),
   "../convex/aiUsage/reports.ts": () => import("../../convex/aiUsage/reports"),
+  "../convex/aiUsage/dimensions.ts": () =>
+    import("../../convex/aiUsage/dimensions"),
   "../convex/workspace/current.ts": () =>
     import("../../convex/workspace/current"),
   "../convex/hr/access.ts": () => import("../../convex/hr/access"),
@@ -238,6 +240,51 @@ describe("organization-scoped AI usage access", () => {
     expect(report.warehouses).toEqual([]);
     const recent = value(await actor.query(api.aiUsage.reports.recent, {}));
     expect("items" in recent && recent.items).toEqual([]);
+  });
+
+  it("rejects stale organization or account scope across report reads", async () => {
+    const actor = (await worldWith("USAGE_READER")).t.withIdentity(identity);
+    const current = {
+      clerkOrgId: identity.org_id,
+      clerkUserId: identity.subject,
+    };
+    await expect(
+      actor.query(api.aiUsage.reports.access, { expectedClerkScope: current }),
+    ).resolves.toMatchObject({ ok: true });
+    for (const expectedClerkScope of [
+      { ...current, clerkOrgId: "org_fixture_b" },
+      { ...current, clerkUserId: "user_fixture_b" },
+    ]) {
+      const scope = { expectedClerkScope };
+      const reads = await Promise.allSettled([
+        actor.query(api.aiUsage.reports.access, scope),
+        actor.query(api.aiUsage.reports.summary, scope),
+        actor.query(api.aiUsage.reports.recent, scope),
+        actor.query(api.aiUsage.reports.operations, {
+          ...scope,
+          utcDay: Math.floor(NOW / DAY),
+          from: "2026-10-15",
+          to: "2026-10-15",
+        }),
+        actor.query(api.aiUsage.reports.attempts, {
+          ...scope,
+          operationId: "example",
+        }),
+        actor.query(api.aiUsage.dimensions.actorOptions, scope),
+        actor.query(api.aiUsage.dimensions.warehouseOptions, scope),
+        actor.query(api.aiUsage.dimensions.labels, {
+          ...scope,
+          actorIds: [],
+          warehouseIds: [],
+        }),
+      ]);
+      for (const read of reads) {
+        expect(read).toMatchObject({
+          status: "rejected",
+          reason: { data: { code: "TENANT_SCOPE_MISMATCH" } },
+        });
+      }
+    }
   });
 });
 

@@ -3,7 +3,7 @@
 import { useConvex } from "convex/react";
 import type { FunctionArgs } from "convex/server";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowDown, ChevronDown } from "lucide-react";
+import { ArrowDown, ChevronDown, Copy } from "lucide-react";
 import { Fragment, useEffect, useRef, useState } from "react";
 
 import { api } from "../../../convex/_generated/api";
@@ -37,6 +37,47 @@ const STATUS_TONE: Readonly<Record<RecentItem["status"], string>> = {
   INTERRUPTED: "text-warning",
   PENDING: "text-pending",
 };
+
+function CopyOperationReference({
+  operationId,
+}: {
+  readonly operationId: string;
+}) {
+  const t = useTranslations("AiUsage");
+  const reference = useRef<HTMLElement>(null);
+  const [feedback, setFeedback] = useState("");
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(operationId);
+      setFeedback(t("operationIdCopied"));
+    } catch {
+      if (reference.current)
+        window.getSelection()?.selectAllChildren(reference.current);
+      setFeedback(t("operationIdCopyFallback"));
+    }
+  }
+
+  return (
+    <dd className="flex min-w-0 flex-wrap items-center gap-x-2">
+      <code ref={reference} className="font-mono break-all select-all">
+        {operationId}
+      </code>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        aria-label={t("copyOperationId")}
+        onClick={() => void copy()}
+      >
+        <Copy aria-hidden="true" className="size-4" />
+      </Button>
+      <span role="status" className="text-muted">
+        {feedback}
+      </span>
+    </dd>
+  );
+}
 
 function merge(
   existing: readonly RecentItem[],
@@ -232,6 +273,14 @@ export function RecentActivity({
         {shown?.items.map((item) => {
           const open = expanded.has(item.operationId);
           const detailsId = `usage-attempts-${item.operationId}`;
+          const isFailure =
+            item.status !== "SUCCEEDED" && item.status !== "PENDING";
+          const time = (
+            <time dateTime={new Date(item.startedAt).toISOString()}>
+              {when.format(item.startedAt)}
+            </time>
+          );
+          const disclosureLabel = t(open ? "attemptsHide" : "attemptsShow");
           const other = item.actualModels.filter(
             (m) => m !== item.requestedModel,
           );
@@ -244,30 +293,47 @@ export function RecentActivity({
                   scope="row"
                   className={`${CELL} text-left font-medium whitespace-nowrap`}
                 >
-                  <button
-                    type="button"
-                    aria-expanded={open}
-                    aria-controls={detailsId}
-                    onClick={() => toggle(item.operationId)}
-                    className="-m-1 inline-flex items-center gap-1.5 rounded p-1 text-left hover:text-link focus-visible:outline-2 focus-visible:outline-ring"
-                  >
-                    <ChevronDown
-                      aria-hidden="true"
-                      className={`size-4 shrink-0 text-muted transition-transform ${open ? "rotate-180" : ""}`}
-                    />
-                    <time dateTime={new Date(item.startedAt).toISOString()}>
-                      {when.format(item.startedAt)}
-                    </time>
-                    <span className="sr-only">
-                      {t(open ? "attemptsHide" : "attemptsShow")}
-                    </span>
-                  </button>
+                  {isFailure ? (
+                    time
+                  ) : (
+                    <button
+                      type="button"
+                      aria-expanded={open}
+                      aria-controls={detailsId}
+                      onClick={() => toggle(item.operationId)}
+                      className="-m-1 inline-flex items-center gap-1.5 rounded p-1 text-left hover:text-link focus-visible:outline-2 focus-visible:outline-ring"
+                    >
+                      <ChevronDown
+                        aria-hidden="true"
+                        className={`size-4 shrink-0 text-muted transition-transform ${open ? "rotate-180" : ""}`}
+                      />
+                      {time}
+                      <span className="sr-only">{disclosureLabel}</span>
+                    </button>
+                  )}
                 </th>
                 <td className={`${CELL} break-words`}>{actor(item)}</td>
                 <td className={`${CELL} break-words`}>{warehouse(item)}</td>
                 <td className={CELL}>
                   <span className="block">{featureLabel(item.feature)}</span>
-                  <span className="block text-xs">{status(item)}</span>
+                  {isFailure ? (
+                    <button
+                      type="button"
+                      aria-expanded={open}
+                      aria-controls={detailsId}
+                      onClick={() => toggle(item.operationId)}
+                      className="inline-flex min-h-6 items-center gap-1 rounded text-left text-xs underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                    >
+                      {status(item)}
+                      <span className="sr-only"> · {disclosureLabel}</span>
+                      <ChevronDown
+                        aria-hidden="true"
+                        className={`size-3 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
+                      />
+                    </button>
+                  ) : (
+                    <span className="block text-xs">{status(item)}</span>
+                  )}
                   {item.attemptCount > 1 ? (
                     <span className="block text-xs text-muted">
                       {t("callCount", { count: item.attemptCount })}
@@ -331,9 +397,9 @@ export function RecentActivity({
                       </div>
                       <div className="min-w-0">
                         <dt className="text-muted">{t("operationId")}</dt>
-                        <dd className="font-mono break-all">
-                          {item.operationId}
-                        </dd>
+                        <CopyOperationReference
+                          operationId={item.operationId}
+                        />
                       </div>
                     </dl>
                   </td>

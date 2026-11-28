@@ -6,12 +6,14 @@ import {
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { NAVIGATION_PERMISSION } from "../model/authorization/navigationPermissions";
+import { reportScopeArgs, reportScopePreconditions } from "./validators";
 
 const READ = NAVIGATION_PERMISSION.aiUsage;
 /** IDs one label request may resolve: one displayed page of rows. */
 export const MAX_LABEL_IDS = 100;
 
 const optionArgs = {
+  ...reportScopeArgs,
   search: v.optional(v.string()),
   cursor: v.optional(v.union(v.string(), v.null())),
   scanCursor: v.optional(v.string()),
@@ -44,6 +46,7 @@ function memberNames(ctx: TenantFunctionContext) {
  */
 export const actorOptions = queryWithOrg({
   args: optionArgs,
+  preconditions: reportScopePreconditions,
   permissionCode: READ,
   target: { table: "aiUsageOperations" },
   handler: async (ctx, args) => {
@@ -103,6 +106,7 @@ export const actorOptions = queryWithOrg({
 /** Every warehouse of the organization, in code order, searchable by code or name. */
 export const warehouseOptions = queryWithOrg({
   args: optionArgs,
+  preconditions: reportScopePreconditions,
   permissionCode: READ,
   target: { table: "aiUsageOperations" },
   handler: async (ctx, args) => {
@@ -147,7 +151,9 @@ export const labels = queryWithOrg({
   args: {
     actorIds: v.array(v.string()),
     warehouseIds: v.array(v.string()),
+    ...reportScopeArgs,
   },
+  preconditions: reportScopePreconditions,
   permissionCode: READ,
   target: { table: "aiUsageOperations" },
   handler: async (ctx, args) => {

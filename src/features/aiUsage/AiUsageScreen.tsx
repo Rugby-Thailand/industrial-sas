@@ -1,8 +1,8 @@
 "use client";
 
-import { useConvex, useQuery_experimental } from "convex/react";
+import { useQuery_experimental } from "convex/react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Download } from "lucide-react";
 
 import { FEATURES, type Feature } from "../../../convex/model/aiUsage/usage";
@@ -26,18 +26,13 @@ import {
   type Report,
   type UsageCriteria,
 } from "./report";
-import { downloadCsv } from "@/lib/csv";
 import { failureCodeOf } from "@/lib/convex/ledgerState";
 import { useEstimateRefresh } from "./useEstimateRefresh";
 import { UsageBreakdown } from "./UsageBreakdown";
 import { FeatureStrip, UsageStatement } from "./UsageOverview";
 import { UsageToolbar } from "./UsageToolbar";
-import {
-  attemptsRef,
-  exportUsage,
-  operationsRef,
-  usageExportScope,
-} from "./usageExport";
+import { usageExportScope } from "./usageExport";
+import { useReportExport } from "./useReportExport";
 
 /** Translation key of each feature's label. */
 export const FEATURE_LABEL_KEYS: Readonly<Record<Feature, string>> =
@@ -75,7 +70,10 @@ export function AiUsageScreen({
         <p role="status">{t("loading")}</p>
       ) : access.status === "READY" &&
         access.permissions.includes("aiUsage.read") ? (
-        <UsageReport estimate={estimate} />
+        <UsageReport
+          key={JSON.stringify(access.clerkScope)}
+          estimate={estimate}
+        />
       ) : (
         <Notice title={t("denied")} />
       )}
@@ -110,8 +108,8 @@ function UsageReport({
   estimate: Promise<UsageEstimate>;
 }) {
   const t = useTranslations("AiUsage"),
-    locale = useLocale(),
-    convex = useConvex();
+    locale = useLocale();
+  const { clerkScope } = useAiUsageAccess();
   // Convex queries do not invalidate with time alone. Re-key at half-hour
   // boundaries, including midnight in every supported organization timezone.
   const [refreshKey, setRefreshKey] = useState(() =>
@@ -132,11 +130,7 @@ function UsageReport({
   // timezone-aware presets stay stable while the next answer loads.
   const [options, setOptions] = useState<Report | null>(null);
   const [retryKey, retry] = useState(0);
-  const [exportState, setExportState] = useState<{
-    scope: string;
-    status: "pending" | "error";
-  } | null>(null);
-  const exportLife = useRef({ generation: 0 });
+  const reportContent = useRef<HTMLDivElement>(null);
   const { feature, actorUserId, warehouseId, requestedModel, environment } =
     filters;
   const filter = {
@@ -146,6 +140,10 @@ function UsageReport({
     ...(requestedModel ? { requestedModel } : {}),
     ...(environment ? { environment } : {}),
   };
+  const scopedFilter = {
+    ...filter,
+    ...(clerkScope ? { expectedClerkScope: clerkScope } : {}),
+  };
   const now = refreshKey * 1800000;
   const knownTimezone = options?.range.timezone ?? null;
   const weekRange =
@@ -154,7 +152,7 @@ function UsageReport({
     period === "week" && !weekRange
       ? null
       : {
-          ...filter,
+          ...scopedFilter,
           ...(period === "custom" && dates
             ? dates
             : period === "week" && weekRange
@@ -180,7 +178,7 @@ function UsageReport({
   const [retained, setRetained] = useState({ answerKey, answer });
   if (
     retained.answerKey !== answerKey ||
-    (answer !== undefined && retained.answer !== answer)
+    (query.status !== "pending" && retained.answer !== answer)
   )
     setRetained({ answerKey, answer });
   const outcome =
@@ -191,12 +189,6 @@ function UsageReport({
   const data =
     outcome?.ok && !("error" in outcome.value) ? outcome.value : null;
   if (data && data !== options) setOptions(data);
-  const applyCriteria = (next: UsageCriteria) => {
-    if (JSON.stringify(applied) === JSON.stringify(next)) return;
-    exportLife.current.generation++;
-    setExportState(null);
-    setApplied(next);
-  };
   const loadedEstimate = useEstimate(source);
   useEstimateRefresh(loadedEstimate);
   // A page left open past a source's refresh window shows it as stale; the
@@ -209,59 +201,32 @@ function UsageReport({
   const format = useUsageFormat(estimate ?? null);
   const label = (kind: Feature) => t(FEATURE_LABEL_KEYS[kind]);
   const shownFeatures = FEATURES.filter((kind) => !feature || feature === kind);
-  const exportScopeKey = data ? JSON.stringify([criteria, data.range]) : null;
-  useLayoutEffect(() => {
-    const life = exportLife.current;
-    return () => {
-      life.generation++;
-    };
-  }, [exportScopeKey]);
-  const activeExport =
-    exportState?.scope === exportScopeKey ? exportState.status : null;
-  async function exportCsv() {
-    if (!data || !estimate || !exportScopeKey || activeExport === "pending")
-      return;
-    const life = exportLife.current,
-      generation = ++life.generation,
-      isCurrent = () => life.generation === generation;
-    const scope = usageExportScope(data, filter, estimate);
-    setExportState({ scope: exportScopeKey, status: "pending" });
-    const result = await exportUsage(
-      {
-        operations: (query) => convex.query(operationsRef, query),
-        attempts: (query) => convex.query(attemptsRef, query),
-      },
-      scope,
-      isCurrent,
-    );
-    if (!isCurrent()) return;
-    if (result.kind !== "READY") {
-      setExportState(
-        result.kind === "FAILED"
-          ? { scope: exportScopeKey, status: "error" }
-          : null,
-      );
-      return;
-    }
-    try {
-      downloadCsv(result.fileName, result.csv);
-      setExportState(null);
-    } catch {
-      setExportState({ scope: exportScopeKey, status: "error" });
-    }
-  }
+  const exportJob = useReportExport(
+    data ? JSON.stringify([criteria, data.range]) : null,
+  );
+  const activeExport = exportJob.status;
+  const applyCriteria = (next: UsageCriteria) => {
+    if (JSON.stringify(applied) === JSON.stringify(next)) return;
+    exportJob.cancel();
+    setApplied(next);
+  };
+  const exportCsv = () => {
+    if (data && estimate)
+      void exportJob.run(usageExportScope(data, scopedFilter, estimate));
+  };
   const authFailure =
     query.status === "error" ? failureCodeOf(query.error) : undefined;
   if (
     outcome?.ok === false ||
     authFailure === "ANONYMOUS" ||
-    authFailure === "ACTIVE_ORGANIZATION_MISSING"
+    authFailure === "ACTIVE_ORGANIZATION_MISSING" ||
+    authFailure === "TENANT_SCOPE_MISMATCH"
   ) {
     return <Notice tone="danger" role="alert" title={t("denied")} />;
   }
   const failed = query.status === "error" || (outcome !== undefined && !data);
   return (
-    <div className="min-w-0 space-y-8">
+    <div ref={reportContent} tabIndex={-1} className="min-w-0 space-y-8">
       <UsageToolbar
         period={period}
         dates={dates}
@@ -300,6 +265,9 @@ function UsageReport({
           ) : null
         }
       />
+      <span role="status" className="sr-only">
+        {activeExport === "pending" ? t("exporting") : ""}
+      </span>
       {failed ? (
         <Notice
           tone="danger"
@@ -309,7 +277,10 @@ function UsageReport({
             <Button
               type="button"
               variant="outline"
-              onClick={() => retry((value) => value + 1)}
+              onClick={() => {
+                reportContent.current?.focus();
+                retry((value) => value + 1);
+              }}
             >
               {t("retryReport")}
             </Button>
@@ -400,7 +371,7 @@ function UsageReport({
             format={format}
           />
           <RecentActivity
-            args={{ ...filter, from: data.range.from, to: data.range.to }}
+            args={{ ...scopedFilter, from: data.range.from, to: data.range.to }}
             signature={JSON.stringify(data.byFeature)}
             timezone={data.range.timezone}
             featureLabel={label}

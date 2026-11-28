@@ -215,6 +215,9 @@ export async function exportUsage(
           if (!isCurrent()) return CANCELLED;
           const attempts = await source.attempts({
             operationId: op.operationId,
+            ...(scope.filter.expectedClerkScope
+              ? { expectedClerkScope: scope.filter.expectedClerkScope }
+              : {}),
           });
           if (!isCurrent()) return CANCELLED;
           if (!attempts.ok) return failed("DENIED");

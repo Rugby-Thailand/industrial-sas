@@ -23,12 +23,17 @@ vi.mock("convex/react", async () => {
     }: {
       query: Parameters<typeof name>[0];
       args: unknown;
-    }) =>
-      args !== "skip" &&
-      name(query) === "aiUsage/reports:summary" &&
-      state.summary !== undefined
-        ? { status: "success", data: state.summary }
-        : { status: "pending" },
+    }) => {
+      if (
+        args === "skip" ||
+        name(query) !== "aiUsage/reports:summary" ||
+        state.summary === undefined
+      )
+        return { status: "pending" };
+      if (state.summary instanceof Error)
+        return { status: "error", error: state.summary };
+      return { status: "success", data: state.summary };
+    },
     useMutation: getTestMutation,
     useConvex: () => state.client,
   };
@@ -143,4 +148,28 @@ it("keeps recent pages already read when only the half-hour clock ticks (no new 
     refetches: state.query.mock.calls.length - callsBefore,
     actorBRows: screen.queryAllByText("Actor b").length > 0 ? 1 : 0,
   }).toEqual({ refetches: 0, actorBRows: 1 });
+});
+
+it("does not redisplay a report after an authorization error on clock refresh", async () => {
+  const estimate = Promise.resolve({
+    version: 1 as const,
+    loadedAt: LOADED,
+    fx: { status: "UNAVAILABLE" as const },
+    funding: { status: "UNAVAILABLE" as const },
+  });
+  const view = renderWithIntl(<AiUsageScreen estimate={estimate} />, {
+    locale: "en",
+    preserveProviders: true,
+  });
+  expect(screen.getByRole("region", { name: "Period total" })).toBeVisible();
+  state.summary = Object.assign(Error("authentication expired"), {
+    data: { code: "ANONYMOUS" },
+  });
+  view.rerender(<AiUsageScreen estimate={estimate} />);
+  expect(screen.getByRole("alert")).toHaveTextContent(/permission/);
+  state.summary = undefined;
+  vi.mocked(Date.now).mockReturnValue(LOADED + 30 * 60 * 1000);
+  await act(async () => window.dispatchEvent(new Event("focus")));
+  expect(screen.queryByRole("region", { name: "Period total" })).toBeNull();
+  expect(screen.queryByRole("button", { name: /^Export/ })).toBeNull();
 });

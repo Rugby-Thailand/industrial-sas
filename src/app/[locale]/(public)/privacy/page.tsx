@@ -3,6 +3,7 @@ import { setRequestLocale } from "next-intl/server";
 import { LegalContents } from "@/components/system/LegalContents";
 
 const sections = {
+  contact: ["contact", "Privacy contact"],
   information: ["information", "Information we handle"],
   use: ["use", "How we use information"],
   recipients: ["recipients", "Who receives information"],
@@ -10,7 +11,6 @@ const sections = {
   retention: ["retention", "Retention and deletion"],
   choices: ["choices", "Your choices and rights"],
   security: ["security", "Security and changes"],
-  contact: ["contact", "Privacy contact"],
 } as const;
 
 export const metadata: Metadata = {

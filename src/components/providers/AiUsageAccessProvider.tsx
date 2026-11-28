@@ -1,10 +1,12 @@
 "use client";
 
+import { useAuth } from "@clerk/nextjs";
 import { useConvexAuth, useQuery_experimental } from "convex/react";
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 
 import { failureCodeOf } from "@/lib/convex/ledgerState";
 import { api } from "../../../convex/_generated/api";
+import type { UsageClerkScope } from "../../../convex/aiUsage/validators";
 import { clientRef } from "@/lib/convex/clientRef";
 
 export const aiUsageAccessRef = clientRef(api.aiUsage.reports.access);
@@ -14,6 +16,7 @@ export interface AiUsageAccessValue {
   readonly status: "UNAVAILABLE" | "LOADING" | "READY" | "NONE";
   readonly permissions: readonly string[];
   readonly organizationName?: string;
+  readonly clerkScope?: UsageClerkScope;
 }
 
 const UNAVAILABLE: AiUsageAccessValue = Object.freeze({
@@ -36,19 +39,34 @@ export function AiUsageAccessProvider({
   readonly children: ReactNode;
   readonly allowPartialAccess?: boolean;
 }) {
+  const { isLoaded, userId, orgId } = useAuth();
   const { isAuthenticated, isLoading } = useConvexAuth();
+  const clerkScope = useMemo(
+    () =>
+      isLoaded && userId && orgId
+        ? { clerkUserId: userId, clerkOrgId: orgId }
+        : null,
+    [isLoaded, userId, orgId],
+  );
   const queryState = useQuery_experimental({
     query: aiUsageAccessRef,
-    args: !isLoading && isAuthenticated ? {} : "skip",
+    args:
+      !isLoading && isAuthenticated && clerkScope
+        ? { expectedClerkScope: clerkScope }
+        : "skip",
   });
   const outcome = queryState.status === "success" ? queryState.data : undefined;
   const queryError =
     queryState.status === "error" ? queryState.error : undefined;
   const value = useMemo<AiUsageAccessValue>(() => {
-    if (isLoading) return { ...UNAVAILABLE, status: "LOADING" };
+    if (!isLoaded || isLoading) return { ...UNAVAILABLE, status: "LOADING" };
     if (!isAuthenticated) return UNAVAILABLE;
+    if (!clerkScope) return { ...UNAVAILABLE, status: "NONE" };
     if (queryError !== undefined) {
-      if (failureCodeOf(queryError) === "ACTIVE_ORGANIZATION_MISSING")
+      const code = failureCodeOf(queryError);
+      if (code === "TENANT_SCOPE_MISMATCH")
+        return { ...UNAVAILABLE, status: "LOADING" };
+      if (code === "ACTIVE_ORGANIZATION_MISSING" || code === "ANONYMOUS")
         return { ...UNAVAILABLE, status: "NONE" };
       if (allowPartialAccess) return UNAVAILABLE;
       throw queryError;
@@ -59,8 +77,17 @@ export function AiUsageAccessProvider({
       status: "READY",
       permissions: outcome.value.permissions,
       organizationName: outcome.value.organizationName,
+      clerkScope,
     };
-  }, [allowPartialAccess, isAuthenticated, isLoading, queryError, outcome]);
+  }, [
+    allowPartialAccess,
+    clerkScope,
+    isAuthenticated,
+    isLoaded,
+    isLoading,
+    queryError,
+    outcome,
+  ]);
   return (
     <AiUsageAccessContext.Provider value={value}>
       {children}

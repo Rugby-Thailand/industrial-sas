@@ -16,7 +16,11 @@ import {
   type ReportRange,
 } from "../model/aiUsage/metrics";
 import { FEATURES, MAX_ATTEMPTS, type Feature } from "../model/aiUsage/usage";
-import { feature } from "./validators";
+import {
+  feature,
+  reportScopeArgs,
+  reportScopePreconditions,
+} from "./validators";
 
 const READ = NAVIGATION_PERMISSION.aiUsage;
 const CONFIGURE = NAVIGATION_PERMISSION.aiUsageConfigure;
@@ -95,7 +99,8 @@ async function dimensionLabels(
  * Display only: every report function authorizes itself.
  */
 export const access = queryWithOrg({
-  args: {},
+  args: reportScopeArgs,
+  preconditions: reportScopePreconditions,
   permissionCode: READ,
   target: { table: "aiCostSettings" },
   handler: async (ctx) => ({
@@ -110,11 +115,13 @@ export const summary = queryWithOrg({
     refreshKey: v.optional(v.number()),
     // Discriminator for a fresh subscription after a failed report.
     retryKey: v.optional(v.number()),
+    ...reportScopeArgs,
     ...rangeArgs,
     ...filters,
   },
   permissionCode: READ,
   target: { table: "aiUsageDailySummaries" },
+  preconditions: reportScopePreconditions,
   handler: async (ctx, args) => {
     const ranged = rangeOf(ctx, args);
     if (!ranged.ok) return { error: "DATE_RANGE_OR_TIMEZONE_INVALID" as const };
@@ -272,10 +279,12 @@ function readRecentCursor(
 export const recent = queryWithOrg({
   args: {
     refreshKey: v.optional(v.number()),
+    ...reportScopeArgs,
     ...rangeArgs,
     ...filters,
     cursor: v.optional(v.string()),
   },
+  preconditions: reportScopePreconditions,
   permissionCode: READ,
   target: { table: "aiUsageOperations" },
   handler: async (ctx, args) => {
@@ -400,8 +409,10 @@ export const operations = queryWithOrg({
     from: v.string(),
     to: v.string(),
     cursor: v.optional(v.string()),
+    ...reportScopeArgs,
     ...filters,
   },
+  preconditions: reportScopePreconditions,
   permissionCode: READ,
   target: { table: "aiUsageOperations" },
   handler: async (ctx, args) => {
@@ -429,7 +440,8 @@ export const operations = queryWithOrg({
   },
 });
 export const attempts = queryWithOrg({
-  args: { operationId: v.string() },
+  args: { operationId: v.string(), ...reportScopeArgs },
+  preconditions: reportScopePreconditions,
   permissionCode: READ,
   target: { table: "aiUsageEvents" },
   handler: (ctx, args) =>

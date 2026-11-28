@@ -4,7 +4,9 @@ export const OrganizationList = () => null;
 export const ClerkProvider = ({ children }: { children: unknown }) => children;
 export const useAuth = () => ({
   isLoaded: true,
-  isSignedIn: false,
+  isSignedIn: true,
+  userId: "fixture-user",
+  orgId: "fixture-org",
   getToken: async () => null,
 });
 export const useUser = () => ({ isLoaded: true, user: null });

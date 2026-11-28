@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { api } from "../../../convex/_generated/api";
+import { useAiUsageAccess } from "@/components/providers/AiUsageAccessProvider";
 import { PaginationFooter } from "@/components/system/PaginationFooter";
 import { Button } from "@/components/ui/button";
 import { CollectionToolbar } from "@/components/system/CollectionToolbar";
@@ -35,12 +36,17 @@ export function useDimensionLabels(
   actorIds: readonly string[],
   warehouseIds: readonly string[],
 ) {
+  const { clerkScope } = useAiUsageAccess();
   const actors = [...new Set(actorIds)].slice(0, MAX_LABEL_IDS).sort();
   const warehouses = [...new Set(warehouseIds)].slice(0, MAX_LABEL_IDS).sort();
   const outcome = useQuery(
     labelsRef,
     actors.length || warehouses.length
-      ? { actorIds: actors, warehouseIds: warehouses }
+      ? {
+          actorIds: actors,
+          warehouseIds: warehouses,
+          ...(clerkScope ? { expectedClerkScope: clerkScope } : {}),
+        }
       : "skip",
   );
   const value =
@@ -77,6 +83,7 @@ export function DimensionFilter({
   readonly onChange: (value: string, label?: string) => void;
 }) {
   const t = useTranslations("AiUsage");
+  const { clerkScope } = useAiUsageAccess();
   const [search, setSearch] = useState("");
   const [chosenLabels, setChosenLabels] = useState<
     Readonly<Record<string, string>>
@@ -106,6 +113,7 @@ export function DimensionFilter({
           cursor,
           ...(recovery.cursor ? { scanCursor: recovery.cursor } : {}),
           ...(recovery.attempt ? { attempt: recovery.attempt } : {}),
+          ...(clerkScope ? { expectedClerkScope: clerkScope } : {}),
         }
       : ("skip" as const);
   const actorOutcome = useQuery(

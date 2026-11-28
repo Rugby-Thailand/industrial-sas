@@ -20,6 +20,13 @@ const transport = vi.hoisted(() => ({
   pathname: "/en/master-data/storage-layouts",
   failed: false,
 }));
+vi.mock("@clerk/nextjs", () => ({
+  useAuth: () => ({
+    isLoaded: true,
+    userId: "fixture-user",
+    orgId: "fixture-org",
+  }),
+}));
 vi.mock("next/navigation", () => ({
   usePathname: () => transport.pathname,
 }));

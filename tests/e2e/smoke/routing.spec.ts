@@ -57,13 +57,51 @@ test.describe("locale routing", () => {
     page,
   }) => {
     await page.goto("/th/sign-in");
-    await expect(page.getByText(SIGN_IN.th.unavailable)).toBeVisible();
+    await expect(
+      page.getByText(SIGN_IN.th.unavailable, { exact: true }),
+    ).toBeVisible();
     await expect(page.locator("input[type=password]")).toHaveCount(0);
     await expect(page.getByRole("textbox")).toHaveCount(0);
-    await page
-      .getByRole("link", { name: "เกี่ยวกับโยงกิจ", exact: true })
-      .click();
+    await page.getByRole("link", { name: "เกี่ยวกับ", exact: true }).click();
     await expect(page).toHaveURL(/\/th\/about$/);
+  });
+
+  test("reads legal sections with the keyboard and keeps the section when switching languages", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto("/th/privacy?returnTo=%2Fth%2Fhr%2Fleave");
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = "200%";
+    });
+    const nav = page.getByRole("navigation", { name: "ข้อมูลเกี่ยวกับแอป" });
+    await expect(nav.getByRole("link").first()).toHaveText("เข้าสู่ระบบ");
+    await expect(
+      page.getByText("ขณะนี้เอกสารฉบับนี้มีเฉพาะภาษาอังกฤษ"),
+    ).toBeVisible();
+    await page.getByText("On this page", { exact: true }).press("Enter");
+    await page
+      .getByRole("link", { name: "Retention and deletion" })
+      .press("Enter");
+    await expect(page).toHaveURL(/#retention$/);
+    await expect(
+      page.getByRole("heading", { name: "Retention and deletion" }),
+    ).toBeInViewport();
+    await expect(nav.getByRole("link", { name: "English" })).toHaveAttribute(
+      "href",
+      /\/en\/privacy\?returnTo=%2Fen%2Fhr%2Fleave#retention$/,
+    );
+    await nav.getByRole("link", { name: "English" }).press("Enter");
+    await expect(page).toHaveURL(
+      /\/en\/privacy\?returnTo=%2Fen%2Fhr%2Fleave#retention$/,
+    );
+    await expect(
+      page.getByRole("navigation", { name: "Application information" }),
+    ).toBeVisible();
+    const width = await page.evaluate(
+      () => document.documentElement.scrollWidth,
+    );
+    expect(width).toBeLessThanOrEqual(320);
   });
 
   test("an open redirect cannot be smuggled through returnTo", async ({
