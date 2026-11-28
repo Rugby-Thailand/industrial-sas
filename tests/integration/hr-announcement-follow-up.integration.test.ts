@@ -754,3 +754,48 @@ describe("review fixes (UX-177)", () => {
     expect(await f.reminders()).toHaveLength(4);
   });
 });
+
+describe("manage page counts with several notices (UX-177)", () => {
+  it("answers a page mixing counted, uncounted and reminded acknowledgment notices through the real query", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(DAY_1);
+    const f = await fixture();
+    const reminded = await f.published();
+    const counted = await f.published();
+    const legacy = await f.published();
+    const info = await f.published(false);
+    value(await f.remind(reminded, "several_remind_one"));
+    value(await f.remind(legacy, "several_remind_legacy"));
+    value(await f.acknowledge(counted, "several_ack_counted"));
+    await f.world.t.run(async (ctx) => {
+      const row = await ctx.db
+        .query("hrAnnouncementAcknowledgmentCounts")
+        .withIndex("by_orgId_announcementId", (q) =>
+          q.eq("orgId", f.world.orgA).eq("announcementId", legacy),
+        )
+        .unique();
+      await ctx.db.delete(row!._id);
+    });
+    const outcome = await f.admin.query(refs.counts, {
+      announcementIds: [reminded, counted, legacy, info],
+    });
+    expect(outcome).toMatchObject({ ok: true });
+    expect((outcome as { value: { items: unknown[] } }).value.items).toEqual([
+      expect.objectContaining({
+        announcementId: reminded,
+        status: "COUNTED",
+        pending: 4,
+        remindedByYouOn: "2026-11-02",
+      }),
+      expect.objectContaining({
+        announcementId: counted,
+        status: "COUNTED",
+        acknowledged: 1,
+        pending: 3,
+        remindedByYouOn: null,
+      }),
+      { announcementId: legacy, status: "UNCOUNTED", remindable: true },
+      { announcementId: info, status: "UNAVAILABLE" },
+    ]);
+  });
+});

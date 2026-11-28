@@ -122,7 +122,9 @@ async function remindedByCallerOn(
   scopeKey: string,
 ) {
   if (scopeKey === "PARTIAL") return null;
-  const latest = await ctx.tenantDb
+  // One indexed row per notice: never a paginated read, since a query may
+  // paginate only once and the manage page asks for up to 30 notices.
+  const [batch] = await ctx.tenantDb
     .byIndex<Batch>(
       "hrAnnouncementReminderBatches",
       "by_orgId_announcementId_requestedByUserId_createdAt",
@@ -131,8 +133,7 @@ async function remindedByCallerOn(
         { field: "requestedByUserId", value: ctx.tenant.actor._id },
       ],
     )
-    .page({ limit: 1, order: "desc" });
-  const batch = latest.page[0];
+    .take(1, "desc");
   return batch &&
     batch.scopeKey === scopeKey &&
     batch.contentVersion === announcement.publishedVersion
