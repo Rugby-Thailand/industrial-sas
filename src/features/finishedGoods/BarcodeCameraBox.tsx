@@ -48,6 +48,9 @@ function useReaderQueue(receive: (code: string) => unknown) {
 
   const retire = useCallback(() => {
     readerSession.current += 1;
+    // A retired code never reached intake: a rescan must not be a repeat.
+    for (const { code, at } of readerQueue.current)
+      if (readerSeen.current.get(code) === at) readerSeen.current.delete(code);
     readerQueue.current = [];
   }, []);
 

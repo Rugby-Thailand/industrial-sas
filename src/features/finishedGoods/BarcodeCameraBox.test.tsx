@@ -339,3 +339,39 @@ it("retires queued reader scans synchronously when stopCamera closes the box bef
   });
   expect(onCode.mock.calls.map(([code]) => code)).toEqual(["FIRST"]);
 });
+
+it("delivers a rescan of a reader code that was retired from the queue before it reached intake", async () => {
+  let finishFirst!: () => void;
+  const onCode = vi.fn((code: string) => {
+    if (code === "A")
+      return new Promise<void>((resolve) => {
+        finishFirst = resolve;
+      });
+    return undefined;
+  });
+  setup({ connectedReader: true, startOnMount: false, onCode });
+  const open = () =>
+    fireEvent.click(
+      screen.getByRole("button", { name: "Scan with connected reader" }),
+    );
+  const scan = (value: string) => {
+    const input = screen.getByRole("textbox");
+    fireEvent.change(input, { target: { value } });
+    fireEvent.keyDown(input, { key: "Enter" });
+  };
+  open();
+  scan("A");
+  // B waits behind A's lookup, then reader mode closes and retires it.
+  scan("B");
+  await waitFor(() => expect(onCode).toHaveBeenCalledWith("A"));
+  fireEvent.click(screen.getByRole("button", { name: "Exit reader mode" }));
+  await act(async () => {
+    finishFirst();
+    await Promise.resolve();
+  });
+  open();
+  // Well within the 1 s repeat window: B never reached intake, so it counts.
+  scan("B");
+  await waitFor(() => expect(onCode).toHaveBeenCalledWith("B"));
+  expect(onCode.mock.calls.map(([code]) => code)).toEqual(["A", "B"]);
+});
