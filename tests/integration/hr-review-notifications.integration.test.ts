@@ -571,12 +571,15 @@ describe("reviewer summary on Today", () => {
         EMPLOYEE,
       ),
     );
-    expect(result(await call(world, review.summary, {}))).toEqual({
+    expect(result(await call(world, review.summary, {}))).toMatchObject({
       ok: true,
       leave: 2,
       leavePending: 2,
       cancellations: 0,
       corrections: 1,
+      correctionsInWindow: 1,
+      correctionsEarlier: 0,
+      earliestCorrection: null,
       complete: true,
     });
     written(
@@ -612,6 +615,84 @@ describe("reviewer summary on Today", () => {
     expect(result(await call(world, review.summary, {}))).toMatchObject({
       leave: 0,
       corrections: 0,
+    });
+  });
+
+  it("counts corrections for the inbox's own window, so the count and its linked list agree", async () => {
+    const { world } = await fixture();
+    for (const businessDate of ["2026-10-09", "2026-09-20"])
+      written(
+        await call(
+          world,
+          self.submitCorrection,
+          {
+            requestId: rid(),
+            businessDate,
+            start: { minute: 510, nextDay: false },
+            end: { minute: 1050, nextDay: false },
+            reason: "Forgot to clock in and out",
+          },
+          EMPLOYEE,
+        ),
+      );
+    const summary = result(await call(world, review.summary, {}));
+    expect(summary).toMatchObject({
+      corrections: 2,
+      window: { from: "2026-09-29", to: "2026-10-12" },
+      correctionsInWindow: 1,
+      correctionsEarlier: 1,
+      earliestCorrection: "2026-09-20",
+    });
+    // The linked Approvals lists exactly what each count claims.
+    const listed = async (from: string, to: string) => {
+      let page: any;
+      let scanCursor: string | undefined;
+      do {
+        page = result(
+          await call(world, review.approvalsPage, {
+            type: "CORRECTION",
+            from,
+            to,
+            ...(scanCursor ? { scanCursor } : {}),
+          }),
+        );
+        scanCursor = page.scanCursor;
+      } while (page.status === "scanning");
+      return page.page.flatMap((row: any) => row.items).length;
+    };
+    expect(await listed(summary.window.from, summary.window.to)).toBe(1);
+    expect(await listed(summary.earliestCorrection, summary.window.to)).toBe(2);
+  });
+
+  it("counts periods not yet closed for those who may close them, as the Draft list shows", async () => {
+    const { world } = await fixture();
+    await world.t.run(async (ctx) => {
+      const base = {
+        orgId: world.orgA,
+        warehouseId: world.warehouses.alphaA,
+        draftVersion: 1,
+        latestClosedVersion: 0,
+        createdAt: 1,
+        createdByUserId: world.userA,
+        updatedAt: 1,
+        updatedByUserId: world.userA,
+      };
+      await ctx.db.insert("hrPeriods", {
+        ...base,
+        startDate: "2026-09-01",
+        endDate: "2026-09-30",
+        status: "DRAFT",
+      });
+      await ctx.db.insert("hrPeriods", {
+        ...base,
+        startDate: "2026-08-01",
+        endDate: "2026-08-31",
+        status: "CLOSED",
+        latestClosedVersion: 1,
+      });
+    });
+    expect(result(await call(world, review.summary, {}))).toMatchObject({
+      draftPeriods: { count: 1, complete: true },
     });
   });
 });

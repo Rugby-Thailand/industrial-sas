@@ -80,6 +80,9 @@ import {
   type Employee,
   type SiteOrder,
   type ReviewScope,
+  holds,
+  siteAllowed,
+  siteScope,
 } from "./shared";
 
 const REVIEW = HR_PERMISSION.teamReview;
@@ -1320,21 +1323,76 @@ export const summary = queryWithOrg({
     const leavePending = await leaveOf("PENDING");
     const cancellations = await leaveOf("CANCELLATION_REQUESTED");
     const leave = leavePending + cancellations;
-    const corrections = await count(
-      await ctx.tenantDb
-        .byIndex<Doc<"hrCorrectionRequests">>(
-          "hrCorrectionRequests",
-          "by_orgId_status_submittedAt",
-          [{ field: "status", value: "PENDING" }],
-        )
-        .take(SUMMARY_SCAN + 1),
+    // Corrections are counted for the same day window the Approvals inbox
+    // opens with (its default range), so a count and its list agree; older
+    // pending ones are counted apart with the earliest day they start from.
+    const clock = orgClock(ctx);
+    const window =
+      clock === null
+        ? null
+        : {
+            from: addDays(clock.today, -(APPROVALS_DEFAULT_DAYS - 1)),
+            to: clock.today,
+          };
+    const pendingCorrections = await ctx.tenantDb
+      .byIndex<Doc<"hrCorrectionRequests">>(
+        "hrCorrectionRequests",
+        "by_orgId_status_submittedAt",
+        [{ field: "status", value: "PENDING" }],
+      )
+      .take(SUMMARY_SCAN + 1);
+    const corrections = await count(pendingCorrections);
+    const inWindow = (date: string) =>
+      window !== null &&
+      compareDates(date, window.from) >= 0 &&
+      compareDates(date, window.to) <= 0;
+    const correctionsInWindow = await count(
+      pendingCorrections.filter((row) => inWindow(row.businessDate)),
     );
+    let earliestCorrection: string | null = null;
+    for (const row of pendingCorrections.slice(0, SUMMARY_SCAN))
+      if (
+        !inWindow(row.businessDate) &&
+        (await reviewable(row.employeeId)) === null &&
+        (earliestCorrection === null ||
+          compareDates(row.businessDate, earliestCorrection) < 0)
+      )
+        earliestCorrection = row.businessDate;
+    // Periods not yet closed, as the Periods list filtered to Draft shows
+    // them (same newest-first registry and site authorization), for those
+    // who may close periods. Readiness needs each period's preview, so
+    // this is the backlog, not a ready count.
+    let draftPeriods: { count: number; complete: boolean } | undefined;
+    if (await holds(ctx, HR_PERMISSION.periodClose)) {
+      const rows = await ctx.tenantDb
+        .byIndex<Doc<"hrPeriods">>("hrPeriods", "by_orgId_startDate")
+        .take(SUMMARY_SCAN + 1, "desc");
+      const siteScopeAll = await siteScope(ctx);
+      const siteGrants = new Map<string, Promise<boolean>>();
+      let draft = 0;
+      for (const period of rows.slice(0, SUMMARY_SCAN))
+        if (
+          period.status === "DRAFT" &&
+          (await siteAllowed(ctx, siteScopeAll, period.warehouseId, siteGrants))
+        )
+          draft += 1;
+      draftPeriods = { count: draft, complete: rows.length <= SUMMARY_SCAN };
+    }
     return {
       ok: true as const,
       leave,
       leavePending,
       cancellations,
       corrections,
+      ...(window === null
+        ? {}
+        : {
+            window,
+            correctionsInWindow,
+            correctionsEarlier: corrections - correctionsInWindow,
+            earliestCorrection,
+          }),
+      ...(draftPeriods === undefined ? {} : { draftPeriods }),
       complete,
     };
   },

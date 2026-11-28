@@ -2214,7 +2214,11 @@
         "OFF": "Day off"
       },
       "reviewCancellationsWaiting": "{count, plural, one {# leave cancellation} other {#{more} leave cancellations}}",
-      "reviewAll": "Open Approvals"
+      "reviewAll": "Open Approvals",
+      "reviewCorrectionsInWindow": "{count, plural, one {# time correction} other {#{more} time corrections}} (last {days} days)",
+      "reviewCorrectionsEarlier": "{count, plural, one {# earlier time correction} other {#{more} earlier time corrections}}",
+      "reviewDraftPeriods": "{count, plural, one {# period not yet closed} other {#{more} periods not yet closed}}",
+      "reviewOpenDays": "Open days, last {days} days"
     },
     "history": {
       "title": "Attendance history",

@@ -200,3 +200,51 @@ it("an employee without review permission sees no strip and never reads reviewer
     false,
   );
 });
+
+it("links each count to exactly the list it counts: the inbox window, earlier corrections, open days and draft periods", () => {
+  state.permissions = [
+    "hr.self.access",
+    "hr.team.review",
+    "hr.admin.manage",
+    "hr.period.close",
+  ];
+  summary = {
+    ok: true,
+    leave: 0,
+    leavePending: 0,
+    cancellations: 0,
+    corrections: 3,
+    window: { from: "2026-09-29", to: "2026-10-12" },
+    correctionsInWindow: 1,
+    correctionsEarlier: 2,
+    earliestCorrection: "2026-08-01",
+    draftPeriods: { count: 3, complete: true },
+    complete: true,
+  };
+  renderWithIntl(<HrTodayScreen />, { locale: "en" });
+  const strip = screen.getByTestId("hr-today-review-strip");
+  expect(
+    within(strip).getByRole("link", {
+      name: "1 time correction (last 14 days)",
+    }),
+  ).toHaveAttribute(
+    "href",
+    "/hr/approvals?type=CORRECTION&from=2026-09-29&to=2026-10-12",
+  );
+  // The earliest day is clamped to the 31 days the queue can read.
+  expect(
+    within(strip).getByRole("link", { name: "2 earlier time corrections" }),
+  ).toHaveAttribute(
+    "href",
+    "/hr/approvals?type=CORRECTION&from=2026-09-12&to=2026-10-12",
+  );
+  expect(
+    within(strip).getByRole("link", { name: "Open days, last 14 days" }),
+  ).toHaveAttribute(
+    "href",
+    "/hr/approvals?type=OPEN_DAY&from=2026-09-29&to=2026-10-12",
+  );
+  expect(
+    within(strip).getByRole("link", { name: "3 periods not yet closed" }),
+  ).toHaveAttribute("href", "/hr/periods?status=DRAFT");
+});

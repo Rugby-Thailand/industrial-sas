@@ -2214,7 +2214,11 @@
         "OFF": "หยุด"
       },
       "reviewCancellationsWaiting": "ขอยกเลิกการลา {count}{more} รายการ",
-      "reviewAll": "เปิดหน้าอนุมัติ"
+      "reviewAll": "เปิดหน้าอนุมัติ",
+      "reviewCorrectionsInWindow": "คำขอแก้เวลา {count}{more} รายการ ({days} วันล่าสุด)",
+      "reviewCorrectionsEarlier": "คำขอแก้เวลาก่อนหน้านั้น {count}{more} รายการ",
+      "reviewDraftPeriods": "งวดที่ยังไม่ปิด {count}{more} งวด",
+      "reviewOpenDays": "วันที่ค้าง {days} วันล่าสุด"
     },
     "history": {
       "title": "ประวัติการลงเวลา",

@@ -18,7 +18,8 @@ import type { RefValue } from "@/lib/convex/clientRef";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { HR_CODES, ROUTES, destinationHref, hrDayPath } from "@/lib/navigation";
 
-import { formatBusinessDate, formatTime } from "./format";
+import { addDays, formatBusinessDate, formatTime } from "./format";
+import { inclusiveDayCount } from "../../../convex/model/hr/calendar";
 import { useHrListCriteria } from "./HrListCriteria";
 import { HrSiteSelect } from "./HrSiteSelect";
 import {
@@ -75,6 +76,18 @@ export function HrTodayScreen() {
  * What waits for a reviewer (UX-134), above their own day: live counts
  * that open the queues. Employees without review permission never query it.
  */
+/** The review queue reads at most 31 days. */
+const MAX_WINDOW_DAYS = 31;
+const approvalsHref = (
+  type: "CORRECTION" | "OPEN_DAY",
+  window: { readonly from: string; readonly to: string },
+) => `${ROUTES.hrApprovals}?type=${type}&from=${window.from}&to=${window.to}`;
+/** The later of `date` and the earliest day a 31-day window ending `to` reaches. */
+function earliestWithin(date: string, to: string): string {
+  const floor = addDays(to, -(MAX_WINDOW_DAYS - 1));
+  return date < floor ? floor : date;
+}
+
 function ReviewerStrip() {
   const t = useTranslations("Hr.today");
   const outcome = useHrQuery(hrRefs.reviewSummary, {});
@@ -108,15 +121,60 @@ function ReviewerStrip() {
         more: atLeast,
       }),
     },
-    {
-      key: "corrections",
-      count: summary.corrections,
-      href: `${ROUTES.hrApprovals}?type=CORRECTION`,
-      label: t("reviewCorrectionsWaiting", {
-        count: summary.corrections,
-        more: atLeast,
-      }),
-    },
+    // Corrections are counted for the inbox's own day window and link to
+    // exactly that window; earlier ones link to the range they start from.
+    ...(summary.window === undefined
+      ? [
+          {
+            key: "corrections",
+            count: summary.corrections,
+            href: `${ROUTES.hrApprovals}?type=CORRECTION`,
+            label: t("reviewCorrectionsWaiting", {
+              count: summary.corrections,
+              more: atLeast,
+            }),
+          },
+        ]
+      : [
+          {
+            key: "corrections",
+            count: summary.correctionsInWindow ?? 0,
+            href: approvalsHref("CORRECTION", summary.window),
+            label: t("reviewCorrectionsInWindow", {
+              count: summary.correctionsInWindow ?? 0,
+              more: atLeast,
+              days: inclusiveDayCount(summary.window.from, summary.window.to),
+            }),
+          },
+          {
+            key: "earlier",
+            count: summary.correctionsEarlier ?? 0,
+            href: approvalsHref("CORRECTION", {
+              from: earliestWithin(
+                summary.earliestCorrection ?? summary.window.from,
+                summary.window.to,
+              ),
+              to: summary.window.to,
+            }),
+            label: t("reviewCorrectionsEarlier", {
+              count: summary.correctionsEarlier ?? 0,
+              more: atLeast,
+            }),
+          },
+        ]),
+    ...(summary.draftPeriods === undefined
+      ? []
+      : [
+          {
+            key: "periods",
+            count: summary.draftPeriods.count,
+            href: `${ROUTES.hrPeriods}?status=DRAFT`,
+            label: t("reviewDraftPeriods", {
+              count: summary.draftPeriods.count,
+              more: summary.draftPeriods.complete ? "" : "+",
+            }),
+          },
+        ]),
   ].filter((item) => item.count > 0);
   return (
     <nav
@@ -138,6 +196,19 @@ function ReviewerStrip() {
             </Link>
           </Button>
         ))
+      )}
+      {summary.window === undefined ? null : (
+        // Open days are not counted here (each needs its day evaluated);
+        // this opens exactly the window the corrections count uses.
+        <Link
+          href={approvalsHref("OPEN_DAY", summary.window)}
+          className="min-h-touch content-center text-sm text-link underline-offset-4 hover:underline"
+          data-testid="hr-today-open-days"
+        >
+          {t("reviewOpenDays", {
+            days: inclusiveDayCount(summary.window.from, summary.window.to),
+          })}
+        </Link>
       )}
       <Link
         href={ROUTES.hrApprovals}
