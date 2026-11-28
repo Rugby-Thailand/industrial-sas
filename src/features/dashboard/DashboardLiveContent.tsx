@@ -344,7 +344,7 @@ export function DashboardLiveContent() {
   }
 
   const issue = (entry: QuickMenuCommand, retry: boolean) =>
-    issueQuickMenuCommand(saveMutation, entry, retry);
+    issueQuickMenuCommand(saveMutation, entry, retry).then(() => true as const);
 
   async function save(closeAfterSave = false) {
     if (!snapshot || !snapshotOwner || !activeDraft || !canSave || !dirty)

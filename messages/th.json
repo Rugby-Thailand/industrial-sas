@@ -149,7 +149,14 @@
     "pinRecovery": "ต้องตรวจสอบการเปลี่ยนเมนูด่วนครั้งก่อนให้เสร็จก่อน",
     "pinRecoveryAction": "เปิดหน้าแรก",
     "accountPreferences": "บัญชีและการตั้งค่า",
-    "preferences": "ภาษาและธีม"
+    "preferences": "ภาษาและธีม",
+    "undo": "เลิกทำ",
+    "undoing": "กำลังเลิกทำ…",
+    "retryUndo": "ลองเลิกทำอีกครั้ง",
+    "undoUnconfirmed": "ยืนยันการเลิกทำไม่ได้",
+    "undoChanged": "เมนูด่วนหน้าแรกถูกเปลี่ยนไปแล้ว จึงไม่ได้เลิกทำ",
+    "undoFailed": "เลิกทำการเปลี่ยนนี้ไม่ได้",
+    "dismiss": "ปิด"
   },
   "Access": {
     "organizationChoose": "เลือกองค์กร",

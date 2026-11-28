@@ -43,9 +43,11 @@ import {
 import { cn } from "@/lib/utils";
 import {
   quickMenuKeyForHref,
-  useQuickMenuPinning,
+  useQuickMenuPins,
+  useUndoHost,
   type QuickMenuPinning,
 } from "@/features/dashboard/useQuickMenuPinning";
+import { PinUndo } from "@/components/shell/PinUndo";
 
 /** Every destination row and submenu toggle, nested rows included. */
 const MENU_ROW_SELECTOR = "[data-sidebar=menu-item]";
@@ -88,8 +90,8 @@ export function SidebarNavigation({
     ...(showHome ? [ROUTES.dashboard] : []),
     ...sections.flatMap((section) => section.items.map((item) => item.href)),
   ]);
-  const pinning = useQuickMenuPinning(showHome);
-  const pins = collapsed ? undefined : pinning;
+  const pinning = useQuickMenuPins();
+  const pins = collapsed || pinning === null ? undefined : pinning;
   const row: RowProps = { activeHref, collapsed, onNavigate, pins };
   const { isMobile, openMobile } = useSidebar();
   const contentRef = useRef<HTMLDivElement>(null);
@@ -347,9 +349,8 @@ function NavigationLeaf({
 }
 
 /**
- * The outcome of a direct pin. Confirmations are spoken only (the pin itself
- * changes); a failure or an unresolved earlier save stays visible with its
- * next step.
+ * The outcome of a direct pin: the committed change with its timed Undo, or
+ * a failure or an unresolved earlier save with its next step.
  */
 function PinNotice({
   pins,
@@ -360,15 +361,13 @@ function PinNotice({
 }) {
   const t = useTranslations("Navigation");
   const { notice, pending } = pins;
+  // The open menu shows the change and its Undo where the person acted.
+  useUndoHost(pins);
   const label = (key: Parameters<QuickMenuPinning["toggle"]>[0]) =>
     t(staticDestination(key).labelKey);
-  const spoken = pending
-    ? t("pinningToHome")
-    : notice?.kind === "pinned"
-      ? t("pinnedToHome", { label: label(notice.key) })
-      : notice?.kind === "unpinned"
-        ? t("unpinnedFromHome", { label: label(notice.key) })
-        : "";
+  // A committed change is announced by its Undo status below.
+  const spoken =
+    pending && pins.undo?.phase !== "pending" ? t("pinningToHome") : "";
   const visible =
     notice?.kind === "failed"
       ? t("pinFailed", { label: label(notice.key) })
@@ -404,6 +403,7 @@ function PinNotice({
           ) : null}
         </p>
       ) : null}
+      <PinUndo pins={pins} variant="inline" />
     </>
   );
 }

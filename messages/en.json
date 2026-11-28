@@ -149,7 +149,14 @@
     "pinRecovery": "An earlier Home shortcut change needs checking first.",
     "pinRecoveryAction": "Open Home",
     "accountPreferences": "Account & preferences",
-    "preferences": "Language & theme"
+    "preferences": "Language & theme",
+    "undo": "Undo",
+    "undoing": "Undoing…",
+    "retryUndo": "Retry undo",
+    "undoUnconfirmed": "The undo couldn’t be confirmed.",
+    "undoChanged": "Home shortcuts changed since, so nothing was undone.",
+    "undoFailed": "Couldn’t undo this change.",
+    "dismiss": "Dismiss"
   },
   "Access": {
     "organizationChoose": "Choose an organization",

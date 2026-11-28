@@ -3,6 +3,7 @@ import type { FunctionReturnType } from "convex/server";
 
 import { clientRef } from "@/lib/convex/clientRef";
 import { api } from "../../../convex/_generated/api";
+import type { QuickMenuSaveResult } from "../../../convex/model/home/quickMenu";
 import {
   removeQuickMenuCommand,
   type QuickMenuCommand,
@@ -52,19 +53,20 @@ type SaveMutation = (
  * Sends one stored command and releases its record when the outcome is known.
  * Initial refusals never wrote; post-receipt resend refusals only release when
  * the server proves this exact payload cannot commit. Anything else keeps the
- * record, so Home's receipt check can confirm or resend it.
+ * record, so Home's receipt check can confirm or resend it. Resolves with
+ * the committed outcome (its new version), including an exact replay.
  */
 export async function issueQuickMenuCommand(
   saveMutation: SaveMutation,
   entry: QuickMenuCommand,
   retry: boolean,
-): Promise<true> {
+): Promise<Extract<QuickMenuSaveResult, { ok: true }>> {
   try {
     const result = await saveMutation(entry);
     const outcome = result.ok ? result.value : null;
     if (outcome?.ok) {
       removeQuickMenuCommand(entry);
-      return true;
+      return outcome;
     }
     if (
       !retry ||
