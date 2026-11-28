@@ -4043,6 +4043,13 @@
       "lineItemsCsv": "Line items CSV (optional)",
       "lineItemsHint": "Your payroll's own lines per employee: kind is earning or deduction, with your label and amount. Earnings must add up exactly to gross pay and deductions to total deductions.",
       "lineItemsInvalid": "Each employee's earning lines must add up exactly to gross pay and deduction lines to deductions. Check labels, kinds and employee codes.",
+      "lineItemProblem": {
+        "LINE_ITEMS_HEADER_INVALID": "The first line must be the line-items header shown above.",
+        "LINE_ITEM_INVALID": "Row {row}: check the kind (earning or deduction), the label and the amount.",
+        "LINE_ITEM_EMPLOYEE_UNKNOWN": "Row {row}: this employee code isn’t an included row of the payroll CSV.",
+        "LINE_ITEM_LIMIT": "Row {row}: this employee has more lines than one statement allows.",
+        "LINE_ITEMS_TOTAL_MISMATCH": "{employee}: the lines don’t add up to gross pay and deductions."
+      },
       "sourceTooLarge": "The source files are too large to store as one import. Split the import or shorten line labels.",
       "lineItems": "Statement lines",
       "amount": "Amount",

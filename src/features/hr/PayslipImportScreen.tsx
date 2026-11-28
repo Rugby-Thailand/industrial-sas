@@ -60,6 +60,56 @@ import { PayslipAccessError } from "./payslipClient";
 import { useHrWrite } from "./useHrWrite";
 import { HrStackFirst, useHrCursorStack } from "./HrPagedList";
 
+/** The import notice's title key; a code may carry a `:REASON:row` detail. */
+function importErrorTitle(error: string) {
+  const code = error.split(":")[0];
+  return code === "CSV_HEADER_INVALID"
+    ? "headerInvalid"
+    : code === "CSV_ROW_LIMIT"
+      ? "rowLimitInvalid"
+      : code === "PAYSLIP_CSV_INVALID"
+        ? "amountsInvalid"
+        : code === "CSV_EXCLUSIONS_INVALID"
+          ? "exclusionsInvalid"
+          : code === "PAYSLIP_LINE_ITEMS_INVALID"
+            ? "lineItemsInvalid"
+            : code === "PAYSLIP_SOURCE_TOO_LARGE"
+              ? "sourceTooLarge"
+              : code === "PAYSLIP_DOCUMENT_MAPPING_INVALID" ||
+                  code === "PAYSLIP_PDF_INVALID"
+                ? "filesInvalid"
+                : "sourceInvalid";
+}
+
+const LINE_ITEM_REASONS = new Set([
+  "LINE_ITEMS_HEADER_INVALID",
+  "LINE_ITEM_INVALID",
+  "LINE_ITEM_EMPLOYEE_UNKNOWN",
+  "LINE_ITEM_LIMIT",
+  "LINE_ITEMS_TOTAL_MISMATCH",
+]);
+
+/** The first offending line-items row and why, when the check named one. */
+function lineItemProblem(
+  error: string,
+  t: ReturnType<typeof useTranslations<"Hr.payslips">>,
+): { body: string } | undefined {
+  const [code, reason = "", ...rest] = error.split(":");
+  // An employee code may itself hold a colon.
+  const at = rest.join(":");
+  if (code !== "PAYSLIP_LINE_ITEMS_INVALID" || !LINE_ITEM_REASONS.has(reason))
+    return undefined;
+  return {
+    body: t(
+      `lineItemProblem.${reason}` as "lineItemProblem.LINE_ITEM_INVALID",
+      {
+        row: at,
+        employee: at,
+      },
+    ),
+  };
+}
+
 type Imports = Extract<RefValue<typeof hrRefs.payslipImports>, { ok: true }>;
 type Batch = Imports["items"][number];
 export function HrPayslipImportScreen() {
@@ -254,7 +304,9 @@ function ImportForm({ hashRequired }: { readonly hashRequired: boolean }) {
       if (validation.current === operation)
         setError(
           error instanceof PayslipAccessError
-            ? error.code
+            ? error.detail
+              ? `${error.code}:${error.detail}`
+              : error.code
             : "PAYSLIP_SOURCE_INVALID",
         );
     } finally {
@@ -509,24 +561,8 @@ function ImportForm({ hashRequired }: { readonly hashRequired: boolean }) {
           <Notice
             tone="danger"
             role="alert"
-            title={t(
-              error === "CSV_HEADER_INVALID"
-                ? "headerInvalid"
-                : error === "CSV_ROW_LIMIT"
-                  ? "rowLimitInvalid"
-                  : error === "PAYSLIP_CSV_INVALID"
-                    ? "amountsInvalid"
-                    : error === "CSV_EXCLUSIONS_INVALID"
-                      ? "exclusionsInvalid"
-                      : error === "PAYSLIP_LINE_ITEMS_INVALID"
-                        ? "lineItemsInvalid"
-                        : error === "PAYSLIP_SOURCE_TOO_LARGE"
-                          ? "sourceTooLarge"
-                          : error === "PAYSLIP_DOCUMENT_MAPPING_INVALID" ||
-                              error === "PAYSLIP_PDF_INVALID"
-                            ? "filesInvalid"
-                            : "sourceInvalid",
-            )}
+            title={t(importErrorTitle(error))}
+            {...(lineItemProblem(error, t) ?? {})}
           />
         ) : null}
         {prepared ? (

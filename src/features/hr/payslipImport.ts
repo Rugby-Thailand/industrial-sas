@@ -69,7 +69,10 @@ export async function preparePayslipImport(
       new Set(parsed.exclusions.map((row) => row.employeeCode)),
     );
     if (lines.errors.length)
-      throw new PayslipAccessError("PAYSLIP_LINE_ITEMS_INVALID");
+      throw new PayslipAccessError(
+        "PAYSLIP_LINE_ITEMS_INVALID",
+        lines.errors[0],
+      );
     lineItems = lines.items;
   }
   if (

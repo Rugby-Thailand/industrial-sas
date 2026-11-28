@@ -17,7 +17,11 @@ export function payslipReverificationHint(minutes: number) {
 }
 
 export class PayslipAccessError extends Error {
-  constructor(readonly code: string) {
+  /** `detail` names the first offending source row, e.g. `REASON:4`. */
+  constructor(
+    readonly code: string,
+    readonly detail?: string,
+  ) {
     super(code);
   }
 }

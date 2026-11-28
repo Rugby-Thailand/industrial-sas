@@ -895,3 +895,61 @@ it("refuses unreconciled or over-budget line items before staging", async () => 
   expect(await screen.findByRole("alert")).toHaveTextContent("too large");
   expect(state.mutation).not.toHaveBeenCalled();
 });
+
+it.each([
+  ["en", "Row 4: this employee code isn’t an included row of the payroll CSV."],
+  ["th", "แถว 4: รหัสพนักงานนี้ไม่ใช่แถวที่รวมอยู่ในไฟล์เงินเดือน (CSV)"],
+] as const)(
+  "names the line-items row with an unknown employee code (%s)",
+  async (locale, reason) => {
+    const lines = [
+      "employee_code,kind,label,amount",
+      "EMP-1,earning,Pay,30000.00",
+      "EMP-1,deduction,Org fund,1500.00",
+      "EMP-404,earning,Pay,100.00",
+    ].join("\n");
+    state.query.mockReturnValue(
+      envelope({
+        ok: true,
+        items: [],
+        isDone: true,
+        continueCursor: "",
+        hashRequired: true,
+      }),
+    );
+    const copy = (await import(`../../../messages/${locale}.json`)).default.Hr
+      .payslips;
+    renderWithIntl(<HrPayslipImportScreen />, {
+      locale,
+      environment: configuredEnvironment,
+      workspace: false,
+      preserveProviders: true,
+    });
+    const field = (label: string) =>
+      screen.getByLabelText(new RegExp(label.replace(/[()]/g, "\\$&")));
+    fireEvent.change(field(copy.sourceName), {
+      target: { value: "Payroll September" },
+    });
+    fireEvent.change(field(copy.from), {
+      target: { value: "2026-09-01" },
+    });
+    fireEvent.change(field(copy.to), {
+      target: { value: "2026-09-30" },
+    });
+    fireEvent.change(field(copy.csv), {
+      target: { files: [file("source.csv", csv)] },
+    });
+    fireEvent.change(field(copy.lineItemsCsv), {
+      target: { files: [file("lines.csv", lines)] },
+    });
+    fireEvent.change(field(copy.pdfs), {
+      target: { files: [file("EMP-1.pdf", "%PDF-source")] },
+    });
+    await screen.findAllByRole("checkbox");
+    fireEvent.click(screen.getByRole("button", { name: copy.preview }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(copy.lineItemsInvalid);
+    expect(alert).toHaveTextContent(reason);
+    expect(state.mutation).not.toHaveBeenCalled();
+  },
+);
