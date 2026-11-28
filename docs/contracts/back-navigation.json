@@ -10605,6 +10605,10 @@
         {
           "file": "tests/e2e/navigation/storage-editor.spec.ts",
           "name": "the map toolbar prints floor QR labels from the production workspace, and Back closes the sheet first"
+        },
+        {
+          "file": "tests/e2e/navigation/storage-editor.spec.ts",
+          "name": "one floor print action in map and table views prints every label in a print-only window"
         }
       ]
     },

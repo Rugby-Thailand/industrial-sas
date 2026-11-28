@@ -937,7 +937,8 @@ export function FloorMap(props: FloorMapProps) {
               groupedPositions={legacyPositionCount > 0}
               search={search}
               onClearSelection={clearSelection}
-              actions={props.locationActions}
+              // The workspace toolbar is the one owner of location actions
+              // (add, print) in every view; the table repeats none of them.
               selectedId={selected?.zoneId}
               onSelect={(id) =>
                 selectedId === id ? clearSelection() : select(id)

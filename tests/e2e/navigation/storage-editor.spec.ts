@@ -178,3 +178,55 @@ test("the map toolbar prints floor QR labels from the production workspace, and 
   await page.goBack();
   await expect(page).toHaveURL(/\/en\/previous$/);
 });
+
+test("one floor print action in map and table views prints every label in a print-only window", async ({
+  page,
+  context,
+  isMobile,
+}) => {
+  test.skip(isMobile, "Desktop workspace views.");
+  // Record print() instead of opening the browser's dialog, in every page
+  // of this context, including the print window.
+  await context.addInitScript(() => {
+    (window as unknown as { __printed: number }).__printed = 0;
+    window.print = () => {
+      (window as unknown as { __printed: number }).__printed += 1;
+    };
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/en/previous");
+  await page.getByRole("link", { name: "Open storage workspace" }).click();
+  const print = page.getByRole("button", {
+    name: "Print QR labels for floor 1",
+    exact: true,
+  });
+  // Split view needs a wider workspace than this fixture page; it is
+  // covered by FloorMap.workspace.test.tsx.
+  for (const view of ["Table view", "Map view"]) {
+    await page.getByRole("button", { name: view, exact: true }).click();
+    await expect(print).toHaveCount(1);
+  }
+  await print.click();
+  const sheet = page.getByRole("dialog", {
+    name: "QR labels · Floor 1",
+    exact: true,
+  });
+  const labels = await sheet.locator("[data-label]").count();
+  expect(labels).toBeGreaterThan(0);
+  const [popup] = await Promise.all([
+    page.waitForEvent("popup"),
+    sheet.getByRole("button", { name: "Print", exact: true }).click(),
+  ]);
+  await expect.poll(() => popup.title()).toBe("QR labels · Floor 1");
+  await expect(popup.locator("[data-label]")).toHaveCount(labels);
+  await expect(popup.locator("[data-label] svg")).toHaveCount(labels);
+  await expect(popup.locator("script")).toHaveCount(0);
+  expect(
+    await popup.evaluate(
+      () => (window as unknown as { __printed: number }).__printed,
+    ),
+  ).toBe(1);
+  expect(await popup.evaluate(() => window.opener)).toBeNull();
+  await popup.close();
+  await expect(sheet).toBeVisible();
+});
