@@ -751,6 +751,8 @@
       "buildingStatusRowHint": "Changed from the building, not per location",
       "readinessChecking": "Checking the layout on the server…",
       "readinessBlocked": "Fix these before activation",
+      "reviewBlockingCount": "{count, plural, one {# issue blocks activation} other {# issues block activation}}",
+      "reviewReady": "Ready to activate",
       "readinessAdvisory": "Notes",
       "readinessActiveNotice": "This building is active. The checks below still apply to every later change.",
       "readinessUnavailable": "The server check could not run. Refresh to try again; activation stays unavailable.",

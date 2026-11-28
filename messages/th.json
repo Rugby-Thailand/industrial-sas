@@ -751,6 +751,8 @@
       "buildingStatusRowHint": "เปลี่ยนได้ที่อาคาร ไม่ใช่รายจุด",
       "readinessChecking": "กำลังตรวจผังกับเซิร์ฟเวอร์…",
       "readinessBlocked": "แก้ไขรายการนี้ก่อนเปิดใช้งาน",
+      "reviewBlockingCount": "{count, number} รายการต้องแก้ก่อนเปิดใช้งาน",
+      "reviewReady": "พร้อมเปิดใช้งาน",
       "readinessAdvisory": "ข้อสังเกต",
       "readinessActiveNotice": "อาคารนี้เปิดใช้งานแล้ว การตรวจด้านล่างยังใช้กับการแก้ไขครั้งต่อไป",
       "readinessUnavailable": "ตรวจกับเซิร์ฟเวอร์ไม่ได้ รีเฟรชเพื่อลองใหม่ ยังเปิดใช้งานไม่ได้",

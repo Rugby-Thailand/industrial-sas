@@ -770,6 +770,75 @@ describe("server-checked review", () => {
     ).toBeDisabled();
   });
 
+  it("leads with the blocking count, then blockers, before the floor table (UX-125)", () => {
+    mocks.queries.set("storageLayouts/writes:layoutReadiness", {
+      ok: true,
+      value: {
+        found: true,
+        version: 5,
+        ready: false,
+        zoneCount: 1,
+        issues: [
+          {
+            code: "AREA_REQUIRES_LEAF_POSITION",
+            blocking: true,
+            floorNumber: 1,
+            zoneCode: "PD-F01-Z01",
+            zoneLabel: "Rack A",
+          },
+          { code: "FLOOR_HAS_NO_STORAGE", blocking: false, floorNumber: 2 },
+        ],
+      },
+    });
+    renderWithIntl(<StorageBuildingReview buildingId="pd" />, {
+      locale: "en",
+      workspace: false,
+    });
+    const headings = screen.getAllByRole("heading");
+    const h1 = headings.findIndex((heading) => heading.tagName === "H1");
+    expect(headings[h1 + 1]).toHaveTextContent("1 issue blocks activation");
+    const blocking = screen.getByTestId("readiness-blocking");
+    const table = screen.getByRole("table", {
+      name: "Review storage building",
+    });
+    const advisory = screen.getByText("No storage spots on this floor.");
+    // Blockers come before the floor table; advisory notes after it.
+    expect(
+      blocking.compareDocumentPosition(table) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      table.compareDocumentPosition(advisory) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.getByTestId("review-activate")).not.toHaveClass("sticky");
+  });
+
+  it("offers a sticky Activate in the summary when the building is ready (UX-125)", () => {
+    mocks.queries.set("storageLayouts/writes:layoutReadiness", {
+      ok: true,
+      value: { found: true, version: 5, ready: true, zoneCount: 1, issues: [] },
+    });
+    renderWithIntl(<StorageBuildingReview buildingId="pd" />, {
+      locale: "en",
+      workspace: false,
+    });
+    const summary = screen.getByTestId("review-summary");
+    expect(
+      within(summary).getByRole("heading", { name: "Ready to activate" }),
+    ).toBeVisible();
+    const activate = within(summary).getByTestId("review-activate");
+    expect(activate).toHaveClass("sticky", "bottom-0");
+    expect(
+      within(activate).getByRole("button", { name: "Activate layout" }),
+    ).toBeEnabled();
+    expect(
+      summary.compareDocumentPosition(
+        screen.getByRole("table", { name: "Review storage building" }),
+      ) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("waits for the preflight of the current version before offering activation", () => {
     mocks.queries.set("storageLayouts/writes:layoutReadiness", {
       ok: true,
