@@ -42,7 +42,7 @@ const current = async (t: World, identity: typeof A) =>
     .withIdentity(identity)
     .query(api.workspace.current.readCurrent, {})) as {
     ok: true;
-    value: { warehouses: { id: string }[]; complete: boolean };
+    value: { warehouses: { id: Id<"warehouses"> }[]; complete: boolean };
   };
 
 /** 101 more active warehouses, so the bounded list cannot hold them all. */
@@ -161,5 +161,26 @@ describe("linked warehouse lookup", () => {
       await ctx.db.patch("warehouses", unlisted!, { status: "INACTIVE" });
     });
     expect(await lookup(t, B, unlisted!)).toMatchObject(NO_ACCESS);
+  });
+
+  it("still authorizes a linked warehouse when the bounded assignment list has no active warehouses", async () => {
+    const t = await world();
+    const ids = await manyWarehouses(t, t.orgA, t.identities.membershipA);
+    const listed = await current(t, A);
+    expect(listed.value.warehouses).toHaveLength(100);
+    const unlisted = ids.find(
+      (id) => !listed.value.warehouses.some((row) => row.id === id),
+    )!;
+    await t.t.run(async ({ db }) => {
+      for (const { id } of listed.value.warehouses)
+        await db.patch("warehouses", id, { status: "INACTIVE" });
+    });
+    expect((await current(t, A)).value).toMatchObject({
+      warehouses: [],
+      complete: false,
+    });
+    expect(await lookup(t, A, unlisted)).toMatchObject({
+      value: { warehouse: { id: unlisted } },
+    });
   });
 });

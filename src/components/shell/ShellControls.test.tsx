@@ -162,6 +162,32 @@ describe("WorkspaceContextBar in the sidebar", () => {
     },
   );
 
+  it("shows a linked warehouse in the sidebar when the bounded list is empty", () => {
+    state.pathname = "/finished-goods/scan/records";
+    state.workspace = ready({
+      warehouses: [],
+      selectable: false,
+      selectedWarehouseId: undefined,
+      complete: false,
+    });
+    const release = bindPageWarehouse({
+      id: "wh-150",
+      code: "W150",
+      name: "Synthetic 150",
+    });
+    try {
+      render();
+      expect(screen.getByText("Warehouse for this page")).toBeVisible();
+      expect(screen.getByTestId("sidebar-warehouse-current")).toHaveTextContent(
+        "W150 · Synthetic 150",
+      );
+      expect(screen.queryByTestId("sidebar-warehouse-recovery")).toBeNull();
+    } finally {
+      act(() => release());
+    }
+    expect(screen.getByTestId("sidebar-warehouse-recovery")).toBeVisible();
+  });
+
   it("names a linked page's warehouse in the header, compact and labelled", () => {
     const release = bindPageWarehouse({
       id: "wh-150",
