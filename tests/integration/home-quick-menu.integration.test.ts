@@ -4,6 +4,9 @@ import { describe, expect, it } from "vitest";
 
 import type { Id } from "../../convex/_generated/dataModel";
 import {
+  badgeIncomplete,
+  QUICK_MENU_BY_KEY,
+  type QuickMenuKey,
   type HR_NOTIFICATION_EVENTS,
   MAX_QUICK_MENU_PINS,
   MAX_QUICK_MENU_VERSION,
@@ -725,6 +728,7 @@ describe("hr/notifications:unreadSummary", () => {
       total: 0,
       reviewTotal: 0,
       reviewIncomplete: false,
+      reviewIncompleteEvents: [],
     });
   });
 
@@ -759,7 +763,43 @@ describe("hr/notifications:unreadSummary", () => {
       total: 4 + UNREAD_BADGE_CAP,
       reviewTotal: 0,
       reviewIncomplete: false,
+      reviewIncompleteEvents: [],
     });
+  });
+
+  it("flags only the capped reviewer event's tile as at least", async () => {
+    const world = await fixture("HR_ADMIN");
+    const { other } = await linked(world);
+    await world.t.run(async (ctx) => {
+      for (let index = 0; index <= UNREAD_BADGE_CAP; index++)
+        await ctx.db.insert("hrReviewNotices", {
+          orgId: world.orgA,
+          recipientUserId: world.userA,
+          event: "CORRECTION_SUBMITTED",
+          eventKey: `correction-${index}`,
+          resourceId: `correction-${index}`,
+          subjectEmployeeId: other,
+          unread: true,
+          createdAt: index,
+        });
+    });
+    const summary = value<HrUnreadSummary>(
+      await world.t.withIdentity(ACTOR).query(unreadRef, {
+        expectedClerkScope: SCOPE,
+      }),
+    );
+    expect(summary).toMatchObject({
+      counts: { LEAVE_SUBMITTED: 0 },
+      reviewIncomplete: true,
+      reviewIncompleteEvents: ["CORRECTION_SUBMITTED"],
+    });
+    const tile = (key: QuickMenuKey) =>
+      badgeIncomplete(QUICK_MENU_BY_KEY.get(key)?.badge, summary);
+    // 101 unread correction notices and no leave notices: Review leave has
+    // no dot, while the tiles that include corrections still say "at least".
+    expect(tile("hr.leaveReview")).toBe(false);
+    expect(tile("hr.review")).toBe(true);
+    expect(tile("hr.notifications")).toBe(true);
   });
 
   it("refuses another session's scope", async () => {

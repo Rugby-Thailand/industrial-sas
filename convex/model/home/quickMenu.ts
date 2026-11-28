@@ -416,6 +416,14 @@ export interface HrUnreadSummary {
    * mean "at least" (hidden notices may mask older work).
    */
   readonly reviewIncomplete?: boolean;
+  /**
+   * The reviewer events whose read reached its cap, so only their tiles mean
+   * "at least". Absent from servers that predate it: `reviewIncomplete` then
+   * applies to every review tile.
+   */
+  readonly reviewIncompleteEvents?: readonly (
+    "LEAVE_SUBMITTED" | "CORRECTION_SUBMITTED"
+  )[];
 }
 
 export const ZERO_UNREAD_COUNTS: HrUnreadCounts = Object.freeze({
@@ -442,15 +450,14 @@ export function badgeCount(
 /** The tile's count is "at least": it includes a capped reviewer read. */
 export function badgeIncomplete(
   badge: QuickMenuBadge | undefined,
-  summary: Pick<HrUnreadSummary, "reviewIncomplete">,
+  summary: Pick<HrUnreadSummary, "reviewIncomplete" | "reviewIncompleteEvents">,
 ): boolean {
-  return (
-    summary.reviewIncomplete === true &&
-    (badge === "AGGREGATE" ||
-      badge === "REVIEW" ||
-      badge === "LEAVE_SUBMITTED" ||
-      badge === "CORRECTION_SUBMITTED")
-  );
+  if (summary.reviewIncomplete !== true) return false;
+  if (badge === "AGGREGATE" || badge === "REVIEW") return true;
+  if (badge !== "LEAVE_SUBMITTED" && badge !== "CORRECTION_SUBMITTED")
+    return false;
+  // Each review tile flags only its own capped event.
+  return summary.reviewIncompleteEvents?.includes(badge) ?? true;
 }
 
 /**

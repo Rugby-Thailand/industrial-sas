@@ -842,6 +842,7 @@ export const unreadSummary = queryWithOrg({
       : { LEAVE_SUBMITTED: 0, CORRECTION_SUBMITTED: 0 };
     const reviewTotal = review.LEAVE_SUBMITTED + review.CORRECTION_SUBMITTED;
     const reviewIncomplete = capped.size > 0;
+    const reviewIncompleteEvents = [...capped].sort();
     const employee = await linkedEmployee(ctx);
     if (!employee)
       return {
@@ -851,6 +852,7 @@ export const unreadSummary = queryWithOrg({
         total: 0,
         reviewTotal,
         reviewIncomplete,
+        reviewIncompleteEvents,
       };
     // The same own-event index as the list's count and Mark all.
     const entries = await Promise.all(
@@ -874,6 +876,7 @@ export const unreadSummary = queryWithOrg({
       total: entries.reduce((sum, [, count]) => sum + count, 0),
       reviewTotal,
       reviewIncomplete,
+      reviewIncompleteEvents,
     };
   },
 });
