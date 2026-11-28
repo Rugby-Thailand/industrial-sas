@@ -2358,6 +2358,8 @@ describe("AI usage link and combobox release checks", () => {
   });
 
   it("keeps the filter sheet open when Escape ends an input-method composition", async () => {
+    const origin = "/en/ai-usage#filters";
+    window.history.replaceState(null, "", origin);
     renderWithIntl(<AiUsageScreen />, { locale: "en" });
     fireEvent.click(await screen.findByRole("button", { name: "Filters" }));
     const dialog = await screen.findByRole("dialog");
@@ -2368,7 +2370,10 @@ describe("AI usage link and combobox release checks", () => {
     expect(screen.getByRole("dialog")).toBeVisible();
     // A plain Escape on an empty search still dismisses the sheet.
     fireEvent.keyDown(box, { key: "Escape" });
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(window.location.href).toBe(`${window.location.origin}${origin}`);
+    });
   });
 
   it("removes copy feedback once the applied view changes", async () => {
