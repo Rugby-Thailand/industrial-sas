@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { api } from "../../convex/_generated/api";
+import { DEFAULT_ORGANIZATION_SETTINGS } from "../../convex/lib/organizationDefaults";
 import {
   createConvexTenantWorld,
   seedConvexAuthorization,
@@ -25,11 +26,14 @@ const inA = () =>
 const inB = () =>
   world.t.withIdentity({ subject: "user_fixture_a", org_id: "org_fixture_b" });
 const dates = { from: "2026-10-01", to: "2026-10-15" };
+const TZ = DEFAULT_ORGANIZATION_SETTINGS.timezone;
+/** Create arguments: the dates and the timezone of the report they came from. */
+const save = { ...dates, expectedTimezone: TZ };
 
 async function created(args: Record<string, unknown> = {}) {
   const result = await inA().mutation(api.aiUsage.views.create, {
     expectedClerkScope: scopeA,
-    ...dates,
+    ...save,
     ...args,
   } as never);
   if (!result.ok || !result.value.ok) throw new Error(JSON.stringify(result));
@@ -112,7 +116,7 @@ describe("saved AI usage report views", () => {
     });
     expect(JSON.stringify(read)).not.toContain(world.userA);
     // A view saved in B is equally invisible from A.
-    const inBView = await inB().mutation(api.aiUsage.views.create, dates);
+    const inBView = await inB().mutation(api.aiUsage.views.create, save);
     if (!inBView.ok || !inBView.value.ok) throw new Error("CREATE_B");
     expect(
       await inA().query(api.aiUsage.views.get, {
@@ -149,7 +153,7 @@ describe("saved AI usage report views", () => {
     ).rejects.toThrow("TENANT_SCOPE_MISMATCH");
     await expect(
       inA().mutation(api.aiUsage.views.create, {
-        ...dates,
+        ...save,
         expectedClerkScope: wrong,
       }),
     ).rejects.toThrow("TENANT_SCOPE_MISMATCH");
@@ -179,7 +183,7 @@ describe("saved AI usage report views", () => {
     const revoked = await colleague.query(api.aiUsage.views.get, { viewKey });
     expect(revoked.ok).toBe(false);
     expect(JSON.stringify(revoked)).not.toContain(world.warehouses.bravoA);
-    expect((await colleague.mutation(api.aiUsage.views.create, dates)).ok).toBe(
+    expect((await colleague.mutation(api.aiUsage.views.create, save)).ok).toBe(
       false,
     );
   });
@@ -209,7 +213,7 @@ describe("saved AI usage report views", () => {
     [{ warehouseId: "not-an-id" }, "VIEW_FILTER_INVALID"],
   ])("refuses invalid or excess input %#", async (args, code) => {
     const result = await inA().mutation(api.aiUsage.views.create, {
-      ...dates,
+      ...save,
       ...args,
     });
     expect(result).toMatchObject({ ok: true, value: { ok: false, code } });
@@ -231,7 +235,7 @@ describe("saved AI usage report views", () => {
       { actorUserId: outsider },
     ])
       expect(
-        await inA().mutation(api.aiUsage.views.create, { ...dates, ...args }),
+        await inA().mutation(api.aiUsage.views.create, { ...save, ...args }),
       ).toMatchObject({
         ok: true,
         value: { ok: false, code: "VIEW_FILTER_INVALID" },
@@ -241,7 +245,7 @@ describe("saved AI usage report views", () => {
   it("rejects unknown arguments at the validator", async () => {
     await expect(
       inA().mutation(api.aiUsage.views.create, {
-        ...dates,
+        ...save,
         actorName: "Fixture A",
       } as never),
     ).rejects.toThrow();
@@ -265,12 +269,93 @@ describe("saved AI usage report views", () => {
           sort: "usd",
         });
     });
+    expect(await inA().mutation(api.aiUsage.views.create, save)).toMatchObject({
+      ok: true,
+      value: { ok: false, code: "VIEW_LIMIT_REACHED" },
+    });
+  });
+
+  it("answers unavailable once a saved warehouse or user leaves the organization", async () => {
+    const warehouseView = await created({
+      warehouseId: world.warehouses.charlieA,
+      feature: "AI_SEARCH",
+    });
+    const second = await seedSecondActorForOrgA(world, "WAREHOUSE_MANAGER");
+    const actorView = await created({ actorUserId: second.userId });
+    const publicView = await created({ feature: "AI_SEARCH" });
+    await world.t.run(async (ctx) => {
+      await ctx.db.delete("warehouses", world.warehouses.charlieA);
+      await ctx.db.delete("memberships", second.membershipId);
+    });
+    for (const viewKey of [warehouseView, actorView]) {
+      const read = await inA().query(api.aiUsage.views.get, { viewKey });
+      expect(read).toEqual({
+        ok: true,
+        requestId: expect.any(String),
+        value: { ok: false, code: "VIEW_UNAVAILABLE" },
+      });
+      expect(JSON.stringify(read)).not.toMatch(
+        new RegExp(`${world.warehouses.charlieA}|${second.userId}|AI_SEARCH`),
+      );
+    }
+    // A view without the removed values still opens, repeatedly.
+    for (let n = 0; n < 2; n++)
+      expect(
+        await inA().query(api.aiUsage.views.get, { viewKey: publicView }),
+      ).toMatchObject({
+        ok: true,
+        value: { ok: true, view: { feature: "AI_SEARCH" } },
+      });
+  });
+
+  it("refuses to pin dates read in a timezone the organization no longer uses", async () => {
+    // The report answered in TZ; the organization moved before the save.
+    await world.t.run(async (ctx) => {
+      const org = await ctx.db.get("organizations", world.orgA);
+      await ctx.db.patch("organizations", world.orgA, {
+        settings: { ...org!.settings, timezone: "UTC" },
+      });
+    });
+    expect(await inA().mutation(api.aiUsage.views.create, save)).toMatchObject({
+      ok: true,
+      value: { ok: false, code: "VIEW_TIMEZONE_CHANGED" },
+    });
+    // A client claiming another timezone than the organization's is refused too.
+    expect(
+      await inA().mutation(api.aiUsage.views.create, {
+        ...dates,
+        expectedTimezone: "Asia/Tokyo",
+      }),
+    ).toMatchObject({
+      ok: true,
+      value: { ok: false, code: "VIEW_TIMEZONE_CHANGED" },
+    });
+    expect(
+      await world.t.run((ctx) => ctx.db.query("aiUsageReportViews").collect()),
+    ).toEqual([]);
+    // Rerun in the new timezone: the save then stores that timezone.
+    const rerun = await inA().mutation(api.aiUsage.views.create, {
+      ...dates,
+      expectedTimezone: "UTC",
+    });
+    expect(rerun).toMatchObject({ ok: true, value: { ok: true } });
+    expect(
+      (
+        await world.t.run((ctx) => ctx.db.query("aiUsageReportViews").collect())
+      )[0],
+    ).toMatchObject({ timezone: "UTC" });
+  });
+
+  it("refuses a save without the answered timezone", async () => {
     expect(await inA().mutation(api.aiUsage.views.create, dates)).toMatchObject(
       {
         ok: true,
-        value: { ok: false, code: "VIEW_LIMIT_REACHED" },
+        value: { ok: false, code: "VIEW_TIMEZONE_CHANGED" },
       },
     );
+    expect(
+      await world.t.run((ctx) => ctx.db.query("aiUsageReportViews").collect()),
+    ).toEqual([]);
   });
 
   it("refuses a view after the organization timezone changes", async () => {
