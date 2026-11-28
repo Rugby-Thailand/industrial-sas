@@ -2536,7 +2536,7 @@
       "noMatch": "ไม่มีสินค้าที่ใช้งานอยู่ซึ่งมี SKU “{sku}” ในคลังนี้",
       "choose": "เป้าหมายการเชื่อม",
       "productOption": "สินค้า {sku} · {name}",
-      "batchOption": "ล็อตของ {sku} · ล็อต {lot}",
+      "batchOption": "ล็อตของ {sku} · ล็อต {lot} · จำนวน {quantity} · อ้างอิง {ref}",
       "noLot": "ไม่มี",
       "lotMatches": "ล็อตตรงกับเลขที่ใบงาน",
       "confirm": "เชื่อม",

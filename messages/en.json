@@ -2536,7 +2536,7 @@
       "noMatch": "No active product with SKU “{sku}” in this warehouse.",
       "choose": "Link target",
       "productOption": "Product {sku} · {name}",
-      "batchOption": "Batch of {sku} · lot {lot}",
+      "batchOption": "Batch of {sku} · lot {lot} · qty {quantity} · ref {ref}",
       "noLot": "none",
       "lotMatches": "Lot matches Job No.",
       "confirm": "Link",

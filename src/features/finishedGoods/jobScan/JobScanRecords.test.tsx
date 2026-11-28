@@ -12,6 +12,7 @@ import { axe } from "jest-axe";
 import type { ComponentProps, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { clearCursorPositions } from "@/hooks/useCursorPagination";
+import { messagesFor } from "@/i18n/messages";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import {
   finishedGoodsWorkspace,
@@ -2075,6 +2076,60 @@ it("keeps a link choice retired after its candidate disappears and returns or ch
     ),
   );
 });
+
+it.each([
+  [
+    "en",
+    /^Batch of PRODUCT-A · lot none · qty 50 · ref atch-1$/,
+    /^Batch of PRODUCT-A · lot none · qty 100 · ref atch-2$/,
+  ],
+  [
+    "th",
+    /^ล็อตของ PRODUCT-A · ล็อต ไม่มี · จำนวน 50 · อ้างอิง atch-1$/,
+    /^ล็อตของ PRODUCT-A · ล็อต ไม่มี · จำนวน 100 · อ้างอิง atch-2$/,
+  ],
+] as const)(
+  "names same-SKU batches without a lot apart by quantity and reference (%s)",
+  async (locale, fifty, hundred) => {
+    mocks.linkBatches = [
+      linkBatch({
+        batchId: "batch-1",
+        lot: undefined,
+        lotMatches: false,
+        totalQuantity: 50,
+      }),
+      linkBatch({
+        batchId: "batch-2",
+        lot: undefined,
+        lotMatches: false,
+        totalQuantity: 100,
+      }),
+    ];
+    const user = userEvent.setup();
+    renderWithIntl(<JobScanRecordsScreen />, {
+      locale,
+      workspace: false,
+      preserveProviders: true,
+    });
+    const copy = messagesFor(locale).JobScan;
+    await user.click(
+      screen.getByRole("button", {
+        name: copy.recordActions.replace("{job}", "FO001"),
+      }),
+    );
+    await user.click(
+      await screen.findByRole("menuitem", { name: copy.link.menu }),
+    );
+    const dialog = within(await screen.findByRole("dialog"));
+    const batches = [
+      dialog.getByRole("radio", { name: fifty }),
+      dialog.getByRole("radio", { name: hundred }),
+    ];
+    expect(
+      new Set(batches.map((radio) => radio.closest("label")!.textContent)).size,
+    ).toBe(2);
+  },
+);
 
 it("shows an unavailable alert instead of spinning when link candidates return null for an archived ticket", async () => {
   mocks.linkCandidatesNull = true;

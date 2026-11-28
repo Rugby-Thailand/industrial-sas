@@ -228,6 +228,10 @@ export function JobScanLinkDialog({
                         ? t("link.batchOption", {
                             sku: product.sku,
                             lot: option.batch.lot ?? t("link.noLot"),
+                            // Quantity and an ID tail tell apart batches
+                            // that share a SKU and lot.
+                            quantity: option.batch.totalQuantity ?? "—",
+                            ref: String(option.batch.batchId).slice(-6),
                           })
                         : t("link.productOption", {
                             sku: product.sku,
