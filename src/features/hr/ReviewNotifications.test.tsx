@@ -144,8 +144,10 @@ it.each([
     expect(screen.getByRole("heading", { name: event })).toBeInTheDocument();
     expect(screen.getByText("Somchai · E1")).toBeInTheDocument();
     expect(screen.getByText(new RegExp(resolved))).toBeInTheDocument();
+    // Only the still-unread notice offers Mark read.
     const marks = screen.getAllByRole("button", { name: markLabel });
-    fireEvent.click(marks[1]!);
+    expect(marks).toHaveLength(1);
+    fireEvent.click(marks[0]!);
     await waitFor(() => expect(mark).toHaveBeenCalledTimes(1));
     expect(mark.mock.calls[0]![0]).toMatchObject({ noticeId: "notice-2" });
   },
@@ -169,4 +171,59 @@ it("an employee without review permission has no reviewer view and never reads r
       ([name]) => name === getFunctionName(hrRefs.reviewNotices),
     ),
   ).toBe(false);
+});
+
+it("compact rows open by title, mark read separately, and offer All beside Unread", async () => {
+  const mark = vi.fn().mockResolvedValue({
+    ok: true,
+    requestId: "m",
+    value: { written: true, documentId: "n1", replayed: false },
+  });
+  registerTestMutation(hrRefs.markNotification, mark);
+  state.permissions = ["hr.self.access"];
+  state.query.mockReturnValue(
+    envelope({
+      ok: true,
+      items: [
+        {
+          _id: "n1",
+          title: "Payslip ready",
+          createdAt: 1,
+          unread: true,
+          event: "PAYSLIP_PUBLISHED",
+          resourceId: "slip-1",
+        },
+        {
+          _id: "n2",
+          title: "Leave request updated",
+          createdAt: 2,
+          unread: false,
+          event: "LEAVE_DECIDED",
+          resourceId: "leave-1",
+        },
+      ],
+      nextCursor: null,
+      unreadCount: 1,
+      unreadCountComplete: true,
+    }),
+  );
+  renderWithIntl(<HrNotificationsScreen />, { locale: "en" });
+  expect(screen.getByRole("radio", { name: "All" })).toBeChecked();
+  expect(screen.getByRole("radio", { name: "Unread" })).not.toBeChecked();
+  const open = screen.getByRole("link", { name: "Payslip published" });
+  expect(open).toHaveAttribute("href", "/hr/payslips/slip-1");
+  // Only the unread row offers Mark read; the read one says so instead.
+  const marks = screen.getAllByRole("button", { name: "Mark read" });
+  expect(marks).toHaveLength(1);
+  expect(screen.getAllByTestId("hr-notification")[1]).toHaveTextContent("Read");
+  // Tab reaches the title link and then its own Mark read action.
+  open.focus();
+  expect(document.activeElement).toBe(open);
+  marks[0]!.focus();
+  expect(document.activeElement).toBe(marks[0]);
+  fireEvent.click(marks[0]!);
+  await waitFor(() => expect(mark).toHaveBeenCalledTimes(1));
+  expect(mark.mock.calls[0]![0]).toMatchObject({ notificationId: "n1" });
+  fireEvent.click(screen.getByRole("radio", { name: "Unread" }));
+  expect(new URLSearchParams(window.location.search).get("unread")).toBe("1");
 });

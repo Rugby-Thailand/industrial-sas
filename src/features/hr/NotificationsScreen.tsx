@@ -3,15 +3,13 @@
 import { useMutation, useQuery } from "convex/react";
 import { Bell } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useId } from "react";
 import { usePendingGuard } from "@/components/providers/draftGuard";
 import { OutcomeGate } from "@/components/system/DataGate";
 import { Button } from "@/components/ui/button";
-import { CheckboxField } from "@/components/ui/CheckboxControl";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Panel } from "@/components/ui/Panel";
-import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Link } from "@/i18n/navigation";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
@@ -123,6 +121,31 @@ function NotificationsContent() {
   );
 }
 
+/** All beside Unread, as one explicit choice (UX-102). */
+function UnreadFilter({
+  unreadOnly,
+  toggle,
+}: {
+  readonly unreadOnly: boolean;
+  readonly toggle: (unreadOnly: boolean) => void;
+}) {
+  const t = useTranslations("Hr.notifications");
+  const id = useId();
+  return (
+    <FilterRadios
+      id={`${id}-unread`}
+      label={t("filterLabel")}
+      value={unreadOnly ? "unread" : "all"}
+      options={[
+        { value: "all", label: t("filterAll") },
+        { value: "unread", label: t("unread") },
+      ]}
+      onChange={(value) => toggle(value === "unread")}
+      wrap
+    />
+  );
+}
+
 function OwnNotifications({
   unreadOnly,
   entry,
@@ -146,11 +169,7 @@ function OwnNotifications({
   return (
     <>
       <HrToolbar label={t("filters")}>
-        <CheckboxField
-          label={t("unreadOnly")}
-          checked={unreadOnly}
-          onChange={(event) => toggle(event.target.checked)}
-        />
+        <UnreadFilter unreadOnly={unreadOnly} toggle={toggle} />
       </HrToolbar>
       <OutcomeGate outcome={outcome}>
         {({ value }) =>
@@ -193,11 +212,7 @@ function ReviewNotices({
   return (
     <>
       <HrToolbar label={t("filters")}>
-        <CheckboxField
-          label={t("unreadOnly")}
-          checked={unreadOnly}
-          onChange={(event) => toggle(event.target.checked)}
-        />
+        <UnreadFilter unreadOnly={unreadOnly} toggle={toggle} />
       </HrToolbar>
       <OutcomeGate outcome={outcome}>
         {({ value }) =>
@@ -212,7 +227,7 @@ function ReviewNotices({
                 )}
               </p>
               {value.items.length ? (
-                <ul className="space-y-3">
+                <ul className="divide-y divide-border rounded-xl border border-border bg-surface px-3">
                   {value.items.map((row) => (
                     <li key={row._id}>
                       <NotificationItem row={row} review />
@@ -283,7 +298,7 @@ function NotificationsPage({
         />
       ) : null}
       {result.items.length ? (
-        <ul className="space-y-3">
+        <ul className="divide-y divide-border rounded-xl border border-border bg-surface px-3">
           {result.items.map((row) => (
             <li key={row._id}>
               <NotificationItem row={row} />
@@ -311,40 +326,57 @@ function NotificationItem({
   const write = useHrWrite(`notification-read:${row._id}`);
   usePendingGuard(write.pending);
   const href = notificationHref(row);
+  const titleId = useId();
+  const title =
+    row.event !== "ANNOUNCEMENT_PUBLISHED" && t.has(`event.${row.event}`)
+      ? t(`event.${row.event}`)
+      : row.title;
+  // A compact row (UX-102): the title opens the record, the time sits
+  // inline, an unread marker leads, and marking read is a separate quiet
+  // action named by the same title, so keyboard users can do either.
   return (
-    <Panel className="space-y-3">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="font-semibold wrap-anywhere text-text">
-            {row.event !== "ANNOUNCEMENT_PUBLISHED" &&
-            t.has(`event.${row.event}`)
-              ? t(`event.${row.event}`)
-              : row.title}
-          </h2>
-          {REVIEW_EVENTS.has(row.event) ? (
-            <p className="text-sm wrap-anywhere text-text">{row.title}</p>
+    <div className="flex items-start gap-3 py-3" data-testid="hr-notification">
+      <span
+        aria-hidden="true"
+        className={`mt-2 size-2.5 shrink-0 rounded-full ${
+          row.unread ? "bg-link" : "bg-transparent"
+        }`}
+      />
+      <div className="min-w-0 flex-1 space-y-0.5">
+        <h2 id={titleId} className="font-semibold wrap-anywhere text-text">
+          {href ? (
+            <Link
+              href={href}
+              className="rounded-sm underline-offset-4 focus-ring hover:underline"
+            >
+              {title}
+            </Link>
+          ) : (
+            title
+          )}
+          {row.unread ? (
+            <span className="sr-only"> · {t("unread")}</span>
           ) : null}
-          <p className="text-xs text-muted">
-            <AnnouncementTime at={row.createdAt} />
-            {REVIEW_EVENTS.has(row.event) && row.resolvedAt !== undefined
-              ? ` · ${t("resolved")}`
-              : ""}
-          </p>
-        </div>
-        <StatusBadge
-          tone={row.unread ? "accent" : "muted"}
-          label={t(row.unread ? "unread" : "read")}
-        />
-      </div>
-      <div className="flex flex-wrap gap-3">
-        {href ? (
-          <Button asChild variant="outline">
-            <Link href={href}>{t("open")}</Link>
-          </Button>
+        </h2>
+        {REVIEW_EVENTS.has(row.event) ? (
+          <p className="text-sm wrap-anywhere text-text">{row.title}</p>
         ) : null}
+        <p className="text-xs text-muted">
+          <AnnouncementTime at={row.createdAt} />
+          {REVIEW_EVENTS.has(row.event) && row.resolvedAt !== undefined
+            ? ` · ${t("resolved")}`
+            : row.unread
+              ? ""
+              : ` · ${t("read")}`}
+        </p>
+        <WriteFeedback state={write.state} onRetry={() => void write.retry()} />
+      </div>
+      {row.unread ? (
         <Button
-          variant="outline"
-          disabled={!row.unread || write.locked}
+          variant="ghost"
+          size="sm"
+          aria-describedby={titleId}
+          disabled={write.locked}
           pending={write.pending}
           onClick={() =>
             void write.submit((requestId) =>
@@ -356,8 +388,7 @@ function NotificationItem({
         >
           {t("markRead")}
         </Button>
-      </div>
-      <WriteFeedback state={write.state} onRetry={() => void write.retry()} />
-    </Panel>
+      ) : null}
+    </div>
   );
 }

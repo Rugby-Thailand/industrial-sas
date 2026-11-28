@@ -3405,7 +3405,9 @@
       "reviewUnreadCount": "{count, plural, =0 {Nothing new to review} one {# new request to review} other {# new requests to review}}",
       "reviewUnreadCountIncomplete": "{count, plural, other {#+ new requests to review}}",
       "reviewEmpty": "Nothing waiting for your review",
-      "reviewEmptyHint": "Requests you may decide appear here when they are submitted."
+      "reviewEmptyHint": "Requests you may decide appear here when they are submitted.",
+      "filterLabel": "Show",
+      "filterAll": "All"
     },
     "frozen": {
       "title": "Closed periods",

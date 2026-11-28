@@ -289,10 +289,14 @@ it("reading one notification records only notification status and keeps a safe l
     }),
   );
   renderWithIntl(<HrNotificationsScreen />, { locale: "en" });
-  expect(screen.getByRole("link", { name: "Open record" })).toHaveAttribute(
+  // The title opens the record; marking read is a separate action.
+  expect(screen.getByRole("link", { name: "Safety briefing" })).toHaveAttribute(
     "href",
     "/hr/announcements/notice-1",
   );
+  expect(
+    screen.getByRole("button", { name: "Mark read" }),
+  ).toHaveAccessibleDescription(/Safety briefing/);
   fireEvent.click(screen.getByRole("button", { name: "Mark read" }));
   await waitFor(() => expect(state.mutation).toHaveBeenCalledTimes(1));
   expect(state.mutation.mock.calls[0]).toEqual([
