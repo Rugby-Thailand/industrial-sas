@@ -106,12 +106,18 @@ export function JobScanScreen({
 }: {
   readonly requestedWarehouseId?: string | undefined;
 } = {}) {
+  const t = useTranslations("JobScan");
   const scope = useDraftKey("fg-job-scan");
   if (!scope) return <Loading />;
   return (
     <ScopedWarehouseGate
       requestedWarehouseId={requestedWarehouseId}
       noticeSize="form"
+      unavailableHeader={
+        <PageContainer size="form">
+          <Heading backFallbackHref={FG_PATH} title={t("locationStepTitle")} />
+        </PageContainer>
+      }
     >
       {({ warehouseId, scopedWarehouseId }) => (
         <JobScanWorkflow

@@ -52,8 +52,25 @@ export function BatchLabelSheet({
   requestedWarehouseId?: string | undefined;
 }) {
   const { selectedWarehouseId } = useWorkspace();
+  const { t } = useUnitText(undefined);
+  const root = useFGCrumb();
   return (
-    <ScopedWarehouseGate requestedWarehouseId={requestedWarehouseId}>
+    <ScopedWarehouseGate
+      requestedWarehouseId={requestedWarehouseId}
+      unavailableHeader={
+        <Heading
+          title={t("copy.batch-labels")}
+          breadcrumbs={[
+            root,
+            {
+              label: t("copy.preparation-batch"),
+              href: batchPath(batchId),
+            },
+          ]}
+          backFallbackHref={batchPath(batchId)}
+        />
+      }
+    >
       {({ warehouseId, scopedWarehouseId }) => (
         <BatchLabelLoader
           warehouseId={warehouseId}

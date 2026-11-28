@@ -1443,6 +1443,7 @@ describe("cross-warehouse packing context", () => {
     expect(screen.queryByRole("button", { name: "Save draft" })).toBeNull();
     expect(mocks.queryCalls).toEqual([]);
     expect(mocks.save).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Back" })).toBeVisible();
   });
 });
 

@@ -45,6 +45,7 @@ import {
 import { PalletScene } from "./PalletScene";
 import {
   ErrorNotice,
+  FG_PATH,
   Field,
   Heading,
   useFGCrumb,
@@ -461,10 +462,31 @@ export function PackingScreen({
   draftToken?: string | undefined;
   requestedWarehouseId?: string | undefined;
 }) {
+  const { t } = useFGText();
+  const root = useFGCrumb();
   const scope = useDraftKey("fg-batch-packing");
   if (!scope) return <Loading />;
   return (
-    <ScopedWarehouseGate requestedWarehouseId={requestedWarehouseId}>
+    <ScopedWarehouseGate
+      requestedWarehouseId={requestedWarehouseId}
+      unavailableHeader={
+        <Heading
+          title={t("copy.prepare-packages")}
+          breadcrumbs={
+            productId
+              ? [
+                  root,
+                  {
+                    label: t("copy.finished-good-details"),
+                    href: productPath(productId),
+                  },
+                ]
+              : [root]
+          }
+          backFallbackHref={productId ? productPath(productId) : FG_PATH}
+        />
+      }
+    >
       {({ warehouseId, scopedWarehouseId }) => (
         <PackingWarehouseView
           scope={scope}

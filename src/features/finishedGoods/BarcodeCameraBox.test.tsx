@@ -263,3 +263,79 @@ it("keeps photo and manual recovery available after denied permission without st
   expect(mocks.start).not.toHaveBeenCalled();
   expect(onCode).not.toHaveBeenCalled();
 });
+
+it("keeps both new-session reader scans when an earlier lookup finishes after reopening reader mode", async () => {
+  let finishOld!: () => void;
+  const onCode = vi.fn((code: string) => {
+    if (code === "OLD-1")
+      return new Promise<void>((resolve) => {
+        finishOld = resolve;
+      });
+    return undefined;
+  });
+  setup({ connectedReader: true, startOnMount: false, onCode });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Scan with connected reader" }),
+  );
+  const scan = (value: string) => {
+    const input = screen.getByRole("textbox");
+    fireEvent.change(input, { target: { value } });
+    fireEvent.keyDown(input, { key: "Enter" });
+  };
+  scan("OLD-1");
+  await waitFor(() => expect(onCode).toHaveBeenCalledWith("OLD-1"));
+  fireEvent.click(screen.getByRole("button", { name: "Exit reader mode" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Scan with connected reader" }),
+  );
+  scan("NEW-1");
+  scan("NEW-2");
+  await act(async () => {
+    finishOld();
+    await Promise.resolve();
+  });
+  await waitFor(() => expect(onCode).toHaveBeenCalledTimes(3));
+  expect(onCode.mock.calls.map(([code]) => code)).toEqual([
+    "OLD-1",
+    "NEW-1",
+    "NEW-2",
+  ]);
+});
+
+it("retires queued reader scans synchronously when stopCamera closes the box before effects flush", async () => {
+  let finishFirst!: () => void;
+  let stopCamera!: () => void;
+  const onCode = vi.fn((code: string) => {
+    if (code === "FIRST")
+      return new Promise<void>((resolve) => {
+        finishFirst = resolve;
+      });
+    return undefined;
+  });
+  setup({
+    connectedReader: true,
+    startOnMount: false,
+    onCode,
+    children: (controls) => {
+      stopCamera = controls.stopCamera;
+      return null;
+    },
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Scan with connected reader" }),
+  );
+  const input = screen.getByRole("textbox");
+  fireEvent.change(input, { target: { value: "FIRST" } });
+  fireEvent.keyDown(input, { key: "Enter" });
+  fireEvent.change(input, { target: { value: "SECOND" } });
+  fireEvent.keyDown(input, { key: "Enter" });
+  await waitFor(() => expect(onCode).toHaveBeenCalledWith("FIRST"));
+  // Closing and resolving the in-flight scan in the same turn must not deliver SECOND.
+  await act(async () => {
+    stopCamera();
+    finishFirst();
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+  expect(onCode.mock.calls.map(([code]) => code)).toEqual(["FIRST"]);
+});

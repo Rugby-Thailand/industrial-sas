@@ -48016,6 +48016,12 @@
             }
           },
           "optional": false
+        },
+        "catalog": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": true
         }
       }
     },
@@ -48154,6 +48160,12 @@
             }
           },
           "optional": false
+        },
+        "catalog": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": true
         }
       }
     },

@@ -21,10 +21,14 @@ import {
   readQuickMenuCommand,
   storeQuickMenuCommand,
 } from "@/features/dashboard/quickMenuStore";
-import { MAX_QUICK_MENU_VERSION } from "../../../convex/model/home/quickMenu";
+import {
+  MAX_QUICK_MENU_VERSION,
+  QUICK_MENU_CATALOG_VERSION,
+} from "../../../convex/model/home/quickMenu";
 
 const state = vi.hoisted(() => ({
   current: undefined as unknown,
+  queryArgs: [] as unknown[],
   mutation: vi.fn(),
   orgId: "org-a",
 }));
@@ -36,8 +40,10 @@ vi.mock("convex/react", async () => {
   const { getTestMutation } = await import("@tests/fixtures/convex-mutation");
   return {
     useMutation: getTestMutation,
-    useQuery_experimental: ({ args }: { args: unknown }) =>
-      args === "skip" ? { status: "pending" } : state.current,
+    useQuery_experimental: ({ args }: { args: unknown }) => {
+      state.queryArgs.push(args);
+      return args === "skip" ? { status: "pending" } : state.current;
+    },
   };
 });
 vi.mock("@/i18n/navigation", () => ({
@@ -200,6 +206,7 @@ const pinButton = (label: string) =>
 beforeEach(() => {
   vi.useRealTimers();
   state.orgId = "org-a";
+  state.queryArgs = [];
   localStorage.clear();
   state.mutation.mockReset();
   registerTestMutation(quickMenuSaveRef, state.mutation);
@@ -207,6 +214,29 @@ beforeEach(() => {
 });
 
 describe("direct Home pinning from the menu", () => {
+  it("requests and saves pins using the current quick-menu catalog version", () => {
+    state.mutation.mockResolvedValue({
+      ok: true,
+      requestId: "save",
+      value: {
+        ok: true,
+        replayed: false,
+        documentId: "doc",
+        version: 4,
+        pinnedKeys: ["planner.finishedGoods", "planner.customers"],
+      },
+    });
+    renderMenu();
+    expect(state.queryArgs.at(-1)).toEqual({
+      expectedClerkScope: clerkScope,
+      catalog: QUICK_MENU_CATALOG_VERSION,
+    });
+    fireEvent.click(pinButton("Customers"));
+    expect(state.mutation.mock.calls[0]![0]).toMatchObject({
+      catalog: QUICK_MENU_CATALOG_VERSION,
+      pinnedKeys: ["planner.finishedGoods", "planner.customers"],
+    });
+  });
   it("pins a permitted destination from its row through Home's stored save command", async () => {
     let settle!: (value: unknown) => void;
     state.mutation.mockReturnValue(

@@ -1,4 +1,5 @@
 import type { Doc } from "../../convex/_generated/dataModel";
+import { api } from "../../convex/_generated/api";
 import {
   listJobScans,
   saveJobScans,
@@ -1540,3 +1541,67 @@ it.each([false, true])(
     }
   },
 );
+
+it("registered generateRackStoragePositions validator accepts the exact rack command and rejects preview-only count", async () => {
+  const world = await createConvexTenantWorld({
+    "../convex/storageLayouts/zones.ts": () =>
+      import("../../convex/storageLayouts/zones"),
+  });
+  await seedConvexAuthorization(world, { roleA: "ORG_ADMIN" });
+  const warehouseId = world.warehouses.alphaA;
+  const buildingId = value(
+    await call(world, createStorageBuilding, {
+      warehouseId,
+      requestId: "rack-validator-building",
+      code: "PD",
+      name: "PD",
+      widthMm: 20_000,
+      depthMm: 11_960,
+      defaultFloorHeightMm: 4_000,
+      floorCount: 1,
+    }),
+  )["documentId"] as string;
+  const created = await zone(
+    { world, warehouseId, buildingId },
+    "rack-validator-zone",
+    {
+      mode: "RACK",
+      widthMm: 4_000,
+      depthMm: 2_000,
+      maxStackHeightMm: 3_000,
+    },
+  );
+  const zoneId = created["documentId"] as Doc<"storageZones">["_id"];
+  const actor = world.t.withIdentity({
+    subject: "user_fixture_a",
+    org_id: "org_fixture_a",
+  });
+  const validArgs = {
+    warehouseId,
+    zoneId,
+    requestId: "rack-validator-exact",
+    fixtureCode: "R1",
+    bayCount: 2,
+    levelCount: 3,
+    slotsPerBay: 1,
+    bayWidthMm: 1_200,
+    rackDepthMm: 1_000,
+    levelHeightMm: 1_000,
+  };
+  await expect(
+    actor.mutation(api.storageLayouts.zones.generateRackStoragePositions, {
+      ...validArgs,
+      requestId: "rack-validator-extra-count",
+      count: 6,
+    } as never),
+  ).rejects.toThrow(/extra field|count/i);
+
+  const outcome = (await actor.mutation(
+    api.storageLayouts.zones.generateRackStoragePositions,
+    validArgs,
+  )) as Outcome;
+  expect(value(outcome)).toMatchObject({
+    written: true,
+    createdCount: 6,
+  });
+});

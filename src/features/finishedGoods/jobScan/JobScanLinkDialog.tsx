@@ -165,10 +165,10 @@ export function JobScanLinkDialog({
           <DialogDescription>{t("link.description")}</DialogDescription>
         </DialogHeader>
         {!candidates ? (
-          outcome && !outcome.ok ? (
-            <Notice tone="danger" role="alert" title={t("link.unavailable")} />
-          ) : (
+          outcome === undefined ? (
             <Loading label={t("link.loading")} />
+          ) : (
+            <Notice tone="danger" role="alert" title={t("link.unavailable")} />
           )
         ) : candidates.linked ? (
           <div className="space-y-2 text-sm">

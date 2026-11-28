@@ -302,6 +302,33 @@ describe("locale not-found page", () => {
       fireEvent.keyDown(window, { key: "k", metaKey: true });
       expect(screen.queryByRole("dialog")).toBeNull();
       expect(request.push).not.toHaveBeenCalled();
+
+      // Forward after sign-out must not land on a dead invisible overlay step.
+      await act(async () => {
+        const pop = new Promise<void>((resolve) =>
+          window.addEventListener("popstate", () => resolve(), { once: true }),
+        );
+        window.history.forward();
+        await pop;
+      });
+      await waitFor(() =>
+        expect(location()).toBe("/en/no-such-page?from=mail"),
+      );
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it("keeps unrelated overlay-prefixed query parameters and hash intact on 404", async () => {
+      const address =
+        "/en/no-such-page?from=mail&overlay=help&overlayCampaign=summer#top";
+      window.history.pushState(null, "", address);
+      await renderNotFound("en", configuredEnvironment);
+      await act(
+        () =>
+          new Promise<void>((resolve) =>
+            window.requestAnimationFrame(() => window.setTimeout(resolve, 0)),
+          ),
+      );
+      expect(location()).toBe(address);
     });
   });
 });

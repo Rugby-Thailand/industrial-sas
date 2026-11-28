@@ -265,6 +265,23 @@ function install(history: History): Tracker {
   return { push, replace, nativePush, nativeReplace };
 }
 
+function isAppOverlayState(state: unknown, key: string): boolean {
+  if (!state || typeof state !== "object") return false;
+  const record = state as Record<string, unknown>;
+  const origin = record[`${key}Origin`];
+  const entry = record[`${key}Entry`];
+  const originIndex = record[`${key}OriginIndex`];
+  return (
+    typeof origin === "string" &&
+    origin.startsWith("foreground:") &&
+    typeof entry === "string" &&
+    entry.length > 0 &&
+    typeof originIndex === "number" &&
+    Number.isSafeInteger(originIndex) &&
+    originIndex >= 0
+  );
+}
+
 /**
  * Track actual app entries, including same-URL refreshes and hash-only
  * navigation, by stamping depth at the history write itself. Returns the
@@ -285,11 +302,17 @@ export function trackAppHistory({
   let consumingOrphans = false;
   let currentPath = window.location.pathname;
   let initializing = true;
-  const initialOverlays = new Map<string, unknown>();
+  const initialOverlays = new Map<string, string>();
   if (retireInitialOverlays) {
-    for (const key of new URLSearchParams(window.location.search).keys()) {
-      if (key.startsWith("overlay"))
-        initialOverlays.set(key, history.state?.[`${key}Entry`]);
+    const initialParams = new URLSearchParams(window.location.search);
+    for (const key of initialParams.keys()) {
+      if (
+        key.startsWith("overlay") &&
+        initialParams.get(key) === "1" &&
+        isAppOverlayState(history.state, key)
+      ) {
+        initialOverlays.set(key, history.state[`${key}Entry`] as string);
+      }
     }
   }
   const onPopState = (event?: Event) => {
@@ -315,11 +338,12 @@ export function trackAppHistory({
       const missing = [...destination.searchParams.keys()].filter(
         (key) =>
           key.startsWith("overlay") &&
+          destination.searchParams.get(key) === "1" &&
           ((initial &&
             initialOverlays.has(key) &&
             initialOverlays.get(key) === history.state?.[`${key}Entry`]) ||
             (!hasWorkflowController(key) &&
-              (initial ||
+              ((initial && isAppOverlayState(history.state, key)) ||
                 isRetiredWorkflowController(key, destination.pathname)))),
       );
       if (missing.length === 0) return;

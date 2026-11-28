@@ -18,6 +18,7 @@ import { clientRef } from "@/lib/convex/clientRef";
 import { staticDestination } from "@/lib/navigation";
 import { api } from "../../../convex/_generated/api";
 import {
+  QUICK_MENU_CATALOG_VERSION,
   QUICK_MENU_KEYS,
   type QuickMenuKey,
 } from "../../../convex/model/home/quickMenu";
@@ -139,7 +140,9 @@ export function useQuickMenuPinning(enabled: boolean): QuickMenuPinning {
   // session, and the menu must never fail because Home's pins could not load.
   const current = useQuery_experimental({
     query: currentRef,
-    args: active ? { expectedClerkScope: active } : "skip",
+    args: active
+      ? { expectedClerkScope: active, catalog: QUICK_MENU_CATALOG_VERSION }
+      : "skip",
   });
   const snapshot =
     active &&
@@ -291,6 +294,7 @@ export function useQuickMenuPinning(enabled: boolean): QuickMenuPinning {
           was === "pinned"
             ? pinned.filter((entry) => entry !== key)
             : [...pinned, key],
+        catalog: QUICK_MENU_CATALOG_VERSION,
       },
       key,
       reverse(was),
@@ -320,6 +324,7 @@ export function useQuickMenuPinning(enabled: boolean): QuickMenuPinning {
         expectedActorUserId: snapshot.actorUserId,
         expectedVersion: change.version,
         pinnedKeys: change.before,
+        catalog: QUICK_MENU_CATALOG_VERSION,
       },
       change.key,
       reverse(change.kind),

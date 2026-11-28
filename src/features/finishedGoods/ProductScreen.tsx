@@ -155,10 +155,25 @@ export function ProductScreen({
   resumePalletId?: string;
   requestedWarehouseId?: string;
 }) {
+  const { t } = useFGText();
+  const fgCrumb = useFGCrumb();
   const draftScope = useDraftKey("fg-product");
   if (!draftScope) return <Loading />;
   return (
-    <ScopedWarehouseGate requestedWarehouseId={requestedWarehouseId}>
+    <ScopedWarehouseGate
+      requestedWarehouseId={requestedWarehouseId}
+      unavailableHeader={
+        <Heading
+          title={
+            productId
+              ? t("copy.finished-good-details")
+              : t("copy.create-finished-good")
+          }
+          breadcrumbs={[fgCrumb]}
+          backFallbackHref={FG_PATH}
+        />
+      }
+    >
       {({ warehouseId, scopedWarehouseId }) => (
         <ProductWarehouseView
           draftScope={draftScope}

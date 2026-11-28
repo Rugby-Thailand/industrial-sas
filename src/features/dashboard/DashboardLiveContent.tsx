@@ -85,6 +85,7 @@ function sameCommand(left: QuickMenuCommand, right: QuickMenuCommand) {
     sameClerkScope(left.expectedClerkScope, right.expectedClerkScope) &&
     left.expectedActorUserId === right.expectedActorUserId &&
     left.expectedVersion === right.expectedVersion &&
+    left.catalog === right.catalog &&
     equalKeys(left.pinnedKeys, right.pinnedKeys)
   );
 }
@@ -361,6 +362,7 @@ export function DashboardLiveContent() {
       expectedActorUserId: snapshot.actorUserId,
       expectedVersion: activeDraft.baseVersion,
       pinnedKeys: activeDraft.pinned,
+      catalog: QUICK_MENU_CATALOG_VERSION,
     };
     setMessage("");
     setOperation("save");

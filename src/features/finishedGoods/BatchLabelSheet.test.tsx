@@ -202,6 +202,7 @@ describe("batch package label sheet", () => {
     expect(mocks.query).not.toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: "Print labels" })).toBeNull();
     expect(screen.getByTestId("scoped-warehouse-unavailable")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Back" })).toBeVisible();
   });
 
   it("shows denial and an empty batch without a print action", () => {

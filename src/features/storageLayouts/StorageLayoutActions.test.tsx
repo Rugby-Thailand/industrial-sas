@@ -672,6 +672,23 @@ describe("exact positions and racks", () => {
         }),
       ),
     );
+    const rackCall = mutationFor(
+      "storageLayouts/zones:generateRackStoragePositions",
+    ).mock.calls[0]?.[0] as Record<string, unknown>;
+    // Convex's argument validator rejects preview-only fields such as `count`.
+    expect(Object.keys(rackCall).sort()).toEqual([
+      "bayCount",
+      "bayWidthMm",
+      "fixtureCode",
+      "levelCount",
+      "levelHeightMm",
+      "rackDepthMm",
+      "requestId",
+      "slotsPerBay",
+      "warehouseId",
+      "zoneId",
+    ]);
+    expect(rackCall).not.toHaveProperty("count");
     set("Levels", "4");
     expect(screen.getByTestId("rack-preview")).toHaveTextContent(
       "This rack doesn't fit",
