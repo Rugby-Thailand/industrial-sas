@@ -3,7 +3,6 @@
 import { Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { useAppEnvironment } from "@/components/providers/EnvironmentProvider";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import {
   GlobalSearchProvider,
@@ -14,9 +13,9 @@ import { Button } from "@/components/ui/button";
 
 /**
  * The shell's own global search, offered on an unknown address to a signed-in
- * member. Results are the member's permitted destinations; nothing is read for
- * the address itself. Signed out, or without a configured identity, nothing
- * is rendered and the public ways out remain.
+ * member of a configured app (NotFoundRecovery loads it only then). Results
+ * are the member's permitted destinations; nothing is read for the address
+ * itself.
  *
  * The providers stay mounted while identity is configured, so a sign-out
  * closes an open dialog through its own Back entry instead of orphaning it.
@@ -24,10 +23,7 @@ import { Button } from "@/components/ui/button";
  * own no live step here, even if the search control reuses its overlay key.
  */
 export function NotFoundSearch() {
-  const environment = useAppEnvironment();
   const { authenticated } = useWorkspace();
-  if (!environment.backendConfigured || !environment.identityConfigured)
-    return null;
   return (
     <NavigationProgressProvider>
       <GlobalSearchProvider enabled={authenticated}>

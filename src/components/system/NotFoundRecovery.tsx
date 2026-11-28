@@ -1,8 +1,10 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState, type ComponentType } from "react";
 
+import { useAppEnvironment } from "@/components/providers/EnvironmentProvider";
+import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { START_HREF } from "@/components/shell/pageRecovery";
 import { Button } from "@/components/ui/button";
 import { Link, usePathname } from "@/i18n/navigation";
@@ -10,12 +12,17 @@ import { retiredRouteReplacement } from "@/lib/navigation";
 
 // As the locale not-found boundary, this module ships with every locale
 // route, public and sign-in pages included. The search stack (provider,
-// dialog, intent resolver) loads only when an unknown address renders.
-const NotFoundSearch = lazy(() =>
-  import("./NotFoundSearch").then((module) => ({
-    default: module.NotFoundSearch,
-  })),
+// dialog, intent resolver) loads only when search can be shown here. A chunk
+// that fails to load leaves the public ways out, without a search button.
+const NotFoundSearch = lazy<ComponentType>(() =>
+  import("./NotFoundSearch")
+    .then((module) => ({ default: module.NotFoundSearch }))
+    .catch(() => ({ default: SearchUnavailable })),
 );
+
+function SearchUnavailable() {
+  return null;
+}
 
 /**
  * The way out of an unknown address. A retired address with an audited
@@ -28,6 +35,14 @@ export function NotFoundRecovery() {
   const t = useTranslations("NotFound");
   const labels = useTranslations("Navigation");
   const replacement = retiredRouteReplacement(usePathname());
+  const environment = useAppEnvironment();
+  const { authenticated } = useWorkspace();
+  const configured =
+    environment.backendConfigured && environment.identityConfigured;
+  // Load search for a signed-in member only. Once loaded it stays mounted, so
+  // a sign-out closes an open dialog through its own entry.
+  const [searchable, setSearchable] = useState(false);
+  if (configured && authenticated && !searchable) setSearchable(true);
   return (
     <div className="flex flex-wrap gap-2">
       {replacement ? (
@@ -54,9 +69,11 @@ export function NotFoundRecovery() {
           {t("action")}
         </Link>
       </Button>
-      <Suspense fallback={null}>
-        <NotFoundSearch />
-      </Suspense>
+      {searchable ? (
+        <Suspense fallback={null}>
+          <NotFoundSearch />
+        </Suspense>
+      ) : null}
     </div>
   );
 }

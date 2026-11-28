@@ -1826,6 +1826,30 @@
   ],
   "states": [
     {
+      "id": "src/components/system/NotFoundRecovery.tsx#NotFoundRecovery:searchable",
+      "policy": "presentation",
+      "expectation": "Latches once a signed-in member views an unknown address in a configured app, and only then loads the lazy NotFoundSearch chunk inline beside the public links. It stays set after sign-out so the mounted search provider closes an open dialog through its own entry. A chunk that fails to load renders nothing, leaving the public recovery links. It opens no foreground and creates or consumes no history entry.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["NotFoundSearch", "react#Suspense"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/components/system/NotFoundRecovery.test.tsx"],
+      "cases": [
+        {
+          "file": "src/components/system/NotFoundRecovery.test.tsx",
+          "name": "never loads search for %s"
+        },
+        {
+          "file": "src/components/system/NotFoundRecovery.test.tsx",
+          "name": "keeps the public recovery links when the search chunk fails to load"
+        }
+      ]
+    },
+    {
       "id": "src/features/hr/ApprovalsScreen.tsx#ApprovalsContent:dateDraft",
       "policy": "presentation",
       "expectation": "Partial and invalid dates stay in the inline range fields. Only a complete valid range updates the queue criteria. Traversal restores the dates from the destination entry.",
