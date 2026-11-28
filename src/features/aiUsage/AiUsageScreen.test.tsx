@@ -2417,6 +2417,65 @@ describe("AI usage link and combobox release checks", () => {
     expect(screen.queryByText(/Copy is unavailable/)).toBeNull();
   });
 
+  it("reports only the latest copy when copies settle out of order", async () => {
+    const pending: {
+      href: string;
+      settle: (ok: boolean) => void;
+    }[] = [];
+    const writeText = vi.fn(
+      (href: string) =>
+        new Promise<void>((resolve, reject) =>
+          pending.push({
+            href,
+            settle: (ok) => (ok ? resolve() : reject(new Error("denied"))),
+          }),
+        ),
+    );
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    window.history.replaceState(
+      null,
+      "",
+      "/en/ai-usage?period=today&feature=JOB_TICKET_SCAN",
+    );
+    renderWithIntl(<AiUsageScreen />, { locale: "en" });
+    const copy = () =>
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: "Copy link to this period, feature and grouping",
+        }),
+      );
+    await screen.findByTestId("usage-estimate");
+    copy(); // A: today + feature
+    fireEvent.click(screen.getByRole("button", { name: "Remove Feature" }));
+    copy(); // B: today only
+    expect(pending.map((p) => new URL(p.href).search)).toEqual([
+      "?period=today&feature=JOB_TICKET_SCAN",
+      "?period=today",
+    ]);
+    await act(async () => pending[1]!.settle(false));
+    expect(
+      screen.getByText(
+        /Copy is unavailable. Select and copy this link: .*\?period=today$/,
+      ),
+    ).toBeVisible();
+    // A settles late, successfully: B's feedback stays.
+    await act(async () => pending[0]!.settle(true));
+    expect(screen.queryByText(/^Link copied/)).toBeNull();
+    expect(screen.getByText(/Copy is unavailable/)).toBeVisible();
+
+    // The same URL copied twice: the later action reports.
+    copy(); // C
+    copy(); // D
+    await act(async () => pending[3]!.settle(true));
+    await act(async () => pending[2]!.settle(false));
+    expect(
+      screen.getByText(
+        "Link copied. It includes the period, feature and grouping only.",
+      ),
+    ).toBeVisible();
+    expect(screen.queryByText(/Copy is unavailable/)).toBeNull();
+  });
+
   it("pages grouped rows with a constant total and labels a capped report", async () => {
     const users = Array.from({ length: 30 }, (_, n) => ({
       id: `user-${n}`,

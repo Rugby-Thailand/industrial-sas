@@ -292,15 +292,20 @@ export function UsageToolbar({
   const [copied, setCopied] = useState<{ ok: boolean; href: string } | null>(
     null,
   );
+  // Each copy is one operation; only the latest dispatched may report, so
+  // an older copy settling late never replaces newer feedback.
+  const copyOperation = useRef(0);
   async function copyLink() {
     if (!viewLink) return;
+    const operation = ++copyOperation.current;
     const href = viewLink();
+    let ok = true;
     try {
       await navigator.clipboard.writeText(href);
-      setCopied({ ok: true, href });
     } catch {
-      setCopied({ ok: false, href });
+      ok = false;
     }
+    if (operation === copyOperation.current) setCopied({ ok, href });
   }
 
   const conditionCount = activeConditionCount(period, filters);
