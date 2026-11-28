@@ -22,6 +22,7 @@ vi.mock("convex/react", () => ({
   useConvexAuth: () => ({ isAuthenticated: true, isLoading: false }),
   // The linked-warehouse gate's exact lookup: skipped while listed.
   useQuery: () => undefined,
+  useQueries: () => ({}),
   useQuery_experimental: () => ({
     status: "success",
     data: {

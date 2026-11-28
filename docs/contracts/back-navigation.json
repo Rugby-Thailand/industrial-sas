@@ -7667,12 +7667,13 @@
     {
       "id": "src/components/system/ScopedWarehouseGate.tsx#ResolvedLinkedScope:retained",
       "policy": "presentation",
-      "expectation": "Retains the last authorized WarehouseOption for the same linked warehouse ID while authorization moves between the bounded workspace list and the exact lookup (skipped while listed, so no earlier answer is reused), preserving open drafts without creating a history step. A real refusal clears it and unmounts the work.",
+      "expectation": "Retains the last authorized WarehouseOption for the same linked warehouse ID while authorization moves between the bounded workspace list and the exact lookup (skipped while listed, so no earlier answer is reused), preserving open drafts without creating a history step. A failed lookup is not a refusal: retained work stays mounted with an inline retry, and without a retained warehouse the loading panel becomes an error panel with Retry. A real refusal clears it and unmounts the work.",
       "uses": ["branch"],
       "render": [
         {
           "shape": "conditional",
           "truthy": [
+            "RetryButton",
             "src/components/system/LedgerPanelStatus#LedgerPanelStatus"
           ],
           "falsy": ["LinkedScope"]
@@ -7695,6 +7696,55 @@
         {
           "file": "src/components/system/ScopedWarehouseGate.test.tsx",
           "name": "unmounts and shows the refusal notice when the exact lookup refuses the warehouse"
+        },
+        {
+          "file": "src/components/system/ScopedWarehouseGate.test.tsx",
+          "name": "keeps an authorized linked draft mounted with a retryable notice when the exact recheck fails"
+        },
+        {
+          "file": "src/components/system/ScopedWarehouseGate.test.tsx",
+          "name": "offers a retry, not a refusal, when a first exact lookup fails"
+        }
+      ]
+    },
+    {
+      "id": "src/components/system/ScopedWarehouseGate.tsx#ResolvedLinkedScope:retrying",
+      "policy": "presentation",
+      "expectation": "Drops a failed exact warehouse lookup subscription for one commit after an explicit Retry, then asks again. It only changes the lookup's argument; it never opens a foreground, creates a history step or unmounts retained linked work.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": [
+            "RetryButton",
+            "src/components/system/LedgerPanelStatus#LedgerPanelStatus"
+          ],
+          "falsy": ["LinkedScope"]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["RetryButton"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["ScopedWarehouseUnavailable"],
+          "falsy": [
+            "LinkedScope",
+            "RetryButton",
+            "src/components/system/LedgerPanelStatus#LedgerPanelStatus"
+          ]
+        }
+      ],
+      "tests": ["src/components/system/ScopedWarehouseGate.test.tsx"],
+      "cases": [
+        {
+          "file": "src/components/system/ScopedWarehouseGate.test.tsx",
+          "name": "keeps an authorized linked draft mounted with a retryable notice when the exact recheck fails"
+        },
+        {
+          "file": "src/components/system/ScopedWarehouseGate.test.tsx",
+          "name": "offers a retry, not a refusal, when a first exact lookup fails"
         }
       ]
     },

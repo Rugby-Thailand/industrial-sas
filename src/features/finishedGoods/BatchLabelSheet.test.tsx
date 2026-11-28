@@ -11,11 +11,29 @@ const mocks = vi.hoisted(() => ({
   replace: vi.fn(),
   canManage: true,
 }));
-vi.mock("convex/react", () => ({
-  useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) =>
-    // A skipped query reads nothing.
-    args === "skip" ? undefined : mocks.query(getFunctionName(ref), args),
-}));
+vi.mock("convex/react", () => {
+  const convex = {
+    useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) =>
+      // A skipped query reads nothing.
+      args === "skip" ? undefined : mocks.query(getFunctionName(ref), args),
+  };
+  return {
+    ...convex,
+    // The linked-warehouse gate reads its exact lookup without throwing.
+    useQueries: (
+      queries: Record<
+        string,
+        { query: Parameters<typeof convex.useQuery>[0]; args: never }
+      >,
+    ) =>
+      Object.fromEntries(
+        Object.entries(queries).map(([key, { query, args }]) => [
+          key,
+          convex.useQuery(query, args),
+        ]),
+      ),
+  };
+});
 vi.mock("@/components/system/QueryGate", () => ({
   QueryGate: ({ children }: { children: (warehouseId: string) => ReactNode }) =>
     children("warehouse-a"),

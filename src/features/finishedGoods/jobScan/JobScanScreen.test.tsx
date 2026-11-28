@@ -85,6 +85,14 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 vi.mock("convex/react", () => ({
   useQuery: (query: unknown, args: unknown) => mocks.customerQuery(query, args),
+  // The linked-warehouse gate reads its exact lookup without throwing.
+  useQueries: (queries: Record<string, { query: unknown; args: unknown }>) =>
+    Object.fromEntries(
+      Object.entries(queries).map(([key, { query, args }]) => [
+        key,
+        mocks.customerQuery(query, args),
+      ]),
+    ),
   useMutation: getTestMutation,
   useAction: () => mocks.extract,
 }));

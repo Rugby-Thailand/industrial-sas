@@ -1,6 +1,7 @@
 "use client";
 
-import { useQuery } from "convex/react";
+import { useQueries } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
 import { useTranslations } from "next-intl";
 import { useEffect, useState, type ReactNode } from "react";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
@@ -9,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/Notice";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { Link } from "@/i18n/navigation";
+import { failureCodeOf } from "@/lib/convex/ledgerState";
 import { readWarehouseScopeRef } from "@/lib/convex/workspaceApi";
 import { bindPageWarehouse } from "@/lib/workspace/boundWarehouse";
 import { holdWarehouseScope } from "@/lib/workspace/warehouseStore";
@@ -117,11 +119,23 @@ function ResolvedLinkedScope({
   readonly children: (binding: WarehouseBinding) => ReactNode;
 }) {
   const needsLookup = !listed && !complete;
+  // Retry drops the failed subscription for one commit, then asks again.
+  const [retrying, setRetrying] = useState(false);
   // Skipped while listed, so an earlier lookup's answer never outlives it.
-  const outcome = useQuery(
-    readWarehouseScopeRef,
-    needsLookup ? { warehouseId } : "skip",
-  );
+  // A failed lookup answers with an Error instead of throwing: a transient
+  // failure must not take the linked work, and its draft, down with it.
+  const answer = useQueries(
+    needsLookup && !retrying
+      ? { lookup: { query: readWarehouseScopeRef, args: { warehouseId } } }
+      : {},
+  ).lookup as
+    FunctionReturnType<typeof readWarehouseScopeRef> | Error | undefined;
+  const failed = answer instanceof Error;
+  const outcome = failed ? undefined : answer;
+  const retry = () => {
+    setRetrying(true);
+    setTimeout(() => setRetrying(false), 0);
+  };
   const resolved =
     listed ?? (outcome?.ok ? (outcome.value.warehouse ?? null) : null);
   // The last authorized warehouse for this ID covers a pending lookup.
@@ -146,23 +160,60 @@ function ResolvedLinkedScope({
     <ScopedWarehouseUnavailable header={unavailableHeader} />
   ) : warehouse === null ? (
     <LedgerPanelStatus
-      state={{ kind: "LOADING" }}
+      state={
+        failed
+          ? { kind: "ERROR", code: failureCodeOf(answer) }
+          : { kind: "LOADING" }
+      }
+      {...(failed ? { action: <RetryButton onRetry={retry} /> } : {})}
       {...(loadingLabel === undefined ? {} : { label: loadingLabel })}
     />
   ) : (
-    <LinkedScope warehouse={warehouse} noticeSize={noticeSize}>
+    <LinkedScope
+      warehouse={warehouse}
+      noticeSize={noticeSize}
+      {...(failed ? { onRetry: retry } : {})}
+    >
       {children}
     </LinkedScope>
+  );
+}
+
+function RetryButton({ onRetry }: { readonly onRetry: () => void }) {
+  const panel = useTranslations("Panel");
+  return (
+    <Button type="button" variant="outline" onClick={onRetry}>
+      {panel("retry")}
+    </Button>
+  );
+}
+
+/** A recheck of an authorized warehouse failed; nothing was refused. */
+function RecheckFailed({ onRetry }: { readonly onRetry: () => void }) {
+  const t = useTranslations("Workspace");
+  return (
+    <Notice
+      tone="warning"
+      role="alert"
+      layout="row"
+      testId="scoped-warehouse-check-failed"
+      title={t("scopedCheckFailed")}
+      body={t("scopedCheckFailedHint")}
+      action={<RetryButton onRetry={onRetry} />}
+    />
   );
 }
 
 function LinkedScope({
   warehouse,
   noticeSize,
+  onRetry,
   children,
 }: {
   readonly warehouse: WarehouseOption;
   readonly noticeSize: NoticeSize;
+  /** Set while a recheck of this already-authorized warehouse failed. */
+  readonly onRetry?: () => void;
   readonly children: (binding: WarehouseBinding) => ReactNode;
 }) {
   const { id, code, name } = warehouse;
@@ -171,6 +222,11 @@ function LinkedScope({
   return (
     <>
       <ScopedWarehouseNotice warehouse={warehouse} size={noticeSize} />
+      {onRetry ? (
+        <PageContainer size={noticeSize}>
+          <RecheckFailed onRetry={onRetry} />
+        </PageContainer>
+      ) : null}
       {children({ warehouseId: id, scopedWarehouseId: id })}
     </>
   );

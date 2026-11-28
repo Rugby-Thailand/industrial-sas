@@ -82,28 +82,46 @@ vi.mock("@/hooks/useScanContinuation", async (importOriginal) => ({
   ...(await importOriginal<typeof ScanContinuationModule>()),
   useDebouncedSearch: (value: string) => value,
 }));
-vi.mock("convex/react", () => ({
-  useMutation: (ref: Parameters<typeof getFunctionName>[0]) =>
-    getFunctionName(ref).endsWith(":saveProduct")
-      ? Object.assign(mocks.save, { withOptimisticUpdate: () => mocks.save })
-      : mocks.pallet,
-  useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) =>
-    catalogueTestResponse(
-      getFunctionName(ref),
-      args,
-      batchTestResponse(
+vi.mock("convex/react", () => {
+  const convex = {
+    useMutation: (ref: Parameters<typeof getFunctionName>[0]) =>
+      getFunctionName(ref).endsWith(":saveProduct")
+        ? Object.assign(mocks.save, { withOptimisticUpdate: () => mocks.save })
+        : mocks.pallet,
+    useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) =>
+      catalogueTestResponse(
         getFunctionName(ref),
-        mocks.query(
-          /:(pageProductBatches|pageLegacyUnits|productSummary)$/.test(
-            getFunctionName(ref),
-          )
-            ? "finishedGoods/batches:listProductBatches"
-            : getFunctionName(ref),
-          args,
+        args,
+        batchTestResponse(
+          getFunctionName(ref),
+          mocks.query(
+            /:(pageProductBatches|pageLegacyUnits|productSummary)$/.test(
+              getFunctionName(ref),
+            )
+              ? "finishedGoods/batches:listProductBatches"
+              : getFunctionName(ref),
+            args,
+          ),
         ),
       ),
-    ),
-}));
+  };
+  return {
+    ...convex,
+    // The linked-warehouse gate reads its exact lookup without throwing.
+    useQueries: (
+      queries: Record<
+        string,
+        { query: Parameters<typeof convex.useQuery>[0]; args: never }
+      >,
+    ) =>
+      Object.fromEntries(
+        Object.entries(queries).map(([key, { query, args }]) => [
+          key,
+          convex.useQuery(query, args),
+        ]),
+      ),
+  };
+});
 vi.mock("@/components/system/QueryGate", () => ({
   QueryGate: ({ children }: { children: (warehouseId: string) => ReactNode }) =>
     children(mocks.warehouseId),

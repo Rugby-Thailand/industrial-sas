@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -26,10 +26,17 @@ vi.mock("@/components/providers/WorkspaceProvider", () => ({
   }),
 }));
 
+// Like Convex: useQuery throws a failed read, useQueries answers with it.
 vi.mock("convex/react", () => ({
   useQuery: (_ref: unknown, args: unknown) => {
     mocks.lookupArgs.push(args);
+    if (args !== "skip" && mocks.lookupOutcome instanceof Error)
+      throw mocks.lookupOutcome;
     return args === "skip" ? undefined : mocks.lookupOutcome;
+  },
+  useQueries: (queries: { lookup?: { args: unknown } }) => {
+    mocks.lookupArgs.push(queries.lookup?.args ?? "skip");
+    return queries.lookup ? { lookup: mocks.lookupOutcome } : {};
   },
 }));
 
@@ -197,5 +204,57 @@ describe("ScopedWarehouseGate list-boundary stability", () => {
     mocks.lookupOutcome = { ok: true, value: { warehouse: WH_101 } };
     view.rerender(ui());
     expect(screen.getByLabelText("Scan ticket")).toHaveValue("FO-9004");
+  });
+
+  it("keeps an authorized linked draft mounted with a retryable notice when the exact recheck fails", async () => {
+    const ui = () => (
+      <ScopedWarehouseGate requestedWarehouseId="wh-101">
+        {({ warehouseId }) => <DraftScanner warehouseId={warehouseId} />}
+      </ScopedWarehouseGate>
+    );
+    const view = renderWithIntl(ui(), {
+      locale: "th",
+      workspace: false,
+      preserveProviders: true,
+    });
+    fireEvent.change(screen.getByLabelText("Scan ticket"), {
+      target: { value: "FO-9005" },
+    });
+    // The warehouse leaves the bounded list and its exact lookup fails.
+    mocks.warehouses = [WH_A];
+    mocks.complete = false;
+    mocks.lookupOutcome = new Error("[Request ID: x] Server Error");
+    view.rerender(ui());
+    expect(screen.getByLabelText("Scan ticket")).toHaveValue("FO-9005");
+    expect(screen.getByTestId("active-wh")).toHaveTextContent("wh-101");
+    const notice = screen.getByTestId("scoped-warehouse-check-failed");
+    expect(notice).toHaveTextContent("ตรวจสอบคลังสินค้าของลิงก์นี้ไม่สำเร็จ");
+    expect(screen.queryByTestId("scoped-warehouse-unavailable")).toBeNull();
+
+    // Retry asks again; the lookup confirms and the notice leaves.
+    const asked = mocks.lookupArgs.length;
+    mocks.lookupOutcome = { ok: true, value: { warehouse: WH_101 } };
+    fireEvent.click(screen.getByRole("button", { name: "ลองใหม่" }));
+    expect(mocks.lookupArgs.slice(asked)).toContain("skip");
+    await waitFor(() =>
+      expect(mocks.lookupArgs.at(-1)).toEqual({ warehouseId: "wh-101" }),
+    );
+    expect(screen.queryByTestId("scoped-warehouse-check-failed")).toBeNull();
+    expect(screen.getByLabelText("Scan ticket")).toHaveValue("FO-9005");
+  });
+
+  it("offers a retry, not a refusal, when a first exact lookup fails", () => {
+    mocks.warehouses = [WH_A];
+    mocks.complete = false;
+    mocks.lookupOutcome = new Error("[Request ID: y] Server Error");
+    renderWithIntl(
+      <ScopedWarehouseGate requestedWarehouseId="wh-101">
+        {({ warehouseId }) => <DraftScanner warehouseId={warehouseId} />}
+      </ScopedWarehouseGate>,
+      { locale: "en", workspace: false, preserveProviders: true },
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent("Something went wrong");
+    expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
+    expect(screen.queryByTestId("scoped-warehouse-unavailable")).toBeNull();
   });
 });

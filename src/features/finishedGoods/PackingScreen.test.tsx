@@ -52,47 +52,65 @@ vi.mock("@/components/providers/WorkspaceProvider", async (importOriginal) => ({
       : ["masterData.storageLayout.read"],
   }),
 }));
-vi.mock("convex/react", () => ({
-  useMutation: (ref: Parameters<typeof getFunctionName>[0]) =>
-    getFunctionName(ref).endsWith("saveBatchDraft")
-      ? mocks.save
-      : getFunctionName(ref).endsWith("repackAvailable")
-        ? mocks.repack
-        : mocks.commit,
-  useQuery: (
-    _ref: Parameters<typeof getFunctionName>[0],
-    args: { batchId?: string },
-  ) => {
-    const name = getFunctionName(_ref);
-    // A skipped query reads nothing.
-    if ((args as unknown) === "skip") return undefined;
-    mocks.queryCalls.push({ name, args });
-    return name.endsWith(":replacementLabels")
-      ? undefined
-      : mocks.deniedRead
-        ? queryDenied(mocks.deniedRead)
-        : args.batchId
-          ? querySuccess({
-              batch: mocks.batch ?? serverBatch("CREATED", 1),
-              product: {
+vi.mock("convex/react", () => {
+  const convex = {
+    useMutation: (ref: Parameters<typeof getFunctionName>[0]) =>
+      getFunctionName(ref).endsWith("saveBatchDraft")
+        ? mocks.save
+        : getFunctionName(ref).endsWith("repackAvailable")
+          ? mocks.repack
+          : mocks.commit,
+    useQuery: (
+      _ref: Parameters<typeof getFunctionName>[0],
+      args: { batchId?: string },
+    ) => {
+      const name = getFunctionName(_ref);
+      // A skipped query reads nothing.
+      if ((args as unknown) === "skip") return undefined;
+      mocks.queryCalls.push({ name, args });
+      return name.endsWith(":replacementLabels")
+        ? undefined
+        : mocks.deniedRead
+          ? queryDenied(mocks.deniedRead)
+          : args.batchId
+            ? querySuccess({
+                batch: mocks.batch ?? serverBatch("CREATED", 1),
+                product: {
+                  ...finishedGoodProduct,
+                  status: mocks.status,
+                  unit: mocks.unit,
+                },
+                units: mocks.units,
+                history: [],
+                editable: mocks.batchEditable,
+                blockedReason: mocks.batchEditable
+                  ? undefined
+                  : "BATCH_UNITS_RESERVED",
+              })
+            : querySuccess({
                 ...finishedGoodProduct,
                 status: mocks.status,
                 unit: mocks.unit,
-              },
-              units: mocks.units,
-              history: [],
-              editable: mocks.batchEditable,
-              blockedReason: mocks.batchEditable
-                ? undefined
-                : "BATCH_UNITS_RESERVED",
-            })
-          : querySuccess({
-              ...finishedGoodProduct,
-              status: mocks.status,
-              unit: mocks.unit,
-            });
-  },
-}));
+              });
+    },
+  };
+  return {
+    ...convex,
+    // The linked-warehouse gate reads its exact lookup without throwing.
+    useQueries: (
+      queries: Record<
+        string,
+        { query: Parameters<typeof convex.useQuery>[0]; args: never }
+      >,
+    ) =>
+      Object.fromEntries(
+        Object.entries(queries).map(([key, { query, args }]) => [
+          key,
+          convex.useQuery(query, args),
+        ]),
+      ),
+  };
+});
 vi.mock("@/components/system/QueryGate", () => ({
   QueryGate: ({ children }: { children: (warehouseId: string) => ReactNode }) =>
     children(mocks.warehouseId),

@@ -107,80 +107,103 @@ const linkBatch = (patch: Record<string, unknown> = {}) => ({
   ...patch,
 });
 
-vi.mock("convex/react", () => ({
-  useMutation: getTestMutation,
-  useConvex: () => ({
-    query: mocks.resolveLocation,
-    action: mocks.extractLocation,
-  }),
-  useQuery: (
-    ref: Parameters<typeof getFunctionName>[0],
-    args: { filter: string; cursor: string | null },
-  ) => {
-    const name = getFunctionName(ref);
-    if (name.endsWith(":jobScanLinkCandidates"))
-      return mocks.linkCandidatesNull
-        ? querySuccess(null)
-        : querySuccess({
-            version: mocks.linkVersion,
-            linked: null,
-            products: [
-              {
-                productId: "product-a",
-                updatedAt: 10,
-                sku: "PRODUCT-A",
-                name: "Tray",
-                batches: mocks.linkBatches,
-              },
-            ],
-          });
-    if (name.endsWith(":searchPage"))
-      return mocks.searchLocations
-        ? mocks.searchLocations(args as unknown as Record<string, unknown>)
-        : querySuccess({
-            items: [{ zoneId: "zone-a", code: "ZONE-A", name: "Warehouse A" }],
-            page: 1,
-            pages: 1,
-            total: 1,
-            status: "ready",
-            isDone: true,
-          });
-    if (name.endsWith(":options"))
-      return querySuccess({
-        buildings: [
-          { id: "building-a", code: "A", name: "Building A", floors: [] },
-        ],
-      });
-    if (name.endsWith(":resolve"))
-      return querySuccess({ ok: false, error: { code: "LOCATION_NOT_FOUND" } });
-    if (mocks.denied) return { ok: false, requestId: "denied-query" };
-    // The linked-warehouse gate skips its lookup while the warehouse is listed.
-    if (name.endsWith(":readWarehouseScope") && (args as unknown) === "skip")
-      return undefined;
-    mocks.listCalls.push(args);
-    if (mocks.listJobScans) return mocks.listJobScans(args);
-    if ((args as Record<string, unknown>)["archived"] === true)
+vi.mock("convex/react", () => {
+  const convex = {
+    useMutation: getTestMutation,
+    useConvex: () => ({
+      query: mocks.resolveLocation,
+      action: mocks.extractLocation,
+    }),
+    useQuery: (
+      ref: Parameters<typeof getFunctionName>[0],
+      args: { filter: string; cursor: string | null },
+    ) => {
+      const name = getFunctionName(ref);
+      if (name.endsWith(":jobScanLinkCandidates"))
+        return mocks.linkCandidatesNull
+          ? querySuccess(null)
+          : querySuccess({
+              version: mocks.linkVersion,
+              linked: null,
+              products: [
+                {
+                  productId: "product-a",
+                  updatedAt: 10,
+                  sku: "PRODUCT-A",
+                  name: "Tray",
+                  batches: mocks.linkBatches,
+                },
+              ],
+            });
+      if (name.endsWith(":searchPage"))
+        return mocks.searchLocations
+          ? mocks.searchLocations(args as unknown as Record<string, unknown>)
+          : querySuccess({
+              items: [
+                { zoneId: "zone-a", code: "ZONE-A", name: "Warehouse A" },
+              ],
+              page: 1,
+              pages: 1,
+              total: 1,
+              status: "ready",
+              isDone: true,
+            });
+      if (name.endsWith(":options"))
+        return querySuccess({
+          buildings: [
+            { id: "building-a", code: "A", name: "Building A", floors: [] },
+          ],
+        });
+      if (name.endsWith(":resolve"))
+        return querySuccess({
+          ok: false,
+          error: { code: "LOCATION_NOT_FOUND" },
+        });
+      if (mocks.denied) return { ok: false, requestId: "denied-query" };
+      // The linked-warehouse gate skips its lookup while the warehouse is listed.
+      if (name.endsWith(":readWarehouseScope") && (args as unknown) === "skip")
+        return undefined;
+      mocks.listCalls.push(args);
+      if (mocks.listJobScans) return mocks.listJobScans(args);
+      if ((args as Record<string, unknown>)["archived"] === true)
+        return querySuccess({
+          status: "ready",
+          scanned: mocks.archived.length,
+          items: mocks.archived,
+          isDone: true,
+          continueCursor: "",
+        });
+      const items = mocks.records.filter(
+        (record) =>
+          args.filter === "ALL" || record.mapped === (args.filter === "MAPPED"),
+      );
+      const offset = Number(args.cursor ?? 0);
       return querySuccess({
         status: "ready",
-        scanned: mocks.archived.length,
-        items: mocks.archived,
-        isDone: true,
-        continueCursor: "",
+        scanned: items.length,
+        items: mocks.paginated ? items.slice(offset, offset + 1) : items,
+        isDone: !mocks.paginated || offset + 1 >= items.length,
+        continueCursor: String(offset + 1),
       });
-    const items = mocks.records.filter(
-      (record) =>
-        args.filter === "ALL" || record.mapped === (args.filter === "MAPPED"),
-    );
-    const offset = Number(args.cursor ?? 0);
-    return querySuccess({
-      status: "ready",
-      scanned: items.length,
-      items: mocks.paginated ? items.slice(offset, offset + 1) : items,
-      isDone: !mocks.paginated || offset + 1 >= items.length,
-      continueCursor: String(offset + 1),
-    });
-  },
-}));
+    },
+  };
+  return {
+    ...convex,
+    // The linked-warehouse gate reads its exact lookup without throwing.
+    useQueries: (
+      queries: Record<
+        string,
+        { query: Parameters<typeof convex.useQuery>[0]; args: never }
+      >,
+    ) =>
+      Object.fromEntries(
+        Object.entries(queries).map(([key, { query, args }]) => [
+          key,
+          convex.useQuery(query, args),
+        ]),
+      ),
+  };
+});
 vi.mock("@clerk/nextjs", async (importOriginal) => ({
   ...(await importOriginal<typeof ClerkModule>()),
   useAuth: () => ({ isLoaded: true, userId: "user-a" }),

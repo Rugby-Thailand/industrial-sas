@@ -76,6 +76,12 @@ export function useQuery(
   reference: Parameters<typeof getFunctionName>[0],
   args: { text?: string; code?: string } | "skip",
 ) {
+  return queryAnswer(reference, args);
+}
+function queryAnswer(
+  reference: Parameters<typeof getFunctionName>[0],
+  args: { text?: string; code?: string } | "skip",
+) {
   if (args === "skip") return undefined;
   const name = getFunctionName(reference);
   if (name === "finishedGoods/jobScanDrafts:readJobScanDraft")
@@ -103,6 +109,23 @@ export function useQuery(
       total: items.length,
     },
   };
+}
+/** The linked-warehouse gate reads its exact lookup without throwing. */
+export function useQueries(
+  queries: Record<
+    string,
+    {
+      query: Parameters<typeof getFunctionName>[0];
+      args: { text?: string; code?: string };
+    }
+  >,
+) {
+  return Object.fromEntries(
+    Object.entries(queries).map(([key, { query, args }]) => [
+      key,
+      queryAnswer(query, args),
+    ]),
+  );
 }
 export function useConvex() {
   return {
