@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, Link2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 
@@ -252,6 +252,7 @@ export function UsageToolbar({
   options,
   featureLabel,
   exportAction,
+  viewLink,
 }: {
   readonly period: Period;
   readonly dates: DateRange | null;
@@ -266,6 +267,8 @@ export function UsageToolbar({
   readonly options: Options | null;
   readonly featureLabel: (feature: Feature) => string;
   readonly exportAction?: ReactNode;
+  /** The shareable link of the applied view; offers Copy link when given. */
+  readonly viewLink?: () => string;
 }) {
   const t = useTranslations("AiUsage"),
     locale = useLocale();
@@ -286,6 +289,19 @@ export function UsageToolbar({
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const filterTriggerRef = useRef<HTMLButtonElement | null>(null);
   const completion = useRef<SheetCompletionHandle | null>(null);
+  const [copied, setCopied] = useState<{ ok: boolean; href: string } | null>(
+    null,
+  );
+  async function copyLink() {
+    if (!viewLink) return;
+    const href = viewLink();
+    try {
+      await navigator.clipboard.writeText(href);
+      setCopied({ ok: true, href });
+    } catch {
+      setCopied({ ok: false, href });
+    }
+  }
 
   const conditionCount = activeConditionCount(period, filters);
 
@@ -553,6 +569,17 @@ export function UsageToolbar({
           ) : null}
         </div>
         {exportAction}
+        {viewLink ? (
+          <Button
+            type="button"
+            variant="ghost"
+            aria-label={t("copyViewLinkLabel")}
+            onClick={() => void copyLink()}
+          >
+            <Link2 aria-hidden="true" className="size-4" />
+            {t("copyViewLink")}
+          </Button>
+        ) : null}
         {range ? (
           <p
             className="order-last flex w-full flex-wrap items-center gap-x-2 text-sm text-muted tabular-nums sm:order-none sm:ml-auto sm:w-auto sm:justify-end"
@@ -571,6 +598,13 @@ export function UsageToolbar({
         ) : null}
       </div>
 
+      <p role="status" className="text-xs break-all text-muted empty:hidden">
+        {copied
+          ? copied.ok
+            ? t("viewLinkCopied")
+            : t("viewLinkCopyFallback", { href: copied.href })
+          : ""}
+      </p>
       {activeFilterCount(filters) > 0 ? (
         <div
           className="flex flex-wrap items-center gap-2"

@@ -19,6 +19,8 @@ export interface AiUsageAccessValue {
   readonly status: "UNAVAILABLE" | "LOADING" | "READY" | "NONE";
   readonly permissions: readonly string[];
   readonly organizationName?: string;
+  /** The organization's report timezone, authorized with the access query. */
+  readonly timezone?: string;
   readonly clerkScope?: UsageClerkScope;
 }
 
@@ -80,6 +82,7 @@ export function AiUsageAccessProvider({
       status: "READY",
       permissions: outcome.value.permissions,
       organizationName: outcome.value.organizationName,
+      timezone: outcome.value.timezone,
       clerkScope,
     };
   }, [
