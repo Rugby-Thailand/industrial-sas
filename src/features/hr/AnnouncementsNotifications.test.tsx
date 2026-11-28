@@ -82,6 +82,7 @@ const manage = (items: unknown[] = [], active = true) => ({
     : null,
 });
 beforeEach(() => {
+  delete (state.access as { today?: string }).today;
   window.history.replaceState({ appNavigationIndex: 0 }, "", "/en/hr/leave");
   state.query.mockReset();
   state.mutation.mockReset();
@@ -719,7 +720,7 @@ const counted = (overrides: Record<string, unknown> = {}) => ({
   acknowledged: 1,
   pending: 2,
   remindable: true,
-  lastReminderDate: null,
+  remindedByYouOn: null,
   ...overrides,
 });
 const followUpQueries =
@@ -836,23 +837,85 @@ it("counts a legacy notice only when the manager asks", () => {
   expect(screen.getByText("Acknowledged 1/3")).toBeInTheDocument();
 });
 it("re-enables Remind again when the organization-local day rolls over", () => {
-  vi.useFakeTimers();
-  try {
-    // 23:59 in Bangkok on 2026-11-02.
-    vi.setSystemTime(Date.UTC(2026, 10, 2, 16, 59));
-    state.query.mockImplementation(
-      followUpQueries(counted({ lastReminderDate: "2026-11-02" })),
-    );
-    renderWithIntl(<HrAnnouncementManageScreen />, { locale: "en" });
-    expect(screen.getByRole("button", { name: "Remind again" })).toBeDisabled();
-    expect(
-      screen.getByText("Pending recipients were already reminded today."),
-    ).toBeInTheDocument();
-    act(() => {
-      vi.advanceTimersByTime(61_000);
-    });
-    expect(screen.getByRole("button", { name: "Remind again" })).toBeEnabled();
-  } finally {
-    vi.useRealTimers();
-  }
+  // The shared HR business date (refreshed at local midnight and on focus).
+  const access = state.access as { today?: string };
+  access.today = "2026-11-02";
+  state.query.mockImplementation(
+    followUpQueries(counted({ remindedByYouOn: "2026-11-02" })),
+  );
+  const view = renderWithIntl(<HrAnnouncementManageScreen />, {
+    locale: "en",
+    preserveProviders: true,
+  });
+  expect(screen.getByRole("button", { name: "Remind again" })).toBeDisabled();
+  expect(
+    screen.getByText("You have reminded everyone you can reach today."),
+  ).toBeInTheDocument();
+  access.today = "2026-11-03";
+  view.rerender(<HrAnnouncementManageScreen />);
+  expect(screen.getByRole("button", { name: "Remind again" })).toBeEnabled();
+});
+it("keeps Remind again enabled when only another manager or another scope reminded today", () => {
+  (state.access as { today?: string }).today = "2026-11-02";
+  state.query.mockImplementation(followUpQueries(counted()));
+  renderWithIntl(<HrAnnouncementManageScreen />, { locale: "en" });
+  expect(screen.getByRole("button", { name: "Remind again" })).toBeEnabled();
+});
+it("keeps the reminder result when counts switch from an on-demand count to the live counter", async () => {
+  let item: Record<string, unknown> = {
+    announcementId: "notice-1",
+    status: "UNCOUNTED",
+    remindable: true,
+  };
+  state.query.mockImplementation((name: string, args: unknown) =>
+    followUpQueries(item)(name, args),
+  );
+  state.mutation.mockResolvedValue(envelope(reminderResult));
+  const view = renderWithIntl(<HrAnnouncementManageScreen />, {
+    locale: "en",
+    preserveProviders: true,
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Count acknowledgments" }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Remind again" }));
+  await screen.findByText("Reminder sent to 2 recipients");
+  item = counted();
+  view.rerender(<HrAnnouncementManageScreen />);
+  expect(screen.getByText("Reminder sent to 2 recipients")).toBeInTheDocument();
+  expect(state.mutation).toHaveBeenCalledTimes(1);
+});
+it("moves focus to the counted summary and announces it after Count acknowledgments", () => {
+  state.query.mockImplementation(
+    followUpQueries({
+      announcementId: "notice-1",
+      status: "UNCOUNTED",
+      remindable: true,
+    }),
+  );
+  renderWithIntl(<HrAnnouncementManageScreen />, { locale: "en" });
+  const button = screen.getByRole("button", { name: "Count acknowledgments" });
+  button.focus();
+  fireEvent.click(button);
+  const summary = screen.getByTestId("announcement-ack-summary");
+  expect(summary).toHaveFocus();
+  expect(summary).toHaveAttribute("role", "status");
+  expect(summary).toHaveAttribute("aria-live", "polite");
+  expect(summary).toHaveTextContent("Acknowledged 1/3");
+});
+it("offers Not yet acknowledged only for notices that require acknowledgment", () => {
+  state.query.mockImplementation((name: string, args: unknown) =>
+    name === "hr/announcements:manage"
+      ? envelope(manage([{ ...announcement(), acknowledgmentRequired: false }]))
+      : followUpQueries(counted())(name, args),
+  );
+  renderWithIntl(<HrAnnouncementManageScreen />, { locale: "en" });
+  fireEvent.click(screen.getByRole("button", { name: "Recipient receipts" }));
+  expect(
+    screen.queryByRole("button", { name: "Not yet acknowledged" }),
+  ).not.toBeInTheDocument();
+  expect(state.query).toHaveBeenLastCalledWith("hr/announcements:receipts", {
+    announcementId: "notice-1",
+    limit: 20,
+  });
 });

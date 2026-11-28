@@ -5,7 +5,14 @@ import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 import { useMutation, useQuery } from "convex/react";
 import { Megaphone, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import {
   useDraftGuard,
@@ -41,7 +48,6 @@ import {
 import { useHrWrite } from "./useHrWrite";
 import { useHrCursorStack, type HrCursorNav } from "./HrPagedList";
 import { HrSiteChecklist } from "./HrSiteSelect";
-import { businessDateIn } from "./format";
 
 interface AnnouncementPolicy {
   readonly config: {
@@ -256,6 +262,10 @@ function ManagePage({
         <AnnouncementReceipts
           key={receiptsId}
           announcementId={receiptsId}
+          acknowledgmentRequired={
+            result.items.find((row) => row._id === receiptsId)
+              ?.acknowledgmentRequired ?? false
+          }
           close={receiptsStep.back}
         />
       ) : null}
@@ -665,6 +675,15 @@ function PublishedActions({ row }: { readonly row: AnnouncementRow }) {
     </>
   );
 }
+interface CountedFollowUp {
+  readonly status: "COUNTED";
+  readonly recipientCount: number;
+  readonly acknowledged: number;
+  readonly pending: number;
+  readonly remindable: boolean;
+  /** The caller's own latest run under the same scope, if any. */
+  readonly remindedByYouOn: string | null;
+}
 type FollowUpCounts =
   | { readonly announcementId: string; readonly status: "UNAVAILABLE" }
   | {
@@ -672,15 +691,7 @@ type FollowUpCounts =
       readonly status: "UNCOUNTED";
       readonly remindable: boolean;
     }
-  | {
-      readonly announcementId?: string;
-      readonly status: "COUNTED";
-      readonly recipientCount: number;
-      readonly acknowledged: number;
-      readonly pending: number;
-      readonly remindable: boolean;
-      readonly lastReminderDate: string | null;
-    };
+  | (CountedFollowUp & { readonly announcementId: string });
 interface ReminderResult {
   readonly localDate: string;
   readonly pending: number;
@@ -712,23 +723,10 @@ function useFollowUpCounts(rows: readonly AnnouncementRow[]) {
 }
 
 /**
- * The organization-local date, refreshed when it rolls over, so a reminder
- * sent yesterday re-enables Remind again without a reload.
+ * Manager follow-up: X/Y counts and an at-most-daily in-app reminder. The
+ * reminder request lives here, above the counts source, so switching from an
+ * on-demand count to the live counter never drops its pending or sent state.
  */
-function useLocalToday(timeZone: string) {
-  const [today, setToday] = useState(() =>
-    businessDateIn(Date.now(), timeZone),
-  );
-  useEffect(() => {
-    const check = () => setToday(businessDateIn(Date.now(), timeZone));
-    check();
-    const timer = window.setInterval(check, 60_000);
-    return () => window.clearInterval(timer);
-  }, [timeZone]);
-  return today;
-}
-
-/** Manager follow-up: X/Y counts and an at-most-daily in-app reminder. */
 function AcknowledgmentFollowUp({
   row,
   counts,
@@ -738,46 +736,6 @@ function AcknowledgmentFollowUp({
 }) {
   const t = useTranslations("Hr.announcements");
   const [countRequested, setCountRequested] = useState(false);
-  if (counts === undefined || counts.status === "UNAVAILABLE") return null;
-  if (counts.status === "COUNTED")
-    return <FollowUpSummary row={row} counts={counts} />;
-  return countRequested ? (
-    <OnDemandCounts row={row} />
-  ) : (
-    <Button variant="outline" onClick={() => setCountRequested(true)}>
-      {t("countAcknowledgments")}
-    </Button>
-  );
-}
-function OnDemandCounts({ row }: { readonly row: AnnouncementRow }) {
-  const outcome = useQuery(hrRefs.announcementCountOnDemand, {
-    announcementId: row._id,
-  });
-  return (
-    <OutcomeGate outcome={outcome}>
-      {({ value }) =>
-        value.ok ? (
-          <FollowUpSummary
-            row={row}
-            counts={value as Extract<FollowUpCounts, { status: "COUNTED" }>}
-          />
-        ) : (
-          <HrInlineError code={value.code} />
-        )
-      }
-    </OutcomeGate>
-  );
-}
-function FollowUpSummary({
-  row,
-  counts,
-}: {
-  readonly row: AnnouncementRow;
-  readonly counts: Extract<FollowUpCounts, { status: "COUNTED" }>;
-}) {
-  const t = useTranslations("Hr.announcements");
-  const access = useHrAccess();
-  const today = useLocalToday(access.timezone ?? "Asia/Bangkok");
   const remind = useMutation(hrRefs.remindAnnouncementAcknowledgments);
   const recovery = useMemo(
     () => ({
@@ -804,40 +762,36 @@ function FollowUpSummary({
     recovery,
   );
   usePendingGuard(write.pending);
+  if (counts === undefined || counts.status === "UNAVAILABLE") return null;
   const saved = write.state.kind === "SAVED" ? write.state.value : undefined;
-  const remindedToday = counts.lastReminderDate === today;
-  const canRemind = counts.remindable && counts.pending > 0;
+  const summary = (value: CountedFollowUp, focusOnMount: boolean) => (
+    <FollowUpSummary
+      counts={value}
+      focusOnMount={focusOnMount}
+      locked={write.locked}
+      pending={write.pending}
+      idle={write.state.kind === "IDLE"}
+      onRemind={() =>
+        row.publishedVersion === undefined
+          ? undefined
+          : void write.submitCommand({
+              announcementId: row._id,
+              contentVersion: row.publishedVersion,
+            })
+      }
+    />
+  );
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-3">
-        <StatusBadge
-          tone={counts.pending === 0 ? "success" : "accent"}
-          label={t("acknowledgedCount", {
-            acknowledged: counts.acknowledged,
-            total: counts.recipientCount,
-          })}
-        />
-        {canRemind ? (
-          <Button
-            variant="outline"
-            disabled={write.locked || remindedToday}
-            pending={write.pending}
-            onClick={() =>
-              row.publishedVersion === undefined
-                ? undefined
-                : void write.submitCommand({
-                    announcementId: row._id,
-                    contentVersion: row.publishedVersion,
-                  })
-            }
-          >
-            {t("remindPending")}
-          </Button>
-        ) : null}
-      </div>
-      {canRemind && remindedToday && write.state.kind === "IDLE" ? (
-        <p className="text-sm text-muted">{t("remindedToday")}</p>
-      ) : null}
+      {counts.status === "COUNTED" ? (
+        summary(counts, false)
+      ) : countRequested ? (
+        <OnDemandCounts announcementId={row._id} render={summary} />
+      ) : (
+        <Button variant="outline" onClick={() => setCountRequested(true)}>
+          {t("countAcknowledgments")}
+        </Button>
+      )}
       <WriteFeedback
         state={write.state}
         saved={
@@ -864,11 +818,101 @@ function FollowUpSummary({
     </div>
   );
 }
+function OnDemandCounts({
+  announcementId,
+  render,
+}: {
+  readonly announcementId: string;
+  readonly render: (
+    counts: CountedFollowUp,
+    focusOnMount: boolean,
+  ) => ReactNode;
+}) {
+  const outcome = useQuery(hrRefs.announcementCountOnDemand, {
+    announcementId,
+  });
+  return (
+    <OutcomeGate outcome={outcome}>
+      {({ value }) =>
+        value.ok ? (
+          render(value as CountedFollowUp, true)
+        ) : (
+          <HrInlineError code={value.code} />
+        )
+      }
+    </OutcomeGate>
+  );
+}
+function FollowUpSummary({
+  counts,
+  focusOnMount,
+  locked,
+  pending,
+  idle,
+  onRemind,
+}: {
+  readonly counts: CountedFollowUp;
+  readonly focusOnMount: boolean;
+  readonly locked: boolean;
+  readonly pending: boolean;
+  readonly idle: boolean;
+  readonly onRemind: () => void;
+}) {
+  const t = useTranslations("Hr.announcements");
+  // The shared provider's business date re-renders at local midnight and on
+  // focus, so yesterday's run re-enables Remind again without a reload.
+  const today = useHrAccess().today;
+  const summaryRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    // Count acknowledgments removes the focused button; hand focus to the
+    // counts that replace it.
+    if (focusOnMount) summaryRef.current?.focus();
+  }, [focusOnMount]);
+  const remindedToday = today !== undefined && counts.remindedByYouOn === today;
+  const canRemind = counts.remindable && counts.pending > 0;
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-3">
+        <p
+          ref={summaryRef}
+          tabIndex={-1}
+          role="status"
+          aria-live="polite"
+          data-testid="announcement-ack-summary"
+        >
+          <StatusBadge
+            tone={counts.pending === 0 ? "success" : "accent"}
+            label={t("acknowledgedCount", {
+              acknowledged: counts.acknowledged,
+              total: counts.recipientCount,
+            })}
+          />
+        </p>
+        {canRemind ? (
+          <Button
+            variant="outline"
+            disabled={locked || remindedToday}
+            pending={pending}
+            onClick={onRemind}
+          >
+            {t("remindPending")}
+          </Button>
+        ) : null}
+      </div>
+      {canRemind && remindedToday && idle ? (
+        <p className="text-sm text-muted">{t("remindedToday")}</p>
+      ) : null}
+    </div>
+  );
+}
 function AnnouncementReceipts({
   announcementId,
+  acknowledgmentRequired,
   close,
 }: {
   readonly announcementId: string;
+  /** Only a notice that asks for acknowledgment offers the pending filter. */
+  readonly acknowledgmentRequired: boolean;
   readonly close: () => void;
 }) {
   const t = useTranslations("Hr.announcements");
@@ -878,10 +922,11 @@ function AnnouncementReceipts({
     pendingOnly,
   });
   const cursor = cursors.at(-1);
+  const filtered = acknowledgmentRequired && pendingOnly;
   const outcome = useQuery(hrRefs.announcementReceipts, {
     announcementId,
     limit: 20,
-    ...(pendingOnly ? { pendingOnly } : {}),
+    ...(filtered ? { pendingOnly: true } : {}),
     ...(cursor ? { cursor } : {}),
   });
   return (
@@ -895,23 +940,25 @@ function AnnouncementReceipts({
           </Button>
         }
       />
-      <div
-        role="group"
-        aria-label={t("receiptFilters")}
-        className="flex flex-wrap gap-2"
-      >
-        {([false, true] as const).map((value) => (
-          <Button
-            key={String(value)}
-            type="button"
-            variant={pendingOnly === value ? "active" : "ghost"}
-            aria-pressed={pendingOnly === value}
-            onClick={() => setPendingOnly(value)}
-          >
-            {t(value ? "receiptsPending" : "receiptsAll")}
-          </Button>
-        ))}
-      </div>
+      {acknowledgmentRequired ? (
+        <div
+          role="group"
+          aria-label={t("receiptFilters")}
+          className="flex flex-wrap gap-2"
+        >
+          {([false, true] as const).map((value) => (
+            <Button
+              key={String(value)}
+              type="button"
+              variant={pendingOnly === value ? "active" : "ghost"}
+              aria-pressed={pendingOnly === value}
+              onClick={() => setPendingOnly(value)}
+            >
+              {t(value ? "receiptsPending" : "receiptsAll")}
+            </Button>
+          ))}
+        </div>
+      ) : null}
       <OutcomeGate outcome={outcome}>
         {({ value }) =>
           value.ok ? (
@@ -919,7 +966,7 @@ function AnnouncementReceipts({
               <p className="text-sm text-muted">
                 {t("recipientCount", { count: value.recipientCount })}
               </p>
-              {pendingOnly && value.items.length === 0 ? (
+              {filtered && value.items.length === 0 ? (
                 <p className="text-sm text-muted">
                   {t("receiptsPendingEmpty")}
                 </p>

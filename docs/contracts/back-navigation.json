@@ -9238,7 +9238,7 @@
     {
       "id": "src/features/hr/AnnouncementManageScreen.tsx#AcknowledgmentFollowUp:countRequested",
       "policy": "presentation",
-      "expectation": "Count acknowledgments swaps the opt-in count button for the counted summary inside the same announcement row; it opens no foreground and adds no history entry.",
+      "expectation": "Count acknowledgments swaps the opt-in count button for the counted summary inside the same announcement row and moves focus to that polite status; it opens no foreground and adds no history entry.",
       "uses": ["branch"],
       "render": [
         {
@@ -9252,26 +9252,10 @@
         {
           "file": "src/features/hr/AnnouncementsNotifications.test.tsx",
           "name": "counts a legacy notice only when the manager asks"
-        }
-      ]
-    },
-    {
-      "id": "src/features/hr/AnnouncementManageScreen.tsx#useLocalToday:today",
-      "policy": "presentation",
-      "expectation": "The organization-local date only shows or hides the inline reminded-today note and re-enables Remind again after local midnight; it never navigates.",
-      "uses": ["branch"],
-      "render": [
-        {
-          "shape": "conditional",
-          "truthy": ["p"],
-          "falsy": []
-        }
-      ],
-      "tests": ["src/features/hr/AnnouncementsNotifications.test.tsx"],
-      "cases": [
+        },
         {
           "file": "src/features/hr/AnnouncementsNotifications.test.tsx",
-          "name": "re-enables Remind again when the organization-local day rolls over"
+          "name": "moves focus to the counted summary and announces it after Count acknowledgments"
         }
       ]
     },
