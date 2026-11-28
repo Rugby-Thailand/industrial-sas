@@ -264,6 +264,32 @@ it("retains review on conflict and retries the same uncertain assignment request
   await waitFor(() => expect(mocks.assign).toHaveBeenCalledTimes(2));
   expect(mocks.assign.mock.calls[0]).toEqual(mocks.assign.mock.calls[1]);
 });
+it("requires a fresh physical confirmation after fullness changes and returns to the reviewed value", async () => {
+  show();
+  await review();
+  fireEvent.click(
+    screen.getByRole("checkbox", { name: /I placed these packages/ }),
+  );
+  act(() => window.history.back());
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("dialog", { name: "Confirm package storage" }),
+    ).toBeNull(),
+  );
+  const fill = () => screen.getByRole("spinbutton", { name: "Fullness (%)" });
+  // A → B → A: the same values again are still a new review.
+  fireEvent.change(fill(), { target: { value: "60" } });
+  fireEvent.change(fill(), { target: { value: "100" } });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Review storage assignment" }),
+  );
+  await screen.findByRole("dialog", { name: "Confirm package storage" });
+  expect(
+    screen.getByRole("checkbox", { name: /I placed these packages/ }),
+  ).not.toBeChecked();
+  expect(screen.getByRole("button", { name: "Confirm stored" })).toBeDisabled();
+});
+
 it("invalidates the physical confirmation when packages or fullness change after it was checked", async () => {
   show();
   await review();
@@ -302,7 +328,13 @@ it("invalidates the physical confirmation when packages or fullness change after
   });
 });
 
-it("refuses a scan into a full group visibly in the fullscreen scanner without looking it up", async () => {
+it("at capacity, refreshes an existing package by any valid identity and refuses a new one visibly", async () => {
+  // Canonical QR identities and case variants resolve to the same unit.
+  const idOf = (code: string) =>
+    code
+      .toUpperCase()
+      .replace(/^ISAS:PALLET:1:/, "")
+      .replace(/^UNIT-/, "");
   mocks.query.mockImplementation(
     async (name: string, args: { code?: string }) =>
       querySuccess(
@@ -311,8 +343,9 @@ it("refuses a scan into a full group visibly in the fullscreen scanner without l
               ok: true,
               unit: {
                 ...unit,
-                id: `unit-${args.code}`,
-                code: String(args.code),
+                id: `unit-${idOf(String(args.code))}`,
+                code: idOf(String(args.code)),
+                version: 30,
               },
             }
           : { ok: true, location },
@@ -324,23 +357,27 @@ it("refuses a scan into a full group visibly in the fullscreen scanner without l
     await act(async () => {
       await mocks.decode!(`P-${index}`);
     });
-  const lookups = mocks.query.mock.calls.length;
   const dialog = screen.getByRole("dialog", { name: "Scan packages" });
+  // A new package at capacity is looked up, then refused visibly.
   let accepted: unknown;
   await act(async () => {
     accepted = await mocks.decode!("P-EXTRA");
   });
   expect(accepted).toBe(false);
-  expect(mocks.query.mock.calls.length).toBe(lookups);
   expect(dialog).toHaveTextContent(
     `This group holds up to ${MAX_SCAN_UNITS} packages. Assign it, then scan the next group.`,
   );
   expect(dialog).toHaveTextContent(`${MAX_SCAN_UNITS} / ${MAX_SCAN_UNITS}`);
-  // A re-scan of a queued package still refreshes it.
-  await act(async () => {
-    await mocks.decode!("P-1");
-  });
-  expect(mocks.query.mock.calls.length).toBe(lookups + 1);
+  // An existing package scanned by its canonical QR (or lower case) still
+  // refreshes, with no refusal.
+  for (const identity of ["ISAS:PALLET:1:P-1", "p-2"]) {
+    await act(async () => {
+      accepted = await mocks.decode!(identity);
+    });
+    expect(accepted).not.toBe(false);
+  }
+  expect(dialog).not.toHaveTextContent("This group holds up to");
+  expect(dialog).toHaveTextContent(`${MAX_SCAN_UNITS} / ${MAX_SCAN_UNITS}`);
 }, 30_000);
 
 it("reports package lookup errors and queued package count inside the fullscreen scanner", async () => {

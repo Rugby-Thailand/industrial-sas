@@ -155,6 +155,10 @@ export function PackageAssignment({
   );
   const assign = useMutation(fgRefs.confirmScanAssignment);
   const [units, setUnits] = useState<Unit[]>(restored?.units ?? []);
+  const unitsRef = useRef(units);
+  useLayoutEffect(() => {
+    unitsRef.current = units;
+  });
   const [moveAnnouncement, setMoveAnnouncement] = useState("");
   const moveFocus = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
@@ -172,18 +176,22 @@ export function PackageAssignment({
     restored?.locationMethod ?? "MANUAL",
   );
   const [sameSize, setSameSize] = useState(restored?.sameSize ?? false);
-  // The physical confirmation answers exactly the reviewed packages (order,
-  // versions, fullness) and destination: any later change requires a fresh
-  // confirmation in the review.
-  const [physicalFor, setPhysicalFor] = useState<string | null>(() =>
-    restored?.physical
-      ? physicalReviewKey(restored.units ?? [], restored.location)
-      : null,
+  // The physical confirmation answers exactly one reviewed state of the
+  // packages (order, versions, fullness) and destination. Every edit of
+  // them advances a monotonic review generation, so A → B → A still
+  // requires a fresh confirmation.
+  const reviewKey = physicalReviewKey(units, location);
+  const [reviewState, setReviewState] = useState({ key: reviewKey, edits: 0 });
+  if (reviewState.key !== reviewKey)
+    setReviewState({ key: reviewKey, edits: reviewState.edits + 1 });
+  const reviewEdits =
+    reviewState.key === reviewKey ? reviewState.edits : reviewState.edits + 1;
+  const [physicalFor, setPhysicalFor] = useState<number | null>(() =>
+    restored?.physical ? 0 : null,
   );
-  const physical =
-    physicalFor !== null && physicalFor === physicalReviewKey(units, location);
+  const physical = physicalFor !== null && physicalFor === reviewEdits;
   const setPhysical = (confirmed: boolean) =>
-    setPhysicalFor(confirmed ? physicalReviewKey(units, location) : null);
+    setPhysicalFor(confirmed ? reviewEdits : null);
   const [scanner, setScanner] = useState<"PACKAGES" | "LOCATION" | null>(null);
   const scannerRef = useRef<typeof scanner>(null);
   const scannerOpener = useRef<HTMLButtonElement>(null);
@@ -276,16 +284,6 @@ export function PackageAssignment({
       (fromCamera && scannerRef.current !== target)
     )
       return false;
-    // A full group refuses visibly before any lookup, unless the code is
-    // already queued (a re-scan refreshes that package's version).
-    if (
-      target === "PACKAGES" &&
-      units.length >= MAX_SCAN_UNITS &&
-      !units.some((unit) => unit.code.trim() === raw.trim())
-    ) {
-      op.setError(fgT("packageScan.full", { max: MAX_SCAN_UNITS }));
-      return false;
-    }
     const token = generation.current;
     resolving.current = true;
     try {
@@ -309,8 +307,15 @@ export function PackageAssignment({
           throw new Error("WRONG_ENTITY_TYPE");
         if (batchId && unit.batchId !== batchId)
           throw new Error("WRONG_ENTITY_TYPE");
-        // Re-scanning a queued package refreshes its version (e.g. after
-        // UNIT_CHANGED) and keeps its position and fill.
+        // Re-scanning a queued package, by any valid identity of it (code,
+        // canonical QR, case), refreshes its version (e.g. after
+        // UNIT_CHANGED) and keeps its position and fill. A new package is
+        // only inserted under the cap; a full group says so visibly.
+        const queued = unitsRef.current.some((item) => item.id === unit.id);
+        if (!queued && unitsRef.current.length >= MAX_SCAN_UNITS) {
+          op.setError(fgT("packageScan.full", { max: MAX_SCAN_UNITS }));
+          return false;
+        }
         setUnits((current) =>
           current.some((item) => item.id === unit.id)
             ? current.map((item) =>
