@@ -7,14 +7,12 @@ import { Megaphone, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   createContext,
-  useCallback,
   useContext,
   useEffect,
   useId,
   useMemo,
   useRef,
   useState,
-  type ReactNode,
 } from "react";
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import {
@@ -22,6 +20,7 @@ import {
   usePendingGuard,
 } from "@/components/providers/draftGuard";
 import { OutcomeGate } from "@/components/system/DataGate";
+import { QueryErrorBoundary } from "@/components/system/QueryErrorBoundary";
 import { Button } from "@/components/ui/button";
 import { CheckboxField } from "@/components/ui/CheckboxControl";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -87,11 +86,31 @@ export function HrAnnouncementManageScreen() {
     </>
   );
 }
-/** Which rows have an unresolved reminder write or on-demand count. */
-type FollowUpBusy = "WRITE" | "COUNT";
-const FollowUpBusyContext = createContext<
-  (announcementId: string, busy: FollowUpBusy | null) => void
->(() => undefined);
+/**
+ * Follow-up work owned by the manage screen, which outlives any row: rows
+ * report an unresolved on-demand count, and every reminder request is
+ * tracked by its request ID until the mutation's own promise settles (never
+ * on unmount), so a row dropped by paging or a live list update cannot
+ * release paging, guarded navigation or native Back early.
+ */
+interface FollowUpOwner {
+  readonly reportCounting: (announcementId: string, counting: boolean) => void;
+  readonly trackReminder: <Value>(
+    requestId: string,
+    operation: Promise<Value>,
+  ) => Promise<Value>;
+}
+const FollowUpOwnerContext = createContext<FollowUpOwner>({
+  reportCounting: () => undefined,
+  trackReminder: (_requestId, operation) => operation,
+});
+const withEntry = (set: ReadonlySet<string>, key: string, present: boolean) => {
+  if (set.has(key) === present) return set;
+  const next = new Set(set);
+  if (present) next.add(key);
+  else next.delete(key);
+  return next;
+};
 function ManageContent() {
   const [cursors, , nav] = useHrCursorStack("announcement-manage");
   const cursor = cursors.at(-1);
@@ -99,36 +118,45 @@ function ManageContent() {
     limit: 20,
     ...(cursor ? { cursor } : {}),
   });
-  // The screen, not the row, owns pending follow-up work: paging remounts
-  // the list (and its rows), so a row-held guard would be released while a
-  // reminder is still unresolved.
-  const [busy, setBusy] = useState<ReadonlyMap<string, FollowUpBusy>>(
-    () => new Map(),
+  const [counting, setCounting] = useState<ReadonlySet<string>>(
+    () => new Set(),
   );
-  const report = useCallback(
-    (announcementId: string, next: FollowUpBusy | null) =>
-      setBusy((current) => {
-        if ((current.get(announcementId) ?? null) === next) return current;
-        const updated = new Map(current);
-        if (next) updated.set(announcementId, next);
-        else updated.delete(announcementId);
-        return updated;
-      }),
+  const [reminders, setReminders] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  const owner = useMemo<FollowUpOwner>(
+    () => ({
+      reportCounting: (announcementId, isCounting) =>
+        setCounting((current) =>
+          withEntry(current, announcementId, isCounting),
+        ),
+      trackReminder: (requestId, operation) => {
+        setReminders((current) => withEntry(current, requestId, true));
+        const settle = () =>
+          setReminders((current) => withEntry(current, requestId, false));
+        operation.then(settle, settle);
+        return operation;
+      },
+    }),
     [],
   );
-  usePendingGuard([...busy.values()].includes("WRITE"));
+  usePendingGuard(reminders.size > 0);
   return (
-    <FollowUpBusyContext.Provider value={report}>
+    <FollowUpOwnerContext.Provider value={owner}>
       <OutcomeGate outcome={outcome}>
         {({ value }) =>
           value.ok ? (
-            <ManagePage result={value} nav={nav} pagingLocked={busy.size > 0} />
+            <ManagePage
+              result={value}
+              nav={nav}
+              pagingLocked={reminders.size > 0 || counting.size > 0}
+            />
           ) : (
             <HrInlineError code={value.code} />
           )
         }
       </OutcomeGate>
-    </FollowUpBusyContext.Provider>
+    </FollowUpOwnerContext.Provider>
   );
 }
 function ManagePage({
@@ -148,6 +176,19 @@ function ManagePage({
   const [editor, setEditor] = useState<Draft | null>(null);
   const [receiptsId, setReceiptsId] = useState<string | null>(null);
   const [countsAttempt, setCountsAttempt] = useState(0);
+  const [countsResult, setCountsResult] = useState<CountsResult>(() => ({
+    attempt: 0,
+    status: "LOADING",
+    items: [],
+  }));
+  const countsStatus =
+    countsResult.attempt === countsAttempt ? countsResult.status : "LOADING";
+  const followUpCounts = new Map<string, FollowUpCounts>();
+  for (const item of countsResult.items)
+    if (item.announcementId) followUpCounts.set(item.announcementId, item);
+  // One stable focus target for the counts outcome: Try again lives inside
+  // it, and it stays mounted after a retry to announce what happened.
+  const countsRegionRef = useRef<HTMLDivElement>(null);
   const editorStep = useWorkflowStep(
     "announcementEdit",
     "hr-announcement-edit",
@@ -207,106 +248,135 @@ function ManagePage({
           close={editorStep.back}
         />
       ) : null}
-      <FollowUpCountsScope key={countsAttempt} rows={result.items}>
-        {(followUpCounts, countsFailed) => (
-          <>
-            {countsFailed ? (
-              <Notice
-                tone="warning"
-                title={t("countsUnavailable")}
-                action={
-                  <Button
-                    variant="outline"
-                    onClick={() => setCountsAttempt((value) => value + 1)}
-                  >
-                    {t("countsRetry")}
-                  </Button>
-                }
-                testId="announcement-counts-failed"
-              />
-            ) : null}
-            {result.items.length ? (
-              <ul className="space-y-3">
-                {result.items.map((row) => (
-                  <li key={row._id}>
-                    <Panel className="space-y-3">
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <h2 className="font-semibold wrap-anywhere text-text">
-                            {row.title}
-                          </h2>
-                          <p className="text-xs text-muted">
-                            {t("contentVersion")}:{" "}
-                            {row.publishedVersion ?? row.version} ·{" "}
-                            <AnnouncementTime at={row.publishedAt} />
-                          </p>
-                        </div>
-                        <AnnouncementState row={row} />
-                      </div>
-                      {row.status === "SCHEDULED" ? (
-                        <ScheduledActions row={row} />
-                      ) : (
-                        <div className="flex flex-wrap gap-3">
-                          <Button
-                            variant="outline"
-                            disabled={editor !== null}
-                            onClick={() =>
-                              openEditor(
-                                row.status === "DRAFT"
-                                  ? row
-                                  : {
-                                      title: row.title,
-                                      body: row.body,
-                                      pinned: row.pinned,
-                                      audience: row.audience,
-                                      acknowledgmentRequired:
-                                        row.acknowledgmentRequired,
-                                      version: 0,
-                                      replacesId: row._id,
-                                    },
-                              )
-                            }
-                          >
-                            {t(row.status === "DRAFT" ? "editDraft" : "revise")}
-                          </Button>
-                          {row.status !== "DRAFT" ? (
-                            <Button
-                              variant="outline"
-                              onClick={() => {
-                                setReceiptsId(row._id);
-                                receiptsStep.enter();
-                              }}
-                            >
-                              {t("receipts")}
-                            </Button>
-                          ) : null}
-                        </div>
-                      )}
-                      {row.status === "PUBLISHED" ? (
-                        <PublishedActions row={row} />
-                      ) : null}
-                      {row.acknowledgmentRequired &&
-                      (row.status === "PUBLISHED" ||
-                        row.status === "ARCHIVED") ? (
-                        <AcknowledgmentFollowUp
-                          row={row}
-                          counts={followUpCounts.get(row._id)}
-                        />
-                      ) : null}
-                    </Panel>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <EmptyState
-                icon={<Megaphone />}
-                title={t("emptyManage")}
-                body={t("emptyManageHint")}
-              />
-            )}
-          </>
-        )}
-      </FollowUpCountsScope>
+      {/* Only the counts read is retried; the list never remounts. */}
+      <QueryErrorBoundary
+        resetKey={String(countsAttempt)}
+        fallback={() => null}
+        onFailure={() =>
+          setCountsResult({
+            attempt: countsAttempt,
+            status: "FAILED",
+            items: [],
+          })
+        }
+      >
+        <FollowUpCountsLoader
+          key={countsAttempt}
+          rows={result.items}
+          attempt={countsAttempt}
+          onResult={setCountsResult}
+        />
+      </QueryErrorBoundary>
+      {countsStatus === "FAILED" || countsAttempt > 0 ? (
+        <div
+          ref={countsRegionRef}
+          tabIndex={-1}
+          role="status"
+          aria-live="polite"
+          data-testid="announcement-counts-status"
+        >
+          {countsStatus === "FAILED" ? (
+            <Notice
+              tone="warning"
+              title={t("countsUnavailable")}
+              action={
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    countsRegionRef.current?.focus();
+                    setCountsAttempt((value) => value + 1);
+                  }}
+                >
+                  {t("countsRetry")}
+                </Button>
+              }
+              testId="announcement-counts-failed"
+            />
+          ) : (
+            <p className="text-sm text-muted">
+              {t(countsStatus === "LOADING" ? "countsLoading" : "countsLoaded")}
+            </p>
+          )}
+        </div>
+      ) : null}
+      {result.items.length ? (
+        <ul className="space-y-3">
+          {result.items.map((row) => (
+            <li key={row._id}>
+              <Panel className="space-y-3">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h2 className="font-semibold wrap-anywhere text-text">
+                      {row.title}
+                    </h2>
+                    <p className="text-xs text-muted">
+                      {t("contentVersion")}:{" "}
+                      {row.publishedVersion ?? row.version} ·{" "}
+                      <AnnouncementTime at={row.publishedAt} />
+                    </p>
+                  </div>
+                  <AnnouncementState row={row} />
+                </div>
+                {row.status === "SCHEDULED" ? (
+                  <ScheduledActions row={row} />
+                ) : (
+                  <div className="flex flex-wrap gap-3">
+                    <Button
+                      variant="outline"
+                      disabled={editor !== null}
+                      onClick={() =>
+                        openEditor(
+                          row.status === "DRAFT"
+                            ? row
+                            : {
+                                title: row.title,
+                                body: row.body,
+                                pinned: row.pinned,
+                                audience: row.audience,
+                                acknowledgmentRequired:
+                                  row.acknowledgmentRequired,
+                                version: 0,
+                                replacesId: row._id,
+                              },
+                        )
+                      }
+                    >
+                      {t(row.status === "DRAFT" ? "editDraft" : "revise")}
+                    </Button>
+                    {row.status !== "DRAFT" ? (
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          setReceiptsId(row._id);
+                          receiptsStep.enter();
+                        }}
+                      >
+                        {t("receipts")}
+                      </Button>
+                    ) : null}
+                  </div>
+                )}
+                {row.status === "PUBLISHED" ? (
+                  <PublishedActions row={row} />
+                ) : null}
+                {row.acknowledgmentRequired &&
+                (row.status === "PUBLISHED" || row.status === "ARCHIVED") ? (
+                  <AcknowledgmentFollowUp
+                    row={row}
+                    counts={followUpCounts.get(row._id)}
+                  />
+                ) : null}
+              </Panel>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <EmptyState
+          icon={<Megaphone />}
+          title={t("emptyManage")}
+          body={t("emptyManageHint")}
+        />
+      )}
       {editor ? null : (
         <AnnouncementPager
           nav={nav}
@@ -766,31 +836,46 @@ const needsFollowUp = (row: AnnouncementRow) =>
   row.acknowledgmentRequired &&
   (row.status === "PUBLISHED" || row.status === "ARCHIVED");
 
+interface CountsResult {
+  readonly attempt: number;
+  readonly status: "LOADING" | "READY" | "FAILED";
+  readonly items: readonly FollowUpCounts[];
+}
 /**
- * One bounded counts read for the whole manage page. Remounting it (Try
- * again) drops and re-subscribes the query.
+ * One bounded counts read for the whole manage page, rendered apart from the
+ * list inside a QueryErrorBoundary: a returned refusal and a thrown query
+ * error both become the same retryable notice, and the list stays.
  */
-function FollowUpCountsScope({
+function FollowUpCountsLoader({
   rows,
-  children,
+  attempt,
+  onResult,
 }: {
   readonly rows: readonly AnnouncementRow[];
-  readonly children: (
-    counts: ReadonlyMap<string, FollowUpCounts>,
-    failed: boolean,
-  ) => ReactNode;
+  readonly attempt: number;
+  readonly onResult: (result: CountsResult) => void;
 }) {
   const ids = rows.filter(needsFollowUp).map((row) => row._id);
   const outcome = useQuery(
     hrRefs.announcementAcknowledgmentCounts,
     ids.length ? { announcementIds: ids } : "skip",
   );
-  const byId = new Map<string, FollowUpCounts>();
-  if (outcome?.ok && outcome.value.ok)
-    for (const item of outcome.value.items as FollowUpCounts[])
-      if (item.announcementId) byId.set(item.announcementId, item);
-  const failed = outcome !== undefined && (!outcome.ok || !outcome.value.ok);
-  return <>{children(byId, failed)}</>;
+  const items =
+    outcome?.ok && outcome.value.ok
+      ? (outcome.value.items as FollowUpCounts[])
+      : [];
+  const status: CountsResult["status"] =
+    ids.length === 0 || (outcome?.ok && outcome.value.ok)
+      ? "READY"
+      : outcome === undefined
+        ? "LOADING"
+        : "FAILED";
+  // A value signature keeps an unchanged answer from re-reporting.
+  const signature = JSON.stringify({ attempt, status, items });
+  useEffect(() => {
+    onResult(JSON.parse(signature) as CountsResult);
+  }, [onResult, signature]);
+  return null;
 }
 
 /**
@@ -809,6 +894,7 @@ function AcknowledgmentFollowUp({
   const message = useHrError();
   const [countRequested, setCountRequested] = useState(false);
   const remind = useMutation(hrRefs.remindAnnouncementAcknowledgments);
+  const { reportCounting, trackReminder } = useContext(FollowUpOwnerContext);
   const recovery = useMemo(
     () => ({
       decode: (payload: unknown): ReminderPayload | undefined => {
@@ -823,9 +909,9 @@ function AcknowledgmentFollowUp({
           : undefined;
       },
       send: (payload: ReminderPayload, requestId: string) =>
-        remind({ requestId, ...payload }),
+        trackReminder(requestId, remind({ requestId, ...payload })),
     }),
-    [remind],
+    [remind, trackReminder],
   );
   // The request and its payload survive a reload, so an uncertain reminder
   // is retried verbatim and answers with the original run's counts.
@@ -846,14 +932,17 @@ function AcknowledgmentFollowUp({
   useEffect(() => {
     if (countRequested) regionRef.current?.focus();
   }, [countRequested]);
-  const report = useContext(FollowUpBusyContext);
-  const busy: FollowUpBusy | null = write.pending
-    ? "WRITE"
-    : countRequested && counts?.status === "UNCOUNTED" && onDemand === undefined
-      ? "COUNT"
-      : null;
-  useEffect(() => report(row._id, busy), [busy, report, row._id]);
-  useEffect(() => () => report(row._id, null), [report, row._id]);
+  const counting =
+    countRequested && counts?.status === "UNCOUNTED" && onDemand === undefined;
+  useEffect(
+    () => reportCounting(row._id, counting),
+    [counting, reportCounting, row._id],
+  );
+  // A count is a read: dropping it with the row only releases paging.
+  useEffect(
+    () => () => reportCounting(row._id, false),
+    [reportCounting, row._id],
+  );
   if (counts === undefined || counts.status === "UNAVAILABLE") return null;
   const live = counts.status === "COUNTED" ? counts : undefined;
   const fromDemand =

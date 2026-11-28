@@ -1129,3 +1129,134 @@ it.each([
     expect(screen.getByText(text)).toBeInTheDocument();
   },
 );
+it("a pending reminder stays owned by the screen when a live update drops its row, holding Next, guarded navigation and native Back until it settles", async () => {
+  const stop = trackAppHistory();
+  try {
+    window.history.pushState({}, "", "/en/hr/announcements/manage");
+    let rows: unknown[] = [announcement()];
+    state.query.mockImplementation((name: string, args: unknown) =>
+      name === "hr/announcements:manage"
+        ? envelope({ ...manage(rows), nextCursor: "manage-2" })
+        : followUpQueries(counted())(name, args),
+    );
+    let settle: (value: unknown) => void = () => undefined;
+    state.mutation.mockReturnValueOnce(
+      new Promise((resolve) => {
+        settle = resolve;
+      }),
+    );
+    const view = renderWithIntl(
+      <DraftGuardProvider>
+        <HrAnnouncementManageScreen />
+      </DraftGuardProvider>,
+      { locale: "en", preserveProviders: true },
+    );
+    const next = () => screen.getAllByRole("button", { name: "Next" }).at(-1)!;
+    fireEvent.click(screen.getByRole("button", { name: "Remind again" }));
+    await waitFor(() => expect(state.mutation).toHaveBeenCalledTimes(1));
+    // Site access changed: the live list no longer contains the row.
+    rows = [];
+    view.rerender(
+      <DraftGuardProvider>
+        <HrAnnouncementManageScreen />
+      </DraftGuardProvider>,
+    );
+    expect(screen.queryByText("Safety briefing")).toBeNull();
+    expect(next()).toBeDisabled();
+    const navigate = vi.fn();
+    act(() => guardedNavigate(navigate));
+    expect(navigate).not.toHaveBeenCalled();
+    expect(await screen.findByTestId("navigation-guard-pending")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+    await act(async () => {
+      window.history.back();
+      await new Promise<void>((resolve) => setTimeout(resolve, 30));
+    });
+    expect(window.location.pathname).toBe("/en/hr/announcements/manage");
+    expect(await screen.findByTestId("navigation-guard-pending")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+    expect(next()).toBeDisabled();
+    await act(async () => {
+      settle(envelope(reminderResult));
+    });
+    await waitFor(() => expect(next()).toBeEnabled());
+    act(() => guardedNavigate(navigate));
+    await waitFor(() => expect(navigate).toHaveBeenCalledTimes(1));
+  } finally {
+    stop();
+  }
+});
+it("turns a thrown counts query error into the retryable notice while the list stays", () => {
+  const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  try {
+    let throwCounts = true;
+    state.query.mockImplementation((name: string, args: unknown) => {
+      if (
+        name === "hr/announcementFollowUp:acknowledgmentCounts" &&
+        throwCounts
+      )
+        throw new Error(
+          "[CONVEX Q(hr/announcementFollowUp:acknowledgmentCounts)] Server Error",
+        );
+      return followUpQueries(counted())(name, args);
+    });
+    renderWithIntl(<HrAnnouncementManageScreen />, { locale: "en" });
+    expect(screen.getByText("Safety briefing")).toBeInTheDocument();
+    expect(screen.getByTestId("announcement-counts-failed")).toHaveTextContent(
+      "Acknowledgment counts could not be loaded.",
+    );
+    throwCounts = false;
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(screen.queryByTestId("announcement-counts-failed")).toBeNull();
+    expect(screen.getByText("Acknowledged 1/3")).toBeInTheDocument();
+  } finally {
+    quiet.mockRestore();
+  }
+});
+it("Try again retries only the counts read: pin feedback, a pending pin and focus survive and the outcome is announced", async () => {
+  let failCounts = true;
+  state.query.mockImplementation((name: string, args: unknown) =>
+    name === "hr/announcementFollowUp:acknowledgmentCounts" && failCounts
+      ? { ok: false, requestId: "counts-failed" }
+      : followUpQueries(counted())(name, args),
+  );
+  state.mutation.mockResolvedValueOnce(
+    envelope({ written: false, error: { code: "ANNOUNCEMENT_STALE" } }),
+  );
+  renderWithIntl(<HrAnnouncementManageScreen />, { locale: "en" });
+  fireEvent.click(screen.getByRole("button", { name: "Pin announcement" }));
+  const refusal = await screen.findByTestId("hr-write-refused");
+  failCounts = false;
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  const region = screen.getByTestId("announcement-counts-status");
+  expect(region).toHaveFocus();
+  expect(region).toHaveAttribute("role", "status");
+  expect(region).toHaveTextContent("Acknowledgment counts loaded.");
+  // Unrelated write feedback is untouched.
+  expect(screen.getByTestId("hr-write-refused")).toBe(refusal);
+  // A pin still pending keeps its control through another retry.
+  let settlePin: (value: unknown) => void = () => undefined;
+  state.mutation.mockReturnValueOnce(
+    new Promise((resolve) => {
+      settlePin = resolve;
+    }),
+  );
+  const pin = screen.getByRole("button", { name: "Pin announcement" });
+  fireEvent.click(pin);
+  await waitFor(() => expect(state.mutation).toHaveBeenCalledTimes(2));
+  failCounts = true;
+  fireEvent.click(screen.getByRole("button", { name: "Pin announcement" }));
+  // Force the counts read to answer again (a live update) and fail.
+  fireEvent.click(screen.getByRole("button", { name: "Recipient receipts" }));
+  fireEvent.click(screen.getByRole("button", { name: "Close receipts" }));
+  const retry = await screen.findByRole("button", { name: "Try again" });
+  failCounts = false;
+  fireEvent.click(retry);
+  expect(screen.getByTestId("announcement-counts-status")).toHaveFocus();
+  expect(screen.getByRole("button", { name: "Pin announcement" })).toBe(pin);
+  expect(pin).toBeDisabled();
+  await act(async () => {
+    settlePin(envelope({ written: true, documentId: "notice-1", version: 6 }));
+  });
+  expect(state.mutation).toHaveBeenCalledTimes(2);
+});

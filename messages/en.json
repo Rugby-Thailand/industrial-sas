@@ -3678,7 +3678,9 @@
       "receiptsFirstPage": "Back to first page",
       "countsUnavailable": "Acknowledgment counts could not be loaded.",
       "countsRetry": "Try again",
-      "remindedTodayNone": "Nobody you can reach was waiting for a reminder today. You can remind again tomorrow."
+      "remindedTodayNone": "Nobody you can reach was waiting for a reminder today. You can remind again tomorrow.",
+      "countsLoading": "Loading acknowledgment counts…",
+      "countsLoaded": "Acknowledgment counts loaded."
     },
     "notifications": {
       "title": "Notifications",

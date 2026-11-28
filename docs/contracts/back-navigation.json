@@ -9216,6 +9216,84 @@
       ]
     },
     {
+      "id": "src/features/hr/AnnouncementManageScreen.tsx#ManagePage:countsResult",
+      "policy": "presentation",
+      "expectation": "The bulk counts outcome (loading, ready, or a returned or thrown failure) only fills in row summaries and the inline counts status notice in place; it opens no foreground and adds no history entry.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": [
+            "div[role=status]",
+            "p",
+            "src/components/ui/Notice#Notice",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/components/ui/Notice#Notice",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": ["p"]
+        }
+      ],
+      "tests": ["src/features/hr/AnnouncementsNotifications.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/hr/AnnouncementsNotifications.test.tsx",
+          "name": "turns a thrown counts query error into the retryable notice while the list stays"
+        },
+        {
+          "file": "src/features/hr/AnnouncementsNotifications.test.tsx",
+          "name": "shows the counts failure in Thai"
+        },
+        {
+          "file": "src/features/hr/AnnouncementsNotifications.test.tsx",
+          "name": "Try again retries only the counts read: pin feedback, a pending pin and focus survive and the outcome is announced"
+        }
+      ]
+    },
+    {
+      "id": "src/features/hr/AnnouncementManageScreen.tsx#ManagePage:countsAttempt",
+      "policy": "presentation",
+      "expectation": "Try again on acknowledgment counts re-runs only the isolated counts loader inside its QueryErrorBoundary; the announcement list, its write feedback and pending controls stay mounted, and focus moves to the counts status region that announces loading and the outcome. It opens no foreground and adds no history entry.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": [
+            "div[role=status]",
+            "p",
+            "src/components/ui/Notice#Notice",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/components/ui/Notice#Notice",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": ["p"]
+        }
+      ],
+      "tests": ["src/features/hr/AnnouncementsNotifications.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/hr/AnnouncementsNotifications.test.tsx",
+          "name": "Try again retries only the counts read: pin feedback, a pending pin and focus survive and the outcome is announced"
+        },
+        {
+          "file": "src/features/hr/AnnouncementsNotifications.test.tsx",
+          "name": "shows a compact retryable failure when the bulk counts read fails"
+        }
+      ]
+    },
+    {
       "id": "src/features/hr/AnnouncementManageScreen.tsx#AnnouncementReceipts:pendingOnly",
       "policy": "presentation",
       "expectation": "The Not yet acknowledged toggle filters the receipts list in place inside the owned receipts foreground and resets its cursor. An empty first page says everyone acknowledged; an empty later page says so and offers Back to first page in place. Back still consumes the receipts foreground first.",
@@ -9252,7 +9330,7 @@
     {
       "id": "src/features/hr/AnnouncementManageScreen.tsx#AcknowledgmentFollowUp:countRequested",
       "policy": "presentation",
-      "expectation": "Count acknowledgments replaces the opt-in count button, inside the same announcement row, with one focused polite status region that reports loading, a refusal or the counts (on-demand or live), plus the row's Remind again control; it opens no foreground and adds no history entry. The manage screen (not the row) owns follow-up pending work: while a reminder or an on-demand count is unresolved, paging is disabled so the row cannot unmount, and an unresolved reminder holds guarded navigation and native Back until its result is known.",
+      "expectation": "Count acknowledgments replaces the opt-in count button, inside the same announcement row, with one focused polite status region that reports loading, a refusal or the counts (on-demand or live), plus the row's Remind again control; it opens no foreground and adds no history entry. Pending follow-up work is owned by the manage screen, which outlives any row: each reminder is tracked by its request ID until the mutation's own promise settles (never on row unmount), holding paging, guarded navigation and native Back even if paging or a live list update drops the row; an unresolved on-demand count holds paging only.",
       "uses": ["branch"],
       "render": [
         {
@@ -9308,6 +9386,10 @@
         {
           "file": "src/features/hr/AnnouncementsNotifications.test.tsx",
           "name": "a pending reminder holds Next, guarded navigation and native Back until it settles, then the next Back leaves"
+        },
+        {
+          "file": "src/features/hr/AnnouncementsNotifications.test.tsx",
+          "name": "a pending reminder stays owned by the screen when a live update drops its row, holding Next, guarded navigation and native Back until it settles"
         }
       ]
     },
