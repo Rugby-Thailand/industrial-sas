@@ -261,6 +261,39 @@ describe("Dashboard quick menus", () => {
     ).toHaveAttribute("href", "/hr/notifications");
   });
 
+  it("shows an incomplete reviewer count as at least, not zero", () => {
+    startAtHome();
+    const summary = (reviewTotal: number) => ({
+      status: "success",
+      data: {
+        ok: true,
+        value: {
+          clerkScope,
+          linked: false,
+          counts: { ...ZERO_UNREAD_COUNTS, LEAVE_SUBMITTED: reviewTotal },
+          total: 0,
+          reviewTotal,
+          reviewIncomplete: true,
+        },
+      },
+    });
+    // Older work may sit behind more than a hundred hidden notices.
+    mocks.unread = summary(0);
+    const view = renderHome();
+    const tile = screen.getByRole("link", {
+      name: "Notifications, Unread work may be waiting",
+    });
+    expect(tile).toHaveTextContent(/^Notifications•$/);
+    expect(tile).toHaveAttribute("href", "/hr/notifications?view=review");
+    mocks.unread = summary(2);
+    view.rerender(ui());
+    expect(
+      screen.getByRole("link", {
+        name: "Notifications, At least 2 unread notifications",
+      }),
+    ).toHaveTextContent(/^Notifications2\+$/);
+  });
+
   it("leads with the first pinned shortcut in flat rows and keeps counts as text", () => {
     startAtHome();
     renderHome();

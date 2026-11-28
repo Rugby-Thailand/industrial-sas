@@ -273,9 +273,18 @@ export function pinnedKeysProblem(
 }
 
 /** 0 → no pill; 1..99 → exact; ≥ 100 (a capped read) → "99+". */
-export function unreadBadgeText(count: number): string | null {
-  if (!Number.isFinite(count) || count <= 0) return null;
-  return count >= UNREAD_BADGE_CAP ? "99+" : String(Math.floor(count));
+/**
+ * A tile's badge text. An incomplete count is "at least": "N+", or a neutral
+ * dot when nothing visible was found within the bounded read.
+ */
+export function unreadBadgeText(
+  count: number,
+  incomplete = false,
+): string | null {
+  const shown = Number.isFinite(count) && count > 0 ? Math.floor(count) : 0;
+  if (shown >= UNREAD_BADGE_CAP) return "99+";
+  if (incomplete) return shown > 0 ? `${shown}+` : "•";
+  return shown > 0 ? String(shown) : null;
 }
 
 /* Public payloads ---------------------------------------------------------
@@ -402,6 +411,11 @@ export interface HrUnreadSummary {
    * that predate reviewer notices. The Notifications tile adds it.
    */
   readonly reviewTotal?: number;
+  /**
+   * A reviewer read reached its cap, so `reviewTotal` and the review counts
+   * mean "at least" (hidden notices may mask older work).
+   */
+  readonly reviewIncomplete?: boolean;
 }
 
 export const ZERO_UNREAD_COUNTS: HrUnreadCounts = Object.freeze({
@@ -425,6 +439,20 @@ export function badgeCount(
   return summary.counts[badge];
 }
 
+/** The tile's count is "at least": it includes a capped reviewer read. */
+export function badgeIncomplete(
+  badge: QuickMenuBadge | undefined,
+  summary: Pick<HrUnreadSummary, "reviewIncomplete">,
+): boolean {
+  return (
+    summary.reviewIncomplete === true &&
+    (badge === "AGGREGATE" ||
+      badge === "REVIEW" ||
+      badge === "LEAVE_SUBMITTED" ||
+      badge === "CORRECTION_SUBMITTED")
+  );
+}
+
 /**
  * A badged tile's link. The aggregate (Notifications) badge made only of
  * reviewer work opens To review, where that work is listed.
@@ -432,11 +460,11 @@ export function badgeCount(
 export function badgeHref(
   href: string,
   badge: QuickMenuBadge | undefined,
-  summary: Pick<HrUnreadSummary, "total" | "reviewTotal">,
+  summary: Pick<HrUnreadSummary, "total" | "reviewTotal" | "reviewIncomplete">,
 ): string {
   return badge === "AGGREGATE" &&
     summary.total === 0 &&
-    (summary.reviewTotal ?? 0) > 0
+    ((summary.reviewTotal ?? 0) > 0 || summary.reviewIncomplete === true)
     ? `${href}?view=review`
     : href;
 }

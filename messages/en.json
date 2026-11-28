@@ -77,6 +77,7 @@
     "retryBadges": "Retry unread counts",
     "unread": "{count, plural, one {# unread notification} other {# unread notifications}}",
     "unreadOverflow": "More than 99 unread notifications",
+    "unreadAtLeast": "{count, plural, =0 {Unread work may be waiting} one {At least # unread notification} other {At least # unread notifications}}",
     "reviewRecovery": "Review the pending save"
   },
   "Navigation": {

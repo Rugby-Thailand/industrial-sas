@@ -705,6 +705,7 @@ describe("hr/notifications:unreadSummary", () => {
       },
       total: 0,
       reviewTotal: 0,
+      reviewIncomplete: false,
     });
   });
 
@@ -738,6 +739,7 @@ describe("hr/notifications:unreadSummary", () => {
       },
       total: 4 + UNREAD_BADGE_CAP,
       reviewTotal: 0,
+      reviewIncomplete: false,
     });
   });
 

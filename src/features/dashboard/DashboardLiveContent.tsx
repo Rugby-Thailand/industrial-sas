@@ -28,6 +28,7 @@ import { api } from "../../../convex/_generated/api";
 import {
   badgeCount,
   badgeHref,
+  badgeIncomplete,
   QUICK_MENU_CATALOG_VERSION,
   MAX_READ_RETRY_ATTEMPT,
   unreadBadgeText,
@@ -622,6 +623,11 @@ export function DashboardLiveContent() {
               ? (badgeCount(quickMenuTile(key).badge, unreadSummary) ?? 0)
               : 0
           }
+          incomplete={(key) =>
+            unreadSummary
+              ? badgeIncomplete(quickMenuTile(key).badge, unreadSummary)
+              : false
+          }
           label={(key) => labels(quickMenuTile(key).labelKey)}
           href={(key) => {
             const tile = quickMenuTile(key);
@@ -719,6 +725,7 @@ function QuickMenuOverview({
   onRetry,
   pinned,
   count,
+  incomplete,
   label,
   href: hrefOf,
 }: {
@@ -728,6 +735,7 @@ function QuickMenuOverview({
   readonly onRetry: () => void;
   readonly pinned: readonly MenuKey[];
   readonly count: (key: MenuKey) => number;
+  readonly incomplete: (key: MenuKey) => boolean;
   readonly label: (key: MenuKey) => string;
   readonly href: (key: MenuKey) => string;
 }) {
@@ -774,7 +782,8 @@ function QuickMenuOverview({
         const href = hrefOf(key);
         const title = label(key);
         const unread = count(key);
-        const pill = unreadBadgeText(unread);
+        const atLeast = incomplete(key);
+        const pill = unreadBadgeText(unread, atLeast);
         // The member's first pin is their most frequent task: it leads.
         const lead = index === 0;
         return (
@@ -787,7 +796,9 @@ function QuickMenuOverview({
                       title,
                       pill === "99+"
                         ? t("unreadOverflow")
-                        : t("unread", { count: unread }),
+                        : atLeast
+                          ? t("unreadAtLeast", { count: unread })
+                          : t("unread", { count: unread }),
                     ].join(", ")
                   : undefined
               }

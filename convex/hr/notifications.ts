@@ -834,10 +834,14 @@ export const unreadSummary = queryWithOrg({
     // Reviewer work is counted for the reviewer's user, live-checked, linked
     // or not; it is kept out of `total` so an older client's Notifications
     // badge still matches the list it can show.
+    // A capped read can be filled by notices the reviewer may no longer
+    // see, masking older work: report "at least" instead of a false zero.
+    const capped = new Set<ReviewEvent>();
     const review = (await holds(ctx, HR_PERMISSION.teamReview))
-      ? await reviewUnreadCounts(ctx)
+      ? await reviewUnreadCounts(ctx, capped)
       : { LEAVE_SUBMITTED: 0, CORRECTION_SUBMITTED: 0 };
     const reviewTotal = review.LEAVE_SUBMITTED + review.CORRECTION_SUBMITTED;
+    const reviewIncomplete = capped.size > 0;
     const employee = await linkedEmployee(ctx);
     if (!employee)
       return {
@@ -846,6 +850,7 @@ export const unreadSummary = queryWithOrg({
         counts: { ...ZERO_UNREAD_COUNTS, ...review },
         total: 0,
         reviewTotal,
+        reviewIncomplete,
       };
     // The same own-event index as the list's count and Mark all.
     const entries = await Promise.all(
@@ -868,6 +873,7 @@ export const unreadSummary = queryWithOrg({
       counts,
       total: entries.reduce((sum, [, count]) => sum + count, 0),
       reviewTotal,
+      reviewIncomplete,
     };
   },
 });

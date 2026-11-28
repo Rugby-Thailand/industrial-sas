@@ -510,6 +510,54 @@ describe("reviewer notice remediation", () => {
     });
   });
 
+  it.each([
+    ["an older", "behind 101 newer hidden notices", 1_000_000],
+    ["a newer", "ahead of 101 older hidden notices", -1_000_000],
+  ] as const)(
+    "flags Home's reviewer count as incomplete when %s actionable notice sits %s",
+    async (_order, _where, offset) => {
+      const { world, employeeId } = await fixture();
+      await submit(world, "ANNUAL", "2026-10-13");
+      const submittedAt = (await noticesFor(world, world.userA))[0]!.createdAt;
+      await world.t.run(async (ctx) => {
+        const other = await ctx.db.insert("hrEmployees", {
+          ...(await ctx.db.get(employeeId))!,
+          _id: undefined as never,
+          _creationTime: undefined as never,
+          code: "GONE",
+          userId: undefined,
+          reviewExcludedUserIds: [world.userA],
+        } as never);
+        for (let index = 0; index < 101; index += 1)
+          await ctx.db.insert("hrReviewNotices", {
+            orgId: world.orgA,
+            recipientUserId: world.userA,
+            event: "LEAVE_SUBMITTED",
+            eventKey: `masking-${index}`,
+            resourceId: `masking-${index}`,
+            subjectEmployeeId: other,
+            unread: true,
+            createdAt: submittedAt + offset + index,
+          });
+      });
+      const summary = await summaryOf(world);
+      // The bounded read may or may not reach the visible notice, but Home
+      // is never told a false, complete zero.
+      expect(summary.reviewIncomplete).toBe(true);
+      expect(summary.reviewTotal).toBe(offset > 0 ? 0 : 1);
+      expect((await reviewList(world)).unreadCountComplete).toBe(false);
+    },
+  );
+
+  it("reports a complete reviewer count below the cap", async () => {
+    const { world } = await fixture();
+    await submit(world, "ANNUAL", "2026-10-13");
+    expect(await summaryOf(world)).toMatchObject({
+      reviewTotal: 1,
+      reviewIncomplete: false,
+    });
+  });
+
   it("reaches an HR administrator beyond the first hundred members through role grants", async () => {
     const { world, employeeId, membershipA } = await fixture();
     for (let index = 0; index < 105; index += 1)

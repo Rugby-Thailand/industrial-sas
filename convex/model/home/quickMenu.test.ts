@@ -99,5 +99,9 @@ describe("home quick-menu catalog", () => {
     expect(unreadBadgeText(0)).toBeNull();
     expect(unreadBadgeText(99)).toBe("99");
     expect(unreadBadgeText(100)).toBe("99+");
+    // An incomplete count is "at least", never a false zero.
+    expect(unreadBadgeText(0, true)).toBe("•");
+    expect(unreadBadgeText(3, true)).toBe("3+");
+    expect(unreadBadgeText(100, true)).toBe("99+");
   });
 });
