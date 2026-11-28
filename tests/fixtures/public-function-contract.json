@@ -12066,16 +12066,6 @@
           },
           "optional": false
         },
-        "unitIds": {
-          "fieldType": {
-            "type": "array",
-            "value": {
-              "type": "id",
-              "tableName": "finishedGoodsPallets"
-            }
-          },
-          "optional": false
-        },
         "lengthMm": {
           "fieldType": {
             "type": "number"
@@ -12105,6 +12095,40 @@
             "type": "boolean"
           },
           "optional": false
+        },
+        "unitIds": {
+          "fieldType": {
+            "type": "array",
+            "value": {
+              "type": "id",
+              "tableName": "finishedGoodsPallets"
+            }
+          },
+          "optional": false
+        },
+        "expectedUnitVersions": {
+          "fieldType": {
+            "type": "array",
+            "value": {
+              "type": "object",
+              "value": {
+                "unitId": {
+                  "fieldType": {
+                    "type": "id",
+                    "tableName": "finishedGoodsPallets"
+                  },
+                  "optional": false
+                },
+                "updatedAt": {
+                  "fieldType": {
+                    "type": "number"
+                  },
+                  "optional": false
+                }
+              }
+            }
+          },
+          "optional": true
         }
       }
     },
@@ -12208,6 +12232,173 @@
           "fieldType": {
             "type": "id",
             "tableName": "finishedGoodsBatches"
+          },
+          "optional": false
+        }
+      }
+    },
+    "returns": {
+      "type": "union",
+      "value": [
+        {
+          "type": "object",
+          "value": {
+            "ok": {
+              "fieldType": {
+                "type": "literal",
+                "value": true
+              },
+              "optional": false
+            },
+            "requestId": {
+              "fieldType": {
+                "type": "string"
+              },
+              "optional": false
+            },
+            "value": {
+              "fieldType": {
+                "type": "any"
+              },
+              "optional": false
+            }
+          }
+        },
+        {
+          "type": "object",
+          "value": {
+            "ok": {
+              "fieldType": {
+                "type": "literal",
+                "value": false
+              },
+              "optional": false
+            },
+            "requestId": {
+              "fieldType": {
+                "type": "string"
+              },
+              "optional": false
+            },
+            "denial": {
+              "fieldType": {
+                "type": "object",
+                "value": {
+                  "kind": {
+                    "fieldType": {
+                      "type": "literal",
+                      "value": "AUTHORIZATION_DENIED"
+                    },
+                    "optional": false
+                  },
+                  "code": {
+                    "fieldType": {
+                      "type": "literal",
+                      "value": "AUTHORIZATION_DENIED"
+                    },
+                    "optional": false
+                  },
+                  "requestId": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": false
+                  },
+                  "message": {
+                    "fieldType": {
+                      "type": "literal",
+                      "value": "This request was denied. Quote the request ID when asking for help."
+                    },
+                    "optional": false
+                  }
+                }
+              },
+              "optional": false
+            }
+          }
+        }
+      ]
+    }
+  },
+  "finishedGoods/batchManagement:overrideUnitMeasurement": {
+    "kind": "mutation",
+    "visibility": "public",
+    "args": {
+      "type": "object",
+      "value": {
+        "warehouseId": {
+          "fieldType": {
+            "type": "id",
+            "tableName": "warehouses"
+          },
+          "optional": false
+        },
+        "batchId": {
+          "fieldType": {
+            "type": "id",
+            "tableName": "finishedGoodsBatches"
+          },
+          "optional": false
+        },
+        "requestId": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": false
+        },
+        "expectedRevision": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": false
+        },
+        "lengthMm": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": false
+        },
+        "widthMm": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": false
+        },
+        "heightMm": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": false
+        },
+        "weightKg": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": true
+        },
+        "dimensionsChecked": {
+          "fieldType": {
+            "type": "boolean"
+          },
+          "optional": false
+        },
+        "unitId": {
+          "fieldType": {
+            "type": "id",
+            "tableName": "finishedGoodsPallets"
+          },
+          "optional": false
+        },
+        "expectedUnitVersion": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": false
+        },
+        "contractVersion": {
+          "fieldType": {
+            "type": "literal",
+            "value": 1
           },
           "optional": false
         }

@@ -673,6 +673,25 @@ const schema = defineSchema({
           ),
         }),
       ),
+      // Additive provenance for a single-unit in-place correction (UX-148, v1):
+      // the replaced values stay recorded with the new verified measurement.
+      measurementOverride: v.optional(
+        v.object({
+          version: v.literal(1),
+          unitId: v.id("finishedGoodsPallets"),
+          lengthMm: v.number(),
+          widthMm: v.number(),
+          heightMm: v.number(),
+          weightKg: v.optional(v.number()),
+          previous: v.object({
+            lengthMm: v.optional(v.number()),
+            widthMm: v.optional(v.number()),
+            heightMm: v.optional(v.number()),
+            weightKg: v.optional(v.number()),
+            measurementBatchRevision: v.optional(v.number()),
+          }),
+        }),
+      ),
     }),
   ).index("by_orgId_batchId_revision", byOrg("batchId", "revision")),
   organizations: defineTable({

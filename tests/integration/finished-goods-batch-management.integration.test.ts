@@ -944,4 +944,253 @@ describe("batch same-size measurement default (UX-148)", () => {
       units.map((u) => [u._id, true]),
     );
   });
+
+  it("overrides one measured unit in place with recorded provenance and exact replay", async () => {
+    const { world, units, request } = await eightUnits();
+    await call(world, management.applyMeasurementDefault, request);
+    const before = (await active(world))[0]!;
+    const override = {
+      warehouseId: request.warehouseId,
+      batchId: request.batchId,
+      requestId: "override-1",
+      expectedRevision: 2,
+      unitId: units[0]!._id,
+      expectedUnitVersion: before.updatedAt,
+      lengthMm: 1210,
+      widthMm: 1000,
+      heightMm: 880,
+      dimensionsChecked: true,
+      contractVersion: 1 as const,
+    };
+    const result = (await call(
+      world,
+      management.overrideUnitMeasurement,
+      override,
+    )) as Applied;
+    expect(result.value).toMatchObject({
+      written: true,
+      revision: 3,
+      applied: [units[0]!._id],
+      skipped: [],
+    });
+    const after = await active(world);
+    expect(after[0]).toMatchObject({
+      _id: before._id,
+      code: before.code,
+      quantity: before.quantity,
+      weightKg: 42,
+      lengthMm: 1210,
+      heightMm: 880,
+      measurementBatchRevision: 3,
+      status: "AWAITING_PLACEMENT",
+    });
+    // Every other unit, including its inherited marker, is untouched.
+    expect(after.slice(1)).toEqual((await active(world)).slice(1));
+    expect(after.slice(1).every((u) => u.measurementBatchRevision === 2)).toBe(
+      true,
+    );
+    const receipt = await world.t.run((ctx) =>
+      ctx.db.get(result.value.documentId),
+    );
+    expect(receipt!.measurementOverride).toEqual({
+      version: 1,
+      unitId: units[0]!._id,
+      lengthMm: 1210,
+      widthMm: 1000,
+      heightMm: 880,
+      previous: {
+        ...dims,
+        weightKg: 42,
+        measurementBatchRevision: 2,
+      },
+    });
+    const snapshot = await pallets(world);
+    expect(
+      await call(world, management.overrideUnitMeasurement, override),
+    ).toMatchObject({
+      value: {
+        replayed: true,
+        documentId: result.value.documentId,
+        revision: 3,
+      },
+    });
+    expect(await pallets(world)).toEqual(snapshot);
+  });
+
+  it.each(["RESERVED", "MOVING", "STORED"] as const)(
+    "refuses to override a %s unit without any write",
+    async (lock) => {
+      const { world, units, request } = await eightUnits();
+      const target = units[0]!._id;
+      if (lock === "STORED")
+        await world.t.run((ctx) => ctx.db.patch(target, { status: "STORED" }));
+      else {
+        const location = await storageFixture(world);
+        await world.t.run(async (ctx) => {
+          const placementId = await ctx.db.insert("finishedGoodsPlacements", {
+            orgId: world.orgA,
+            warehouseId: request.warehouseId,
+            ...location,
+            palletId: target,
+            positionCode: "HOLD",
+            qrValue: "HOLD",
+            xMm: 0,
+            yMm: 0,
+            zMm: 0,
+            widthMm: 1000,
+            depthMm: 1200,
+            heightMm: 900,
+            rotation: 0,
+            status: lock === "MOVING" ? "RELEASED" : "RESERVED",
+            createdAt: 1,
+            updatedAt: 1,
+            createdByUserId: world.userA,
+            updatedByUserId: world.userA,
+          });
+          if (lock === "MOVING")
+            await ctx.db.insert("finishedGoodsMoves", {
+              orgId: world.orgA,
+              warehouseId: request.warehouseId,
+              palletId: target,
+              sourcePlacementId: placementId,
+              targetPlacementId: placementId,
+              sourceUpdatedAt: 1,
+              targetUpdatedAt: 1,
+              palletUpdatedAt: 1,
+              ownerUserId: world.userA,
+              status: "IN_TRANSIT",
+              createdAt: 1,
+              updatedAt: 1,
+              createdByUserId: world.userA,
+              updatedByUserId: world.userA,
+            });
+        });
+      }
+      const before = await pallets(world);
+      expect(
+        await call(world, management.overrideUnitMeasurement, {
+          warehouseId: request.warehouseId,
+          batchId: request.batchId,
+          requestId: `override-${lock}`,
+          expectedRevision: 1,
+          unitId: target,
+          expectedUnitVersion: (await world.t.run((ctx) => ctx.db.get(target)))!
+            .updatedAt,
+          ...dims,
+          dimensionsChecked: true,
+          contractVersion: 1,
+        }),
+      ).toMatchObject({
+        value: {
+          written: false,
+          error: { code: "BATCH_NOT_EDITABLE", field: "unitId", reason: lock },
+        },
+      });
+      expect(await pallets(world)).toEqual(before);
+    },
+  );
+
+  it("refuses stale, foreign, invalid and other-tenant overrides", async () => {
+    const { world, units, request } = await eightUnits();
+    const base = {
+      warehouseId: request.warehouseId,
+      batchId: request.batchId,
+      unitId: units[0]!._id,
+      expectedUnitVersion: units[0]!.updatedAt,
+      expectedRevision: 1,
+      ...dims,
+      dimensionsChecked: true,
+      contractVersion: 1 as const,
+    };
+    const before = await pallets(world);
+    for (const [index, change] of [
+      { expectedRevision: 0 },
+      { lengthMm: 0 },
+      { dimensionsChecked: false },
+      { weightKg: -1 },
+      { expectedUnitVersion: units[0]!.updatedAt - 1 },
+    ].entries())
+      expect(
+        await call(world, management.overrideUnitMeasurement, {
+          ...base,
+          ...change,
+          requestId: `bad-${index}`,
+        }),
+      ).toMatchObject({ value: { written: false } });
+    await expect(
+      world.t
+        .withIdentity({ subject: "user_fixture_a", org_id: "org_fixture_b" })
+        .run((ctx) =>
+          (
+            management.overrideUnitMeasurement as unknown as RuntimeFunction
+          )._handler(ctx as GenericMutationCtx<DataModel>, {
+            ...base,
+            requestId: "tenant",
+            warehouseId: world.warehouses.alphaB,
+          }),
+        ),
+    ).resolves.toMatchObject({
+      value: { written: false, error: { code: "NOT_FOUND" } },
+    });
+    expect(await pallets(world)).toEqual(before);
+  });
+
+  it("keeps a lost all-skipped answer from turning into an assignment after a hold is released", async () => {
+    const { world, units, request } = await eightUnits();
+    const versioned = {
+      ...request,
+      requestId: "versioned",
+      unitIds: [units[0]!._id],
+      expectedUnitVersions: [
+        { unitId: units[0]!._id, updatedAt: units[0]!.updatedAt },
+      ],
+    };
+    // A reservation and its release both stamp the unit, as the workflow does.
+    await world.t.run((ctx) =>
+      ctx.db.patch(units[0]!._id, {
+        status: "RESERVED",
+        updatedAt: units[0]!.updatedAt + 1,
+      }),
+    );
+    const denied = await call(
+      world,
+      management.applyMeasurementDefault,
+      versioned,
+    );
+    expect(denied).toMatchObject({
+      value: { written: false, error: { code: "NO_ELIGIBLE_UNITS" } },
+    });
+    await world.t.run((ctx) =>
+      ctx.db.patch(units[0]!._id, {
+        status: "AWAITING_PLACEMENT",
+        updatedAt: units[0]!.updatedAt + 2,
+      }),
+    );
+    const before = await pallets(world);
+    expect(
+      await call(world, management.applyMeasurementDefault, versioned),
+    ).toMatchObject({
+      value: {
+        written: false,
+        error: {
+          code: "NO_ELIGIBLE_UNITS",
+          reason: JSON.stringify([
+            { unitId: units[0]!._id, reason: "CHANGED" },
+          ]),
+        },
+      },
+    });
+    expect(await pallets(world)).toEqual(before);
+    const batch = await world.t.run((ctx) => ctx.db.get(request.batchId));
+    expect(batch!.revision).toBe(1);
+    expect(
+      await call(world, management.applyMeasurementDefault, {
+        ...versioned,
+        requestId: "mismatched",
+        expectedUnitVersions: [],
+      }),
+    ).toMatchObject({
+      value: { written: false, error: { field: "expectedUnitVersions" } },
+    });
+  });
 });
