@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const loads = vi.hoisted(() => ({
   count: 0,
   authenticated: true,
+  organization: { id: "org-a", name: "Org A" } as unknown,
 }));
 // The mocked module is cached across cases, so a load is counted when the
 // boundary reads it.
@@ -16,7 +17,10 @@ vi.mock("./NotFoundSearch", () => ({
   },
 }));
 vi.mock("@/components/providers/WorkspaceProvider", () => ({
-  useWorkspace: () => ({ authenticated: loads.authenticated }),
+  useWorkspace: () => ({
+    authenticated: loads.authenticated,
+    organization: loads.organization,
+  }),
 }));
 vi.mock("@/i18n/navigation", () => ({
   usePathname: () => "/no-such-page",
@@ -29,6 +33,7 @@ beforeEach(() => {
   vi.resetModules();
   loads.count = 0;
   loads.authenticated = true;
+  loads.organization = { id: "org-a", name: "Org A" };
 });
 
 // Each case loads a fresh module graph (so a chunk can fail in one case),
@@ -67,23 +72,29 @@ describe("NotFoundRecovery", () => {
   });
 
   it.each([
-    ["a signed-out visitor", true, false],
-    ["an unconfigured app", false, true],
-  ])("never loads search for %s", async (_case, configured, authenticated) => {
-    loads.authenticated = authenticated;
-    const { NotFoundRecovery, renderWithIntl, configuredEnvironment } =
-      await load();
-    renderWithIntl(<NotFoundRecovery />, {
-      locale: "en",
-      workspace: false,
-      ...(configured ? { environment: configuredEnvironment } : {}),
-    });
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    });
-    expect(loads.count).toBe(0);
-    expect(screen.getByTestId("not-found-action")).toBeVisible();
-  });
+    ["a signed-out visitor", true, false, true],
+    ["an unconfigured app", false, true, true],
+    // ACTIVE_ORGANIZATION_MISSING: signed in, but no active organization.
+    ["a signed-in member without an active organization", true, true, false],
+  ])(
+    "never loads search for %s",
+    async (_case, configured, authenticated, organized) => {
+      loads.authenticated = authenticated;
+      if (!organized) loads.organization = undefined;
+      const { NotFoundRecovery, renderWithIntl, configuredEnvironment } =
+        await load();
+      renderWithIntl(<NotFoundRecovery />, {
+        locale: "en",
+        workspace: false,
+        ...(configured ? { environment: configuredEnvironment } : {}),
+      });
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(loads.count).toBe(0);
+      expect(screen.getByTestId("not-found-action")).toBeVisible();
+    },
+  );
 
   it("keeps the public recovery links when the search chunk fails to load", async () => {
     // A deployed chunk that is gone: the dynamic import itself rejects.

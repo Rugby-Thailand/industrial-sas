@@ -28,8 +28,8 @@ function SearchUnavailable() {
 /**
  * The way out of an unknown address. A retired address with an audited
  * successor leads to that hub (which applies its own access check); every
- * other address offers the neutral start page. A signed-in member can also
- * search their permitted pages from here. Nothing about the address itself
+ * other address offers the neutral start page. A signed-in member of an
+ * active organization can also search their permitted pages from here. Nothing about the address itself
  * is shown, and nothing is read for it.
  */
 export function NotFoundRecovery() {
@@ -37,13 +37,16 @@ export function NotFoundRecovery() {
   const labels = useTranslations("Navigation");
   const replacement = retiredRouteReplacement(usePathname());
   const environment = useAppEnvironment();
-  const { authenticated } = useWorkspace();
+  const { authenticated, organization } = useWorkspace();
   const configured =
     environment.backendConfigured && environment.identityConfigured;
-  // Load search for a signed-in member only. Once loaded it stays mounted, so
-  // a sign-out closes an open dialog through its own entry.
+  // Load search for a signed-in member of an active organization only (a
+  // member without one, ACTIVE_ORGANIZATION_MISSING, has nothing to search).
+  // Once loaded it stays mounted, so a sign-out closes an open dialog
+  // through its own entry.
   const [searchable, setSearchable] = useState(false);
-  if (configured && authenticated && !searchable) setSearchable(true);
+  if (configured && authenticated && organization && !searchable)
+    setSearchable(true);
   // The shared history tracker mounts with the page, not with the optional
   // search chunk, so a way out taken before search loads keeps app depth and
   // the destination's header Back.

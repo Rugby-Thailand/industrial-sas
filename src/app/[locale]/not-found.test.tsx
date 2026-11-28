@@ -93,6 +93,7 @@ async function renderNotFound(
 const signedOut = { authenticated: false, permissionsReady: false };
 const signedIn = {
   authenticated: true,
+  organization: { id: "org-a", name: "Org A" },
   permissionsReady: false,
   navigationPermissions: [],
 };

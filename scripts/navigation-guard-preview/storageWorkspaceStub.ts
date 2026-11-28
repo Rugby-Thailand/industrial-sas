@@ -14,7 +14,8 @@ export const StoreWorkspaceContext = createContext(false);
 const workspace: WorkspaceContextValue = {
   authenticated: true,
   readiness: { kind: "READY_TO_QUERY" },
-  organization: undefined,
+  // A ready workspace always has its active organization (synthetic here).
+  organization: { id: "fixture-org", name: "Navigation fixture" },
   warehouses: [],
   selectedWarehouseId: undefined,
   selectable: false,
