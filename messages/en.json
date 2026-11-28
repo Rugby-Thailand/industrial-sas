@@ -2976,7 +2976,9 @@
       "currentYear": "Current year",
       "site": "Workplace: {site}",
       "count": "{count, plural, one {# holiday} other {# holidays}}",
-      "download": "Download CSV",
+      "downloadYear": "Download all of {year} (CSV)",
+      "jumpLabel": "Go to year",
+      "jump": "Go",
       "csvDate": "Date",
       "csvName": "Holiday",
       "csvSite": "Workplace",
@@ -2992,9 +2994,9 @@
       "viewLabel": "Show",
       "viewUpcoming": "Upcoming",
       "viewWholeYear": "Whole year",
-      "upcomingCount": "{count, plural, =0 {No upcoming holidays} one {# upcoming holiday} other {# upcoming holidays}} · {past, plural, =0 {none passed} other {# passed}}",
-      "emptyUpcoming": "No more holidays this year",
-      "emptyUpcomingHint": "The rest of this year has no company holidays. Earlier ones are under Whole year.",
+      "upcomingCount": "{count, plural, =0 {No holidays} one {# holiday} other {# holidays}} in the next 12 months · {past, plural, =0 {none passed this year} other {# passed this year}}",
+      "emptyUpcoming": "No holidays in the next 12 months",
+      "emptyUpcomingHint": "The rest of this year and next year’s calendar so far have no company holidays. Earlier ones are under Whole year.",
       "showNextYear": "Show next year"
     },
     "requests": {
