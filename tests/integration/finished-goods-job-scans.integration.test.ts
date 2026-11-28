@@ -1300,24 +1300,51 @@ describe("finished goods job scans", () => {
     expect(
       (await list(world, "ALL")).find((row) => row.id === first!.id),
     ).not.toHaveProperty("link");
-    // Archived tickets cannot be linked.
+    // Archived tickets cannot be linked or unlinked.
+    expect(
+      id(
+        await call(world, jobScans.linkJobScan, {
+          ...base,
+          jobScanId: second!.id,
+          expectedVersion: 1,
+          requestId: "link-second-before-archive",
+        }),
+      ),
+    ).toBe(second!.id);
     id(
       await call(world, jobScans.archiveJobScans, {
         warehouseId: world.warehouseId,
         requestId: "archive-second",
         ids: [second!.id],
-        expectedVersions: [{ id: second!.id, version: 1 }],
+        expectedVersions: [{ id: second!.id, version: 2 }],
       }),
     );
     error(
       await call(world, jobScans.linkJobScan, {
         ...base,
         jobScanId: second!.id,
-        expectedVersion: 2,
+        expectedVersion: 3,
         requestId: "link-archived",
       }),
       "ALREADY_ARCHIVED",
     );
+    error(
+      await call(world, jobScans.unlinkJobScan, {
+        warehouseId: world.warehouseId,
+        jobScanId: second!.id,
+        expectedVersion: 3,
+        requestId: "unlink-archived",
+      }),
+      "ALREADY_ARCHIVED",
+    );
+    const archivedSecond = await world.t.run((ctx) =>
+      ctx.db.get(second!.id as never),
+    );
+    expect(archivedSecond).toMatchObject({
+      linkedProductId: seeded.productId,
+      version: 3,
+      voided: true,
+    });
   });
 
   it("rejects a mixed selection from another warehouse or tenant before deleting anything", async () => {

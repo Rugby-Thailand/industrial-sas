@@ -1907,6 +1907,7 @@ export const unlinkJobScan = mutationWithOrg({
       );
       if (!scan || scan.warehouseId !== args.warehouseId)
         return failure("NOT_FOUND");
+      if (scan.voided) return failure("ALREADY_ARCHIVED");
       if ((scan.version ?? 1) !== args.expectedVersion)
         return failure("STALE_REVISION");
       if (!scan.linkedProductId) return failure("NOT_LINKED");
