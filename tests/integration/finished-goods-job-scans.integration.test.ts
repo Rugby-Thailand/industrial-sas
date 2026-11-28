@@ -839,6 +839,7 @@ describe("finished goods job scans", () => {
     ]);
     expect(audit[0]!.changes).toEqual([
       { field: "archived", to: "1" },
+      { field: "ids", to: JSON.stringify([target.id]) },
       { field: "reason", to: "Duplicate" },
     ]);
   });
