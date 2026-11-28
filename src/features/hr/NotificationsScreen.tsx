@@ -370,12 +370,12 @@ function NotificationItem({
   return (
     <div
       ref={rowRef}
-      className="space-y-2 px-3 py-1.5"
+      // The title link covers the whole card, padding included; Mark read and
+      // any write feedback below the line sit above it.
+      className="relative space-y-2 px-3 py-1.5 [&>*+*]:relative"
       data-testid="hr-notification"
     >
-      {/* The title link covers the whole row except Mark read, which sits
-          above it, so a phone tap anywhere on the notice opens it. */}
-      <div className="relative flex min-h-touch items-center gap-2">
+      <div className="flex min-h-touch items-center gap-2">
         <span
           aria-hidden
           className={`size-2 shrink-0 rounded-full ${row.unread ? "bg-accent" : ""}`}

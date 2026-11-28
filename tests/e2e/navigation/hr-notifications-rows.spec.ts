@@ -102,18 +102,34 @@ for (const locale of ["en", "th"] as const)
       // The time moves to its own line; the title is not split around it.
       const title = (await open.boundingBox())!;
       expect(title.height).toBeLessThanOrEqual(24);
-      // The whole row, apart from Mark read, opens the notice: a 44px+ target.
+      // The whole visible card, padding and corners included, apart from
+      // Mark read, opens the notice: a 44px+ target.
       const hits = await row.evaluate((element) => {
+        const card = element.getBoundingClientRect();
         const line = element.firstElementChild!.getBoundingClientRect();
         const button = element.querySelector("button")!.getBoundingClientRect();
         const at = (x: number, y: number) =>
           document.elementFromPoint(x, y)?.closest("a, button")?.tagName ??
           null;
+        const middle = line.top + line.height / 2;
         return {
           height: line.height,
           top: at(line.left + 4, line.top + 2),
           bottom: at(line.left + 4, line.bottom - 2),
-          beside: at(button.left - 4, line.top + line.height / 2),
+          beside: at(button.left - 4, middle),
+          leftPadding: at(card.left + (line.left - card.left) / 2, middle),
+          rightPadding: at(card.right - (card.right - line.right) / 2, middle),
+          topPadding: at(line.left + 4, card.top + (line.top - card.top) / 2),
+          bottomPadding: at(
+            line.left + 4,
+            card.bottom - (card.bottom - line.bottom) / 2,
+          ),
+          corners: [
+            at(card.left + 1, card.top + 1),
+            at(card.right - 1, card.top + 1),
+            at(card.left + 1, card.bottom - 1),
+            at(card.right - 1, card.bottom - 1),
+          ],
           button: at(
             button.left + button.width / 2,
             button.top + button.height / 2,
@@ -125,6 +141,11 @@ for (const locale of ["en", "th"] as const)
         top: "A",
         bottom: "A",
         beside: "A",
+        leftPadding: "A",
+        rightPadding: "A",
+        topPadding: "A",
+        bottomPadding: "A",
+        corners: ["A", "A", "A", "A"],
         button: "BUTTON",
       });
       expect(hits.height).toBeGreaterThanOrEqual(44);
