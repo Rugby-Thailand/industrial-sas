@@ -9,6 +9,7 @@ export function FormField({
   required = false,
   hint,
   error,
+  announceError = true,
   srOnlyLabel = false,
   className,
   labelClassName,
@@ -19,6 +20,11 @@ export function FormField({
   readonly required?: boolean;
   readonly hint?: ReactNode;
   readonly error?: ReactNode;
+  /**
+   * Announce the error as an alert (default). Pass false when an error summary
+   * owns focus and announces the failure; the message still describes the input.
+   */
+  readonly announceError?: boolean;
   readonly srOnlyLabel?: boolean;
   readonly className?: string;
   readonly labelClassName?: string;
@@ -70,7 +76,7 @@ export function FormField({
         <p
           id={`${id}-error`}
           className="mt-field text-xs leading-relaxed text-danger"
-          role="alert"
+          {...(announceError ? { role: "alert" } : {})}
         >
           {error}
         </p>

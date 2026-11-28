@@ -2,7 +2,7 @@
 
 import { useQuery } from "convex/react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { api } from "../../../convex/_generated/api";
 import { NAVIGATION_PERMISSION } from "../../../convex/model/authorization/navigationPermissions";
@@ -22,6 +22,10 @@ export interface CustomerPickerProps {
   readonly nextPageLabel?: string;
   readonly disabled?: boolean;
   readonly testId?: string;
+  /** Trigger id, so a caller's error summary or refusal can focus it. */
+  readonly id?: string;
+  /** Marks the selector invalid and describes it with this message. */
+  readonly error?: string | undefined;
 }
 
 /**
@@ -40,7 +44,11 @@ export function CustomerPicker({
   nextPageLabel,
   disabled = false,
   testId,
+  id,
+  error,
 }: CustomerPickerProps) {
+  const generatedId = useId();
+  const errorId = `${id ?? generatedId}-error`;
   const t = useTranslations("Customers");
   const { navigationPermissions } = useWorkspace();
   const canReadCustomers = navigationPermissions.includes(
@@ -104,7 +112,18 @@ export function CustomerPicker({
         disabled={disabled}
         pending={loading}
         {...(testId === undefined ? {} : { testId })}
+        {...(id === undefined ? {} : { id })}
+        {...(error ? { invalid: true, describedBy: errorId } : {})}
       />
+      {error ? (
+        <p
+          id={errorId}
+          className="text-xs leading-relaxed text-danger"
+          role="alert"
+        >
+          {error}
+        </p>
+      ) : null}
       {emptyIntermediatePage ? (
         <p
           className="text-xs text-muted"

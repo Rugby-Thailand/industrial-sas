@@ -5,13 +5,15 @@ import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { drafts } from "@/lib/browser/storage";
 
 import { useMutation, useQuery } from "convex/react";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { flushSync } from "react-dom";
 import { PackagePlus } from "lucide-react";
 import { QueryGate } from "@/components/system/QueryGate";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { Button } from "@/components/ui/button";
 import { SelectControl } from "@/components/ui/SelectControl";
+import { ErrorSummary } from "@/components/ui/ErrorSummary";
 import {
   Dialog,
   DialogContent,
@@ -75,6 +77,8 @@ const productFields = [
   "productReference",
 ] as const;
 type ProductField = (typeof productFields)[number];
+const requiredFields = ["sku", "name", "unit"] as const;
+type RequiredField = (typeof requiredFields)[number];
 
 function initialDraft(
   product?: Product,
@@ -307,6 +311,14 @@ function ProductForm({
     initialDraft(product, locale),
   );
   const [storageWarning, setStorageWarning] = useState(false);
+  // Client validation replaces the browser's single-field bubble: every empty
+  // required field is marked at its input, and two or more get a summary.
+  const inputIds = useId();
+  const inputId = (field: string) => `${inputIds}-${field}`;
+  const summary = useRef<HTMLDivElement>(null);
+  const [missing, setMissing] = useState<readonly RequiredField[]>([]);
+  // A server refusal naming a rendered field is shown and focused at it.
+  const [refusedField, setRefusedField] = useState<ProductField>();
   const productForm = useForm({
     defaultValues,
     onSubmitMeta: { next: false, packing: false },
@@ -442,6 +454,12 @@ function ProductForm({
           return written(result);
         } catch (error) {
           if (error instanceof WriteOutcomeError && error.field) {
+            const refused = productFields.find(
+              (field) => field === error.field,
+            );
+            // The customer selector is not rendered without customer read.
+            if (refused && (refused !== "customerId" || canReadCustomers))
+              setRefusedField(refused);
             const disclosure = ["notes", "storageCondition"].includes(
               error.field,
             )
@@ -498,12 +516,63 @@ function ProductForm({
     setStorageWarning(!drafts.write(key, resolved));
     op.setError("");
   }
-  function save(next: boolean, packing = false) {
+  const requiredMessages: Readonly<Record<RequiredField, string>> = {
+    sku: tr("Enter a SKU.", "กรอก SKU"),
+    name: tr("Enter a product name.", "กรอกชื่อสินค้า"),
+    unit: tr("Enter a counting unit.", "กรอกหน่วยนับ"),
+  };
+  const requiredLabels: Readonly<Record<RequiredField, string>> = {
+    sku: t("copy.sku"),
+    name: t("copy.product-name"),
+    unit: t("copy.counting-unit-78d38c"),
+  };
+  const routedField =
+    refusedField !== undefined && op.error ? refusedField : undefined;
+  // With two or more errors the focused summary announces the failure; the
+  // inline messages then only describe their inputs.
+  const summaryShown = missing.length > 1;
+  function fieldError(field: ProductField) {
+    if ((missing as readonly string[]).includes(field))
+      return requiredMessages[field as RequiredField];
+    return field === routedField ? op.error : undefined;
+  }
+  function edit(field: ProductField, change: (value: string) => void) {
+    return (value: string) => {
+      op.setError("");
+      setMissing((current) => current.filter((item) => item !== field));
+      change(value);
+    };
+  }
+  // Once the refused write settles (inputs are enabled again), focus its input.
+  useEffect(() => {
+    if (!busy && routedField)
+      document.getElementById(`${inputIds}-${routedField}`)?.focus();
+  }, [busy, routedField, inputIds]);
+  // Anything but a draft write needs the required fields (the server rejects
+  // an empty non-draft save), including an active product's resumed details.
+  function save(
+    next: boolean,
+    packing = false,
+    validate = next || product?.status === "ACTIVE",
+  ) {
+    if (validate) {
+      const values = productForm.state.values;
+      const empty = requiredFields.filter((field) => !values[field].trim());
+      flushSync(() => setMissing(empty));
+      const [first] = empty;
+      if (first !== undefined) {
+        op.setError("");
+        if (empty.length > 1) summary.current?.focus();
+        else document.getElementById(inputId(first))?.focus();
+        return;
+      }
+    } else setMissing([]); // A draft may keep required fields empty.
+    setRefusedField(undefined);
     return productForm.handleSubmit({ next, packing });
   }
   function submit(event: FormEvent) {
     event.preventDefault();
-    void save(resumePalletId ? true : !product, !product);
+    void save(resumePalletId ? true : !product, !product, true);
   }
   return (
     <>
@@ -536,19 +605,23 @@ function ProductForm({
           <ViewOnlyNotice />
         </div>
       )}
-      <form
-        onSubmit={submit}
-        onInvalid={(event) => {
-          const field = event.target;
-          if (field instanceof HTMLElement) {
-            const disclosure = field.closest("details");
-            if (disclosure) disclosure.open = true;
-          }
-        }}
-        className="max-w-3xl space-y-4"
-      >
+      <form noValidate onSubmit={submit} className="max-w-3xl space-y-4">
         <fieldset disabled={busy} className="min-w-0 space-y-3">
-          <ErrorNotice message={op.error} />
+          {summaryShown ? (
+            <ErrorSummary
+              ref={summary}
+              title={tr(
+                `Check ${missing.length} fields before continuing`,
+                `ตรวจสอบ ${missing.length} ช่องก่อนดำเนินการต่อ`,
+              )}
+              errors={missing.map((field) => ({
+                id: inputId(field),
+                label: requiredLabels[field],
+                message: requiredMessages[field],
+              }))}
+            />
+          ) : null}
+          <ErrorNotice message={routedField ? null : op.error} />
           {op.errorCode === "DUPLICATE_KEY" && op.error && duplicateProduct ? (
             <Button asChild variant="outline">
               <Link href={productPath(duplicateProduct._id, crossWarehouseId)}>
@@ -564,11 +637,11 @@ function ProductForm({
                     {(field) => (
                       <Field
                         label={t("copy.sku")}
+                        id={inputId("sku")}
                         value={form.sku}
-                        onChange={(v) => {
-                          op.setError("");
-                          field.handleChange(v);
-                        }}
+                        onChange={edit("sku", field.handleChange)}
+                        error={fieldError("sku")}
+                        announceError={!summaryShown}
                         required
                         maxLength={64}
                       />
@@ -578,11 +651,11 @@ function ProductForm({
                     {(field) => (
                       <Field
                         label={t("copy.product-name")}
+                        id={inputId("name")}
                         value={form.name}
-                        onChange={(v) => {
-                          op.setError("");
-                          field.handleChange(v);
-                        }}
+                        onChange={edit("name", field.handleChange)}
+                        error={fieldError("name")}
+                        announceError={!summaryShown}
                         required
                         maxLength={200}
                       />
@@ -592,11 +665,11 @@ function ProductForm({
                     {(field) => (
                       <Field
                         label={t("copy.counting-unit-78d38c")}
+                        id={inputId("unit")}
                         value={form.unit}
-                        onChange={(v) => {
-                          op.setError("");
-                          field.handleChange(v);
-                        }}
+                        onChange={edit("unit", field.handleChange)}
+                        error={fieldError("unit")}
+                        announceError={!summaryShown}
                         required
                         maxLength={32}
                       />
@@ -614,17 +687,35 @@ function ProductForm({
                 <div className="space-y-4">
                   <productForm.Field name="storageCondition">
                     {(field) => (
-                      <SelectControl
-                        label={t("copy.storage-condition")}
-                        value={form.storageCondition}
-                        onValueChange={(v) => {
-                          op.setError("");
-                          field.handleChange(v);
-                        }}
-                        options={storageConditions}
-                        placeholder=""
-                        emptyLabel=""
-                      />
+                      <div className="grid gap-1">
+                        <SelectControl
+                          id={inputId("storageCondition")}
+                          label={t("copy.storage-condition")}
+                          value={form.storageCondition}
+                          onValueChange={edit(
+                            "storageCondition",
+                            field.handleChange,
+                          )}
+                          options={storageConditions}
+                          placeholder=""
+                          emptyLabel=""
+                          {...(fieldError("storageCondition")
+                            ? {
+                                invalid: true,
+                                describedBy: `${inputId("storageCondition")}-error`,
+                              }
+                            : {})}
+                        />
+                        {fieldError("storageCondition") ? (
+                          <p
+                            id={`${inputId("storageCondition")}-error`}
+                            className="text-xs leading-relaxed text-danger"
+                            role="alert"
+                          >
+                            {fieldError("storageCondition")}
+                          </p>
+                        ) : null}
+                      </div>
                     )}
                   </productForm.Field>
                   <div className="mt-4">
@@ -632,11 +723,10 @@ function ProductForm({
                       {(field) => (
                         <Field
                           label={t("copy.storage-notes")}
+                          id={inputId("notes")}
                           value={form.notes}
-                          onChange={(v) => {
-                            op.setError("");
-                            field.handleChange(v);
-                          }}
+                          onChange={edit("notes", field.handleChange)}
+                          error={fieldError("notes")}
                           maxLength={1000}
                         />
                       )}
@@ -662,12 +752,11 @@ function ProductForm({
                     {(field) => (
                       <div className="sm:col-span-2">
                         <CustomerPicker
+                          id={inputId("customerId")}
                           label={t("copy.linked-customer")}
                           value={form.customerId}
-                          onChange={(v) => {
-                            op.setError("");
-                            field.handleChange(v);
-                          }}
+                          onChange={edit("customerId", field.handleChange)}
+                          error={fieldError("customerId")}
                           unlinkedLabel={t("copy.no-linked-customer")}
                           searchPlaceholder={t("copy.search-customer")}
                           disabled={!canManage || busy}
@@ -680,11 +769,10 @@ function ProductForm({
                     {(field) => (
                       <Field
                         label={t("copy.customer-reference")}
+                        id={inputId("customerReference")}
                         value={form.customerReference}
-                        onChange={(v) => {
-                          op.setError("");
-                          field.handleChange(v);
-                        }}
+                        onChange={edit("customerReference", field.handleChange)}
+                        error={fieldError("customerReference")}
                         maxLength={200}
                       />
                     )}
@@ -693,11 +781,10 @@ function ProductForm({
                     {(field) => (
                       <Field
                         label={t("copy.product-reference")}
+                        id={inputId("productReference")}
                         value={form.productReference}
-                        onChange={(v) => {
-                          op.setError("");
-                          field.handleChange(v);
-                        }}
+                        onChange={edit("productReference", field.handleChange)}
+                        error={fieldError("productReference")}
                         maxLength={200}
                       />
                     )}
