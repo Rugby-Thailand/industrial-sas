@@ -111,9 +111,7 @@ function sameScopeOutcome(a: ScopeOutcome, b: ScopeOutcome): boolean {
   if (left === right) return true;
   if (!left || !right) return false;
   return (
-    left.id === right.id &&
-    left.code === right.code &&
-    left.name === right.name
+    left.id === right.id && left.code === right.code && left.name === right.name
   );
 }
 

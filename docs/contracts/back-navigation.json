@@ -7680,7 +7680,9 @@
         },
         {
           "shape": "conditional",
-          "truthy": ["src/components/system/LedgerPanelStatus#LedgerPanelStatus"],
+          "truthy": [
+            "src/components/system/LedgerPanelStatus#LedgerPanelStatus"
+          ],
           "falsy": ["LinkedScope"]
         }
       ],
@@ -7704,7 +7706,9 @@
       "render": [
         {
           "shape": "conditional",
-          "truthy": ["src/components/system/LedgerPanelStatus#LedgerPanelStatus"],
+          "truthy": [
+            "src/components/system/LedgerPanelStatus#LedgerPanelStatus"
+          ],
           "falsy": ["LinkedScope"]
         }
       ],

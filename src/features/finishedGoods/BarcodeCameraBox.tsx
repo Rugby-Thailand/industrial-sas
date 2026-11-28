@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -30,6 +31,70 @@ import {
 } from "./CameraFrame";
 import type { BarcodeImageTarget } from "./barcodeImage";
 import type { BarcodeCrop } from "./barcodeDecoder";
+
+function useReaderQueue(receive: (code: string) => unknown) {
+  // Per-code repeat window, matching the camera: A, B, A within 1 s keeps
+  // only the first A.
+  const readerSeen = useRef(new Map<string, number>());
+  const readerQueue = useRef<{ code: string; at: number }[]>([]);
+  /** Reader session: leaving reader mode retires every queued code. */
+  const readerSession = useRef(0);
+  const readerDraining = useRef(false);
+  // Queued reader codes are delivered through the latest render's intake.
+  const latestReceive = useRef(receive);
+  useLayoutEffect(() => {
+    latestReceive.current = receive;
+  });
+
+  const retire = useCallback(() => {
+    readerSession.current += 1;
+    readerQueue.current = [];
+  }, []);
+
+  const drain = useCallback(async () => {
+    if (readerDraining.current) return;
+    readerDraining.current = true;
+    try {
+      while (readerQueue.current.length > 0) {
+        const session = readerSession.current;
+        while (readerQueue.current.length > 0) {
+          // Check the session before shifting so scans queued in a newer session stay intact.
+          if (session !== readerSession.current) break;
+          const next = readerQueue.current.shift();
+          if (!next) break;
+          const accepted = await Promise.resolve(
+            latestReceive.current(next.code),
+          ).catch(() => true);
+          // A refused code was not taken: a rescan must not be suppressed.
+          if (
+            accepted === false &&
+            readerSeen.current.get(next.code) === next.at
+          )
+            readerSeen.current.delete(next.code);
+        }
+      }
+    } finally {
+      readerDraining.current = false;
+    }
+  }, []);
+
+  const enqueue = useCallback(
+    (code: string, now: number) => {
+      // Readers can repeat one trigger; the camera applies the same 1 s window.
+      const seen = readerSeen.current;
+      if (now - (seen.get(code) ?? -Infinity) < 1000) return;
+      for (const [oldCode, time] of seen)
+        if (now - time >= 1000) seen.delete(oldCode);
+      seen.set(code, now);
+      // A fast second scan waits for the first lookup instead of being lost.
+      readerQueue.current.push({ code, at: now });
+      void drain();
+    },
+    [drain],
+  );
+
+  return { retire, enqueue };
+}
 
 /** Shared acquisition and controls for continuous intake and single-code verification. */
 export function BarcodeCameraBox({
@@ -114,17 +179,6 @@ export function BarcodeCameraBox({
   const [reader, setReader] = useState(false);
   const readerInput = useRef<HTMLInputElement>(null);
   const readerOpener = useRef<HTMLButtonElement>(null);
-  // Per-code repeat window, matching the camera: A, B, A within 1 s keeps
-  // only the first A.
-  const readerSeen = useRef(new Map<string, number>());
-  const readerQueue = useRef<{ code: string; at: number }[]>([]);
-  /** Reader session: leaving reader mode retires every queued code. */
-  const readerSession = useRef(0);
-  function retireReaderQueue() {
-    readerSession.current += 1;
-    readerQueue.current = [];
-  }
-  const readerDraining = useRef(false);
   if (disabled && reader) setReader(false);
   const {
     videoRef,
@@ -151,6 +205,8 @@ export function BarcodeCameraBox({
           ? "aimLabel"
           : "aimBarcode",
     );
+  const { retire: retireReaderQueue, enqueue: enqueueReaderCode } =
+    useReaderQueue(receive);
   function receive(code: string) {
     if (disabled) return;
     if (stopAfterScan) close();
@@ -160,13 +216,8 @@ export function BarcodeCameraBox({
   // explicit exits also retire them synchronously in their handlers.
   useEffect(() => {
     if (!reader) retireReaderQueue();
-  }, [reader]);
-  useEffect(() => () => retireReaderQueue(), []);
-  // Queued reader codes are delivered through the latest render's intake.
-  const latestReceive = useRef(receive);
-  useLayoutEffect(() => {
-    latestReceive.current = receive;
-  });
+  }, [reader, retireReaderQueue]);
+  useEffect(() => () => retireReaderQueue(), [retireReaderQueue]);
   const failed = error !== null && error !== "TORCH";
   const preferFallback = preferCameraFallback || onTypeCode !== undefined;
   const cameraBlocked =
@@ -177,38 +228,7 @@ export function BarcodeCameraBox({
   function receiveFromReader(raw: string, now: number) {
     const code = raw.trim();
     if (!code || disabled) return;
-    // Readers can repeat one trigger; the camera applies the same 1 s window.
-    const seen = readerSeen.current;
-    if (now - (seen.get(code) ?? -Infinity) < 1000) return;
-    for (const [oldCode, time] of seen)
-      if (now - time >= 1000) seen.delete(oldCode);
-    seen.set(code, now);
-    // A fast second scan waits for the first lookup instead of being lost.
-    readerQueue.current.push({ code, at: now });
-    void drainReader();
-  }
-  async function drainReader() {
-    if (readerDraining.current) return;
-    readerDraining.current = true;
-    const session = readerSession.current;
-    try {
-      while (readerQueue.current.length > 0) {
-        // Check the session before shifting so scans queued in a newer session stay intact.
-        if (session !== readerSession.current) break;
-        const next = readerQueue.current.shift();
-        if (!next) break;
-        const accepted = await Promise.resolve(
-          latestReceive.current(next.code),
-        ).catch(() => true);
-        // A refused code was not taken: a rescan must not be suppressed.
-        if (accepted === false && readerSeen.current.get(next.code) === next.at)
-          readerSeen.current.delete(next.code);
-      }
-    } finally {
-      readerDraining.current = false;
-      // Codes of a newer session queued while an older lookup finished.
-      if (readerQueue.current.length) void drainReader();
-    }
+    enqueueReaderCode(code, now);
   }
   function openReader() {
     if (disabled) return;
