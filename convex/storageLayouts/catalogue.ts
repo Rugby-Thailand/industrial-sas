@@ -14,6 +14,7 @@ import {
 } from "../lib/cataloguePagination";
 import { storageFootprintUsage } from "../model/storageLayout/areaUsage";
 import { v } from "convex/values";
+import { TenantDbError } from "../lib/tenantDb";
 
 import type { Doc } from "../_generated/dataModel";
 import {
@@ -370,6 +371,13 @@ async function summarizedBuildingOccupancy(
       [{ field: "buildingId", value: row._id }],
     )
     .all(10_000);
+  return occupancyFromZoneSummaries(row, zones);
+}
+
+function occupancyFromZoneSummaries(
+  row: BuildingDocument,
+  zones: readonly ZoneOccupancySummary[],
+) {
   const sum = (
     field:
       | "held"
@@ -386,6 +394,32 @@ async function summarizedBuildingOccupancy(
     storedFootprintAreaSqMm: sum("storedFootprintAreaSqMm"),
     heldFootprintAreaSqMm: sum("heldFootprintAreaSqMm"),
   };
+}
+
+/**
+ * A building's zone summaries if they fit in `budget` documents, else null.
+ * One bounded index read (at most `budget + 1` documents): Convex allows a
+ * single paginated query per function, so this uses the batch reader, which
+ * refuses rather than truncates when more rows exist.
+ */
+async function zoneSummariesWithin(
+  ctx: TenantFunctionContext,
+  buildingId: string,
+  budget: number,
+): Promise<readonly ZoneOccupancySummary[] | null> {
+  try {
+    return await ctx.tenantDb
+      .byIndex<ZoneOccupancySummary>(
+        "storageZoneOccupancy",
+        "by_orgId_buildingId",
+        [{ field: "buildingId", value: buildingId }],
+      )
+      .all(budget);
+  } catch (error) {
+    if (error instanceof TenantDbError && error.code === "CAPACITY_DATA_LIMIT")
+      return null;
+    throw error;
+  }
 }
 
 /** Authoritative fallback while derived rows are not trusted for buildings. */
@@ -588,12 +622,23 @@ export const suggestBuildingCode = queryWithOrg({
 
 /** One catalogue page: the largest page size the list offers. */
 export const BUILDING_OCCUPANCY_BATCH_LIMIT = 100;
+/**
+ * Zone summaries one batch may read in total. Convex fails a query that
+ * scans more than 32,000 documents; with up to 100 building reads and the
+ * readiness rows this keeps every batch far below that, whatever the zone
+ * counts. Buildings past the budget are deferred to the per-building query.
+ */
+export const BUILDING_OCCUPANCY_BATCH_ZONE_BUDGET = 8_000;
 
 /**
  * Occupancy for the visible catalogue page in one subscription (UX-092).
  * Serves only the maintained per-zone summaries, checking their readiness
  * once. While they are not trusted it returns `preparing` instead of fanning
  * out over raw placements; callers then use the exact per-building query.
+ * Buildings are summarized in request order within a fixed total read
+ * budget; the first building that would exceed it, and every later one, is
+ * listed in `deferred` for the exact per-building query. The bound is
+ * deterministic: at most BUDGET + 1 summaries and 100 building reads.
  */
 export const buildingOccupancyBatch = queryWithOrg({
   args: {
@@ -610,22 +655,37 @@ export const buildingOccupancyBatch = queryWithOrg({
       return { status: "tooMany" as const };
     if (!(await zoneOccupancyReady(ctx.tenantDb, args.warehouseId, "building")))
       return { status: "preparing" as const };
-    const entries = await Promise.all(
-      ids.map(async (id) => {
-        const building = await ctx.tenantDb.get<BuildingDocument>(
-          "storageBuildings",
-          id,
-        );
-        // Foreign-tenant, other-warehouse and deleted ids read as absent.
-        return [
-          id,
-          building?.warehouseId === args.warehouseId
-            ? await summarizedBuildingOccupancy(ctx, building)
-            : null,
-        ] as const;
-      }),
+    const rows = await Promise.all(
+      ids.map((id) =>
+        ctx.tenantDb.get<BuildingDocument>("storageBuildings", id),
+      ),
     );
-    return { status: "ready" as const, buildings: Object.fromEntries(entries) };
+    const buildings: Record<
+      string,
+      ReturnType<typeof occupancyFromZoneSummaries> | null
+    > = {};
+    const deferred: string[] = [];
+    let remaining = BUILDING_OCCUPANCY_BATCH_ZONE_BUDGET;
+    for (const [index, id] of ids.entries()) {
+      const row = rows[index];
+      // Foreign-tenant, other-warehouse and deleted ids read as absent.
+      if (!row || row.warehouseId !== args.warehouseId) {
+        buildings[id] = null;
+        continue;
+      }
+      const zones =
+        remaining > 0
+          ? await zoneSummariesWithin(ctx, row._id, remaining)
+          : null;
+      if (zones === null) {
+        deferred.push(id);
+        remaining = 0;
+        continue;
+      }
+      remaining -= zones.length;
+      buildings[id] = occupancyFromZoneSummaries(row, zones);
+    }
+    return { status: "ready" as const, buildings, deferred };
   },
 });
 

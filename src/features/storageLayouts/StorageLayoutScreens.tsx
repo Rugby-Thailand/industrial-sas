@@ -392,7 +392,13 @@ function useBuildingRowState(
   building: StorageBuildingRow,
   batch: OccupancyBatch,
 ) {
-  const fallback = batch?.ok === true && batch.value.status !== "ready";
+  // Preparing, or this row was deferred past the batch's read budget.
+  const fallback =
+    batch?.ok === true &&
+    (batch.value.status !== "ready" ||
+      (batch.value.deferred as readonly string[] | undefined)?.includes(
+        building.buildingId,
+      ) === true);
   const single = useQuery(
     storageLayoutRefs.occupancy,
     fallback
@@ -401,7 +407,7 @@ function useBuildingRowState(
   );
   if (batch === undefined) return undefined;
   if (!batch.ok) return batch as typeof single;
-  if (batch.value.status === "ready")
+  if (batch.value.status === "ready" && !fallback)
     return {
       ok: true,
       value: batch.value.buildings[building.buildingId] ?? null,
