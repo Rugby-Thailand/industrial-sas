@@ -387,8 +387,10 @@ export function DayTimeline({
       tone: "recorded",
       side: "end",
     });
-  if (scheduled && detail.status !== "UPCOMING") {
-    if (!has("start"))
+  // The attendance evaluator already accounts for open shifts and decisions.
+  // Raw punch absence alone does not indicate an unresolved exception.
+  if (scheduled) {
+    if (detail.issue === "MISSING_RECORD" && !has("start"))
       entries.push({
         key: "missing-start",
         at: detail.plan.startAt,
@@ -397,7 +399,10 @@ export function DayTimeline({
         tone: "missing",
         side: "start",
       });
-    if (!has("end") && detail.status !== "IN_PROGRESS")
+    if (
+      (detail.issue === "MISSING_RECORD" || detail.issue === "MISSING_END") &&
+      !has("end")
+    )
       entries.push({
         key: "missing-end",
         at: detail.plan.endAt,

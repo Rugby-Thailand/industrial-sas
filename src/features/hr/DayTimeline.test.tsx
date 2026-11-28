@@ -116,7 +116,13 @@ it.each([
     const lines = rows();
     expect(lines.find((line) => line.includes("Clock-in"))).toContain(label);
     expect(
-      lines.find((line) => line.includes("No clock-out recorded")),
+      lines.find((line) =>
+        line.includes(
+          status === "PENDING"
+            ? "Clock-out to be added"
+            : "No clock-out recorded",
+        ),
+      ),
     ).toContain(label);
     // A pending request needs no second one; a returned one can be redone.
     expect(
@@ -138,6 +144,47 @@ it("lists only the plan for an upcoming or locked day, without a request action"
   expect(
     screen.queryByRole("button", { name: "Request a correction" }),
   ).toBeNull();
+});
+
+it.each(["LEAVE", "HOLIDAY", "ABSENT", "WORKED"] as const)(
+  "does not call an approved %s day a missing punch exception",
+  (disposition) => {
+    renderWithIntl(
+      <DayTimeline
+        detail={day({
+          disposition,
+          status: "READY",
+          issue: undefined,
+          ...(disposition === "WORKED"
+            ? {
+                effectiveStartAt: at("2026-10-08", "08:30"),
+                effectiveEndAt: at("2026-10-08", "17:30"),
+              }
+            : {}),
+        })}
+        timezone={ZONE}
+      />,
+      { locale: "en" },
+    );
+    expect(rows()).toHaveLength(2);
+    expect(rows().join(" ")).not.toContain("No clock");
+  },
+);
+
+it("does not call an active shift with one punch a missing clock-out", () => {
+  renderWithIntl(
+    <DayTimeline
+      detail={day({
+        status: "IN_PROGRESS",
+        issue: undefined,
+        originalStartAt: at("2026-10-08", "08:40"),
+      })}
+      timezone={ZONE}
+    />,
+    { locale: "en" },
+  );
+  expect(rows()).toHaveLength(3);
+  expect(rows().join(" ")).not.toContain("No clock");
 });
 
 it("orders an overnight shift across midnight by the actual instants", () => {
@@ -238,7 +285,7 @@ it("keeps a recorded time the event list lacks, with the proposal beside it", ()
   );
   expect(lines.find((line) => line.includes("Clock-in"))).toContain("Pending");
   expect(
-    lines.find((line) => line.includes("No clock-out recorded")),
+    lines.find((line) => line.includes("Clock-out to be added")),
   ).toContain("Pending");
 });
 
@@ -273,7 +320,7 @@ it("keeps a locked day's chronology and its linked pending request, without an a
   expect(lines[0]).toContain("เริ่มงานตามแผน");
   expect(lines[1]).toContain("ลงเวลาเข้า");
   expect(lines[2]).toContain("เลิกงานตามแผน");
-  expect(lines[3]).toContain("ไม่มีการลงเวลาออก");
+  expect(lines[3]).toContain("ลงเวลาออกที่ขอเพิ่ม");
   const links = screen.getAllByRole("link");
   expect(links).toHaveLength(2);
   for (const link of links)
