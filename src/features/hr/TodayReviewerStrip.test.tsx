@@ -154,8 +154,18 @@ it("says nothing waits, and marks bounded counts as at least", () => {
   summary = { ok: true, leave: 99, corrections: 0, complete: false };
   view.rerender(<HrTodayScreen />);
   expect(
-    screen.getByRole("link", { name: "99+ leave requests" }),
+    screen.getByRole("link", { name: "At least 99 leave requests" }),
   ).toBeInTheDocument();
+  // Unconfirmed zeros still link to their lists; nothing claims "none".
+  expect(
+    screen.getByRole("link", { name: "Check leave cancellations" }),
+  ).toHaveAttribute("href", "/hr/approvals?type=CANCELLATION");
+  expect(
+    screen.getByRole("link", { name: "Check time corrections" }),
+  ).toHaveAttribute("href", "/hr/approvals?type=CORRECTION");
+  expect(screen.getByTestId("hr-today-review-strip")).not.toHaveTextContent(
+    "Nothing waiting",
+  );
 });
 
 it.each([
@@ -264,16 +274,18 @@ it("links each count to exactly the disjoint range it counts, flags older work w
     draftPeriods: { count: 1, complete: false },
   };
   view.rerender(<HrTodayScreen />);
-  expect(hrefOf("1+ time corrections (last 14 days)")).toBe(
+  expect(hrefOf("At least 1 time correction (last 14 days)")).toBe(
     "/hr/approvals?type=CORRECTION&from=2026-09-29&to=2026-10-12",
   );
-  expect(hrefOf(/^1\+ time corrections, /)).toBe(
+  expect(hrefOf(/^At least 1 time correction, /)).toBe(
     "/hr/approvals?type=CORRECTION&from=2026-08-29&to=2026-09-28",
   );
   expect(hrefOf("Look for older time corrections")).toBe(
     "/hr/approvals?type=CORRECTION&from=2026-07-29&to=2026-08-28",
   );
-  expect(hrefOf("1+ periods not yet closed")).toBe("/hr/periods?status=DRAFT");
+  expect(hrefOf("At least 1 period not yet closed")).toBe(
+    "/hr/periods?status=DRAFT",
+  );
   expect(within(strip()).queryByText(/^Older time corrections/)).toBeNull();
 });
 
@@ -289,6 +301,51 @@ it("keeps the Thai at-least marker on every count", () => {
   };
   renderWithIntl(<HrTodayScreen />, { locale: "th" });
   expect(
-    screen.getByRole("link", { name: "คำขอลา 1+ รายการ" }),
+    screen.getByRole("link", { name: "คำขอลา อย่างน้อย 1 รายการ" }),
   ).toBeInTheDocument();
+});
+
+it("links an unconfirmed zero to its exact range instead of saying nothing waits", () => {
+  summary = {
+    ok: true,
+    leave: 0,
+    leavePending: 0,
+    cancellations: 0,
+    corrections: 0,
+    leaveComplete: false,
+    window: { from: "2026-09-29", to: "2026-10-12" },
+    correctionsInWindow: 0,
+    correctionsInWindowComplete: false,
+    earlierCorrections: {
+      from: "2026-08-29",
+      to: "2026-09-28",
+      count: 0,
+      complete: false,
+    },
+    olderCorrections: null,
+    complete: false,
+  };
+  renderWithIntl(<HrTodayScreen />, { locale: "en" });
+  const strip = screen.getByTestId("hr-today-review-strip");
+  expect(strip).not.toHaveTextContent("Nothing waiting");
+  expect(
+    within(strip).getByRole("link", { name: "Check leave requests" }),
+  ).toHaveAttribute("href", "/hr/approvals?type=LEAVE");
+  expect(
+    within(strip).getByRole("link", { name: "Check leave cancellations" }),
+  ).toHaveAttribute("href", "/hr/approvals?type=CANCELLATION");
+  expect(
+    within(strip).getByRole("link", {
+      name: "Check time corrections (last 14 days)",
+    }),
+  ).toHaveAttribute(
+    "href",
+    "/hr/approvals?type=CORRECTION&from=2026-09-29&to=2026-10-12",
+  );
+  expect(
+    within(strip).getByRole("link", { name: /^Check time corrections, / }),
+  ).toHaveAttribute(
+    "href",
+    "/hr/approvals?type=CORRECTION&from=2026-08-29&to=2026-09-28",
+  );
 });

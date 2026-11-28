@@ -282,6 +282,53 @@ export type ReviewIssueFilter = "CORRECTION" | "OPEN_DAY";
  * One page of the employee-grouped review queue, optionally narrowed by
  * issue; shared by Review and Approvals.
  */
+/**
+ * The review queue's own test of whether one employee's days in a range are
+ * listed for this reviewer: the lane (an administrator's active sites when
+ * unfiltered, or the one filtered site; a supervisor's reports), employment
+ * in the range and live review access. Today's counts use the same test, so
+ * a count and the list it links to agree (UX-134).
+ */
+export function queueEligibility(
+  ctx: TenantFunctionContext,
+  scope: ReviewScope,
+  options: { readonly warehouseId?: string | undefined } = {},
+) {
+  const grants = new Map<string, Promise<boolean>>();
+  const active = new Map<string, Promise<boolean>>();
+  const siteActive = (warehouseId: string) => {
+    let entry = active.get(warehouseId);
+    if (entry === undefined) {
+      entry = ctx.tenantDb
+        .get<Doc<"warehouses">>("warehouses", warehouseId)
+        .then((site) => site?.status === "ACTIVE");
+      active.set(warehouseId, entry);
+    }
+    return entry;
+  };
+  return async (
+    employee: Employee,
+    from: string,
+    to: string,
+  ): Promise<boolean | "LIMIT_EXCEEDED"> => {
+    if (
+      options.warehouseId !== undefined &&
+      employee.warehouseId !== options.warehouseId
+    )
+      return false;
+    if (!employedInRange(employee, from, to)) return false;
+    if (
+      scope.admin
+        ? options.warehouseId === undefined &&
+          !(await siteActive(employee.warehouseId))
+        : employee.supervisorUserId !== scope.actorUserId
+    )
+      return false;
+    const blocker = await reviewAccess(ctx, scope, employee, grants);
+    return blocker === "LIMIT_EXCEEDED" ? blocker : blocker === null;
+  };
+}
+
 export async function reviewQueueScan(
   ctx: TenantFunctionContext,
   args: ReviewQueueArgs,
@@ -301,9 +348,8 @@ export async function reviewQueueScan(
   const to = compareDates(args.to, clock.today) > 0 ? clock.today : args.to;
   const tab = args.tab ?? "OPEN";
   const scope = await reviewScope(ctx);
-  // Exact site authorization, so a site beyond the preloaded scope bound
-  // stays reviewable and a revoked one does not.
-  const grants = new Map<string, Promise<boolean>>();
+  // Exact site authorization (in `queueEligibility`), so a site beyond the
+  // preloaded scope bound stays reviewable and a revoked one does not.
   const byCode = (site: Doc<"warehouses">) => ({
     index: "by_orgId_warehouseId_code",
     equality: [{ field: "warehouseId", value: site._id }],
@@ -391,6 +437,9 @@ export async function reviewQueueScan(
   };
 
   let identitiesComplete = true;
+  const eligible = queueEligibility(ctx, scope, {
+    warehouseId: args.warehouseId,
+  });
   const page = await hrScanPage(ctx, {
     surface: "review-queue",
     criteria: {
@@ -412,16 +461,11 @@ export async function reviewQueueScan(
     peekLanes: 0,
     // Authorization, site and search before any day is read.
     match: async (employee: Employee) => {
-      if (
-        (args.warehouseId !== undefined &&
-          employee.warehouseId !== args.warehouseId) ||
-        !containsSearch(input.search, employee.code, employee.displayName) ||
-        !employedInRange(employee, args.from, to)
-      )
+      if (!containsSearch(input.search, employee.code, employee.displayName))
         return false;
-      const blocker = await reviewAccess(ctx, scope, employee, grants);
-      if (blocker === "LIMIT_EXCEEDED") identitiesComplete = false;
-      return blocker === null && (await daysOf(employee)).length > 0;
+      const listed = await eligible(employee, args.from, to);
+      if (listed === "LIMIT_EXCEEDED") identitiesComplete = false;
+      return listed === true && (await daysOf(employee)).length > 0;
     },
     hydrate: async (employee) => ({
       employeeId: employee._id,
@@ -1355,14 +1399,36 @@ export const summary = queryWithOrg({
           upper: { value: to, inclusive: true },
         },
       );
+    // The unfiltered review queue's own test, plus the day it would list:
+    // employed that day, still holding this request as its pending one.
+    const eligible = queueEligibility(ctx, scope);
+    const listedDay = async (
+      row: Doc<"hrCorrectionRequests">,
+      from: string,
+      to: string,
+    ): Promise<boolean | "LIMIT_EXCEEDED"> => {
+      const employee = await ctx.tenantDb.get<Employee>(
+        "hrEmployees",
+        row.employeeId,
+      );
+      if (employee === null) return false;
+      const listed = await eligible(employee, from, to);
+      if (listed !== true) return listed;
+      if (!isEmployedOn(employmentOf(employee), row.businessDate)) return false;
+      const day = await ctx.tenantDb.get<Doc<"hrAttendanceDays">>(
+        "hrAttendanceDays",
+        row.dayId,
+      );
+      return day?.pendingCorrectionId === row._id;
+    };
     const countIn = async (from: string, to: string) => {
       const rows = await pendingIn(from, to).take(SUMMARY_SCAN + 1);
       let exact = scope.sites.complete && rows.length <= SUMMARY_SCAN;
       let total = 0;
       for (const row of rows.slice(0, SUMMARY_SCAN)) {
-        const blocker = await reviewable(row.employeeId);
-        if (blocker === "LIMIT_EXCEEDED") exact = false;
-        if (blocker === null) total += 1;
+        const listed = await listedDay(row, from, to);
+        if (listed === "LIMIT_EXCEEDED") exact = false;
+        if (listed === true) total += 1;
       }
       return { from, to, count: total, complete: exact };
     };
@@ -1394,15 +1460,16 @@ export const summary = queryWithOrg({
       let older: { from: string; to: string; known: boolean } | null = null;
       let unknown = olderRows.length > SUMMARY_SCAN;
       for (const row of olderRows.slice(0, SUMMARY_SCAN)) {
-        const blocker = await reviewable(row.employeeId);
-        if (blocker === "LIMIT_EXCEEDED") unknown = true;
-        if (blocker !== null) continue;
         const end = addDays(row.businessDate, MAX_QUEUE_DAYS - 1);
-        older = {
+        const range = {
           from: row.businessDate,
           to: compareDates(end, olderTo) > 0 ? olderTo : end,
-          known: true,
         };
+        // Listed by the very range the link opens.
+        const listed = await listedDay(row, range.from, range.to);
+        if (listed === "LIMIT_EXCEEDED") unknown = true;
+        if (listed !== true) continue;
+        older = { ...range, known: true };
         break;
       }
       if (older === null && (unknown || !scope.sites.complete))

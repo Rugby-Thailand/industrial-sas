@@ -80,7 +80,7 @@ const approvalsHref = (
   type: "CORRECTION" | "OPEN_DAY",
   range: { readonly from: string; readonly to: string },
 ) => `${ROUTES.hrApprovals}?type=${type}&from=${range.from}&to=${range.to}`;
-/** The select value that adds "+" to a count read up to its bound. */
+/** The select value that words a count read up to its bound as "at least". */
 const marker = (complete: boolean) => (complete ? "exact" : "plus");
 
 function ReviewerStrip() {
@@ -92,9 +92,29 @@ function ReviewerStrip() {
       ? outcome.value
       : null;
   if (summary === null) return null;
-  const leaveMore = marker(summary.leaveComplete ?? summary.complete);
+  const leaveComplete = summary.leaveComplete ?? summary.complete;
   const day = (date: string) =>
     formatBusinessDate(date, locale, { short: true });
+  // A count read up to its bound says "at least"; a zero that could not be
+  // confirmed still links to its exact list, so the strip never claims
+  // that nothing waits when it did not read everything.
+  const counted = (
+    key: string,
+    href: string,
+    count: number,
+    complete: boolean,
+    message: string,
+    check: string,
+    values: Record<string, string | number> = {},
+  ) => ({
+    key,
+    href,
+    show: count > 0 || !complete,
+    label:
+      count === 0
+        ? t(check, values)
+        : t(message, { ...values, count, more: marker(complete) }),
+  });
   // Each count opens the Approvals inbox filtered to that kind of work.
   // An older server reports only the leave total.
   const leavePending =
@@ -106,58 +126,55 @@ function ReviewerStrip() {
   const earlier = summary.earlierCorrections;
   const older = summary.olderCorrections;
   const items = [
-    {
-      key: "leave",
-      show: leavePending > 0,
-      href: `${ROUTES.hrApprovals}?type=LEAVE`,
-      label: t("reviewLeaveWaiting", { count: leavePending, more: leaveMore }),
-    },
-    {
-      key: "cancellations",
-      show: cancellations > 0,
-      href: `${ROUTES.hrApprovals}?type=CANCELLATION`,
-      label: t("reviewCancellationsWaiting", {
-        count: cancellations,
-        more: leaveMore,
-      }),
-    },
+    counted(
+      "leave",
+      `${ROUTES.hrApprovals}?type=LEAVE`,
+      leavePending,
+      leaveComplete,
+      "reviewLeaveWaiting",
+      "reviewLeaveCheck",
+    ),
+    counted(
+      "cancellations",
+      `${ROUTES.hrApprovals}?type=CANCELLATION`,
+      cancellations,
+      leaveComplete,
+      "reviewCancellationsWaiting",
+      "reviewCancellationsCheck",
+    ),
     // Corrections are counted per exact date range and open exactly it:
     // the inbox's own window, then the 31 days before it. Older work is
     // flagged with the range it starts from, without a number.
     ...(summary.window === undefined || earlier === undefined
       ? [
-          {
-            key: "corrections",
-            show: summary.corrections > 0,
-            href: `${ROUTES.hrApprovals}?type=CORRECTION`,
-            label: t("reviewCorrectionsWaiting", {
-              count: summary.corrections,
-              more: marker(summary.complete),
-            }),
-          },
+          counted(
+            "corrections",
+            `${ROUTES.hrApprovals}?type=CORRECTION`,
+            summary.corrections,
+            summary.complete,
+            "reviewCorrectionsWaiting",
+            "reviewCorrectionsCheck",
+          ),
         ]
       : [
-          {
-            key: "corrections",
-            show: (summary.correctionsInWindow ?? 0) > 0,
-            href: approvalsHref("CORRECTION", summary.window),
-            label: t("reviewCorrectionsInWindow", {
-              count: summary.correctionsInWindow ?? 0,
-              more: marker(summary.correctionsInWindowComplete ?? true),
-              days: inclusiveDayCount(summary.window.from, summary.window.to),
-            }),
-          },
-          {
-            key: "earlier",
-            show: earlier.count > 0,
-            href: approvalsHref("CORRECTION", earlier),
-            label: t("reviewCorrectionsEarlier", {
-              count: earlier.count,
-              more: marker(earlier.complete),
-              from: day(earlier.from),
-              to: day(earlier.to),
-            }),
-          },
+          counted(
+            "corrections",
+            approvalsHref("CORRECTION", summary.window),
+            summary.correctionsInWindow ?? 0,
+            summary.correctionsInWindowComplete ?? true,
+            "reviewCorrectionsInWindow",
+            "reviewCorrectionsInWindowCheck",
+            { days: inclusiveDayCount(summary.window.from, summary.window.to) },
+          ),
+          counted(
+            "earlier",
+            approvalsHref("CORRECTION", earlier),
+            earlier.count,
+            earlier.complete,
+            "reviewCorrectionsEarlier",
+            "reviewCorrectionsEarlierCheck",
+            { from: day(earlier.from), to: day(earlier.to) },
+          ),
           {
             key: "older",
             show: older != null,
@@ -173,15 +190,14 @@ function ReviewerStrip() {
     ...(summary.draftPeriods === undefined
       ? []
       : [
-          {
-            key: "periods",
-            show: summary.draftPeriods.count > 0,
-            href: `${ROUTES.hrPeriods}?status=DRAFT`,
-            label: t("reviewDraftPeriods", {
-              count: summary.draftPeriods.count,
-              more: marker(summary.draftPeriods.complete),
-            }),
-          },
+          counted(
+            "periods",
+            `${ROUTES.hrPeriods}?status=DRAFT`,
+            summary.draftPeriods.count,
+            summary.draftPeriods.complete,
+            "reviewDraftPeriods",
+            "reviewDraftPeriodsCheck",
+          ),
         ]),
   ].filter((item) => item.show);
   return (

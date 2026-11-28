@@ -1032,18 +1032,32 @@ describe("reviewer summary on Today", () => {
     const [first] = await world.t.run((ctx) =>
       ctx.db.query("hrCorrectionRequests").collect(),
     );
+    const [firstDay] = await world.t.run((ctx) =>
+      ctx.db.query("hrAttendanceDays").collect(),
+    );
+    // Each on its own day, which holds it as the day's pending request.
     const bulk = (employee: Id<"hrEmployees">, prefix: string) =>
       world.t.run(async (ctx) => {
         for (let index = 0; index < 100; index += 1) {
-          const day = String(1 + (index % 28)).padStart(2, "0");
+          const date = `2026-07-${String(1 + (index % 28)).padStart(2, "0")}`;
+          const { _id: _d, _creationTime: _dc, ...dayFields } = firstDay!;
+          const dayId = await ctx.db.insert("hrAttendanceDays", {
+            ...dayFields,
+            employeeId: employee,
+            businessDate: date,
+          });
           const { _id, _creationTime, ...fields } = first!;
-          await ctx.db.insert("hrCorrectionRequests", {
+          const requestId = await ctx.db.insert("hrCorrectionRequests", {
             ...fields,
             employeeId: employee,
-            businessDate: `2026-07-${day}`,
+            dayId,
+            businessDate: date,
             reason: `${prefix} ${index}`,
             // Submitted before everything else.
             submittedAt: index,
+          });
+          await ctx.db.patch("hrAttendanceDays", dayId, {
+            pendingCorrectionId: requestId,
           });
         }
       });
@@ -1062,21 +1076,178 @@ describe("reviewer summary on Today", () => {
       for (const row of await ctx.db.query("hrCorrectionRequests").collect())
         if (row.businessDate < "2026-08-01") await ctx.db.delete(row._id);
     });
-    const hidden = await world.t.run(async (ctx) =>
-      ctx.db.insert("hrEmployees", {
-        ...(await ctx.db.get(employeeId))!,
-        _id: undefined as never,
-        _creationTime: undefined as never,
+    const hidden = await world.t.run(async (ctx) => {
+      const {
+        _id: _e,
+        _creationTime: _ec,
+        userId: _u,
+        ...fields
+      } = (await ctx.db.get(employeeId))!;
+      return await ctx.db.insert("hrEmployees", {
+        ...fields,
         code: "GONE",
-        userId: undefined,
         reviewExcludedUserIds: [world.userA],
-      } as never),
-    );
+      });
+    });
     await bulk(hidden, "hidden");
     expect(result(await call(world, review.summary, {}))).toMatchObject({
       correctionsInWindow: 1,
       earlierCorrections: { count: 0 },
       olderCorrections: { from: "2026-07-29", to: "2026-08-28", known: false },
+    });
+  });
+
+  it("counts what the unfiltered Approvals lists, all pages, for an administrator and a supervisor", async () => {
+    const { world, membershipA } = await fixture();
+    written(await call(world, self.submitCorrection, correction(), EMPLOYEE));
+    /** Every item the linked Approvals range lists, through all pages. */
+    const listedAll = async (
+      range: { from: string; to: string },
+      identity = ADMIN,
+    ) => {
+      let cursor: string | undefined;
+      let scanCursor: string | undefined;
+      let count = 0;
+      for (let attempt = 0; attempt < 40; attempt += 1) {
+        const page = result(
+          await call(
+            world,
+            review.approvalsPage,
+            { type: "CORRECTION", ...range, cursor, scanCursor },
+            identity,
+          ),
+        );
+        if (page.status === "scanning") {
+          scanCursor = page.scanCursor;
+          continue;
+        }
+        count += page.page.flatMap((row: any) => row.items).length;
+        if (page.isDone) return count;
+        cursor = page.continueCursor;
+        scanCursor = undefined;
+      }
+      throw new Error("Approvals did not terminate");
+    };
+    // The site becomes inactive: an administrator's unfiltered lanes are
+    // their active sites, so neither the list nor the count includes it.
+    await world.t.run((ctx) =>
+      ctx.db.patch("warehouses", world.warehouses.alphaA, {
+        status: "INACTIVE",
+      }),
+    );
+    let summary = result(await call(world, review.summary, {}));
+    expect(summary).toMatchObject({
+      correctionsInWindow: 0,
+      correctionsInWindowComplete: true,
+    });
+    expect(await listedAll(summary.window)).toBe(0);
+    // A supervisor's lane is their reports, at any site: both say 1.
+    await setRole(world, membershipA, "HR_SUPERVISOR");
+    summary = result(await call(world, review.summary, {}));
+    expect(summary.correctionsInWindow).toBe(1);
+    expect(await listedAll(summary.window)).toBe(1);
+  });
+
+  it("bounds the count as at least while the linked range pages every correction", async () => {
+    const { world, employeeId } = await fixture();
+    written(await call(world, self.submitCorrection, correction(), EMPLOYEE));
+    await world.t.run(async (ctx) => {
+      const employee = (await ctx.db.get(employeeId))!;
+      const day = (await ctx.db.query("hrAttendanceDays").collect())[0]!;
+      const request = (
+        await ctx.db.query("hrCorrectionRequests").collect()
+      )[0]!;
+      for (let index = 0; index < 100; index += 1) {
+        const {
+          _id: _e,
+          _creationTime: _ec,
+          userId: _u,
+          ...employeeFields
+        } = employee;
+        const clone = await ctx.db.insert("hrEmployees", {
+          ...employeeFields,
+          code: `SCALE-${index}`,
+          reviewExcludedUserIds: [],
+        });
+        const { _id: _d, _creationTime: _dc, ...dayFields } = day;
+        const dayId = await ctx.db.insert("hrAttendanceDays", {
+          ...dayFields,
+          employeeId: clone,
+        });
+        const { _id: _r, _creationTime: _rc, ...requestFields } = request;
+        const requestId = await ctx.db.insert("hrCorrectionRequests", {
+          ...requestFields,
+          employeeId: clone,
+          dayId,
+        });
+        await ctx.db.patch("hrAttendanceDays", dayId, {
+          pendingCorrectionId: requestId,
+        });
+      }
+    });
+    const summary = result(await call(world, review.summary, {}));
+    expect(summary).toMatchObject({
+      correctionsInWindow: 99,
+      correctionsInWindowComplete: false,
+    });
+    let cursor: string | undefined;
+    let scanCursor: string | undefined;
+    const ids = new Set<string>();
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      const page = result(
+        await call(world, review.approvalsPage, {
+          type: "CORRECTION",
+          ...summary.window,
+          cursor,
+          scanCursor,
+        }),
+      );
+      if (page.status === "scanning") {
+        scanCursor = page.scanCursor;
+        continue;
+      }
+      for (const item of page.page.flatMap((row: any) => row.items)) {
+        expect(ids.has(item.pendingCorrectionId)).toBe(false);
+        ids.add(item.pendingCorrectionId);
+      }
+      if (page.isDone) break;
+      cursor = page.continueCursor;
+      scanCursor = undefined;
+    }
+    // "At least 99" holds: the list pages all 101.
+    expect(ids.size).toBe(101);
+  });
+
+  it("marks a leave zero unconfirmed when the bound held only requests the reviewer may not decide", async () => {
+    const { world, employeeId } = await fixture();
+    const request = await submit(world, "ANNUAL", "2026-10-13");
+    await world.t.run(async (ctx) => {
+      const employee = (await ctx.db.get(employeeId))!;
+      const {
+        _id: _e,
+        _creationTime: _ec,
+        userId: _u,
+        ...employeeFields
+      } = employee;
+      const hidden = await ctx.db.insert("hrEmployees", {
+        ...employeeFields,
+        code: "GONE",
+        reviewExcludedUserIds: [world.userA],
+      });
+      const row = (await ctx.db.get(request))!;
+      const { _id: _r, _creationTime: _rc, ...fields } = row;
+      // A hundred earlier-starting requests of someone the reviewer may
+      // not decide fill the sampled bound before the real one.
+      for (let index = 0; index < 100; index += 1)
+        await ctx.db.insert("hrLeaveRequests", {
+          ...fields,
+          employeeId: hidden,
+          from: "2026-10-01",
+        });
+    });
+    expect(result(await call(world, review.summary, {}))).toMatchObject({
+      leavePending: 0,
+      leaveComplete: false,
     });
   });
 
