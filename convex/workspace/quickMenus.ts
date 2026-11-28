@@ -29,6 +29,7 @@ import {
   availableQuickMenuKeys,
   defaultPinnedKeys,
   isQuickMenuKey,
+  knownToCatalog,
   pinnedKeysProblem,
   type QuickMenuCurrent,
   type QuickMenuKey,
@@ -66,7 +67,14 @@ const commandArgs = {
   expectedActorUserId: v.string(),
   expectedVersion: v.number(),
   pinnedKeys: v.array(v.string()),
+  /** The client's catalog (QUICK_MENU_CATALOG_VERSION); absent means 1. */
+  catalog: v.optional(v.number()),
 };
+
+const catalogOf = (value: number | undefined): number =>
+  typeof value === "number" && Number.isSafeInteger(value) && value >= 1
+    ? value
+    : 1;
 
 const commandPreconditions = {
   expectedClerkScope: (args: { expectedClerkScope: ClerkScope }) =>
@@ -121,13 +129,19 @@ const operationOf = (ctx: TenantFunctionContext) =>
 
 const requestHashOf = async (
   ctx: TenantFunctionContext,
-  args: { requestId: string; expectedVersion: number; pinnedKeys: string[] },
+  args: {
+    requestId: string;
+    expectedVersion: number;
+    pinnedKeys: string[];
+    catalog?: number;
+  },
 ) =>
   await fingerprintArguments({
     requestId: args.requestId,
     actorUserId: ctx.tenant.actor._id,
     expectedVersion: args.expectedVersion,
     pinnedKeys: args.pinnedKeys,
+    ...(args.catalog === undefined ? {} : { catalog: args.catalog }),
   });
 
 /**
@@ -154,7 +168,12 @@ async function receiptHashOf(input: {
 /** The verified receipt for this actor and request, or why there is none. */
 async function verifiedReceipt(
   ctx: TenantFunctionContext,
-  args: { requestId: string; expectedVersion: number; pinnedKeys: string[] },
+  args: {
+    requestId: string;
+    expectedVersion: number;
+    pinnedKeys: string[];
+    catalog?: number;
+  },
 ): Promise<
   | { kind: "FRESH" }
   | { kind: "CONFLICT" }
@@ -201,10 +220,7 @@ export const current = queryWithOrg({
   preconditions: scopedReadPreconditions,
   target: { table: TABLE },
   handler: async (ctx, args): Promise<QuickMenuCurrent> => {
-    const catalog =
-      typeof args.catalog === "number" && Number.isSafeInteger(args.catalog)
-        ? args.catalog
-        : 1;
+    const catalog = catalogOf(args.catalog);
     const [available, stored] = await Promise.all([
       availableKeys(ctx, catalog),
       preferenceOf(ctx),
@@ -273,6 +289,7 @@ export const save = mutationWithOrg({
     if (unavailable !== undefined)
       return refuse("PIN_NOT_AVAILABLE", { reason: unavailable });
 
+    const callerCatalog = catalogOf(args.catalog);
     const now = Date.now();
     const version = args.expectedVersion + 1;
     let documentId: string;
@@ -285,9 +302,18 @@ export const save = mutationWithOrg({
         updatedAt: now,
       });
     } else {
+      // Preserve saved keys introduced after the caller's catalog so an older
+      // client editing visible shortcuts never deletes newer Home pins.
+      const hidden = stored.pinnedKeys.filter(
+        (key): key is QuickMenuKey =>
+          isQuickMenuKey(key) &&
+          !knownToCatalog(key, callerCatalog) &&
+          !pinnedKeys.includes(key),
+      );
+      const persistedKeys = [...pinnedKeys, ...hidden];
       documentId = stored._id;
       await ctx.tenantDb.patch(TABLE, documentId, {
-        pinnedKeys,
+        pinnedKeys: persistedKeys,
         version,
         updatedAt: now,
       });

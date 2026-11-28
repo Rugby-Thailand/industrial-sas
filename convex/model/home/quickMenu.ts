@@ -296,7 +296,10 @@ export interface ScopedReadArgs {
 }
 
 /** `workspace/quickMenus:current` args. */
-export type QuickMenuCurrentArgs = ScopedReadArgs;
+export interface QuickMenuCurrentArgs extends ScopedReadArgs {
+  /** The client's catalog (`QUICK_MENU_CATALOG_VERSION`); absent means 1. */
+  readonly catalog?: number;
+}
 
 /** `workspace/quickMenus:current` value. */
 export interface QuickMenuCurrent {
@@ -320,6 +323,8 @@ export interface QuickMenuSaveArgs {
   readonly expectedActorUserId: string;
   readonly expectedVersion: number;
   readonly pinnedKeys: readonly string[];
+  /** The client's catalog (`QUICK_MENU_CATALOG_VERSION`); absent means 1. */
+  readonly catalog?: number;
 }
 
 export type QuickMenuSaveRefusalCode =
@@ -358,6 +363,8 @@ export interface QuickMenuReceiptArgs {
   readonly expectedActorUserId: string;
   readonly expectedVersion: number;
   readonly pinnedKeys: readonly string[];
+  /** The client's catalog (`QUICK_MENU_CATALOG_VERSION`); absent means 1. */
+  readonly catalog?: number;
 }
 
 export type QuickMenuReceiptStatus =

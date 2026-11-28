@@ -98,6 +98,7 @@ async function save(
     requestId: string;
     expectedVersion: number;
     pinnedKeys: string[];
+    catalog?: number;
     expectedActorUserId?: string;
     expectedClerkScope?: typeof SCOPE;
   },
@@ -225,6 +226,42 @@ describe("workspace/quickMenus:current", () => {
     });
     expect((await read({ catalog: 1 })).pinnedKeys).toEqual(["hr.review"]);
     expect((await read({ catalog: 2 })).pinnedKeys).toEqual(v2Pins);
+
+    // An older v1 (or catalog-less) client toggling a visible v1 pin preserves
+    // hidden v2 pins (planner.openWork, hr.approvals) instead of deleting them.
+    const v1Save = await save(world, {
+      requestId: "v1-tab-adds-customers",
+      expectedVersion: 1,
+      pinnedKeys: ["hr.review", "planner.customers"],
+    });
+    expect(v1Save).toMatchObject({
+      ok: true,
+      replayed: false,
+      version: 2,
+      pinnedKeys: ["hr.review", "planner.customers"],
+    });
+    expect((await read({ catalog: 1 })).pinnedKeys).toEqual([
+      "hr.review",
+      "planner.customers",
+    ]);
+    expect((await read({ catalog: 2 })).pinnedKeys).toEqual([
+      "hr.review",
+      "planner.customers",
+      "planner.openWork",
+      "hr.approvals",
+    ]);
+    // A v2 client can still explicitly remove those v2 pins.
+    const v2Save = await save(world, {
+      requestId: "v2-tab-removes-v2-pins",
+      expectedVersion: 2,
+      pinnedKeys: ["hr.review", "planner.customers"],
+      catalog: 2,
+    });
+    expect(v2Save).toMatchObject({ ok: true, version: 3 });
+    expect((await read({ catalog: 2 })).pinnedKeys).toEqual([
+      "hr.review",
+      "planner.customers",
+    ]);
   });
 
   it("opens Home through any module entry permission and filters per key", async () => {

@@ -52,6 +52,7 @@ function parseQuickMenuCommand(
     expectedActorUserId,
     expectedVersion,
     pinnedKeys,
+    catalog,
   } = parsed;
   if (
     typeof requestId !== "string" ||
@@ -74,6 +75,10 @@ function parseQuickMenuCommand(
     !Array.isArray(pinnedKeys) ||
     !pinnedKeys.every(isQuickMenuKey) ||
     pinnedKeysProblem(pinnedKeys) !== null ||
+    (catalog !== undefined &&
+      (typeof catalog !== "number" ||
+        !Number.isSafeInteger(catalog) ||
+        catalog < 1)) ||
     key !== commandPrefix(scope, actorUserId) + requestId
   )
     return null;
@@ -83,6 +88,7 @@ function parseQuickMenuCommand(
     expectedActorUserId: actorUserId,
     expectedVersion,
     pinnedKeys,
+    ...(catalog === undefined ? {} : { catalog }),
   };
 }
 
