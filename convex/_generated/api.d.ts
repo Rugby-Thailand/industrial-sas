@@ -147,6 +147,7 @@ import type * as model_authorization_navigationPermissions from "../model/author
 import type * as model_customers_customers from "../model/customers/customers.js";
 import type * as model_finishedGoods_jobScans from "../model/finishedGoods/jobScans.js";
 import type * as model_finishedGoods_locationImage from "../model/finishedGoods/locationImage.js";
+import type * as model_finishedGoods_measurementReview from "../model/finishedGoods/measurementReview.js";
 import type * as model_finishedGoods_packing from "../model/finishedGoods/packing.js";
 import type * as model_finishedGoods_palletIdentity from "../model/finishedGoods/palletIdentity.js";
 import type * as model_finishedGoods_placement from "../model/finishedGoods/placement.js";
@@ -353,6 +354,7 @@ declare const fullApi: ApiFromModules<{
   "model/customers/customers": typeof model_customers_customers;
   "model/finishedGoods/jobScans": typeof model_finishedGoods_jobScans;
   "model/finishedGoods/locationImage": typeof model_finishedGoods_locationImage;
+  "model/finishedGoods/measurementReview": typeof model_finishedGoods_measurementReview;
   "model/finishedGoods/packing": typeof model_finishedGoods_packing;
   "model/finishedGoods/palletIdentity": typeof model_finishedGoods_palletIdentity;
   "model/finishedGoods/placement": typeof model_finishedGoods_placement;
