@@ -250,6 +250,11 @@ export function UsageBreakdown({
           {t(sort === "usd" ? "sortUsdRule" : "sortCallsRule")}
         </p>
       ) : null}
+      {!report.complete && report.breakdown.length ? (
+        // The server stopped reading at its limit: every group, its order
+        // and the footer cover only the rows read, so none is shown as exact.
+        <Notice tone="warning" title={t("groupsPartial")} />
+      ) : null}
       {groups === null ? (
         <Notice tone="danger" role="alert" title={t("groupsInvalid")} />
       ) : (
