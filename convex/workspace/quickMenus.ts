@@ -284,12 +284,14 @@ export const save = mutationWithOrg({
     const storedVersion = stored?.version ?? 0;
     if (storedVersion !== args.expectedVersion)
       return refuse("VERSION_STALE", { currentVersion: storedVersion });
-    const allowed = new Set(await availableKeys(ctx));
+    // Validate against the caller's catalog: an older Home cannot add a key
+    // it does not know (e.g. re-pin one a newer Home removed).
+    const callerCatalog = catalogOf(args.catalog);
+    const allowed = new Set(await availableKeys(ctx, callerCatalog));
     const unavailable = pinnedKeys.find((key) => !allowed.has(key));
     if (unavailable !== undefined)
       return refuse("PIN_NOT_AVAILABLE", { reason: unavailable });
 
-    const callerCatalog = catalogOf(args.catalog);
     const now = Date.now();
     const version = args.expectedVersion + 1;
     let documentId: string;

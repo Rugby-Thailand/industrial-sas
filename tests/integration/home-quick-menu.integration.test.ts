@@ -223,6 +223,7 @@ describe("workspace/quickMenus:current", () => {
       requestId: "v2-menu-on-v1-client",
       expectedVersion: 0,
       pinnedKeys: v2Pins,
+      catalog: 2,
     });
     expect((await read({ catalog: 1 })).pinnedKeys).toEqual(["hr.review"]);
     expect((await read({ catalog: 2 })).pinnedKeys).toEqual(v2Pins);
@@ -259,6 +260,24 @@ describe("workspace/quickMenus:current", () => {
       catalog: 2,
     });
     expect(v2Save).toMatchObject({ ok: true, version: 3 });
+    expect((await read({ catalog: 2 })).pinnedKeys).toEqual([
+      "hr.review",
+      "planner.customers",
+    ]);
+    // An older save cannot bring back a v2-only pin it does not know.
+    for (const [index, older] of [{}, { catalog: 1 }].entries())
+      expect(
+        await save(world, {
+          requestId: `v1-readds-open-work-${index}`,
+          expectedVersion: 3,
+          pinnedKeys: ["hr.review", "planner.openWork"],
+          ...older,
+        }),
+      ).toMatchObject({
+        ok: false,
+        code: "PIN_NOT_AVAILABLE",
+        reason: "planner.openWork",
+      });
     expect((await read({ catalog: 2 })).pinnedKeys).toEqual([
       "hr.review",
       "planner.customers",
