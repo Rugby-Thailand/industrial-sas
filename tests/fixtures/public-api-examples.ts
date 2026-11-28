@@ -289,6 +289,9 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("hr/notifications:list", "query", () => ({})),
   example("hr/notifications:unreadSummary", "query", () => ({})),
   example("hr/payslips:list", "query", () => ({})),
+  example("hr/payslipStaging:progress", "query", () => ({
+    importId: "missing",
+  })),
   example("hr/org:getCompanyProfile", "query", () => ({})),
   example("hr/roster:shifts", "query", (world) => ({
     warehouseId: world.warehouses.alphaA,

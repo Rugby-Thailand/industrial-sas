@@ -73,6 +73,7 @@ import type * as hr_notifications from "../hr/notifications.js";
 import type * as hr_org from "../hr/org.js";
 import type * as hr_pagination from "../hr/pagination.js";
 import type * as hr_payslipMigration from "../hr/payslipMigration.js";
+import type * as hr_payslipStaging from "../hr/payslipStaging.js";
 import type * as hr_payslips from "../hr/payslips.js";
 import type * as hr_periodClose from "../hr/periodClose.js";
 import type * as hr_periodData from "../hr/periodData.js";
@@ -278,6 +279,7 @@ declare const fullApi: ApiFromModules<{
   "hr/org": typeof hr_org;
   "hr/pagination": typeof hr_pagination;
   "hr/payslipMigration": typeof hr_payslipMigration;
+  "hr/payslipStaging": typeof hr_payslipStaging;
   "hr/payslips": typeof hr_payslips;
   "hr/periodClose": typeof hr_periodClose;
   "hr/periodData": typeof hr_periodData;

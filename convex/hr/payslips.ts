@@ -34,10 +34,10 @@ type Statement = Doc<"hrPayslipRows">;
 type Payload = Doc<"hrPayslipPayloads">;
 const ADMIN = HR_PERMISSION.adminManage;
 const SELF = HR_PERMISSION.selfAccess;
-const capabilities = () =>
+export const capabilities = () =>
   process.env.HR_PAYSLIP_PROVIDER_FRESHNESS_ENABLED === "true" &&
   process.env.HR_PAYSLIP_PRIVATE_STORAGE_ENABLED === "true";
-async function policyOf(ctx: TenantFunctionContext) {
+export async function policyOf(ctx: TenantFunctionContext) {
   const clock = orgClock(ctx);
   return clock ? await activePolicy(ctx, "PAYSLIPS", clock.today) : null;
 }
@@ -61,7 +61,7 @@ async function policyMetadata(
       : {}),
   };
 }
-const rowMetadata = (row: Statement) => ({
+export const rowMetadata = (row: Statement) => ({
   id: row._id,
   from: row.from,
   to: row.to,
@@ -99,7 +99,7 @@ async function verifiedPayload(
     : null;
 }
 /** Version metadata only: rows carry no PDF bytes after the payload split. */
-async function versions(
+export async function versions(
   ctx: TenantFunctionContext,
   employeeId: string,
   from: string,
@@ -178,6 +178,20 @@ export const metadata = queryWithOrg({
   },
 });
 
+/** Rows of each batch the import list shows inline. */
+export const IMPORT_PREVIEW_ROWS = 25;
+/** Admin review metadata of one row (admins already review amounts). */
+export const adminRow = (row: Statement) => ({
+  ...rowMetadata(row),
+  employeeCode: row.employeeCode,
+  employeeName: row.employeeName,
+  gross: row.gross,
+  deductions: row.deductions,
+  net: row.net,
+  sourceHash: row.sourceHash,
+  lineItemCount: row.lineItems?.length ?? 0,
+  hasDocument: row.payloadId !== undefined || row.sourceBase64 !== undefined,
+});
 export const imports = queryWithOrg({
   args: { cursor: v.optional(v.string()) },
   returns: v.any(),
@@ -201,11 +215,13 @@ export const imports = queryWithOrg({
       .page({ limit: 3, cursor: args.cursor, order: "desc" });
     const items = [];
     for (const batch of page.page) {
+      // A staged import can hold hundreds of rows; the list
+      // shows the first ones and `payslipStaging:rows` pages the rest.
       const rows = await ctx.tenantDb
         .byIndex<Statement>("hrPayslipRows", "by_orgId_importId", [
           { field: "importId", value: batch._id },
         ])
-        .take(MAX_IMPORT_ROWS + 1);
+        .take(IMPORT_PREVIEW_ROWS + 1);
       items.push({
         id: batch._id,
         from: batch.from,
@@ -215,15 +231,24 @@ export const imports = queryWithOrg({
         status: batch.status,
         rowCount: batch.rowCount,
         exclusions: batch.exclusions ?? [],
-        rows: rows.map((row) => ({
-          ...rowMetadata(row),
-          employeeCode: row.employeeCode,
-          employeeName: row.employeeName,
-          gross: row.gross,
-          deductions: row.deductions,
-          net: row.net,
-          sourceHash: row.sourceHash,
-        })),
+        rows: rows.slice(0, IMPORT_PREVIEW_ROWS).map(adminRow),
+        rowsTruncated: rows.length > IMPORT_PREVIEW_ROWS,
+        ...(batch.build
+          ? {
+              build: {
+                state: batch.build.state,
+                step: batch.build.step,
+                attached: batch.build.attached,
+                replacements: batch.build.replacements,
+                totals: {
+                  gross: batch.build.gross,
+                  deductions: batch.build.deductions,
+                  net: batch.build.net,
+                },
+              },
+            }
+          : {}),
+        hasLineItems: batch.lineItemsHash !== undefined,
       });
     }
     return {
@@ -454,6 +479,10 @@ export const publish = mutationWithOrg({
         );
         if (!batch) return fail("NOT_FOUND");
         if (batch.status !== "STAGED") return fail("PAYSLIP_ALREADY_PUBLISHED");
+        // Staged imports publish through `payslipStaging:publish`, which
+        // checks their chunked attachments and line items.
+        if (batch.build !== undefined || batch.lineItemsHash !== undefined)
+          return fail("PAYSLIP_IMPORT_STAGED_FLOW");
         if (batch.policyVersionId !== policy._id)
           return fail("PAYSLIP_POLICY_CHANGED");
         if ((await sha256Hex(batch.sourceCsv)) !== batch.sourceHash)
@@ -573,6 +602,8 @@ async function revealed(ctx: TenantFunctionContext, rowId: string) {
     gross: row.gross,
     deductions: row.deductions,
     net: row.net,
+    // Organization-supplied lines, behind the same reveal as the amounts.
+    lineItems: row.lineItems ?? [],
     expiresAt,
   };
 }

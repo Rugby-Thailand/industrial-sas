@@ -105,7 +105,7 @@ describe("representative registered coverage of every shipping public module", (
       ...new Set(PUBLIC_API_EXAMPLES.map(({ name }) => name.split(":")[0])),
     ].sort();
     expect(coveredModules).toEqual(publicModules);
-    expect(coveredModules).toHaveLength(48);
+    expect(coveredModules).toHaveLength(49);
     expect(new Set(PUBLIC_API_EXAMPLES.map(({ kind }) => kind))).toEqual(
       new Set(["query", "mutation", "action"]),
     );
@@ -126,9 +126,9 @@ describe("representative registered coverage of every shipping public module", (
       "storageLayouts/fg1Import:preflight",
       "storageLayouts/pdImport:preflight",
     ]);
-    // The inventory covers 57 representative functions, not every public export
+    // The inventory covers 58 representative functions, not every public export
     // or every successful payload hidden behind nested v.any() validators.
-    expect(PUBLIC_API_EXAMPLES).toHaveLength(57);
+    expect(PUBLIC_API_EXAMPLES).toHaveLength(58);
     expect(publicEntries.length).toBeGreaterThan(PUBLIC_API_EXAMPLES.length);
   });
 
@@ -316,6 +316,10 @@ describe("representative registered payloads and safe HR capability gates", () =
         total: 0,
       },
       "hr/payslips:list": { ok: false, code: "HR_NOT_LINKED" },
+      "hr/payslipStaging:progress": {
+        ok: false,
+        code: "POLICY_ORG_SCOPE_REQUIRED",
+      },
       "hr/org:getCompanyProfile": { profile: null },
       "hr/roster:shifts": { ok: true, complete: true, items: [] },
       "hr/employeeProfile:employeeLifecycle": { ok: false, code: "NOT_FOUND" },

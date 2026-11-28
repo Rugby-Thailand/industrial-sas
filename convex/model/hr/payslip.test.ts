@@ -2,7 +2,12 @@ import { selectPayslipSource } from "./payslip";
 import { describe, expect, it } from "vitest";
 import {
   MAX_PDF_BYTES,
+  MAX_STAGED_EXCLUSIONS,
+  MAX_STAGED_IMPORT_ROWS,
   PAYSLIP_CSV_HEADER,
+  PAYSLIP_LINE_ITEMS_HEADER,
+  parsePayslipLineItems,
+  sameLineItems,
   freshUntil,
   parsePayslipCsv,
   pdfBytes,
@@ -147,4 +152,79 @@ it("requires explicit per-source-row exclusion reasons and never repairs include
       { rowNumber: 3, reason: "Duplicate payroll record" },
     ]).errors,
   ).toEqual([]);
+});
+
+describe("staged import limits and organization line items", () => {
+  const row = (code: string, gross: string, deductions: string, net: string) =>
+    `${code},2026-10-01,2026-10-31,2026-10-30,${gross},${deductions},${net}`;
+  it("accepts a staged source above the original 20-row limit only when asked", () => {
+    const csv = [
+      PAYSLIP_CSV_HEADER,
+      ...Array.from({ length: 150 }, (_, index) =>
+        row(`E${index}`, "100.00", "1.00", "99.00"),
+      ),
+    ].join("\n");
+    expect(selectPayslipSource(csv).errors).toEqual(["CSV_ROW_LIMIT"]);
+    const staged = selectPayslipSource(
+      csv,
+      [],
+      MAX_STAGED_IMPORT_ROWS,
+      MAX_STAGED_EXCLUSIONS,
+    );
+    expect(staged.errors).toEqual([]);
+    expect(staged.rows).toHaveLength(150);
+  });
+  it("reconciles line items to gross and deductions in exact satang", () => {
+    const rows = parsePayslipCsv(
+      `${PAYSLIP_CSV_HEADER}\n${row("E1", "30000.10", "1000.25", "28999.85")}\n${row("E2", "10.00", "0.00", "10.00")}`,
+    ).rows;
+    const lines = [
+      PAYSLIP_LINE_ITEMS_HEADER,
+      "E1,earning,เงินเดือน,29000.00",
+      "E1,earning,Allowance X,1000.10",
+      "E1,deduction,Org deduction,1000.25",
+    ].join("\n");
+    const parsed = parsePayslipLineItems(lines, rows);
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.items.get("E1")).toEqual([
+      { kind: "EARNING", label: "เงินเดือน", amount: 2900000 },
+      { kind: "EARNING", label: "Allowance X", amount: 100010 },
+      { kind: "DEDUCTION", label: "Org deduction", amount: 100025 },
+    ]);
+    // Rows without lines keep totals only.
+    expect(parsed.items.has("E2")).toBe(false);
+    expect(
+      parsePayslipLineItems(lines.replace("1000.10", "1000.11"), rows).errors,
+    ).toEqual(["LINE_ITEMS_TOTAL_MISMATCH:E1"]);
+  });
+  it("refuses malformed lines, unknown employees and quoted labels", () => {
+    const rows = parsePayslipCsv(
+      `${PAYSLIP_CSV_HEADER}\n${row("E1", "1.00", "0.00", "1.00")}`,
+    ).rows;
+    const check = (line: string, excluded: string[] = []) =>
+      parsePayslipLineItems(
+        `${PAYSLIP_LINE_ITEMS_HEADER}\nE1,earning,Pay,1.00\n${line}`,
+        rows,
+        new Set(excluded),
+      ).errors;
+    expect(check("E1,bonus,Pay,0.00")).toEqual(["LINE_ITEM_INVALID:3"]);
+    expect(check('E1,earning,"Pay",0.00')).toEqual(["LINE_ITEM_INVALID:3"]);
+    expect(check("E1,earning,Pay,-1")).toEqual(["LINE_ITEM_INVALID:3"]);
+    expect(check("E1,earning,Pay,1.00,extra")).toEqual(["LINE_ITEM_INVALID:3"]);
+    expect(check("E9,earning,Pay,1.00")).toEqual([
+      "LINE_ITEM_EMPLOYEE_UNKNOWN:3",
+    ]);
+    // Lines of an explicitly excluded source row are ignored, not an error.
+    expect(check("E9,earning,Pay,1.00", ["E9"])).toEqual([]);
+    expect(parsePayslipLineItems("employee,amount", rows).errors).toEqual([
+      "LINE_ITEMS_HEADER_INVALID",
+    ]);
+    expect(
+      sameLineItems(
+        [{ kind: "EARNING", label: "Pay", amount: 1 }],
+        [{ kind: "EARNING", label: "Pay", amount: 1 }],
+      ),
+    ).toBe(true);
+    expect(sameLineItems(undefined, [])).toBe(true);
+  });
 });
