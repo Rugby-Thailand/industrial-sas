@@ -1226,7 +1226,14 @@ describe("AiUsageScreen CSV export lifecycle", () => {
     fireEvent.click(exportButton);
     const cancelButton = screen.getByRole("button", { name: "Cancel export" });
     expect(cancelButton).toHaveFocus();
+    // Visible progress names the exact scope being exported.
+    expect(
+      screen.getByText(
+        "Preparing CSV · 2026-10-01 – 2026-10-15 (Asia/Bangkok) · no filters. Cancel export to stop.",
+      ),
+    ).toBeVisible();
     fireEvent.click(cancelButton);
+    expect(screen.queryByText(/Preparing CSV/)).toBeNull();
     expect(screen.getByRole("button", { name: EXPORT_NAME })).toHaveFocus();
     await act(async () => previous.resolve(opsPage([exportOp("cancelled")])));
     expect(clicks).toHaveLength(0);
