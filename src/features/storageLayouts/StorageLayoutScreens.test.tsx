@@ -3397,6 +3397,9 @@ describe("mobile storage workspace", () => {
           failWrite = () => reject(new Error("NETWORK_ERROR"));
         }),
     );
+    const visits: string[] = [];
+    const recordVisit = () => visits.push(window.location.search);
+    window.addEventListener("popstate", recordVisit, true);
     mount();
     selectMap();
     fireEvent.click(screen.getByRole("button", { name: "Edit Occupied FG" }));
@@ -3411,11 +3414,20 @@ describe("mobile storage workspace", () => {
     expect(
       screen.getByRole("dialog", { name: "Edit storage spot" }),
     ).toBeVisible();
-    await act(async () => {
-      window.history.back();
-      await new Promise((resolve) => setTimeout(resolve, 30));
-    });
-    await waitFor(() => expect(window.location.search).toBe(pendingQuery));
+    try {
+      act(() => window.history.back());
+      await waitFor(() => {
+        expect(visits[0]).toBeDefined();
+        expect(visits[0]).not.toBe(pendingQuery);
+        expect(visits[1]).toBe(pendingQuery);
+        expect(window.location.search).toBe(pendingQuery);
+      });
+    } finally {
+      window.removeEventListener("popstate", recordVisit, true);
+    }
+    expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue(
+      "Pending location",
+    );
     expect(
       screen.getByRole("dialog", { name: "Edit storage spot" }),
     ).toBeVisible();

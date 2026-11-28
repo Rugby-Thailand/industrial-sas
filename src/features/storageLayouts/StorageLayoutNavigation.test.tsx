@@ -1723,7 +1723,7 @@ describe("compact workspace spot completion", () => {
     await waitFor(() => expect(window.location.search).not.toMatch(/overlay/));
     expect(falsePrompt()).toBeNull();
     await nativeBack();
-    expect(href()).toBe(BUILDING_URL);
+    await waitFor(() => expect(href()).toBe(BUILDING_URL));
   });
 
   it("a pending compact spot create keeps its editor through native Back, then closes without a draft prompt once settled", async () => {

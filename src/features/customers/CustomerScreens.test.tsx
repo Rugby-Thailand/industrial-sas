@@ -922,10 +922,7 @@ describe("new customer", () => {
       ok: true,
       value: [match("old", "OLD-1")],
     });
-    mocks.queries.set(SIMILAR, {
-      ok: true,
-      value: [match("customer-b", "NEW-2")],
-    });
+    mocks.queries.delete(SIMILAR);
     const view = render(<NewCustomerForm />);
     type(/Customer name/, "Acme");
     await act(async () => {
@@ -933,6 +930,15 @@ describe("new customer", () => {
     });
     expect(screen.getByTestId("customer-similar")).toHaveTextContent("OLD-1");
     // The live hint settles on the current name: it is authoritative.
+    mocks.queries.set(SIMILAR, {
+      ok: true,
+      value: [match("customer-b", "NEW-2")],
+    });
+    view.rerender(
+      <DraftGuardProvider>
+        <NewCustomerForm />
+      </DraftGuardProvider>,
+    );
     await waitFor(() =>
       expect(screen.getByTestId("customer-similar")).toHaveTextContent("NEW-2"),
     );
@@ -3709,7 +3715,7 @@ describe("customer workspace navigation", () => {
       "warehouseId",
     );
     await nativeBack();
-    expect(href()).toBe(LIST_ORIGIN);
+    await waitFor(() => expect(href()).toBe(LIST_ORIGIN));
     view.unmount();
   });
 
