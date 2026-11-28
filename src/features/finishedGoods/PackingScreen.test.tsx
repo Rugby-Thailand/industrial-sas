@@ -1771,9 +1771,13 @@ describe("changed batch merge (UX-019)", () => {
           "pallet 2 (P-B): 50 pieces · 1.2 × 1 × 1.4 m · Checked",
         ),
       ).toBeVisible();
+      // Locked units are inspected in scoped batch management, never through
+      // the unit correction route, which requires an editable unit.
       expect(
-        within(panel()).getByRole("link", { name: "Open this unit" }),
-      ).toHaveAttribute("href", expect.stringContaining("editUnit=A"));
+        within(panel()).getByRole("link", {
+          name: "View locked units in batch management",
+        }),
+      ).toHaveAttribute("href", "/finished-goods/products/product-a");
       mocks.repack.mockResolvedValueOnce(receipt());
       fireEvent.click(
         screen.getByRole("button", { name: "Review available unit changes" }),
@@ -1912,6 +1916,181 @@ describe("changed batch merge (UX-019)", () => {
       expect(
         within(panel()).getByText(/Batch lot \(optional\): NEW/),
       ).toBeInTheDocument();
+    });
+
+    const three = (ids: string[], locked: string[] = []) =>
+      ids.map((id) => doc(id, !locked.includes(id)));
+    const threeBatch = (revision = 1) => ({
+      ...serverBatch("CREATED", revision),
+      totalQuantity: 150,
+      packages: [packageValue, packageValue, packageValue],
+    });
+    /** Edit B only; then another session repacks unedited C into D. */
+    function editBThenOtherRepacksC() {
+      mocks.batch = threeBatch();
+      mocks.units = three(["A", "B", "C"]);
+      const view = show("batch-a");
+      selectUnit(2);
+      input("Length (m)", "1.2");
+      check();
+      view.unmount();
+      mocks.batch = {
+        ...threeBatch(2),
+        splitMode: "MANUAL",
+        capacity: undefined,
+      };
+      mocks.units = three(["A", "B", "D"], ["A"]);
+      mocks.batchEditable = false;
+      return show("batch-a");
+    }
+
+    it("saves an eligible edit at a newer revision without remapping an unedited replaced unit, and retries it exactly after a remount", async () => {
+      editBThenOtherRepacksC();
+      expect(
+        within(panel()).getByText(
+          "pallet 2 (P-B): 50 pieces · 1.2 × 1 × 1.4 m · Checked",
+        ),
+      ).toBeVisible();
+      mocks.repack.mockRejectedValueOnce(new Error("offline"));
+      fireEvent.click(
+        screen.getByRole("button", { name: "Review available unit changes" }),
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Confirm save" }));
+      await waitFor(() => expect(mocks.repack).toHaveBeenCalledOnce());
+      expect(mocks.repack.mock.calls[0]?.[0]).toMatchObject({
+        expectedRevision: 2,
+        unitIds: ["B"],
+      });
+      // The draft's baseline stays at revision 1; the pending write targets 2.
+      const stored = JSON.parse(localStorage.getItem(batchKey)!);
+      expect(stored.revision).toBe(1);
+      expect(stored.repackPending.payload.expectedRevision).toBe(2);
+      cleanup();
+      show("batch-a");
+      expect(
+        screen.queryByRole("heading", { name: "Saved batch needs recovery" }),
+      ).not.toBeInTheDocument();
+      mocks.repack.mockResolvedValueOnce(receipt(true));
+      fireEvent.click(
+        screen.getByRole("button", { name: "Retry saved request" }),
+      );
+      await waitFor(() => expect(mocks.repack).toHaveBeenCalledTimes(2));
+      expect(mocks.repack.mock.calls[1]?.[0]).toEqual(
+        mocks.repack.mock.calls[0]?.[0],
+      );
+      expect(
+        await screen.findByRole(
+          "heading",
+          { name: "Available units saved" },
+          { timeout: 10_000 },
+        ),
+      ).toBeVisible();
+      expect(
+        JSON.parse(localStorage.getItem(batchKey)!).reapplied,
+      ).toMatchObject({
+        revision: 3,
+      });
+    });
+
+    it.each([
+      ["editable", true],
+      ["still locked", false],
+    ])(
+      "requires an explicit review of kept edits when the batch moved past the receipt (%s)",
+      async (_case, editableNow) => {
+        editThenLock();
+        mocks.repack.mockResolvedValueOnce(receipt());
+        fireEvent.click(
+          screen.getByRole("button", { name: "Review available unit changes" }),
+        );
+        fireEvent.click(screen.getByRole("button", { name: "Confirm save" }));
+        await screen.findByRole("heading", { name: "Available units saved" });
+        cleanup();
+        // Another session already wrote revision 3 after our receipt (2).
+        mocks.batch = {
+          ...serverBatch("CREATED", 3),
+          splitMode: "MANUAL",
+          capacity: undefined,
+        };
+        mocks.units = [doc("A", editableNow), doc("E")];
+        mocks.batchEditable = editableNow;
+        show("batch-a");
+        expect(
+          screen.getByText("This batch changed again after your save"),
+        ).toBeVisible();
+        // Old receipt labels are not offered for printing.
+        expect(screen.queryByText("New labels")).not.toBeInTheDocument();
+        fireEvent.click(
+          screen.getByRole("button", { name: "Continue with the saved batch" }),
+        );
+        const review = () =>
+          screen.getByRole("region", {
+            name: "This batch changed in another session.",
+          });
+        expect(review()).toBeVisible();
+        expect(
+          within(review()).getByText(/need a choice$/),
+        ).not.toHaveTextContent("0 need a choice");
+        expect(
+          screen.getByRole("button", { name: "Review repacking" }),
+        ).toBeDisabled();
+        // Durable: a refresh still requires the review.
+        cleanup();
+        show("batch-a");
+        expect(review()).toBeVisible();
+        expect(
+          screen.getByRole("button", { name: "Review repacking" }),
+        ).toBeDisabled();
+        expect(mocks.commit).not.toHaveBeenCalled();
+      },
+    );
+
+    it("keeps the validated warehouse scope on locked-unit and label links", async () => {
+      mocks.extraWarehouses = [
+        { id: "warehouse-b", code: "WH-B", name: "Warehouse B" },
+      ];
+      const scoped = () =>
+        renderWithIntl(
+          <PackingScreen
+            batchId="batch-a"
+            requestedWarehouseId="warehouse-b"
+          />,
+          { locale: "en", workspace: false },
+        );
+      mocks.batch = serverBatch("CREATED");
+      mocks.units = [doc("A"), doc("B")];
+      const view = scoped();
+      await waitFor(() =>
+        expect(mocks.selectWarehouse).toHaveBeenCalledWith("warehouse-b"),
+      );
+      input("Length (m)", "1.1");
+      check();
+      selectUnit(2);
+      input("Length (m)", "1.2");
+      check();
+      view.unmount();
+      mocks.units = [doc("A", false), doc("B")];
+      mocks.batchEditable = false;
+      scoped();
+      expect(
+        within(panel()).getByRole("link", {
+          name: "View locked units in batch management",
+        }),
+      ).toHaveAttribute(
+        "href",
+        "/finished-goods/products/product-a?warehouseId=warehouse-b",
+      );
+      mocks.repack.mockResolvedValueOnce(receipt());
+      fireEvent.click(
+        screen.getByRole("button", { name: "Review available unit changes" }),
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Confirm save" }));
+      await waitFor(() => expect(mocks.repack).toHaveBeenCalledOnce());
+      expect(mocks.repack.mock.calls[0]?.[0]).toMatchObject({
+        warehouseId: "warehouse-b",
+        unitIds: ["B"],
+      });
+      await screen.findByRole("heading", { name: "Available units saved" });
     });
   });
 

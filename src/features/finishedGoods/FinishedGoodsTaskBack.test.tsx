@@ -477,7 +477,13 @@ it("the accepted available-units save consumes its review entry before the next 
     expectedRevision: 1,
   });
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "P-C" })).toBeVisible();
+  // Labels are listed only once the receipt's revision is the live one.
+  expect(
+    screen.getByText(
+      "Waiting for the saved version to load. Editing resumes when it arrives.",
+    ),
+  ).toBeVisible();
+  expect(screen.queryByRole("link", { name: "P-C" })).not.toBeInTheDocument();
   await back();
   await waitFor(() => expect(url()).toBe("/en/warehouse?search=origin#stock"));
 });

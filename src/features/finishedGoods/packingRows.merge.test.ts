@@ -223,6 +223,34 @@ describe("reapplyPlan", () => {
     expect(moved.blocks).toEqual(["SUBTOTAL"]);
     expect(moved.ready).toBe(false);
   });
+  it("ignores an unedited unit another session replaced, but not an edited one", () => {
+    const b3 = withIds({ ...saved, packages: [unit(50), unit(50), unit(50)] }, [
+      "A",
+      "B",
+      "C",
+    ]);
+    // Live: C was repacked into D by someone else; A is locked.
+    const live = withIds(
+      { ...saved, packages: [unit(50), unit(50), unit(50)] },
+      ["A", "B", "D"],
+    );
+    const editB = withIds(
+      { ...saved, packages: [unit(50), unit(50, 1200), unit(50)] },
+      ["A", "B", "C"],
+    );
+    expect(reapplyPlan(b3, editB, live, open, "PCS")).toMatchObject({
+      ready: true,
+      eligible: [{ unitId: "B" }],
+      blocks: [],
+    });
+    const editC = withIds(
+      { ...saved, packages: [unit(50), unit(50, 1200), unit(50, 900)] },
+      ["A", "B", "C"],
+    );
+    expect(reapplyPlan(b3, editC, live, open, "PCS").blocks).toEqual([
+      "CONFLICT",
+    ]);
+  });
   it("produces exactly the eligible unit IDs and packages, never batch-wide values", () => {
     const ready = plan(
       withIds({ ...saved, packages: [unit(50), unit(50, 1200)] }, ["A", "B"]),

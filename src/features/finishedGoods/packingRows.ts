@@ -478,9 +478,15 @@ export function reapplyPlan(
     if (editable(id)) plan.eligible.push({ unitId: id, index, next: l });
     else plan.locked.push({ unitId: id, index });
   });
-  // A local unit the saved version no longer has cannot be reapplied.
+  // A unit the saved version no longer has matters only if this draft edited
+  // it; unchanged units another session replaced are never remapped.
   if (
-    localIds.some((id) => !remoteIds.includes(id)) &&
+    localIds.some(
+      (id) =>
+        !remoteIds.includes(id) &&
+        packageIdentity(at(local, id)!) !==
+          packageIdentity(at(base, id) ?? { dimensionsChecked: false }),
+    ) &&
     !plan.blocks.includes("CONFLICT")
   )
     plan.blocks.push("CONFLICT");
