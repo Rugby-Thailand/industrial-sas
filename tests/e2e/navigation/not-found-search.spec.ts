@@ -1,0 +1,103 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const ready = (page: Page) =>
+  expect(page.getByTestId("navigation-ready")).toHaveAttribute(
+    "data-ready",
+    "true",
+  );
+const address = (page: Page) => {
+  const url = new URL(page.url());
+  return url.pathname + url.search + url.hash;
+};
+
+async function searchThenBack(page: Page, locale: "en" | "th", label: string) {
+  const origin = `/${locale}/previous`;
+  const unknown = `/${locale}/fixture-unknown/no-such/page?from=mail#top`;
+  await page.goto(origin);
+  await ready(page);
+  await page.goto(unknown);
+  await ready(page);
+
+  const trigger = page.getByRole("button", { name: label, exact: true });
+  await trigger.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  const input = dialog.getByRole("combobox");
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue("");
+  // The overlay lives on the same unknown path, keeping its query and hash.
+  expect(new URL(page.url()).pathname).toBe(
+    `/${locale}/fixture-unknown/no-such/page`,
+  );
+  expect(new URL(page.url()).searchParams.get("from")).toBe("mail");
+  expect(new URL(page.url()).hash).toBe("#top");
+  const body = await page.locator("body").innerText();
+  expect(body).not.toContain("no-such");
+
+  await page.goBack();
+  await expect(dialog).toHaveCount(0);
+  expect(address(page)).toBe(unknown);
+  await expect(trigger).toBeFocused();
+
+  await page.goBack();
+  await expect(page).toHaveURL(new RegExp(`${origin}$`));
+}
+
+test("a signed-in en reader searches from an unknown address and Back dismisses search before leaving", async ({
+  page,
+}) => {
+  await searchThenBack(page, "en", "Search pages");
+});
+
+test("a signed-in th reader searches from an unknown address and Back dismisses search before leaving", async ({
+  page,
+}) => {
+  await searchThenBack(page, "th", "ค้นหาเมนู");
+});
+
+test("a permitted search result opens after the dialog consumes its entry", async ({
+  page,
+}) => {
+  const unknown = "/en/fixture-unknown/missing#top";
+  await page.goto(unknown);
+  await ready(page);
+  await page.getByRole("button", { name: "Search pages", exact: true }).click();
+  const input = page.getByRole("dialog").getByRole("combobox");
+  await input.fill("อาคาร");
+  const option = page.getByRole("option").first();
+  await expect(option).toBeVisible();
+  await input.press("Enter");
+  await expect(page).not.toHaveURL(/fixture-unknown/);
+  await page.goBack();
+  await expect(page).toHaveURL(new RegExp(`${unknown}$`));
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("an unconfigured app keeps only the public ways out at 320px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/th/fixture-unknown-public/no-such");
+  await ready(page);
+  await expect(page.getByTestId("not-found-action")).toBeVisible();
+  await expect(page.getByTestId("not-found-search")).toHaveCount(0);
+  await page.keyboard.press("Control+k");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("the signed-in recovery row fits 320px in Thai", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/th/fixture-unknown/no-such");
+  await ready(page);
+  const search = page.getByTestId("not-found-search");
+  await expect(search).toBeVisible();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+  await search.click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.screenshot({
+    path: test.info().outputPath("not-found-search-th-320.png"),
+  });
+});

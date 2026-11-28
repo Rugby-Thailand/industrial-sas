@@ -1394,9 +1394,24 @@
         "src/components/ui/PageHeader#PageHeader",
         "src/components/ui/theme-toggle#ThemeToggle"
       ],
-      "expectation": "Unknown routes render the locale not-found boundary under the product wordmark. A retired address with an audited successor offers one plain link to that hub (its own gate decides access; no record identity is carried), with the start page as the secondary link; every other address offers only the start route, named neutrally as the start page. The footer's public About/Privacy/Terms links are plain pushes that add a normal history entry, so Back returns to this page. The wordmark's language button replaces the entry with the same path, query and hash in the other locale, adding no history entry. The header theme toggle is a visual preference and creates no history entry.",
-      "tests": ["src/app/[locale]/not-found.test.tsx"],
+      "expectation": "Unknown routes render the locale not-found boundary under the product wordmark. A retired address with an audited successor offers one plain link to that hub (its own gate decides access; no record identity is carried), with the start page as the secondary link; every other address offers only the start route, named neutrally as the start page. A signed-in member of a configured app also gets the shell's own global search (NotFoundSearch mounts the shared history tracker and GlobalSearchProvider; nothing is read for the address and it is never put in the query). Opening it adds the search Dialog's own foreground entry; Back dismisses it to the same unknown path with its locale, query and hash, and the next Back returns to the real origin. A permitted result consumes that entry before its guarded push. Signing out disables the provider, which closes an open dialog through its own entry and stops the shortcut; signed out or unconfigured, only the public ways out remain. The footer's public About/Privacy/Terms links are plain pushes that add a normal history entry, so Back returns to this page. The wordmark's language button replaces the entry with the same path, query and hash in the other locale, adding no history entry. The header theme toggle is a visual preference and creates no history entry.",
+      "tests": [
+        "src/app/[locale]/not-found.test.tsx",
+        "tests/e2e/navigation/not-found-search.spec.ts"
+      ],
       "cases": [
+        {
+          "file": "tests/e2e/navigation/not-found-search.spec.ts",
+          "name": "a signed-in en reader searches from an unknown address and Back dismisses search before leaving"
+        },
+        {
+          "file": "tests/e2e/navigation/not-found-search.spec.ts",
+          "name": "a signed-in th reader searches from an unknown address and Back dismisses search before leaving"
+        },
+        {
+          "file": "tests/e2e/navigation/not-found-search.spec.ts",
+          "name": "a permitted search result opens after the dialog consumes its entry"
+        },
         {
           "file": "src/app/[locale]/not-found.test.tsx",
           "name": "asks a %s reader to check the link and offers the start page"
@@ -1412,6 +1427,26 @@
         {
           "file": "src/app/[locale]/not-found.test.tsx",
           "name": "offers public pages that need no account, and no hub for unknown addresses"
+        },
+        {
+          "file": "src/app/[locale]/not-found.test.tsx",
+          "name": "keeps only the public ways out when the reader is signed out or identity is unconfigured"
+        },
+        {
+          "file": "src/app/[locale]/not-found.test.tsx",
+          "name": "offers no search to a signed-out reader on a configured app"
+        },
+        {
+          "file": "src/app/[locale]/not-found.test.tsx",
+          "name": "lets a signed-in %s reader search from an unknown address, and Back dismisses search before leaving"
+        },
+        {
+          "file": "src/app/[locale]/not-found.test.tsx",
+          "name": "opens a permitted result only after search consumes its own entry"
+        },
+        {
+          "file": "src/app/[locale]/not-found.test.tsx",
+          "name": "closes search through its own entry when the reader signs out"
         }
       ]
     },
@@ -1978,12 +2013,17 @@
       "id": "src/components/shell/search/GlobalSearchProvider.tsx#GlobalSearchProvider:state",
       "policy": "overlay",
       "integration": "delegated-overlay",
-      "expectation": "The search Dialog consumes its owned entry before dispatching a permitted destination after native popstate processing. The underlay draft survives dialog dismissal and departure still requires dirty/pending guard approval. Back/Forward preserve the actual origin locale, query and hash.",
+      "expectation": "The search Dialog consumes its owned entry before dispatching a permitted destination after native popstate processing. The underlay draft survives dialog dismissal and departure still requires dirty/pending guard approval. Back/Forward preserve the actual origin locale, query and hash. When a caller outside the shell disables the provider (the unknown-address page on sign-out), an open dialog closes through its own entry and no result is dispatched.",
       "tests": [
         "src/components/shell/search/GlobalSearch.test.tsx",
-        "src/components/shell/DesktopShell.navigation.test.tsx"
+        "src/components/shell/DesktopShell.navigation.test.tsx",
+        "src/app/[locale]/not-found.test.tsx"
       ],
       "cases": [
+        {
+          "file": "src/app/[locale]/not-found.test.tsx",
+          "name": "closes search through its own entry when the reader signs out"
+        },
         {
           "file": "src/components/shell/search/GlobalSearch.test.tsx",
           "name": "moves with arrows, ignores keys while an IME composes, clears on Escape and returns focus on the next Escape"
