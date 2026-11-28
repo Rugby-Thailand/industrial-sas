@@ -9,6 +9,32 @@ import {
   provider,
 } from "./validators";
 
+export const groupBy = v.union(
+  v.literal("detail"),
+  v.literal("user"),
+  v.literal("warehouse"),
+  v.literal("feature"),
+  v.literal("model"),
+);
+export const groupedRunStatus = v.union(
+  v.literal("BUILDING"),
+  v.literal("READY"),
+  v.literal("CHANGING"),
+  v.literal("TOO_LARGE"),
+  v.literal("INCOMPLETE"),
+  v.literal("TIMEZONE_CHANGED"),
+);
+/** One group: its key, the dimensions of its grouping, and its totals. */
+export const groupedRow = v.object({
+  key: v.string(),
+  feature: v.optional(feature),
+  actorUserId: v.optional(v.string()),
+  warehouseId: v.optional(v.string()),
+  requestedModel: v.optional(v.string()),
+  environment: v.optional(v.string()),
+  ...metricFields,
+});
+
 const dimensions = {
   feature,
   environment: v.string(),
@@ -94,6 +120,44 @@ export const aiUsageTables = {
    * row is revision 0. A day's revision is the sum of its shards, which
    * rises with every such write; readers use it to validate a staged read.
    */
+  /**
+   * Short-lived grouped breakdowns built on the server for one member
+   * (aiUsage/groupedRuns.ts). Additive; holds group IDs and totals only.
+   */
+  aiUsageGroupedRuns: defineTable(
+    tenantFields({
+      runKey: v.string(),
+      createdByUserId: v.id("users"),
+      createdAt: v.number(),
+      expiresAt: v.number(),
+      criteriaKey: v.string(),
+      from: v.string(),
+      to: v.string(),
+      timezone: v.string(),
+      feature: v.optional(feature),
+      actorUserId: v.optional(v.id("users")),
+      warehouseId: v.optional(v.id("warehouses")),
+      requestedModel: v.optional(v.string()),
+      environment: v.optional(v.string()),
+      groupBy: groupBy,
+      status: groupedRunStatus,
+      round: v.number(),
+      steps: v.number(),
+      dayCount: v.number(),
+      dayIndex: v.number(),
+      cursor: v.optional(v.string()),
+      dayRevision: v.optional(v.number()),
+      dayRevisions: v.array(v.number()),
+      groups: v.array(groupedRow),
+      dayGroups: v.array(groupedRow),
+      verifiedAt: v.optional(v.number()),
+    }),
+  )
+    .index("by_orgId_runKey", byOrg("runKey"))
+    .index(
+      "by_orgId_createdByUserId_createdAt",
+      byOrg("createdByUserId", "createdAt"),
+    ),
   aiUsageDayRevisions: defineTable(
     tenantFields({
       utcDay: v.number(),

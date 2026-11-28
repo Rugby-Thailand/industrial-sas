@@ -112,6 +112,7 @@ export const TENANT_TABLES = [
   "aiCostSettings",
   "aiUsageReportViews",
   "aiUsageDayRevisions",
+  "aiUsageGroupedRuns",
 ] as const;
 
 export type GlobalTableName = (typeof GLOBAL_TABLES)[number];
@@ -294,6 +295,7 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
     condition: ALWAYS,
   },
   { table: "aiCostSettings", key: ["orgId", "version"], condition: ALWAYS },
+  { table: "aiUsageGroupedRuns", key: ["orgId", "runKey"], condition: ALWAYS },
   {
     table: "aiUsageDayRevisions",
     key: ["orgId", "utcDay", "shard"],

@@ -10,6 +10,7 @@
 
 import type * as aiUsage_dimensions from "../aiUsage/dimensions.js";
 import type * as aiUsage_generation from "../aiUsage/generation.js";
+import type * as aiUsage_groupedRuns from "../aiUsage/groupedRuns.js";
 import type * as aiUsage_internal from "../aiUsage/internal.js";
 import type * as aiUsage_projection from "../aiUsage/projection.js";
 import type * as aiUsage_provision from "../aiUsage/provision.js";
@@ -217,6 +218,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   "aiUsage/dimensions": typeof aiUsage_dimensions;
   "aiUsage/generation": typeof aiUsage_generation;
+  "aiUsage/groupedRuns": typeof aiUsage_groupedRuns;
   "aiUsage/internal": typeof aiUsage_internal;
   "aiUsage/projection": typeof aiUsage_projection;
   "aiUsage/provision": typeof aiUsage_provision;

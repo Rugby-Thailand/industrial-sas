@@ -24,6 +24,10 @@ Deploy the backend first, then the frontend. A frontend running before this rele
 
 Deploy the backend first, then the frontend; an older frontend never calls the new queries. Every AI usage write now also advances one revision shard chosen by its summary key; concurrent writes conflict on it only when their keys share a shard (writes to one key already conflict on its summary row) and Convex retries them. No concurrent load test was run; watch AI usage mutation retries after the rollout. No production performance has been measured. To roll back, roll back the frontend first and keep the backend: a backend whose writes no longer advance revisions would let a newer frontend validate a read that a write changed. Keep the table; it holds no tenant content beyond day numbers and counters.
 
+## AI usage grouped runs (server-side grouping)
+
+`aiUsageGroupedRuns` and `aiUsage/groupedRuns:start`, `:step` and `:page` are additive and unreleased; see [the plan](../plans/ai-usage-server-grouping-2026-11-28.md). A run belongs to the member who started it in that organization and uses the existing `aiUsage.read` gate and Clerk scope precondition; anyone else gets `NOT_FOUND`. Runs expire 15 minutes after they start, each member keeps at most three live runs (a new one evicts the oldest), and a start deletes up to 20 of the member's expired runs. Each step reads at most 100 detail rows and rewrites its run document, which holds at most 500 groups. Deploy the backend before any frontend that uses runs; rolling back the frontend leaves each member's last runs until they expire and are removed by a later start. Do not drop the table as an incidental rollback.
+
 ## Home quick menus
 
 Deploy the preference table, the employee unread-event index and the four Home functions on Convex before promoting the frontend. Verify the index is ready, then launch the installed app at `/th/dashboard`, save a different pin order and check it after reload. Mark an employee notification read in another tab and verify the matching tile and inbox count update together.
