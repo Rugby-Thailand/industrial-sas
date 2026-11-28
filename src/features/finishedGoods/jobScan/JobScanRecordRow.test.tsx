@@ -113,15 +113,20 @@ it("renders a direct location pencil button for managers in English and Thai and
   });
   await user.click(actionsTrigger);
   await user.click(screen.getByRole("menuitem", { name: "Change location" }));
-  expect(onChangeLocation).toHaveBeenLastCalledWith(actionsTrigger);
+  // The handoff runs once the menu's own Back entry is consumed.
+  await waitFor(() =>
+    expect(onChangeLocation).toHaveBeenLastCalledWith(actionsTrigger),
+  );
 
   await user.click(actionsTrigger);
   await user.click(
     screen.getByRole("menuitem", { name: "Correct ticket details" }),
   );
-  expect(onEdit).toHaveBeenCalledOnce();
+  await waitFor(() => expect(onEdit).toHaveBeenCalledOnce());
 
-  await user.click(screen.getByRole("button", { name: "Archive record FO001" }));
+  await user.click(
+    screen.getByRole("button", { name: "Archive record FO001" }),
+  );
   expect(onDelete).toHaveBeenCalledOnce();
 
   show(
@@ -158,7 +163,7 @@ it("hides the direct location pencil button for viewers and disables it when bus
   ).toBeDisabled();
   expect(
     screen.getByRole("button", { name: "Actions for record FO004" }),
-  ).toBeDisabled();
+  ).toHaveAttribute("aria-disabled", "true");
   expect(
     screen.getByRole("button", { name: "Archive record FO004" }),
   ).toBeDisabled();

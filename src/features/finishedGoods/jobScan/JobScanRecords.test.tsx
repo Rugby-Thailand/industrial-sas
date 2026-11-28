@@ -332,7 +332,7 @@ describe("scanned record deletion", () => {
     });
     await user.click(actionsTrigger);
     await user.click(screen.getByRole("menuitem", { name: "Change location" }));
-    const dialog = screen.getByRole("dialog", { name: "Set location" });
+    const dialog = await screen.findByRole("dialog", { name: "Set location" });
     expect(dialog).toHaveTextContent("FO001");
     expect(dialog).toHaveTextContent("Current · Dock");
     expect(
@@ -1008,9 +1008,10 @@ describe("retained rows and scan recovery", () => {
     expect(
       screen.getByRole("button", { name: "Archive record FO001" }),
     ).toBeDisabled();
+    // Never natively disabled, so a closing Dialog can return focus to it.
     expect(
       screen.getByRole("button", { name: "Actions for record FO001" }),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
     expect(
       screen.getByRole("button", { name: "Set location for FO001" }),
     ).toBeDisabled();
@@ -1643,6 +1644,64 @@ it("successful location remap consumes review and picker before the next native 
   }
 });
 
+it("native Back dismisses the row actions menu before leaving, and a menu handoff leaves no dead entry", async () => {
+  window.history.replaceState(
+    { appNavigationIndex: 0 },
+    "",
+    "/en/finished-goods/scan?origin=kept#scanner",
+  );
+  const stop = trackAppHistory();
+  window.history.pushState(
+    {},
+    "",
+    "/en/finished-goods/scan/records?filter=keep#rows",
+  );
+  const user = userEvent.setup();
+  const view = renderWithIntl(<JobScanRecordsScreen />, {
+    locale: "en",
+    workspace: false,
+  });
+  const atRecords = () => {
+    expect(window.location.pathname).toBe("/en/finished-goods/scan/records");
+    expect(new URLSearchParams(window.location.search).get("filter")).toBe(
+      "keep",
+    );
+    expect(window.location.hash).toBe("#rows");
+  };
+  try {
+    const trigger = screen.getByRole("button", {
+      name: "Actions for record FO001",
+    });
+    // 1. Back with the menu open dismisses only the menu.
+    await user.click(trigger);
+    expect(await screen.findByRole("menu")).toBeVisible();
+    act(() => window.history.back());
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    atRecords();
+    // 2. A handoff consumes the menu entry before the Dialog opens; Close
+    //    returns focus to the trigger and the next Back leaves the page.
+    await user.click(trigger);
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Change location" }),
+    );
+    const picker = await screen.findByRole("dialog", { name: "Set location" });
+    await user.click(within(picker).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(picker).not.toBeInTheDocument());
+    await waitFor(() => expect(trigger).toHaveFocus());
+    atRecords();
+    act(() => window.history.back());
+    await waitFor(() =>
+      expect(window.location.pathname).toBe("/en/finished-goods/scan"),
+    );
+    expect(window.location.search + window.location.hash).toBe(
+      "?origin=kept#scanner",
+    );
+  } finally {
+    view.unmount();
+    stop();
+  }
+});
+
 it("successful deletion consumes confirmation before the next native Back without a stale pending prompt", async () => {
   window.history.replaceState(
     { appNavigationIndex: 0 },
@@ -1783,7 +1842,7 @@ it("opens the location Dialog from a row pencil button, shows Thai/English conte
   });
   await user.click(actionsTrigger);
   await user.click(screen.getByRole("menuitem", { name: "Change location" }));
-  const setDialog = screen.getByRole("dialog", { name: "Set location" });
+  const setDialog = await screen.findByRole("dialog", { name: "Set location" });
   await user.click(within(setDialog).getByRole("button", { name: "Close" }));
   await waitFor(() => expect(setDialog).not.toBeInTheDocument());
   await waitFor(() => expect(actionsTrigger).toHaveFocus());

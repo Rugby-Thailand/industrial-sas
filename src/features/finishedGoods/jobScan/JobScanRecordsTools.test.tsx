@@ -464,6 +464,8 @@ async function openRowAiEdit(user: ReturnType<typeof userEvent.setup>) {
     screen.getByRole("button", { name: "Actions for record FO12345" }),
   );
   await user.click(screen.getByRole("menuitem", { name: /edit.*with AI/i }));
+  // The Back-owned menu consumes its entry before the AI Dialog opens.
+  await screen.findByRole("dialog", { name: "Edit with AI" });
 }
 
 async function openManualEditorFromAi() {

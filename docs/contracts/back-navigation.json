@@ -10767,6 +10767,19 @@
       ]
     },
     {
+      "id": "src/features/finishedGoods/jobScan/JobScanRecordRow.tsx#JobScanRecordRow:menuOpen",
+      "policy": "overlay",
+      "integration": "useBackDisclosure",
+      "expectation": "The row actions menu is a Back-owned foreground: native Back dismisses it before leaving the ledger (route, query and hash kept) and Forward reopens it. Correct ticket details, Edit with AI and Change location consume the menu entry through the disclosure's complete() handoff before their Dialog opens, after moving focus to the stable trigger, so each Dialog closes back to the trigger and the next Back leaves the page without a dead entry. The trigger is aria-disabled (never natively disabled) while the ledger is busy and refuses to reopen.",
+      "tests": ["src/features/finishedGoods/jobScan/JobScanRecords.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanRecords.test.tsx",
+          "name": "native Back dismisses the row actions menu before leaving, and a menu handoff leaves no dead entry"
+        }
+      ]
+    },
+    {
       "id": "src/features/hr/CorrectionForm.tsx#CorrectionForm:loadedReturn",
       "policy": "presentation",
       "uses": ["branch", "return"],
