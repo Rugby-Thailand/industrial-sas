@@ -4499,6 +4499,37 @@
       ]
     },
     {
+      "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWorkflow:unconfirmedSave",
+      "policy": "presentation",
+      "expectation": "Marks a dispatched save whose outcome this tab has not confirmed, from dispatch until its (possibly replayed) success. It only holds the resumable-draft autosave, so a committed save with a lost response is never written back as a draft; it opens no foreground and creates or consumes no history entry.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "and",
+          "truthy": [
+            "div",
+            "src/components/ui/Notice#Notice[role=status]",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": ["p[role=status]"],
+          "falsy": []
+        }
+      ],
+      "tests": [
+        "src/features/finishedGoods/jobScan/JobScanScreen.draftSave.test.tsx"
+      ],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanScreen.draftSave.test.tsx",
+          "name": "a save that committed with a lost response never leaves its tickets offered as a draft"
+        }
+      ]
+    },
+    {
       "id": "src/features/finishedGoods/jobScan/LocationImageReader.tsx#LocationImageReader:busy",
       "policy": "presentation",
       "expectation": "Image processing shows inline progress and disables retry within the retained owned Photo AI acquisition; no independent predecessor is created.",

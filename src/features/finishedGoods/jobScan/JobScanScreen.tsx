@@ -265,6 +265,9 @@ function JobScanWorkflow({
     receipt: string;
   }>();
   const saving = operation.busy;
+  // A dispatched save whose outcome this tab has not seen may have committed:
+  // autosave must not turn its tickets into a draft offered after reload.
+  const [unconfirmedSave, setUnconfirmedSave] = useState(false);
   // Stop late camera/file callbacks synchronously, before React commits busy UI.
   const acquisitionBlocked = useRef(false);
   const reviewedDuplicates = useRef(new Set<string>());
@@ -336,7 +339,7 @@ function JobScanWorkflow({
     warehouseId,
     tickets,
     location,
-    saving,
+    saving: saving || unconfirmedSave,
   });
   const draft = useNavigationDraft({
     workflowScope: `job-scan:${warehouseId}`,
@@ -590,12 +593,14 @@ function JobScanWorkflow({
     }
     const command = pinnedSave.current.args;
     const requestId = command.requestId;
+    setUnconfirmedSave(true);
     const result = await operation.run(
       async () => requireWritten(await save(command)),
       () => {
         // Current completion only: a stale or unmounted save changes nothing.
         operation.clearRequests();
         pinnedSave.current = null;
+        setUnconfirmedSave(false);
         currentTickets.forEach(releasePreview);
         draft.settle();
         resumable.settled();
