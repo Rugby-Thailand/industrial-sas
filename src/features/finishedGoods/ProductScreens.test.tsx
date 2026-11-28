@@ -251,6 +251,54 @@ it("marks and focuses the linked customer selector the write refused", async () 
   expect(screen.getAllByRole("alert")).toHaveLength(1);
 });
 
+it.each([
+  ["focuses it once its options finish loading", false],
+  ["keeps a control the person chose while it loaded", true],
+])(
+  "a customer refusal that arrives while the selector is loading %s",
+  async (_title, moveFocus) => {
+    mocks.canReadCustomers = true;
+    let customersLoaded = false;
+    const fallback = mocks.query.getMockImplementation()!;
+    mocks.query.mockImplementation((name, args) =>
+      name.endsWith(":searchCustomerOptions")
+        ? customersLoaded
+          ? querySuccess({ items: [], hasMore: false })
+          : undefined
+        : fallback(name, args),
+    );
+    mocks.save.mockResolvedValueOnce(
+      writeFailure("FIELD_INVALID", "customerId"),
+    );
+    const view = renderWithIntl(<ProductScreen productId="product-a" />, {
+      locale: "en",
+      workspace: false,
+      preserveProviders: true,
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Save product details" }),
+    );
+    const customer = await screen.findByRole("combobox", { name: "Customer" });
+    await waitFor(() =>
+      expect(customer).toHaveAttribute("aria-invalid", "true"),
+    );
+    // The refusal precedes the options: the selector is still disabled.
+    expect(customer).toBeDisabled();
+    expect(customer).not.toHaveFocus();
+    const notes = screen.getByRole("textbox", { name: "Customer reference" });
+    if (moveFocus) act(() => notes.focus());
+    customersLoaded = true;
+    view.rerender(<ProductScreen productId="product-a" />);
+    await waitFor(() => expect(customer).toBeEnabled());
+    if (moveFocus) expect(notes).toHaveFocus();
+    else expect(customer).toHaveFocus();
+    // One-shot: a later render never takes focus back.
+    act(() => notes.focus());
+    view.rerender(<ProductScreen productId="product-a" />);
+    expect(notes).toHaveFocus();
+  },
+);
+
 it("keeps a customer refusal in the form notice when the selector is not available", async () => {
   mocks.save.mockResolvedValueOnce(writeFailure("FIELD_INVALID", "customerId"));
   renderProduct("product-a");
