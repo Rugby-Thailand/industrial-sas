@@ -1,0 +1,32 @@
+// Private upload probe tables v1. Spliced only into the harness's private
+// schema copy by withLocalConvex({ fixtureTables }); never in convex/schema.ts.
+import { defineTable } from "convex/server";
+import { v } from "convex/values";
+
+export const FIXTURE_TABLES = {
+  /** One expected upload: who, which tenant, exact SHA-256 (hex) and size. */
+  probeUploadIntents: defineTable({
+    orgId: v.id("organizations"),
+    userId: v.id("users"),
+    sha256: v.string(),
+    size: v.number(),
+    createdAt: v.number(),
+    expiresAt: v.number(),
+    consumedAt: v.optional(v.number()),
+  }),
+  /** A claimed blob; a storage ID can be claimed once, by one tenant. */
+  probeDocuments: defineTable({
+    orgId: v.id("organizations"),
+    ownerUserId: v.id("users"),
+    storageId: v.id("_storage"),
+    sha256: v.string(),
+    size: v.number(),
+  }).index("by_storageId", ["storageId"]),
+  /** Comparison: the repository's in-database bytes, split into chunks. */
+  probeChunks: defineTable({
+    orgId: v.id("organizations"),
+    documentKey: v.string(),
+    index: v.number(),
+    base64: v.string(),
+  }).index("by_documentKey_index", ["documentKey", "index"]),
+};

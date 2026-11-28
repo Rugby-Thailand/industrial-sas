@@ -1,0 +1,415 @@
+{
+  "status": "passed",
+  "backend": "precompiled-2026-10-06-a3538c6",
+  "fixtureVersion": "private-upload-probe-v1",
+  "fixtureSha256": "463ea8a5002cf8378ee9038cd677799d70be300c27fc25af157b0a82cc21a83f",
+  "tablesSha256": "5c077bb6a26566611f6ae11eeed32090ae797814f91ea0db280d91ba9a6502fc",
+  "syntheticPdfBytes": 262144,
+  "uploadUrlShape": {
+    "origin": "owned loopback origin",
+    "path": "/api/storage/upload",
+    "queryParameters": ["token"],
+    "tokenLength": 142
+  },
+  "httpUploadMs": {
+    "first": 12.98
+  },
+  "checks": {
+    "upload accepted": {
+      "observed": 200,
+      "expected": 200,
+      "pass": true
+    },
+    "tampered upload token": {
+      "observed": "refused",
+      "expected": "refused",
+      "pass": true
+    },
+    "owner attach": {
+      "observed": true,
+      "expected": true,
+      "pass": true
+    },
+    "same storage ID claimed again": {
+      "observed": "STORAGE_ALREADY_CLAIMED",
+      "expected": "STORAGE_ALREADY_CLAIMED",
+      "pass": true
+    },
+    "other tenant claims known storage ID": {
+      "observed": "STORAGE_ALREADY_CLAIMED",
+      "expected": "STORAGE_ALREADY_CLAIMED",
+      "pass": true
+    },
+    "consumed intent reused": {
+      "observed": "INTENT_CONSUMED",
+      "expected": "INTENT_CONSUMED",
+      "pass": true
+    },
+    "another actor's intent": {
+      "observed": "INTENT_NOT_FOUND",
+      "expected": "INTENT_NOT_FOUND",
+      "pass": true
+    },
+    "upload URL enforces size/type": {
+      "observed": "no",
+      "expected": "no",
+      "pass": true
+    },
+    "mismatched blob claimed": {
+      "observed": "SIZE_MISMATCH",
+      "expected": "SIZE_MISMATCH",
+      "pass": true
+    },
+    "same-size, different-hash blob claimed": {
+      "observed": "HASH_MISMATCH",
+      "expected": "HASH_MISMATCH",
+      "pass": true
+    },
+    "unclaimed blob older than intent": {
+      "observed": "STORAGE_PREDATES_INTENT",
+      "expected": "STORAGE_PREDATES_INTENT",
+      "pass": true
+    },
+    "syntactically forged storage ID": {
+      "observed": "rejected by argument validation",
+      "expected": "rejected by argument validation",
+      "pass": true
+    },
+    "owner read bytes match": {
+      "observed": true,
+      "expected": true,
+      "pass": true
+    },
+    "same-tenant non-owner read": {
+      "observed": "NOT_FOUND",
+      "expected": "NOT_FOUND",
+      "pass": true
+    },
+    "other-tenant read": {
+      "observed": "NOT_FOUND",
+      "expected": "NOT_FOUND",
+      "pass": true
+    },
+    "unauthenticated read": {
+      "observed": "NOT_FOUND",
+      "expected": "NOT_FOUND",
+      "pass": true
+    },
+    "read result carries no URL": {
+      "observed": "[\"bytes\",\"ok\"]",
+      "expected": "[\"bytes\",\"ok\"]",
+      "pass": true
+    },
+    "platform getUrl readable without any credential": {
+      "observed": true,
+      "expected": true,
+      "pass": true
+    },
+    "read after recorded hash diverges": {
+      "observed": "INTEGRITY_FAILED",
+      "expected": "INTEGRITY_FAILED",
+      "pass": true
+    },
+    "chunked read verifies": {
+      "observed": true,
+      "expected": true,
+      "pass": true
+    },
+    "chunked other-tenant read": {
+      "observed": "NOT_FOUND",
+      "expected": "NOT_FOUND",
+      "pass": true
+    },
+    "naked URL after delete": {
+      "observed": "gone",
+      "expected": "gone",
+      "pass": true
+    },
+    "read after delete": {
+      "observed": "NOT_FOUND",
+      "expected": "NOT_FOUND",
+      "pass": true
+    },
+    "unclaimed blobs swept": {
+      "observed": 3,
+      "expected": 3,
+      "pass": true
+    },
+    "storage/documents/chunks left": {
+      "observed": "{\"chunks\":0,\"documents\":0,\"storage\":0}",
+      "expected": "{\"chunks\":0,\"documents\":0,\"storage\":0}",
+      "pass": true
+    }
+  },
+  "findings": {
+    "uploadUrlSingleUse": {
+      "observed": "no: a second POST stored another blob",
+      "consequence": "The upload URL is a bearer capability until it expires; the claim must consume the intent and unclaimed blobs must be swept."
+    },
+    "platformSha256Format": "base64"
+  },
+  "sources": {
+    "executionTimeMs": "GET /api/stream_function_logs (convex logs --jsonl) executionTime (s → ms, wall clock inside the backend)",
+    "userExecutionTimeMs": "GET /api/stream_function_logs (convex logs --jsonl) userExecutionTime (s → ms, when reported)",
+    "usageStats": "GET /api/stream_function_logs (convex logs --jsonl) usageStats (bytes / documents / index rows; memoryUsedMb looked fixed at 64 and is not relied on)",
+    "returnBytes": "GET /api/stream_function_logs (convex logs --jsonl) returnBytes",
+    "requestId": "GET /api/stream_function_logs (convex logs --jsonl) requestId / executionId",
+    "occ": "GET /api/stream_function_logs (convex logs --jsonl) occInfo (retryCount, table) and willRetry",
+    "clientRoundTripMs": "performance.now() around the client call (guarded node:http transport; ownership verified before the window)",
+    "backendProcessCpuSecondsDelta": "owned backend PID user+system CPU before/after the call (ps or /proc); process-wide, includes background work, ~10 ms resolution; null when unreadable"
+  },
+  "unavailable": {
+    "perTransactionCpuTime": "The pinned backend's execution record has no CPU-time field; only wall-clock executionTime and process-wide CPU are measured.",
+    "uploadUrlExpiry": "Not measured: waiting out the platform's upload-token lifetime is outside this run; treat the URL as a reusable bearer capability for its whole, unmeasured lifetime.",
+    "uploadHttpUsage": "Upload POSTs are HTTP storage requests, not function executions, so no usageStats row exists for them."
+  },
+  "rows": [
+    {
+      "call": "beginUpload",
+      "identifier": "uploadProbe:beginUpload",
+      "udfType": "Mutation",
+      "identityType": "member_acting_user",
+      "requestId": "03e87daf8ef0ae24",
+      "executionId": "aa678535-d5ab-4e74-87dd-61911f181880",
+      "outcome": "success",
+      "clientOutcome": "returned",
+      "cachedResult": false,
+      "occ": {
+        "info": null,
+        "willRetry": false
+      },
+      "measured": {
+        "executionTimeMs": 36.242208999999995,
+        "userExecutionTimeMs": 6.887129,
+        "returnBytes": 262,
+        "usageStats": {
+          "databaseReadBytes": 936,
+          "databaseWriteBytes": 269,
+          "databaseIoReadBytes": 936,
+          "databaseIoWriteBytes": 269,
+          "databaseReadDocuments": 3,
+          "databaseWriteDocuments": 1,
+          "databaseWriteIndexRows": 2,
+          "storageReadBytes": 0,
+          "storageWriteBytes": 0,
+          "vectorIndexReadBytes": 0,
+          "vectorIndexWriteBytes": 0,
+          "textIndexQueryBytes": 0,
+          "textIndexWriteQueryBytes": 0,
+          "vectorIndexReadQueryBytes": 0,
+          "vectorIndexWriteQueryBytes": 0,
+          "networkEgressBytes": 0,
+          "memoryUsedMb": 64
+        },
+        "clientRoundTripMs": 40.02,
+        "backendProcessCpuSecondsDelta": 0.04
+      }
+    },
+    {
+      "call": "attach",
+      "identifier": "uploadProbe:attach",
+      "udfType": "Mutation",
+      "identityType": "member_acting_user",
+      "requestId": "667693e0f3758511",
+      "executionId": "bf74c896-a953-4c1a-9935-557ac84f8659",
+      "outcome": "success",
+      "clientOutcome": "returned",
+      "cachedResult": false,
+      "occ": {
+        "info": null,
+        "willRetry": false
+      },
+      "measured": {
+        "executionTimeMs": 14.001958,
+        "userExecutionTimeMs": 7.971456,
+        "returnBytes": 91,
+        "usageStats": {
+          "databaseReadBytes": 1474,
+          "databaseWriteBytes": 679,
+          "databaseIoReadBytes": 1474,
+          "databaseIoWriteBytes": 679,
+          "databaseReadDocuments": 5,
+          "databaseWriteDocuments": 2,
+          "databaseWriteIndexRows": 5,
+          "storageReadBytes": 0,
+          "storageWriteBytes": 0,
+          "vectorIndexReadBytes": 0,
+          "vectorIndexWriteBytes": 0,
+          "textIndexQueryBytes": 0,
+          "textIndexWriteQueryBytes": 0,
+          "vectorIndexReadQueryBytes": 0,
+          "vectorIndexWriteQueryBytes": 0,
+          "networkEgressBytes": 0,
+          "memoryUsedMb": 64
+        },
+        "clientRoundTripMs": 45.47,
+        "backendProcessCpuSecondsDelta": 0.01
+      }
+    },
+    {
+      "call": "readDocument",
+      "identifier": "uploadProbe:readDocument",
+      "udfType": "Action",
+      "identityType": "member_acting_user",
+      "requestId": "97cb0f13f37a5e64",
+      "executionId": "99984c58-8df2-4458-998b-4212f2ecd73b",
+      "outcome": "success",
+      "clientOutcome": "returned",
+      "cachedResult": false,
+      "occ": {
+        "info": null,
+        "willRetry": false
+      },
+      "measured": {
+        "executionTimeMs": 31.541292,
+        "userExecutionTimeMs": 27.875207999999997,
+        "returnBytes": 349561,
+        "usageStats": {
+          "databaseReadBytes": 0,
+          "databaseWriteBytes": 0,
+          "databaseIoReadBytes": 0,
+          "databaseIoWriteBytes": 0,
+          "databaseReadDocuments": 0,
+          "databaseWriteDocuments": 0,
+          "databaseWriteIndexRows": 0,
+          "storageReadBytes": 262144,
+          "storageWriteBytes": 0,
+          "vectorIndexReadBytes": 0,
+          "vectorIndexWriteBytes": 0,
+          "textIndexQueryBytes": 0,
+          "textIndexWriteQueryBytes": 0,
+          "vectorIndexReadQueryBytes": 0,
+          "vectorIndexWriteQueryBytes": 0,
+          "networkEgressBytes": 0,
+          "memoryUsedMb": 64
+        },
+        "clientRoundTripMs": 38.61,
+        "backendProcessCpuSecondsDelta": 0.03
+      }
+    },
+    {
+      "call": "storeChunked",
+      "identifier": "uploadProbe:storeChunked",
+      "udfType": "Mutation",
+      "identityType": "member_acting_user",
+      "requestId": "f4bdb8ed1b71395c",
+      "executionId": "9ed59e0f-74cd-40c9-b835-00b6a2abcc3f",
+      "outcome": "success",
+      "clientOutcome": "returned",
+      "cachedResult": false,
+      "occ": {
+        "info": null,
+        "willRetry": false
+      },
+      "measured": {
+        "executionTimeMs": 9.9115,
+        "userExecutionTimeMs": 7.110289,
+        "returnBytes": 11,
+        "usageStats": {
+          "databaseReadBytes": 936,
+          "databaseWriteBytes": 349788,
+          "databaseIoReadBytes": 936,
+          "databaseIoWriteBytes": 349788,
+          "databaseReadDocuments": 3,
+          "databaseWriteDocuments": 1,
+          "databaseWriteIndexRows": 3,
+          "storageReadBytes": 0,
+          "storageWriteBytes": 0,
+          "vectorIndexReadBytes": 0,
+          "vectorIndexWriteBytes": 0,
+          "textIndexQueryBytes": 0,
+          "textIndexWriteQueryBytes": 0,
+          "vectorIndexReadQueryBytes": 0,
+          "vectorIndexWriteQueryBytes": 0,
+          "networkEgressBytes": 0,
+          "memoryUsedMb": 64
+        },
+        "clientRoundTripMs": 24.41,
+        "backendProcessCpuSecondsDelta": 0.01
+      }
+    },
+    {
+      "call": "readChunked",
+      "identifier": "uploadProbe:readChunked",
+      "udfType": "Query",
+      "identityType": "member_acting_user",
+      "requestId": "6303ab2a83f6f82f",
+      "executionId": "948001db-5197-4bec-973a-710350a874f1",
+      "outcome": "success",
+      "clientOutcome": "returned",
+      "cachedResult": false,
+      "occ": {
+        "info": null,
+        "willRetry": false
+      },
+      "measured": {
+        "executionTimeMs": 53.278290999999996,
+        "userExecutionTimeMs": 38.771916,
+        "returnBytes": 27,
+        "usageStats": {
+          "databaseReadBytes": 350691,
+          "databaseWriteBytes": 0,
+          "databaseIoReadBytes": 350691,
+          "databaseIoWriteBytes": 0,
+          "databaseReadDocuments": 4,
+          "databaseWriteDocuments": 0,
+          "databaseWriteIndexRows": 0,
+          "storageReadBytes": 0,
+          "storageWriteBytes": 0,
+          "vectorIndexReadBytes": 0,
+          "vectorIndexWriteBytes": 0,
+          "textIndexQueryBytes": 0,
+          "textIndexWriteQueryBytes": 0,
+          "vectorIndexReadQueryBytes": 0,
+          "vectorIndexWriteQueryBytes": 0,
+          "networkEgressBytes": 0,
+          "memoryUsedMb": 64
+        },
+        "clientRoundTripMs": 57.56,
+        "backendProcessCpuSecondsDelta": 0.04
+      }
+    },
+    {
+      "call": "deleteDocument",
+      "identifier": "uploadProbe:deleteDocument",
+      "udfType": "Mutation",
+      "identityType": "member_acting_user",
+      "requestId": "b85ba0fda983fa2f",
+      "executionId": "32ae9032-4a96-4b54-9dbc-2893f7ce0d2c",
+      "outcome": "success",
+      "clientOutcome": "returned",
+      "cachedResult": false,
+      "occ": {
+        "info": null,
+        "willRetry": false
+      },
+      "measured": {
+        "executionTimeMs": 7.818333,
+        "userExecutionTimeMs": 2.3762890000000003,
+        "returnBytes": 11,
+        "usageStats": {
+          "databaseReadBytes": 1496,
+          "databaseWriteBytes": 0,
+          "databaseIoReadBytes": 1496,
+          "databaseIoWriteBytes": 0,
+          "databaseReadDocuments": 5,
+          "databaseWriteDocuments": 1,
+          "databaseWriteIndexRows": 3,
+          "storageReadBytes": 0,
+          "storageWriteBytes": 0,
+          "vectorIndexReadBytes": 0,
+          "vectorIndexWriteBytes": 0,
+          "textIndexQueryBytes": 0,
+          "textIndexWriteQueryBytes": 0,
+          "vectorIndexReadQueryBytes": 0,
+          "vectorIndexWriteQueryBytes": 0,
+          "networkEgressBytes": 0,
+          "memoryUsedMb": 64
+        },
+        "clientRoundTripMs": 10.65,
+        "backendProcessCpuSecondsDelta": 0
+      }
+    }
+  ],
+  "note": "Synthetic identities and synthetic PDF-shaped bytes only; owned loopback backend; sequential single samples."
+}

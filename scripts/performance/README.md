@@ -187,3 +187,13 @@ listener on the port (`lsof`, required) and returns its random instance name.
 callers would still be proxied. Ports are probed then bound by the backend; if
 another process takes one in between, startup or ownership fails closed before
 any credential is sent — rerun to pick new ports.
+
+## Private upload feasibility probe (UX037 phase C)
+
+`LOOPBACK_HARNESS_OPT_IN=1 node scripts/performance/convex-private-upload-probe.mjs`
+uses the same harness, plus fixture-only tables that are spliced into the private
+schema copy (`withLocalConvex({ fixtureTables })`). It checks intent → upload →
+claim → server-only read → delete/sweep for Convex file storage against
+synthetic PDF-shaped bytes, and compares in-database chunk documents. Results
+and the design are in
+`docs/plans/ux037-private-payslip-storage-2026-11-28/`.

@@ -66,6 +66,7 @@ export async function readExecutions({ guard, key }) {
 export async function measured({ guard, pid }, label, identifier, call) {
   await guard.verify();
   const cpuBefore = processCpuSeconds(pid);
+  const startedAt = Date.now();
   const started = performance.now();
   let result, error;
   try {
@@ -74,9 +75,11 @@ export async function measured({ guard, pid }, label, identifier, call) {
     error = caught;
   }
   const clientMs = performance.now() - started;
+  const endedAt = Date.now();
   const cpuAfter = processCpuSeconds(pid);
   return {
     label,
+    window: [startedAt, endedAt],
     identifier,
     result,
     error,
@@ -87,43 +90,34 @@ export async function measured({ guard, pid }, label, identifier, call) {
 }
 
 /**
- * Join sequential samples to execution records. Correlation is by function
- * identifier and order, valid only because each sample runs alone in
- * sequence; concurrent/load runs must correlate by requestId instead.
+ * Join sequential samples to execution records: the one record of the
+ * sample's function whose completion falls inside the sample's own client
+ * window. Valid only because samples run one at a time; concurrent/load runs
+ * must correlate by requestId instead.
  */
 export async function executionRows(context, samples) {
-  const pattern = (identifier) => {
+  const ofFunction = (identifier) => {
     const [module, name] = identifier.split(":");
     return (entry) =>
       entry.identifier === identifier ||
       entry.identifier === `${module}.js:${name}`;
   };
-  const counts = new Map();
-  for (const sample of samples)
-    counts.set(sample.identifier, (counts.get(sample.identifier) ?? 0) + 1);
+  const completedMs = (entry) =>
+    entry.timestamp < 1e11 ? entry.timestamp * 1000 : entry.timestamp;
+  const within = (sample) => (entry) =>
+    ofFunction(sample.identifier)(entry) &&
+    completedMs(entry) >= sample.window[0] - 5 &&
+    completedMs(entry) <= sample.window[1] + 5;
   let executions = [];
   for (let retry = 0; retry < 50; retry++) {
     executions = await readExecutions(context);
-    if (
-      [...counts].every(
-        ([identifier, count]) =>
-          executions.filter(pattern(identifier)).length >= count,
-      )
-    )
-      break;
+    if (samples.every((sample) => executions.some(within(sample)))) break;
     await new Promise((done) => setTimeout(done, 100));
   }
-  const seen = new Map();
   return samples.map((sample) => {
-    const matches = executions.filter(pattern(sample.identifier));
-    assert.equal(
-      matches.length,
-      counts.get(sample.identifier),
-      `EXECUTION_RECORDS_${sample.label}`,
-    );
-    const index = seen.get(sample.identifier) ?? 0;
-    seen.set(sample.identifier, index + 1);
-    const entry = matches[index];
+    const matches = executions.filter(within(sample));
+    assert.equal(matches.length, 1, `EXECUTION_RECORD_${sample.label}`);
+    const [entry] = matches;
     return {
       call: sample.label,
       identifier: entry.identifier,

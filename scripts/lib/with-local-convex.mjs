@@ -5,6 +5,7 @@ import {
   cpSync,
   mkdtempSync,
   mkdirSync,
+  readFileSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -50,6 +51,25 @@ export function envProxyModeActive(
   );
 }
 
+/**
+ * Test-only tables for a fixture: copy the module (exporting FIXTURE_TABLES)
+ * and splice it into the PRIVATE copy's schema. The repository schema is
+ * never modified, so these tables cannot reach a real deployment.
+ */
+function addFixtureTables(convexDir, { source, module }) {
+  assert.match(module, /^[A-Za-z]+\.ts$/, "FIXTURE_TABLES_MODULE_INVALID");
+  cpSync(source, join(convexDir, module));
+  const schemaPath = join(convexDir, "schema.ts");
+  const schema = readFileSync(schemaPath, "utf8");
+  const anchor = "const schema = defineSchema({\n";
+  assert.equal(schema.split(anchor).length, 2, "FIXTURE_TABLES_ANCHOR_MISSING");
+  writeFileSync(
+    schemaPath,
+    `import { FIXTURE_TABLES } from "./${module.slice(0, -3)}";\n` +
+      schema.replace(anchor, `${anchor}  ...FIXTURE_TABLES,\n`),
+  );
+}
+
 export function redact(text, secrets) {
   let out = String(text ?? "");
   for (const secret of secrets)
@@ -73,11 +93,12 @@ async function stopChild(child) {
  * takes a port in between, startup or the ownership check fails closed and
  * no credential is sent (rerun to pick new ports).
  * @param {{ issuer: string, fixture?: { source: URL | string, module: string },
+ *   fixtureTables?: { source: URL | string, module: string },
  *   allowLocalSeed?: boolean, deploymentEnv?: Record<string, string> }} options
  * @param {(context: any) => Promise<any>} run
  */
 export async function withLocalConvex(
-  { issuer, fixture, allowLocalSeed, deploymentEnv = {} },
+  { issuer, fixture, fixtureTables, allowLocalSeed, deploymentEnv = {} },
   run,
 ) {
   if (envProxyModeActive())
@@ -105,6 +126,7 @@ export async function withLocalConvex(
     );
     if (fixture)
       cpSync(fixture.source, join(project, "convex", fixture.module));
+    if (fixtureTables) addFixtureTables(join(project, "convex"), fixtureTables);
     // Public, checksum-verified artifact download; no credential involved.
     const binary = await downloadPinnedBackend(owned, env, fetch, abort.signal);
     const instanceName = `anonymous-agent-${randomBytes(8).toString("hex")}`;

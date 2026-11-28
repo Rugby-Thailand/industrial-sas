@@ -1,0 +1,339 @@
+// Private upload probe fixture v1. Copied only into the harness's private
+// project copy as convex/uploadProbe.ts. Every entry point refuses unless the
+// owned backend holds the per-run nonce. Synthetic bytes only.
+import {
+  action,
+  internalMutation,
+  internalQuery,
+  mutation,
+  query,
+  type QueryCtx,
+} from "./_generated/server";
+import { internal } from "./_generated/api";
+import { v } from "convex/values";
+import type { Id } from "./_generated/dataModel";
+import { DEFAULT_ORGANIZATION_SETTINGS } from "./lib/organizationDefaults";
+
+export const FIXTURE_VERSION = "private-upload-probe-v1";
+const MAX_BYTES = 4 * 1024 * 1024;
+const INTENT_TTL_MS = 10 * 60 * 1000;
+
+function requireHarness(nonce: string) {
+  const expected = process.env.LOOPBACK_HARNESS_NONCE;
+  if (!expected || expected.length < 32 || nonce !== expected)
+    throw new Error("LOOPBACK_HARNESS_ONLY");
+}
+const fail = (code: string) => ({ ok: false as const, code });
+
+/** Tenant-bound actor from the verified identity: user + active membership. */
+async function actorOf(ctx: QueryCtx) {
+  const identity = await ctx.auth.getUserIdentity();
+  const orgSubject = identity?.org_id;
+  if (!identity || typeof orgSubject !== "string") return null;
+  const user = await ctx.db
+    .query("users")
+    .withIndex("by_clerkUserId", (q) => q.eq("clerkUserId", identity.subject))
+    .unique();
+  const org = await ctx.db
+    .query("organizations")
+    .withIndex("by_clerkOrganizationId", (q) =>
+      q.eq("clerkOrganizationId", orgSubject),
+    )
+    .unique();
+  if (!user || !org) return null;
+  const membership = await ctx.db
+    .query("memberships")
+    .withIndex("by_orgId_userId", (q) =>
+      q.eq("orgId", org._id).eq("userId", user._id),
+    )
+    .unique();
+  return membership?.status === "ACTIVE"
+    ? { orgId: org._id, userId: user._id }
+    : null;
+}
+
+const hex = (bytes: ArrayBuffer) =>
+  [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
+const hexToBase64 = (value: string) =>
+  btoa(String.fromCharCode(...value.match(/../g)!.map((h) => parseInt(h, 16))));
+const sha256Hex = async (bytes: ArrayBuffer) =>
+  hex(await crypto.subtle.digest("SHA-256", bytes));
+
+export const seed = internalMutation({
+  args: {
+    nonce: v.string(),
+    members: v.array(v.object({ subject: v.string(), orgSubject: v.string() })),
+  },
+  handler: async (ctx, { nonce, members }) => {
+    requireHarness(nonce);
+    const orgs = new Map<string, Id<"organizations">>();
+    for (const { subject, orgSubject } of members) {
+      let orgId = orgs.get(orgSubject);
+      if (!orgId) {
+        orgId = await ctx.db.insert("organizations", {
+          clerkOrganizationId: orgSubject,
+          name: "Synthetic probe organization",
+          status: "ACTIVE",
+          settings: DEFAULT_ORGANIZATION_SETTINGS,
+        });
+        orgs.set(orgSubject, orgId);
+      }
+      const userId = await ctx.db.insert("users", {
+        clerkUserId: subject,
+        displayName: "Synthetic probe actor",
+        status: "ACTIVE",
+      });
+      await ctx.db.insert("memberships", {
+        orgId,
+        userId,
+        clerkMembershipId: `${subject}_member`,
+        status: "ACTIVE",
+        scopeMode: "ORG_WIDE",
+        effectiveFrom: 0,
+      });
+    }
+    return { fixtureVersion: FIXTURE_VERSION };
+  },
+});
+
+/** Records the expected blob, then issues a platform upload URL. */
+export const beginUpload = mutation({
+  args: { nonce: v.string(), sha256: v.string(), size: v.number() },
+  handler: async (ctx, { nonce, sha256, size }) => {
+    requireHarness(nonce);
+    const actor = await actorOf(ctx);
+    if (!actor) return fail("UNAUTHENTICATED");
+    if (!/^[0-9a-f]{64}$/.test(sha256)) return fail("HASH_INVALID");
+    if (!Number.isInteger(size) || size < 1 || size > MAX_BYTES)
+      return fail("SIZE_INVALID");
+    const now = Date.now();
+    const intentId = await ctx.db.insert("probeUploadIntents", {
+      ...actor,
+      sha256,
+      size,
+      createdAt: now,
+      expiresAt: now + INTENT_TTL_MS,
+    });
+    return {
+      ok: true as const,
+      intentId,
+      uploadUrl: await ctx.storage.generateUploadUrl(),
+    };
+  },
+});
+
+/** Claims an uploaded blob for the intent's actor after exact verification. */
+export const attach = mutation({
+  args: {
+    nonce: v.string(),
+    intentId: v.id("probeUploadIntents"),
+    storageId: v.id("_storage"),
+  },
+  handler: async (ctx, { nonce, intentId, storageId }) => {
+    requireHarness(nonce);
+    const actor = await actorOf(ctx);
+    if (!actor) return fail("UNAUTHENTICATED");
+    const intent = await ctx.db.get(intentId);
+    if (
+      !intent ||
+      intent.userId !== actor.userId ||
+      intent.orgId !== actor.orgId
+    )
+      return fail("INTENT_NOT_FOUND");
+    if (intent.consumedAt !== undefined) return fail("INTENT_CONSUMED");
+    if (intent.expiresAt <= Date.now()) return fail("INTENT_EXPIRED");
+    const blob = await ctx.db.system.get(storageId);
+    if (!blob) return fail("STORAGE_NOT_FOUND");
+    const claimed = await ctx.db
+      .query("probeDocuments")
+      .withIndex("by_storageId", (q) => q.eq("storageId", storageId))
+      .first();
+    if (claimed) return fail("STORAGE_ALREADY_CLAIMED");
+    // A blob uploaded before this intent existed cannot belong to it.
+    if (blob._creationTime < intent.createdAt) return fail("STORAGE_PREDATES_INTENT");
+    if (blob.size !== intent.size) return fail("SIZE_MISMATCH");
+    if (blob.sha256 !== intent.sha256 && blob.sha256 !== hexToBase64(intent.sha256))
+      return fail("HASH_MISMATCH");
+    await ctx.db.patch(intentId, { consumedAt: Date.now() });
+    const documentId = await ctx.db.insert("probeDocuments", {
+      orgId: actor.orgId,
+      ownerUserId: actor.userId,
+      storageId,
+      sha256: intent.sha256,
+      size: intent.size,
+    });
+    return {
+      ok: true as const,
+      documentId,
+      platformSha256Format: blob.sha256 === intent.sha256 ? "hex" : "base64",
+    };
+  },
+});
+
+export const authorizeRead = internalQuery({
+  args: { documentId: v.id("probeDocuments") },
+  handler: async (ctx, { documentId }) => {
+    const actor = await actorOf(ctx);
+    if (!actor) return null;
+    const document = await ctx.db.get(documentId);
+    // Same answer for "other tenant", "not owner" and "missing".
+    if (
+      !document ||
+      document.orgId !== actor.orgId ||
+      document.ownerUserId !== actor.userId
+    )
+      return null;
+    return document;
+  },
+});
+
+/** Server-only read: authorize, then re-verify size, hash and PDF magic. */
+export const readDocument = action({
+  args: { nonce: v.string(), documentId: v.id("probeDocuments") },
+  handler: async (ctx, { nonce, documentId }) => {
+    requireHarness(nonce);
+    const document = await ctx.runQuery(internal.uploadProbe.authorizeRead, {
+      documentId,
+    });
+    if (!document) return fail("NOT_FOUND");
+    const blob = await ctx.storage.get(document.storageId);
+    if (!blob) return fail("INTEGRITY_FAILED");
+    const bytes = await blob.arrayBuffer();
+    const magic = new TextDecoder().decode(bytes.slice(0, 5));
+    if (
+      bytes.byteLength !== document.size ||
+      magic !== "%PDF-" ||
+      (await sha256Hex(bytes)) !== document.sha256
+    )
+      return fail("INTEGRITY_FAILED");
+    return { ok: true as const, bytes };
+  },
+});
+
+export const deleteDocument = mutation({
+  args: { nonce: v.string(), documentId: v.id("probeDocuments") },
+  handler: async (ctx, { nonce, documentId }) => {
+    requireHarness(nonce);
+    const actor = await actorOf(ctx);
+    const document = await ctx.db.get(documentId);
+    if (
+      !actor ||
+      !document ||
+      document.orgId !== actor.orgId ||
+      document.ownerUserId !== actor.userId
+    )
+      return fail("NOT_FOUND");
+    await ctx.storage.delete(document.storageId);
+    await ctx.db.delete(documentId);
+    return { ok: true as const };
+  },
+});
+
+/** Removes blobs no document claims, once older than the intent lifetime. */
+export const sweepUnclaimed = internalMutation({
+  args: { nonce: v.string(), olderThanMs: v.number() },
+  handler: async (ctx, { nonce, olderThanMs }) => {
+    requireHarness(nonce);
+    const cutoff = Date.now() - olderThanMs;
+    let deleted = 0;
+    for (const blob of await ctx.db.system.query("_storage").take(100)) {
+      if (blob._creationTime > cutoff) continue;
+      const claimed = await ctx.db
+        .query("probeDocuments")
+        .withIndex("by_storageId", (q) => q.eq("storageId", blob._id))
+        .first();
+      if (claimed) continue;
+      await ctx.storage.delete(blob._id);
+      deleted++;
+    }
+    return { deleted };
+  },
+});
+
+/** Evidence only (admin): the platform URL a careless design would return. */
+export const nakedUrl = internalQuery({
+  args: { nonce: v.string(), storageId: v.id("_storage") },
+  handler: async (ctx, { nonce, storageId }) => {
+    requireHarness(nonce);
+    return await ctx.storage.getUrl(storageId);
+  },
+});
+
+/** Evidence only (admin): corrupt the recorded hash to exercise re-verification. */
+export const corruptRecordedHash = internalMutation({
+  args: { nonce: v.string(), documentId: v.id("probeDocuments") },
+  handler: async (ctx, { nonce, documentId }) => {
+    requireHarness(nonce);
+    await ctx.db.patch(documentId, { sha256: "0".repeat(64) });
+  },
+});
+
+export const inventory = internalQuery({
+  args: { nonce: v.string() },
+  handler: async (ctx, { nonce }) => {
+    requireHarness(nonce);
+    return {
+      storage: (await ctx.db.system.query("_storage").collect()).length,
+      documents: (await ctx.db.query("probeDocuments").collect()).length,
+      chunks: (await ctx.db.query("probeChunks").collect()).length,
+    };
+  },
+});
+
+/** Comparison: store the same bytes as base64 chunk documents in the database. */
+export const storeChunked = mutation({
+  args: {
+    nonce: v.string(),
+    documentKey: v.string(),
+    base64: v.string(),
+    chunkChars: v.number(),
+  },
+  handler: async (ctx, { nonce, documentKey, base64, chunkChars }) => {
+    requireHarness(nonce);
+    const actor = await actorOf(ctx);
+    if (!actor) return fail("UNAUTHENTICATED");
+    for (let index = 0; index * chunkChars < base64.length; index++)
+      await ctx.db.insert("probeChunks", {
+        orgId: actor.orgId,
+        documentKey,
+        index,
+        base64: base64.slice(index * chunkChars, (index + 1) * chunkChars),
+      });
+    return { ok: true as const };
+  },
+});
+
+export const readChunked = query({
+  args: { nonce: v.string(), documentKey: v.string(), sha256: v.string() },
+  handler: async (ctx, { nonce, documentKey, sha256 }) => {
+    requireHarness(nonce);
+    const actor = await actorOf(ctx);
+    if (!actor) return fail("UNAUTHENTICATED");
+    const chunks = await ctx.db
+      .query("probeChunks")
+      .withIndex("by_documentKey_index", (q) => q.eq("documentKey", documentKey))
+      .collect();
+    if (!chunks.length || chunks.some((chunk) => chunk.orgId !== actor.orgId))
+      return fail("NOT_FOUND");
+    const binary = atob(chunks.map((chunk) => chunk.base64).join(""));
+    const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0)).buffer;
+    if ((await sha256Hex(bytes)) !== sha256) return fail("INTEGRITY_FAILED");
+    return { ok: true as const, size: bytes.byteLength };
+  },
+});
+
+export const deleteChunked = mutation({
+  args: { nonce: v.string(), documentKey: v.string() },
+  handler: async (ctx, { nonce, documentKey }) => {
+    requireHarness(nonce);
+    const actor = await actorOf(ctx);
+    if (!actor) return fail("UNAUTHENTICATED");
+    const chunks = await ctx.db
+      .query("probeChunks")
+      .withIndex("by_documentKey_index", (q) => q.eq("documentKey", documentKey))
+      .collect();
+    for (const chunk of chunks)
+      if (chunk.orgId === actor.orgId) await ctx.db.delete(chunk._id);
+    return { ok: true as const };
+  },
+});
