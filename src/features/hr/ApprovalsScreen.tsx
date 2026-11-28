@@ -9,7 +9,6 @@ import { FilterRadios } from "@/components/system/FilterRadios";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { useHrQuery } from "@/hooks/useHrQuery";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { HR_CODES, ROUTES, hrReviewPath } from "@/lib/navigation";
 
@@ -74,32 +73,10 @@ function ApprovalsContent() {
       : rangeFor(today, undefined);
   const days =
     type === undefined || type === "CORRECTION" || type === "OPEN_DAY";
-  // The counts beside each type are the bounded live review counts.
-  const summary = useHrQuery(hrRefs.reviewSummary, {});
-  const counts =
-    summary?.ok && summary.value.ok && "leavePending" in summary.value
-      ? summary.value
-      : null;
-  const countOf = (value: ApprovalType) =>
-    counts === null
-      ? undefined
-      : value === "LEAVE"
-        ? counts.leavePending
-        : value === "CANCELLATION"
-          ? counts.cancellations
-          : value === "CORRECTION"
-            ? counts.corrections
-            : undefined;
-  const label = (value: ApprovalType) => {
-    const count = countOf(value);
-    return count === undefined
-      ? t(`type.${value}`)
-      : t("typeCount", {
-          type: t(`type.${value}`),
-          count,
-          more: counts?.complete === false ? "+" : "",
-        });
-  };
+  // Type chips carry no counts: the bounded live totals are not scoped to
+  // this list's site, search or days, so beside a filter they would claim
+  // more than the list shows. Today's strip links each exact count here.
+  const label = (value: ApprovalType) => t(`type.${value}`);
   const { view, paging } = useHrPagedQuery(
     hrRefs.approvalsPage,
     {

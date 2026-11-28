@@ -3964,7 +3964,6 @@
         "CORRECTION": "Time correction",
         "OPEN_DAY": "Open day"
       },
-      "typeCount": "{count, plural, other {{type} (#{more})}}",
       "filters": "Filter approvals",
       "listLabel": "Waiting for approval",
       "empty": "Nothing waiting for your decision",

@@ -191,18 +191,16 @@ afterEach(() => {
 });
 
 describe("approvals inbox", () => {
-  it("lists every kind of waiting work with counts beside each type", () => {
+  it("lists every kind of waiting work behind plain type chips", () => {
     window.history.pushState({}, "", "/en/hr/approvals");
     renderWithIntl(<App />, { locale: "en", workspace: false });
-    expect(
-      screen.getByRole("radio", { name: "Leave (1)" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("radio", { name: "Leave cancellation (1)" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("radio", { name: "Time correction (1)" }),
-    ).toBeInTheDocument();
+    // Unscoped global totals never sit beside a filter as if they were the
+    // list's own count.
+    for (const name of ["Leave", "Leave cancellation", "Time correction"])
+      expect(screen.getByRole("radio", { name })).toBeInTheDocument();
+    expect(state.query.mock.calls.some(([name]) => name === summaryName)).toBe(
+      false,
+    );
     expect(screen.getByRole("link", { name: /Employee l1/ })).toHaveAttribute(
       "href",
       "/hr/leave/review/l1",
@@ -219,8 +217,8 @@ describe("approvals inbox", () => {
   });
 
   it.each([
-    ["en", "Leave (1)"],
-    ["th", "ลา (1 รายการ)"],
+    ["en", "Leave"],
+    ["th", "ลา"],
   ] as const)(
     "Approvals type filter -> record -> native Back restores the %s filtered list",
     async (locale, leaveType) => {
