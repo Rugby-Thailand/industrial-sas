@@ -162,7 +162,7 @@ function canStoreByLabel(detail: PalletDetail) {
   );
 }
 function PackageScanLink({ detail }: { detail: PalletDetail }) {
-  const { tr } = useUnitText(
+  const { t } = useUnitText(
     detail.pallet.storageFormat ?? detail.product?.storageFormat,
   );
   return (
@@ -175,7 +175,7 @@ function PackageScanLink({ detail }: { detail: PalletDetail }) {
             : {}),
         })}
       >
-        {tr("Scan Packages", "สแกนบรรจุภัณฑ์")}
+        {t("pallet.scan-packages")}
       </Link>
     </Button>
   );
@@ -189,13 +189,13 @@ function BatchMeasurementLink({
 }) {
   const crumbs = usePalletTrail(detail);
   const canManage = useCanManage();
-  const { tr } = useUnitText(
+  const { t } = useUnitText(
     detail.pallet.storageFormat ?? detail.product?.storageFormat,
   );
   return (
     <>
       <Heading
-        title={tr("Packing and dimensions", "การบรรจุและขนาด")}
+        title={t("pallet.packing-and-dimensions")}
         breadcrumbs={crumbs}
       />
       <BatchIntakeProgress
@@ -206,19 +206,13 @@ function BatchMeasurementLink({
       <Summary detail={detail} />
       <Notice
         layout="panel"
-        title={tr(
-          "Edit measurements in this preparation batch",
-          "แก้ไขขนาดในชุดจัดเตรียมสินค้านี้",
-        )}
-        body={tr(
-          "The batch is the single place to edit quantities and outside dimensions before storage.",
-          "แก้จำนวนและขนาดภายนอกก่อนจัดเก็บที่ชุดเดิม เพื่อใช้ข้อมูลขนาดชุดเดียวกัน",
-        )}
+        title={t("pallet.edit-batch-measurements")}
+        body={t("pallet.batch-measurement-source")}
       >
         <div className="flex flex-wrap gap-2">
           <Button asChild>
             <Link href={correctionPath(detail)}>
-              {tr("Open preparation batch", "เปิดชุดจัดเตรียมสินค้า")}
+              {t("pallet.open-preparation-batch")}
             </Link>
           </Button>
           {canManage && canStoreByLabel(detail) && (
@@ -258,7 +252,7 @@ function Measurement({
         }
       : crumb,
   );
-  const { tr, locale } = useUnitText(
+  const { t, locale } = useUnitText(
     detail.pallet.storageFormat ?? detail.product?.storageFormat,
   );
   const router = useRouter();
@@ -414,12 +408,9 @@ function Measurement({
   return (
     <>
       <Heading
-        title={tr("Measure pallet", "วัดขนาดพาเลท")}
+        title={t("pallet.measure-pallet")}
         breadcrumbs={crumbs}
-        description={tr(
-          "Measure the outside of the complete storage unit, including its pallet and packaging.",
-          "วัดขนาดภายนอกของหน่วยจัดเก็บทั้งหมด รวมฐานพาเลทและบรรจุภัณฑ์",
-        )}
+        description={t("pallet.measure-exterior-instructions")}
       />
       <Steps step={2} />
       <Summary detail={detail} />
@@ -430,10 +421,7 @@ function Measurement({
             form.expectedMeasurementUpdatedAt === -1) && (
             <div className="space-y-2">
               <p className="text-sm text-muted">
-                {tr(
-                  "Saved measurements changed. Your draft is kept here. Copy any edits you want to keep before reloading.",
-                  "ขนาดที่บันทึกมีการเปลี่ยนแปลง แบบร่างของคุณยังอยู่ คัดลอกสิ่งที่ต้องการเก็บก่อนโหลดข้อมูลล่าสุด",
-                )}
+                {t("pallet.stale-measurements-instructions")}
               </p>
               <Button
                 type="button"
@@ -445,10 +433,7 @@ function Measurement({
                   op.setError("");
                 }}
               >
-                {tr(
-                  "Discard draft and reload saved measurements",
-                  "ทิ้งแบบร่างและโหลดขนาดที่บันทึกล่าสุด",
-                )}
+                {t("pallet.discard-reload-measurements")}
               </Button>
             </div>
           )}
@@ -464,35 +449,29 @@ function Measurement({
               />
               {!valid ? (
                 <p className="mt-3 text-sm text-muted">
-                  {tr(
-                    "Enter length, width and height to see a measured preview.",
-                    "กรอกความยาว ความกว้าง และความสูง เพื่อดูภาพตามขนาดจริง",
-                  )}
+                  {t("pallet.dimension-preview-hint")}
                 </p>
               ) : null}
             </div>
             <div className={`${panel} space-y-5`}>
               <h2 className="text-lg leading-7 font-semibold">
-                {tr("Physical pallet", "พาเลทจริง")}
+                {t("pallet.physical-pallet")}
               </h2>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field
-                  label={tr("Pallet ID", "รหัสพาเลท")}
+                  label={t("pallet.pallet-id")}
                   value={pallet.code}
                   onChange={() => {}}
                   disabled
                 />
                 <Field
-                  label={tr("Actual quantity", "จำนวนจริง")}
+                  label={t("pallet.actual-quantity")}
                   disabled={Boolean(
                     pallet.packingBatchId || pallet.preparationBatchId,
                   )}
                   {...(pallet.packingBatchId || pallet.preparationBatchId
                     ? {
-                        hint: tr(
-                          "Quantity is fixed by the saved packing allocation. You can still edit pending pallet measurements.",
-                          "จำนวนถูกกำหนดจากการจัดสรรที่บันทึกแล้ว ยังแก้ไขขนาดพาเลทที่รอจัดเก็บได้",
-                        ),
+                        hint: t("pallet.locked-quantity-hint"),
                       }
                     : {})}
                   value={form.quantity}
@@ -504,7 +483,7 @@ function Measurement({
                 />
                 <div className="sm:col-span-2">
                   <Field
-                    label={tr("Lot (optional)", "ล็อต (ไม่บังคับ)")}
+                    label={t("pallet.lot-optional")}
                     value={form.lot}
                     onChange={(lot) => update({ ...form, lot })}
                     maxLength={100}
@@ -513,11 +492,11 @@ function Measurement({
               </div>
               <div className="border-t border-border pt-5">
                 <h2 className="mb-3 text-lg leading-7 font-semibold">
-                  {tr("External dimensions", "ขนาดภายนอก")}
+                  {t("pallet.external-dimensions")}
                 </h2>
                 <div
                   role="group"
-                  aria-label={tr("Measurement unit", "หน่วยวัด")}
+                  aria-label={t("pallet.measurement-unit")}
                   className="mb-4 grid grid-cols-2 gap-2"
                 >
                   {(["m", "cm"] as const).map((v) => (
@@ -528,9 +507,7 @@ function Measurement({
                       aria-pressed={form.unit === v}
                       onClick={() => unit(v)}
                     >
-                      {v === "m"
-                        ? tr("Metres", "เมตร")
-                        : tr("Centimetres", "เซนติเมตร")}
+                      {v === "m" ? t("pallet.metres") : t("pallet.centimetres")}
                     </Button>
                   ))}
                 </div>
@@ -538,7 +515,7 @@ function Measurement({
                   {(["length", "width", "height"] as const).map((field) => (
                     <Field
                       key={field}
-                      label={`${field === "length" ? tr("Length", "ความยาว") : field === "width" ? tr("Width", "ความกว้าง") : tr("Height", "ความสูง")} (${form.unit})`}
+                      label={`${field === "length" ? t("pallet.length") : field === "width" ? t("pallet.width") : t("pallet.height")} (${form.unit})`}
                       value={form[field]}
                       onChange={(v) => update({ ...form, [field]: v })}
                       type="number"
@@ -549,10 +526,7 @@ function Measurement({
                     />
                   ))}
                   <Field
-                    label={tr(
-                      "Weight in kg (optional)",
-                      "น้ำหนัก กก. (ไม่บังคับ)",
-                    )}
+                    label={t("pallet.weight-in-kg-optional")}
                     value={form.weight}
                     onChange={(weight) => update({ ...form, weight })}
                     type="number"
@@ -572,10 +546,7 @@ function Measurement({
                   update({ ...form, dimensionsChecked: event.target.checked })
                 }
               />
-              {tr(
-                "I checked the outside dimensions again after changing the quantity.",
-                "ตรวจสอบขนาดภายนอกอีกครั้งแล้วหลังเปลี่ยนจำนวนสินค้า",
-              )}
+              {t("pallet.confirm-dimensions-after-quantity")}
             </label>
           )}
           <div className="flex flex-wrap justify-end gap-3 rounded-lg border border-border bg-surface p-3">
@@ -586,13 +557,13 @@ function Measurement({
                 disabled={op.busy}
                 onClick={() => void save(false)}
               >
-                {tr("Save and exit", "บันทึกและออก")}
+                {t("pallet.save-and-exit")}
               </Button>
               <Button type="submit" disabled={op.busy || !valid}>
                 <MapPin className="size-4" aria-hidden="true" />
                 {op.busy
-                  ? tr("Saving…", "กำลังบันทึก…")
-                  : tr("Save and find storage", "บันทึกและหาจุดจัดเก็บ")}
+                  ? t("pallet.saving")
+                  : t("pallet.save-and-find-storage")}
               </Button>
             </div>
           </div>
@@ -610,7 +581,7 @@ function Recommendations({
   detail: PalletDetail;
 }) {
   const crumbs = usePalletTrail(detail);
-  const { tr } = useUnitText(
+  const { t, tr } = useUnitText(
     detail.pallet.storageFormat ?? detail.product?.storageFormat,
   );
   const measured = !!(
@@ -640,10 +611,7 @@ function Recommendations({
     return (
       <>
         <Heading
-          title={tr(
-            "Measure before choosing storage",
-            "วัดขนาดก่อนเลือกจุดจัดเก็บ",
-          )}
+          title={t("pallet.measure-before-choosing-storage")}
           breadcrumbs={crumbs}
         />
         {detail.pallet.preparationBatchId ? (
@@ -655,20 +623,17 @@ function Recommendations({
         ) : null}
         <Notice
           layout="panel"
-          title={tr("Measurements are incomplete", "ยังวัดขนาดไม่ครบ")}
+          title={t("pallet.measurements-are-incomplete")}
           {...(canStoreByLabel(detail)
             ? {
-                body: tr(
-                  "Measure it to get a recommended position, or scan its package label to record only its location.",
-                  "วัดขนาดเพื่อรับตำแหน่งที่แนะนำ หรือสแกนฉลากบรรจุภัณฑ์เพื่อบันทึกเฉพาะตำแหน่งจัดเก็บ",
-                ),
+                body: t("pallet.measure-or-scan-instructions"),
               }
             : {})}
         >
           <div className="flex flex-wrap gap-2">
             <Button asChild>
               <Link href={correctionPath(detail)}>
-                {tr("Measure pallet", "วัดขนาดพาเลท")}
+                {t("pallet.measure-pallet")}
               </Link>
             </Button>
             {canStoreByLabel(detail) && <PackageScanLink detail={detail} />}
@@ -686,20 +651,14 @@ function Recommendations({
   if (!outcome.ok)
     return (
       <>
-        <Heading
-          title={tr("Recommended storage", "พื้นที่จัดเก็บที่แนะนำ")}
-          breadcrumbs={crumbs}
-        />
+        <Heading title={t("pallet.recommended-storage")} breadcrumbs={crumbs} />
         <Notice
           tone="danger"
-          title={tr("Could not load recommendations", "โหลดคำแนะนำไม่สำเร็จ")}
-          body={tr(
-            "Your saved measurements are unchanged. Try loading again.",
-            "ขนาดที่บันทึกไว้ยังคงเดิม กรุณาลองโหลดอีกครั้ง",
-          )}
+          title={t("pallet.could-not-load-recommendations")}
+          body={t("pallet.saved-measurement-retry-hint")}
           action={
             <Button onClick={() => window.location.reload()}>
-              {tr("Try again", "ลองอีกครั้ง")}
+              {t("pallet.try-again")}
             </Button>
           }
         />
@@ -721,13 +680,7 @@ function Recommendations({
     ? candidates.find((c) => keyOf(c) === selected)
     : candidates[0];
   const previousLocationUnavailable = (
-    <Notice
-      tone="warning"
-      title={tr(
-        "The previous location is no longer available. Select another destination to continue.",
-        "จุดเดิมไม่พร้อมใช้งานแล้ว เลือกปลายทางใหม่เพื่อดำเนินการต่อ",
-      )}
-    />
+    <Notice tone="warning" title={t("pallet.choose-replacement-location")} />
   );
   const picker = (
     <DestinationPicker
@@ -745,12 +698,9 @@ function Recommendations({
   return (
     <>
       <Heading
-        title={tr("Recommended storage", "พื้นที่จัดเก็บที่แนะนำ")}
+        title={t("pallet.recommended-storage")}
         breadcrumbs={crumbs}
-        description={tr(
-          "A position that fits your measured unit, based on recorded space. Previewing does not reserve space or confirm storage.",
-          "ตำแหน่งที่พอดีกับขนาดหน่วยจัดเก็บตามข้อมูลพื้นที่ในระบบ การดูตัวอย่างยังไม่จองพื้นที่หรือยืนยันจัดเก็บ",
-        )}
+        description={t("pallet.recommendation-description")}
       />
       {detail.pallet.preparationBatchId ? (
         <BatchIntakeProgress
@@ -776,7 +726,7 @@ function Recommendations({
               setSelected("");
             }}
           >
-            {tr("Include pallet stacking", "รวมตำแหน่งซ้อนพาเลท")}
+            {t("pallet.include-pallet-stacking")}
           </Button>
         )}
         {previews.length > 0 && (
@@ -792,34 +742,24 @@ function Recommendations({
             }}
           >
             {showUnavailable
-              ? tr("Show fitting positions only", "แสดงเฉพาะตำแหน่งที่วางได้")
-              : tr("Inspect unavailable areas", "ตรวจดูพื้นที่ที่ยังวางไม่ได้")}
+              ? t("pallet.show-fitting-positions-only")
+              : t("pallet.inspect-unavailable-areas")}
           </Button>
         )}
         <span className="text-muted">
-          {tr("Fitting positions", "ตำแหน่งที่วางได้")}:{" "}
-          {validCandidates.length}
+          {t("pallet.fitting-positions")}: {validCandidates.length}
         </span>
       </div>
       {current && !validCandidates.some((c) => keyOf(c) === keyOf(current)) && (
         <div className="mb-4">
-          <Notice
-            tone="warning"
-            title={tr(
-              "Inspection only — no fitting position found here",
-              "ภาพสำหรับตรวจสอบ — ยังไม่พบตำแหน่งที่วางได้ในพื้นที่นี้",
-            )}
-          />
+          <Notice tone="warning" title={t("pallet.inspection-no-fit")} />
         </div>
       )}
       {detail.pallet.status === "RESERVED" ? (
         <div className="mb-4">
           <Notice
             tone="warning"
-            title={tr(
-              "Your current spot stays reserved until a replacement is confirmed.",
-              "จุดเดิมยังคงจองไว้จนกว่าจะยืนยันจุดใหม่",
-            )}
+            title={t("pallet.reserve-replacement-instructions")}
           />
         </div>
       ) : null}
@@ -832,13 +772,10 @@ function Recommendations({
         <div className={`${panel} space-y-4 py-8`}>
           <TriangleAlert className="size-8 text-warning" aria-hidden="true" />
           <h2 className="text-lg leading-7 font-semibold">
-            {tr("No suitable space found", "ไม่พบพื้นที่ที่เหมาะสม")}
+            {t("pallet.no-suitable-space-found")}
           </h2>
           <p className="max-w-2xl text-sm text-muted">
-            {tr(
-              "Only active buildings and available locations are considered. Check pallet dimensions, location height, existing occupancy and storage requirements.",
-              "ระบบพิจารณาเฉพาะอาคารที่เปิดใช้งานและจุดที่ว่าง ตรวจสอบขนาดพาเลท ความสูง พาเลทที่มีอยู่ และเงื่อนไขจัดเก็บ",
-            )}
+            {t("pallet.active-storage-scope")}
           </p>
           <ul className="space-y-2 text-sm text-warning">
             {recommendationReasons(list.reasons, tr).map((reason) => (
@@ -848,17 +785,17 @@ function Recommendations({
           <div className="flex flex-wrap gap-2">
             <Button asChild>
               <Link href={correctionPath(detail)}>
-                {tr("Edit measurements", "แก้ไขขนาด")}
+                {t("pallet.edit-measurements")}
               </Link>
             </Button>
             <Button variant="outline" asChild>
               <Link href="/master-data/storage-layouts">
-                {tr("Check storage layout", "ตรวจสอบผังจัดเก็บ")}
+                {t("pallet.check-storage-layout")}
               </Link>
             </Button>
             <Button variant="ghost" asChild>
               <Link href={palletPath(detail.pallet._id)}>
-                {tr("Save for later", "กลับมาจัดเก็บภายหลัง")}
+                {t("pallet.save-for-later")}
               </Link>
             </Button>
           </div>
@@ -890,7 +827,7 @@ function PalletDetailScreen({
   detail: PalletDetail;
 }) {
   const crumbs = usePalletTrail(detail, false);
-  const { tr, locale } = useUnitText(
+  const { t, locale } = useUnitText(
     detail.pallet.storageFormat ?? detail.product?.storageFormat,
   );
   const canManage = useCanManage();
@@ -999,34 +936,22 @@ function PalletDetailScreen({
         title={
           activeMove
             ? activeMove.status === "IN_TRANSIT"
-              ? tr("Pallet is moving", "กำลังย้ายพาเลท")
-              : tr("Move prepared", "เตรียมย้ายแล้ว")
+              ? t("pallet.pallet-is-moving")
+              : t("pallet.move-prepared")
             : stored
-              ? tr("Stored successfully", "จัดเก็บสำเร็จ")
+              ? t("pallet.stored-successfully")
               : reserved
-                ? tr("Move pallet to storage", "นำพาเลทไปจัดเก็บ")
-                : tr("Pallet details", "ข้อมูลพาเลท")
+                ? t("pallet.move-pallet-to-storage")
+                : t("pallet.pallet-details")
         }
         description={
           activeMove
-            ? tr(
-                "The source is the last confirmed position. Both spaces remain held until placement or return is confirmed.",
-                "ต้นทางคือตำแหน่งที่ยืนยันล่าสุด ทั้งสองพื้นที่ยังถูกกันไว้จนกว่าจะยืนยันการวางหรือคืนต้นทาง",
-              )
+            ? t("pallet.moving-holds-both-positions")
             : stored
-              ? tr(
-                  "The physical placement is confirmed and this space is occupied.",
-                  "ยืนยันการวางพาเลทจริงแล้ว และบันทึกการใช้พื้นที่นี้",
-                )
+              ? t("pallet.physical-placement-confirmed")
               : reserved
-                ? tr(
-                    "Follow the exact placement guide and verify the destination before confirming storage.",
-                    "วางพาเลทตามตำแหน่งที่แสดง และตรวจสอบปลายทางก่อนยืนยันจัดเก็บ",
-                  )
-                : tr(
-                    "Continue measuring or choosing a storage position when ready.",
-                    "ดำเนินการวัดขนาดหรือเลือกตำแหน่งจัดเก็บต่อเมื่อพร้อม",
-                  )
+                ? t("pallet.verify-placement-instructions")
+                : t("pallet.view-only-prepare-hint")
         }
       >
         {canManage && !stored && !reserved && !activeMove ? (
@@ -1039,8 +964,8 @@ function PalletDetailScreen({
               }
             >
               {readyForStorage
-                ? tr("Recommend storage", "แนะนำพื้นที่")
-                : tr("Scan Packages", "สแกนบรรจุภัณฑ์")}
+                ? t("pallet.recommend-storage")
+                : t("pallet.scan-packages")}
             </Link>
           </Button>
         ) : null}
@@ -1056,11 +981,8 @@ function PalletDetailScreen({
       {!canManage ? (
         <div className="mb-5">
           <Notice
-            title={tr("View-only access", "สิทธิ์ดูข้อมูลเท่านั้น")}
-            body={tr(
-              "You can view pallets and their storage positions. A warehouse manager can make changes.",
-              "คุณดูข้อมูลพาเลทและตำแหน่งจัดเก็บได้ ผู้จัดการคลังสินค้าสามารถแก้ไขข้อมูลได้",
-            )}
+            title={t("pallet.view-only-access")}
+            body={t("pallet.view-only-pallets-instructions")}
           />
         </div>
       ) : null}
@@ -1070,11 +992,8 @@ function PalletDetailScreen({
       {(reserved || stored) && !destination ? (
         <div className="mb-5">
           <Notice
-            title={tr("Destination unavailable", "ไม่พบข้อมูลปลายทาง")}
-            body={tr(
-              "The pallet record is saved, but its destination cannot be displayed. Check the storage layout before moving it.",
-              "ข้อมูลพาเลทยังถูกบันทึกอยู่ แต่ไม่สามารถแสดงปลายทางได้ กรุณาตรวจสอบผังก่อนเคลื่อนย้าย",
-            )}
+            title={t("pallet.destination-unavailable")}
+            body={t("pallet.saved-destination-unavailable")}
           />
         </div>
       ) : null}
@@ -1084,19 +1003,16 @@ function PalletDetailScreen({
             tone="warning"
             title={
               activeMove.status === "IN_TRANSIT"
-                ? tr("Pallet in transit", "พาเลทอยู่ระหว่างการย้าย")
-                : tr(
-                    "Destination reserved for a move",
-                    "จองปลายทางเพื่อย้ายแล้ว",
-                  )
+                ? t("pallet.pallet-in-transit")
+                : t("pallet.destination-reserved-for-a-move")
             }
             {...(activeMove.issue ? { body: activeMove.issue } : {})}
           />
           <Button asChild className="mt-3">
             <Link href={`${palletPath(pallet._id)}/move`}>
               {canManage && activeMove.isOwner
-                ? tr("Resume move", "ดำเนินการย้ายต่อ")
-                : tr("View move", "ดูการย้าย")}
+                ? t("pallet.resume-move")
+                : t("pallet.view-move")}
             </Link>
           </Button>
         </div>
@@ -1104,14 +1020,12 @@ function PalletDetailScreen({
       {stored && !activeMove ? (
         <div className="mb-5 flex items-center gap-3 rounded-xl border border-success/40 bg-success/10 p-4 text-success">
           <CheckCircle2 className="size-6" aria-hidden="true" />
-          <span className="font-medium">
-            {tr("Storage confirmed", "ยืนยันจัดเก็บแล้ว")}
-          </span>
+          <span className="font-medium">{t("pallet.storage-confirmed")}</span>
         </div>
       ) : null}
       {detail.supportPallet ? (
         <div className={`${panel} mb-5 text-sm`}>
-          {tr("Supported by", "รองรับโดย")}{" "}
+          {t("pallet.supported-by")}{" "}
           <Link
             className="text-link underline"
             href={palletPath(detail.supportPallet._id)}
@@ -1119,12 +1033,7 @@ function PalletDetailScreen({
             {detail.supportPallet.code}
           </Link>
           {reserved ? (
-            <p className="mt-2">
-              {tr(
-                "Verify this supporting pallet’s QR or code before confirming the stack.",
-                "ตรวจสอบ QR หรือรหัสพาเลทรองรับก่อนยืนยันการซ้อน",
-              )}
-            </p>
+            <p className="mt-2">{t("pallet.verify-supporting-pallet")}</p>
           ) : null}
         </div>
       ) : null}
@@ -1132,10 +1041,7 @@ function PalletDetailScreen({
         <div className={`${panel} mb-5 space-y-2 text-sm`}>
           <p className="flex items-center gap-2">
             <LockKeyhole className="size-4" />
-            {tr(
-              "Move locked — remove the upper pallet first",
-              "ย้ายไม่ได้ — กรุณาย้ายพาเลทด้านบนก่อน",
-            )}
+            {t("pallet.move-locked-with-upper-pallet")}
           </p>
           {detail.stackChildren.map((child) => (
             <Link
@@ -1143,7 +1049,7 @@ function PalletDetailScreen({
               key={child._id}
               href={palletPath(child.palletId)}
             >
-              {tr("View upper pallet", "ดูพาเลทด้านบน")} · {child.positionCode}
+              {t("pallet.view-upper-pallet")} · {child.positionCode}
             </Link>
           ))}
         </div>
@@ -1154,7 +1060,7 @@ function PalletDetailScreen({
             <>
               <h2 className="mb-4 text-lg leading-7 font-semibold">
                 {activeMove?.status === "IN_TRANSIT"
-                  ? `${tr("Last confirmed source", "ต้นทางที่ยืนยันล่าสุด")} · `
+                  ? `${t("pallet.last-confirmed-source")} · `
                   : ""}
                 {destination.locationName}
               </h2>
@@ -1199,7 +1105,7 @@ function PalletDetailScreen({
                   className="flex items-center gap-2 text-lg leading-7 font-semibold"
                 >
                   <MapPin className="size-4" aria-hidden="true" />
-                  {tr("Exact destination", "ปลายทางที่แน่นอน")}
+                  {t("pallet.exact-destination")}
                 </h2>
                 {canManage &&
                 !activeMove &&
@@ -1215,8 +1121,8 @@ function PalletDetailScreen({
                     >
                       <MoveRight className="size-4" aria-hidden="true" />
                       {stored
-                        ? tr("Move pallet", "ย้ายพาเลท")
-                        : tr("Change storage position", "เปลี่ยนจุดจัดเก็บ")}
+                        ? t("pallet.move-pallet")
+                        : t("pallet.change-storage-position")}
                     </Link>
                   </Button>
                 ) : null}
@@ -1232,7 +1138,7 @@ function PalletDetailScreen({
                       href={`/master-data/storage-layouts/${destination.buildingId}/floors/${destination.floorNumber}?editZone=${encodeURIComponent(destination.zoneId)}#storage-zone-${destination.zoneId}`}
                     >
                       <Pencil className="size-4" aria-hidden="true" />
-                      {tr("Edit location details", "แก้ไขข้อมูลจุดจัดเก็บ")}
+                      {t("pallet.edit-location-details")}
                     </Link>
                   </Button>
                 ) : null}
@@ -1241,7 +1147,7 @@ function PalletDetailScreen({
                     href={`/master-data/storage-layouts/${destination.buildingId}/floors/${destination.floorNumber}#storage-zone-${destination.zoneId}`}
                   >
                     <MapPin className="size-4" aria-hidden="true" />
-                    {tr("View storage layout", "ดูผังจัดเก็บ")}
+                    {t("pallet.view-storage-layout")}
                   </Link>
                 </Button>
               </div>
@@ -1258,16 +1164,10 @@ function PalletDetailScreen({
           {reserved && canManage ? (
             <section
               className={`${panel} space-y-4`}
-              aria-label={tr(
-                "Verify destination and placement",
-                "ตรวจสอบปลายทางและการวาง",
-              )}
+              aria-label={t("pallet.verify-destination-and-placement")}
             >
               <h2 className="text-lg leading-7 font-semibold">
-                {tr(
-                  "Verify destination and placement",
-                  "ตรวจสอบปลายทางและการวาง",
-                )}
+                {t("pallet.verify-destination-and-placement")}
               </h2>
               <DestinationScanner
                 storageFormat={
@@ -1289,14 +1189,11 @@ function PalletDetailScreen({
               {placement?.supportPalletId ? (
                 <div className="space-y-3">
                   <p className="text-sm font-semibold">
-                    {tr("Supporting pallet", "พาเลทรองรับ")}:{" "}
+                    {t("pallet.supporting-pallet")}:{" "}
                     {detail.supportPallet?.code}
                   </p>
                   <Field
-                    label={tr(
-                      "Upper pallet code or QR",
-                      "รหัสหรือ QR พาเลทด้านบน",
-                    )}
+                    label={t("pallet.upper-pallet-code-or-qr")}
                     value={upperCode}
                     onChange={setUpperCode}
                   />
@@ -1306,18 +1203,12 @@ function PalletDetailScreen({
                       checked={physicalStack}
                       onChange={(e) => setPhysicalStack(e.target.checked)}
                     />
-                    {tr(
-                      "I placed this upper pallet on the support at the shown position.",
-                      "ฉันวางพาเลทด้านบนบนพาเลทรองรับตามตำแหน่งที่แสดงแล้ว",
-                    )}
+                    {t("pallet.confirm-upper-pallet-placement")}
                   </label>
                 </div>
               ) : null}
               <p className="text-sm text-muted">
-                {tr(
-                  "Scanning verifies the location identity. Place the pallet at the exact highlighted position, then confirm below.",
-                  "การสแกนตรวจสอบจุดจัดเก็บ กรุณาวางพาเลทตามตำแหน่งที่แสดง แล้วกดยืนยันด้านล่าง",
-                )}
+                {t("pallet.verify-location-before-placement")}
               </p>
               <ErrorNotice message={op.error} />
               <Button
@@ -1331,23 +1222,21 @@ function PalletDetailScreen({
                 }
                 onClick={() => void store()}
               >
-                {op.busy
-                  ? tr("Saving…", "กำลังบันทึก…")
-                  : tr("Confirm stored", "ยืนยันว่าจัดเก็บแล้ว")}
+                {op.busy ? t("pallet.saving") : t("pallet.confirm-stored")}
               </Button>
             </section>
           ) : null}
           <details className="border-t border-border pt-2">
             <summary className="flex min-h-11 cursor-pointer items-center font-semibold">
-              {tr("Pallet QR and dimensions", "QR และขนาดพาเลท")}
+              {t("pallet.pallet-qr-and-dimensions")}
             </summary>
             <div className="space-y-3 pb-3">
               <QR value={`ISAS:PALLET:1:${pallet._id}`} label={pallet.code} />
               <dl className="grid grid-cols-3 gap-3 text-sm">
                 {[
-                  [tr("Length", "ยาว"), pallet.lengthMm],
-                  [tr("Width", "กว้าง"), pallet.widthMm],
-                  [tr("Height", "สูง"), pallet.heightMm],
+                  [t("pallet.length-a239b2"), pallet.lengthMm],
+                  [t("pallet.width-5e2f8d"), pallet.widthMm],
+                  [t("pallet.height-ed718d"), pallet.heightMm],
                 ].map(([label, value]) => (
                   <div key={label}>
                     <dt className="text-xs text-muted">{label}</dt>
@@ -1374,7 +1263,7 @@ function PalletDetailScreen({
                   setCancel(true);
                 }}
               >
-                {tr("Cancel reservation", "ยกเลิกการจอง")}
+                {t("pallet.cancel-reservation")}
               </Button>
             </>
           ) : stored ? (
@@ -1388,14 +1277,14 @@ function PalletDetailScreen({
                 <Button variant="outline" asChild>
                   <Link href={`${palletPath(pallet._id)}/stack`}>
                     <Layers3 className="size-4" />
-                    {tr("Stack on top", "ซ้อนด้านบน")}
+                    {t("pallet.stack-on-top")}
                   </Link>
                 </Button>
               ) : null}
               {canManage ? (
                 <Button variant="outline" asChild>
                   <Link href={productPath(pallet.productId)}>
-                    {tr("Product and batches", "สินค้าและชุดจัดเตรียม")}
+                    {t("pallet.product-and-batches")}
                   </Link>
                 </Button>
               ) : null}
@@ -1405,14 +1294,14 @@ function PalletDetailScreen({
               {readyForStorage ? (
                 <Button variant="outline" asChild>
                   <Link href={packageScanPath({ unitId: pallet._id })}>
-                    {tr("Scan Packages", "สแกนบรรจุภัณฑ์")}
+                    {t("pallet.scan-packages")}
                   </Link>
                 </Button>
               ) : null}
               <Button variant="outline" asChild>
                 <Link href={correctionPath(detail)}>
                   <Ruler className="size-4" aria-hidden="true" />
-                  {tr("Measure pallet", "วัดขนาดพาเลท")}
+                  {t("pallet.measure-pallet")}
                 </Link>
               </Button>
             </>
@@ -1425,16 +1314,11 @@ function PalletDetailScreen({
         onOpenChange={setCancel}
         backPending={op.busy}
       >
-        <DialogContent closeLabel={tr("Close", "ปิด")}>
+        <DialogContent closeLabel={t("pallet.close")}>
           <DialogHeader>
-            <DialogTitle>
-              {tr("Release this reserved space?", "คืนพื้นที่ที่จองไว้?")}
-            </DialogTitle>
+            <DialogTitle>{t("pallet.release-this-reserved-space")}</DialogTitle>
             <DialogDescription>
-              {tr(
-                "The pallet returns to awaiting placement. Another operator can then use this space.",
-                "พาเลทจะกลับไปรอเลือกจุดจัดเก็บ และผู้อื่นสามารถใช้พื้นที่นี้ได้",
-              )}
+              {t("pallet.release-reservation-instructions")}
             </DialogDescription>
           </DialogHeader>
           <ErrorNotice message={op.error} />
@@ -1444,10 +1328,10 @@ function PalletDetailScreen({
               disabled={op.busy}
               onClick={() => setCancel(false)}
             >
-              {tr("Keep reservation", "เก็บการจองไว้")}
+              {t("pallet.keep-reservation")}
             </Button>
             <Button disabled={op.busy} onClick={() => void release()}>
-              {tr("Release space", "คืนพื้นที่")}
+              {t("pallet.release-space")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1466,7 +1350,7 @@ function LocationOnlyPalletDetail({
   assignmentId: string;
 }) {
   const crumbs = usePalletTrail(detail, false);
-  const { tr } = useFGText();
+  const { t } = useFGText();
   const outcome = useQuery(fgRefs.getScanAssignment, {
     warehouseId,
     assignmentId,
@@ -1476,11 +1360,8 @@ function LocationOnlyPalletDetail({
     <>
       <Heading
         breadcrumbs={crumbs}
-        title={tr("Stored successfully", "จัดเก็บสำเร็จ")}
-        description={tr(
-          "The location and top-to-bottom order are saved.",
-          "บันทึกจุดจัดเก็บและลำดับจากบนลงล่างแล้ว",
-        )}
+        title={t("pallet.stored-successfully")}
+        description={t("pallet.location-only-order-saved")}
       />
       {detail.pallet.preparationBatchId ? (
         <BatchIntakeProgress
@@ -1494,7 +1375,7 @@ function LocationOnlyPalletDetail({
       <Summary detail={detail} />
       <section className={`${panel} space-y-4`}>
         <h2 className="text-lg leading-7 font-semibold">
-          {tr("Saved storage location", "จุดจัดเก็บที่บันทึก")}
+          {t("pallet.saved-storage-location")}
         </h2>
         <p>
           {receipt
@@ -1502,29 +1383,21 @@ function LocationOnlyPalletDetail({
             : detail.placement?.positionCode}
         </p>
         <p className="text-sm text-muted">
-          {tr(
-            "Dimensions and exact coordinates were not recorded. Moving, stacking and measurement changes are unavailable for this assignment.",
-            "ไม่ได้บันทึกขนาดและพิกัดที่แน่นอน ยังไม่รองรับการย้าย การซ้อน และการแก้ไขขนาดสำหรับรายการนี้",
-          )}
+          {t("pallet.location-only-limitations")}
         </p>
         {!outcome ? (
           <Loading />
         ) : !receipt ? (
-          <Notice
-            title={tr(
-              "Saved group details unavailable",
-              "ไม่พบรายละเอียดกลุ่มที่บันทึก",
-            )}
-          />
+          <Notice title={t("pallet.saved-group-details-unavailable")} />
         ) : (
           <>
             <h3 className="font-semibold">
-              {tr("Saved order · top to bottom", "ลำดับที่บันทึก · บนลงล่าง")}
+              {t("pallet.saved-order-top-to-bottom")}
             </h3>
             <p className="text-sm">
               {receipt.sameSize
-                ? tr("Similar size", "ขนาดใกล้เคียงกัน")
-                : tr("Mixed sizes", "ขนาดต่างกัน")}
+                ? t("pallet.similar-size")
+                : t("pallet.mixed-sizes")}
             </p>
             <ol className="space-y-2">
               {receipt.orderedUnits.map((unit, index) => (
@@ -1534,9 +1407,9 @@ function LocationOnlyPalletDetail({
                 >
                   <span className="font-semibold">
                     {index + 1}
-                    {index === 0 ? ` · ${tr("Top", "บนสุด")}` : ""}
+                    {index === 0 ? ` · ${t("pallet.top")}` : ""}
                     {index === receipt.orderedUnits.length - 1
-                      ? ` · ${tr("Bottom", "ล่างสุด")}`
+                      ? ` · ${t("pallet.bottom")}`
                       : ""}
                   </span>
                   <Link
@@ -1547,7 +1420,7 @@ function LocationOnlyPalletDetail({
                   </Link>
                   <span>{unit.productName}</span>
                   <span className="ml-auto">
-                    {unit.fillPercent}% {tr("full", "เต็ม")}
+                    {unit.fillPercent}% {t("pallet.full")}
                   </span>
                 </li>
               ))}

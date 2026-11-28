@@ -137,6 +137,24 @@ export default tseslint.config(
     },
   },
   {
+    files: ["src/features/finishedGoods/PalletScreens.tsx"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "JSXOpeningElement[name.name='select']",
+          message: "Use SelectControl instead of a native <select> element.",
+        },
+        {
+          selector:
+            "CallExpression[callee.name='tr'][arguments.0.type=/^(Literal|TemplateLiteral)$/]",
+          message:
+            "Add pallet-screen copy to messages/{th,en}.json and use t().",
+        },
+      ],
+    },
+  },
+  {
     files: ["convex/**/*.ts"],
     rules: { "@typescript-eslint/no-restricted-imports": rawBuilders() },
   },
