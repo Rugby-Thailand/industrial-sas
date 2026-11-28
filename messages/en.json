@@ -374,7 +374,7 @@
     "storageFloorView": "Storage map",
     "buildingModelView": "Building model",
     "mapNoFloors": "No floors have been saved for this building.",
-    "title": "Storage building planner",
+    "title": "Buildings & spots",
     "description": "Plan buildings, floors, and QR-addressable storage spots.",
     "newBuilding": "New building",
     "newBuildingShort": "Building",
@@ -404,6 +404,14 @@
     "saveBuilding": "Save building",
     "addFloors": "Add floors",
     "openSettings": "Edit building settings",
+    "settingsTitle": "Building settings",
+    "settingsLabel": "Settings",
+    "saveOrDiscardFloorFirst": "Save or discard floor changes first",
+    "settingsSections": {
+      "nameAndSize": "Name & size",
+      "floors": "Floors",
+      "dangerZone": "Danger zone"
+    },
     "closeSettings": "Close building editor",
     "settingsDescription": "Rename the building, correct its measured envelope, or change its floors.",
     "draft": "Draft",
@@ -890,6 +898,18 @@
         "editHint": "Change floor size, unavailable areas and storage spots.",
         "storageMapLabel": "Map",
         "buildingModelLabel": "Model"
+      },
+      "buildingActions": "Building actions: {code}",
+      "progress": {
+        "label": "Building setup progress",
+        "stepCount": "Step {current}/{total}",
+        "next": {
+          "building": "Next: set building details",
+          "floors": "Next: add floors",
+          "spots": "Next: add spots",
+          "positions": "Next: add exact positions",
+          "activate": "Next: review and activate"
+        }
       },
       "help": {
         "open": "Layout help",

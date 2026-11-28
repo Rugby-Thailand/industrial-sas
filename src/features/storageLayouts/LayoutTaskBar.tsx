@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ArrowRight,
   CheckCircle2,
   CircleDashed,
   CircleHelp,
@@ -19,20 +20,22 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { useCan } from "@/hooks/useCan";
 import { Link } from "@/i18n/navigation";
 import type {
   StorageBuildingRow,
   StorageFloorRow,
 } from "@/lib/convex/storageLayoutApi";
-import { ROUTES } from "@/lib/navigation";
+import { storageReviewPath } from "@/lib/navigation";
 
 type StepState = "done" | "todo" | "notNeeded";
+type ChecklistKey = "building" | "floors" | "spots" | "positions" | "activate";
 
 /** Business setup progress for one building, derived from saved data only. */
 function layoutChecklist(
   building: StorageBuildingRow,
   floors: readonly StorageFloorRow[],
-): readonly { readonly key: string; readonly state: StepState }[] {
+): readonly { readonly key: ChecklistKey; readonly state: StepState }[] {
   const zones = floors.flatMap((floor) => floor.storageZones);
   const addressed = zones.filter((zone) => zone.mode !== "SIMPLE");
   return [
@@ -55,10 +58,109 @@ function layoutChecklist(
 }
 
 /**
- * The building's three task intents (F28): find and view (read-only), store
- * goods (the existing Finished goods selection → Store flow; no unit is
- * implied here) and edit the layout (an explicit editor step). Help explains
- * the setup order and the two QR kinds.
+ * Compact visible setup progress for Draft buildings, derived from the same
+ * checklist used in Layout help. Hidden once a building is Active or Archived.
+ */
+export function BuildingSetupProgress({
+  building,
+  floors,
+  editable,
+  pending,
+  onAddSpots,
+  onAddPositions,
+}: {
+  readonly building: StorageBuildingRow;
+  readonly floors: readonly StorageFloorRow[];
+  readonly editable: boolean;
+  readonly pending: boolean;
+  readonly onAddSpots: () => void;
+  readonly onAddPositions: () => void;
+}) {
+  const t = useTranslations("StorageLayouts");
+  const canActivate = useCan("masterData.storageLayout.activate");
+  if (building.status !== "DRAFT") return null;
+
+  const steps = layoutChecklist(building, floors);
+  const nextIndex = steps.findIndex((step) => step.state === "todo");
+  if (nextIndex === -1) return null;
+  const nextStep = steps[nextIndex]!;
+  const nextLabel = t(
+    `layoutActions.progress.next.${nextStep.key}` as Parameters<typeof t>[0],
+  );
+
+  return (
+    <section
+      aria-label={t("layoutActions.progress.label")}
+      data-testid="building-setup-progress"
+      className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm"
+    >
+      <ol
+        aria-hidden="true"
+        className="flex items-center gap-1.5"
+        data-testid="building-setup-dots"
+      >
+        {steps.map((step, index) => (
+          <li
+            key={step.key}
+            className={
+              step.state === "done"
+                ? "size-2 rounded-full bg-success"
+                : index === nextIndex
+                  ? "size-2.5 rounded-full bg-primary ring-2 ring-primary/25"
+                  : "size-2 rounded-full bg-border-strong"
+            }
+          />
+        ))}
+      </ol>
+      <span className="font-medium text-text tabular-nums">
+        {t("layoutActions.progress.stepCount", {
+          current: nextIndex + 1,
+          total: steps.length,
+        })}
+      </span>
+      <span aria-hidden="true" className="text-muted">
+        ·
+      </span>
+      {nextStep.key === "spots" && editable ? (
+        <button
+          type="button"
+          disabled={pending}
+          onClick={onAddSpots}
+          className="inline-flex min-h-7 items-center gap-1 rounded-sm font-medium text-link underline-offset-4 focus-ring hover:underline disabled:text-disabled"
+        >
+          {nextLabel}
+          <ArrowRight aria-hidden="true" className="size-3.5" />
+        </button>
+      ) : nextStep.key === "positions" && editable ? (
+        <button
+          type="button"
+          disabled={pending}
+          onClick={onAddPositions}
+          className="inline-flex min-h-7 items-center gap-1 rounded-sm font-medium text-link underline-offset-4 focus-ring hover:underline disabled:text-disabled"
+        >
+          {nextLabel}
+          <ArrowRight aria-hidden="true" className="size-3.5" />
+        </button>
+      ) : nextStep.key === "activate" && canActivate ? (
+        <Link
+          href={storageReviewPath(building.buildingId)}
+          className="inline-flex min-h-7 items-center gap-1 rounded-sm font-medium text-link underline-offset-4 focus-ring hover:underline"
+        >
+          {nextLabel}
+          <ArrowRight aria-hidden="true" className="size-3.5" />
+        </Link>
+      ) : (
+        <span className="text-muted">{nextLabel}</span>
+      )}
+    </section>
+  );
+}
+
+/**
+ * The building's map mode toggles (View / Edit floor) plus Store guidance and
+ * layout help. Every child of the Task group is a true toggle (`aria-pressed`),
+ * while Store goods stays outside the group (navigation when Active, focusable
+ * `aria-disabled` with an inline activation link when Draft/Archived).
  */
 export function LayoutTaskBar({
   building,
@@ -80,6 +182,7 @@ export function LayoutTaskBar({
   readonly onEdit: () => void;
 }) {
   const t = useTranslations("StorageLayouts");
+  const canActivate = useCan("masterData.storageLayout.activate");
   const active = building.status === "ACTIVE";
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -103,35 +206,6 @@ export function LayoutTaskBar({
           <Eye aria-hidden="true" className="size-4" />
           {t("layoutActions.task.view")}
         </Button>
-        {active ? (
-          <Button
-            asChild
-            size="sm"
-            variant="ghost"
-            className="min-h-11"
-            title={t("layoutActions.task.storeHint")}
-          >
-            <Link
-              href={ROUTES.finishedGoods}
-              aria-describedby="layout-store-hint"
-            >
-              <PackagePlus aria-hidden="true" className="size-4" />
-              {t("layoutActions.task.store")}
-            </Link>
-          </Button>
-        ) : (
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            className="min-h-11"
-            disabled
-            aria-describedby="layout-store-hint"
-          >
-            <PackagePlus aria-hidden="true" className="size-4" />
-            {t("layoutActions.task.store")}
-          </Button>
-        )}
         {editable ? (
           <Button
             type="button"
@@ -150,13 +224,48 @@ export function LayoutTaskBar({
           </Button>
         ) : null}
       </div>
-      <p id="layout-store-hint" className="text-xs text-muted">
-        {editing
-          ? t("layoutActions.task.editHint")
-          : active
-            ? t("layoutActions.task.storeHint")
-            : t("layoutActions.task.storeInactive")}
-      </p>
+      {!active ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="min-h-11"
+          aria-disabled="true"
+          aria-describedby="layout-store-hint"
+          onClick={(event) => event.preventDefault()}
+        >
+          <PackagePlus aria-hidden="true" className="size-4" />
+          {t("layoutActions.task.store")}
+        </Button>
+      ) : null}
+      {!active ? (
+        <p
+          id="layout-store-hint"
+          className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted"
+        >
+          <span>{t("layoutActions.task.storeInactive")}</span>
+          {canActivate ? (
+            <Link
+              href={storageReviewPath(building.buildingId)}
+              className="inline-flex items-center gap-1 rounded-sm font-medium text-link underline-offset-4 focus-ring hover:underline"
+            >
+              {building.status === "ARCHIVED"
+                ? t("layoutActions.reactivate")
+                : t("review")}
+              <ArrowRight aria-hidden="true" className="size-3.5" />
+            </Link>
+          ) : null}
+        </p>
+      ) : (
+        <p id="layout-store-hint" className="text-xs text-muted">
+          {editing
+            ? t("layoutActions.task.editHint")
+            : t("layoutActions.task.storeHint")}
+        </p>
+      )}
+      {!active && editing ? (
+        <p className="text-xs text-muted">{t("layoutActions.task.editHint")}</p>
+      ) : null}
       <LayoutHelpDialog building={building} floors={floors} />
     </div>
   );

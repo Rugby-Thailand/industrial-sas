@@ -42,7 +42,7 @@ import { BuildingStatusToggle } from "./BuildingStatusToggle";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { completeTask, returnFromTask } from "@/lib/taskNavigation";
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
-import { LayoutTaskBar } from "./LayoutTaskBar";
+import { BuildingSetupProgress, LayoutTaskBar } from "./LayoutTaskBar";
 import {
   BlockedImpact,
   layoutFailure,
@@ -64,17 +64,21 @@ import { useCatalogueSync } from "@/hooks/useCatalogueSync";
 import { useAuth } from "@clerk/nextjs";
 import { useMutation, useQuery } from "convex/react";
 import {
+  ArrowRight,
   Building2,
   Map as MapIcon,
-  Pen,
+  PackagePlus,
   PencilLine,
   Plus,
   Ruler,
+  Settings,
   Trash2,
   Zap,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import {
+  createContext,
+  useContext,
   useId,
   useImperativeHandle,
   useLayoutEffect,
@@ -121,9 +125,9 @@ import { Label } from "@/components/ui/label";
 import { Notice } from "@/components/ui/Notice";
 import { SelectControl } from "@/components/ui/SelectControl";
 import { Link, useRouter } from "@/i18n/navigation";
-import { PageBackButton } from "@/components/ui/PageBackButton";
-import { PageBreadcrumbs } from "@/components/ui/PageBreadcrumbs";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { SectionHeader } from "@/components/ui/SectionHeader";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import {
   storageLayoutRefs,
   type StorageBuildingDetail,
@@ -372,8 +376,12 @@ function BuildingCatalogueRow({ building }: { building: StorageBuildingRow }) {
   const t = useTranslations("StorageLayouts");
   const warehouseId = building.warehouseId;
   const outcome = useBuildingRowState(building);
+  const headingId = useId();
   return (
-    <article className="grid min-w-0 gap-3 py-3 lg:grid-cols-[minmax(12rem,1fr)_minmax(12rem,1fr)_minmax(14rem,1fr)] lg:items-center">
+    <article
+      aria-labelledby={headingId}
+      className="grid min-w-0 gap-3 py-3 lg:grid-cols-[minmax(12rem,1fr)_minmax(12rem,1fr)_minmax(14rem,1fr)] lg:items-center"
+    >
       <div className="flex min-w-0 items-start justify-between gap-3">
         <div className="min-w-0">
           <Link
@@ -383,7 +391,10 @@ function BuildingCatalogueRow({ building }: { building: StorageBuildingRow }) {
             <span className="font-mono text-xs break-all text-muted">
               {building.code}
             </span>
-            <h2 className="text-base leading-6 font-semibold break-words">
+            <h2
+              id={headingId}
+              className="text-base leading-6 font-semibold break-words"
+            >
               {building.name}
             </h2>
           </Link>
@@ -730,18 +741,14 @@ function BuildingContent({
           building={building}
           floors={floors}
           statusAction={
-            <>
-              <BuildingStatusToggle
-                warehouseId={warehouseId}
-                buildingId={buildingId}
-                code={building.code}
-                status={building.status}
-              />
-              <BuildingReviewAction
-                buildingId={buildingId}
-                status={building.status}
-              />
-            </>
+            <BuildingStatusToggle
+              warehouseId={warehouseId}
+              buildingId={buildingId}
+              code={building.code}
+              status={building.status}
+              showBadge={false}
+              triggerVariant="outline"
+            />
           }
           settingsAction={
             <BuildingSettingsDialog
@@ -757,6 +764,11 @@ function BuildingContent({
   );
 }
 
+const BuildingSettingsStateContext = createContext<{
+  readonly disabled: boolean;
+  readonly disabledReason?: string;
+}>({ disabled: false });
+
 /** The discoverable server-checked path to activation (F15). */
 function BuildingReviewAction({
   buildingId,
@@ -769,7 +781,7 @@ function BuildingReviewAction({
   if (!useCan("masterData.storageLayout.activate") || status === "ACTIVE")
     return null;
   return (
-    <Button asChild size="sm" variant="outline" className="min-h-11">
+    <Button asChild size="sm" variant="default" className="min-h-11">
       <Link href={storageReviewPath(buildingId)}>
         {status === "ARCHIVED" ? t("layoutActions.reactivate") : t("review")}
       </Link>
@@ -782,37 +794,61 @@ export function BuildingSettingsDialog({
   building,
   placements = [],
   topFloor,
+  disabled,
+  disabledReason,
 }: {
   readonly warehouseId: string;
   readonly building: StorageBuildingRow;
   readonly placements?: readonly StorageStackPlacementRow[];
   /** New floors copy the top floor's footprint; shown in the preview. */
   readonly topFloor?: Pick<StorageFloorRow, "widthMm" | "depthMm"> | undefined;
+  readonly disabled?: boolean;
+  readonly disabledReason?: string;
 }) {
   const t = useTranslations("StorageLayouts");
+  const workspaceSettings = useContext(BuildingSettingsStateContext);
+  const disabledReasonId = useId();
+  const nameSizeHeadingId = useId();
+  const floorsHeadingId = useId();
   // Read-only users get no editable-looking settings (F08); the header
   // already shows the building's dimensions. The server still authorizes.
   if (!useCanManage()) return null;
+  const isDisabled = disabled ?? workspaceSettings.disabled;
+  const reason = disabledReason ?? workspaceSettings.disabledReason;
   return (
     <Dialog>
       <DialogTrigger asChild>
         <Button
           type="button"
-          size="icon"
-          variant="ghost"
+          size="sm"
+          variant="outline"
+          // Stays focusable so keyboard and screen-reader users reach the reason.
+          aria-disabled={isDisabled || undefined}
+          onClick={(event) => {
+            if (isDisabled) event.preventDefault();
+          }}
           aria-label={t("openSettings")}
-          title={t("openSettings")}
-          className="shrink-0 text-muted hover:text-text"
+          aria-describedby={isDisabled && reason ? disabledReasonId : undefined}
+          title={isDisabled && reason ? reason : t("openSettings")}
+          className="min-h-11 shrink-0 aria-disabled:cursor-not-allowed aria-disabled:text-disabled"
         >
-          <Pen aria-hidden="true" className="size-4" />
+          <Settings aria-hidden="true" className="size-4" />
+          <span aria-hidden="true" className="hidden sm:inline">
+            {t("settingsLabel")}
+          </span>
         </Button>
       </DialogTrigger>
+      {isDisabled && reason ? (
+        <span id={disabledReasonId} className="sr-only">
+          {reason}
+        </span>
+      ) : null}
       <DialogContent
         closeLabel={t("closeSettings")}
         className="max-w-3xl gap-0 overflow-hidden p-0"
       >
         <DialogHeader className="border-b border-border px-6 py-5 pr-16">
-          <DialogTitle>{t("dimensions")}</DialogTitle>
+          <DialogTitle>{t("settingsTitle")}</DialogTitle>
           <DialogDescription>{t("settingsDescription")}</DialogDescription>
         </DialogHeader>
         <div className="max-h-[calc(100dvh-10rem)] space-y-6 overflow-y-auto p-6">
@@ -820,16 +856,36 @@ export function BuildingSettingsDialog({
             <ArchivedBuildingNotice buildingId={building.buildingId} />
           ) : (
             <>
-              <BuildingDimensionsForm
-                warehouseId={warehouseId}
-                building={building}
-                placements={placements}
-              />
-              <BuildingFloorCountForm
-                warehouseId={warehouseId}
-                building={building}
-                topFloor={topFloor}
-              />
+              <section
+                aria-labelledby={nameSizeHeadingId}
+                className="space-y-4"
+              >
+                <SectionHeader
+                  level={3}
+                  id={nameSizeHeadingId}
+                  title={t("settingsSections.nameAndSize")}
+                />
+                <BuildingDimensionsForm
+                  warehouseId={warehouseId}
+                  building={building}
+                  placements={placements}
+                />
+              </section>
+              <section
+                aria-labelledby={floorsHeadingId}
+                className="space-y-4 border-t border-border pt-6"
+              >
+                <SectionHeader
+                  level={3}
+                  id={floorsHeadingId}
+                  title={t("settingsSections.floors")}
+                />
+                <BuildingFloorCountForm
+                  warehouseId={warehouseId}
+                  building={building}
+                  topFloor={topFloor}
+                />
+              </section>
               <BuildingArchiveSection
                 warehouseId={warehouseId}
                 building={building}
@@ -1102,11 +1158,7 @@ function BuildingFloorCountForm({
     );
   }
   return (
-    <form
-      onSubmit={submit}
-      className="grid gap-3 border-t border-border pt-4"
-      aria-label={t("addFloors")}
-    >
+    <form onSubmit={submit} className="grid gap-3" aria-label={t("addFloors")}>
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-0 flex-1">
           <Field
@@ -1268,6 +1320,7 @@ function BuildingArchiveSection({
   readonly building: StorageBuildingRow;
 }) {
   const t = useTranslations("StorageLayouts");
+  const dangerHeadingId = useId();
   const canActivate = useCan("masterData.storageLayout.activate");
   const archive = useMutation(storageLayoutRefs.archive);
   const operation = useAsyncOperation({
@@ -1318,21 +1371,30 @@ function BuildingArchiveSection({
   }
   const failure = layoutFailure(refusal, operation);
   return (
-    <section className="space-y-2 border-t border-border pt-4">
-      <h3 className="text-sm font-semibold">
-        {t("layoutActions.lifecycleSection")}
-      </h3>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={() => {
-          setRefusal(undefined);
-          setOpen(true);
-        }}
+    <div className="border-t border-border pt-6">
+      <div
+        role="group"
+        aria-labelledby={dangerHeadingId}
+        className="space-y-3 rounded-lg border border-danger/35 bg-danger-surface/35 p-4"
       >
-        {t("layoutActions.archiveBuilding")}
-      </Button>
+        <SectionHeader
+          level={3}
+          id={dangerHeadingId}
+          title={t("settingsSections.dangerZone")}
+          description={t("layoutActions.archiveBuildingDescription")}
+        />
+        <Button
+          type="button"
+          variant="destructive"
+          size="sm"
+          onClick={() => {
+            setRefusal(undefined);
+            setOpen(true);
+          }}
+        >
+          {t("layoutActions.archiveBuilding")}
+        </Button>
+      </div>
       <ConfirmDialog
         open={open}
         onOpenChange={setOpen}
@@ -1369,7 +1431,7 @@ function BuildingArchiveSection({
           <Notice tone="warning" title={t("layoutActions.archiveOccupied")} />
         ) : null}
       </ConfirmDialog>
-    </section>
+    </div>
   );
 }
 
@@ -1634,121 +1696,198 @@ export function BuildingModelWorkspace({
     if (pending) return;
     editStep.back();
   };
+  const openEditorOnFloor = (floorNumber: number) => {
+    if (!editable || pending) return;
+    if (view !== "storage" || floorNumber !== selectedFloorNumber) {
+      updateBrowserQuery(
+        (nextQuery) => {
+          nextQuery.set("floor", String(floorNumber));
+          nextQuery.set("view", "storage");
+          nextQuery.delete("editZone");
+        },
+        { event: workspaceStateEvent },
+      );
+    }
+    if (!editStep.active) editStep.enter();
+  };
+  const nextPositionsFloor =
+    floors.find((floor) =>
+      floor.storageZones.some(
+        (zone) =>
+          zone.mode !== "SIMPLE" &&
+          !zone.positions.some((position) => !position.isDefault),
+      ),
+    )?.floorNumber ?? selectedFloorNumber;
+  const statusTone =
+    building.status === "ACTIVE"
+      ? "success"
+      : building.status === "DRAFT"
+        ? "pending"
+        : "muted";
+  const statusLabel = t(
+    building.status === "ARCHIVED"
+      ? "archived"
+      : building.status === "ACTIVE"
+        ? "active"
+        : "draft",
+  );
+  const buildingViewToggle = (
+    <div
+      role="group"
+      aria-label={t("buildingView")}
+      className="flex gap-1 rounded-lg bg-raised p-0.5"
+    >
+      <Button
+        type="button"
+        size="sm"
+        variant={view === "storage" ? "active" : "ghost"}
+        aria-label={t("storageFloorView")}
+        title={t("storageFloorView")}
+        className="min-h-9 min-w-9 max-sm:aria-pressed:bg-transparent max-sm:aria-pressed:hover:bg-transparent"
+        aria-pressed={view === "storage"}
+        onClick={() => select({ view: "storage" })}
+      >
+        <MapIcon aria-hidden="true" className="size-4" />
+        <span aria-hidden="true" className="hidden sm:inline">
+          {t("layoutActions.task.storageMapLabel")}
+        </span>
+      </Button>
+      <Button
+        type="button"
+        size="sm"
+        variant={view === "building" ? "active" : "ghost"}
+        aria-label={t("buildingModelView")}
+        title={t("buildingModelView")}
+        className="min-h-9 min-w-9 max-sm:aria-pressed:bg-transparent max-sm:aria-pressed:hover:bg-transparent"
+        aria-pressed={view === "building"}
+        onClick={() => select({ view: "building" })}
+      >
+        <Building2 aria-hidden="true" className="size-4" />
+        <span aria-hidden="true" className="hidden sm:inline">
+          {t("layoutActions.task.buildingModelLabel")}
+        </span>
+      </Button>
+    </div>
+  );
+  const settingsContextValue = useMemo(
+    () => ({
+      disabled: dirty,
+      disabledReason: t("saveOrDiscardFloorFirst"),
+    }),
+    [dirty, t],
+  );
   return (
-    <div className="min-w-0 space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <div className="mb-1 hidden min-[851px]:block">
-            <PageBreadcrumbs
-              trail={[
-                { label: t("breadcrumbRoot"), href: ROUTES.storageLayouts },
-              ]}
-              current={building.name}
+    <BuildingSettingsStateContext.Provider value={settingsContextValue}>
+      <div className="min-w-0 space-y-3">
+        <PageHeader
+          title={building.name}
+          breadcrumbs={[
+            { label: t("breadcrumbRoot"), href: ROUTES.storageLayouts },
+          ]}
+          backFallbackHref={ROUTES.storageLayouts}
+          meta={
+            <>
+              <span className="font-mono text-xs">{building.code}</span>
+              <StatusBadge tone={statusTone} label={statusLabel} />
+              <span className="tabular-nums">
+                {metres(building.widthMm)} × {metres(building.depthMm)} m ·{" "}
+                {t("totalHeight")}: {metres(building.totalHeightMm)} m
+              </span>
+            </>
+          }
+        >
+          {building.status === "ACTIVE" ? (
+            <Button
+              asChild
+              size="sm"
+              variant="default"
+              className="min-h-11"
+              title={t("layoutActions.task.storeHint")}
+            >
+              <Link
+                href={ROUTES.finishedGoods}
+                aria-describedby="layout-store-hint"
+              >
+                <PackagePlus aria-hidden="true" className="size-4" />
+                {t("layoutActions.task.store")}
+                <ArrowRight aria-hidden="true" className="size-4" />
+              </Link>
+            </Button>
+          ) : (
+            <BuildingReviewAction
+              buildingId={building.buildingId}
+              status={building.status}
             />
-          </div>
-          <div className="flex items-center gap-2">
-            <PageBackButton fallbackHref={ROUTES.storageLayouts} />
-            <h1 className="min-w-0 text-xl leading-7 font-semibold break-words text-text">
-              {building.name}
-            </h1>
-            {/* The edit trigger sits outside the heading so its name stays the building name. */}
-            {!dirty && settingsAction}
-            <span className="shrink-0 text-xs text-muted">{building.code}</span>
-          </div>
-          <p className="mt-1 text-xs text-muted">
-            {t("dimensions")}: {metres(building.widthMm)} ×{" "}
-            {metres(building.depthMm)} m · {t("totalHeight")}:{" "}
-            {metres(building.totalHeightMm)} m
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+          )}
+          {settingsAction}
           {statusAction}
-          <div
-            role="group"
-            aria-label={t("buildingView")}
-            className="flex gap-1 rounded-lg bg-raised"
-          >
-            <Button
-              type="button"
-              size="sm"
-              variant={view === "storage" ? "active" : "ghost"}
-              aria-label={t("storageFloorView")}
-              title={t("storageFloorView")}
-              className="min-h-11 min-w-11 max-sm:aria-pressed:bg-transparent max-sm:aria-pressed:hover:bg-transparent"
-              aria-pressed={view === "storage"}
-              onClick={() => select({ view: "storage" })}
-            >
-              <MapIcon aria-hidden="true" className="size-4" />
-              <span aria-hidden="true" className="hidden sm:inline">
-                {t("layoutActions.task.storageMapLabel")}
-              </span>
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant={view === "building" ? "active" : "ghost"}
-              aria-label={t("buildingModelView")}
-              title={t("buildingModelView")}
-              className="min-h-11 min-w-11 max-sm:aria-pressed:bg-transparent max-sm:aria-pressed:hover:bg-transparent"
-              aria-pressed={view === "building"}
-              onClick={() => select({ view: "building" })}
-            >
-              <Building2 aria-hidden="true" className="size-4" />
-              <span aria-hidden="true" className="hidden sm:inline">
-                {t("layoutActions.task.buildingModelLabel")}
-              </span>
-            </Button>
-          </div>
-        </div>
-      </div>
-      <LayoutTaskBar
-        building={building}
-        floors={floors}
-        editing={editing}
-        editable={editable}
-        pending={pending}
-        floorNumber={selectedFloorNumber}
-        onView={closeEditor}
-        onEdit={openEditor}
-      />
-      {view === "building" ? (
-        <IsometricBuilding
+        </PageHeader>
+        <BuildingSetupProgress
           building={building}
           floors={floors}
-          highlightedFloorNumber={selectedFloorNumber}
+          editable={editable}
+          pending={pending}
+          onAddSpots={() => openEditorOnFloor(selectedFloorNumber)}
+          onAddPositions={() => openEditorOnFloor(nextPositionsFloor)}
         />
-      ) : selectedFloor ? (
-        <>
-          <FloorForm
-            key={`${selectedFloor.floorId}:${reset}`}
-            warehouseId={building.warehouseId}
-            detail={{ found: true, building, floors }}
-            floor={selectedFloor}
-            floorSelector={
-              <WorkspaceFloorSelector
-                building={building}
-                floors={floors}
-                selectedFloorNumber={selectedFloorNumber}
-                onSelect={(floor) => select({ floor })}
-                editAction={null}
-              />
-            }
-            workspace={{
-              editing,
-              editorRef,
-              draftScope: floorDraftScope,
-              onDirtyChange: setDirty,
-              onPendingChange: setPending,
-              onFloorWriteChange: setFloorWritePending,
-              onDialogChange: setDialogOpen,
-              onCancel: closeEditor,
-            }}
-          />
-        </>
-      ) : (
-        <Notice title={t("mapNoFloors")} />
-      )}
-    </div>
+        <LayoutTaskBar
+          building={building}
+          floors={floors}
+          editing={editing}
+          editable={editable}
+          pending={pending}
+          floorNumber={selectedFloorNumber}
+          onView={closeEditor}
+          onEdit={openEditor}
+        />
+        {view === "building" ? (
+          <div className="relative">
+            <IsometricBuilding
+              building={building}
+              floors={floors}
+              highlightedFloorNumber={selectedFloorNumber}
+            />
+            <div className="absolute top-4 right-4 z-10">
+              {buildingViewToggle}
+            </div>
+          </div>
+        ) : selectedFloor ? (
+          <>
+            <FloorForm
+              key={`${selectedFloor.floorId}:${reset}`}
+              warehouseId={building.warehouseId}
+              detail={{ found: true, building, floors }}
+              floor={selectedFloor}
+              buildingViewSwitch={buildingViewToggle}
+              floorSelector={
+                <WorkspaceFloorSelector
+                  building={building}
+                  floors={floors}
+                  selectedFloorNumber={selectedFloorNumber}
+                  onSelect={(floor) => select({ floor })}
+                  editAction={null}
+                />
+              }
+              workspace={{
+                editing,
+                editorRef,
+                draftScope: floorDraftScope,
+                onDirtyChange: setDirty,
+                onPendingChange: setPending,
+                onFloorWriteChange: setFloorWritePending,
+                onDialogChange: setDialogOpen,
+                onCancel: closeEditor,
+              }}
+            />
+          </>
+        ) : (
+          <div className="space-y-2">
+            <div className="flex justify-end">{buildingViewToggle}</div>
+            <Notice title={t("mapNoFloors")} />
+          </div>
+        )}
+      </div>
+    </BuildingSettingsStateContext.Provider>
   );
 }
 
@@ -1810,8 +1949,10 @@ function FloorForm({
   floor: savedFloor,
   workspace,
   floorSelector,
+  buildingViewSwitch,
 }: {
   readonly floorSelector?: ReactNode;
+  readonly buildingViewSwitch?: ReactNode;
   readonly warehouseId: string;
   readonly detail: Extract<StorageBuildingDetail, { found: true }>;
   readonly floor: StorageFloorRow;
@@ -2076,6 +2217,7 @@ function FloorForm({
           <FloorPlan
             buildingCode={detail.building.code}
             floorSelector={floorSelector}
+            buildingViewSwitch={buildingViewSwitch}
             locationInspector={workspace ? locationInspector : undefined}
             locationActions={
               // Adding is an editing task; viewing stays read-only (F28).
@@ -2348,6 +2490,7 @@ function OverrideField({
 export function FloorPlan(
   props: Parameters<typeof FloorOffsetPlan>[0] & {
     readonly floorSelector?: ReactNode;
+    readonly buildingViewSwitch?: ReactNode;
     readonly buildingCode?: string;
     readonly locationActions?: ReactNode;
     readonly locationInspector?: ReactNode;

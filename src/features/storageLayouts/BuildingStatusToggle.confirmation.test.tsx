@@ -79,6 +79,16 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+function openLifecycleAction(
+  action: "Activate building" | "Return building to Draft",
+) {
+  const trigger = screen.getByRole("button", {
+    name: "Building actions: MAIN",
+  });
+  fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
+  fireEvent.click(screen.getByRole("menuitem", { name: action }));
+}
+
 it.each([false, true])(
   "reviewed Activate cannot become Draft when all live props refresh (shared=%s)",
   async (shared) => {
@@ -107,9 +117,7 @@ it.each([false, true])(
       workspace: false,
       preserveProviders: true,
     });
-    fireEvent.click(
-      screen.getByRole("switch", { name: "Building status: MAIN" }),
-    );
+    openLifecycleAction("Activate building");
     const button = within(
       screen.getByRole("dialog", { name: "Activate MAIN?" }),
     ).getByRole("button", { name: "Activate building" });
@@ -162,7 +170,9 @@ it.each(["DRAFT", "ACTIVE"] as const)(
       workspace: false,
       preserveProviders: true,
     });
-    fireEvent.click(screen.getByRole("switch"));
+    openLifecycleAction(
+      status === "ACTIVE" ? "Return building to Draft" : "Activate building",
+    );
     const button = within(screen.getByRole("dialog")).getByRole("button", {
       name:
         status === "ACTIVE" ? "Return building to Draft" : "Activate building",
@@ -216,7 +226,7 @@ it.each(["Cancel", "native Back", "header Back"])(
         workspace: false,
         preserveProviders: true,
       });
-      fireEvent.click(screen.getByRole("switch"));
+      openLifecycleAction("Activate building");
       state.status = "ACTIVE";
       state.version = 8;
       view.rerender(toggle());
@@ -284,7 +294,7 @@ it("Forward reopens a status confirmation for a fresh review after native Back",
       workspace: false,
       preserveProviders: true,
     });
-    fireEvent.click(screen.getByRole("switch"));
+    openLifecycleAction("Activate building");
     expect(
       screen.getByRole("dialog", { name: "Activate MAIN?" }),
     ).toBeVisible();

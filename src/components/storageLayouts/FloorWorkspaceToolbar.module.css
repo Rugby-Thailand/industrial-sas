@@ -5,6 +5,14 @@
   gap: 8px;
   container-type: inline-size;
 }
+.toolbarWithBuildingView {
+  grid-template-columns: auto minmax(100px, 1fr) auto auto auto auto auto;
+}
+.buildingView {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
 .context {
   display: flex;
   align-items: center;
@@ -101,9 +109,20 @@
   flex-shrink: 0;
 }
 @container floor-workspace (max-width: 850px) {
-  .toolbar {
+  .toolbar,
+  .toolbarWithBuildingView {
     grid-template-columns: minmax(0, 1fr) auto auto;
     gap: 4px;
+  }
+  .buildingView {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    justify-content: flex-start;
+    border-top: 1px solid var(--plan-border);
+    padding-top: 4px;
+  }
+  .toolbarWithBuildingView .camera {
+    grid-row: 4;
   }
   .context {
     grid-column: 1;
