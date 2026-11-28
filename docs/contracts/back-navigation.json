@@ -4365,12 +4365,16 @@
     {
       "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWorkflow:saved",
       "policy": "presentation",
-      "expectation": "Successful job-ticket persistence replaces entry controls with a terminal saved receipt. Live operation completion consumes the old task, and Scan more explicitly starts a fresh ticket group; Back must not replay saved inputs. A permitted active customer adds a Link to the customer workspace jobs section in the receipt’s action row.",
+      "expectation": "Successful job-ticket persistence replaces entry controls with a terminal saved receipt linked to the save's warehouse and request. Live operation completion consumes the old task, and Scan more explicitly starts a fresh ticket group; Back must not replay saved inputs. A permitted active customer adds a Link to the customer workspace jobs section in the receipt’s action row.",
       "tests": ["src/features/finishedGoods/jobScan/JobScanScreen.test.tsx"],
       "cases": [
         {
           "file": "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
           "name": "native Back after a customer scan receipt restores the workspace locale, query and hash"
+        },
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
+          "name": "links the saved receipt to exactly this batch and the warehouse that saved it"
         }
       ],
       "uses": ["branch", "return"],
