@@ -228,6 +228,8 @@ export class JobScanAcquisition {
       const { reading: _reading, ...rest } = mergeExtracted(row, result.fields);
       return {
         ...rest,
+        // Fields an earlier read filled and nobody edited stay marked.
+        aiFields: [...new Set([...row.aiFields, ...rest.aiFields])],
         aiRaw: result.raw,
         ...(result.mock
           ? {}

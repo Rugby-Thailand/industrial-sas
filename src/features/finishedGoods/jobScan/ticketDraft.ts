@@ -212,11 +212,20 @@ export function mergeExtracted(
 ): TicketDraft {
   const values = { ...ticket.values };
   const aiFields: TicketField[] = [];
+  const confirmed = new Set(ticket.confirmedFields ?? []);
   for (const [field, value] of Object.entries(fields) as [
     TicketField,
     string | number,
   ][]) {
-    if (values[field]?.trim() || value === undefined || value === "") continue;
+    // An explicit edit (including a cleared field or a typed zero) is the
+    // operator's value; a late or repeated read never replaces it.
+    if (
+      confirmed.has(field) ||
+      values[field]?.trim() ||
+      value === undefined ||
+      value === ""
+    )
+      continue;
     values[field] = String(value);
     aiFields.push(field);
   }
