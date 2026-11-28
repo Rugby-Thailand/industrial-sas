@@ -214,17 +214,24 @@ export function parsePayslipLineItems(
   rows: readonly SourceRow[],
   excludedCodes: ReadonlySet<string> = new Set(),
 ): { items: Map<string, PayslipLineItem[]>; errors: string[] } {
-  const lines = csv
+  // Blank lines around the content are ignored, but every reported row is
+  // the physical line the operator sees in the file.
+  const physical = csv
     .replace(/^\uFEFF/, "")
-    .trim()
+    .trimEnd()
     .split(/\r?\n/);
-  if (lines[0] !== PAYSLIP_LINE_ITEMS_HEADER)
+  const start = Math.max(
+    physical.findIndex((line) => line.trim() !== ""),
+    0,
+  );
+  const lines = physical.slice(start);
+  if (lines[0]?.trimStart() !== PAYSLIP_LINE_ITEMS_HEADER)
     return { items: new Map(), errors: ["LINE_ITEMS_HEADER_INVALID"] };
   const byCode = new Map(rows.map((row) => [row.code, row]));
   const items = new Map<string, PayslipLineItem[]>();
   const errors: string[] = [];
   for (const [index, line] of lines.slice(1).entries()) {
-    const rowNumber = index + 2;
+    const rowNumber = start + index + 2;
     const [code = "", kindText = "", rawLabel = "", amountText = "", ...extra] =
       line.split(",");
     const included = byCode.has(code);

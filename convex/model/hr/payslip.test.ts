@@ -181,6 +181,14 @@ describe("organization statement lines (UX-171)", () => {
       parsePayslipLineItems(lines.replace("1000.10", "1000.11"), rows).errors,
     ).toEqual(["LINE_ITEMS_TOTAL_MISMATCH:E1"]);
   });
+  it("reports physical line numbers when blank lines lead the file", () => {
+    // Line 1 and 2 are blank, the header is line 3, the bad row line 5.
+    const csv = `\r\n\n${PAYSLIP_LINE_ITEMS_HEADER}\nE2,earning,Pay,10.00\nE2,bonus,Pay,0.00\nE9,earning,Pay,1.00\n\n`;
+    expect(parsePayslipLineItems(csv, rows).errors).toEqual([
+      "LINE_ITEM_INVALID:5",
+      "LINE_ITEM_EMPLOYEE_UNKNOWN:6",
+    ]);
+  });
   it("refuses malformed lines, unknown employees and labels over their byte bound", () => {
     const check = (line: string, excluded: string[] = []) =>
       parsePayslipLineItems(
