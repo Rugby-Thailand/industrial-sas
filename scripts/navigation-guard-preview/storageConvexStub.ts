@@ -55,6 +55,12 @@ function subscribe(listener: () => void) {
   return () => window.removeEventListener(preferenceChanged, listener);
 }
 
+export function useAction() {
+  return async () => {
+    throw new Error("Fixture actions are disabled");
+  };
+}
+
 export function useConvexAuth() {
   return { isAuthenticated: true, isLoading: false };
 }

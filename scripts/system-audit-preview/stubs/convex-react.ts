@@ -16,6 +16,17 @@ export function useQuery_experimental({
     ? { status: "pending" as const }
     : { status: "success" as const, data: answer(getFunctionName(query)) };
 }
+/** Each named query answers like useQuery; a skipped map is empty. */
+export function useQueries(
+  queries: Record<string, { query: Reference; args: unknown }>,
+) {
+  return Object.fromEntries(
+    Object.entries(queries).map(([key, { query, args }]) => [
+      key,
+      args === "skip" ? undefined : answer(getFunctionName(query)),
+    ]),
+  );
+}
 const refuse = () => async () => {
   throw new Error(
     "Isolated visual fixture refuses backend writes and AI actions.",

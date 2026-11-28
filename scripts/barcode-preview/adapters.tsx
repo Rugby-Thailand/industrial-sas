@@ -127,6 +127,21 @@ export function useQueries(
     ]),
   );
 }
+export function useQuery_experimental({
+  query,
+  args,
+}: {
+  query: Parameters<typeof getFunctionName>[0];
+  args: { text?: string; code?: string } | "skip";
+}) {
+  const data = queryAnswer(query, args);
+  return data === undefined
+    ? { status: "pending" as const }
+    : { status: "success" as const, data };
+}
+export function useConvexAuth() {
+  return { isAuthenticated: true, isLoading: false };
+}
 export function useConvex() {
   return {
     action: async (reference: Parameters<typeof getFunctionName>[0]) => {

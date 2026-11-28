@@ -40,6 +40,28 @@ export function useQuery_experimental({
     : { status: "success" as const, data };
 }
 
+/** Each named query answers from the fixture data, like useQuery. */
+export function useQueries(
+  queries: Record<string, { readonly query: unknown; readonly args: unknown }>,
+) {
+  const serialized = JSON.stringify(
+    Object.entries(queries).map(([key, { query, args }]) => [
+      key,
+      name(query),
+      args ?? {},
+    ]),
+  );
+  return useMemo(
+    () =>
+      Object.fromEntries(
+        (JSON.parse(serialized) as [string, string, unknown][]).map(
+          ([key, queryName, args]) => [key, answer(queryName, args)],
+        ),
+      ),
+    [serialized],
+  );
+}
+
 const client = Object.freeze({
   connectionState: () => ({ isWebSocketConnected: true, inflightMutations: 0 }),
   subscribeToConnectionState: () => () => undefined,
