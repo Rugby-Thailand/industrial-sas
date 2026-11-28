@@ -21,6 +21,10 @@ const state = vi.hoisted(() => ({
   },
   summary: undefined as unknown,
   summaryArgs: [] as unknown[],
+  /** Answer of aiUsage/views:get; an Error answers as a failed read. */
+  view: undefined as unknown,
+  viewArgs: [] as unknown[],
+  createView: vi.fn(),
   /** Answers the paged filter option and label queries. */
   dimension: (_name: string, _args: Record<string, unknown>): unknown =>
     undefined,
@@ -50,6 +54,14 @@ vi.mock("convex/react", async () => {
       query: Parameters<typeof name>[0];
       args: unknown;
     }) => {
+      if (args !== "skip" && name(query) === "aiUsage/views:get") {
+        state.viewArgs.push(args);
+        if (state.view instanceof Error)
+          return { status: "error", error: state.view };
+        return state.view === undefined
+          ? { status: "pending" }
+          : { status: "success", data: state.view };
+      }
       if (args === "skip" || name(query) !== "aiUsage/reports:summary")
         return { status: "pending" };
       state.summaryArgs.push(args);
@@ -59,7 +71,8 @@ vi.mock("convex/react", async () => {
         ? { status: "pending" }
         : { status: "success", data: state.summary };
     },
-    useMutation: () => vi.fn(),
+    useMutation: (reference: Parameters<typeof name>[0]) =>
+      name(reference) === "aiUsage/views:create" ? state.createView : vi.fn(),
     useConvex: () => state.client,
   };
 });
@@ -213,6 +226,9 @@ beforeEach(() => {
   state.access = { status: "READY", permissions: ["aiUsage.read"] };
   state.summary = { ok: true, requestId: "q", value: report };
   state.summaryArgs = [];
+  state.view = undefined;
+  state.viewArgs = [];
+  state.createView = vi.fn();
   state.query.mockReset().mockResolvedValue(page([]));
 });
 
@@ -2366,9 +2382,8 @@ describe("AI usage link and combobox release checks", () => {
     fireEvent.keyDown(box, { key: "Escape", isComposing: true });
     fireEvent.keyDown(box, { key: "Escape", keyCode: 229 });
     expect(screen.getByRole("dialog")).toBeVisible();
-    // A plain Escape on an empty search still dismisses the sheet.
-    fireEvent.keyDown(box, { key: "Escape" });
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    // Plain Escape dismissal is covered with tracked history in the filter
+    // workflow case; dismissing here would leave an async Back for the next.
   });
 
   it("removes copy feedback once the applied view changes", async () => {
@@ -2438,5 +2453,254 @@ describe("AI usage link and combobox release checks", () => {
       "rowheader",
     );
     expect(rows.at(-1)).toHaveTextContent("Operator 00");
+  });
+});
+
+describe("saved AI usage views", () => {
+  const ok = (value: unknown) => ({ ok: true, requestId: "q", value });
+  const KEY = "0123456789abcdef0123456789abcdef";
+  const savedView = {
+    timezone: "Asia/Bangkok",
+    from: "2026-10-02",
+    to: "2026-10-09",
+    feature: "JOB_TICKET_SCAN",
+    actorUserId: "user-secret",
+    warehouseId: "wh-secret",
+    requestedModel: "openai/gpt-6-luna",
+    environment: "production",
+    group: "warehouse",
+    sort: "calls",
+  };
+  beforeEach(() => {
+    state.summary = ok({
+      ...report,
+      users: [{ id: "user-secret", name: "Private Person" }],
+      warehouses: [{ id: "wh-secret", name: "Private Warehouse" }],
+    });
+  });
+  afterEach(() => {
+    state.dimension = () => undefined;
+  });
+
+  it("restores every saved filter, dates and grouping after a reload of the view link", async () => {
+    window.history.replaceState(null, "", `/en/ai-usage?view=${KEY}#h`);
+    state.access = {
+      ...state.access,
+      clerkScope: { clerkOrgId: "org_a", clerkUserId: "user_a" },
+    };
+    state.view = ok({ ok: true, view: savedView });
+    const view = renderWithIntl(<AiUsageScreen />, {
+      locale: "en",
+      preserveProviders: true,
+    });
+    await screen.findByTestId("usage-estimate");
+    expect(state.viewArgs.at(-1)).toEqual({
+      viewKey: KEY,
+      expectedClerkScope: { clerkOrgId: "org_a", clerkUserId: "user_a" },
+    });
+    // No report is read before the view answers; then exactly its scope.
+    expect(state.summaryArgs[0]).toMatchObject({
+      from: "2026-10-02",
+      to: "2026-10-09",
+      feature: "JOB_TICKET_SCAN",
+      actorUserId: "user-secret",
+      warehouseId: "wh-secret",
+      requestedModel: "openai/gpt-6-luna",
+      environment: "production",
+      expectedClerkScope: { clerkOrgId: "org_a", clerkUserId: "user_a" },
+    });
+    const table = within(
+      screen.getByRole("region", {
+        name: "Usage breakdown (scrollable table)",
+      }),
+    );
+    // Grouped by warehouse (no User column) and sorted by calls.
+    expect(table.queryByRole("columnheader", { name: "User" })).toBeNull();
+    expect(table.getByRole("columnheader", { name: /Calls/ })).toHaveAttribute(
+      "aria-sort",
+      "descending",
+    );
+    expect(
+      screen.getByRole("button", { name: "Edit User: Private Person" }),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/Saved view · dates pinned in Asia\/Bangkok/),
+    ).toBeVisible();
+    // Reload: the same link restores the same scope.
+    const before = state.summaryArgs.length;
+    view.unmount();
+    renderWithIntl(<AiUsageScreen />, { locale: "en" });
+    await screen.findByTestId("usage-estimate");
+    expect(state.summaryArgs.slice(before)[0]).toMatchObject({
+      actorUserId: "user-secret",
+      from: "2026-10-02",
+    });
+    expect(window.location.search).toBe(`?view=${KEY}`);
+  });
+
+  it("waits for the view before reading any report", () => {
+    window.history.replaceState(null, "", `/en/ai-usage?view=${KEY}`);
+    renderWithIntl(<AiUsageScreen />, { locale: "en" });
+    expect(state.viewArgs).toHaveLength(1);
+    expect(state.summaryArgs).toHaveLength(0);
+  });
+
+  it.each([
+    ["missing or foreign", ok({ ok: false, code: "VIEW_UNAVAILABLE" })],
+    ["denied", { ok: false, requestId: "q", code: "FORBIDDEN" }],
+    ["failed", new Error("TENANT_SCOPE_MISMATCH")],
+  ])(
+    "explains a %s view and shows the clean default report",
+    async (_case, answer) => {
+      window.history.replaceState(null, "", `/en/ai-usage?view=${KEY}`);
+      state.view = answer;
+      renderWithIntl(<AiUsageScreen />, { locale: "en" });
+      expect(
+        await screen.findByText(/This saved view is not available/),
+      ).toBeVisible();
+      await screen.findByTestId("usage-estimate");
+      expect(state.summaryArgs.at(-1)).toMatchObject({ period: "month" });
+      for (const key of [
+        "actorUserId",
+        "warehouseId",
+        "feature",
+        "requestedModel",
+        "environment",
+      ])
+        expect(state.summaryArgs.at(-1)).not.toHaveProperty(key);
+      expect(screen.queryByText(/Private/)).toBeNull();
+    },
+  );
+
+  it("explains a view whose organization timezone changed", async () => {
+    window.history.replaceState(null, "", `/en/ai-usage?view=${KEY}`);
+    state.view = ok({ ok: false, code: "VIEW_TIMEZONE_CHANGED" });
+    renderWithIntl(<AiUsageScreen />, { locale: "en" });
+    expect(
+      await screen.findByText(/used a different organization timezone/),
+    ).toBeVisible();
+    expect(state.summaryArgs.at(-1)).toMatchObject({ period: "month" });
+  });
+
+  it.each([
+    `?view=${KEY}&period=today`,
+    `?view=${KEY}&view=${KEY}`,
+    "?view=not-a-key",
+    `?view=${KEY.toUpperCase()}`,
+  ])("refuses an ambiguous or malformed view link %s", async (search) => {
+    window.history.replaceState(null, "", `/en/ai-usage${search}`);
+    renderWithIntl(<AiUsageScreen />, { locale: "en" });
+    await screen.findByText(/were not valid/);
+    expect(state.viewArgs).toHaveLength(0);
+    expect(state.summaryArgs.at(-1)).toMatchObject({ period: "month" });
+  });
+
+  it("saves only on explicit request, pins the answered dates and replaces the link with the view key", async () => {
+    const writeText = vi.fn(async () => undefined);
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    state.createView.mockResolvedValue(ok({ ok: true, viewKey: KEY }));
+    state.dimension = (name) =>
+      name.endsWith(":labels")
+        ? ok({ users: [], warehouses: [] })
+        : ok({
+            status: "ready",
+            items: name.endsWith(":actorOptions")
+              ? [{ id: "user-secret", name: "Private Person" }]
+              : [],
+            isDone: true,
+            continueCursor: "",
+            scanned: 1,
+          });
+    window.history.replaceState(null, "", "/en/ai-usage?tab=x&group=model#h");
+    renderWithIntl(<AiUsageScreen />, { locale: "en" });
+    await screen.findByTestId("usage-estimate");
+    // Nothing to save until a private filter is chosen.
+    expect(screen.queryByRole("button", { name: "Save view" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(
+      await within(dialog).findByRole("option", { name: "Private Person" }),
+    );
+    fireEvent.click(within(dialog).getByRole("button", { name: "Apply" }));
+    await waitFor(() =>
+      expect(state.summaryArgs.at(-1)).toMatchObject({
+        actorUserId: "user-secret",
+      }),
+    );
+    expect(state.createView).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Save view" }));
+    await screen.findByText(/Saved view link copied/);
+    expect(state.createView).toHaveBeenCalledWith({
+      from: report.range.from,
+      to: report.range.to,
+      actorUserId: "user-secret",
+      group: "model",
+      sort: "usd",
+    });
+    expect(window.location.search).toBe(`?tab=x&view=${KEY}`);
+    expect(window.location.hash).toBe("#h");
+    expect(writeText).toHaveBeenCalledWith(
+      `${window.location.origin}/en/ai-usage?view=${KEY}`,
+    );
+  });
+
+  it("keeps Copy link public while a saved view is open and leaves the view on any change", async () => {
+    const writeText = vi.fn(async () => undefined);
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    window.history.replaceState(null, "", `/en/ai-usage?view=${KEY}`);
+    state.view = ok({ ok: true, view: savedView });
+    renderWithIntl(<AiUsageScreen />, { locale: "en" });
+    await screen.findByTestId("usage-estimate");
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Copy link to this period, feature and grouping",
+      }),
+    );
+    await waitFor(() =>
+      expect(writeText).toHaveBeenCalledWith(
+        `${window.location.origin}/en/ai-usage?period=custom&from=2026-10-02&to=2026-10-09&feature=JOB_TICKET_SCAN&group=warehouse&sort=calls`,
+      ),
+    );
+    expect(String(writeText.mock.calls[0])).not.toMatch(/secret|view=/);
+    // Removing a filter leaves the saved view; its other filters stay applied.
+    fireEvent.click(screen.getByRole("button", { name: "Remove Feature" }));
+    expect(window.location.search).toBe(
+      "?period=custom&from=2026-10-02&to=2026-10-09&group=warehouse&sort=calls",
+    );
+    await waitFor(() =>
+      expect(state.summaryArgs.at(-1)).toMatchObject({
+        actorUserId: "user-secret",
+        warehouseId: "wh-secret",
+        from: "2026-10-02",
+      }),
+    );
+    expect(state.summaryArgs.at(-1)).not.toHaveProperty("feature");
+  });
+
+  it("reports a refused save without changing the link", async () => {
+    state.createView.mockResolvedValue(
+      ok({ ok: false, code: "VIEW_FILTER_INVALID" }),
+    );
+    window.history.replaceState(null, "", `/en/ai-usage?view=${KEY}`);
+    state.view = ok({ ok: true, view: savedView });
+    renderWithIntl(<AiUsageScreen />, { locale: "en" });
+    await screen.findByTestId("usage-estimate");
+    fireEvent.click(screen.getByRole("button", { name: "Remove Feature" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Save view" }));
+    expect(
+      await screen.findByText(
+        "The view could not be saved. Check the filters and try again.",
+      ),
+    ).toBeVisible();
+    expect(window.location.search).not.toContain("view=");
+  });
+
+  it("explains saved views in Thai", async () => {
+    window.history.replaceState(null, "", `/th/ai-usage?view=${KEY}`);
+    state.view = ok({ ok: false, code: "VIEW_UNAVAILABLE" });
+    renderWithIntl(<AiUsageScreen />, { locale: "th" });
+    expect(
+      await screen.findByText(/มุมมองที่บันทึกไว้นี้ใช้ไม่ได้/),
+    ).toBeVisible();
   });
 });

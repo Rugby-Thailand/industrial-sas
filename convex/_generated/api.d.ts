@@ -17,6 +17,7 @@ import type * as aiUsage_rebuild from "../aiUsage/rebuild.js";
 import type * as aiUsage_recovery from "../aiUsage/recovery.js";
 import type * as aiUsage_reports from "../aiUsage/reports.js";
 import type * as aiUsage_validators from "../aiUsage/validators.js";
+import type * as aiUsage_views from "../aiUsage/views.js";
 import type * as crons from "../crons.js";
 import type * as customerLine_events from "../customerLine/events.js";
 import type * as customerLine_groups from "../customerLine/groups.js";
@@ -221,6 +222,7 @@ declare const fullApi: ApiFromModules<{
   "aiUsage/recovery": typeof aiUsage_recovery;
   "aiUsage/reports": typeof aiUsage_reports;
   "aiUsage/validators": typeof aiUsage_validators;
+  "aiUsage/views": typeof aiUsage_views;
   crons: typeof crons;
   "customerLine/events": typeof customerLine_events;
   "customerLine/groups": typeof customerLine_groups;

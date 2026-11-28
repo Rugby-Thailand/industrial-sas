@@ -10,6 +10,12 @@ AI usage access, reports, and dimension lookups accept an optional `expectedCler
 
 Deploy the backend first, then the frontend. If the frontend rolls back, leave the additive validators deployed so tabs already running the new frontend can finish their work. Neither change requires backfilling tenant data.
 
+## AI usage saved report views
+
+`aiUsage/views:create` and `aiUsage/views:get` and the `aiUsageReportViews` table (indexes `by_orgId_viewKey`, `by_orgId_createdByUserId`) are new and additive. No existing table, validator or function changes, and no backfill is needed. Both functions use the existing `aiUsage.read` gate and the optional `expectedClerkScope` precondition; a view key resolves only through the organization-scoped index.
+
+Deploy the backend first, then the frontend. A frontend running before this release ignores the unknown `view` query parameter and opens the standard report. If the frontend rolls back, keep the table and both functions deployed: saved links then open the standard report until the frontend returns, and no stored view is lost. Do not drop the table as an incidental rollback; retiring views needs its own expand/migrate/contract plan and a check for remaining links.
+
 ## Home quick menus
 
 Deploy the preference table, the employee unread-event index and the four Home functions on Convex before promoting the frontend. Verify the index is ready, then launch the installed app at `/th/dashboard`, save a different pin order and check it after reload. Mark an employee notification read in another tab and verify the matching tile and inbox count update together.

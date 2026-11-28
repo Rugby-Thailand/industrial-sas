@@ -1368,6 +1368,176 @@
       "type": "any"
     }
   },
+  "aiUsage/views:create": {
+    "kind": "mutation",
+    "visibility": "public",
+    "args": {
+      "type": "object",
+      "value": {
+        "expectedClerkScope": {
+          "fieldType": {
+            "type": "object",
+            "value": {
+              "clerkOrgId": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              },
+              "clerkUserId": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              }
+            }
+          },
+          "optional": true
+        },
+        "from": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": false
+        },
+        "to": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": false
+        },
+        "feature": {
+          "fieldType": {
+            "type": "union",
+            "value": [
+              {
+                "type": "literal",
+                "value": "JOB_TICKET_SCAN"
+              },
+              {
+                "type": "literal",
+                "value": "LOCATION_LABEL_SCAN"
+              },
+              {
+                "type": "literal",
+                "value": "AI_SEARCH"
+              }
+            ]
+          },
+          "optional": true
+        },
+        "actorUserId": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
+        },
+        "warehouseId": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
+        },
+        "requestedModel": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
+        },
+        "environment": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
+        },
+        "group": {
+          "fieldType": {
+            "type": "union",
+            "value": [
+              {
+                "type": "literal",
+                "value": "detail"
+              },
+              {
+                "type": "literal",
+                "value": "user"
+              },
+              {
+                "type": "literal",
+                "value": "warehouse"
+              },
+              {
+                "type": "literal",
+                "value": "feature"
+              },
+              {
+                "type": "literal",
+                "value": "model"
+              }
+            ]
+          },
+          "optional": true
+        },
+        "sort": {
+          "fieldType": {
+            "type": "union",
+            "value": [
+              {
+                "type": "literal",
+                "value": "usd"
+              },
+              {
+                "type": "literal",
+                "value": "calls"
+              }
+            ]
+          },
+          "optional": true
+        }
+      }
+    },
+    "returns": {
+      "type": "any"
+    }
+  },
+  "aiUsage/views:get": {
+    "kind": "query",
+    "visibility": "public",
+    "args": {
+      "type": "object",
+      "value": {
+        "expectedClerkScope": {
+          "fieldType": {
+            "type": "object",
+            "value": {
+              "clerkOrgId": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              },
+              "clerkUserId": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              }
+            }
+          },
+          "optional": true
+        },
+        "viewKey": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": false
+        }
+      }
+    },
+    "returns": {
+      "type": "any"
+    }
+  },
   "customerLine/events:acceptEvents": {
     "kind": "mutation",
     "visibility": "internal",

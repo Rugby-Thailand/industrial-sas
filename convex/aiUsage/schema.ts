@@ -57,6 +57,35 @@ export const aiUsageTables = {
   )
     .index("by_orgId_summaryKey", byOrg("summaryKey"))
     .index("by_orgId_utcDay", byOrg("utcDay")),
+  /**
+   * Explicitly saved report views (see aiUsage/views.ts). Additive: no
+   * existing row changes, and older clients never read this table.
+   */
+  aiUsageReportViews: defineTable(
+    tenantFields({
+      viewKey: v.string(),
+      createdByUserId: v.id("users"),
+      createdAt: v.number(),
+      timezone: v.string(),
+      from: v.string(),
+      to: v.string(),
+      feature: v.optional(feature),
+      actorUserId: v.optional(v.string()),
+      warehouseId: v.optional(v.string()),
+      requestedModel: v.optional(v.string()),
+      environment: v.optional(v.string()),
+      group: v.union(
+        v.literal("detail"),
+        v.literal("user"),
+        v.literal("warehouse"),
+        v.literal("feature"),
+        v.literal("model"),
+      ),
+      sort: v.union(v.literal("usd"), v.literal("calls")),
+    }),
+  )
+    .index("by_orgId_viewKey", byOrg("viewKey"))
+    .index("by_orgId_createdByUserId", byOrg("createdByUserId")),
   aiCostSettings: defineTable(
     tenantFields({
       version: v.number(),

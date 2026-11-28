@@ -6850,6 +6850,18 @@
           "shape": "conditional",
           "truthy": [
             "div",
+            "p",
+            "p[role=alert]",
+            "p[role=status]",
+            "span",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "div",
             "p[role=status]",
             "src/components/ui/skeleton#Skeleton"
           ],
@@ -6869,6 +6881,16 @@
         {
           "shape": "conditional",
           "truthy": ["p"],
+          "falsy": ["p", "span", "src/components/ui/button#Button"]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p[role=alert]"],
           "falsy": []
         },
         {
@@ -6903,6 +6925,11 @@
             "src/components/ui/Notice#Notice[role=alert]",
             "src/components/ui/button#Button"
           ],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/Notice#Notice[role=alert]"],
           "falsy": []
         },
         {
@@ -6927,9 +6954,21 @@
     {
       "id": "src/features/aiUsage/AiUsageScreen.tsx#UsageReport:privateFilters",
       "policy": "presentation",
-      "expectation": "The applied period, date bounds, feature, grouping and sort are read from the page URL's validated allowlist and rewritten in place (replace), so refresh and links reproduce them without adding a Back step. Member, warehouse, model and environment choices are this in-memory state and never enter the URL. Together they are one report criterion; loading, denial, retry and export states stay on the same route. The filter sheet consumes its own entry before Apply writes the page entry.",
+      "expectation": "The applied period, date bounds, feature, grouping and sort are read from the page URL's validated allowlist and rewritten in place (replace), so refresh and links reproduce them without adding a Back step. Member, warehouse, model and environment choices are this in-memory state and never enter the URL. Together they are one report criterion; loading, denial, retry and export states stay on the same route. The filter sheet consumes its own entry before Apply writes the page entry. A saved view (`?view=` alone) is resolved by the server within the organization and the reader's report permission before any report read; it supplies pinned dates and private filters, and any change writes the public keys and leaves it. Save view, its status and refusal are inline; an unavailable view shows a notice with the default report.",
       "uses": ["branch", "return"],
       "render": [
+        {
+          "shape": "conditional",
+          "truthy": [
+            "div",
+            "p",
+            "p[role=alert]",
+            "p[role=status]",
+            "span",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        },
         {
           "shape": "conditional",
           "truthy": [
@@ -6953,6 +6992,16 @@
         {
           "shape": "conditional",
           "truthy": ["p"],
+          "falsy": ["p", "span", "src/components/ui/button#Button"]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p[role=alert]"],
           "falsy": []
         },
         {
@@ -6987,6 +7036,11 @@
             "src/components/ui/Notice#Notice[role=alert]",
             "src/components/ui/button#Button"
           ],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/Notice#Notice[role=alert]"],
           "falsy": []
         },
         {
@@ -7017,6 +7071,43 @@
         {
           "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
           "name": "explains an invalid link %s and shows This month instead"
+        },
+        {
+          "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
+          "name": "restores every saved filter, dates and grouping after a reload of the view link"
+        },
+        {
+          "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
+          "name": "explains a %s view and shows the clean default report"
+        }
+      ]
+    },
+    {
+      "id": "src/features/aiUsage/AiUsageScreen.tsx#UsageReport:saved",
+      "policy": "presentation",
+      "expectation": "Save view feedback (saving, saved link or refusal) is inline status text under the report controls for the view it saved; it opens no foreground and writes the view key by replacing the current entry.",
+      "uses": ["branch"],
+      "tests": ["src/features/aiUsage/AiUsageScreen.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
+          "name": "saves only on explicit request, pins the answered dates and replaces the link with the view key"
+        },
+        {
+          "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
+          "name": "reports a refused save without changing the link"
+        }
+      ],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["p[role=alert]"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p[role=status]"],
+          "falsy": ["p[role=alert]"]
         }
       ]
     },
@@ -7041,6 +7132,18 @@
           "shape": "conditional",
           "truthy": [
             "div",
+            "p",
+            "p[role=alert]",
+            "p[role=status]",
+            "span",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "div",
             "p[role=status]",
             "src/components/ui/skeleton#Skeleton"
           ],
@@ -7060,6 +7163,16 @@
         {
           "shape": "conditional",
           "truthy": ["p"],
+          "falsy": ["p", "span", "src/components/ui/button#Button"]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p[role=alert]"],
           "falsy": []
         },
         {
@@ -7094,6 +7207,11 @@
             "src/components/ui/Notice#Notice[role=alert]",
             "src/components/ui/button#Button"
           ],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/Notice#Notice[role=alert]"],
           "falsy": []
         },
         {
@@ -12706,6 +12824,18 @@
           "shape": "conditional",
           "truthy": [
             "div",
+            "p",
+            "p[role=alert]",
+            "p[role=status]",
+            "span",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "div",
             "p[role=status]",
             "src/components/ui/skeleton#Skeleton"
           ],
@@ -12725,6 +12855,16 @@
         {
           "shape": "conditional",
           "truthy": ["p"],
+          "falsy": ["p", "span", "src/components/ui/button#Button"]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p[role=alert]"],
           "falsy": []
         },
         {
@@ -12759,6 +12899,11 @@
             "src/components/ui/Notice#Notice[role=alert]",
             "src/components/ui/button#Button"
           ],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/Notice#Notice[role=alert]"],
           "falsy": []
         },
         {

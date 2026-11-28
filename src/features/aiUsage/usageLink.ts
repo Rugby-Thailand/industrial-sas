@@ -29,7 +29,16 @@ export interface UsageLink {
   readonly sort: Sort;
   /** A present owned parameter was not valid and its default is shown instead. */
   readonly invalid: boolean;
+  /**
+   * An opaque saved-view key (see `convex/aiUsage/views.ts`). It stands
+   * alone: combined with any other owned key the link is invalid.
+   */
+  readonly viewKey: string | null;
 }
+
+/** The public, reproducible part of a view: never the saved-view key. */
+export type PublicUsageView = Omit<UsageLink, "invalid" | "viewKey">;
+const VIEW_KEY = /^[0-9a-f]{32}$/;
 
 /** Owned query parameters; every other parameter and the hash are preserved. */
 export const LINK_KEYS = [
@@ -39,6 +48,7 @@ export const LINK_KEYS = [
   "feature",
   "group",
   "sort",
+  "view",
 ] as const;
 export const LINK_EVENT = "ai-usage-view";
 
@@ -86,6 +96,23 @@ export function readUsageLink(search: string): UsageLink {
       resolved = "month";
     }
   } else if (from !== null || to !== null) invalid = true;
+  const view = get("view");
+  let viewKey: string | null = null;
+  if (query.has("view")) {
+    const alone = LINK_KEYS.every((key) => key === "view" || !query.has(key));
+    if (view !== null && alone && VIEW_KEY.test(view)) viewKey = view;
+    else invalid = true;
+  }
+  if (query.has("view") && viewKey === null)
+    return {
+      period: "month",
+      dates: null,
+      feature: "",
+      group: "detail",
+      sort: "usd",
+      invalid: true,
+      viewKey: null,
+    };
   return {
     period: resolved,
     dates,
@@ -93,7 +120,14 @@ export function readUsageLink(search: string): UsageLink {
     group: group.value,
     sort: sort.value,
     invalid,
+    viewKey,
   };
+}
+
+/** Replaces every owned key with the saved-view key alone. */
+export function writeViewKey(query: URLSearchParams, viewKey: string) {
+  for (const key of LINK_KEYS) query.delete(key);
+  query.set("view", viewKey);
 }
 
 /**
@@ -102,7 +136,7 @@ export function readUsageLink(search: string): UsageLink {
  */
 export function usageViewHref(
   location: Pick<Location, "origin" | "pathname">,
-  view: Omit<UsageLink, "invalid">,
+  view: PublicUsageView,
 ): string {
   const query = new URLSearchParams();
   writeUsageLink(query, view);
@@ -111,10 +145,7 @@ export function usageViewHref(
 }
 
 /** Writes exactly the allowlist; defaults are omitted to keep links short. */
-export function writeUsageLink(
-  query: URLSearchParams,
-  view: Omit<UsageLink, "invalid">,
-) {
+export function writeUsageLink(query: URLSearchParams, view: PublicUsageView) {
   for (const key of LINK_KEYS) query.delete(key);
   if (view.period !== "month") query.set("period", view.period);
   if (view.period === "custom" && view.dates) {
