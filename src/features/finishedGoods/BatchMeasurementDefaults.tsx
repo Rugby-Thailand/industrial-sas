@@ -1,10 +1,13 @@
 "use client";
-import { useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useMutation } from "convex/react";
 import { Button } from "@/components/ui/button";
+import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
+import { drafts } from "@/lib/browser/storage";
 import { requireWritten } from "@/lib/convex/mutationOutcome";
+import { resolveWriteError } from "@/lib/resolveWriteError";
 import {
   batchManagementRefs,
   type ManagedBatch,
@@ -14,7 +17,12 @@ import {
   validDimension,
 } from "../../../convex/model/finishedGoods/placement";
 import { PackingDimensionFields } from "./PackingDimensionFields";
-import { millimetres, newPackingRow, type PackingRow } from "./packingRows";
+import {
+  millimetres,
+  newPackingRow,
+  textNumber,
+  type PackingRow,
+} from "./packingRows";
 import {
   ErrorNotice,
   Field,
@@ -33,25 +41,45 @@ type Outcome = {
   applied: string[];
   skipped: Skip[];
   labels: Record<string, string>;
+  override: boolean;
+};
+type Size = {
+  lengthMm: number;
+  widthMm: number;
+  heightMm: number;
+  weightKg?: number;
+};
+type DefaultArgs = Size & {
+  warehouseId: string;
+  batchId: string;
+  expectedRevision: number;
+  unitIds: string[];
+  expectedUnitVersions: { unitId: string; updatedAt: number }[];
+  dimensionsChecked: true;
+};
+type OverrideArgs = Size & {
+  warehouseId: string;
+  batchId: string;
+  expectedRevision: number;
+  unitId: string;
+  expectedUnitVersion: number;
+  dimensionsChecked: true;
+  contractVersion: 1;
 };
 /** The exact confirmed command. Once sent, only this snapshot may be replayed. */
 type Frozen = {
-  actor: string | null;
-  key: string;
-  args: {
-    warehouseId: string;
-    batchId: string;
-    expectedRevision: number;
-    unitIds: string[];
-    lengthMm: number;
-    widthMm: number;
-    heightMm: number;
-    weightKg?: number;
-    dimensionsChecked: true;
-  };
+  v: 1;
+  actor: string;
+  orgId: string;
   labels: Record<string, string>;
+  key: string;
   requestId?: string;
-};
+  /** The server definitively refused it; only the review entry remains. */
+  answered?: true;
+} & (
+  | { kind: "default"; args: DefaultArgs }
+  | { kind: "override"; args: OverrideArgs }
+);
 const REASONS = [
   "ALREADY_MEASURED",
   "RESERVED",
@@ -59,32 +87,96 @@ const REASONS = [
   "MOVING",
   "SUPPORTING",
   "NOT_CURRENT",
+  "CHANGED",
   "UNAVAILABLE",
 ] as const;
 type Reason = (typeof REASONS)[number];
 const reasonOf = (code: string | null | undefined): Reason =>
   REASONS.find((reason) => reason === code) ?? "UNAVAILABLE";
+const STALE_CODES = new Set(["STALE_REVISION", "UNIT_CHANGED"]);
+const ID = /^[0-9a-f-]{36}$/;
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === "object" && !Array.isArray(value);
+const isId = (value: unknown): value is string =>
+  typeof value === "string" && value.length > 0 && value.length <= 64;
+
 function skippedFrom(reason: unknown): Skip[] {
   try {
     const parsed: unknown = JSON.parse(String(reason));
     return Array.isArray(parsed)
       ? parsed.flatMap((item: unknown) =>
-          item &&
-          typeof item === "object" &&
-          "unitId" in item &&
-          typeof item.unitId === "string"
-            ? [
-                {
-                  unitId: item.unitId,
-                  reason: "reason" in item ? String(item.reason) : "",
-                },
-              ]
+          isRecord(item) && isId(item.unitId)
+            ? [{ unitId: item.unitId, reason: String(item.reason ?? "") }]
             : [],
         )
       : [];
   } catch {
     return [];
   }
+}
+
+/** A stored pin is used only when every identity and value checks out. */
+function decodePin(
+  value: unknown,
+  expected: {
+    actor: string;
+    orgId: string;
+    warehouseId: string;
+    batchId: string;
+  },
+): Frozen | null {
+  if (!isRecord(value) || value.v !== 1) return null;
+  const args = value.args;
+  if (
+    value.actor !== expected.actor ||
+    value.orgId !== expected.orgId ||
+    typeof value.requestId !== "string" ||
+    !ID.test(value.requestId) ||
+    typeof value.key !== "string" ||
+    !isRecord(value.labels) ||
+    !Object.values(value.labels).every((code) => typeof code === "string") ||
+    !isRecord(args) ||
+    args.warehouseId !== expected.warehouseId ||
+    args.batchId !== expected.batchId ||
+    !Number.isSafeInteger(args.expectedRevision) ||
+    args.dimensionsChecked !== true ||
+    ![args.lengthMm, args.widthMm, args.heightMm].every(validDimension) ||
+    (args.weightKg !== undefined &&
+      !(
+        typeof args.weightKg === "number" &&
+        args.weightKg > 0 &&
+        args.weightKg <= 1_000_000
+      ))
+  )
+    return null;
+  if (value.kind === "default") {
+    const ids = args.unitIds;
+    const versions = args.expectedUnitVersions;
+    if (
+      !Array.isArray(ids) ||
+      !ids.length ||
+      ids.length > 50 ||
+      !ids.every(isId) ||
+      !Array.isArray(versions) ||
+      versions.length !== ids.length ||
+      !versions.every(
+        (item: unknown, index) =>
+          isRecord(item) &&
+          item.unitId === ids[index] &&
+          Number.isFinite(item.updatedAt),
+      )
+    )
+      return null;
+  } else if (
+    value.kind !== "override" ||
+    !isId(args.unitId) ||
+    !Number.isFinite(args.expectedUnitVersion) ||
+    args.contractVersion !== 1
+  )
+    return null;
+  // The replayed request must be exactly the stored, verified arguments.
+  if (value.key !== JSON.stringify(args)) return null;
+  return value as unknown as Frozen;
 }
 
 /** Still-unmeasured units this command can change; held or measured units cannot. */
@@ -96,12 +188,41 @@ export function needsDimensions(unit: Unit) {
       unit.status === "AWAITING_MEASUREMENT")
   );
 }
+/** A measured unit with no hold: its size can be corrected in place. */
+const correctable = (unit: Unit) =>
+  unit.editable &&
+  measured(unit) &&
+  (unit.status === "AWAITING_PLACEMENT" ||
+    unit.status === "AWAITING_MEASUREMENT");
 const currentReason = (unit: Unit) =>
   reasonOf(unit.lockReason ?? (measured(unit) ? "ALREADY_MEASURED" : null));
+const sizeText = (size: Size) =>
+  `${mmText(size.lengthMm)} × ${mmText(size.widthMm)} × ${mmText(size.heightMm)}`;
+
+/** The batch's known size: the latest inherited default, else the most common measured size. */
+function suggestion(units: readonly Unit[]) {
+  const sized = units.filter(measured);
+  const inherited = sized
+    .filter((unit) => unit.measurementBatchRevision !== undefined)
+    .sort(
+      (a, b) =>
+        (b.measurementBatchRevision ?? 0) - (a.measurementBatchRevision ?? 0),
+    )[0];
+  if (inherited) return inherited;
+  const counts = new Map<string, { unit: Unit; count: number }>();
+  for (const unit of sized) {
+    const key = `${unit.lengthMm}x${unit.widthMm}x${unit.heightMm}`;
+    const entry = counts.get(key);
+    if (entry) entry.count++;
+    else counts.set(key, { unit, count: 1 });
+  }
+  return [...counts.values()].sort((a, b) => b.count - a.count)[0]?.unit;
+}
 
 /**
  * Batch-level same-size measurement (UX-148): one verified L/W/H is applied in
- * place to the selected still-unmeasured units in one confirmed write.
+ * place to the selected still-unmeasured units in one confirmed write, or one
+ * measured unit is corrected in place.
  */
 export function BatchMeasurementDefaults({
   data,
@@ -121,35 +242,73 @@ export function BatchMeasurementDefaults({
 }) {
   const { t: fg } = useFGText();
   const t = useTranslations("FinishedGoods.batchMeasure");
+  const writeError = useTranslations("WriteError");
   const canManage = useCanManage();
   const actor = useDraftKey("batch-measure");
+  const orgId = useWorkspace().organization?.id ?? null;
+  const batchId = data.batch._id;
+  const pinKey =
+    actor && orgId
+      ? `fg-batch-measure-pin:${actor}:${orgId}:${warehouseId}:${batchId}`
+      : null;
   const [revision, setRevision] = useState(data.batch.revision);
   const [selected, setSelected] = useState<string[]>([]);
+  /** Labels as the operator saw them, kept when a unit later disappears. */
+  const [selectedLabels, setSelectedLabels] = useState<Record<string, string>>(
+    {},
+  );
+  const [target, setTarget] = useState<string | null>(null);
   const [size, setSize] = useState<PackingRow>(newPackingRow);
   const [confirmed, setConfirmed] = useState(false);
   const [withWeight, setWithWeight] = useState(false);
   const [weight, setWeight] = useState("");
+  const [restoredFor, setRestoredFor] = useState<string | null>(null);
   const [frozen, setFrozen] = useState<Frozen | null>(null);
+  const [reviewOpened, setReviewOpened] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
-  const op = useOperation(`batch-measure:${warehouseId}:${data.batch._id}`);
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const [storageFailed, setStorageFailed] = useState(false);
+  // Recover a sent request after refresh or remount, for this account only.
+  if (pinKey && restoredFor !== pinKey) {
+    setRestoredFor(pinKey);
+    const stored =
+      actor && orgId
+        ? drafts.read(
+            pinKey,
+            (value) => decodePin(value, { actor, orgId, warehouseId, batchId }),
+            null,
+          )
+        : null;
+    setFrozen(stored);
+  }
+  const op = useOperation(`batch-measure:${warehouseId}:${batchId}`);
   // The containing BatchManager guards own this workflow scope.
-  const workflowScope = `batch-repack:${warehouseId}:${data.batch._id}`;
+  const workflowScope = `batch-repack:${warehouseId}:${batchId}`;
+  // A snapshot pinned by another account or organization is never shown or replayed.
+  const pinned =
+    frozen && frozen.actor === actor && frozen.orgId === orgId ? frozen : null;
+  const sent = !!pinned?.requestId && !pinned.answered;
   const reviewStep = useWorkflowStep(
     "batchMeasureReview",
     workflowScope,
-    op.busy || (outcome === null && frozen !== null && visible),
-    // Dismissing an unsent review unfreezes it; a sent request stays pinned.
-    () => setFrozen((old) => (old?.requestId ? old : null)),
+    op.busy || (outcome === null && pinned !== null && reviewOpened && visible),
+    // Dismissing an unsent or answered review unfreezes it; an uncertain
+    // sent request stays pinned.
+    () => {
+      setReviewOpened(false);
+      setFrozen((old) => (old?.requestId && !old.answered ? old : null));
+    },
     { blocked: op.busy, priority: 200 },
   );
-  // A snapshot pinned by another signed-in actor is never replayed.
-  const pinned = frozen && frozen.actor === actor ? frozen : null;
-  const sent = !!pinned?.requestId;
-  const save = useMutation(batchManagementRefs.applyMeasurementDefault);
+  const applyDefault = useMutation(batchManagementRefs.applyMeasurementDefault);
+  const applyOverride = useMutation(
+    batchManagementRefs.overrideUnitMeasurement,
+  );
   const dirty =
     outcome === null &&
     (pinned !== null ||
       selected.length > 0 ||
+      target !== null ||
       confirmed ||
       withWeight ||
       !!(size.length || size.width || size.height));
@@ -157,13 +316,22 @@ export function BatchMeasurementDefaults({
     onStateChange({ dirty, busy: op.busy, reviewing: reviewStep.active });
   }, [dirty, op.busy, reviewStep.active, onStateChange]);
 
+  const unitOf = (id: string) => data.units.find((unit) => unit._id === id);
   const candidates = data.units.filter(needsDimensions);
-  // A selected unit that became ineligible stays visible and selected; the
+  const targetUnit = target ? unitOf(target) : undefined;
+  const missing = selected.filter((id) => !unitOf(id));
+  // Selected units that became ineligible stay visible and selected; the
   // server evaluates the exact reviewed set and reports why it was skipped.
-  const listed = data.units.filter(
-    (unit) => needsDimensions(unit) || selected.includes(unit._id),
-  );
-  const others = data.units.filter((unit) => !listed.includes(unit));
+  const listed = target
+    ? targetUnit
+      ? [targetUnit]
+      : []
+    : data.units.filter(
+        (unit) => needsDimensions(unit) || selected.includes(unit._id),
+      );
+  const others = target
+    ? []
+    : data.units.filter((unit) => !listed.includes(unit));
   const stale = data.batch.revision !== revision;
   const dims = {
     lengthMm: millimetres(size.length),
@@ -177,29 +345,49 @@ export function BatchMeasurementDefaults({
       Number.isFinite(weightKg) &&
       weightKg > 0 &&
       weightKg <= 1_000_000);
+  const chosen = target ? (targetUnit ? [target] : []) : selected;
   const ready =
     canManage &&
+    !!actor &&
+    !!orgId &&
     !stale &&
     !sent &&
-    selected.length > 0 &&
+    chosen.length > 0 &&
+    missing.length === 0 &&
+    (!target || (!!targetUnit && correctable(targetUnit))) &&
     confirmed &&
     weightValid &&
     Object.values(dims).every(validDimension);
+  const known = target ? undefined : suggestion(data.units);
   const label = (id: string, labels: Record<string, string> = {}) =>
-    labels[id] ??
-    data.units.find((unit) => unit._id === id)?.code ??
-    id.slice(-6);
+    labels[id] ?? selectedLabels[id] ?? unitOf(id)?.code ?? id.slice(-6);
   /** Any change to what is confirmed requires confirming it again. */
   const edit = (apply: () => void) => {
     if (sent) return;
     if (reviewStep.active) reviewStep.back();
     setConfirmed(false);
+    setRefusal(null);
     apply();
+  };
+  const select = (unit: Unit, on: boolean) =>
+    edit(() => {
+      setSelected((old) =>
+        on ? [...old, unit._id] : old.filter((id) => id !== unit._id),
+      );
+      if (on) setSelectedLabels((old) => ({ ...old, [unit._id]: unit.code }));
+    });
+  const forgetPin = (pin: Frozen) => {
+    op.clearRequests(pin.key);
+    if (pinKey) drafts.remove(pinKey);
+    setFrozen(null);
   };
   const reset = () => {
     setOutcome(null);
     setFrozen(null);
+    setRefusal(null);
+    setTarget(null);
     setSelected([]);
+    setSelectedLabels({});
     setSize(newPackingRow());
     setConfirmed(false);
     setWithWeight(false);
@@ -207,71 +395,171 @@ export function BatchMeasurementDefaults({
     setRevision(data.batch.revision);
     op.clearRequests();
   };
-  const review = () => {
-    if (!ready) return;
-    const unitIds = data.units
-      .map((unit) => unit._id)
-      .filter((id) => selected.includes(id));
-    const args: Frozen["args"] = {
-      warehouseId,
-      batchId: data.batch._id,
-      expectedRevision: revision,
-      unitIds,
-      ...dims,
-      ...(withWeight ? { weightKg } : {}),
-      dimensionsChecked: true,
-    };
-    setFrozen({
-      actor,
-      key: JSON.stringify(args),
-      args,
-      labels: Object.fromEntries(unitIds.map((id) => [id, label(id)])),
+  const loadCurrent = () =>
+    edit(() => {
+      setRevision(data.batch.revision);
+      setStorageFailed(false);
     });
+  const startCorrection = (unit: Unit) =>
+    edit(() => {
+      setTarget(unit._id);
+      setSelected([]);
+      setSelectedLabels({ [unit._id]: unit.code });
+      setSize({
+        ...newPackingRow(),
+        length: textNumber(unit.lengthMm, 1000),
+        width: textNumber(unit.widthMm, 1000),
+        height: textNumber(unit.heightMm, 1000),
+      });
+    });
+  const review = () => {
+    if (!ready || !actor || !orgId) return;
+    const weightPart = withWeight ? { weightKg } : {};
+    const base = {
+      warehouseId,
+      batchId,
+      expectedRevision: revision,
+      ...dims,
+      ...weightPart,
+      dimensionsChecked: true as const,
+    };
+    const labels = Object.fromEntries(chosen.map((id) => [id, label(id)]));
+    const version = (id: string) => unitOf(id)!.updatedAt;
+    const next: Frozen =
+      target && targetUnit
+        ? (() => {
+            const args: OverrideArgs = {
+              ...base,
+              unitId: target,
+              expectedUnitVersion: version(target),
+              contractVersion: 1,
+            };
+            return {
+              v: 1,
+              actor,
+              orgId,
+              labels,
+              kind: "override",
+              args,
+              key: JSON.stringify(args),
+            };
+          })()
+        : (() => {
+            const args: DefaultArgs = {
+              ...base,
+              unitIds: chosen,
+              expectedUnitVersions: chosen.map((id) => ({
+                unitId: id,
+                updatedAt: version(id),
+              })),
+            };
+            return {
+              v: 1,
+              actor,
+              orgId,
+              labels,
+              kind: "default",
+              args,
+              key: JSON.stringify(args),
+            };
+          })();
+    setFrozen(next);
+    setReviewOpened(true);
+    reviewStep.enter();
+  };
+  const reviewPending = () => {
+    setReviewOpened(true);
     reviewStep.enter();
   };
 
   async function commit() {
-    if (!pinned || !canManage) return;
-    // Pin the request identity before transport: a lost response replays it.
+    if (!pinned || !canManage || !pinKey) return;
+    // Pin the full request and its identity before transport: a lost
+    // response, refresh or remount can then only replay this exact request.
     const requestId = pinned.requestId ?? op.request(pinned.key, "durable");
-    const snapshot = { ...pinned, requestId };
+    const snapshot: Frozen = { ...pinned, requestId };
+    if (!drafts.write(pinKey, snapshot)) {
+      setStorageFailed(true);
+      if (!pinned.requestId) op.clearRequests(pinned.key);
+      return;
+    }
+    setStorageFailed(false);
     if (!pinned.requestId) setFrozen(snapshot);
     await op.run(
-      async (): Promise<Outcome> => {
-        const result = await save({ ...snapshot.args, requestId });
-        const refused = result?.ok && result.value && !result.value.written;
-        if (refused && result.value.error?.code === "NO_ELIGIBLE_UNITS")
+      async () => {
+        const result =
+          snapshot.kind === "override"
+            ? await applyOverride({ ...snapshot.args, requestId })
+            : await applyDefault({ ...snapshot.args, requestId });
+        const error =
+          result?.ok && result.value && !result.value.written
+            ? result.value.error
+            : null;
+        // A definitive refusal wrote nothing; it is answered, not uncertain.
+        if (error && error.code === "NO_ELIGIBLE_UNITS")
           return {
-            changed: false,
-            applied: [],
-            skipped: skippedFrom(result.value.error.reason),
-            labels: snapshot.labels,
+            kind: "outcome" as const,
+            outcome: {
+              changed: false,
+              applied: [],
+              skipped: skippedFrom(error.reason),
+              labels: snapshot.labels,
+              override: false,
+            },
           };
-        const value = requireWritten(result) as unknown as Outcome;
+        if (error)
+          return { kind: "refused" as const, code: String(error.code) };
+        const value = requireWritten(result) as unknown as {
+          applied: string[];
+          skipped: Skip[];
+        };
         return {
-          changed: true,
-          applied: value.applied,
-          skipped: value.skipped,
-          labels: snapshot.labels,
+          kind: "outcome" as const,
+          outcome: {
+            changed: true,
+            applied: value.applied,
+            skipped: value.skipped,
+            labels: snapshot.labels,
+            override: snapshot.kind === "override",
+          },
         };
       },
       (result) => {
+        if (result.kind === "refused") {
+          // Answered, not uncertain: this request can never be retried. The
+          // draft stays unsaved and guarded; same-workflow Back consumes review.
+          op.clearRequests(snapshot.key);
+          if (pinKey) drafts.remove(pinKey);
+          setFrozen({ ...snapshot, answered: true });
+          setRefusal(result.code);
+          return;
+        }
         onSaved();
         op.complete(() =>
           reviewStep.complete(() => {
-            setOutcome(result);
-            setFrozen(null);
-            op.clearRequests();
+            forgetPin(snapshot);
+            setReviewOpened(false);
+            setOutcome(result.outcome);
           }),
         );
       },
     );
   }
-  const discardPending = () => {
-    if (!pinned || op.busy) return;
-    op.clearRequests(pinned.key);
-    setFrozen(null);
-  };
+
+  // Consume an answered review once the write settles; the step's
+  // predecessor callback then clears the answered pin.
+  const closeAnswered =
+    reviewStep.active && !!pinned?.answered && !op.busy ? pinned.key : null;
+  const latestBack = useRef(reviewStep.back);
+  useLayoutEffect(() => {
+    latestBack.current = reviewStep.back;
+  });
+  useEffect(() => {
+    if (!closeAnswered) return;
+    // Wait one task so the guard has seen the settled write before Back.
+    const timer = setTimeout(() => latestBack.current(), 0);
+    return () => clearTimeout(timer);
+  }, [closeAnswered]);
 
   const remaining = (
     <p className="text-sm font-medium" role="status">
@@ -284,11 +572,15 @@ export function BatchMeasurementDefaults({
         <p
           className={`font-semibold ${outcome.changed ? "text-success" : "text-danger"}`}
         >
-          {outcome.changed
-            ? t("applied", { count: outcome.applied.length })
-            : t("none-applied")}
+          {!outcome.changed
+            ? t("none-applied")
+            : outcome.override
+              ? t("corrected", {
+                  code: label(outcome.applied[0] ?? "", outcome.labels),
+                })
+              : t("applied", { count: outcome.applied.length })}
         </p>
-        {outcome.changed && (
+        {outcome.changed && !outcome.override && (
           <p className="text-sm">
             {outcome.applied.map((id) => label(id, outcome.labels)).join(", ")}
           </p>
@@ -309,33 +601,44 @@ export function BatchMeasurementDefaults({
           </div>
         )}
         {remaining}
-        {candidates.length > 0 && (
-          <Button variant="outline" onClick={reset}>
-            {t("apply-another")}
-          </Button>
-        )}
+        <Button variant="outline" onClick={reset}>
+          {t("apply-another")}
+        </Button>
       </div>
     );
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted">{t("intro")}</p>
       {remaining}
-      {stale && !sent && (
+      {refusal && (
+        <div className="space-y-2" role="alert">
+          <p className="font-medium">{t("refused-title")}</p>
+          <p className="text-sm">
+            {STALE_CODES.has(refusal)
+              ? t("refused-stale")
+              : resolveWriteError(refusal, writeError)}
+          </p>
+          {STALE_CODES.has(refusal) && (
+            <Button variant="outline" onClick={loadCurrent}>
+              {t("load-current")}
+            </Button>
+          )}
+        </div>
+      )}
+      {stale && !sent && !refusal && (
         <div className="space-y-2">
           <ErrorNotice
             message={fg(
               "copy.this-batch-or-its-storage-state-changed-close-and-reopen-to-load-current",
             )}
           />
-          <Button
-            variant="outline"
-            onClick={() => edit(() => setRevision(data.batch.revision))}
-          >
+          <Button variant="outline" onClick={loadCurrent}>
             {t("use-current")}
           </Button>
         </div>
       )}
-      {sent && !reviewStep.active && (
+      {storageFailed && <ErrorNotice message={t("storage-unavailable")} />}
+      {sent && !reviewStep.active && pinned && (
         <div
           role="region"
           aria-label={t("pending-title")}
@@ -344,16 +647,20 @@ export function BatchMeasurementDefaults({
           <p className="font-medium">{t("pending-title")}</p>
           <p className="text-sm text-muted">{t("pending-body")}</p>
           <div className="flex flex-wrap gap-2">
-            <Button disabled={op.busy} onClick={() => reviewStep.enter()}>
+            <Button disabled={op.busy} onClick={reviewPending}>
               {t("review-pending")}
             </Button>
-            <Button variant="ghost" disabled={op.busy} onClick={discardPending}>
+            <Button
+              variant="ghost"
+              disabled={op.busy}
+              onClick={() => forgetPin(pinned)}
+            >
               {t("discard-pending")}
             </Button>
           </div>
         </div>
       )}
-      {listed.length === 0 ? (
+      {listed.length === 0 && missing.length === 0 ? (
         <p className="py-4 text-center text-muted">{t("none-eligible")}</p>
       ) : (
         <fieldset
@@ -361,42 +668,53 @@ export function BatchMeasurementDefaults({
           className="min-w-0 space-y-4"
         >
           <legend className="text-sm font-semibold">
-            {t("units-to-measure")}
+            {target
+              ? t("correcting", { code: label(target) })
+              : t("units-to-measure")}
           </legend>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              onClick={() =>
-                edit(() => setSelected(candidates.map((unit) => unit._id)))
-              }
-            >
-              {t("select-all", { count: candidates.length })}
+          {target ? (
+            <Button variant="ghost" onClick={() => edit(reset)}>
+              {t("cancel-correction")}
             </Button>
-            <Button variant="ghost" onClick={() => edit(() => setSelected([]))}>
-              {t("clear-selection")}
-            </Button>
-          </div>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                onClick={() =>
+                  edit(() => {
+                    setSelected(candidates.map((unit) => unit._id));
+                    setSelectedLabels(
+                      Object.fromEntries(
+                        candidates.map((unit) => [unit._id, unit.code]),
+                      ),
+                    );
+                  })
+                }
+              >
+                {t("select-all", { count: candidates.length })}
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() => edit(() => setSelected([]))}
+              >
+                {t("clear-selection")}
+              </Button>
+            </div>
+          )}
           <ul className="grid gap-2 sm:grid-cols-2">
             {listed.map((unit) => (
               <li key={unit._id}>
                 <label
                   className={`flex items-start gap-2 rounded-lg border border-border p-3 text-sm ${unit._id === focusUnitId ? "bg-accent-surface" : ""}`}
                 >
-                  <input
-                    type="checkbox"
-                    className="mt-1"
-                    checked={selected.includes(unit._id)}
-                    onChange={(event) => {
-                      const on = event.target.checked;
-                      edit(() =>
-                        setSelected((old) =>
-                          on
-                            ? [...old, unit._id]
-                            : old.filter((id) => id !== unit._id),
-                        ),
-                      );
-                    }}
-                  />
+                  {!target && (
+                    <input
+                      type="checkbox"
+                      className="mt-1"
+                      checked={selected.includes(unit._id)}
+                      onChange={(event) => select(unit, event.target.checked)}
+                    />
+                  )}
                   <span>
                     <span className="font-medium">
                       {unit.code} · {unit.quantity} {data.product.unit}
@@ -407,19 +725,68 @@ export function BatchMeasurementDefaults({
                       </span>
                     )}
                     <span className="block text-xs text-muted">
-                      {!needsDimensions(unit)
-                        ? t(`reason-${currentReason(unit)}`)
-                        : unit.status === "AWAITING_MEASUREMENT"
-                          ? t("status-legacy")
-                          : unit.lengthMm || unit.widthMm || unit.heightMm
-                            ? t("status-partial")
-                            : t("status-label-only")}
+                      {target
+                        ? sizeText(unit as Unit & Size)
+                        : !needsDimensions(unit)
+                          ? t(`reason-${currentReason(unit)}`)
+                          : unit.status === "AWAITING_MEASUREMENT"
+                            ? t("status-legacy")
+                            : unit.lengthMm || unit.widthMm || unit.heightMm
+                              ? t("status-partial")
+                              : t("status-label-only")}
+                    </span>
+                  </span>
+                </label>
+              </li>
+            ))}
+            {missing.map((id) => (
+              <li key={id}>
+                <label className="flex items-start gap-2 rounded-lg border border-danger p-3 text-sm">
+                  <input
+                    type="checkbox"
+                    className="mt-1"
+                    checked
+                    onChange={() =>
+                      edit(() =>
+                        setSelected((old) => old.filter((item) => item !== id)),
+                      )
+                    }
+                  />
+                  <span>
+                    <span className="font-medium">{label(id)}</span>
+                    <span className="block text-xs text-danger">
+                      {t("missing-selected")}
                     </span>
                   </span>
                 </label>
               </li>
             ))}
           </ul>
+          {known && (
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <span>
+                {t("suggested", {
+                  code: known.code,
+                  size: sizeText(known as Unit & Size),
+                })}
+              </span>
+              <Button
+                variant="outline"
+                onClick={() =>
+                  edit(() =>
+                    setSize({
+                      ...newPackingRow(),
+                      length: textNumber(known.lengthMm, 1000),
+                      width: textNumber(known.widthMm, 1000),
+                      height: textNumber(known.heightMm, 1000),
+                    }),
+                  )
+                }
+              >
+                {t("use-suggested")}
+              </Button>
+            </div>
+          )}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <PackingDimensionFields
               row={size}
@@ -474,7 +841,9 @@ export function BatchMeasurementDefaults({
             />
             {t("same-size-confirm")}
           </label>
-          <p className="text-xs text-muted">{t("override-hint")}</p>
+          {!target && (
+            <p className="text-xs text-muted">{t("override-hint")}</p>
+          )}
         </fieldset>
       )}
       {others.length > 0 && (
@@ -482,19 +851,31 @@ export function BatchMeasurementDefaults({
           <summary className="cursor-pointer text-muted">
             {t("not-changed")} · {others.length}
           </summary>
-          <ul className="mt-2 list-disc pl-5">
+          <ul className="mt-2 space-y-1 pl-5">
             {others.map((unit) => (
-              <li key={unit._id}>
-                {unit.code}
-                {unit._id === focusUnitId
-                  ? ` (${t("opened-unit")})`
-                  : ""} · {t(`reason-${currentReason(unit)}`)}
+              <li key={unit._id} className="flex flex-wrap items-center gap-2">
+                <span>
+                  {unit.code}
+                  {unit._id === focusUnitId
+                    ? ` (${t("opened-unit")})`
+                    : ""} · {t(`reason-${currentReason(unit)}`)}
+                </span>
+                {canManage && !sent && correctable(unit) && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    aria-label={`${t("correct-size")} · ${unit.code}`}
+                    onClick={() => startCorrection(unit)}
+                  >
+                    {t("correct-size")}
+                  </Button>
+                )}
               </li>
             ))}
           </ul>
         </details>
       )}
-      {listed.length > 0 && !sent && (
+      {(listed.length > 0 || missing.length > 0) && !sent && (
         <div className="flex justify-end border-t border-border pt-4">
           <Button disabled={!ready || op.busy} onClick={review}>
             {t("review")}
@@ -507,19 +888,30 @@ export function BatchMeasurementDefaults({
           aria-label={t("confirm-region")}
           className="space-y-3 rounded-xl border border-border-strong bg-selected p-4"
         >
-          <p>
-            {t("confirm-summary", {
-              size: `${mmText(pinned.args.lengthMm)} × ${mmText(pinned.args.widthMm)} × ${mmText(pinned.args.heightMm)}`,
-              count: pinned.args.unitIds.length,
-            })}
-          </p>
-          <p className="text-sm text-muted">
-            {t("confirm-units", {
-              codes: pinned.args.unitIds
-                .map((id) => label(id, pinned.labels))
-                .join(", "),
-            })}
-          </p>
+          {pinned.kind === "override" ? (
+            <p>
+              {t("confirm-correction", {
+                code: label(pinned.args.unitId, pinned.labels),
+                size: sizeText(pinned.args),
+              })}
+            </p>
+          ) : (
+            <>
+              <p>
+                {t("confirm-summary", {
+                  size: sizeText(pinned.args),
+                  count: pinned.args.unitIds.length,
+                })}
+              </p>
+              <p className="text-sm text-muted">
+                {t("confirm-units", {
+                  codes: pinned.args.unitIds
+                    .map((id) => label(id, pinned.labels))
+                    .join(", "),
+                })}
+              </p>
+            </>
+          )}
           <p className="text-sm text-muted">
             {pinned.args.weightKg === undefined
               ? t("weight-kept")
@@ -533,7 +925,11 @@ export function BatchMeasurementDefaults({
               ? fg("copy.saving")
               : sent
                 ? t("retry")
-                : t("confirm", { count: pinned.args.unitIds.length })}
+                : pinned.kind === "override"
+                  ? t("apply-correction", {
+                      code: label(pinned.args.unitId, pinned.labels),
+                    })
+                  : t("confirm", { count: pinned.args.unitIds.length })}
           </Button>
         </div>
       )}

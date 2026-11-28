@@ -116,6 +116,18 @@ export function BatchManager({
   // settling one form can then never complete over the other's unsaved work.
   const repackLocked = tabsLocked || measureState.dirty;
   const measureLocked = tabsLocked || repackState.dirty;
+  const lockId = useId();
+  const lockMessage = editorState.busy
+    ? null
+    : repackState.reviewing || measureState.reviewing
+      ? tMeasure("lock-review")
+      : measureState.dirty
+        ? tMeasure("lock-measure")
+        : repackState.dirty
+          ? tMeasure("lock-repack")
+          : null;
+  const lockedBy = (locked: boolean) =>
+    locked && lockMessage ? { "aria-describedby": lockId } : {};
   const [discardOpen, setDiscardOpen] = useState(false);
   const draftScope = useId();
   const completion = useRef<DialogCompletionHandle>(null);
@@ -218,6 +230,7 @@ export function BatchManager({
           <Button
             variant={mode === "view" ? "active" : "ghost"}
             disabled={tabsLocked}
+            {...lockedBy(tabsLocked)}
             onClick={() => setMode("view")}
             aria-pressed={mode === "view"}
           >
@@ -228,6 +241,7 @@ export function BatchManager({
             <Button
               variant={mode === "edit" ? "active" : "ghost"}
               disabled={repackLocked}
+              {...lockedBy(repackLocked)}
               onClick={() => {
                 setHasEdited(true);
                 setMode("edit");
@@ -246,12 +260,18 @@ export function BatchManager({
             <Button
               variant={mode === "measure" ? "active" : "ghost"}
               disabled={measureLocked}
+              {...lockedBy(measureLocked)}
               onClick={() => setMode("measure")}
               aria-pressed={mode === "measure"}
             >
               <Ruler className="size-4" />
               <span className="text-sm">{tMeasure("tab")}</span>
             </Button>
+          )}
+          {lockMessage && (
+            <p id={lockId} className="w-full text-xs text-muted">
+              {lockMessage}
+            </p>
           )}
         </div>
         {!result ? (
@@ -269,11 +289,8 @@ export function BatchManager({
                 warehouseId={warehouseId}
                 initialUnitId={unitId}
                 onNavigate={guardNavigation}
-                onMeasure={
-                  canManage && !measureLocked
-                    ? () => setMode("measure")
-                    : undefined
-                }
+                onMeasure={canManage ? () => setMode("measure") : undefined}
+                measureLock={measureLocked ? (lockMessage ?? "") : null}
               />
             </div>
             {canManage && (
@@ -352,15 +369,19 @@ function StorageView({
   initialUnitId,
   onNavigate,
   onMeasure,
+  measureLock = null,
 }: {
   data: ManagedBatch;
   warehouseId: string;
   initialUnitId?: string | undefined;
   onNavigate: (event: MouseEvent<HTMLAnchorElement>, href: string) => void;
   onMeasure?: (() => void) | undefined;
+  /** Why the same-size action is unavailable now; null when it is available. */
+  measureLock?: string | null;
 }) {
   const { t, locale } = useFGText();
   const tMeasure = useTranslations("FinishedGoods.batchMeasure");
+  const measureLockId = useId();
   const canManage = useCanManage();
   const [selected, setSelected] = useState(
     initialUnitId ?? data.units[0]?._id ?? "",
@@ -558,9 +579,23 @@ function StorageView({
             )}
             <div className="flex flex-wrap justify-end gap-2">
               {onMeasure && needsDimensions(unit) && (
-                <Button variant="outline" onClick={onMeasure}>
-                  {tMeasure("measure-action")}
-                </Button>
+                <span className="inline-flex flex-col items-end gap-1">
+                  <Button
+                    variant="outline"
+                    disabled={measureLock !== null}
+                    {...(measureLock
+                      ? { "aria-describedby": measureLockId }
+                      : {})}
+                    onClick={onMeasure}
+                  >
+                    {tMeasure("measure-action")}
+                  </Button>
+                  {measureLock && (
+                    <span id={measureLockId} className="text-xs text-muted">
+                      {measureLock}
+                    </span>
+                  )}
+                </span>
               )}
               <Button variant="ghost" asChild>
                 <Link
