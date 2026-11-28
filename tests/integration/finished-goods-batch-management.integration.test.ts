@@ -507,3 +507,336 @@ it("returns an immutable retired-to-replacement label group and excludes retaine
   });
   expect(later).toMatchObject({ ok: true, value: receipt.value });
 });
+
+describe("batch same-size measurement default (UX-148)", () => {
+  const dims = { lengthMm: 1200, widthMm: 1000, heightMm: 900 };
+  async function eightUnits() {
+    const { world, args } = await setup();
+    await call(world, batches.commitBatch, {
+      ...args,
+      requestId: "eight",
+      totalQuantity: 80,
+      simplePacking: true,
+      sameSize: true,
+      packages: Array.from({ length: 8 }, (_, index) => ({
+        quantity: 10,
+        fillPercent: 100,
+        dimensionsChecked: false,
+        ...(index === 0 ? { weightKg: 42 } : {}),
+      })),
+    });
+    const units = await active(world);
+    const request = {
+      warehouseId: args.warehouseId,
+      batchId: units[0]!.preparationBatchId!,
+      requestId: "default-1",
+      expectedRevision: 1,
+      unitIds: units.map((u) => u._id),
+      ...dims,
+      dimensionsChecked: true,
+    };
+    return { world, units, request };
+  }
+  type Applied = {
+    ok: true;
+    value: {
+      written: true;
+      replayed: boolean;
+      documentId: Id<"finishedGoodsBatchRevisions">;
+      revision: number;
+      applied: string[];
+      skipped: { unitId: string; reason: string }[];
+    };
+  };
+
+  it("moves 8 equal units to AWAITING_PLACEMENT in one write and replays exactly", async () => {
+    const { world, units, request } = await eightUnits();
+    expect(units.every((u) => u.status === "AWAITING_PLACEMENT")).toBe(true);
+    const result = (await call(
+      world,
+      management.applyMeasurementDefault,
+      request,
+    )) as Applied;
+    expect(result.value).toMatchObject({
+      written: true,
+      replayed: false,
+      revision: 2,
+      skipped: [],
+    });
+    expect(result.value.applied).toEqual(units.map((u) => u._id));
+    const after = await active(world);
+    expect(
+      after.map((u) => [u._id, u.code, u.quantity, u.fillPercent]),
+    ).toEqual(units.map((u) => [u._id, u.code, u.quantity, u.fillPercent]));
+    for (const unit of after)
+      expect(unit).toMatchObject({
+        ...dims,
+        status: "AWAITING_PLACEMENT",
+        measurementBatchRevision: 2,
+      });
+    // Weight was not opted into: the existing weight stays, none is invented.
+    expect(after.map((u) => u.weightKg)).toEqual([
+      42,
+      ...Array(7).fill(undefined),
+    ]);
+    const batch = await world.t.run((ctx) => ctx.db.get(request.batchId));
+    expect(batch).toMatchObject({ revision: 2, totalQuantity: 80 });
+    expect(batch!.packages.every((p) => p.dimensionsChecked)).toBe(true);
+    const receipt = await world.t.run((ctx) =>
+      ctx.db.get(result.value.documentId),
+    );
+    expect(receipt).toMatchObject({
+      revision: 2,
+      requestId: "default-1",
+      palletIds: units.map((u) => u._id),
+      measurementDefault: { ...dims, skipped: [] },
+    });
+    const snapshot = await pallets(world);
+    const replay = (await call(
+      world,
+      management.applyMeasurementDefault,
+      request,
+    )) as Applied;
+    expect(replay.value).toMatchObject({
+      replayed: true,
+      documentId: result.value.documentId,
+      revision: 2,
+      applied: result.value.applied,
+      skipped: [],
+    });
+    expect(await pallets(world)).toEqual(snapshot);
+    // The receipt is not a repack: no labels were retired or replaced.
+    const labels = (await call(world, management.replacementLabels, {
+      warehouseId: request.warehouseId,
+      receiptId: result.value.documentId,
+    })) as { value: { retired: unknown[]; replacements: unknown[] } };
+    expect(labels.value).toMatchObject({ retired: [], replacements: [] });
+  });
+
+  it("skips and reports held, moving and already measured units while applying the rest atomically", async () => {
+    const { world, units, request } = await eightUnits();
+    const location = await storageFixture(world);
+    const stamps = {
+      createdAt: 1,
+      updatedAt: 1,
+      createdByUserId: world.userA,
+      updatedByUserId: world.userA,
+    };
+    await world.t.run(async (ctx) => {
+      const placement = (palletId: Id<"finishedGoodsPallets">) =>
+        ctx.db.insert("finishedGoodsPlacements", {
+          orgId: world.orgA,
+          warehouseId: request.warehouseId,
+          ...location,
+          palletId,
+          positionCode: "HOLD",
+          qrValue: "HOLD",
+          xMm: 0,
+          yMm: 0,
+          zMm: 0,
+          widthMm: 1000,
+          depthMm: 1200,
+          heightMm: 900,
+          rotation: 0,
+          status: "RESERVED",
+          ...stamps,
+        });
+      // Stale convenience status: the real hold still decides.
+      await placement(units[0]!._id);
+      const source = await placement(units[1]!._id);
+      await ctx.db.patch(source, { status: "RELEASED" });
+      await ctx.db.insert("finishedGoodsMoves", {
+        orgId: world.orgA,
+        warehouseId: request.warehouseId,
+        palletId: units[1]!._id,
+        sourcePlacementId: source,
+        targetPlacementId: source,
+        sourceUpdatedAt: 1,
+        targetUpdatedAt: 1,
+        palletUpdatedAt: 1,
+        ownerUserId: world.userA,
+        status: "IN_TRANSIT",
+        ...stamps,
+      });
+      await ctx.db.patch(units[2]!._id, {
+        lengthMm: 800,
+        widthMm: 600,
+        heightMm: 500,
+      });
+      await ctx.db.patch(units[3]!._id, { status: "STORED" });
+    });
+    const protectedBefore = await world.t.run(async (ctx) =>
+      Promise.all(units.slice(0, 4).map((u) => ctx.db.get(u._id))),
+    );
+    const result = (await call(world, management.applyMeasurementDefault, {
+      ...request,
+      weightKg: 55,
+    })) as Applied;
+    expect(result.value.skipped).toEqual([
+      { unitId: units[0]!._id, reason: "RESERVED" },
+      { unitId: units[1]!._id, reason: "MOVING" },
+      { unitId: units[2]!._id, reason: "ALREADY_MEASURED" },
+      { unitId: units[3]!._id, reason: "STORED" },
+    ]);
+    expect(result.value.applied).toEqual(units.slice(4).map((u) => u._id));
+    expect(
+      await world.t.run(async (ctx) =>
+        Promise.all(units.slice(0, 4).map((u) => ctx.db.get(u._id))),
+      ),
+    ).toEqual(protectedBefore);
+    const after = await active(world);
+    for (const unit of after.slice(4))
+      expect(unit).toMatchObject({ ...dims, weightKg: 55 });
+  });
+
+  it("treats an older AWAITING_MEASUREMENT unit and a partial AWAITING_PLACEMENT unit as still unmeasured", async () => {
+    const { world, units, request } = await eightUnits();
+    await world.t.run(async (ctx) => {
+      await ctx.db.patch(units[0]!._id, { status: "AWAITING_MEASUREMENT" });
+      await ctx.db.patch(units[1]!._id, { lengthMm: 1100 });
+    });
+    const result = (await call(world, management.applyMeasurementDefault, {
+      ...request,
+      unitIds: [units[0]!._id, units[1]!._id],
+    })) as Applied;
+    expect(result.value.applied).toHaveLength(2);
+    const after = await active(world);
+    expect(after[0]).toMatchObject({ ...dims, status: "AWAITING_PLACEMENT" });
+    expect(after[1]).toMatchObject(dims);
+    expect(after[2]!.lengthMm).toBeUndefined();
+  });
+
+  it.each([
+    { lengthMm: 0 },
+    { widthMm: 1.5 },
+    { heightMm: 100_001 },
+    { weightKg: 0 },
+    { dimensionsChecked: false },
+    { unitIds: [] },
+    { expectedRevision: 0 },
+  ])(
+    "refuses invalid or stale defaults without any write: %j",
+    async (change) => {
+      const { world, request } = await eightUnits();
+      const before = await pallets(world);
+      expect(
+        await call(world, management.applyMeasurementDefault, {
+          ...request,
+          ...change,
+        }),
+      ).toMatchObject({ ok: true, value: { written: false } });
+      expect(await pallets(world)).toEqual(before);
+    },
+  );
+
+  it("refuses duplicate IDs and a selection with no eligible unit", async () => {
+    const { world, units, request } = await eightUnits();
+    expect(
+      await call(world, management.applyMeasurementDefault, {
+        ...request,
+        unitIds: [units[0]!._id, units[0]!._id],
+      }),
+    ).toMatchObject({
+      value: { written: false, error: { code: "FIELD_INVALID" } },
+    });
+    await world.t.run((ctx) =>
+      ctx.db.patch(units[0]!._id, { status: "STORED" }),
+    );
+    const before = await pallets(world);
+    expect(
+      await call(world, management.applyMeasurementDefault, {
+        ...request,
+        requestId: "none",
+        unitIds: [units[0]!._id],
+      }),
+    ).toMatchObject({
+      value: { written: false, error: { code: "NO_ELIGIBLE_UNITS" } },
+    });
+    expect(await pallets(world)).toEqual(before);
+  });
+
+  it("lets only one concurrent default at a revision succeed and stales a later repack draft", async () => {
+    const { world, request } = await eightUnits();
+    const results = await Promise.all([
+      call(world, management.applyMeasurementDefault, request),
+      call(world, management.applyMeasurementDefault, {
+        ...request,
+        requestId: "competing",
+        heightMm: 950,
+      }),
+    ]);
+    expect(
+      results.filter(
+        (r) => (r as { value: { written: boolean } }).value.written,
+      ),
+    ).toHaveLength(1);
+    expect(new Set((await active(world)).map((u) => u.heightMm)).size).toBe(1);
+    expect(
+      await call(world, management.repackAvailable, {
+        warehouseId: request.warehouseId,
+        batchId: request.batchId,
+        requestId: "old-draft",
+        expectedRevision: 1,
+        unitIds: request.unitIds,
+        packages: [{ ...row, quantity: 80 }],
+      }),
+    ).toMatchObject({
+      value: { written: false, error: { code: "STALE_REVISION" } },
+    });
+  });
+
+  it("reports units from another batch as not current and denies other warehouses and tenants", async () => {
+    const { world, request } = await eightUnits();
+    const other = await world.t.run(async (ctx) => {
+      const batch = (await ctx.db.get(request.batchId))!;
+      const { _id, _creationTime, ...fields } = batch;
+      void _id;
+      void _creationTime;
+      const batchId = await ctx.db.insert("finishedGoodsBatches", fields);
+      const unit = (await ctx.db.get(request.unitIds[0]!))!;
+      const { _id: _u, _creationTime: _c, ...unitFields } = unit;
+      void _u;
+      void _c;
+      return ctx.db.insert("finishedGoodsPallets", {
+        ...unitFields,
+        code: "P-FOREIGN",
+        preparationBatchId: batchId,
+      });
+    });
+    const result = (await call(world, management.applyMeasurementDefault, {
+      ...request,
+      unitIds: [request.unitIds[1]!, other],
+    })) as Applied;
+    expect(result.value.skipped).toEqual([
+      { unitId: other, reason: "NOT_CURRENT" },
+    ]);
+    await expect(
+      call(world, management.applyMeasurementDefault, request, false),
+    ).rejects.toThrow("ANONYMOUS");
+    await expect(
+      call(world, management.applyMeasurementDefault, {
+        ...request,
+        requestId: "other-warehouse",
+        warehouseId: world.warehouses.bravoA,
+      }),
+    ).rejects.toThrow("WAREHOUSE_OUT_OF_SCOPE");
+    const before = await pallets(world);
+    const foreignTenant = world.t
+      .withIdentity({ subject: "user_fixture_a", org_id: "org_fixture_b" })
+      .run((ctx) =>
+        (
+          management.applyMeasurementDefault as unknown as RuntimeFunction
+        )._handler(ctx as GenericMutationCtx<DataModel>, {
+          ...request,
+          requestId: "other-tenant",
+          expectedRevision: 2,
+          warehouseId: world.warehouses.alphaB,
+        }),
+      );
+    await expect(foreignTenant).resolves.toMatchObject({
+      ok: true,
+      value: { written: false, error: { code: "NOT_FOUND" } },
+    });
+    expect(await pallets(world)).toEqual(before);
+  });
+});

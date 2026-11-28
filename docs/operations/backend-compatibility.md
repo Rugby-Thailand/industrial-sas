@@ -14,6 +14,14 @@ Deploy `finishedGoods/intake:batchIntakeProgress` before promoting the frontend.
 
 There is no data backfill. A frontend rollback removes the progress display and keeps all in-progress units accessible through their existing routes. Keep the additive query deployed while tabs with the newer frontend remain open.
 
+## Batch same-size measurement defaults (UX-148)
+
+`finishedGoods/batchManagement:applyMeasurementDefault` is a new public mutation. It applies one operator-verified length, width and height (and a weight only when the caller sends `weightKg`) to selected current units of a created preparation batch. It updates those units in place: IDs, labels, quantities, fullness, existing weights and already complete measurements stay as they are. Units with a held placement, an active move, a supported stack, a stored or reserved status, complete measurements or a different batch are skipped with a reason. When nothing is eligible the command refuses with `NO_ELIGIBLE_UNITS` and writes nothing. A successful write advances the batch `revision` once, so an older repack draft gets `STALE_REVISION`. It also stores a complete revision receipt with an additive `measurementDefault` record (`appliedUnitIds`, `skipped`). An exact replay returns the same receipt, applied list and skip reasons.
+
+The schema changes are additive optional fields: `finishedGoodsBatchRevisions.measurementDefault`, and `finishedGoodsPallets.measurementBatchRevision`, which marks dimensions inherited from that receipt. No backfill or destructive migration is needed. Older `AWAITING_MEASUREMENT` preparation units and `AWAITING_PLACEMENT` units with missing or partial dimensions are both treated as unmeasured and move to `AWAITING_PLACEMENT`.
+
+Deploy the backend first, then the frontend. Rollback: remove or hide the frontend same-size panel, which stops new prefills. Leave the mutation and both optional fields deployed. Measured values, the inherited `measurementBatchRevision` marker and the revision receipts are history: never delete or reset them. A later correction through the batch editor replaces the unit and records a new revision as before.
+
 ## AI usage and leave review reads
 
 AI usage access, reports, and dimension lookups accept an optional `expectedClerkScope` containing the Clerk organization and user IDs the frontend last observed. The backend compares both with the authenticated session before reading report data. A scope mismatch stops the read. `aiUsage/reports:summary` also accepts a retry key so an explicit retry can issue a fresh read. Old tabs may omit both arguments and keep their existing authorization checks.
