@@ -7,6 +7,7 @@ import {
   type HR_NOTIFICATION_EVENTS,
   MAX_QUICK_MENU_PINS,
   MAX_QUICK_MENU_VERSION,
+  QUICK_MENU_PERMISSION_CODES,
   UNREAD_BADGE_CAP,
   type HrUnreadSummary,
   type QuickMenuCurrent,
@@ -80,6 +81,7 @@ async function fixture(roleA = "HR_EMPLOYEE") {
       },
       { key: "NOTHING", permissionCodes: [] },
       { key: "CUSTOMER_READER", permissionCodes: ["masterData.customer.read"] },
+      { key: "ALL_QUICK_MENU", permissionCodes: QUICK_MENU_PERMISSION_CODES },
     ],
   });
   return world;
@@ -176,25 +178,59 @@ describe("workspace/quickMenus:current", () => {
     expect(await current()).toMatchObject({ pinnedKeys: [], customized: true });
   });
 
-  it("offers the Approvals tile only to a client whose catalog knows it", async () => {
-    const world = await fixture("HR_SUPERVISOR");
+  it("returns only keys known to the v1 Home client, including saved pins", async () => {
+    const world = await fixture("ALL_QUICK_MENU");
     const read = async (args: Record<string, unknown>) =>
       value<QuickMenuCurrent>(
         await world.t.withIdentity(ACTOR).query(currentRef, args),
       );
-    const older = await read({});
-    expect(older.availableKeys).toContain("hr.review");
-    expect(older.availableKeys).not.toContain("hr.approvals");
-    expect(older.pinnedKeys).not.toContain("hr.approvals");
-    expect((await read({ catalog: 2 })).availableKeys).toContain(
-      "hr.approvals",
+    // Catalog shipped before the rollout at 44ddb5f0.
+    const v1Keys = [
+      "planner.finishedGoods",
+      "planner.jobScan",
+      "planner.jobScanRecords",
+      "planner.storageLayouts",
+      "planner.customers",
+      "hr.today",
+      "hr.time",
+      "hr.requests",
+      "hr.holidays",
+      "hr.leave",
+      "hr.leaveReview",
+      "hr.announcements",
+      "hr.announcementsManage",
+      "hr.notifications",
+      "hr.payslips",
+      "hr.payslipImport",
+      "hr.profile",
+      "hr.review",
+      "hr.employees",
+      "hr.periods",
+      "hr.settings",
+      "admin.aiUsage",
+    ];
+    const v2Pins = ["planner.openWork", "hr.approvals", "hr.review"];
+    for (const args of [{}, { catalog: 1 }]) {
+      const older = await read(args);
+      expect(older.availableKeys).toEqual(v1Keys);
+      expect(v1Keys).toEqual(expect.arrayContaining([...older.pinnedKeys]));
+    }
+    expect((await read({ catalog: 2 })).availableKeys).toEqual(
+      expect.arrayContaining(v2Pins),
     );
+    await save(world, {
+      requestId: "v2-menu-on-v1-client",
+      expectedVersion: 0,
+      pinnedKeys: v2Pins,
+    });
+    expect((await read({ catalog: 1 })).pinnedKeys).toEqual(["hr.review"]);
+    expect((await read({ catalog: 2 })).pinnedKeys).toEqual(v2Pins);
   });
 
   it("opens Home through any module entry permission and filters per key", async () => {
     const world = await fixture("SUPERVISOR");
     const current = value<QuickMenuCurrent>(
-      await world.t.withIdentity(ACTOR).query(currentRef, {}),
+      await world.t.withIdentity(ACTOR).query(currentRef, { catalog: 2 }),
     );
     expect(current.availableKeys).toEqual([
       "planner.finishedGoods",

@@ -228,7 +228,7 @@ export const isQuickMenuKey = (value: unknown): value is QuickMenuKey =>
 export const QUICK_MENU_CATALOG_VERSION = 2;
 export const QUICK_MENU_KEY_SINCE: Readonly<
   Partial<Record<QuickMenuKey, number>>
-> = Object.freeze({ "hr.approvals": 2 });
+> = Object.freeze({ "planner.openWork": 2, "hr.approvals": 2 });
 export const knownToCatalog = (key: QuickMenuKey, catalog = 1): boolean =>
   (QUICK_MENU_KEY_SINCE[key] ?? 1) <= catalog;
 
