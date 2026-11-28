@@ -4418,7 +4418,7 @@
     {
       "id": "src/features/finishedGoods/PackingScreen.tsx#PackingForm:draft",
       "policy": "presentation",
-      "expectation": "Retained batch values select format-specific input fields, geometry preview, inline conflict/receipt status and recovery controls in the packing page. A changed batch shows an inline PackingConflictReview section (field and unit choices, Load latest, exportable summary) that only rebuilds the local draft; it opens no foreground and adds no Back entry. A locked created batch shows an inline PackingEligibleReapply section (available and locked edited units, a scoped batch-management link for locked units, export), and an accepted partial repack shows an inline receipt that waits for the saved revision, lists its labels only while that revision is current, and otherwise guides to an explicit review of the current batch. The physical review is a separately owned Dialog, and completion consumes the task. The inline IntakeStages list labels the current packing or label step and owns no actions or history. Its persisted pending save/commit command supplies the exact retry Button inside the shared WriteReceipt (UX-176), which presents saving, saved, refused, denied and uncertain outcomes only; the command, its request ID, persistence and completion stay in this form, and a saved receipt never replays on Back.",
+      "expectation": "Retained batch values select format-specific input fields, geometry preview, inline conflict/receipt status and recovery controls in the packing page. A changed batch shows an inline PackingConflictReview section (field and unit choices, Load latest, exportable summary) that only rebuilds the local draft; it opens no foreground and adds no Back entry. A locked created batch shows an inline PackingEligibleReapply section (available and locked edited units, a scoped batch-management link for locked units, export), and an accepted partial repack shows an inline receipt that waits for the saved revision, lists its labels only while that revision is current, and otherwise guides to an explicit review of the current batch. The physical review is a separately owned Dialog, and completion consumes the task. The inline IntakeStages list labels the current packing or label step and owns no actions or history. Its persisted pending save/commit command supplies the exact retry Button inside the shared WriteReceipt (UX-176), which presents saving, saved, refused, denied and uncertain outcomes only; the command, its request ID, persistence and completion stay in this form, and a saved receipt never replays on Back. A new batch's accepted save never overwrites an existing destination batch draft and leaves a one-time sessionStorage notice outside every draft record, scoped to actor, organization, warehouse and batch; the batch route claims it once and shows it only for the exact unexpired accepted revision with no later command or newer live revision. Only a stored or sent save reaches the shared receipt: a stored commit keeps its original recovery Notice, and commit and repack errors keep their own notices.",
       "uses": ["branch", "return"],
       "render": [
         {
@@ -4648,7 +4648,31 @@
         },
         {
           "file": "src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx",
-          "name": "Packing save draft success shows the shared receipt and the next native Back restores the origin (UX-176)"
+          "name": "an available-units repack refusal keeps its own errors and never becomes a save receipt (UX-176)"
+        },
+        {
+          "file": "src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx",
+          "name": "%s: a new batch's exact-retried draft save hands one notice to the batch route remount and keeps the origin Back (UX-176)"
+        },
+        {
+          "file": "src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx",
+          "name": "an old new-batch save replay keeps a newer destination draft byte-for-byte and shows no displaced notice (UX-176)"
+        },
+        {
+          "file": "src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx",
+          "name": "two batch mounts never show the same claimed notice (UX-176)"
+        },
+        {
+          "file": "src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx",
+          "name": "a valid same-scope notice for %s is consumed without being shown (UX-176)"
+        },
+        {
+          "file": "src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx",
+          "name": "a valid notice for %s is neither shown nor claimed (UX-176)"
+        },
+        {
+          "file": "src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx",
+          "name": "a stored pending commit keeps its own recovery notice after reload, not the Save draft receipt (UX-176)"
         }
       ],
       "tests": ["src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx"]

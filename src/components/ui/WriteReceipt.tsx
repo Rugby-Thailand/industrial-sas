@@ -54,6 +54,7 @@ export function WriteReceipt({
     <div
       ref={region}
       tabIndex={-1}
+      data-write-receipt=""
       className="outline-none"
       onFocus={() => {
         focused.current = true;
