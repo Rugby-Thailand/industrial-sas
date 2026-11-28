@@ -67,7 +67,7 @@ import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { EmployeeForm } from "./EmployeeForm";
 import { HrPeriodDetailScreen } from "./PeriodDetailScreen";
-import { rangeFor } from "./ReviewScreen";
+import { rangeFor } from "./reviewDates";
 import { ReviewDetail } from "./ReviewDetail";
 import { useHrWrite } from "./useHrWrite";
 

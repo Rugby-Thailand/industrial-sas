@@ -35,8 +35,7 @@ import { DayStatusBadge, HrGate, useHrBack } from "./HrShared";
 import { HrSiteRefusal } from "./HrSiteRecovery";
 import { HrSiteSelect } from "./HrSiteSelect";
 import { HrStateChip, HrToolbar } from "./HrUi";
-import { daysUntil } from "./LeaveReviewScreen";
-import { rangeFor } from "./ReviewScreen";
+import { daysUntil, rangeFor } from "./reviewDates";
 
 /**
  * Everything waiting for this reviewer's decision in one list (UX-028):

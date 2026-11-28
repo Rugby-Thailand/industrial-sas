@@ -81,7 +81,8 @@ vi.mock("@/i18n/navigation", () => {
 });
 
 import { hrRefs } from "@/lib/convex/hrApi";
-import { HrLeaveReviewScreen, daysUntil } from "./LeaveReviewScreen";
+import { HrLeaveReviewScreen } from "./LeaveReviewScreen";
+import { daysUntil } from "./reviewDates";
 
 const envelope = (value: unknown) => ({ ok: true, value });
 const request = (

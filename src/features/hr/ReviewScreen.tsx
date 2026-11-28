@@ -30,7 +30,7 @@ import {
   type ReviewTab,
 } from "@/lib/navigation";
 
-import { addDays, formatBusinessDate } from "./format";
+import { formatBusinessDate } from "./format";
 import { compareDates } from "../../../convex/model/hr/calendar";
 import { filterRangeIssue, HrFilterRange } from "./HrFilterRange";
 import { DayStatusBadge, HrGate, HrInlineError, useHrBack } from "./HrShared";
@@ -46,6 +46,7 @@ import { HrSiteRefusal } from "./HrSiteRecovery";
 import { HrSiteSelect } from "./HrSiteSelect";
 import { HrInitials, HrToolbar } from "./HrUi";
 import { ReviewDetail } from "./ReviewDetail";
+import { rangeFor } from "./reviewDates";
 
 export function HrReviewScreen() {
   const t = useTranslations("Hr.review");
@@ -70,26 +71,7 @@ type QueueItem = QueueGroup["items"][number] & {
 
 type Selection = { employeeId: string; businessDate: string };
 
-const DEFAULT_DAYS = 14;
 const LIST_DEFAULTS = { from: "", to: "", site: "", q: "" } as const;
-
-/**
- * The default two-week window, moved back to contain an earlier linked
- * date. A future linked date keeps the default window: the queue never
- * lists the future, and `from` must not pass `to` (the day itself still
- * opens through its own detail query).
- */
-export function rangeFor(today: string, date: string | undefined) {
-  const from = addDays(today, -(DEFAULT_DAYS - 1));
-  if (
-    date === undefined ||
-    compareDates(date, today) > 0 ||
-    compareDates(from, date) <= 0
-  )
-    return { from, to: today };
-  const end = addDays(date, DEFAULT_DAYS - 1);
-  return { from: date, to: compareDates(end, today) > 0 ? today : end };
-}
 
 const isDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
 

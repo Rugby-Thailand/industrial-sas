@@ -21,11 +21,8 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { hrRefs } from "@/lib/convex/hrApi";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { HR_CODES, ROUTES } from "@/lib/navigation";
-import {
-  compareDates,
-  inclusiveDayCount,
-} from "../../../convex/model/hr/calendar";
 import { LEAVE_TYPES } from "../../../convex/model/hr/policy";
+import { daysUntil } from "./reviewDates";
 import {
   HrGate,
   HrInlineError,
@@ -170,13 +167,6 @@ function ReviewContent() {
       <HrPager paging={paging} label={t("queuePagination")} />
     </section>
   );
-}
-
-/** Days from `today` to `from`: positive ahead, negative already started. */
-export function daysUntil(today: string, from: string): number {
-  return compareDates(from, today) >= 0
-    ? inclusiveDayCount(today, from) - 1
-    : -(inclusiveDayCount(from, today) - 1);
 }
 
 function StartsIn({ from }: { readonly from: string }) {
