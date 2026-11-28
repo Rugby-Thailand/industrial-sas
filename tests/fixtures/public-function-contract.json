@@ -16005,6 +16005,36 @@
             "type": "number"
           },
           "optional": true
+        },
+        "expectedProductName": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
+        },
+        "expectedBatchRevision": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": true
+        },
+        "expectedBatchLot": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
+        },
+        "expectedBatchStatus": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
+        },
+        "expectedBatchTotalQuantity": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": true
         }
       }
     },

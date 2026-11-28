@@ -52,7 +52,14 @@ export function JobScanLinkDialog({
     version: number;
     material: string;
     productUpdatedAt: number;
-    batchUpdatedAt?: number;
+    productName: string;
+    batch?: {
+      updatedAt: number;
+      revision: number;
+      lot: string | undefined;
+      status: string;
+      totalQuantity: number | undefined;
+    };
   };
   const [picked, setPicked] = useState<Reviewed | null>(null);
   // Once a refresh invalidates the choice, it stays retired until the
@@ -77,9 +84,21 @@ export function JobScanLinkDialog({
         batch?.status ?? null,
         batch?.totalQuantity ?? null,
         batch?.updatedAt ?? null,
+        batch?.revision ?? null,
       ]),
       productUpdatedAt: product.updatedAt,
-      ...(batch ? { batchUpdatedAt: batch.updatedAt } : {}),
+      productName: product.name,
+      ...(batch
+        ? {
+            batch: {
+              updatedAt: batch.updatedAt,
+              revision: batch.revision,
+              lot: batch.lot,
+              status: batch.status,
+              totalQuantity: batch.totalQuantity,
+            },
+          }
+        : {}),
     };
   };
   const reviewedNow = (value: Reviewed) => {
@@ -271,8 +290,22 @@ export function JobScanLinkDialog({
                   productId: choice.productId,
                   ...(choice.batchId ? { batchId: choice.batchId } : {}),
                   expectedProductUpdatedAt: choice.productUpdatedAt,
-                  ...(choice.batchUpdatedAt !== undefined
-                    ? { expectedBatchUpdatedAt: choice.batchUpdatedAt }
+                  expectedProductName: choice.productName,
+                  ...(choice.batch
+                    ? {
+                        expectedBatchUpdatedAt: choice.batch.updatedAt,
+                        expectedBatchRevision: choice.batch.revision,
+                        ...(choice.batch.lot !== undefined
+                          ? { expectedBatchLot: choice.batch.lot }
+                          : {}),
+                        expectedBatchStatus: choice.batch.status,
+                        ...(choice.batch.totalQuantity !== undefined
+                          ? {
+                              expectedBatchTotalQuantity:
+                                choice.batch.totalQuantity,
+                            }
+                          : {}),
+                      }
                     : {}),
                 };
                 void run(

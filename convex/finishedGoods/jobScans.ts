@@ -1695,6 +1695,7 @@ export const jobScanLinkCandidates = queryWithOrg({
                   batchId: batch._id,
                   // The reviewed revision: linking refuses if it changed.
                   updatedAt: batch.updatedAt,
+                  revision: batch.revision,
                   lot: batch.lot,
                   status: batch.status,
                   totalQuantity: batch.totalQuantity,
@@ -1797,6 +1798,16 @@ export const linkJobScan = mutationWithOrg({
      */
     expectedProductUpdatedAt: v.optional(v.number()),
     expectedBatchUpdatedAt: v.optional(v.number()),
+    /**
+     * The reviewed material values, compared directly so a same-millisecond
+     * write that keeps `updatedAt` equal still refuses: the product name,
+     * and for a batch its revision, lot, status and total quantity.
+     */
+    expectedProductName: v.optional(v.string()),
+    expectedBatchRevision: v.optional(v.number()),
+    expectedBatchLot: v.optional(v.string()),
+    expectedBatchStatus: v.optional(v.string()),
+    expectedBatchTotalQuantity: v.optional(v.number()),
   },
   returns: writeOutcomeValidator,
   permissionCode: MANAGE,
@@ -1826,7 +1837,10 @@ export const linkJobScan = mutationWithOrg({
         product.sku !== scan.productBarcodeText.trim().toUpperCase()
       )
         return failure("LINK_TARGET_UNAVAILABLE", "productId");
-      if (product.updatedAt !== args.expectedProductUpdatedAt)
+      if (
+        product.updatedAt !== args.expectedProductUpdatedAt ||
+        product.name !== args.expectedProductName
+      )
         return failure("STALE_REVISION", "productId");
       if (args.batchId) {
         const batch = await ctx.tenantDb.get<Doc<"finishedGoodsBatches">>(
@@ -1839,7 +1853,13 @@ export const linkJobScan = mutationWithOrg({
           batch.productId !== product._id
         )
           return failure("LINK_TARGET_UNAVAILABLE", "batchId");
-        if (batch.updatedAt !== args.expectedBatchUpdatedAt)
+        if (
+          batch.updatedAt !== args.expectedBatchUpdatedAt ||
+          batch.revision !== args.expectedBatchRevision ||
+          batch.lot !== args.expectedBatchLot ||
+          batch.status !== args.expectedBatchStatus ||
+          batch.totalQuantity !== args.expectedBatchTotalQuantity
+        )
           return failure("STALE_REVISION", "batchId");
         if (await batchTicket(ctx, args.warehouseId, batch._id))
           return failure("LINK_EXISTS", "batchId");

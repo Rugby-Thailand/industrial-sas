@@ -1116,6 +1116,10 @@ describe("finished goods job scans", () => {
       // The reviewed candidate revisions (seeded at updatedAt 1).
       expectedProductUpdatedAt: 1,
       expectedBatchUpdatedAt: 1,
+      expectedProductName: "Product FBN-BXVMI004-BOX-00F",
+      expectedBatchRevision: 1,
+      expectedBatchLot: "FO69070073",
+      expectedBatchStatus: "CREATED",
     };
     // Fail closed: a link without the reviewed product revision, or after a
     // same-ID product/batch changed (name, lot…), is refused.
@@ -1148,8 +1152,34 @@ describe("finished goods job scans", () => {
       }),
       "STALE_REVISION",
     );
+    // Same-millisecond writes keep updatedAt equal: the material values and
+    // the batch revision still refuse a link reviewed before them.
     await world.t.run((ctx) =>
       ctx.db.patch(seeded.productId, { updatedAt: 1 }),
+    );
+    error(
+      await call(world, jobScans.linkJobScan, {
+        ...base,
+        requestId: "link-product-same-ms",
+      }),
+      "STALE_REVISION",
+    );
+    await world.t.run((ctx) =>
+      ctx.db.patch(seeded.productId, { name: "Product FBN-BXVMI004-BOX-00F" }),
+    );
+    await world.t.run((ctx) =>
+      ctx.db.patch(seeded.lotBatch, { lot: "SAME-MS", revision: 2 }),
+    );
+    error(
+      await call(world, jobScans.linkJobScan, {
+        ...base,
+        batchId: seeded.lotBatch,
+        requestId: "link-batch-same-ms",
+      }),
+      "STALE_REVISION",
+    );
+    await world.t.run((ctx) =>
+      ctx.db.patch(seeded.lotBatch, { lot: "FO69070073", revision: 1 }),
     );
     for (const [requestId, extra, code] of [
       [

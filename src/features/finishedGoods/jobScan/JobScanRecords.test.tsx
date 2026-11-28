@@ -96,6 +96,7 @@ const originalRecords = [...mocks.records];
 const linkBatch = (patch: Record<string, unknown> = {}) => ({
   batchId: "batch-a",
   updatedAt: 20,
+  revision: 1,
   lot: "FO001",
   status: "CREATED",
   lotMatches: true,
@@ -1847,6 +1848,10 @@ it("links a ticket only after an explicit batch choice, and native Back closes t
         batchId: "batch-a",
         expectedProductUpdatedAt: 10,
         expectedBatchUpdatedAt: 20,
+        expectedProductName: "Tray",
+        expectedBatchRevision: 1,
+        expectedBatchLot: "FO001",
+        expectedBatchStatus: "CREATED",
         requestId: expect.any(String),
       }),
     );
@@ -1902,8 +1907,15 @@ it("keeps a link choice retired after its candidate disappears and returns or ch
   await retired();
   await pick();
   expect(dialog.getByRole("button", { name: "Link" })).toBeEnabled();
+  // Same batch ID and timestamp, changed revision only: retired.
+  mocks.linkBatches = [linkBatch({ revision: 2 })];
+  view.rerender(<JobScanRecordsScreen />);
+  await retired();
+  await pick();
   // Same batch ID, changed lot and revision: retired again.
-  mocks.linkBatches = [linkBatch({ lot: "OTHER-LOT", updatedAt: 21 })];
+  mocks.linkBatches = [
+    linkBatch({ lot: "OTHER-LOT", updatedAt: 21, revision: 3 }),
+  ];
   view.rerender(<JobScanRecordsScreen />);
   await retired();
   expect(mocks.link).not.toHaveBeenCalled();
@@ -1915,6 +1927,8 @@ it("keeps a link choice retired after its candidate disappears and returns or ch
         batchId: "batch-a",
         expectedProductUpdatedAt: 10,
         expectedBatchUpdatedAt: 21,
+        expectedBatchRevision: 3,
+        expectedBatchLot: "OTHER-LOT",
       }),
     ),
   );
