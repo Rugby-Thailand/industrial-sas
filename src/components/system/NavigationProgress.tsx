@@ -31,10 +31,8 @@ export const useNavigationProgress = () => useContext(NavigationContext);
 /** Link status and router transitions share one immediate, shell-local fallback. */
 export function NavigationProgressProvider({
   children,
-  retireInitialOverlays,
 }: {
   children: ReactNode;
-  retireInitialOverlays?: boolean;
 }) {
   const pathname = usePathname();
   const [transitionPending, startTransition] = useTransition();
@@ -86,13 +84,7 @@ export function NavigationProgressProvider({
     [run, report, prepare, back],
   );
 
-  useLayoutEffect(
-    () =>
-      trackAppHistory({
-        retireInitialOverlays: retireInitialOverlays ?? false,
-      }),
-    [retireInitialOverlays],
-  );
+  useLayoutEffect(() => trackAppHistory(), []);
   useLayoutEffect(
     () =>
       onNavigationBlocked(() => {

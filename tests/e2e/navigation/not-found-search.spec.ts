@@ -76,6 +76,71 @@ test("reloading a 404 with search open retires its Back entry", async ({
   await expect.poll(() => address(page)).toBe(origin);
 });
 
+for (const [locale, width] of [
+  ["en", 1280],
+  ["th", 320],
+] as const) {
+  test(`Forward after a reload does not restore an invisible search step (${locale}, ${width}px)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 720 });
+    const origin = `/${locale}/previous`;
+    const unknown = `/${locale}/fixture-unknown/no-such/page?from=mail#top`;
+    await page.goto(origin);
+    await ready(page);
+    await page.goto(unknown);
+    await ready(page);
+    await page.getByTestId("not-found-search").click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+
+    await page.reload();
+    await ready(page);
+    await expect.poll(() => address(page)).toBe(unknown);
+    // The earlier document's search entry is now ahead of this one.
+    await page.goForward();
+    await expect.poll(() => address(page)).toBe(unknown);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.goBack();
+    await expect.poll(() => address(page)).toBe(origin);
+  });
+}
+
+for (const [locale, width] of [
+  ["en", 390],
+  ["th", 1280],
+] as const) {
+  test(`a copied search URL opens closed and Search still takes its own Back step (${locale}, ${width}px)`, async ({
+    page,
+    context,
+  }) => {
+    await page.setViewportSize({ width, height: 720 });
+    const unknown = `/${locale}/fixture-unknown/no-such/page?from=mail#top`;
+    await page.goto(unknown);
+    await ready(page);
+    await page.getByTestId("not-found-search").click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    const copied = page.url();
+    expect(copied).toContain("overlay");
+
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width, height: 720 });
+    await fresh.goto(`/${locale}/previous`);
+    await ready(fresh);
+    await fresh.goto(copied);
+    await ready(fresh);
+    await expect(fresh.getByRole("dialog")).toHaveCount(0);
+    await expect.poll(() => address(fresh)).toBe(unknown);
+
+    await fresh.getByTestId("not-found-search").click();
+    await expect(fresh.getByRole("dialog")).toBeVisible();
+    await fresh.goBack();
+    await expect(fresh.getByRole("dialog")).toHaveCount(0);
+    await expect.poll(() => address(fresh)).toBe(unknown);
+    await fresh.goBack();
+    await expect(fresh).toHaveURL(new RegExp(`/${locale}/previous$`));
+  });
+}
+
 test("a permitted search result opens after the dialog consumes its entry", async ({
   page,
 }) => {

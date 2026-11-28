@@ -51,6 +51,7 @@ export function useBackDisclosure(
     {
       priority: 100,
       blocked: !!options.blocked,
+      open,
       ...(options.revocationEpoch === undefined
         ? {}
         : { revocationEpoch: options.revocationEpoch }),

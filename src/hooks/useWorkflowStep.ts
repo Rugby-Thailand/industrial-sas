@@ -28,10 +28,13 @@ import {
   subscribeHistoryReplacements,
   subscribeHistoryWrites,
 } from "@/lib/browser/appHistory";
+import {
+  isForeignEntryMarker,
+  newEntryOwner,
+} from "@/lib/browser/appHistoryMarkers";
 import { registerWorkflowController } from "@/lib/browser/workflowControllers";
 
 const event = "app-query-state";
-let nextInstanceId = 0;
 
 function parseEntryMarker(
   value: unknown,
@@ -76,12 +79,24 @@ interface StepTracker {
   readonly getRevocationEpoch: () => number;
   readonly nextEntryMarker: () => string;
   readonly retire: (nextEpoch: number) => boolean;
-  readonly isRetired: (marker: unknown, currentEpoch: number) => boolean;
+  readonly isRetired: (
+    marker: unknown,
+    currentEpoch: number,
+    open?: boolean,
+  ) => boolean;
   readonly subscribe: (listener: () => void) => () => void;
 }
 
-function createStepTracker(initialEpoch: number): StepTracker {
-  const instanceId = String(++nextInstanceId);
+/**
+ * A foreground step is local state that no URL can reconstruct, so only an
+ * entry this document wrote can be live. A copied URL carries no marker; a
+ * reload or another document's Forward carries a foreign one.
+ */
+function createStepTracker(
+  initialEpoch: number,
+  foreground: boolean,
+): StepTracker {
+  const instanceId = newEntryOwner();
   let entrySeq = 0;
   let revocationEpoch = Math.max(0, initialEpoch);
   let retiredUpToSeq = 0;
@@ -102,10 +117,15 @@ function createStepTracker(initialEpoch: number): StepTracker {
       for (const listener of [...listeners]) listener();
       return true;
     },
-    isRetired: (marker: unknown, currentEpoch: number) => {
+    isRetired: (marker: unknown, currentEpoch: number, open = false) => {
       if (currentEpoch > revocationEpoch) return true;
       const parsed = parseEntryMarker(marker, instanceId);
-      if (parsed === null || !parsed.owned) return retiredUnowned;
+      if (parsed === null || !parsed.owned)
+        return (
+          retiredUnowned ||
+          (foreground &&
+            (parsed === null || (!open && isForeignEntryMarker(marker))))
+        );
       return parsed.seq <= retiredUpToSeq;
     },
     subscribe: (listener: () => void) => {
@@ -128,10 +148,17 @@ export function useWorkflowStep(
     onForward?: () => void;
     blocked?: boolean;
     revocationEpoch?: number;
+    /**
+     * The foreground is open: an earlier document's entry for this step
+     * stays its own (Back within a reloaded flow), never consumed under it.
+     */
+    open?: boolean;
   } = {},
 ) {
   const epoch = options.revocationEpoch ?? 0;
-  const [tracker] = useState(() => createStepTracker(epoch));
+  const [tracker] = useState(() =>
+    createStepTracker(epoch, scope.startsWith("foreground:")),
+  );
   const metadataKey = `${queryKey}Origin`;
   const entryKey = `${queryKey}Entry`;
   const subscribe = useCallback(
@@ -171,7 +198,9 @@ export function useWorkflowStep(
         : "0";
       const marker =
         typeof state?.[entryKey] === "string" ? state[entryKey] : "";
-      const isRetired = tracker.isRetired(marker, epoch) ? "1" : "0";
+      const isRetired = tracker.isRetired(marker, epoch, options.open)
+        ? "1"
+        : "0";
       // The draft buffer can be removed without changing the URL or the
       // foreground marker. Its completion republishes the query snapshot.
       const retiringDuringGuard =
@@ -413,10 +442,14 @@ export function useWorkflowStep(
         Number.isSafeInteger(ownIndex) &&
         ownIndex >= 0 &&
         ownIndex < currentAppIndex);
+    // Another document's real entry is consumed too, not turned into a
+    // duplicate of the page under it.
     const shouldConsume =
       expectedScope === scope &&
       hasPredecessor &&
-      (!retired || parsed?.owned === true);
+      (!retired ||
+        parsed?.owned === true ||
+        isForeignEntryMarker(expectedEntry));
     if (!shouldConsume) {
       updateBrowserQuery(() => {}, {
         rawSearch: removeBrowserQueryKeys(window.location.search, [queryKey]),

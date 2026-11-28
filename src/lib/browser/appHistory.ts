@@ -11,6 +11,7 @@ import {
   GUARD_HISTORY_KEY,
   appHistoryIndex,
   historyIndex,
+  isForeignEntryMarker,
 } from "./appHistoryMarkers";
 
 export {
@@ -287,11 +288,7 @@ function isAppOverlayState(state: unknown, key: string): boolean {
  * navigation, by stamping depth at the history write itself. Returns the
  * shell's cleanup. Holds no payload, cache or account data.
  */
-export function trackAppHistory({
-  retireInitialOverlays = false,
-}: {
-  retireInitialOverlays?: boolean;
-} = {}): () => void {
+export function trackAppHistory(): () => void {
   const history = window.history;
   const owner = {};
   installed ??= install(history);
@@ -302,19 +299,6 @@ export function trackAppHistory({
   let consumingOrphans = false;
   let currentPath = window.location.pathname;
   let initializing = true;
-  const initialOverlays = new Map<string, string>();
-  if (retireInitialOverlays) {
-    const initialParams = new URLSearchParams(window.location.search);
-    for (const key of initialParams.keys()) {
-      if (
-        key.startsWith("overlay") &&
-        initialParams.get(key) === "1" &&
-        isAppOverlayState(history.state, key)
-      ) {
-        initialOverlays.set(key, history.state[`${key}Entry`] as string);
-      }
-    }
-  }
   const onPopState = (event?: Event) => {
     if (currentPath !== window.location.pathname) {
       workflowRouteChanged();
@@ -339,12 +323,13 @@ export function trackAppHistory({
         (key) =>
           key.startsWith("overlay") &&
           destination.searchParams.get(key) === "1" &&
-          ((initial &&
-            initialOverlays.has(key) &&
-            initialOverlays.get(key) === history.state?.[`${key}Entry`]) ||
-            (!hasWorkflowController(key) &&
-              ((initial && isAppOverlayState(history.state, key)) ||
-                isRetiredWorkflowController(key, destination.pathname)))),
+          // A mounted controller consumes its own key's stale entries.
+          // Without one, an initial or another document's step (Forward
+          // across documents) has no live owner here.
+          !hasWorkflowController(key) &&
+          (((initial || isForeignEntryMarker(history.state?.[`${key}Entry`])) &&
+            isAppOverlayState(history.state, key)) ||
+            isRetiredWorkflowController(key, destination.pathname)),
       );
       if (missing.length === 0) return;
       const indices = missing.flatMap((key) => {

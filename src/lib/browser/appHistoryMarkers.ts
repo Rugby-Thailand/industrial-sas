@@ -26,3 +26,25 @@ export function historyIndex(state: unknown): number | undefined {
     ? value
     : undefined;
 }
+
+/**
+ * Workflow entry markers name the document that wrote them. A reload, a new
+ * tab or a copied URL is another document: its markers own no live step here.
+ * Not a secret; it only separates documents.
+ */
+const DOCUMENT_ENTRY_OWNER = Math.random().toString(36).slice(2, 10);
+let entryOwners = 0;
+
+/** A new entry-marker owner id, unique to this document. */
+export function newEntryOwner(): string {
+  return `${DOCUMENT_ENTRY_OWNER}.${++entryOwners}`;
+}
+
+/** A nonempty workflow entry marker that another document wrote. */
+export function isForeignEntryMarker(value: unknown): boolean {
+  return (
+    typeof value === "string" &&
+    value.length > 0 &&
+    !value.startsWith(`${DOCUMENT_ENTRY_OWNER}.`)
+  );
+}
