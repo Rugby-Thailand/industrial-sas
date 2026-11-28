@@ -122,7 +122,6 @@ import {
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Notice } from "@/components/ui/Notice";
 import { SelectControl } from "@/components/ui/SelectControl";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -3661,22 +3660,24 @@ export function ReservedBlocks({
                 }
               />
               <div className="order-first grid content-start gap-4 sm:grid-cols-2">
-                <div className="sm:col-span-2">
-                  <Label htmlFor="reserved-zone-dialog-label">
-                    {t("zoneLabel")}
-                  </Label>
-                  <Input
-                    id="reserved-zone-dialog-label"
-                    className="mt-2"
-                    value={draft.label}
-                    onChange={(event) =>
-                      setDraft((current) => ({
-                        ...current,
-                        label: event.target.value,
-                      }))
-                    }
-                  />
-                </div>
+                <FormField
+                  id="reserved-zone-dialog-label"
+                  label={t("zoneLabel")}
+                  className="sm:col-span-2"
+                >
+                  {(field) => (
+                    <Input
+                      {...field}
+                      value={draft.label}
+                      onChange={(event) =>
+                        setDraft((current) => ({
+                          ...current,
+                          label: event.target.value,
+                        }))
+                      }
+                    />
+                  )}
+                </FormField>
                 <div className="sm:col-span-2">
                   <AreaColorPicker
                     value={draft.color}
@@ -3685,38 +3686,43 @@ export function ReservedBlocks({
                     }
                   />
                 </div>
-                <div className="sm:col-span-2">
-                  <Label htmlFor="reserved-zone-dialog-kind">
-                    {t("layoutActions.areaKind.label")}
-                  </Label>
-                  <SelectControl
-                    id="reserved-zone-dialog-kind"
-                    className="mt-2 w-full"
-                    label={t("layoutActions.areaKind.label")}
-                    value={draft.areaKind ?? ""}
-                    onValueChange={(value) =>
-                      setDraft((current) => ({
-                        ...current,
-                        areaKind: value as EditableBlock["areaKind"],
-                      }))
-                    }
-                    placeholder={t("layoutActions.areaKind.NO_STORAGE")}
-                    emptyLabel={t("layoutActions.areaKind.NO_STORAGE")}
-                    options={(
-                      ["NO_STORAGE", "AISLE", "STAIRS", "PLATFORM"] as const
-                    ).map((kind) => ({
-                      value: kind,
-                      label: t(`layoutActions.areaKind.${kind}`),
-                    }))}
-                  />
-                  {editingBlock?.displayHeightMm === undefined ? null : (
-                    <p className="mt-2 text-xs text-muted">
-                      {t("layoutActions.areaKind.keptHeight", {
-                        height: metres(editingBlock.displayHeightMm),
+                <FormField
+                  id="reserved-zone-dialog-kind"
+                  label={t("layoutActions.areaKind.label")}
+                  className="sm:col-span-2"
+                  {...(editingBlock?.displayHeightMm === undefined
+                    ? {}
+                    : {
+                        hint: t("layoutActions.areaKind.keptHeight", {
+                          height: metres(editingBlock.displayHeightMm),
+                        }),
                       })}
-                    </p>
+                >
+                  {(field) => (
+                    <SelectControl
+                      id={field.id}
+                      {...(field["aria-describedby"]
+                        ? { describedBy: field["aria-describedby"] }
+                        : {})}
+                      className="w-full"
+                      value={draft.areaKind ?? ""}
+                      onValueChange={(value) =>
+                        setDraft((current) => ({
+                          ...current,
+                          areaKind: value as EditableBlock["areaKind"],
+                        }))
+                      }
+                      placeholder={t("layoutActions.areaKind.NO_STORAGE")}
+                      emptyLabel={t("layoutActions.areaKind.NO_STORAGE")}
+                      options={(
+                        ["NO_STORAGE", "AISLE", "STAIRS", "PLATFORM"] as const
+                      ).map((kind) => ({
+                        value: kind,
+                        label: t(`layoutActions.areaKind.${kind}`),
+                      }))}
+                    />
                   )}
-                </div>
+                </FormField>
                 {(
                   [
                     ["x", "x", 0, floorWidthMm],
@@ -3725,24 +3731,26 @@ export function ReservedBlocks({
                     ["zoneDepth", "depth", 0.1, floorDepthMm],
                   ] as const
                 ).map(([labelKey, field, min, max]) => (
-                  <div key={field}>
-                    <Label htmlFor={`reserved-zone-dialog-${field}`}>
-                      {t(labelKey)}
-                    </Label>
-                    <MeasureInput
-                      id={`reserved-zone-dialog-${field}`}
-                      className="mt-2"
-                      min={min === 0 ? 0 : 0.001}
-                      max={metres(max)}
-                      value={draft[field]}
-                      onChange={(event) =>
-                        setDraft((current) => ({
-                          ...current,
-                          [field]: event.target.value,
-                        }))
-                      }
-                    />
-                  </div>
+                  <FormField
+                    key={field}
+                    id={`reserved-zone-dialog-${field}`}
+                    label={t(labelKey)}
+                  >
+                    {(props) => (
+                      <MeasureInput
+                        {...props}
+                        min={min === 0 ? 0 : 0.001}
+                        max={metres(max)}
+                        value={draft[field]}
+                        onChange={(event) =>
+                          setDraft((current) => ({
+                            ...current,
+                            [field]: event.target.value,
+                          }))
+                        }
+                      />
+                    )}
+                  </FormField>
                 ))}
               </div>
             </div>

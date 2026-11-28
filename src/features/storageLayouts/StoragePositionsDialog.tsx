@@ -17,7 +17,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { FormField } from "@/components/ui/FormField";
 import { Notice } from "@/components/ui/Notice";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import {
@@ -515,19 +515,19 @@ function PositionForm({
     });
   };
   const field = (key: keyof Geometry, label: string) => (
-    <div key={key}>
-      <Label htmlFor={`position-${key}`}>{label}</Label>
-      <MeasureInput
-        id={`position-${key}`}
-        className="mt-2"
-        min={key === "x" || key === "y" ? 0 : 0.001}
-        value={draft[key]}
-        disabled={geometryLocked}
-        onChange={(event) =>
-          setDraft((current) => ({ ...current, [key]: event.target.value }))
-        }
-      />
-    </div>
+    <FormField key={key} id={`position-${key}`} label={label}>
+      {(props) => (
+        <MeasureInput
+          {...props}
+          min={key === "x" || key === "y" ? 0 : 0.001}
+          value={draft[key]}
+          disabled={geometryLocked}
+          onChange={(event) =>
+            setDraft((current) => ({ ...current, [key]: event.target.value }))
+          }
+        />
+      )}
+    </FormField>
   );
   return (
     <form
@@ -535,36 +535,39 @@ function PositionForm({
       className="grid gap-3 rounded-lg border border-border p-3 sm:grid-cols-2"
       aria-label={submitLabel}
     >
-      <div>
-        <Label htmlFor="position-code">{t("positionCode")}</Label>
-        <Input
-          id="position-code"
-          className="mt-2"
-          value={draft.code}
-          disabled={codeLocked}
-          onChange={(event) =>
-            setDraft((current) => ({ ...current, code: event.target.value }))
-          }
-        />
-        {codeLocked ? null : (
-          <p className="mt-1 text-xs text-muted">
-            {t("layoutActions.positions.codePreview", {
-              code: `${zone.code}-${code || "…"}`,
+      <FormField
+        id="position-code"
+        label={t("positionCode")}
+        {...(codeLocked
+          ? {}
+          : {
+              hint: t("layoutActions.positions.codePreview", {
+                code: `${zone.code}-${code || "…"}`,
+              }),
             })}
-          </p>
+      >
+        {(props) => (
+          <Input
+            {...props}
+            value={draft.code}
+            disabled={codeLocked}
+            onChange={(event) =>
+              setDraft((current) => ({ ...current, code: event.target.value }))
+            }
+          />
         )}
-      </div>
-      <div>
-        <Label htmlFor="position-label">{t("positionLabel")}</Label>
-        <Input
-          id="position-label"
-          className="mt-2"
-          value={draft.label}
-          onChange={(event) =>
-            setDraft((current) => ({ ...current, label: event.target.value }))
-          }
-        />
-      </div>
+      </FormField>
+      <FormField id="position-label" label={t("positionLabel")}>
+        {(props) => (
+          <Input
+            {...props}
+            value={draft.label}
+            onChange={(event) =>
+              setDraft((current) => ({ ...current, label: event.target.value }))
+            }
+          />
+        )}
+      </FormField>
       {field("x", t("x"))}
       {field("y", t("y"))}
       {field("width", t("zoneWidth"))}
@@ -663,32 +666,31 @@ function RackGenerator({
     ...new Set(positions.map((position) => metres(position.elevationMm))),
   ];
   const text = (key: keyof typeof draft, label: string, measure: boolean) => (
-    <div key={key}>
-      <Label htmlFor={`rack-${key}`}>{label}</Label>
-      {measure ? (
-        <MeasureInput
-          id={`rack-${key}`}
-          className="mt-2"
-          min={0.001}
-          value={draft[key]}
-          disabled={disabled}
-          onChange={(event) =>
-            setDraft((current) => ({ ...current, [key]: event.target.value }))
-          }
-        />
-      ) : (
-        <Input
-          id={`rack-${key}`}
-          className="mt-2"
-          inputMode={key === "fixtureCode" ? "text" : "numeric"}
-          value={draft[key]}
-          disabled={disabled}
-          onChange={(event) =>
-            setDraft((current) => ({ ...current, [key]: event.target.value }))
-          }
-        />
-      )}
-    </div>
+    <FormField key={key} id={`rack-${key}`} label={label}>
+      {(props) =>
+        measure ? (
+          <MeasureInput
+            {...props}
+            min={0.001}
+            value={draft[key]}
+            disabled={disabled}
+            onChange={(event) =>
+              setDraft((current) => ({ ...current, [key]: event.target.value }))
+            }
+          />
+        ) : (
+          <Input
+            {...props}
+            inputMode={key === "fixtureCode" ? "text" : "numeric"}
+            value={draft[key]}
+            disabled={disabled}
+            onChange={(event) =>
+              setDraft((current) => ({ ...current, [key]: event.target.value }))
+            }
+          />
+        )
+      }
+    </FormField>
   );
   return (
     <form

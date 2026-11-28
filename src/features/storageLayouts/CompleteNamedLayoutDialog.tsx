@@ -16,7 +16,7 @@ import {
   DialogTitle,
   type DialogCompletionHandle,
 } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
+import { FormField } from "@/components/ui/FormField";
 import { Notice } from "@/components/ui/Notice";
 import { SelectControl } from "@/components/ui/SelectControl";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
@@ -270,19 +270,19 @@ function CompleteNamedLayoutForm({
                 names: problem.names.join(", "),
               });
   const field = (key: keyof typeof draft, label: string) => (
-    <div key={key}>
-      <Label htmlFor={`named-layout-${key}`}>{label}</Label>
-      <MeasureInput
-        id={`named-layout-${key}`}
-        className="mt-2"
-        min={key === "x" || key === "y" ? 0 : 0.001}
-        value={draft[key]}
-        onChange={(event) => {
-          setNoRoom(false);
-          setDraft((current) => ({ ...current, [key]: event.target.value }));
-        }}
-      />
-    </div>
+    <FormField key={key} id={`named-layout-${key}`} label={label}>
+      {(props) => (
+        <MeasureInput
+          {...props}
+          min={key === "x" || key === "y" ? 0 : 0.001}
+          value={draft[key]}
+          onChange={(event) => {
+            setNoRoom(false);
+            setDraft((current) => ({ ...current, [key]: event.target.value }));
+          }}
+        />
+      )}
+    </FormField>
   );
   return (
     <>
@@ -304,25 +304,32 @@ function CompleteNamedLayoutForm({
       ) : null}
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
-          <Label htmlFor="named-layout-floor">
-            {t("layoutActions.named.floor")}
-          </Label>
-          <SelectControl
+          <FormField
             id="named-layout-floor"
-            className="mt-2 w-full"
             label={t("layoutActions.named.floor")}
-            value={chosenFloor}
-            onValueChange={setFloorNumber}
-            disabled={assignedFloor !== undefined}
-            placeholder={t("layoutActions.named.floor")}
-            emptyLabel={t("layoutActions.named.floor")}
-            options={floors.map((row) => ({
-              value: String(row.floorNumber),
-              label: `${t("floor", { floor: row.floorNumber })} · ${metres(row.widthMm ?? building?.widthMm ?? 0)} × ${metres(row.depthMm ?? building?.depthMm ?? 0)} m`,
-            }))}
-          />
+          >
+            {(props) => (
+              <SelectControl
+                id={props.id}
+                className="w-full"
+                {...(assignedFloor === undefined
+                  ? {}
+                  : { describedBy: "named-floor-locked-note" })}
+                value={chosenFloor}
+                onValueChange={setFloorNumber}
+                disabled={assignedFloor !== undefined}
+                placeholder={t("layoutActions.named.floor")}
+                emptyLabel={t("layoutActions.named.floor")}
+                options={floors.map((row) => ({
+                  value: String(row.floorNumber),
+                  label: `${t("floor", { floor: row.floorNumber })} · ${metres(row.widthMm ?? building?.widthMm ?? 0)} × ${metres(row.depthMm ?? building?.depthMm ?? 0)} m`,
+                }))}
+              />
+            )}
+          </FormField>
           {assignedFloor === undefined ? null : (
             <p
+              id="named-floor-locked-note"
               className="mt-2 text-xs text-muted"
               data-testid="named-floor-locked"
             >

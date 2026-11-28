@@ -50,7 +50,7 @@ import {
   type DialogCompletionHandle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { FormField } from "@/components/ui/FormField";
 import { Notice } from "@/components/ui/Notice";
 import { SelectControl } from "@/components/ui/SelectControl";
 import { StatusReason } from "@/components/ui/StatusReason";
@@ -762,18 +762,22 @@ export function StorageZonesPanel({
             }}
           />
           <div className="grid content-start gap-4 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <Label htmlFor="new-storage-zone-label">{t("zoneLabel")}</Label>
-              <Input
-                id="new-storage-zone-label"
-                className="mt-2"
-                value={label}
-                placeholder={t("newStorageZoneLabel", {
-                  number: zones.length + 1,
-                })}
-                onChange={(event) => setLabel(event.target.value)}
-              />
-            </div>
+            <FormField
+              id="new-storage-zone-label"
+              label={t("zoneLabel")}
+              className="sm:col-span-2"
+            >
+              {(field) => (
+                <Input
+                  {...field}
+                  value={label}
+                  placeholder={t("newStorageZoneLabel", {
+                    number: zones.length + 1,
+                  })}
+                  onChange={(event) => setLabel(event.target.value)}
+                />
+              )}
+            </FormField>
             {noRoom ? (
               <div className="sm:col-span-2">
                 <Notice
@@ -795,20 +799,24 @@ export function StorageZonesPanel({
                 ["zoneDepth", zoneDepth, setZoneDepth, 0.001, floorDepthMm],
               ] as const
             ).map(([key, value, setValue, min, max]) => (
-              <div key={key}>
-                <Label htmlFor={`new-storage-zone-${key}`}>{t(key)}</Label>
-                <MeasureInput
-                  id={`new-storage-zone-${key}`}
-                  className="mt-2"
-                  min={min}
-                  max={metres(max)}
-                  value={value}
-                  onChange={(event) => {
-                    setValue(event.target.value);
-                    setConflict(false);
-                  }}
-                />
-              </div>
+              <FormField
+                key={key}
+                id={`new-storage-zone-${key}`}
+                label={t(key)}
+              >
+                {(field) => (
+                  <MeasureInput
+                    {...field}
+                    min={min}
+                    max={metres(max)}
+                    value={value}
+                    onChange={(event) => {
+                      setValue(event.target.value);
+                      setConflict(false);
+                    }}
+                  />
+                )}
+              </FormField>
             ))}
             <div className="sm:col-span-2">
               <Button
@@ -835,26 +843,10 @@ export function StorageZonesPanel({
               </p>
             </div>
             <div className="sm:col-span-2">
-              <Label htmlFor="new-storage-zone-mode">{t("areaMode")}</Label>
-              <SelectControl
+              <FormField
                 id="new-storage-zone-mode"
-                className="mt-2 w-full"
                 label={t("areaMode")}
-                value={mode}
-                onValueChange={(value) => setMode(value as StorageAreaMode)}
-                placeholder={t("modeSimple")}
-                emptyLabel={t("modeSimple")}
-                options={(
-                  [
-                    ["SIMPLE", "modeSimple"],
-                    ["FLOOR_POSITIONS", "modeFloorPositions"],
-                    ["RACK", "modeRack"],
-                    ["PLATFORM", "modePlatform"],
-                  ] as const
-                ).map(([value, key]) => ({ value, label: t(key) }))}
-              />
-              <p className="mt-2 text-xs text-muted">
-                {t(
+                hint={t(
                   mode === "SIMPLE"
                     ? "modeSimpleRule"
                     : mode === "FLOOR_POSITIONS"
@@ -863,7 +855,29 @@ export function StorageZonesPanel({
                         ? "modeRackRule"
                         : "modePlatformRule",
                 )}
-              </p>
+              >
+                {(field) => (
+                  <SelectControl
+                    id={field.id}
+                    {...(field["aria-describedby"]
+                      ? { describedBy: field["aria-describedby"] }
+                      : {})}
+                    className="w-full"
+                    value={mode}
+                    onValueChange={(value) => setMode(value as StorageAreaMode)}
+                    placeholder={t("modeSimple")}
+                    emptyLabel={t("modeSimple")}
+                    options={(
+                      [
+                        ["SIMPLE", "modeSimple"],
+                        ["FLOOR_POSITIONS", "modeFloorPositions"],
+                        ["RACK", "modeRack"],
+                        ["PLATFORM", "modePlatform"],
+                      ] as const
+                    ).map(([value, key]) => ({ value, label: t(key) }))}
+                  />
+                )}
+              </FormField>
               {simpleBlocked ? (
                 <p className="mt-1 text-xs text-warning" role="status">
                   {t("layoutActions.modeSimpleBlocked")}
@@ -877,62 +891,70 @@ export function StorageZonesPanel({
               ) : null}
             </div>
             {mode === "PLATFORM" ? (
-              <div className="sm:col-span-2">
-                <Label htmlFor="new-storage-zone-base">
-                  {t("baseElevation")}
-                </Label>
-                <MeasureInput
-                  id="new-storage-zone-base"
-                  className="mt-2"
-                  min={0}
-                  max={metres(floorHeightMm)}
-                  value={baseElevation}
-                  onChange={(event) => setBaseElevation(event.target.value)}
-                />
-              </div>
+              <FormField
+                id="new-storage-zone-base"
+                label={t("baseElevation")}
+                className="sm:col-span-2"
+              >
+                {(field) => (
+                  <MeasureInput
+                    {...field}
+                    min={0}
+                    max={metres(floorHeightMm)}
+                    value={baseElevation}
+                    onChange={(event) => setBaseElevation(event.target.value)}
+                  />
+                )}
+              </FormField>
             ) : null}
-            <div className="sm:col-span-2">
-              <Label htmlFor="new-storage-zone-condition">
-                {t("storageCondition")}
-              </Label>
-              <SelectControl
-                id="new-storage-zone-condition"
-                className="mt-2 w-full"
-                value={storageCondition}
-                onValueChange={setStorageCondition}
-                placeholder={t("storageConditionUnknown")}
-                emptyLabel={t("storageConditionUnknown")}
-                options={[
-                  { value: "ANY", label: t("storageConditionUnknown") },
-                  { value: "DRY", label: t("storageConditionDry") },
-                  { value: "COOL", label: t("storageConditionCool") },
-                  ...(["ANY", "DRY", "COOL"].includes(storageCondition)
-                    ? []
-                    : [
-                        {
-                          value: storageCondition,
-                          label: storageCondition,
-                        },
-                      ]),
-                ]}
-              />
-              <p className="mt-2 text-xs text-muted">
-                {t("storageConditionHelp")}
-              </p>
-            </div>
-            <div className="sm:col-span-2">
-              <Label htmlFor="new-storage-zone-height">
-                {t("maxStackHeight")}
-              </Label>
-              <MeasureInput
-                id="new-storage-zone-height"
-                className="mt-2"
-                min={0.001}
-                max={metres(floorHeightMm)}
-                value={stackHeight}
-                onChange={(event) => setStackHeight(event.target.value)}
-              />
-            </div>
+            <FormField
+              id="new-storage-zone-condition"
+              label={t("storageCondition")}
+              hint={t("storageConditionHelp")}
+              className="sm:col-span-2"
+            >
+              {(field) => (
+                <SelectControl
+                  id={field.id}
+                  {...(field["aria-describedby"]
+                    ? { describedBy: field["aria-describedby"] }
+                    : {})}
+                  className="w-full"
+                  value={storageCondition}
+                  onValueChange={setStorageCondition}
+                  placeholder={t("storageConditionUnknown")}
+                  emptyLabel={t("storageConditionUnknown")}
+                  options={[
+                    { value: "ANY", label: t("storageConditionUnknown") },
+                    { value: "DRY", label: t("storageConditionDry") },
+                    { value: "COOL", label: t("storageConditionCool") },
+                    ...(["ANY", "DRY", "COOL"].includes(storageCondition)
+                      ? []
+                      : [
+                          {
+                            value: storageCondition,
+                            label: storageCondition,
+                          },
+                        ]),
+                  ]}
+                />
+              )}
+            </FormField>
+            <FormField
+              id="new-storage-zone-height"
+              label={t("maxStackHeight")}
+              className="sm:col-span-2"
+            >
+              {(field) => (
+                <MeasureInput
+                  {...field}
+                  min={0.001}
+                  max={metres(floorHeightMm)}
+                  value={stackHeight}
+                  onChange={(event) => setStackHeight(event.target.value)}
+                />
+              )}
+            </FormField>
           </div>
         </div>
         {message === undefined ? null : (
@@ -1659,15 +1681,13 @@ export function StorageZonesPanel({
       {!compact ? (
         <>
           <div className="relative mt-4">
-            <Label htmlFor={searchId} className="sr-only">
-              {t("searchStorageSpots")}
-            </Label>
             <Search
               className="pointer-events-none absolute top-3.5 left-3 size-4 text-muted"
               aria-hidden="true"
             />
             <Input
               id={searchId}
+              aria-label={t("searchStorageSpots")}
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}

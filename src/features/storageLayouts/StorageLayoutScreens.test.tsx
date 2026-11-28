@@ -2535,6 +2535,24 @@ describe("searchable storage spots", () => {
     ).toHaveTextContent("2");
   });
 
+  it("labels every spot field through FormField and describes hinted fields (UX-121)", async () => {
+    show([spare()]);
+    fireEvent.click(screen.getByRole("button", { name: "Add storage spot" }));
+    const dialog = await screen.findByRole("dialog");
+    for (const name of ["Name", "Maximum stack height (m)"])
+      expect(within(dialog).getByLabelText(name)).toBeVisible();
+    const mode = within(dialog).getByRole("combobox", { name: "Storage mode" });
+    expect(mode).toHaveAccessibleDescription(
+      messagesFor("en").StorageLayouts.modeSimpleRule,
+    );
+    const condition = within(dialog).getByRole("combobox", {
+      name: "Storage condition (optional)",
+    });
+    expect(condition).toHaveAccessibleDescription(
+      messagesFor("en").StorageLayouts.storageConditionHelp,
+    );
+  });
+
   it("keeps the zone QR scannable in compact details without child positions", async () => {
     const zone = { ...occupiedTestZone(), positions: [] };
     show([zone], "en", true);
