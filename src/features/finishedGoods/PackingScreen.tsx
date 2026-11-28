@@ -9,8 +9,9 @@ import { useMutation, useQuery } from "convex/react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Plus, Trash2, Copy } from "lucide-react";
+import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
-import { QueryGate } from "@/components/system/QueryGate";
+import { ScopedWarehouseGate } from "@/components/system/ScopedWarehouseGate";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/Notice";
 import {
@@ -34,7 +35,6 @@ import {
 import { Link, useRouter } from "@/i18n/navigation";
 import { batchManagementRefs } from "@/lib/convex/batchManagementApi";
 import { fgRefs, type Product } from "@/lib/convex/finishedGoodsApi";
-import { useEffectiveWarehouse } from "@/lib/workspace/useEffectiveWarehouse";
 import {
   MAX_FG_PACKAGES,
   quantityPrecision,
@@ -465,72 +465,72 @@ export function PackingScreen({
   const scope = useDraftKey("fg-batch-packing");
   if (!scope) return <Loading />;
   return (
-    <QueryGate scope="WAREHOUSE">
-      {(activeWarehouseId) => (
+    <ScopedWarehouseGate requestedWarehouseId={requestedWarehouseId}>
+      {({ warehouseId, scopedWarehouseId }) => (
         <PackingWarehouseView
           scope={scope}
-          activeWarehouseId={activeWarehouseId}
+          warehouseId={warehouseId}
           {...(productId ? { productId } : {})}
           {...(batchId ? { batchId } : {})}
           {...(draftToken ? { draftToken } : {})}
-          {...(requestedWarehouseId ? { requestedWarehouseId } : {})}
+          {...(scopedWarehouseId ? { scopedWarehouseId } : {})}
         />
       )}
-    </QueryGate>
+    </ScopedWarehouseGate>
   );
 }
 
 function PackingWarehouseView({
   scope,
-  activeWarehouseId,
+  warehouseId,
   productId,
   batchId,
   draftToken,
-  requestedWarehouseId,
+  scopedWarehouseId,
 }: {
   scope: string;
-  activeWarehouseId: string;
+  warehouseId: string;
   productId?: string;
   batchId?: string;
   draftToken?: string | undefined;
-  requestedWarehouseId?: string | undefined;
+  scopedWarehouseId?: string;
 }) {
-  const { warehouseId, crossWarehouseId } = useEffectiveWarehouse(
-    activeWarehouseId,
-    requestedWarehouseId,
-  );
-  return batchId ? (
-    <BatchLoader
-      key={`${scope}:${warehouseId}:${batchId}`}
-      scope={scope}
-      warehouseId={warehouseId}
-      {...(crossWarehouseId ? { crossWarehouseId } : {})}
-      batchId={batchId}
-    />
-  ) : productId ? (
-    <ProductLoader
-      key={`${scope}:${warehouseId}:${productId}:${draftToken ?? ""}`}
-      scope={scope}
-      warehouseId={warehouseId}
-      {...(crossWarehouseId ? { crossWarehouseId } : {})}
-      productId={productId}
-      draftToken={draftToken}
-    />
-  ) : (
-    <Missing />
+  return (
+    <>
+      {batchId ? (
+        <BatchLoader
+          key={`${scope}:${warehouseId}:${batchId}`}
+          scope={scope}
+          warehouseId={warehouseId}
+          {...(scopedWarehouseId ? { scopedWarehouseId } : {})}
+          batchId={batchId}
+        />
+      ) : productId ? (
+        <ProductLoader
+          key={`${scope}:${warehouseId}:${productId}:${draftToken ?? ""}`}
+          scope={scope}
+          warehouseId={warehouseId}
+          {...(scopedWarehouseId ? { scopedWarehouseId } : {})}
+          productId={productId}
+          draftToken={draftToken}
+        />
+      ) : (
+        <Missing />
+      )}
+    </>
   );
 }
 
 function ProductLoader({
   scope,
   warehouseId,
-  crossWarehouseId,
+  scopedWarehouseId,
   productId,
   draftToken,
 }: {
   scope: string;
   warehouseId: string;
-  crossWarehouseId?: string;
+  scopedWarehouseId?: string;
   productId: string;
   draftToken?: string | undefined;
 }) {
@@ -547,7 +547,7 @@ function ProductLoader({
     <PackingForm
       scope={scope}
       warehouseId={warehouseId}
-      {...(crossWarehouseId ? { crossWarehouseId } : {})}
+      {...(scopedWarehouseId ? { scopedWarehouseId } : {})}
       product={result.value}
       draftToken={draftToken}
     />
@@ -556,12 +556,12 @@ function ProductLoader({
 function BatchLoader({
   scope,
   warehouseId,
-  crossWarehouseId,
+  scopedWarehouseId,
   batchId,
 }: {
   scope: string;
   warehouseId: string;
-  crossWarehouseId?: string;
+  scopedWarehouseId?: string;
   batchId: string;
 }) {
   const result = useQuery(fgRefs.getBatch, { warehouseId, batchId });
@@ -578,7 +578,7 @@ function BatchLoader({
     <PackingForm
       scope={scope}
       warehouseId={warehouseId}
-      {...(crossWarehouseId ? { crossWarehouseId } : {})}
+      {...(scopedWarehouseId ? { scopedWarehouseId } : {})}
       product={product}
       batch={batch}
       batchEditable={editable}
@@ -590,7 +590,7 @@ function BatchLoader({
 function PackingForm({
   scope,
   warehouseId,
-  crossWarehouseId,
+  scopedWarehouseId,
   product,
   batch,
   batchEditable = true,
@@ -600,7 +600,7 @@ function PackingForm({
 }: {
   scope: string;
   warehouseId: string;
-  crossWarehouseId?: string;
+  scopedWarehouseId?: string;
   product: Product;
   batch?: Batch;
   batchEditable?: boolean;
@@ -611,11 +611,15 @@ function PackingForm({
   const { t, tr, locale } = useFGText();
   const crumbs = [
     useFGCrumb(),
-    { label: product.name, href: productPath(product._id, crossWarehouseId) },
+    { label: product.name, href: productPath(product._id, scopedWarehouseId) },
   ];
   const writeError = useTranslations("WriteError");
   const router = useRouter();
   const canManage = useCanManage();
+  // Unit pages (measure, place) read the shared selection. A link bound to
+  // that same warehouse keeps them; only a different warehouse withholds them.
+  const { selectedWarehouseId } = useWorkspace();
+  const crossWarehouse = warehouseId !== selectedWarehouseId;
   const target = `${warehouseId}:${batch ? `batch:${batch._id}` : `new:${product._id}${draftToken ? `:${draftToken}` : ""}`}`;
   const key = `${scope}:${target}`;
   // useOperation adds the actor itself, matching `key`.
@@ -1303,7 +1307,7 @@ function PackingForm({
                   } satisfies SaveNotice,
                 );
               completeTask(
-                batchPath(result.batchId, crossWarehouseId),
+                batchPath(result.batchId, scopedWarehouseId),
                 router.replace,
               );
             }
@@ -1369,7 +1373,7 @@ function PackingForm({
           title={t("copy.check-existing-batches-before-starting-again")}
         />
         <Button asChild>
-          <Link href={productPath(product._id, crossWarehouseId)}>
+          <Link href={productPath(product._id, scopedWarehouseId)}>
             {t("copy.review-product-batches")}
           </Link>
         </Button>
@@ -1401,7 +1405,7 @@ function PackingForm({
               onClick={() => {
                 if (batch) persist(latestDraft());
                 else if (currentBatch)
-                  router.push(batchPath(currentBatch._id, crossWarehouseId));
+                  router.push(batchPath(currentBatch._id, scopedWarehouseId));
               }}
             >
               {t("copy.load-latest-batch")}
@@ -1458,7 +1462,7 @@ function PackingForm({
                   (unit: { id: string; code: string; quantity: number }) => (
                     <li key={unit.id}>
                       {/* The unit page reads the active warehouse only. */}
-                      {crossWarehouseId ? (
+                      {crossWarehouse ? (
                         unit.code
                       ) : (
                         <Link
@@ -1475,7 +1479,7 @@ function PackingForm({
               </ul>
               <Link
                 className="text-link underline"
-                href={batchLabelsPath(batch._id, crossWarehouseId)}
+                href={batchLabelsPath(batch._id, scopedWarehouseId)}
               >
                 {t("copy.batch-labels-print-all")}
               </Link>
@@ -1499,12 +1503,12 @@ function PackingForm({
             ? {
                 labelSheetHref: batchLabelsPath(
                   draft.batchId,
-                  crossWarehouseId,
+                  scopedWarehouseId,
                 ),
               }
             : {})}
           simplePacking={draft.simplePacking}
-          canContinue={!crossWarehouseId}
+          canContinue={!crossWarehouse}
           units={draft.completed.map((id, i) => ({
             id,
             href: draft.simplePacking ? palletPath(id) : storagePath(id),
@@ -1513,11 +1517,11 @@ function PackingForm({
           {...(replacementLabels?.ok && replacementLabels.value
             ? { labelMap: replacementLabels.value }
             : {})}
-          productHref={productPath(product._id, crossWarehouseId)}
+          productHref={productPath(product._id, scopedWarehouseId)}
           onReviewBatch={() => {
             if (batch) persist(latestDraft());
             else if (draft.batchId)
-              router.push(batchPath(draft.batchId, crossWarehouseId));
+              router.push(batchPath(draft.batchId, scopedWarehouseId));
           }}
           onPrepareAnother={() => {
             const blank = initialDraft(product);
@@ -1535,7 +1539,7 @@ function PackingForm({
               router.push(
                 productPackingPath(
                   product._id,
-                  crossWarehouseId ? { warehouseId: crossWarehouseId } : {},
+                  scopedWarehouseId ? { warehouseId: scopedWarehouseId } : {},
                 ),
               );
             }
@@ -1591,7 +1595,7 @@ function PackingForm({
             lockedUnits={lockedUnits}
             summary={unsavedSummary(comparison.local)}
             {...(batch.status === "CREATED" && !batchEditable
-              ? { manageHref: productPath(product._id, crossWarehouseId) }
+              ? { manageHref: productPath(product._id, scopedWarehouseId) }
               : {})}
             onApply={(choices) => applyMerge(batch, choices)}
             onLoadLatest={() => {
@@ -1652,7 +1656,7 @@ function PackingForm({
                 : ""
             }
             ready={plan.ready && !op.busy}
-            manageHref={productPath(product._id, crossWarehouseId)}
+            manageHref={productPath(product._id, scopedWarehouseId)}
             {...(comparison || !localSnapshot
               ? {}
               : { summary: unsavedSummary(localSnapshot) })}

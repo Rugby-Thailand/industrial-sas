@@ -3798,7 +3798,7 @@ describe("customer workspace navigation", () => {
     ).toBeVisible();
   });
 
-  it("shows exact attention actions and selects the in-scope workspace warehouse when starting a scan", () => {
+  it("shows exact attention actions and scopes a started scan to the in-scope workspace warehouse", () => {
     const view = withWorkspace(`${WORKSPACE_URL}?warehouse=wh-1`);
     mocks.availableWarehouses = [{ id: "wh-1", name: "Bang Phli", code: "BP" }];
     const data = shell().value;
@@ -3825,9 +3825,83 @@ describe("customer workspace navigation", () => {
       screen.getByRole("button", { name: /Map storage locations/ }),
     );
     expect(filter()).toHaveTextContent("Awaiting location");
-    fireEvent.click(screen.getByRole("link", { name: "Scan job ticket" }));
-    expect(mocks.selectWarehouse).toHaveBeenCalledWith("wh-1");
-    expect(href()).toBe("/en/finished-goods/scan?customer=customer-a");
+    const scan = screen.getByRole("link", { name: "Scan job ticket" });
+    expect(scan).toHaveAttribute(
+      "href",
+      "/finished-goods/scan?customer=customer-a&warehouseId=wh-1",
+    );
+    fireEvent.click(scan);
+    // The scan page resolves the linked warehouse; the shared one is untouched.
+    expect(mocks.selectWarehouse).not.toHaveBeenCalled();
+    expect(href()).toBe(
+      "/en/finished-goods/scan?customer=customer-a&warehouseId=wh-1",
+    );
+  });
+
+  const scanShell = (override: Record<string, unknown> = {}) => {
+    const data = shell().value;
+    return shell({ access: { ...data.access, canScan: true }, ...override });
+  };
+  const rerenderDetail = (view: ReturnType<typeof withWorkspace>) =>
+    view.rerender(
+      <DraftGuardProvider>
+        <CustomerDetail customerId="customer-a" />
+      </DraftGuardProvider>,
+    );
+
+  it("starts an unscoped customer scan from all permitted warehouses", () => {
+    const view = withWorkspace(WORKSPACE_URL);
+    mocks.queries.set(SHELL, scanShell());
+    rerenderDetail(view);
+    expect(
+      screen.getByRole("link", { name: "Scan job ticket" }),
+    ).toHaveAttribute("href", "/finished-goods/scan?customer=customer-a");
+    expect(mocks.selectWarehouse).not.toHaveBeenCalled();
+  });
+
+  it("offers no scan for a concrete warehouse scope the member cannot open, before or after revocation", () => {
+    const view = withWorkspace(`${WORKSPACE_URL}?warehouse=wh-gone`);
+    mocks.queries.set(SHELL, scanShell({ scopeAvailable: false }));
+    rerenderDetail(view);
+    expect(screen.queryByRole("link", { name: "Scan job ticket" })).toBeNull();
+    expect(screen.getByText("Warehouse unavailable")).toBeVisible();
+    expect(mocks.selectWarehouse).not.toHaveBeenCalled();
+
+    // An available scope that is then revoked loses the action the same way.
+    mocks.queries.set(SHELL, scanShell());
+    rerenderDetail(view);
+    expect(
+      screen.getByRole("link", { name: "Scan job ticket" }),
+    ).toHaveAttribute(
+      "href",
+      "/finished-goods/scan?customer=customer-a&warehouseId=wh-gone",
+    );
+    mocks.queries.set(SHELL, scanShell({ scopeAvailable: false }));
+    rerenderDetail(view);
+    expect(screen.queryByRole("link", { name: "Scan job ticket" })).toBeNull();
+  });
+
+  it("scopes a scan to an authorized warehouse beyond the member's listed warehouses", () => {
+    // The workspace list holds only wh-1; the server authorized wh-150.
+    const view = withWorkspace(`${WORKSPACE_URL}?warehouse=wh-150`);
+    mocks.availableWarehouses = [{ id: "wh-1", name: "Bang Phli", code: "BP" }];
+    mocks.queries.set(
+      SHELL,
+      scanShell({
+        warehouses: [
+          { warehouseId: "wh-1", name: "Bang Phli", code: "BP" },
+          { warehouseId: "wh-150", name: "Synthetic 150", code: "W150" },
+        ],
+      }),
+    );
+    rerenderDetail(view);
+    expect(
+      screen.getByRole("link", { name: "Scan job ticket" }),
+    ).toHaveAttribute(
+      "href",
+      "/finished-goods/scan?customer=customer-a&warehouseId=wh-150",
+    );
+    expect(mocks.selectWarehouse).not.toHaveBeenCalled();
   });
 
   it("copies a multiline delivery address and reports success and failure in place", async () => {

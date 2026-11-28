@@ -6,6 +6,8 @@ import { useId } from "react";
 import { flushSync } from "react-dom";
 
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
+import { SidebarNavigationLink } from "@/components/shell/SidebarNavigationLink";
+import { useWarehouseScopeSwitch } from "@/components/shell/warehouseScope";
 import { useConnectionStall } from "@/components/system/connectionStall";
 import { SelectControl } from "@/components/ui/SelectControl";
 import {
@@ -14,6 +16,8 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { ROUTES, STATIC_DESTINATIONS } from "@/lib/navigation";
+import { useBoundPageWarehouse } from "@/lib/workspace/boundWarehouse";
 import {
   warehouseLabel,
   type WarehouseOption,
@@ -53,6 +57,23 @@ function useSelectedWarehouse(): WarehouseOption | undefined {
 }
 
 /**
+ * The warehouse the visible page reads and writes: a linked page's own
+ * authorized warehouse, else the shared selection. `linked` is true only
+ * when they differ, so the shell never labels another warehouse "current".
+ */
+function useEffectiveWarehouse(): {
+  readonly warehouse: WarehouseOption | undefined;
+  readonly linked: boolean;
+} {
+  const selected = useSelectedWarehouse();
+  const bound = useBoundPageWarehouse();
+  const { denied } = useWorkspace();
+  if (bound && !denied)
+    return { warehouse: bound, linked: bound.id !== selected?.id };
+  return { warehouse: selected, linked: false };
+}
+
+/**
  * The selected warehouse as a read-only line under the header's
  * organization name, in every shell mode. The sidebar holds the switcher;
  * this line keeps the current scope in the same place. The code alone on a
@@ -60,17 +81,20 @@ function useSelectedWarehouse(): WarehouseOption | undefined {
  */
 export function HeaderWarehouse() {
   const navigation = useTranslations("Navigation");
-  const selected = useSelectedWarehouse();
+  const t = useTranslations("Workspace");
+  const { warehouse: selected, linked } = useEffectiveWarehouse();
   if (selected === undefined) return null;
   const label = warehouseLabel(selected);
+  const name = linked ? t("pageWarehouse") : navigation("currentWarehouse");
   return (
     <p
       className="flex min-w-0 items-center gap-1 text-xs text-muted"
       title={label}
       data-testid="header-warehouse"
+      {...(linked ? { "data-linked": "" } : {})}
     >
       <WarehouseIcon aria-hidden="true" className="size-3 shrink-0" />
-      <span className="sr-only">{`${navigation("currentWarehouse")}: ${label}`}</span>
+      <span className="sr-only">{`${name}: ${label}`}</span>
       <span aria-hidden="true" className="truncate">
         {selected.code}
         <span className="hidden sm:inline">{` · ${selected.name}`}</span>
@@ -88,14 +112,21 @@ export function HeaderWarehouse() {
  */
 export function WorkspaceContextBar({
   collapsed = false,
+  onNavigate,
 }: {
   readonly collapsed?: boolean;
+  /** The phone drawer's link handoff. */
+  readonly onNavigate?: ((href: string) => void) | undefined;
 }) {
   const t = useTranslations("Workspace");
   const app = useTranslations("App");
   const navigation = useTranslations("Navigation");
-  // "Current warehouse", not the "Warehouse" module heading below it.
-  const fieldLabel = navigation("currentWarehouse");
+  const { warehouse: effective, linked } = useEffectiveWarehouse();
+  // "Current warehouse", not the "Warehouse" module heading below it; a
+  // linked page names its own warehouse instead.
+  const fieldLabel = linked
+    ? t("pageWarehouse")
+    : navigation("currentWarehouse");
   const workspace = useWorkspace();
   const { setOpen } = useSidebar();
   const warehouseId = useId();
@@ -105,8 +136,28 @@ export function WorkspaceContextBar({
   const waiting = workspace.loading && stall !== null;
   const available =
     workspace.selectable && workspace.organization !== undefined;
-  const selected = useSelectedWarehouse();
-  const selectedLabel = selected ? warehouseLabel(selected) : undefined;
+  const selectedLabel = effective ? warehouseLabel(effective) : undefined;
+  // The selector exists only on a hub (useWarehouseScopeSwitch). A task or
+  // record, and any linked page, shows its warehouse read-only.
+  const scope = useWarehouseScopeSwitch();
+  const canSwitch = scope.atHub && !linked;
+  const hubLabelKey =
+    scope.hub === ROUTES.dashboard
+      ? "home"
+      : STATIC_DESTINATIONS.find((entry) => entry.href === scope.hub)?.labelKey;
+  const hubLink =
+    hubLabelKey === undefined ? null : (
+      <SidebarNavigationLink
+        href={scope.hub}
+        className="font-medium text-link underline-offset-2 focus-ring hover:underline"
+        data-testid="sidebar-warehouse-hub"
+        {...(onNavigate === undefined
+          ? {}
+          : { navigate: () => onNavigate(scope.hub) })}
+      >
+        {t("switchAtHub", { hub: navigation(hubLabelKey) })}
+      </SidebarNavigationLink>
+    );
   const options = workspace.warehouses.map((warehouse) => ({
     value: warehouse.id,
     label: warehouseLabel(warehouse),
@@ -120,16 +171,14 @@ export function WorkspaceContextBar({
       selectedLabel === undefined
         ? fieldLabel
         : `${fieldLabel}: ${selectedLabel}`;
-    if (available && options.length > 0) {
+    if (available && options.length > 0 && canSwitch) {
       return (
         <SidebarMenu className="pt-2">
           <SidebarMenuItem title={label}>
             <SelectControl
               label={label}
               value={workspace.selectedWarehouseId ?? ""}
-              onValueChange={(warehouse) =>
-                workspace.selectWarehouse(warehouse)
-              }
+              onValueChange={scope.choose}
               placeholder={t("selectWarehouse")}
               emptyLabel={t("noWarehouses")}
               leadingIcon={<WarehouseIcon className="size-4" />}
@@ -201,6 +250,18 @@ export function WorkspaceContextBar({
                   {t("noWarehouses")}
                 </span>
                 <span className="text-muted">{t("noWarehousesHint")}</span>
+                <span>
+                  <SidebarNavigationLink
+                    href={ROUTES.dashboard}
+                    className="font-medium text-link underline-offset-2 focus-ring hover:underline"
+                    data-testid="sidebar-warehouse-recovery"
+                    {...(onNavigate === undefined
+                      ? {}
+                      : { navigate: () => onNavigate(ROUTES.dashboard) })}
+                  >
+                    {t("noWarehousesAction")}
+                  </SidebarNavigationLink>
+                </span>
               </>
             ) : (
               <>
@@ -211,6 +272,22 @@ export function WorkspaceContextBar({
               </>
             )}
           </div>
+        </>
+      ) : !canSwitch ? (
+        // A task, record or linked page keeps the warehouse it is bound to.
+        <>
+          <p id={labelId} className={labelClassName}>
+            {fieldLabel}
+          </p>
+          <p
+            className="truncate text-sm font-medium text-text"
+            data-testid="sidebar-warehouse-current"
+          >
+            {selectedLabel ?? t("selectWarehouse")}
+          </p>
+          {hubLink ? (
+            <p className="mt-0.5 text-xs text-muted">{hubLink}</p>
+          ) : null}
         </>
       ) : (
         <>
@@ -226,7 +303,7 @@ export function WorkspaceContextBar({
           <SelectControl
             id={warehouseId}
             value={workspace.selectedWarehouseId ?? ""}
-            onValueChange={(warehouse) => workspace.selectWarehouse(warehouse)}
+            onValueChange={scope.choose}
             placeholder={t("selectWarehouse")}
             emptyLabel={t("noWarehouses")}
             size="compact"

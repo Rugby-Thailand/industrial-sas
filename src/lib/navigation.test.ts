@@ -124,3 +124,31 @@ it("links workspace jobs to their saved record search and the scan page to the c
   });
   expect(customerJobScanPath("c1")).toBe("/finished-goods/scan?customer=c1");
 });
+
+it("builds job scan and saved-record links that keep an explicit warehouse and receipt", async () => {
+  const { customerJobScanPath, jobScanPath, jobScanRecordsPath } =
+    await import("./navigation");
+  expect(jobScanPath()).toBe("/finished-goods/scan");
+  expect(jobScanPath("wh-b")).toBe("/finished-goods/scan?warehouseId=wh-b");
+  expect(customerJobScanPath("customer-a", "wh-b")).toBe(
+    "/finished-goods/scan?customer=customer-a&warehouseId=wh-b",
+  );
+  expect(jobScanRecordsPath()).toBe("/finished-goods/scan/records");
+  expect(jobScanRecordsPath("wh-b")).toBe(
+    "/finished-goods/scan/records?warehouseId=wh-b",
+  );
+  const receipt = new URL(
+    jobScanRecordsPath("wh-b", "save-1a2b"),
+    "https://app.test",
+  );
+  expect(receipt.pathname).toBe("/finished-goods/scan/records");
+  expect(receipt.searchParams.get("warehouseId")).toBe("wh-b");
+  expect(JSON.parse(receipt.searchParams.get("scans")!)).toEqual({
+    receipt: "save-1a2b",
+  });
+  expect(jobScanRecordsPath(undefined, "save-1a2b")).toBe(
+    `/finished-goods/scan/records?${new URLSearchParams({
+      scans: JSON.stringify({ receipt: "save-1a2b" }),
+    })}`,
+  );
+});

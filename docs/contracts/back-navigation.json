@@ -641,8 +641,15 @@
       "parent": "/finished-goods/products/[productId]",
       "targets": ["src/features/finishedGoods/PackingScreen#PackingScreen"],
       "expectation": "Back dismisses foreground/earlier workflow first, otherwise preserves the actual origin locale/query/hash; direct links use the declared module parent.",
-      "tests": ["src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx"],
+      "tests": [
+        "src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx",
+        "src/features/finishedGoods/PackingScreen.test.tsx"
+      ],
       "cases": [
+        {
+          "file": "src/features/finishedGoods/PackingScreen.test.tsx",
+          "name": "keeps a linked packing warehouse, its URL and Back/Forward when the shared selection changes"
+        },
         {
           "file": "src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx",
           "name": "native Back closes Packing review before page departure and retains draft"
@@ -682,6 +689,10 @@
       "cases": [
         {
           "file": "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
+          "name": "a customer scan linked to its workspace warehouse saves there and keeps the warehouse through completion, Back and Forward"
+        },
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
           "name": "explicit Change consumes the ticket step and the next Back uses the safe parent"
         },
         {
@@ -703,6 +714,10 @@
         "src/features/finishedGoods/HubLoadingHeader.test.tsx"
       ],
       "cases": [
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanRecords.test.tsx",
+          "name": "keeps linked job scan records in their warehouse, URL and Back/Forward when the shared selection changes"
+        },
         {
           "file": "src/features/finishedGoods/jobScan/JobScanRecords.test.tsx",
           "name": "native Back closes Location assignment and retains the selected records"
@@ -1101,7 +1116,7 @@
         },
         {
           "file": "src/features/customers/CustomerScreens.test.tsx",
-          "name": "shows exact attention actions and selects the in-scope workspace warehouse when starting a scan"
+          "name": "shows exact attention actions and scopes a started scan to the in-scope workspace warehouse"
         },
         {
           "file": "src/features/customers/CustomerScreens.test.tsx",
@@ -14758,7 +14773,7 @@
         },
         {
           "file": "src/features/finishedGoods/ProductScreens.test.tsx",
-          "name": "syncs cross-warehouse product links into packing and yields when the user switches warehouse"
+          "name": "keeps cross-warehouse product links into packing when the shared selection changes"
         }
       ]
     },
@@ -14939,23 +14954,15 @@
       ]
     },
     {
-      "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#submit:$task:completeTask:/finished-goods/scan",
+      "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#submit:$task:completeTask:customerJobScanPath",
       "intent": "completion",
-      "expectation": "Saved-ticket completion follows only the live successful operation owner after pending settles; it consumes the previous task before showing a terminal receipt, rather than replaying saved tickets.",
+      "expectation": "The live successful operation consumes the ticket entry and keeps the customer, and a linked ?warehouseId, in the receipt URL. The next Back restores the actual workspace origin and Forward returns to the scan URL.",
       "tests": ["src/features/finishedGoods/jobScan/JobScanScreen.test.tsx"],
       "cases": [
         {
           "file": "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
-          "name": "retains entered tickets and reuses the same request after a lost save response"
-        }
-      ]
-    },
-    {
-      "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#submit:$task:completeTask:customerJobScanPath",
-      "intent": "completion",
-      "expectation": "The live successful operation consumes the ticket entry and keeps the customer in the receipt URL. The next Back restores the actual workspace origin and Forward returns to the scan URL.",
-      "tests": ["src/features/finishedGoods/jobScan/JobScanScreen.test.tsx"],
-      "cases": [
+          "name": "a customer scan linked to its workspace warehouse saves there and keeps the warehouse through completion, Back and Forward"
+        },
         {
           "file": "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
           "name": "native Back after a customer scan receipt restores the workspace locale, query and hash"
@@ -15134,7 +15141,7 @@
         },
         {
           "file": "src/features/customers/CustomerScreens.test.tsx",
-          "name": "shows exact attention actions and selects the in-scope workspace warehouse when starting a scan"
+          "name": "shows exact attention actions and scopes a started scan to the in-scope workspace warehouse"
         }
       ]
     },
@@ -15163,6 +15170,18 @@
         {
           "file": "src/features/customers/CustomerScreens.test.tsx",
           "name": "replaces workspace scope without a Back step and pushes the jobs filter with a fresh cursor"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#submit:$task:completeTask:jobScanPath",
+      "intent": "completion",
+      "expectation": "Saved-ticket completion follows only the live successful operation owner after pending settles; it consumes the previous task before showing a terminal receipt, rather than replaying saved tickets. The replacement keeps a linked ?warehouseId so the receipt stays in the warehouse its tickets were saved to.",
+      "tests": ["src/features/finishedGoods/jobScan/JobScanScreen.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
+          "name": "retains entered tickets and reuses the same request after a lost save response"
         }
       ]
     }

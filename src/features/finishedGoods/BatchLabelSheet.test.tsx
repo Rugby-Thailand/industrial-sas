@@ -20,7 +20,13 @@ vi.mock("@/components/system/QueryGate", () => ({
 }));
 vi.mock("@/components/providers/WorkspaceProvider", () => ({
   useWorkspace: () => ({
-    warehouses: [{ id: "warehouse-b" }],
+    readiness: { kind: "READY_TO_QUERY" },
+    selectedWarehouseId: "warehouse-a",
+    complete: true,
+    warehouses: [
+      { id: "warehouse-a", code: "WH-A", name: "Warehouse A" },
+      { id: "warehouse-b", code: "WH-B", name: "Warehouse B" },
+    ],
     permissionsReady: true,
     navigationPermissions: mocks.canManage
       ? ["masterData.storageLayout.manage"]
@@ -195,6 +201,7 @@ describe("batch package label sheet", () => {
     show(querySuccess(detail), "en", "another-warehouse");
     expect(mocks.query).not.toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: "Print labels" })).toBeNull();
+    expect(screen.getByTestId("scoped-warehouse-unavailable")).toBeVisible();
   });
 
   it("shows denial and an empty batch without a print action", () => {

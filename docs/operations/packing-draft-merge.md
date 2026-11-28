@@ -92,7 +92,7 @@ is at or above the draft's revision, so a refresh still retries exactly.
 
 Edited units that are locked are listed, with their reason, and one link to
 the batch-management page in the validated warehouse scope
-(`productPath(product, crossWarehouseId)`). A unit correction link is not
+(`productPath(product, scopedWarehouseId)`). A unit correction link is not
 used: that route requires an editable unit, so a locked unit would open as
 unavailable. Anything else that cannot be saved alone is listed with its
 reason. The unsaved summary is exportable throughout.

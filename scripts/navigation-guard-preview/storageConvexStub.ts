@@ -252,6 +252,58 @@ export function useQueries(
   );
 }
 
+/** Synthetic warehouses for the warehouse-scope fixtures (no tenant data). */
+export const SCOPE_FIXTURE_WAREHOUSES = [
+  { id: "fx-a", code: "FX-A", name: "Fixture A" },
+  { id: "fx-b", code: "FX-B", name: "Fixture B" },
+  { id: "fx-c", code: "FX-C", name: "Fixture C" },
+];
+const scopeCustomer = {
+  _id: "fixture-scope",
+  _creationTime: 1,
+  customerId: "fixture-scope",
+  orgId: "fixture-org",
+  code: "C-0900",
+  name: "Fixture Scope Customer",
+  normalizedName: "fixture scope customer",
+  status: "ACTIVE",
+  version: 1,
+  createdAt: 1,
+  createdByUserId: "fixture-actor",
+  updatedAt: 1,
+  updatedByUserId: "fixture-actor",
+};
+function scopeFixtureRead(name: string, args: unknown): unknown {
+  if (name === "customers/catalogue:getCustomer")
+    return loaded(
+      (args as { customerId?: string }).customerId === "fixture-scope"
+        ? scopeCustomer
+        : null,
+    );
+  if (name === "customers/workspace:getCustomerWorkspace") {
+    const warehouseId = (args as { warehouseId?: string }).warehouseId;
+    const known = SCOPE_FIXTURE_WAREHOUSES.find(({ id }) => id === warehouseId);
+    return loaded({
+      access: {
+        canManage: false,
+        canViewWarehouseData: true,
+        canReview: false,
+        canScan: true,
+      },
+      warehouses: SCOPE_FIXTURE_WAREHOUSES.map(({ id, code, name }) => ({
+        warehouseId: id,
+        code,
+        name,
+      })),
+      warehousesComplete: true,
+      // Only a concrete scope the member cannot open is unavailable.
+      scopeAvailable: warehouseId === undefined || known !== undefined,
+      latestJobs: [],
+    });
+  }
+  return undefined;
+}
+
 export function useQuery(reference: Reference, args: unknown) {
   const packingBatch = useContext(PackingBatchFixtureContext);
   const packingRead = useContext(PackingReadFixtureContext);
@@ -268,6 +320,8 @@ export function useQuery(reference: Reference, args: unknown) {
   if (name === "finishedGoods/batchManagement:get")
     return measure ? managedBatch(measure) : undefined;
   if (name === "finishedGoods/workflow:getPallet") return loaded(null);
+  const scoped = scopeFixtureRead(name, args);
+  if (scoped !== undefined) return scoped;
   return catalogueReads[name as keyof typeof catalogueReads];
 }
 
@@ -289,6 +343,24 @@ export function useQuery_experimental({
   return useMemo(() => {
     if (skip) return { status: "pending" };
     switch (getFunctionName(query)) {
+      case "workspace/current:readCurrent":
+        return {
+          status: "success",
+          data: {
+            ok: true,
+            value: {
+              organization: { id: "fixture-org", name: "Navigation fixture" },
+              warehouses: SCOPE_FIXTURE_WAREHOUSES,
+              navigationPermissions: [
+                "masterData.warehouse.read",
+                "masterData.storageLayout.read",
+                "masterData.storageLayout.manage",
+                "masterData.customer.read",
+              ],
+              complete: true,
+            },
+          },
+        };
       case "workspace/quickMenus:current":
         return {
           status: "success",

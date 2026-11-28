@@ -6,7 +6,6 @@ import { List, PencilLine, Phone } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 import { api } from "../../../convex/_generated/api";
-import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/Notice";
@@ -128,7 +127,6 @@ function WorkspaceContent({
   const t = useTranslations("Customers");
   const { orgId, userId } = useAuth();
   const { canManage } = useCustomerAccess();
-  const workspace = useWorkspace();
   const params = useQueryParams();
   const query = params.toString();
   const customerId = customer.customerId;
@@ -252,18 +250,19 @@ function WorkspaceContent({
           >
             <div inert={changingUrl} className="contents">
               <CustomerLineEntry customerId={customerId} />
-              {showWarehouse && access?.canScan && !archived ? (
+              {/* A concrete scope is checked exactly by the server (also
+                  past the bounded warehouse list); an unavailable one shows
+                  the recovery notice and starts no scan elsewhere. */}
+              {showWarehouse &&
+              access?.canScan &&
+              !archived &&
+              shell?.scopeAvailable ? (
                 <Button asChild>
                   <Link
-                    href={customerJobScanPath(customerId)}
-                    onNavigate={() => {
-                      if (
-                        workspace.warehouses.some(
-                          ({ id }) => id === state.warehouse,
-                        )
-                      )
-                        workspace.selectWarehouse(state.warehouse);
-                    }}
+                    href={customerJobScanPath(
+                      customerId,
+                      state.warehouse === "all" ? undefined : state.warehouse,
+                    )}
                   >
                     <ScanIcon aria-hidden="true" className="size-4" />
                     {t("workspace.scan")}

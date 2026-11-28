@@ -8,7 +8,7 @@ import { useMutation, useQuery } from "convex/react";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { flushSync } from "react-dom";
 import { PackagePlus } from "lucide-react";
-import { QueryGate } from "@/components/system/QueryGate";
+import { ScopedWarehouseGate } from "@/components/system/ScopedWarehouseGate";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { Button } from "@/components/ui/button";
@@ -29,7 +29,6 @@ import { IntakeStages } from "./IntakeStages";
 import { CustomerPicker } from "@/features/customers/CustomerPicker";
 import { fgRefs, type Product } from "@/lib/convex/finishedGoodsApi";
 import { WriteOutcomeError } from "@/lib/convex/mutationOutcome";
-import { useEffectiveWarehouse } from "@/lib/workspace/useEffectiveWarehouse";
 import { ProductBatches } from "./ProductBatches";
 import { optimisticProductDetails } from "./optimisticProductDetails";
 import {
@@ -159,60 +158,63 @@ export function ProductScreen({
   const draftScope = useDraftKey("fg-product");
   if (!draftScope) return <Loading />;
   return (
-    <QueryGate scope="WAREHOUSE">
-      {(activeWarehouseId) => (
+    <ScopedWarehouseGate requestedWarehouseId={requestedWarehouseId}>
+      {({ warehouseId, scopedWarehouseId }) => (
         <ProductWarehouseView
           draftScope={draftScope}
-          activeWarehouseId={activeWarehouseId}
+          warehouseId={warehouseId}
           {...(productId ? { productId } : {})}
           {...(resumePalletId ? { resumePalletId } : {})}
-          {...(requestedWarehouseId ? { requestedWarehouseId } : {})}
+          {...(scopedWarehouseId ? { scopedWarehouseId } : {})}
         />
       )}
-    </QueryGate>
+    </ScopedWarehouseGate>
   );
 }
 
 function ProductWarehouseView({
   draftScope,
-  activeWarehouseId,
+  warehouseId,
   productId,
   resumePalletId,
-  requestedWarehouseId,
+  scopedWarehouseId,
 }: {
   draftScope: string;
-  activeWarehouseId: string;
+  warehouseId: string;
   productId?: string;
   resumePalletId?: string;
-  requestedWarehouseId?: string;
+  scopedWarehouseId?: string;
 }) {
   const canManage = useCanManage();
   const { t } = useFGText();
   const fgCrumb = useFGCrumb();
-  const { warehouseId, crossWarehouseId } = useEffectiveWarehouse(
-    activeWarehouseId,
-    requestedWarehouseId,
-  );
-  return productId ? (
-    <ProductLoader
-      key={`${draftScope}:${warehouseId}:${productId}:${canManage ? "edit" : "view"}`}
-      draftScope={draftScope}
-      warehouseId={warehouseId}
-      productId={productId}
-      {...(crossWarehouseId ? { crossWarehouseId } : {})}
-      {...(resumePalletId ? { resumePalletId } : {})}
-    />
-  ) : canManage ? (
-    <ProductForm
-      key={`${draftScope}:${warehouseId}`}
-      draftScope={draftScope}
-      warehouseId={warehouseId}
-      {...(crossWarehouseId ? { crossWarehouseId } : {})}
-    />
-  ) : (
+  return (
     <>
-      <Heading title={t("copy.create-finished-good")} breadcrumbs={[fgCrumb]} />
-      <ViewOnlyNotice />
+      {productId ? (
+        <ProductLoader
+          key={`${draftScope}:${warehouseId}:${productId}:${canManage ? "edit" : "view"}`}
+          draftScope={draftScope}
+          warehouseId={warehouseId}
+          productId={productId}
+          {...(scopedWarehouseId ? { scopedWarehouseId } : {})}
+          {...(resumePalletId ? { resumePalletId } : {})}
+        />
+      ) : canManage ? (
+        <ProductForm
+          key={`${draftScope}:${warehouseId}`}
+          draftScope={draftScope}
+          warehouseId={warehouseId}
+          {...(scopedWarehouseId ? { scopedWarehouseId } : {})}
+        />
+      ) : (
+        <>
+          <Heading
+            title={t("copy.create-finished-good")}
+            breadcrumbs={[fgCrumb]}
+          />
+          <ViewOnlyNotice />
+        </>
+      )}
     </>
   );
 }
@@ -220,13 +222,13 @@ function ProductWarehouseView({
 function ProductLoader({
   draftScope,
   warehouseId,
-  crossWarehouseId,
+  scopedWarehouseId,
   productId,
   resumePalletId,
 }: {
   draftScope: string;
   warehouseId: string;
-  crossWarehouseId?: string;
+  scopedWarehouseId?: string;
   productId: string;
   resumePalletId?: string;
 }) {
@@ -271,7 +273,7 @@ function ProductLoader({
       key={`${draftScope}:${warehouseId}:${productId}:${resumePalletId ?? "new-pallet"}`}
       draftScope={draftScope}
       warehouseId={warehouseId}
-      {...(crossWarehouseId ? { crossWarehouseId } : {})}
+      {...(scopedWarehouseId ? { scopedWarehouseId } : {})}
       product={result.value}
       {...(resumePalletId ? { resumePalletId } : {})}
     />
@@ -280,13 +282,13 @@ function ProductLoader({
 function ProductForm({
   draftScope,
   warehouseId,
-  crossWarehouseId,
+  scopedWarehouseId,
   product,
   resumePalletId,
 }: {
   draftScope: string;
   warehouseId: string;
-  crossWarehouseId?: string;
+  scopedWarehouseId?: string;
   product?: Product;
   resumePalletId?: string;
 }) {
@@ -490,8 +492,8 @@ function ProductForm({
               next && packing
                 ? productPackingPath(id, {
                     ...(product ? { draft: crypto.randomUUID() } : {}),
-                    ...(crossWarehouseId
-                      ? { warehouseId: crossWarehouseId }
+                    ...(scopedWarehouseId
+                      ? { warehouseId: scopedWarehouseId }
                       : {}),
                   })
                 : next && resumePalletId
@@ -632,7 +634,7 @@ function ProductForm({
           <ErrorNotice message={routedField ? null : op.error} />
           {op.errorCode === "DUPLICATE_KEY" && op.error && duplicateProduct ? (
             <Button asChild variant="outline">
-              <Link href={productPath(duplicateProduct._id, crossWarehouseId)}>
+              <Link href={productPath(duplicateProduct._id, scopedWarehouseId)}>
                 {t("copy.open-existing-product")}
               </Link>
             </Button>
@@ -902,7 +904,7 @@ function ProductForm({
         <ProductBatches
           warehouseId={warehouseId}
           product={product}
-          {...(crossWarehouseId ? { crossWarehouseId } : {})}
+          {...(scopedWarehouseId ? { scopedWarehouseId } : {})}
         />
       ) : null}
     </>

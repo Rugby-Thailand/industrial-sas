@@ -1,3 +1,4 @@
+import { getFunctionName } from "convex/server";
 import {
   getTestMutation,
   registerTestMutation,
@@ -38,6 +39,9 @@ const mocks = vi.hoisted(() => ({
   pickerPresentation: [] as (string | undefined)[],
   realPhotos: false,
   warehouseId: "warehouse-a",
+  warehouses: [] as { id: string; code: string; name: string }[],
+  workspaceComplete: true,
+  selectWarehouse: vi.fn(),
   actorId: "actor-a",
 }));
 vi.mock("../BarcodeCameraBox", () => ({
@@ -85,6 +89,11 @@ vi.mock("next/navigation", async (original) => ({
 vi.mock("@/components/providers/WorkspaceProvider", async (original) => ({
   ...(await original<typeof WorkspaceProviderModule>()),
   useWorkspace: () => ({
+    readiness: { kind: "READY_TO_QUERY" },
+    warehouses: mocks.warehouses,
+    complete: mocks.workspaceComplete,
+    selectedWarehouseId: mocks.warehouseId,
+    selectWarehouse: mocks.selectWarehouse,
     navigationPermissions: mocks.canReadCustomers
       ? ["masterData.customer.read"]
       : [],
@@ -204,6 +213,9 @@ beforeEach(() => {
   mocks.canReadCustomers = false;
   mocks.customerQuery.mockReset();
   mocks.warehouseId = "warehouse-a";
+  mocks.warehouses = [];
+  mocks.workspaceComplete = true;
+  mocks.selectWarehouse.mockReset();
   mocks.actorId = "actor-a";
   window.history.replaceState({ __NA: true }, "", "/en/finished-goods/scan");
   mocks.upload.mockReset().mockResolvedValue(undefined);
@@ -384,6 +396,155 @@ it("native Back after a customer scan receipt restores the workspace locale, que
   expect(
     screen.queryByRole("link", { name: "View customer jobs" }),
   ).not.toBeInTheDocument();
+});
+
+it("a customer scan linked to its workspace warehouse saves there and keeps the warehouse through completion, Back and Forward", async () => {
+  allowCustomer();
+  mocks.warehouses = [
+    { id: "warehouse-a", code: "QA", name: "QA Warehouse" },
+    { id: "warehouse-b", code: "WH-B", name: "Warehouse B" },
+  ];
+  const origin =
+    "/th/master-data/customers/customer-a?section=jobs&warehouse=warehouse-b#recent";
+  const scanUrl =
+    "/finished-goods/scan?customer=customer-a&warehouseId=warehouse-b";
+  mocks.replace.mockImplementation((href: string) =>
+    window.history.replaceState(window.history.state, "", `/th${href}`),
+  );
+  window.history.replaceState({ appNavigationIndex: 0 }, "", origin);
+  window.history.pushState(
+    { appNavigationIndex: 1, appRouteOrigin: { href: origin, index: 0 } },
+    "",
+    `/th${scanUrl}`,
+  );
+  const scoped = () => <JobScanScreen requestedWarehouseId="warehouse-b" />;
+  const view = renderWithIntl(scoped(), { locale: "en" });
+  expect(screen.getByTestId("scoped-warehouse")).toHaveTextContent(
+    "Working in WH-B · Warehouse B",
+  );
+  expect(screen.getByText("Scanning for Acme Foods · C-001")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Choose demo location" }));
+  addTicket();
+  fireEvent.click(screen.getByRole("button", { name: /Save 1/ }));
+  expect(
+    await screen.findByRole("link", { name: "View customer jobs" }),
+  ).toHaveAttribute(
+    "href",
+    "/master-data/customers/customer-a?section=jobs&warehouse=warehouse-b",
+  );
+  expect(screen.getByRole("link", { name: "View records" })).toHaveAttribute(
+    "href",
+    "/finished-goods/scan/records?warehouseId=warehouse-b",
+  );
+  expect(mocks.save).toHaveBeenCalledOnce();
+  expect(mocks.save.mock.calls[0]![0]).toMatchObject({
+    warehouseId: "warehouse-b",
+    items: [expect.objectContaining({ factoryOrder: "FO69070073" })],
+  });
+  await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith(scanUrl));
+  expect(window.location.pathname + window.location.search).toBe(
+    `/th${scanUrl}`,
+  );
+  expect(mocks.selectWarehouse).not.toHaveBeenCalled();
+
+  act(() => window.history.back());
+  await waitFor(() =>
+    expect(
+      window.location.pathname + window.location.search + window.location.hash,
+    ).toBe(origin),
+  );
+  view.unmount();
+  act(() => window.history.forward());
+  await waitFor(() =>
+    expect(window.location.pathname + window.location.search).toBe(
+      `/th${scanUrl}`,
+    ),
+  );
+  renderWithIntl(scoped(), { locale: "en" });
+  expect(screen.getByTestId("scoped-warehouse")).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: "Choose demo location" }),
+  ).toBeVisible();
+});
+
+it("refuses a scan link to a warehouse the member cannot open instead of scanning into the selected one", () => {
+  mocks.warehouses = [{ id: "warehouse-a", code: "QA", name: "QA Warehouse" }];
+  renderWithIntl(<JobScanScreen requestedWarehouseId="warehouse-gone" />, {
+    locale: "en",
+  });
+  expect(screen.getByTestId("scoped-warehouse-unavailable")).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: "Choose demo location" }),
+  ).not.toBeInTheDocument();
+  expect(mocks.selectWarehouse).not.toHaveBeenCalled();
+});
+
+it.each([
+  ["blank or repeated", ""],
+  ["malformed", "wh/../a"],
+])(
+  "refuses a %s scan link instead of reading it as no warehouse",
+  (_label, requested) => {
+    mocks.warehouses = [
+      { id: "warehouse-a", code: "QA", name: "QA Warehouse" },
+    ];
+    renderWithIntl(<JobScanScreen requestedWarehouseId={requested} />, {
+      locale: "en",
+    });
+    expect(screen.getByTestId("scoped-warehouse-unavailable")).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Choose demo location" }),
+    ).not.toBeInTheDocument();
+  },
+);
+
+it("opens a scan link to an authorized warehouse beyond the first listed page through the exact lookup", async () => {
+  // 100 listed, incomplete: the linked one is past the bound.
+  mocks.warehouses = Array.from({ length: 100 }, (_, index) => ({
+    id: `wh-${index}`,
+    code: `W${index}`,
+    name: `Synthetic ${index}`,
+  }));
+  mocks.workspaceComplete = false;
+  mocks.warehouseId = "wh-0";
+  const lookups: unknown[] = [];
+  mocks.customerQuery.mockImplementation((query, args) => {
+    if (
+      getFunctionName(query as never) === "workspace/current:readWarehouseScope"
+    ) {
+      lookups.push(args);
+      const { warehouseId } = args as { warehouseId: string };
+      return querySuccess({
+        warehouse:
+          warehouseId === "wh-150"
+            ? { id: "wh-150", code: "W150", name: "Synthetic 150" }
+            : null,
+      });
+    }
+    return undefined;
+  });
+  const view = renderWithIntl(<JobScanScreen requestedWarehouseId="wh-150" />, {
+    locale: "en",
+  });
+  expect(lookups).toContainEqual({ warehouseId: "wh-150" });
+  expect(screen.getByTestId("scoped-warehouse")).toHaveTextContent(
+    "Working in W150 · Synthetic 150",
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Choose demo location" }));
+  addTicket();
+  fireEvent.click(screen.getByRole("button", { name: /Save 1/ }));
+  await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
+  expect(mocks.save.mock.calls[0]![0]).toMatchObject({
+    warehouseId: "wh-150",
+  });
+  expect(mocks.selectWarehouse).not.toHaveBeenCalled();
+  view.unmount();
+
+  // The same lookup refusing (revoked, unknown, other tenant) never falls back.
+  renderWithIntl(<JobScanScreen requestedWarehouseId="wh-999" />, {
+    locale: "en",
+  });
+  expect(screen.getByTestId("scoped-warehouse-unavailable")).toBeVisible();
 });
 
 it("retains entered tickets and reuses the same request after a lost save response", async () => {

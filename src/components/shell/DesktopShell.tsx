@@ -369,7 +369,12 @@ function AppSidebar({
           collapsed={collapsed}
           onNavigate={isMobile ? navigateFromDrawer : undefined}
         />
-        {storageContext ? <WorkspaceContextBar collapsed={collapsed} /> : null}
+        {storageContext ? (
+          <WorkspaceContextBar
+            collapsed={collapsed}
+            {...(isMobile ? { onNavigate: navigateFromDrawer } : {})}
+          />
+        ) : null}
         <SidebarSearchTriggers
           collapsed={collapsed}
           {...(isMobile ? { onOpen: searchHandoff.request } : {})}

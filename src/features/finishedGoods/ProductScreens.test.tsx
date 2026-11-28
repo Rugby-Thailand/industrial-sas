@@ -2599,6 +2599,7 @@ describe("product screen customer v2 linking", () => {
         productId: "product-a",
       },
     );
+    expect(mocks.selectWarehouse).not.toHaveBeenCalled();
   });
 
   it("preserves frozen customerLink and requestId when retrying saveProduct after a lost response even if live product updates", async () => {
@@ -2669,7 +2670,7 @@ describe("product screen customer v2 linking", () => {
     });
   });
 
-  it("syncs cross-warehouse product links into packing and yields when the user switches warehouse", async () => {
+  it("keeps cross-warehouse product links into packing when the shared selection changes", async () => {
     window.history.replaceState(
       null,
       "",
@@ -2686,8 +2687,10 @@ describe("product screen customer v2 linking", () => {
       { locale: "en", workspace: false, preserveProviders: true },
     );
 
-    await waitFor(() =>
-      expect(mocks.selectWarehouse).toHaveBeenCalledWith("warehouse-b"),
+    // Resolved locally: the shared selection is never promoted.
+    expect(mocks.selectWarehouse).not.toHaveBeenCalled();
+    expect(screen.getByTestId("scoped-warehouse")).toHaveTextContent(
+      "Working in WH-B · Warehouse B",
     );
     expect(mocks.query).toHaveBeenCalledWith(
       "finishedGoods/workflow:getProduct",
@@ -2733,53 +2736,57 @@ describe("product screen customer v2 linking", () => {
       "/finished-goods/products/product-existing?warehouseId=warehouse-b",
     );
 
-    // Workspace syncs to warehouse-b, then user explicitly switches back to warehouse-a.
-    mocks.warehouseId = "warehouse-b";
-    view.rerender(
-      <ProductScreen
-        productId="product-a"
-        requestedWarehouseId="warehouse-b"
-      />,
-    );
+    // Another tab or a hub changes the shared selection; the link still binds.
     mocks.query.mockClear();
     mocks.save.mockClear().mockResolvedValue(savedProductOutcome);
     mocks.replace.mockClear();
-
-    mocks.warehouseId = "warehouse-a";
+    mocks.warehouseId = "warehouse-c";
     view.rerender(
       <ProductScreen
         productId="product-a"
         requestedWarehouseId="warehouse-b"
       />,
     );
-
-    await waitFor(() =>
-      expect(
-        new URLSearchParams(window.location.search).get("warehouseId"),
-      ).toBeNull(),
-    );
-    expect(mocks.query).toHaveBeenCalledWith(
-      "finishedGoods/workflow:getProduct",
-      {
-        warehouseId: "warehouse-a",
-        productId: "product-a",
-      },
-    );
+    expect(window.location.search).toBe("?warehouseId=warehouse-b");
+    expect(mocks.selectWarehouse).not.toHaveBeenCalled();
+    expect(
+      mocks.query.mock.calls.filter(
+        ([, args]) =>
+          args !== "skip" &&
+          (args as { warehouseId?: string }).warehouseId !== "warehouse-b",
+      ),
+    ).toEqual([]);
 
     fireEvent.click(screen.getByRole("button", { name: "Prepare more goods" }));
     await waitFor(() =>
       expect(mocks.replace).toHaveBeenCalledWith(
         expect.stringMatching(
-          /^\/finished-goods\/products\/product-a\/packing\?draft=[0-9a-f-]+$/,
+          /^\/finished-goods\/products\/product-a\/packing\?draft=[0-9a-f-]+&warehouseId=warehouse-b$/,
         ),
       ),
     );
     expect(mocks.save).toHaveBeenCalledWith(
       expect.objectContaining({
-        warehouseId: "warehouse-a",
+        warehouseId: "warehouse-b",
         productId: "product-a",
       }),
     );
+  });
+
+  it("refuses a product link to a warehouse the member cannot open", () => {
+    renderWithIntl(
+      <ProductScreen
+        productId="product-a"
+        requestedWarehouseId="warehouse-z"
+      />,
+      { locale: "en", workspace: false },
+    );
+    expect(screen.getByTestId("scoped-warehouse-unavailable")).toBeVisible();
+    expect(mocks.query).not.toHaveBeenCalledWith(
+      "finishedGoods/workflow:getProduct",
+      expect.anything(),
+    );
+    expect(mocks.selectWarehouse).not.toHaveBeenCalled();
   });
 
   it("shows resolved customer names in product conflict diffs only when customer read access is granted", async () => {

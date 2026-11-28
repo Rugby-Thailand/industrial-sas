@@ -1183,9 +1183,42 @@ export const jobScanRecordSearchPath = (
     }),
   })}`;
 
+/**
+ * Job scanning, optionally bound to one warehouse by `?warehouseId` (resolved
+ * on the page without changing the shared selection).
+ */
+export const jobScanPath = (warehouseId?: string): string =>
+  warehouseId
+    ? `${ROUTES.jobScan}?${new URLSearchParams({ warehouseId })}`
+    : ROUTES.jobScan;
+
+/**
+ * Saved job records, optionally bound to one warehouse by `?warehouseId` and
+ * opened on exactly one save (`receipt`, its request ID, in the ledger's
+ * `scans` state). Pass the warehouse the save was written to, never the
+ * shared selection: the records page then lists that warehouse, and the
+ * ledger's own state changes (Show all, filters) keep `warehouseId`.
+ */
+export const jobScanRecordsPath = (
+  warehouseId?: string,
+  receipt?: string,
+): string => {
+  const query = new URLSearchParams({
+    ...(warehouseId ? { warehouseId } : {}),
+    ...(receipt ? { scans: JSON.stringify({ receipt }) } : {}),
+  }).toString();
+  return query ? `${ROUTES.jobScanRecords}?${query}` : ROUTES.jobScanRecords;
+};
+
 /** The job scan page with a customer context (workspace-contract.md § Scan). */
-export const customerJobScanPath = (customerId: string): string =>
-  `${ROUTES.jobScan}?${new URLSearchParams({ customer: customerId })}`;
+export const customerJobScanPath = (
+  customerId: string,
+  warehouseId?: string,
+): string =>
+  `${ROUTES.jobScan}?${new URLSearchParams({
+    customer: customerId,
+    ...(warehouseId ? { warehouseId } : {}),
+  })}`;
 
 export const customerNewPath = (options?: {
   readonly prefill?: string;
