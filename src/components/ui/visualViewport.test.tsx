@@ -246,3 +246,33 @@ it("reveals focus in the mobile sidebar even though it overrides the content dat
   expect(subscribed()).toBe(false);
   expect(root.style.getPropertyValue("--visual-height")).toBe("");
 });
+
+it("reveals again when the surface's own transition settles, only while the keyboard covers", () => {
+  const reveal = vi.spyOn(Element.prototype, "scrollIntoView");
+  renderWithIntl(<Caller />, { locale: "en" });
+  fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+  const surface = screen.getByRole("dialog", { name: "Edit product" });
+  const name = screen.getByRole("textbox", { name: "Name" });
+  act(() => name.focus());
+  // No keyboard: a settling surface leaves scrolling to the browser.
+  // (jsdom has no AnimationEvent, so React's animationend wiring is covered
+  // in the browser; transitionend shares the same handler.)
+  reveal.mockClear();
+  fireEvent.transitionEnd(surface);
+  expect(reveal).not.toHaveBeenCalled();
+
+  resize({ height: window.innerHeight - 300 });
+  reveal.mockClear();
+  // A child's animation is not the surface settling.
+  fireEvent.transitionEnd(name);
+  expect(reveal).not.toHaveBeenCalled();
+  fireEvent.transitionEnd(surface);
+  expect(reveal).toHaveBeenCalledTimes(1);
+  expect(reveal.mock.contexts[0]).toBe(name);
+
+  // Pinch zoom clears the keyboard state, so a later end does not scroll.
+  resize({ scale: 2 });
+  reveal.mockClear();
+  fireEvent.transitionEnd(surface);
+  expect(reveal).not.toHaveBeenCalled();
+});
