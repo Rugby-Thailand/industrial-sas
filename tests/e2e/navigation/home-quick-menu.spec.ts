@@ -600,3 +600,43 @@ test("a menu pin change offers a timed Undo, and Back during a pending undo keep
     bar.getByRole("button", { name: english.Navigation.undo, exact: true }),
   ).toBeVisible();
 });
+
+test("Home pin feedback leaves the customer form save reachable at 320px and 200% text", async ({
+  page,
+}) => {
+  await seedMyRequestsPin(page);
+  await page.setViewportSize({ width: 320, height: 640 });
+  const customerForm = "/en/master-data/customers/new?origin=pins#form";
+  await page.goto(customerForm);
+  await ready(page);
+  await page.addStyleTag({ content: "html { font-size: 200% !important }" });
+  await openMenuIfDrawer(page);
+  const navigation = primaryNavigation(page);
+  await navigation
+    .getByRole("button", {
+      name: pinLabel(english.Navigation.hrRequests),
+      exact: true,
+    })
+    .click();
+  await expect(navigation.getByTestId("pin-undo")).toBeVisible();
+
+  await page.goBack();
+  await expect(page).toHaveURL(customerForm);
+  await expect(navigation).toHaveCount(0);
+  const feedback = page.getByTestId("pin-undo-bar");
+  await expect(feedback).toBeVisible();
+
+  await page
+    .getByRole("textbox", { name: english.Customers.name })
+    .fill("Test customer");
+  const save = page.getByRole("button", {
+    name: english.Customers.save,
+    exact: true,
+  });
+  await save.click({ trial: true });
+  const [feedbackBox, saveBox] = await Promise.all([
+    feedback.boundingBox(),
+    save.boundingBox(),
+  ]);
+  expect(feedbackBox!.y + feedbackBox!.height).toBeLessThanOrEqual(saveBox!.y);
+});
