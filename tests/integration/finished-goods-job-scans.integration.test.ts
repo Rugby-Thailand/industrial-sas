@@ -843,6 +843,174 @@ describe("finished goods job scans", () => {
     ]);
   });
 
+  it("purges only reviewed archived rows at their version and audits every affected ID", async () => {
+    const world = await setup();
+    id(
+      await call(world, jobScans.saveJobScans, {
+        warehouseId: world.warehouseId,
+        requestId: "save-purge",
+        locationText: "Dock",
+        items: [
+          { ...ticket, factoryOrder: "FO-P1" },
+          { ...ticket, factoryOrder: "FO-P2" },
+        ],
+      }),
+    );
+    const rows = await list(world, "ALL");
+    const ids = rows.map((row) => row.id);
+    id(
+      await call(world, jobScans.archiveJobScans, {
+        warehouseId: world.warehouseId,
+        requestId: "archive-both",
+        ids,
+        expectedVersions: ids.map((rowId) => ({ id: rowId, version: 1 })),
+      }),
+    );
+    // Another session restores one row: a purge reviewed before that refuses
+    // as a whole and leaves the restored live row untouched.
+    id(
+      await call(world, jobScans.restoreJobScans, {
+        warehouseId: world.warehouseId,
+        requestId: "restore-one",
+        ids: [ids[0]!],
+        expectedVersions: [{ id: ids[0]!, version: 2 }],
+      }),
+    );
+    const stale = {
+      warehouseId: world.warehouseId,
+      requestId: "purge-stale",
+      ids,
+      expectedVersions: ids.map((rowId) => ({ id: rowId, version: 2 })),
+    };
+    error(
+      await call(world, jobScans.purgeArchivedJobScans, stale),
+      "STALE_REVISION",
+    );
+    // Even at the restored row's new version it is no longer archived.
+    error(
+      await call(world, jobScans.purgeArchivedJobScans, {
+        ...stale,
+        requestId: "purge-live",
+        expectedVersions: [
+          { id: ids[0]!, version: 3 },
+          { id: ids[1]!, version: 2 },
+        ],
+      }),
+      "NOT_ARCHIVED",
+    );
+    expect(
+      await world.t.run((ctx) =>
+        ctx.db.get(ids[0]! as Id<"finishedGoodsJobScans">),
+      ),
+    ).toMatchObject({ version: 3 });
+    expect(
+      await world.t.run((ctx) =>
+        ctx.db.get(ids[1]! as Id<"finishedGoodsJobScans">),
+      ),
+    ).toMatchObject({ voided: true });
+    const eligible = {
+      warehouseId: world.warehouseId,
+      requestId: "purge-eligible",
+      ids: [ids[1]!],
+      expectedVersions: [{ id: ids[1]!, version: 2 }],
+    };
+    expect(
+      id(await call(world, jobScans.purgeArchivedJobScans, eligible)),
+    ).toBe(ids[1]);
+    expect(
+      value(await call(world, jobScans.purgeArchivedJobScans, eligible)),
+    ).toMatchObject({ written: true, replayed: true });
+    expect(
+      await world.t.run((ctx) =>
+        ctx.db.get(ids[1]! as Id<"finishedGoodsJobScans">),
+      ),
+    ).toBeNull();
+    expect((await list(world, "ALL")).map((row) => row.id)).toEqual([ids[0]]);
+    const audits = await world.t.run(async (ctx) =>
+      (await ctx.db.query("auditEvents").collect()).filter(
+        (event) =>
+          event.outcome === "ALLOWED" &&
+          event.action.startsWith("finishedGoods.jobScan."),
+      ),
+    );
+    const idsOf = (action: string) =>
+      JSON.parse(
+        audits
+          .find((event) => event.action === action)!
+          .changes!.find((change) => change.field === "ids")!.to!,
+      );
+    expect(idsOf("finishedGoods.jobScan.archive").sort()).toEqual(
+      [...ids].sort(),
+    );
+    expect(idsOf("finishedGoods.jobScan.restore")).toEqual([ids[0]]);
+    expect(idsOf("finishedGoods.jobScan.purge")).toEqual([ids[1]]);
+  });
+
+  it("refuses archived rows, their corrections and archive metadata to readers without manage permission", async () => {
+    const world = await setup("SUPERVISOR");
+    const archivedId = await world.t.run((ctx) =>
+      ctx.db.insert("finishedGoodsJobScans", {
+        ...ticket,
+        orgId: world.orgA,
+        warehouseId: world.warehouseId,
+        mapped: false,
+        locationText: "Dock",
+        imageUrl: "https://example.com/private.webp",
+        aiRaw: "{private}",
+        voided: true,
+        voidReason: "Private reason",
+        voidedAt: 5,
+        voidedByUserId: world.userA,
+        version: 2,
+        createdAt: 1,
+        createdByUserId: world.userA,
+        updatedAt: 5,
+        updatedByUserId: world.userA,
+      }),
+    );
+    expect(await listPage(world, { archived: true })).toMatchObject({
+      items: [],
+      archivedAccess: "DENIED",
+    });
+    expect(
+      value(
+        await call(world, jobScans.listJobScanCorrections, {
+          warehouseId: world.warehouseId,
+          jobScanId: archivedId,
+        }),
+      ),
+    ).toBeNull();
+    // Live views never include it either.
+    expect(await list(world, "ALL")).toEqual([]);
+    // A manager sees the scoped archive actor, date and reason.
+    const admin = await setup();
+    await admin.t.run((ctx) =>
+      ctx.db.insert("finishedGoodsJobScans", {
+        ...ticket,
+        orgId: admin.orgA,
+        warehouseId: admin.warehouseId,
+        mapped: false,
+        locationText: "Dock",
+        voided: true,
+        voidReason: "Duplicate",
+        voidedAt: 5,
+        voidedByUserId: admin.userA,
+        version: 2,
+        createdAt: 1,
+        createdByUserId: admin.userA,
+        updatedAt: 5,
+        updatedByUserId: admin.userA,
+      }),
+    );
+    expect((await listPage(admin, { archived: true })).items).toEqual([
+      expect.objectContaining({
+        archivedAt: 5,
+        archiveReason: "Duplicate",
+        archivedByName: "Fixture A",
+      }),
+    ]);
+  });
+
   it("rejects a mixed selection from another warehouse or tenant before deleting anything", async () => {
     const world = await setup();
     const scanId = id(

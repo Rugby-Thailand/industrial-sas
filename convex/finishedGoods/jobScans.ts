@@ -84,6 +84,7 @@ import {
   type ResolvedExactCustomerMatch,
 } from "../customers/matching";
 import { canReadCustomers } from "../customers/warehouseScope";
+import { grantedPermissionsAmong } from "../lib/navigationGrants";
 const batchFormat = v.union(
   v.literal("PALLET"),
   v.literal("BOX"),
@@ -1156,6 +1157,8 @@ export const listJobScanCorrections = queryWithOrg({
       args.jobScanId,
     );
     if (!record || record.warehouseId !== args.warehouseId) return null;
+    // An archived record's history and current values are manager-only.
+    if (record.voided && !(await canManageJobScans(ctx))) return null;
     const history = await ctx.tenantDb
       .byIndex<Doc<"auditEvents">>(
         "auditEvents",
@@ -1313,6 +1316,48 @@ export const assignJobScanLocation = mutationWithOrg({
     }),
 });
 
+/** Archived rows keep private evidence: only managers may read them. */
+async function canManageJobScans(ctx: TenantFunctionContext) {
+  return (await grantedPermissionsAmong(ctx, [MANAGE])).includes(MANAGE);
+}
+
+/** Every affected ID is audited, so a bulk change can be traced and recovered. */
+const affectedIds = (ids: readonly string[]) => ({
+  field: "ids",
+  to: JSON.stringify([...new Set(ids)]),
+});
+
+/** Permanently remove rows, releasing their photo to the attachment grace. */
+async function purgeRows(
+  ctx: TenantFunctionContext,
+  warehouseId: Id<"warehouses">,
+  ids: readonly Id<"finishedGoodsJobScans">[],
+) {
+  const affectedCustomers = new Set<Id<"customers">>();
+  for (const id of new Set(ids)) {
+    const scan = await ctx.tenantDb.get<Doc<"finishedGoodsJobScans">>(
+      TABLE,
+      id,
+    );
+    if (scan?.customerId) affectedCustomers.add(scan.customerId);
+    if (scan?.imageAssetId) {
+      const asset = await ctx.tenantDb.get<Doc<"jobTicketAssets">>(
+        "jobTicketAssets",
+        scan.imageAssetId,
+      );
+      if (asset?.jobScanId === id)
+        await ctx.tenantDb.patch("jobTicketAssets", asset._id, {
+          state: "READY",
+          jobScanId: undefined,
+          expiresAt: Date.now() + ATTACHMENT_GRACE_MS,
+        });
+    }
+    await ctx.tenantDb.delete(TABLE, id);
+  }
+  for (const customerId of affectedCustomers)
+    await refreshCustomerLatestJob(ctx.tenantDb, warehouseId, customerId);
+}
+
 export const deleteJobScans = mutationWithOrg({
   writer: inventoryWriter,
   args: {
@@ -1332,36 +1377,11 @@ export const deleteJobScans = mutationWithOrg({
         args.ids,
       );
       if (invalidSelection) return invalidSelection;
+      // Legacy, unversioned purge kept for older clients. The ledger now uses
+      // purgeArchivedJobScans, which only removes reviewed archived rows.
       const ids = [...new Set(args.ids)];
-      const affectedCustomers = new Set<Id<"customers">>();
-      for (const id of ids) {
-        const scan = await ctx.tenantDb.get<Doc<"finishedGoodsJobScans">>(
-          TABLE,
-          id,
-        );
-        if (scan?.customerId) affectedCustomers.add(scan.customerId);
-        if (scan?.imageAssetId) {
-          const asset = await ctx.tenantDb.get<Doc<"jobTicketAssets">>(
-            "jobTicketAssets",
-            scan.imageAssetId,
-          );
-          if (asset?.jobScanId === id)
-            await ctx.tenantDb.patch("jobTicketAssets", asset._id, {
-              state: "READY",
-              jobScanId: undefined,
-              expiresAt: Date.now() + ATTACHMENT_GRACE_MS,
-            });
-        }
-        await ctx.tenantDb.delete(TABLE, id);
-      }
-      for (const customerId of affectedCustomers) {
-        await refreshCustomerLatestJob(
-          ctx.tenantDb,
-          args.warehouseId,
-          customerId,
-        );
-      }
-      return { documentId: ids[0]! };
+      await purgeRows(ctx, args.warehouseId, ids);
+      return { documentId: ids[0]!, changes: [affectedIds(ids)] };
     }),
 });
 
@@ -1465,6 +1485,7 @@ export const archiveJobScans = mutationWithOrg({
         documentId: scans[0]!._id,
         changes: [
           { field: "archived", to: String(scans.length) },
+          affectedIds(scans.map((scan) => scan._id)),
           ...(reason ? [{ field: "reason", to: reason }] : []),
         ],
       };
@@ -1524,7 +1545,49 @@ export const restoreJobScans = mutationWithOrg({
       await refreshCustomers(ctx, args.warehouseId, scans);
       return {
         documentId: scans[0]!._id,
-        changes: [{ field: "restored", to: String(scans.length) }],
+        changes: [
+          { field: "restored", to: String(scans.length) },
+          affectedIds(scans.map((scan) => scan._id)),
+        ],
+      };
+    }),
+});
+
+/**
+ * Permanent purge from the archived view: only reviewed rows that are still
+ * archived at the exact version the operator saw. A row restored (or edited)
+ * in another session refuses the whole purge before anything is removed.
+ */
+export const purgeArchivedJobScans = mutationWithOrg({
+  writer: inventoryWriter,
+  args: {
+    warehouseId: v.id("warehouses"),
+    requestId: v.string(),
+    ids: v.array(v.id("finishedGoodsJobScans")),
+    expectedVersions: reviewedSelection,
+  },
+  returns: writeOutcomeValidator,
+  permissionCode: MANAGE,
+  target: { table: TABLE },
+  warehouseId: (args) => args.warehouseId,
+  handler: async (ctx, args) =>
+    command(ctx, args, "finishedGoods.jobScan.purge", TABLE, async () => {
+      const scans = await reviewedScans(
+        ctx,
+        args.warehouseId,
+        args.ids,
+        args.expectedVersions,
+        true,
+      );
+      if (!Array.isArray(scans)) return scans;
+      const ids = scans.map((scan) => scan._id);
+      await purgeRows(ctx, args.warehouseId, ids);
+      return {
+        documentId: ids[0]!,
+        changes: [
+          { field: "purged", to: String(ids.length) },
+          affectedIds(ids),
+        ],
       };
     }),
 });
@@ -1576,6 +1639,17 @@ export const listJobScans = queryWithOrg({
   warehouseId: (args) => args.warehouseId,
   handler: async (ctx, args) => {
     const archivedView = args.archived === true;
+    // Archived evidence (photo, AI text, reason, actor) is manager-only;
+    // refuse before any row, receipt or photo is read.
+    if (archivedView && !(await canManageJobScans(ctx)))
+      return {
+        status: "ready" as const,
+        scanned: 0,
+        items: [],
+        isDone: true,
+        continueCursor: "",
+        archivedAccess: "DENIED" as const,
+      };
     const filter = archivedView ? ("ALL" as const) : args.filter;
     const reader =
       filter === "ALL"
@@ -1981,6 +2055,11 @@ export const listJobScans = queryWithOrg({
           : { found: false as const },
       };
     }
+    async function memberName(userId: string) {
+      const key = `users:${userId}`;
+      if (!cached.has(key)) cached.set(key, ctx.members.displayName(userId));
+      return cached.get(key) as Promise<string | null>;
+    }
     async function view(scan: Doc<"finishedGoodsJobScans">) {
       const [{ building, floor }, linkedCustomer] = await Promise.all([
         parents(scan),
@@ -2023,11 +2102,14 @@ export const listJobScans = queryWithOrg({
         createdAt: scan.createdAt,
         updatedAt: scan.updatedAt,
         version: scan.version ?? 1,
-        ...(scan.voided
+        ...(scan.voided && archivedView
           ? {
               archivedAt: scan.voidedAt,
-              archivedByUserId: scan.voidedByUserId,
               archiveReason: scan.voidReason,
+              // Display name of a member of this organization only.
+              archivedByName: scan.voidedByUserId
+                ? ((await memberName(scan.voidedByUserId)) ?? undefined)
+                : undefined,
             }
           : {}),
       };

@@ -70,6 +70,10 @@ const mocks = vi.hoisted(() => ({
     vi.fn<
       (args: { ids: string[] }) => Promise<ReturnType<typeof writeSuccess>>
     >(),
+  purgeScans:
+    vi.fn<
+      (args: { ids: string[] }) => Promise<ReturnType<typeof writeSuccess>>
+    >(),
   restoreScans:
     vi.fn<
       (args: { ids: string[] }) => Promise<ReturnType<typeof writeSuccess>>
@@ -198,6 +202,7 @@ beforeEach(() => {
   registerTestMutation(fgRefs.deleteJobScans, mocks.deleteScans);
   registerTestMutation(fgRefs.archiveJobScans, mocks.archiveScans);
   registerTestMutation(fgRefs.restoreJobScans, mocks.restoreScans);
+  registerTestMutation(fgRefs.purgeArchivedJobScans, mocks.purgeScans);
   registerTestMutation(fgRefs.createJobScanLocation, mocks.createLocation);
 
   vi.clearAllMocks();
@@ -238,6 +243,12 @@ beforeEach(() => {
         .map((record) => ({ ...record, version: record.version + 1 })),
     );
     mocks.records = mocks.records.filter((record) => !ids.includes(record.id));
+    return writeSuccess(ids[0]!);
+  });
+  mocks.purgeScans.mockImplementation(async ({ ids }) => {
+    mocks.archived = mocks.archived.filter(
+      (record) => !ids.includes(record["id"] as string),
+    );
     return writeSuccess(ids[0]!);
   });
   mocks.restoreScans.mockImplementation(async ({ ids }) => {
@@ -1473,6 +1484,57 @@ it("archives with an optional reason and Undo restores the same records at their
   expect(mocks.deleteScans).not.toHaveBeenCalled();
 });
 
+it("recovers an archive whose response was lost after its rows left the live list, keeping exact Undo", async () => {
+  const user = userEvent.setup();
+  // The write commits, then the response is lost.
+  mocks.archiveScans.mockImplementationOnce(async ({ ids }) => {
+    mocks.archived.push(
+      ...mocks.records
+        .filter((record) => ids.includes(record.id))
+        .map((record) => ({ ...record, version: record.version + 1 })),
+    );
+    mocks.records = mocks.records.filter((record) => !ids.includes(record.id));
+    throw new Error("connection lost");
+  });
+  const view = renderWithIntl(<JobScanRecordsScreen />, {
+    locale: "en",
+    workspace: false,
+    preserveProviders: true,
+  });
+  await user.click(
+    screen.getByRole("button", { name: "Archive record FO001" }),
+  );
+  const dialog = screen.getByRole("dialog", {
+    name: "Archive 1 scanned record?",
+  });
+  await user.click(within(dialog).getByRole("button", { name: "Archive" }));
+  await waitFor(() => expect(mocks.archiveScans).toHaveBeenCalledOnce());
+  view.rerender(<JobScanRecordsScreen />);
+  // The rows are gone from the live list, but the pinned command remains.
+  await waitFor(() => expect(screen.queryByText("FO001")).toBeNull());
+  expect(
+    await within(dialog).findByText(/Confirm again to resend the same/),
+  ).toBeInTheDocument();
+  const retry = within(dialog).getByRole("button", { name: "Archive" });
+  expect(retry).toBeEnabled();
+  mocks.archiveScans.mockResolvedValueOnce(writeSuccess("scan-a"));
+  await user.click(retry);
+  await waitFor(() => expect(mocks.archiveScans).toHaveBeenCalledTimes(2));
+  expect(mocks.archiveScans.mock.calls[1]![0]).toEqual(
+    mocks.archiveScans.mock.calls[0]![0],
+  );
+  expect(await screen.findByText("Archived 1 record")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Undo" }));
+  await waitFor(() =>
+    expect(mocks.restoreScans).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ids: ["scan-a"],
+        expectedVersions: [{ id: "scan-a", version: 2 }],
+      }),
+    ),
+  );
+});
+
 it("restores and permanently deletes only from the archived view, and Back returns to live records", async () => {
   window.history.replaceState(
     { appNavigationIndex: 0 },
@@ -1527,13 +1589,16 @@ it("restores and permanently deletes only from the archived view, and Back retur
     await user.click(
       within(purge).getByRole("button", { name: "Delete permanently" }),
     );
+    // The archived-only purge carries the reviewed archived version.
     await waitFor(() =>
-      expect(mocks.deleteScans).toHaveBeenCalledWith({
+      expect(mocks.purgeScans).toHaveBeenCalledWith({
         warehouseId: "warehouse-a",
         requestId: expect.any(String),
         ids: ["scan-c"],
+        expectedVersions: [{ id: "scan-c", version: 2 }],
       }),
     );
+    expect(mocks.deleteScans).not.toHaveBeenCalled();
     act(() => window.history.back());
     expect(
       await screen.findByRole("group", { name: "Record status" }),

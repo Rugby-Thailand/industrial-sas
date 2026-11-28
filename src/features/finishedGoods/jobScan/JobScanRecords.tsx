@@ -137,7 +137,7 @@ function Records({
   const convex = useConvex();
   const operation = useOperation();
   const assign = useMutation(fgRefs.assignJobScanLocation);
-  const deleteScans = useMutation(fgRefs.deleteJobScans);
+  const purgeScans = useMutation(fgRefs.purgeArchivedJobScans);
   const archiveScans = useMutation(fgRefs.archiveJobScans);
   const restoreScans = useMutation(fgRefs.restoreJobScans);
   const { state: criteria, update: updateCriteria } =
@@ -145,7 +145,8 @@ function Records({
   const { search, searchField, exactCode, locationId, facets, receipt } =
     criteria;
   // Archived rows are reversibly removed; their view never reads a receipt.
-  const archivedView = !receipt && criteria.archived === true;
+  // The backend also refuses archived reads without manage permission.
+  const archivedView = !receipt && criteria.archived === true && canManage;
   // A search escape reads every record; the queue tab stays remembered.
   const filter = queriedJobScanFilter(criteria);
   const queue = criteria.filter;
@@ -330,7 +331,16 @@ function Records({
   const visibleIdSet = new Set(visibleIds);
   const deletionVisible =
     deletion !== null && deletion.ids.every((id) => visibleIdSet.has(id));
-  if (deletion && fresh && !operation.busy && !deleting && !deletionVisible)
+  // An attempted command is pinned: its committed rows leaving the live list
+  // must not discard the exact command a lost response needs to replay.
+  if (
+    deletion &&
+    !deletion.sent &&
+    fresh &&
+    !operation.busy &&
+    !deleting &&
+    !deletionVisible
+  )
     setDeletion(null);
   const selectionScope = requestKey;
   if (selection.scope !== selectionScope) {
@@ -460,6 +470,9 @@ function Records({
       discardRemapReview();
   }
 
+  // A pinned attempt may retry without fresh rows; a new one needs them.
+  const canConfirmDeletion =
+    deletion?.sent === true ? canManage && !operation.busy : actionable;
   const versionsOf = (ids: readonly string[]) =>
     ids.flatMap((id) => {
       const record = records?.find((row) => row.id === id);
@@ -482,22 +495,34 @@ function Records({
 
   async function onDelete() {
     // A confirmation opened on fresh rows waits while they are being updated.
-    if (!deletion || !actionable || !deletionVisible) return;
+    if (!deletion || !canManage || operation.busy) return;
+    if (!deletion.sent && (!actionable || !deletionVisible)) return;
     // Live query rows can disappear as soon as the write commits. Preserve the
     // owned confirmation until the successful operation consumes its entry.
     setDeleting(true);
-    const command = deletion;
+    // The first attempt mints a request identity keyed by the exact reviewed
+    // selection; every retry resends that same immutable command.
+    const command = deletion.sent
+      ? deletion
+      : {
+          ...deletion,
+          sent: true as const,
+          requestId: operation.request(
+            `${deletion.kind}:${JSON.stringify(deletion.expectedVersions)}`,
+            "durable",
+          ),
+        };
     const reason = command.reason.trim();
-    if (command.kind === "ARCHIVE")
-      setDeletion((current) => (current ? { ...current, sent: true } : null));
+    setDeletion(command);
     const saved = await operation.run(
       async () =>
         requireWritten(
           command.kind === "PURGE"
-            ? await deleteScans({
+            ? await purgeScans({
                 warehouseId,
                 requestId: command.requestId,
                 ids: command.ids,
+                expectedVersions: command.expectedVersions,
               })
             : await archiveScans({
                 warehouseId,
@@ -516,6 +541,7 @@ function Records({
             setLocationSelection(null);
             setDeletion(null);
             setDeleting(false);
+            operation.clearRequests();
             setLastArchive(
               command.kind === "ARCHIVE"
                 ? {
@@ -1389,6 +1415,11 @@ function Records({
                 {t("recordList.actionsWait")}
               </p>
             )}
+            {deletion.sent && !operation.busy && operation.error && (
+              <p role="status" className="text-sm text-muted">
+                {t("archive.recovery")}
+              </p>
+            )}
             <DialogFooter>
               <Button
                 variant="outline"
@@ -1398,7 +1429,7 @@ function Records({
                 {t("cancel")}
               </Button>
               {deletion.kind === "ARCHIVE" ? (
-                <Button disabled={!actionable} onClick={onDelete}>
+                <Button disabled={!canConfirmDeletion} onClick={onDelete}>
                   <Archive aria-hidden="true" />
                   {operation.busy
                     ? t("archive.archiving")
@@ -1407,7 +1438,7 @@ function Records({
               ) : (
                 <Button
                   variant="destructive"
-                  disabled={!actionable}
+                  disabled={!canConfirmDeletion}
                   onClick={onDelete}
                 >
                   <Trash2 aria-hidden="true" />

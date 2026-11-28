@@ -216,6 +216,7 @@ export function JobScanRecordRow({
                 timeStyle: "short",
               }),
             })}
+            {record.archivedByName ? ` · ${record.archivedByName}` : ""}
             {record.archiveReason ? ` · ${record.archiveReason}` : ""}
           </p>
         )}
