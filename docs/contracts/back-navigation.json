@@ -9574,7 +9574,8 @@
       "integration": "confirmation",
       "tests": [
         "src/features/storageLayouts/BuildingStatusToggle.test.tsx",
-        "src/features/storageLayouts/BuildingStatusToggle.confirmation.test.tsx"
+        "src/features/storageLayouts/BuildingStatusToggle.confirmation.test.tsx",
+        "src/features/storageLayouts/BuildingStatusToggle.navigation.test.tsx"
       ],
       "cases": [
         {
@@ -9588,6 +9589,18 @@
         {
           "file": "src/features/storageLayouts/BuildingStatusToggle.test.tsx",
           "name": "protects pending %s lifecycle writes and consumes completion before the next Back"
+        },
+        {
+          "file": "src/features/storageLayouts/BuildingStatusToggle.navigation.test.tsx",
+          "name": "a building archived elsewhere closes the open confirmation through its own entry and does not return"
+        },
+        {
+          "file": "src/features/storageLayouts/BuildingStatusToggle.navigation.test.tsx",
+          "name": "a pending write keeps its confirmation when activation is withdrawn, until the server answers"
+        },
+        {
+          "file": "src/features/storageLayouts/BuildingStatusToggle.navigation.test.tsx",
+          "name": "keyboard Confirm keeps focus inside the confirmation while pending without a second write"
         }
       ]
     },
@@ -9598,7 +9611,9 @@
       "integration": "confirmation",
       "tests": [
         "src/features/storageLayouts/BuildingStatusToggle.test.tsx",
-        "src/features/storageLayouts/BuildingStatusToggle.confirmation.test.tsx"
+        "src/features/storageLayouts/BuildingStatusToggle.confirmation.test.tsx",
+        "src/features/storageLayouts/BuildingStatusToggle.navigation.test.tsx",
+        "tests/e2e/navigation/storage-catalogue-status.spec.ts"
       ],
       "cases": [
         {
@@ -9612,13 +9627,29 @@
         {
           "file": "src/features/storageLayouts/BuildingStatusToggle.test.tsx",
           "name": "protects pending %s lifecycle writes and consumes completion before the next Back"
+        },
+        {
+          "file": "src/features/storageLayouts/BuildingStatusToggle.navigation.test.tsx",
+          "name": "a building archived elsewhere closes the open confirmation through its own entry and does not return"
+        },
+        {
+          "file": "src/features/storageLayouts/BuildingStatusToggle.navigation.test.tsx",
+          "name": "a pending write keeps its confirmation when activation is withdrawn, until the server answers"
+        },
+        {
+          "file": "src/features/storageLayouts/BuildingStatusToggle.navigation.test.tsx",
+          "name": "keyboard Confirm keeps focus inside the confirmation while pending without a second write"
+        },
+        {
+          "file": "tests/e2e/navigation/storage-catalogue-status.spec.ts",
+          "name": "keyboard Confirm keeps focus inside the confirmation while pending; native Back waits for the result"
         }
       ]
     },
     {
       "id": "src/features/storageLayouts/BuildingStatusToggle.tsx#BuildingStatusToggle:menuOpen",
       "policy": "overlay",
-      "expectation": "The building actions overflow menu is a Back-owned foreground (useBackDisclosure): native Back dismisses it before page departure and Forward reopens it. Activate and Review consume the menu entry before their successor runs, so the confirmation or Review route never sits over a stale menu entry; Cancel, native Back and accepted or rejected settlement return focus to the stable trigger, falling back to the row or page heading when the trigger is gone. The next Back restores the real origin locale/query/hash.",
+      "expectation": "The building actions overflow menu is a Back-owned foreground (useBackDisclosure): native Back dismisses it before page departure and Forward reopens it. Activate and Review consume the menu entry before their successor runs, so the confirmation or Review route never sits over a stale menu entry; Cancel, native Back and accepted or rejected settlement return focus to the stable trigger, falling back to the row or page heading when the trigger is gone. The next Back restores the real origin locale/query/hash. Losing activation or the building being archived retires the open menu through its own entry and moves focus to the heading; a regrant does not reopen it.",
       "integration": "useBackDisclosure",
       "tests": [
         "src/features/storageLayouts/BuildingStatusToggle.navigation.test.tsx",
@@ -9656,6 +9687,10 @@
         {
           "file": "tests/e2e/navigation/storage-catalogue-status.spec.ts",
           "name": "native Back dismisses the handed-off confirmation, returns focus, and the next Back restores the origin"
+        },
+        {
+          "file": "src/features/storageLayouts/BuildingStatusToggle.navigation.test.tsx",
+          "name": "withdrawing activation while the menu is open consumes its entry, focuses the row heading, and a regrant does not reopen it"
         }
       ]
     },
@@ -14493,6 +14528,20 @@
         {
           "file": "tests/e2e/navigation/storage-catalogue-status.spec.ts",
           "name": "the menu's Review link consumes the menu entry before routing, so Back returns to the closed catalogue"
+        }
+      ]
+    },
+    {
+      "id": "src/features/storageLayouts/BuildingStatusToggle.tsx#BuildingStatusToggle:$navigate:push:storageReviewPath",
+      "intent": "advance",
+      "expectation": "The not-ready activation confirmation's Review link consumes the confirmation's foreground entry (Dialog completion) before pushing the building's review route, so the next Back returns to the closed catalogue or workspace and never reopens the stale confirmation. Modified clicks keep native link behavior.",
+      "tests": [
+        "src/features/storageLayouts/BuildingStatusToggle.navigation.test.tsx"
+      ],
+      "cases": [
+        {
+          "file": "src/features/storageLayouts/BuildingStatusToggle.navigation.test.tsx",
+          "name": "the not-ready confirmation's Review link consumes the confirmation entry before routing"
         }
       ]
     },

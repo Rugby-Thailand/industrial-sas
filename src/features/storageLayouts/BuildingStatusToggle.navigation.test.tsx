@@ -18,6 +18,8 @@ import { BuildingStatusToggle } from "./BuildingStatusToggle";
 
 const state = vi.hoisted(() => ({
   allowed: true,
+  status: "DRAFT" as "DRAFT" | "ARCHIVED",
+  ready: true,
   push: vi.fn(),
   writes: [] as Record<string, unknown>[],
   settle: undefined as undefined | ((value: unknown) => void),
@@ -28,12 +30,12 @@ vi.mock("convex/react", () => ({
     if (ref === storageLayoutRefs.statusControl)
       return {
         ok: true,
-        value: { status: "DRAFT", version: 7, blocked: false },
+        value: { status: state.status, version: 7, blocked: false },
       };
     if (ref === storageLayoutRefs.readiness)
       return {
         ok: true,
-        value: { found: true, ready: true, version: 7, issues: [] },
+        value: { found: true, ready: state.ready, version: 7, issues: [] },
       };
     if (ref === storageLayoutRefs.lifecycleImpact)
       return {
@@ -73,6 +75,8 @@ let releaseHistory: () => void = () => {};
 
 beforeEach(() => {
   state.allowed = true;
+  state.status = "DRAFT";
+  state.ready = true;
   state.push.mockReset();
   state.writes = [];
   state.settle = undefined;
@@ -230,4 +234,112 @@ it("the Review link consumes the menu entry before routing to review", async () 
   // The push happens from the consumed catalogue entry, not over the menu's.
   expect(here()).toBe(CATALOGUE);
   expect(screen.queryByRole("menu")).toBeNull();
+});
+
+it("withdrawing activation while the menu is open consumes its entry, focuses the row heading, and a regrant does not reopen it", async () => {
+  const view = render();
+  openMenu();
+  await waitFor(() => expect(window.location.search).toMatch(/overlay/));
+  state.allowed = false;
+  view.rerender(<Row />);
+  await waitFor(() => expect(here()).toBe(CATALOGUE));
+  expect(screen.queryByRole("menu")).toBeNull();
+  await waitFor(() =>
+    expect(screen.getByRole("heading", { name: "Main storage" })).toHaveFocus(),
+  );
+  state.allowed = true;
+  view.rerender(<Row />);
+  expect(screen.queryByRole("menu")).toBeNull();
+  expect(trigger()).toBeVisible();
+  act(() => window.history.back());
+  await waitFor(() => expect(here()).toBe(ORIGIN));
+});
+
+it("a building archived elsewhere closes the open confirmation through its own entry and does not return", async () => {
+  const view = render();
+  openMenu();
+  fireEvent.click(screen.getByRole("menuitem", { name: "Activate building" }));
+  await screen.findByRole("dialog", { name: "Activate MAIN?" });
+  await waitFor(() => expect(window.location.search).toMatch(/overlay/));
+  state.status = "ARCHIVED";
+  view.rerender(<Row />);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() => expect(here()).toBe(CATALOGUE));
+  await waitFor(() =>
+    expect(screen.getByRole("heading", { name: "Main storage" })).toHaveFocus(),
+  );
+  state.status = "DRAFT";
+  view.rerender(<Row />);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  act(() => window.history.back());
+  await waitFor(() => expect(here()).toBe(ORIGIN));
+  expect(state.writes).toHaveLength(0);
+});
+
+it("a pending write keeps its confirmation when activation is withdrawn, until the server answers", async () => {
+  const view = render();
+  openMenu();
+  fireEvent.click(screen.getByRole("menuitem", { name: "Activate building" }));
+  const dialog = await screen.findByRole("dialog", { name: "Activate MAIN?" });
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: "Activate building" }),
+  );
+  await waitFor(() => expect(state.writes).toHaveLength(1));
+  state.allowed = false;
+  view.rerender(<Row />);
+  expect(screen.getByRole("dialog", { name: "Activate MAIN?" })).toBeVisible();
+  // Native Back cannot dismiss a confirmation whose write is in flight.
+  act(() => window.history.back());
+  expect(screen.getByRole("dialog", { name: "Activate MAIN?" })).toBeVisible();
+  await act(async () => {
+    state.settle?.({ ok: true, value: { written: true } });
+  });
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() => expect(here()).toBe(CATALOGUE));
+  await waitFor(() =>
+    expect(screen.getByRole("heading", { name: "Main storage" })).toHaveFocus(),
+  );
+  expect(state.writes).toHaveLength(1);
+});
+
+it("keyboard Confirm keeps focus inside the confirmation while pending without a second write", async () => {
+  render();
+  openMenu();
+  fireEvent.click(screen.getByRole("menuitem", { name: "Activate building" }));
+  const dialog = await screen.findByRole("dialog", { name: "Activate MAIN?" });
+  const confirm = within(dialog).getByRole("button", {
+    name: "Activate building",
+  });
+  confirm.focus();
+  fireEvent.click(confirm);
+  await waitFor(() => expect(state.writes).toHaveLength(1));
+  const pending = within(dialog).getByRole("button", { name: /Saving status/ });
+  expect(pending).toHaveFocus();
+  expect(pending).toHaveAttribute("aria-disabled", "true");
+  fireEvent.click(pending);
+  fireEvent.keyDown(pending, { key: "Enter" });
+  expect(state.writes).toHaveLength(1);
+  await act(async () => {
+    state.settle?.({ ok: true, value: { written: true } });
+  });
+  await waitFor(() => expect(trigger()).toHaveFocus());
+});
+
+it("the not-ready confirmation's Review link consumes the confirmation entry before routing", async () => {
+  state.ready = false;
+  render();
+  openMenu();
+  fireEvent.click(screen.getByRole("menuitem", { name: "Activate building" }));
+  const dialog = await screen.findByRole("dialog", { name: "Activate MAIN?" });
+  await waitFor(() => expect(window.location.search).toMatch(/overlay/));
+  fireEvent.click(
+    within(dialog).getByRole("link", { name: "Review and activate" }),
+  );
+  await waitFor(() =>
+    expect(state.push).toHaveBeenCalledExactlyOnceWith(
+      "/master-data/storage-layouts/building/review",
+    ),
+  );
+  expect(here()).toBe(CATALOGUE);
+  expect(screen.queryByRole("dialog")).toBeNull();
 });
