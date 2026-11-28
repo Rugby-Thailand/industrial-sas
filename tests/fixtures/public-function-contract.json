@@ -13268,6 +13268,12 @@
             "type": "string"
           },
           "optional": true
+        },
+        "generation": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
         }
       }
     },
@@ -13588,6 +13594,12 @@
           "optional": false
         },
         "tabId": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
+        },
+        "generation": {
           "fieldType": {
             "type": "string"
           },
@@ -17651,6 +17663,12 @@
           "optional": true
         },
         "clearDraftTab": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
+        },
+        "clearDraftGeneration": {
           "fieldType": {
             "type": "string"
           },

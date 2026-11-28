@@ -71,14 +71,20 @@ function readLocation(encoded: string | undefined): PickedLocation | undefined {
   }
 }
 
-/** Only a version number is kept per tab: never ticket text or identifiers. */
-type DiscardIntent = { version: number };
-const readIntent = (value: unknown): DiscardIntent | null =>
-  value &&
-  typeof value === "object" &&
-  Number.isSafeInteger((value as { version?: unknown }).version)
-    ? { version: (value as DiscardIntent).version }
+/**
+ * A pending departure discard: the draft's random generation token, the
+ * observed version and this tab's random token. Never ticket content.
+ */
+type DiscardIntent = { generation: string; version: number; tabId: string };
+const readIntent = (value: unknown): DiscardIntent | null => {
+  if (!value || typeof value !== "object") return null;
+  const { generation, version, tabId } = value as Record<string, unknown>;
+  return typeof generation === "string" &&
+    typeof tabId === "string" &&
+    Number.isSafeInteger(version)
+    ? { generation, version: version as number, tabId }
     : null;
+};
 
 /**
  * The opt-in server-side draft of an unsaved group (UX-014). Inactive until
@@ -89,8 +95,12 @@ const readIntent = (value: unknown): DiscardIntent | null =>
  *   owner, so its reactive echo is not offered back.
  * - Writes are serialized; an edit arriving while one is pending is queued
  *   and sent next at the version that write produced.
- * - Every delete is fenced to the version this tab observed (or a later
- *   revision this tab wrote), so another tab's newer revision survives.
+ * - Every write and delete carries the draft's non-reused generation (minted
+ *   by the creating tab before its first write) plus the observed version or
+ *   this tab's token. A draft recreated after deletion never matches an old
+ *   fence, and another tab's revision is never removed. A tab whose first
+ *   write is still in flight can still clear it: its own mutations apply in
+ *   order, and the server accepts its generation and tab token.
  */
 export function useJobScanDraft({
   warehouseId,
@@ -118,6 +128,8 @@ export function useJobScanDraft({
   const [discardRefused, setDiscardRefused] = useState(false);
   const [flushes, setFlushes] = useState(0);
   const version = useRef(0);
+  /** The current group's draft generation; null until this tab creates one. */
+  const generation = useRef<string | null>(null);
   const inflight = useRef(false);
   const persisted = useRef<string>("");
   const snapshot = JSON.stringify({
@@ -133,21 +145,21 @@ export function useJobScanDraft({
   // retried at its version, so a discarded group is never offered as if it
   // were current work. Only an intent found at mount is reconciled here; a
   // departure from this mount settles through its own request.
-  const [mountIntent, setMountIntent] = useState<number | null | undefined>(
-    undefined,
-  );
+  const [mountIntent, setMountIntent] = useState<
+    DiscardIntent | null | undefined
+  >(undefined);
   if (mountIntent === undefined && intentKey)
-    setMountIntent(
-      sessionPreferences.read(intentKey, readIntent, null)?.version ?? null,
-    );
+    setMountIntent(sessionPreferences.read(intentKey, readIntent, null));
+  // The same generation is the very draft that departure discarded; the
+  // fenced retry decides whether it is still this tab's revision.
   const pendingIntent =
-    typeof mountIntent === "number" && stored !== null && stored !== undefined
-      ? stored.version === mountIntent
+    mountIntent && stored
+      ? stored.generation === mountIntent.generation
       : false;
   const retried = useRef(false);
   useEffect(() => {
     if (!intentKey || !loaded || !enabled) return;
-    if (typeof mountIntent !== "number") return;
+    if (!mountIntent) return;
     if (!pendingIntent) {
       // The draft is gone or another tab advanced it: nothing to finish.
       sessionPreferences.remove(intentKey);
@@ -155,10 +167,16 @@ export function useJobScanDraft({
     }
     if (retried.current) return;
     retried.current = true;
-    discardMutation({ warehouseId, expectedVersion: mountIntent })
+    discardMutation({
+      warehouseId,
+      generation: mountIntent.generation,
+      expectedVersion: mountIntent.version,
+      tabId: mountIntent.tabId,
+    })
       .then((result) => {
         const failure = writeFailure(result);
-        // Done, or another tab advanced it: nothing left to finish here.
+        // Done, or another tab advanced it (then it is that tab's work and
+        // is offered normally): nothing left to finish here.
         if (!failure || failure.code === "STALE_REVISION") {
           sessionPreferences.remove(intentKey);
           setMountIntent(null);
@@ -214,21 +232,29 @@ export function useJobScanDraft({
       if (!draft.tickets.length) {
         void discardMutation({
           warehouseId,
+          ...(generation.current ? { generation: generation.current } : {}),
           expectedVersion: version.current,
           tabId,
         })
           .then((result) => {
             const failure = writeFailure(result);
             if (failure?.code === "STALE_REVISION") setConflict(true);
-            if (!failure) version.current = 0;
+            if (!failure) {
+              version.current = 0;
+              generation.current = null;
+            }
             settle(!failure);
           })
           .catch(() => settle(false));
         return;
       }
+      // A create starts a new, never reused generation.
+      if (version.current === 0 && generation.current === null)
+        generation.current = crypto.randomUUID();
       void write({
         warehouseId,
         expectedVersion: version.current,
+        ...(generation.current ? { generation: generation.current } : {}),
         tabId,
         ...(draft.location ? { location: JSON.stringify(draft.location) } : {}),
         tickets: draft.tickets,
@@ -270,15 +296,27 @@ export function useJobScanDraft({
         }
       : undefined,
     conflict,
-    /** The fence the save uses to remove this tab's own draft. */
-    saveFence(): { clearDraftVersion: number; clearDraftTab: string } | null {
-      return enabled && owned && version.current > 0
-        ? { clearDraftVersion: version.current, clearDraftTab: tabId }
+    /**
+     * The fence the save uses to remove this tab's own draft, including a
+     * first write still in flight (its generation is already known).
+     */
+    saveFence(): {
+      clearDraftGeneration: string;
+      clearDraftVersion: number;
+      clearDraftTab: string;
+    } | null {
+      return enabled && owned && generation.current !== null
+        ? {
+            clearDraftGeneration: generation.current,
+            clearDraftVersion: version.current,
+            clearDraftTab: tabId,
+          }
         : null;
     },
     restore() {
       if (!stored) return;
       version.current = stored.version;
+      generation.current = stored.generation ?? null;
       setOwned(true);
     },
     /** Discard the offered draft at the version shown; false if it changed. */
@@ -286,6 +324,7 @@ export function useJobScanDraft({
       if (!stored) return true;
       const result = await discardMutation({
         warehouseId,
+        ...(stored.generation ? { generation: stored.generation } : {}),
         expectedVersion: stored.version,
       }).catch(() => null);
       const ok = result !== null && !writeFailure(result);
@@ -294,6 +333,7 @@ export function useJobScanDraft({
         if (intentKey) sessionPreferences.remove(intentKey);
         setMountIntent(null);
         version.current = 0;
+        generation.current = null;
         persisted.current = "";
         setDiscardFailed(false);
         setOwned(true);
@@ -307,12 +347,22 @@ export function useJobScanDraft({
      * instead of silently restoring the discarded group.
      */
     discardForDeparture() {
-      if (!enabled || !owned || version.current === 0) return;
-      const expectedVersion = version.current;
-      if (intentKey)
-        sessionPreferences.write(intentKey, { version: expectedVersion });
+      // Also covers a first write still in flight (version 0, generation set).
+      if (!enabled || !owned || generation.current === null) return;
+      const fence = {
+        generation: generation.current,
+        version: version.current,
+        tabId,
+      };
+      if (intentKey) sessionPreferences.write(intentKey, fence);
       version.current = 0;
-      void discardMutation({ warehouseId, expectedVersion, tabId })
+      generation.current = null;
+      void discardMutation({
+        warehouseId,
+        generation: fence.generation,
+        expectedVersion: fence.version,
+        tabId,
+      })
         .then((result) => {
           const failure = writeFailure(result);
           // Confirmed, or another tab advanced it: nothing left to finish.
@@ -321,10 +371,15 @@ export function useJobScanDraft({
         })
         .catch(() => undefined);
     },
-    /** After a successful save (which cleared it on the server). */
+    /**
+     * After a successful save (which cleared it on the server): the next
+     * group is a fresh one, with a new generation and autosave resumed.
+     */
     settled() {
       version.current = 0;
+      generation.current = null;
       persisted.current = "";
+      setConflict(false);
       setOwned(true);
     },
   };

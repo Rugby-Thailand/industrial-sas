@@ -1406,6 +1406,13 @@ const schema = defineSchema({
       draftFormat: v.literal(1),
       /** Random per-tab token of the latest writer (not an identity). */
       writerTabId: v.optional(v.string()),
+      /**
+       * Non-reused token minted by the tab that created this draft. Every
+       * write and delete must present it, so a draft recreated after deletion
+       * or expiry (versions restart at 1) is never matched by an old fence.
+       * Rows without one are legacy and never fenced-deleted or updated.
+       */
+      generation: v.optional(v.string()),
       location: v.optional(v.string()),
       tickets: v.array(
         v.object({

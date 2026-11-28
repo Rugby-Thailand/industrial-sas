@@ -21,7 +21,11 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StrictMode, type ComponentProps, type ReactNode } from "react";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
-import { querySuccess, writeSuccess } from "@tests/fixtures/finished-goods-ui";
+import {
+  querySuccess,
+  writeSuccess,
+  writeFailure,
+} from "@tests/fixtures/finished-goods-ui";
 import { JobScanScreen } from "./JobScanScreen";
 import type * as PhotoCaptureModule from "./PhotoCapture";
 import type * as PreparePhotoModule from "./prepareJobTicketPhoto";
@@ -465,6 +469,7 @@ describe("opt-in resumable draft", () => {
   });
   const restorable = () => ({
     version: 3,
+    generation: "generation-restored-01",
     location: JSON.stringify({ text: "DEMO-L01" }),
     tickets: [
       {
@@ -524,7 +529,9 @@ describe("opt-in resumable draft", () => {
         },
       ],
     });
-    // The fence names the revision this tab restored (or later wrote).
+    // The fence names the restored generation and the revision this tab
+    // restored (or later wrote).
+    expect(args.clearDraftGeneration).toBe("generation-restored-01");
     expect(args.clearDraftVersion).toBeGreaterThanOrEqual(3);
     expect(args.clearDraftTab).toEqual(expect.any(String));
     expect(args).not.toHaveProperty("clearDraft");
@@ -571,6 +578,93 @@ describe("opt-in resumable draft", () => {
     }
   });
 
+  it("clears a first draft write still in flight with the final save, then starts a fresh autosaving group", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      let finish!: (value: unknown) => void;
+      write.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finish = resolve;
+          }),
+      );
+      start(true);
+      addTicket();
+      await settle();
+      expect(write).toHaveBeenCalledOnce();
+      const first = write.mock.calls[0]![0];
+      // Save while the first write is unacknowledged (local version 0).
+      fireEvent.click(screen.getByRole("button", { name: /Save 1/ }));
+      await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
+      expect(mocks.save.mock.calls[0]![0]).toMatchObject({
+        clearDraftGeneration: first.generation,
+        clearDraftVersion: 0,
+        clearDraftTab: first.tabId,
+      });
+      finish(writeSuccess("draft-a"));
+      fireEvent.click(
+        await screen.findByRole("button", {
+          name: "Keep scanning at DEMO-L01",
+        }),
+      );
+      // A conflict in this group does not block the next one.
+      write.mockResolvedValueOnce(writeFailure("STALE_REVISION"));
+      addTicket();
+      await settle();
+      expect(
+        await screen.findByText(/changed in another tab/),
+      ).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: /Save 1/ }));
+      await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(2));
+      fireEvent.click(
+        await screen.findByRole("button", {
+          name: "Keep scanning at DEMO-L01",
+        }),
+      );
+      expect(screen.queryByText(/changed in another tab/)).toBeNull();
+      addTicket();
+      await settle();
+      await waitFor(() => expect(write).toHaveBeenCalledTimes(3));
+      const fresh = write.mock.calls[2]![0];
+      expect(fresh.expectedVersion).toBe(0);
+      expect(fresh.generation).not.toBe(first.generation);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("guarded departure discards a first draft write still in flight by its generation and tab", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      write.mockImplementationOnce(() => new Promise(() => undefined));
+      const leave = vi.fn();
+      renderWithIntl(
+        <NavigationGuardProvider>
+          <JobScanScreen />
+        </NavigationGuardProvider>,
+        { locale: "en" },
+      );
+      fireEvent.click(
+        screen.getByRole("button", { name: "Choose demo location" }),
+      );
+      addTicket();
+      await settle();
+      expect(write).toHaveBeenCalledOnce();
+      const { generation, tabId } = write.mock.calls[0]![0];
+      act(() => guardedNavigate(leave));
+      fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
+      await waitFor(() => expect(leave).toHaveBeenCalled());
+      expect(discard).toHaveBeenCalledWith({
+        warehouseId: "warehouse-a",
+        generation,
+        expectedVersion: 0,
+        tabId,
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("persists a fenced discard on the guard's Discard and leave, and retries an unfinished one on return", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
@@ -592,26 +686,31 @@ describe("opt-in resumable draft", () => {
       act(() => guardedNavigate(leave));
       fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
       await waitFor(() => expect(leave).toHaveBeenCalled());
+      const { generation, tabId } = write.mock.calls[0]![0];
+      expect(generation).toEqual(expect.any(String));
       expect(discard).toHaveBeenCalledWith({
         warehouseId: "warehouse-a",
+        generation,
         expectedVersion: 1,
-        tabId: write.mock.calls[0]![0].tabId,
+        tabId,
       });
       view.unmount();
-      expect({ ...sessionStorage }).toEqual({
-        "job-scan-draft-discard:warehouse-a:actor-a": JSON.stringify({
-          version: 1,
-        }),
-      });
+      expect(
+        JSON.parse(
+          sessionStorage.getItem("job-scan-draft-discard:warehouse-a:actor-a")!,
+        ),
+      ).toEqual({ generation, version: 1, tabId });
       // Returning: the server still holds that revision. It is not offered
       // as current work; the fenced discard is retried first.
-      stored = { ...restorable(), version: 1 };
+      stored = { ...restorable(), version: 1, generation };
       discard.mockRejectedValueOnce(new Error("still offline"));
       renderWithIntl(<JobScanScreen />, { locale: "en" });
       await waitFor(() => expect(discard).toHaveBeenCalledTimes(2));
       expect(discard.mock.calls[1]![0]).toEqual({
         warehouseId: "warehouse-a",
+        generation,
         expectedVersion: 1,
+        tabId,
       });
       // The retry failed too: an actionable offer explains it.
       expect(

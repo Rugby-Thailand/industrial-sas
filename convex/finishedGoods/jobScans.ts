@@ -789,6 +789,8 @@ export const saveJobScans = mutationWithOrg({
     clearDraftVersion: v.optional(v.number()),
     /** The saving tab's draft token (see writeJobScanDraft). */
     clearDraftTab: v.optional(v.string()),
+    /** The draft generation; without it nothing is cleared (fails closed). */
+    clearDraftGeneration: v.optional(v.string()),
   },
   returns: writeOutcomeValidator,
   permissionCode: MANAGE,
@@ -940,12 +942,11 @@ export const saveJobScans = mutationWithOrg({
         savedIds.push(id);
       }
       if (args.clearDraftVersion !== undefined)
-        await deleteDraftAt(
-          ctx,
-          args.warehouseId,
-          args.clearDraftVersion,
-          args.clearDraftTab,
-        );
+        await deleteDraftAt(ctx, args.warehouseId, {
+          generation: args.clearDraftGeneration,
+          expectedVersion: args.clearDraftVersion,
+          tabId: args.clearDraftTab,
+        });
       // The explicit receipt: exactly these rows, for this request and actor.
       await ctx.tenantDb.insert(RECEIPTS, {
         warehouseId: args.warehouseId,

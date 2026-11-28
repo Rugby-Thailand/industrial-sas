@@ -40,6 +40,10 @@ const FIELDS = new Set([
   "customerQuantity",
 ]);
 
+/** A generation is an opaque random token; anything else fails closed. */
+const validGeneration = (value: string | undefined): value is string =>
+  value !== undefined && /^[A-Za-z0-9-]{16,100}$/.test(value);
+
 const draftTicket = v.object({
   key: v.string(),
   source: v.union(v.literal("AI"), v.literal("BARCODE"), v.literal("MANUAL")),
@@ -94,6 +98,9 @@ export const readJobScanDraft = queryWithOrg({
       draft: live
         ? {
             version: live.version,
+            // Absent on legacy rows: such a draft can be discarded only by
+            // writing a fresh generation over it after it expires.
+            ...(live.generation ? { generation: live.generation } : {}),
             location: live.location,
             tickets: live.tickets,
             updatedAt: live.updatedAt,
@@ -111,6 +118,12 @@ export const writeJobScanDraft = mutationWithOrg({
     expectedVersion: v.number(),
     /** The writing tab's random token, so its own later clear is recognized. */
     tabId: v.optional(v.string()),
+    /**
+     * Required: the draft's generation. A create (expectedVersion 0) mints
+     * it; an update must present the stored one. Optional only for argument
+     * compatibility: a write without it is refused.
+     */
+    generation: v.optional(v.string()),
     location: v.optional(v.string()),
     tickets: v.array(draftTicket),
   },
@@ -134,10 +147,15 @@ export const writeJobScanDraft = mutationWithOrg({
         if (!FIELDS.has(field) || value.length > MAX_VALUE)
           return failure("FIELD_INVALID", field);
     }
+    if (!validGeneration(args.generation))
+      return failure("FIELD_INVALID", "generation");
     const existing = await actorDraft(ctx, args.warehouseId);
-    const current =
-      existing && existing.expiresAt > Date.now() ? existing.version : 0;
+    const live = existing && existing.expiresAt > Date.now() ? existing : null;
+    const current = live ? live.version : 0;
     if (args.expectedVersion !== current) return failure("STALE_REVISION");
+    // An update continues the same generation; a create starts a new one.
+    if (live && live.generation !== args.generation)
+      return failure("STALE_REVISION");
     const now = Date.now();
     const fields = {
       warehouseId: args.warehouseId,
@@ -145,6 +163,7 @@ export const writeJobScanDraft = mutationWithOrg({
       version: current + 1,
       draftFormat: 1 as const,
       writerTabId: args.tabId,
+      generation: args.generation,
       location: args.location,
       tickets: args.tickets,
       updatedAt: now,
@@ -166,16 +185,25 @@ export const writeJobScanDraft = mutationWithOrg({
 export async function deleteDraftAt(
   ctx: TenantFunctionContext,
   warehouseId: string,
-  expectedVersion: number,
-  tabId?: string,
+  fence: {
+    readonly generation: string | undefined;
+    readonly expectedVersion: number;
+    readonly tabId?: string | undefined;
+  },
 ) {
+  // Unfenced (older) calls delete nothing.
+  if (!validGeneration(fence.generation)) return "STALE" as const;
   const existing = await actorDraft(ctx, warehouseId);
   if (!existing) return "ABSENT" as const;
-  // The exact observed version, or a later revision this same tab wrote
-  // (one client's mutations apply in order, so its own pending autosave can
-  // land first). Another tab's revision is never removed.
-  const own = tabId !== undefined && existing.writerTabId === tabId;
-  if (existing.version !== expectedVersion && !own) return "STALE" as const;
+  // A recreated draft has another generation: an old fence never matches it.
+  if (existing.generation !== fence.generation) return "STALE" as const;
+  // Within the generation: the exact observed version, or a revision this
+  // same tab wrote (one client's mutations apply in order, so its own
+  // pending first write or autosave lands first). Another tab's revision
+  // is never removed.
+  const own = fence.tabId !== undefined && existing.writerTabId === fence.tabId;
+  if (existing.version !== fence.expectedVersion && !own)
+    return "STALE" as const;
   await ctx.tenantDb.delete(TABLE, existing._id);
   return "DELETED" as const;
 }
@@ -186,18 +214,19 @@ export const discardJobScanDraftAt = mutationWithOrg({
     warehouseId: v.id("warehouses"),
     expectedVersion: v.number(),
     tabId: v.optional(v.string()),
+    /** Required; a call without it deletes nothing (STALE_REVISION). */
+    generation: v.optional(v.string()),
   },
   returns: writeOutcomeValidator,
   permissionCode: MANAGE,
   target: { table: TABLE },
   warehouseId: (args) => args.warehouseId,
   handler: async (ctx, args) => {
-    const result = await deleteDraftAt(
-      ctx,
-      args.warehouseId,
-      args.expectedVersion,
-      args.tabId,
-    );
+    const result = await deleteDraftAt(ctx, args.warehouseId, {
+      generation: args.generation,
+      expectedVersion: args.expectedVersion,
+      tabId: args.tabId,
+    });
     if (result === "STALE") return failure("STALE_REVISION");
     // Absent is success: an earlier discard (or save) already removed it.
     return written({ documentId: args.warehouseId, replayed: false });
@@ -206,7 +235,7 @@ export const discardJobScanDraftAt = mutationWithOrg({
 
 /**
  * Superseded unfenced discard (never released). Kept for argument/result
- * compatibility; it deletes only at an `expectedVersion` when one is given.
+ * compatibility only: it carries no generation, so it never deletes.
  */
 export const discardJobScanDraft = mutationWithOrg({
   args: {
@@ -217,11 +246,7 @@ export const discardJobScanDraft = mutationWithOrg({
   permissionCode: MANAGE,
   target: { table: TABLE },
   warehouseId: (args) => args.warehouseId,
-  handler: async (ctx, args) => {
-    if (args.expectedVersion !== undefined)
-      await deleteDraftAt(ctx, args.warehouseId, args.expectedVersion);
-    return null;
-  },
+  handler: async () => null,
 });
 
 /**

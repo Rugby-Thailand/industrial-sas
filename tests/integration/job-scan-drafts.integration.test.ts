@@ -50,16 +50,19 @@ const read = async (
   world: Awaited<ReturnType<typeof setup>>,
   warehouseId = world.warehouseId,
 ) => value(await call(world, drafts.readJobScanDraft, { warehouseId }));
+const GEN = "generation-0000-aaaa";
 const write = (
   world: Awaited<ReturnType<typeof setup>>,
   expectedVersion: number,
   tickets: unknown[] = [ticket],
   tabId?: string,
+  generation: string | null = GEN,
 ) =>
   call(world, drafts.writeJobScanDraft, {
     warehouseId: world.warehouseId,
     expectedVersion,
     ...(tabId ? { tabId } : {}),
+    ...(generation ? { generation } : {}),
     location: JSON.stringify({ text: "Dock" }),
     tickets,
   }).then(value);
@@ -152,6 +155,7 @@ describe("resumable job scan drafts", () => {
         { factoryOrder: "FO1", productBarcodeText: "SKU", source: "MANUAL" },
       ],
       clearDraftVersion: 1,
+      clearDraftGeneration: GEN,
     };
     expect(value(await call(world, jobScans.saveJobScans, args))).toMatchObject(
       {
@@ -176,22 +180,30 @@ describe("resumable job scan drafts", () => {
     expect(org?.settings).not.toHaveProperty("jobScanDraftRetentionMinutes");
   });
 
-  it("two tabs: deletes only the revision a tab observed or wrote itself, never another tab's", async () => {
+  it("two tabs: deletes only the generation and revision a tab observed or wrote itself", async () => {
     const world = await setup();
     await internal(world, drafts.setJobScanDraftRetention, {
       orgId: world.orgA,
       minutes: 60,
     });
-    const discard = (expectedVersion: number, tabId?: string) =>
+    const discard = (
+      generation: string | undefined,
+      expectedVersion: number,
+      tabId?: string,
+    ) =>
       call(world, drafts.discardJobScanDraftAt, {
         warehouseId: world.warehouseId,
         expectedVersion,
+        ...(generation ? { generation } : {}),
         ...(tabId ? { tabId } : {}),
       }).then(value);
     const save = (
       requestId: string,
-      clearDraftVersion: number,
-      clearDraftTab: string,
+      fence: {
+        clearDraftGeneration?: string;
+        clearDraftVersion: number;
+        clearDraftTab?: string;
+      },
     ) =>
       call(world, jobScans.saveJobScans, {
         warehouseId: world.warehouseId,
@@ -204,47 +216,88 @@ describe("resumable job scan drafts", () => {
             source: "MANUAL",
           },
         ],
-        clearDraftVersion,
-        clearDraftTab,
+        ...fence,
       }).then(value);
-    // Tab A writes v1; tab B restores v1 and writes v2.
-    expect(await write(world, 0, [ticket], "tab-a")).toMatchObject({
+    const draft = async () =>
+      (await read(world))["draft"] as Record<string, unknown> | null;
+    const GEN_A = "generation-aaaa-0001";
+    const GEN_B = "generation-bbbb-0002";
+    // Tab A creates generation A; tab B restores it (same generation) and
+    // writes v2. A's stale fences keep B's revision.
+    expect(await write(world, 0, [ticket], "tab-a", GEN_A)).toMatchObject({
       written: true,
     });
     expect(
-      await write(world, 1, [{ ...ticket, key: "b" }], "tab-b"),
+      await write(world, 1, [{ ...ticket, key: "b" }], "tab-b", GEN_A),
     ).toMatchObject({ written: true });
-    // Tab A's stale discard and save-clear leave tab B's revision.
-    expect(await discard(1, "tab-a")).toMatchObject({
+    expect(await discard(GEN_A, 1, "tab-a")).toMatchObject({
       error: { code: "STALE_REVISION" },
     });
-    expect(await save("FO-A", 1, "tab-a")).toMatchObject({ written: true });
-    expect((await read(world))["draft"]).toMatchObject({
+    expect(
+      await save("FO-A", {
+        clearDraftGeneration: GEN_A,
+        clearDraftVersion: 1,
+        clearDraftTab: "tab-a",
+      }),
+    ).toMatchObject({ written: true });
+    expect(await draft()).toMatchObject({
       version: 2,
+      generation: GEN_A,
       tickets: [{ key: "b" }],
     });
-    // An unseen version is never deleted, even without a tab token.
-    expect(await discard(5)).toMatchObject({
+    // An update must continue the stored generation.
+    expect(await write(world, 2, [ticket], "tab-c", GEN_B)).toMatchObject({
       error: { code: "STALE_REVISION" },
     });
-    // Tab B's own revision clears with its save, at its version.
-    expect(await save("FO-B", 2, "tab-b")).toMatchObject({ written: true });
-    expect(await read(world)).toEqual({ enabled: true, draft: null });
-    // A tab's own pending autosave may land before its save: still cleared.
-    expect(await write(world, 0, [ticket], "tab-a")).toMatchObject({
+    // B's own revision clears with its save.
+    expect(
+      await save("FO-B", {
+        clearDraftGeneration: GEN_A,
+        clearDraftVersion: 2,
+        clearDraftTab: "tab-b",
+      }),
+    ).toMatchObject({ written: true });
+    expect(await draft()).toBeNull();
+
+    // Delete and recreate: versions restart at 1 under a new generation, and
+    // the old generation's version 1 (or the old tab) never clears it.
+    expect(await write(world, 0, [ticket], "tab-a", GEN_A)).toMatchObject({
       written: true,
     });
-    expect(await write(world, 1, [ticket], "tab-a")).toMatchObject({
-      written: true,
+    expect(await discard(GEN_A, 1, "tab-a")).toMatchObject({ written: true });
+    expect(
+      await write(world, 0, [{ ...ticket, key: "new" }], "tab-b", GEN_B),
+    ).toMatchObject({ written: true });
+    expect(await draft()).toMatchObject({ version: 1, generation: GEN_B });
+    expect(await discard(GEN_A, 1, "tab-a")).toMatchObject({
+      error: { code: "STALE_REVISION" },
     });
-    expect(await save("FO-A2", 1, "tab-a")).toMatchObject({ written: true });
-    expect(await read(world)).toEqual({ enabled: true, draft: null });
-    // Discarding an already-absent draft is a confirmed no-op.
-    expect(await discard(3, "tab-a")).toMatchObject({ written: true });
-    // The superseded unfenced clearDraft flag deletes nothing.
-    expect(await write(world, 0, [ticket], "tab-c")).toMatchObject({
-      written: true,
+    expect(await discard(GEN_A, 1, "tab-b")).toMatchObject({
+      error: { code: "STALE_REVISION" },
     });
+    expect(
+      await save("FO-OLD", {
+        clearDraftGeneration: GEN_A,
+        clearDraftVersion: 1,
+        clearDraftTab: "tab-a",
+      }),
+    ).toMatchObject({ written: true });
+    expect(await draft()).toMatchObject({
+      version: 1,
+      generation: GEN_B,
+      tickets: [{ key: "new" }],
+    });
+
+    // Unfenced or older arguments fail closed: nothing is written or deleted.
+    expect(await write(world, 1, [ticket], "tab-b", null)).toMatchObject({
+      error: { code: "FIELD_INVALID", field: "generation" },
+    });
+    expect(await discard(undefined, 1, "tab-b")).toMatchObject({
+      error: { code: "STALE_REVISION" },
+    });
+    expect(
+      await save("FO-NOGEN", { clearDraftVersion: 1, clearDraftTab: "tab-b" }),
+    ).toMatchObject({ written: true });
     expect(
       value(
         await call(world, jobScans.saveJobScans, {
@@ -262,6 +315,31 @@ describe("resumable job scan drafts", () => {
         }),
       ),
     ).toMatchObject({ written: true });
-    expect((await read(world))["draft"]).toMatchObject({ version: 1 });
+    expect(
+      value(
+        await call(world, drafts.discardJobScanDraft, {
+          warehouseId: world.warehouseId,
+          expectedVersion: 1,
+        }),
+      ),
+    ).toBeNull();
+    expect(await draft()).toMatchObject({ version: 1, generation: GEN_B });
+
+    // A tab's first write still in flight when it saves: its mutations apply
+    // in order, so the save's generation + tab fence clears that first write.
+    expect(await discard(GEN_B, 1)).toMatchObject({ written: true });
+    expect(
+      await write(world, 0, [ticket], "tab-a", "generation-cccc-0003"),
+    ).toMatchObject({ written: true });
+    expect(
+      await save("FO-FIRST", {
+        clearDraftGeneration: "generation-cccc-0003",
+        clearDraftVersion: 0,
+        clearDraftTab: "tab-a",
+      }),
+    ).toMatchObject({ written: true });
+    expect(await draft()).toBeNull();
+    // Discarding an absent draft is a confirmed no-op.
+    expect(await discard(GEN_B, 3, "tab-a")).toMatchObject({ written: true });
   });
 });
