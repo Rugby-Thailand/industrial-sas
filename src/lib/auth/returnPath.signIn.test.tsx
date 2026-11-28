@@ -1,7 +1,6 @@
-import { isValidElement, type ComponentProps } from "react";
+import { render, screen } from "@testing-library/react";
 import { getURLFromRedirectError } from "next/dist/client/components/redirect";
 import { isRedirectError } from "next/dist/client/components/redirect-error";
-import { SignIn } from "@clerk/nextjs";
 import { expect, it, vi } from "vitest";
 import { RETURN_PATH_HEADER } from "./returnPath";
 
@@ -27,7 +26,18 @@ vi.mock("@/components/providers/WorkspaceAccessBoundary", () => ({
 vi.mock("@/components/shell/DesktopShell", () => ({
   DesktopShell: () => null,
 }));
-vi.mock("@clerk/nextjs", () => ({ SignIn: () => null }));
+vi.mock("@clerk/nextjs", () => ({
+  SignIn: ({
+    forceRedirectUrl,
+    fallbackRedirectUrl,
+  }: {
+    forceRedirectUrl?: string;
+    fallbackRedirectUrl: string;
+  }) => <a href={forceRedirectUrl ?? fallbackRedirectUrl}>Continue</a>,
+}));
+vi.mock("@/components/system/PublicInfoNav", () => ({
+  PublicInfoNav: () => null,
+}));
 vi.mock("@/i18n/navigation", () => ({ Link: () => null }));
 vi.mock("@/components/ui/PageHeader", () => ({ PageHeader: () => null }));
 
@@ -68,17 +78,11 @@ it.each([
         params: Promise.resolve({ locale: "th" }),
         searchParams: Promise.resolve(returnTo === null ? {} : { returnTo }),
       });
-      const clerk = tree.props.children.find(
-        (child: unknown) => isValidElement(child) && child.type === SignIn,
+      render(tree);
+      expect(screen.getByRole("link", { name: "Continue" })).toHaveAttribute(
+        "href",
+        path,
       );
-      expect(isValidElement(clerk)).toBe(true);
-      const props = clerk.props as ComponentProps<typeof SignIn>;
-      const finalDestination =
-        props.forceRedirectUrl ?? props.fallbackRedirectUrl;
-      expect(
-        Number(finalDestination === path),
-        `requested ${path}, returned ${finalDestination}`,
-      ).toBe(1);
     } finally {
       vi.unstubAllEnvs();
     }

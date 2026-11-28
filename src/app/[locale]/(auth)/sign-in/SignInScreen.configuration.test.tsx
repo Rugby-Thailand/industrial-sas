@@ -1,4 +1,5 @@
-import { isValidElement, type ReactElement, type ReactNode } from "react";
+import { render, screen } from "@testing-library/react";
+import { isValidElement, type ReactNode } from "react";
 import { getURLFromRedirectError } from "next/dist/client/components/redirect";
 import { isRedirectError } from "next/dist/client/components/redirect-error";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -7,7 +8,14 @@ const auth = vi.hoisted(() =>
   vi.fn(async () => ({ userId: "user_1", orgId: "org_1" })),
 );
 vi.mock("@clerk/nextjs/server", () => ({ auth }));
-vi.mock("@clerk/nextjs", () => ({ SignIn: () => null }));
+vi.mock("@clerk/nextjs", () => ({
+  SignIn: ({ forceRedirectUrl }: { forceRedirectUrl?: string }) => (
+    <a href={forceRedirectUrl}>Continue</a>
+  ),
+}));
+vi.mock("@/components/system/PublicInfoNav", () => ({
+  PublicInfoNav: () => null,
+}));
 vi.mock("@/i18n/navigation", () => ({ Link: () => null }));
 vi.mock("next-intl/server", () => ({
   setRequestLocale: () => undefined,
@@ -27,7 +35,6 @@ vi.mock("@/components/shell/DesktopShell", () => ({
   DesktopShell: () => null,
 }));
 
-import { SignIn } from "@clerk/nextjs";
 import { SetupChecklist } from "@/components/system/SetupChecklist";
 import { readAppAccess } from "@/lib/auth/appAccess";
 import DesktopLayout from "../../(desktop)/layout";
@@ -38,23 +45,6 @@ function containsType(node: ReactNode, type: unknown): boolean {
     return node.some((child) => containsType(child, type));
   if (!isValidElement<{ children?: ReactNode }>(node)) return false;
   return node.type === type || containsType(node.props.children, type);
-}
-
-function findSignIn(
-  node: ReactNode,
-): ReactElement<{ forceRedirectUrl?: string }> | undefined {
-  if (Array.isArray(node)) {
-    for (const child of node) {
-      const found = findSignIn(child);
-      if (found) return found;
-    }
-    return undefined;
-  }
-  if (
-    !isValidElement<{ children?: ReactNode; forceRedirectUrl?: string }>(node)
-  )
-    return undefined;
-  return node.type === SignIn ? node : findSignIn(node.props.children);
 }
 
 beforeEach(() => {
@@ -91,19 +81,9 @@ describe("Clerk configuration at the desktop gate and sign-in", () => {
           returnTo: destination.searchParams.get("returnTo")!,
         }),
       });
-      const form = findSignIn(tree);
-      const rendersClerkSignIn = form ? 1 : 0;
-      const rendersSetupChecklist = containsType(tree, SetupChecklist) ? 1 : 0;
-      expect({ rendersClerkSignIn, rendersSetupChecklist }).toEqual({
-        rendersClerkSignIn: 0,
-        rendersSetupChecklist: 0,
-      });
-      // This is the same protected destination that just redirected back here.
-      if (form) expect(form.props.forceRedirectUrl).toBe("/th/setup");
-      expect(
-        form,
-        "a successful Clerk sign-in cannot satisfy the server's missing-key guard",
-      ).toBeUndefined();
+      render(tree);
+      expect(screen.queryByRole("link", { name: "Continue" })).toBeNull();
+      expect(containsType(tree, SetupChecklist)).toBe(false);
     },
   );
 
@@ -121,6 +101,10 @@ describe("Clerk configuration at the desktop gate and sign-in", () => {
       params: Promise.resolve({ locale: "th" }),
       searchParams: Promise.resolve({ returnTo: "/th/setup" }),
     });
-    expect(findSignIn(tree)?.props.forceRedirectUrl).toBe("/th/setup");
+    render(tree);
+    expect(screen.getByRole("link", { name: "Continue" })).toHaveAttribute(
+      "href",
+      "/th/setup",
+    );
   });
 });

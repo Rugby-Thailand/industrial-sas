@@ -71,6 +71,30 @@ it.each([
     expected,
   );
 });
+it("reattaches a sign-in redirect fragment to the same validated continuation", async () => {
+  vi.mocked(clerkIdentityConfigured).mockReturnValue(true);
+  const original = window.location.href;
+  const returnTo = "/th/hr/leave?view=open&q=a%20b";
+  const signIn = `/th/sign-in?returnTo=${encodeURIComponent(returnTo)}`;
+  try {
+    window.history.replaceState(null, "", `${signIn}#requests`);
+    render(
+      await SignInScreen({
+        params: Promise.resolve({ locale: "th" }),
+        searchParams: Promise.resolve({ returnTo }),
+      }),
+    );
+    const continueLink = screen.getByRole("link", { name: "Continue" });
+    expect(continueLink).toHaveAttribute("href", `${returnTo}#requests`);
+    act(() => {
+      window.history.replaceState(null, "", `${signIn}&returnTo=foreign#other`);
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    expect(continueLink).toHaveAttribute("href", returnTo);
+  } finally {
+    window.history.replaceState(null, "", original);
+  }
+});
 it.each(["th", "en"])(
   "lands a signed-in member on Home in %s",
   async (locale) => {

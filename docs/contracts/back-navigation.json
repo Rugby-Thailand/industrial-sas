@@ -383,11 +383,20 @@
       "expectation": "Authentication owns its entry flow. When identity is unavailable, Retry requests the localized sign-in page again with its validated return intent. The same origin, query and hash survive sign-in and public information links. Operational diagnostics are on the protected setup page.",
       "tests": [
         "src/lib/auth/returnPath.signIn.test.tsx",
+        "src/app/[locale]/HomeLanding.test.tsx",
         "src/app/[locale]/(auth)/sign-in/SignInScreen.configuration.test.tsx",
         "src/components/system/PublicInfoNav.test.tsx",
         "tests/e2e/smoke/routing.spec.ts"
       ],
       "cases": [
+        {
+          "file": "src/app/[locale]/HomeLanding.test.tsx",
+          "name": "reattaches a sign-in redirect fragment to the same validated continuation"
+        },
+        {
+          "file": "tests/e2e/smoke/routing.spec.ts",
+          "name": "a signed-out document redirect carries its task fragment into sign-in"
+        },
         {
           "file": "src/lib/auth/returnPath.signIn.test.tsx",
           "name": "retains the requested protected destination through sign-in: %s"
@@ -421,11 +430,20 @@
       "expectation": "Authentication owns its entry flow. When identity is unavailable, Retry requests the localized sign-in page again with its validated return intent. The same origin, query and hash survive sign-in and public information links. Operational diagnostics are on the protected setup page.",
       "tests": [
         "src/lib/auth/returnPath.signIn.test.tsx",
+        "src/app/[locale]/HomeLanding.test.tsx",
         "src/app/[locale]/(auth)/sign-in/SignInScreen.configuration.test.tsx",
         "src/components/system/PublicInfoNav.test.tsx",
         "tests/e2e/smoke/routing.spec.ts"
       ],
       "cases": [
+        {
+          "file": "src/app/[locale]/HomeLanding.test.tsx",
+          "name": "reattaches a sign-in redirect fragment to the same validated continuation"
+        },
+        {
+          "file": "tests/e2e/smoke/routing.spec.ts",
+          "name": "a signed-out document redirect carries its task fragment into sign-in"
+        },
         {
           "file": "src/lib/auth/returnPath.signIn.test.tsx",
           "name": "retains the requested protected destination through sign-in: %s"

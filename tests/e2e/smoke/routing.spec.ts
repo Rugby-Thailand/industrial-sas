@@ -53,6 +53,17 @@ test.describe("locale routing", () => {
     }
   }
 
+  test("a signed-out document redirect carries its task fragment into sign-in", async ({
+    page,
+  }) => {
+    const target = "/th/hr/leave?status=open";
+    await page.goto(`${target}#requests`);
+    const url = new URL(page.url());
+    expect(url.pathname).toBe("/th/sign-in");
+    expect(url.searchParams.get("returnTo")).toBe(target);
+    expect(url.hash).toBe("#requests");
+  });
+
   test("an unconfigured identity shows no credential form", async ({
     page,
   }) => {
