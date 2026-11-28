@@ -4,6 +4,7 @@ import {
   fireEvent,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { getFunctionName } from "convex/server";
 import {
@@ -12,6 +13,7 @@ import {
   type ReactNode,
 } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type * as WorkspaceModule from "@/components/providers/WorkspaceProvider";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import {
   finishedGoodProduct,
@@ -24,7 +26,21 @@ import { onNavigationBlocked } from "@/lib/navigationGuard";
 import { clearCursorPositions } from "@/hooks/useCursorPagination";
 import { batchTestResponse } from "@tests/fixtures/paginationTestAdapter";
 
-const mocks = vi.hoisted(() => ({ query: vi.fn(), write: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  query: vi.fn(),
+  write: vi.fn(),
+  organizationId: "org-a",
+}));
+vi.mock("@/components/providers/WorkspaceProvider", async (importOriginal) => {
+  const actual = await importOriginal<typeof WorkspaceModule>();
+  return {
+    ...actual,
+    useWorkspace: () => ({
+      ...actual.useWorkspace(),
+      organization: { id: mocks.organizationId, name: "Warehouse team" },
+    }),
+  };
+});
 vi.mock("@/hooks/useDraftKey", () => ({
   useDraftKey: (scope: string) => `${scope}:audit-user`,
 }));
@@ -104,6 +120,8 @@ const batch = {
 let stopHistory: (() => void) | undefined;
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
+  mocks.organizationId = "org-a";
   clearCursorPositions();
   mocks.write.mockReset();
   mocks.query.mockImplementation((name: string) =>
@@ -486,4 +504,409 @@ it("the accepted available-units save consumes its review entry before the next 
   expect(screen.queryByRole("link", { name: "P-C" })).not.toBeInTheDocument();
   await back();
   await waitFor(() => expect(url()).toBe("/en/warehouse?search=origin#stock"));
+});
+const packingSaveCopy = {
+  en: {
+    total: "Batch total quantity",
+    perUnit: "Quantity per pallet",
+    save: "Save draft",
+    saving: "Saving…",
+    hint: "Retry the same request to recover the result safely. Do not start a new batch.",
+    retry: "Retry saved request",
+    stale:
+      "This record changed in another session. Reload the latest version before saving.",
+    saved: "Draft saved. No storage units have been created.",
+    keep: "Keep editing",
+  },
+  th: {
+    total: "จำนวนสินค้ารวมของชุดนี้",
+    perUnit: /^จำนวนต่อ/,
+    save: "บันทึกฉบับร่าง",
+    saving: "กำลังบันทึก…",
+    hint: "ลองคำขอเดิมเพื่อตรวจสอบผลอย่างปลอดภัย อย่าเริ่มชุดใหม่",
+    retry: "ลองคำขอเดิมอีกครั้ง",
+    stale:
+      "ข้อมูลนี้เปลี่ยนจากการใช้งานอื่นแล้ว กรุณาโหลดข้อมูลล่าสุดก่อนบันทึก",
+    saved: "บันทึกฉบับร่างแล้ว ยังไม่ได้สร้างหน่วยจัดเก็บ",
+    keep: "แก้ไขต่อ",
+  },
+};
+function packingDraft(locale: "en" | "th") {
+  const text = packingSaveCopy[locale];
+  window.history.pushState(
+    {},
+    "",
+    `/${locale}/finished-goods/products/product-a/packing?search=keep#units`,
+  );
+  renderWithIntl(
+    <NavigationGuardProvider>
+      <PackingScreen productId="product-a" />
+    </NavigationGuardProvider>,
+    { locale, workspace: false, preserveProviders: true },
+  );
+  fireEvent.change(screen.getByRole("spinbutton", { name: text.total }), {
+    target: { value: "100" },
+  });
+  fireEvent.change(screen.getByRole("spinbutton", { name: text.perUnit }), {
+    target: { value: "50" },
+  });
+  return text;
+}
+it.each(["en", "th"] as const)(
+  "%s: Packing save draft receipt: native Back during pending stays, a lost response keeps the exact retry, and a stale retry is refused (UX-176)",
+  async (locale) => {
+    let lose!: (error: Error) => void;
+    mocks.write
+      .mockReturnValueOnce(
+        new Promise((_resolve, reject) => {
+          lose = reject;
+        }),
+      )
+      .mockResolvedValueOnce({
+        ok: true,
+        requestId: "request-a",
+        value: { written: false, error: { code: "STALE_REVISION" } },
+      });
+    const text = packingDraft(locale);
+    const page = url();
+    fireEvent.click(screen.getByRole("button", { name: text.save }));
+    await waitFor(() => expect(mocks.write).toHaveBeenCalledOnce());
+    const sending = screen
+      .getAllByText(text.saving)
+      .find((node) => node.closest("[role=status]"));
+    expect(sending).toBeVisible();
+    const blocked = vi.fn();
+    const unsubscribe = onNavigationBlocked(blocked);
+    try {
+      await back();
+      await waitFor(() => expect(blocked).toHaveBeenCalled());
+      expect(url()).toBe(page);
+    } finally {
+      unsubscribe();
+    }
+    await act(async () => lose(new Error("Lost response")));
+    // Settled, the blocked Back asks about the dirty draft; keep editing.
+    fireEvent.click(await screen.findByRole("button", { name: text.keep }));
+    const retry = await screen.findByRole("button", { name: text.retry });
+    const uncertain = retry.closest("[tabindex='-1']") as HTMLElement;
+    expect(uncertain).toHaveTextContent(text.hint);
+    expect(
+      JSON.parse(
+        localStorage.getItem(
+          "fg-batch-packing:audit-user:warehouse-a:new:product-a",
+        )!,
+      ).pending,
+    ).toBeDefined();
+    retry.focus();
+    fireEvent.click(retry);
+    await waitFor(() => expect(mocks.write).toHaveBeenCalledTimes(2));
+    expect(mocks.write.mock.calls[1]?.[0]).toEqual(
+      mocks.write.mock.calls[0]?.[0],
+    );
+    await waitFor(() =>
+      expect(within(uncertain).getByRole("alert")).toHaveTextContent(
+        text.stale,
+      ),
+    );
+    // A definite refusal releases the command and its retry; focus stays here.
+    expect(
+      screen.queryByRole("button", { name: text.retry }),
+    ).not.toBeInTheDocument();
+    expect(uncertain).toHaveFocus();
+    expect(
+      JSON.parse(
+        localStorage.getItem(
+          "fg-batch-packing:audit-user:warehouse-a:new:product-a",
+        )!,
+      ).pending,
+    ).toBeUndefined();
+    expect(url()).toBe(page);
+  },
+);
+/** Both packing routes render PackingScreen; a new route is a new mount. */
+function PackingRoutes() {
+  const path = useSyncExternalStore(
+    (listener) => {
+      window.addEventListener("app-query-state", listener);
+      window.addEventListener("popstate", listener);
+      return () => {
+        window.removeEventListener("app-query-state", listener);
+        window.removeEventListener("popstate", listener);
+      };
+    },
+    () => window.location.pathname,
+  );
+  const batchId = /\/finished-goods\/batches\/([^/]+)$/.exec(path)?.[1];
+  return batchId ? (
+    <PackingScreen key={path} batchId={batchId} />
+  ) : path.endsWith("/products/product-a/packing") ? (
+    <PackingScreen key={path} productId="product-a" />
+  ) : null;
+}
+const draftBatch = {
+  ...batch,
+  status: "DRAFT",
+  revision: 1,
+  totalQuantity: 100,
+  splitMode: "CAPACITY",
+  capacity: 50,
+  packages: [
+    { quantity: 50, dimensionsChecked: false },
+    { quantity: 50, dimensionsChecked: false },
+  ],
+};
+const batchDraftKey = "fg-batch-packing:audit-user:warehouse-a:batch:batch-a";
+const newDraftKey = "fg-batch-packing:audit-user:warehouse-a:new:product-a";
+const noticeKey = (
+  organization = "org-a",
+  warehouse = "warehouse-a",
+  batchId = "batch-a",
+) =>
+  `fg-packing-saved:fg-batch-packing:audit-user:${organization}:${warehouse}:${batchId}`;
+const notice = (revision = 1, expiresAt = Date.now() + 30_000) =>
+  JSON.stringify({
+    requestId: "00000000-0000-4000-8000-000000000001",
+    revision,
+    expiresAt,
+  });
+const savedAnswer = {
+  ok: true,
+  requestId: "request-a",
+  value: {
+    written: true,
+    documentId: "batch-a",
+    batchId: "batch-a",
+    revision: 1,
+    replayed: true,
+    palletIds: [] as string[],
+  },
+};
+function liveDraftBatch(revision = 1) {
+  mocks.query.mockImplementation((name: string) =>
+    name.endsWith(":getBatch")
+      ? querySuccess({
+          batch: { ...draftBatch, revision },
+          product: finishedGoodProduct,
+          units: [],
+          editable: true,
+        })
+      : querySuccess(finishedGoodProduct),
+  );
+}
+function mountRoutes(locale: "en" | "th" = "en") {
+  return renderWithIntl(
+    <NavigationGuardProvider>
+      <PackingRoutes />
+    </NavigationGuardProvider>,
+    { locale, workspace: false, preserveProviders: true },
+  );
+}
+function fillNewBatch(locale: "en" | "th") {
+  const text = packingSaveCopy[locale];
+  fireEvent.change(screen.getByRole("spinbutton", { name: text.total }), {
+    target: { value: "100" },
+  });
+  fireEvent.change(screen.getByRole("spinbutton", { name: text.perUnit }), {
+    target: { value: "50" },
+  });
+}
+it.each(["en", "th"] as const)(
+  "%s: a new batch's exact-retried draft save hands one notice to the batch route remount and keeps the origin Back (UX-176)",
+  async (locale) => {
+    const text = packingSaveCopy[locale];
+    liveDraftBatch();
+    let answer!: (value: unknown) => void;
+    mocks.write
+      .mockRejectedValueOnce(new Error("Lost response"))
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+      );
+    window.history.pushState(
+      {},
+      "",
+      `/${locale}/finished-goods/products/product-a/packing?search=keep#units`,
+    );
+    const view = mountRoutes(locale);
+    fillNewBatch(locale);
+    fireEvent.click(screen.getByRole("button", { name: text.save }));
+    fireEvent.click(await screen.findByRole("button", { name: text.retry }));
+    await waitFor(() => expect(mocks.write).toHaveBeenCalledTimes(2));
+    expect(mocks.write.mock.calls[1]?.[0]).toEqual(
+      mocks.write.mock.calls[0]?.[0],
+    );
+    // Back while the exact retry is pending stays on the packing page.
+    const blocked = vi.fn();
+    const unsubscribe = onNavigationBlocked(blocked);
+    try {
+      await back();
+      await waitFor(() => expect(blocked).toHaveBeenCalled());
+    } finally {
+      unsubscribe();
+    }
+    expect(url()).toContain("/products/product-a/packing");
+    await act(async () => answer(savedAnswer));
+    await waitFor(() =>
+      expect(url()).toBe(`/${locale}/finished-goods/batches/batch-a`),
+    );
+    // The batch route's own mount claims the notice once.
+    const shown = await screen.findByText(text.saved);
+    expect(shown.closest("[data-write-receipt]")).toBeVisible();
+    expect(sessionStorage.getItem(noticeKey())).toBeNull();
+    // No draft record carries the notice.
+    expect(localStorage.getItem(batchDraftKey)).not.toContain("expiresAt");
+    expect(localStorage.getItem(newDraftKey)).toBeNull();
+    view.unmount();
+    mountRoutes(locale);
+    expect(screen.getByRole("button", { name: text.save })).toBeInTheDocument();
+    expect(screen.queryByText(text.saved)).toBeNull();
+    await back();
+    await waitFor(() =>
+      expect(url()).toBe("/en/warehouse?search=origin#stock"),
+    );
+  },
+);
+it("an old new-batch save replay keeps a newer destination draft byte-for-byte and shows no displaced notice (UX-176)", async () => {
+  liveDraftBatch();
+  let answer!: (value: unknown) => void;
+  mocks.write.mockReturnValueOnce(
+    new Promise((resolve) => {
+      answer = resolve;
+    }),
+  );
+  window.history.pushState(
+    {},
+    "",
+    "/en/finished-goods/products/product-a/packing?search=keep#units",
+  );
+  mountRoutes();
+  fillNewBatch("en");
+  fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+  await waitFor(() => expect(mocks.write).toHaveBeenCalledOnce());
+  // Another tab already handled this answer and kept editing at revision 2.
+  const sending = JSON.parse(localStorage.getItem(newDraftKey)!);
+  const newer = JSON.stringify({
+    ...sending,
+    pending: undefined,
+    batchId: "batch-a",
+    revision: 2,
+    lot: "NEWER-TAB",
+  });
+  localStorage.setItem(batchDraftKey, newer);
+  await act(async () => answer(savedAnswer));
+  await waitFor(() => expect(url()).toBe("/en/finished-goods/batches/batch-a"));
+  expect(localStorage.getItem(batchDraftKey)).toBe(newer);
+  expect(sessionStorage.getItem(noticeKey())).toBeNull();
+  expect(
+    screen.queryByText("Draft saved. No storage units have been created."),
+  ).toBeNull();
+});
+it("two batch mounts never show the same claimed notice (UX-176)", () => {
+  liveDraftBatch();
+  sessionStorage.setItem(noticeKey(), notice());
+  window.history.pushState({}, "", "/en/finished-goods/batches/batch-a");
+  show(
+    <>
+      <PackingScreen batchId="batch-a" />
+      <PackingScreen batchId="batch-a" />
+    </>,
+  );
+  expect(
+    screen.getAllByText("Draft saved. No storage units have been created."),
+  ).toHaveLength(1);
+  expect(sessionStorage.getItem(noticeKey())).toBeNull();
+});
+it.each([
+  ["a newer live revision", 1, 2, 30_000],
+  ["an expired notice", 1, 1, -1],
+  ["a far-future expiry", 1, 1, 10 * 60_000],
+  ["a displaced draft revision", 3, 1, 30_000],
+] as const)(
+  "a valid same-scope notice for %s is consumed without being shown (UX-176)",
+  (_case, noticeRevision, liveRevision, expiresIn) => {
+    liveDraftBatch(liveRevision);
+    sessionStorage.setItem(
+      noticeKey(),
+      notice(noticeRevision, Date.now() + expiresIn),
+    );
+    window.history.pushState({}, "", "/en/finished-goods/batches/batch-a");
+    show(<PackingScreen batchId="batch-a" />);
+    expect(
+      screen.queryByText("Draft saved. No storage units have been created."),
+    ).toBeNull();
+    expect(sessionStorage.getItem(noticeKey())).toBeNull();
+  },
+);
+it.each([
+  ["another organization", noticeKey("org-b")],
+  ["another warehouse", noticeKey("org-a", "warehouse-b")],
+  ["another batch", noticeKey("org-a", "warehouse-a", "batch-b")],
+  [
+    "another actor",
+    "fg-packing-saved:fg-batch-packing:other-user:org-a:warehouse-a:batch-a",
+  ],
+])(
+  "a valid notice for %s is neither shown nor claimed (UX-176)",
+  (_case, key) => {
+    liveDraftBatch();
+    const stored = notice();
+    sessionStorage.setItem(key, stored);
+    window.history.pushState({}, "", "/en/finished-goods/batches/batch-a");
+    show(<PackingScreen batchId="batch-a" />);
+    expect(
+      screen.queryByText("Draft saved. No storage units have been created."),
+    ).toBeNull();
+    expect(sessionStorage.getItem(key)).toBe(stored);
+  },
+);
+it("a stored pending commit keeps its own recovery notice after reload, not the Save draft receipt (UX-176)", async () => {
+  mocks.write.mockRejectedValueOnce(new Error("Lost response"));
+  window.history.pushState(
+    {},
+    "",
+    "/en/finished-goods/products/product-a/packing?search=keep#units",
+  );
+  const view = show(<PackingScreen productId="product-a" />);
+  packingReview();
+  fireEvent.click(screen.getByRole("button", { name: /^Confirm create/ }));
+  await waitFor(() => expect(mocks.write).toHaveBeenCalledOnce());
+  view.unmount();
+  show(<PackingScreen productId="product-a" />);
+  expect(screen.getByText("Checking the previous save")).toBeVisible();
+  const retry = screen.getByRole("button", { name: "Retry saved request" });
+  expect(document.querySelector("[data-write-receipt]")).toBeNull();
+  mocks.write.mockResolvedValueOnce({
+    ...savedAnswer,
+    value: { ...savedAnswer.value, palletIds: ["unit-a"] },
+  });
+  fireEvent.click(retry);
+  await waitFor(() => expect(mocks.write).toHaveBeenCalledTimes(2));
+  expect(mocks.write.mock.calls[1]?.[0]).toEqual(
+    mocks.write.mock.calls[0]?.[0],
+  );
+});
+it("an available-units repack refusal keeps its own errors and never becomes a save receipt (UX-176)", async () => {
+  openLockedAvailableReview();
+  mocks.write.mockResolvedValueOnce({
+    ok: true,
+    requestId: "repack",
+    value: { written: false, error: { code: "STALE_REVISION" } },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Confirm save" }));
+  const stale = packingSaveCopy.en.stale;
+  const dialog = screen.getByRole("dialog", { name: "Save available units" });
+  expect(await within(dialog).findByText(stale)).toBeVisible();
+  // As before: the dialog and the page's own error line, nothing else.
+  expect(screen.getAllByText(stale)).toHaveLength(2);
+  expect(document.querySelector("[data-write-receipt]")).toBeNull();
+  expect(
+    screen.queryByRole("button", { name: packingSaveCopy.en.retry }),
+  ).toBeNull();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+  );
+  expect(screen.getAllByText(stale)).toHaveLength(1);
+  expect(document.querySelector("[data-write-receipt]")).toBeNull();
 });

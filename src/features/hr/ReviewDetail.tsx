@@ -8,6 +8,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type FormEvent,
@@ -37,6 +38,7 @@ import {
 } from "./DayDetailView";
 import {
   HrInlineError,
+  HrWriteReceipt,
   HrQueryState,
   PlanText,
   SectionTitle,
@@ -337,21 +339,36 @@ function DecisionArea({
     [],
   );
   const disposed = useCallback(() => setReceipt({ kind: "DISPOSE" }), []);
+  // A correction decision's shared write receipt (and its retry) disappears on
+  // success; hand focus to this success receipt, which outlives the form.
+  const receiptFocus = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const active = document.activeElement;
+    if (
+      receipt !== null &&
+      (active === null ||
+        active === document.body ||
+        active.closest("[data-hr-correction-decision]") !== null)
+    )
+      receiptFocus.current?.focus();
+  }, [receipt]);
   return (
     <>
       {receipt === null ? null : (
-        <Notice
-          tone="success"
-          title={t(
-            receipt.kind === "CERTIFY"
-              ? "certified"
-              : receipt.kind === "RETURN"
-                ? "returned"
-                : "disposed",
-          )}
-          {...(receipt.kind === "RETURN" ? { body: t("returnedHint") } : {})}
-          testId="hr-review-receipt"
-        />
+        <div ref={receiptFocus} tabIndex={-1} className="outline-none">
+          <Notice
+            tone="success"
+            title={t(
+              receipt.kind === "CERTIFY"
+                ? "certified"
+                : receipt.kind === "RETURN"
+                  ? "returned"
+                  : "disposed",
+            )}
+            {...(receipt.kind === "RETURN" ? { body: t("returnedHint") } : {})}
+            testId="hr-review-receipt"
+          />
+        </div>
       )}
       {detail.locked ? (
         <Notice
@@ -506,7 +523,11 @@ function CorrectionDecision({
   };
 
   return (
-    <section aria-labelledby="hr-decision-title" className="space-y-4">
+    <section
+      aria-labelledby="hr-decision-title"
+      data-hr-correction-decision=""
+      className="space-y-4"
+    >
       <h3 id="hr-decision-title" className="sr-only">
         {t("decisionTitle")}
       </h3>
@@ -696,7 +717,7 @@ function CorrectionDecision({
         </Button>
       ) : null}
       {changed ? null : (
-        <WriteFeedback
+        <HrWriteReceipt
           state={write.state}
           onRetry={() =>
             void write.retry().then((result) => {

@@ -2,7 +2,8 @@
 import { completeTask } from "@/lib/taskNavigation";
 import { resolveWriteError } from "@/lib/resolveWriteError";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
-import { drafts } from "@/lib/browser/storage";
+import { drafts, sessionPreferences } from "@/lib/browser/storage";
+import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 
 import { useMutation, useQuery } from "convex/react";
 import { useEffect, useRef, useState } from "react";
@@ -12,6 +13,10 @@ import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { QueryGate } from "@/components/system/QueryGate";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/Notice";
+import {
+  WriteReceipt,
+  type WriteReceiptView,
+} from "@/components/ui/WriteReceipt";
 import { CheckboxControl } from "@/components/ui/CheckboxControl";
 import { StickyActionBar } from "@/components/ui/StickyActionBar";
 import { Panel } from "@/components/ui/Panel";
@@ -407,6 +412,42 @@ function readDraft(key: string, fallback: Draft, productId: string): Draft {
     { ...fallback, recoveryBlocked: true },
   );
 }
+/**
+ * A one-time, same-tab notice that a new batch's draft save was accepted
+ * (UX-176). It lives outside every draft record, scoped to actor (`scope`),
+ * organization, warehouse and batch; the batch route claims it once.
+ */
+type SaveNotice = {
+  readonly requestId: string;
+  readonly revision: number;
+  readonly expiresAt: number;
+};
+const SAVE_NOTICE_TTL_MS = 60_000;
+const saveNoticeKey = (
+  scope: string,
+  organizationId: string,
+  warehouseId: string,
+  batchId: string,
+) => `fg-packing-saved:${scope}:${organizationId}:${warehouseId}:${batchId}`;
+const isSaveNotice = (value: unknown): value is SaveNotice =>
+  typeof value === "object" &&
+  value !== null &&
+  "requestId" in value &&
+  typeof value.requestId === "string" &&
+  /^[0-9a-f-]{36}$/.test(value.requestId) &&
+  "revision" in value &&
+  Number.isSafeInteger(value.revision) &&
+  "expiresAt" in value &&
+  typeof value.expiresAt === "number";
+/** Read and remove in one step: a notice that cannot be removed is not shown. */
+function claimSaveNotice(key: string): SaveNotice | null {
+  const notice = sessionPreferences.read(
+    key,
+    (value) => (isSaveNotice(value) ? value : null),
+    null,
+  );
+  return sessionPreferences.remove(key) ? notice : null;
+}
 const optionalNumber = (value: string) =>
   value.trim() ? Number(value) : undefined;
 
@@ -604,6 +645,33 @@ function PackingForm({
   const [localError, setLocalError] = useState("");
   const [storageWarning, setStorageWarning] = useState(false);
   const [saved, setSaved] = useState(false);
+  // Which command owns `op.error`: only a save's answer belongs to its receipt.
+  const [sentKind, setSentKind] = useState<"save" | "commit" | "repack">();
+  const organizationId = useWorkspace().organization?.id;
+  const noticeKey =
+    batch && organizationId
+      ? saveNoticeKey(scope, organizationId, warehouseId, batch._id)
+      : null;
+  // The batch route claims a new batch's save notice once, and shows it only
+  // for this exact accepted revision with no later command or live revision.
+  useEffect(() => {
+    if (!noticeKey || !batch) return;
+    const notice = claimSaveNotice(noticeKey);
+    const now = Date.now();
+    if (
+      notice &&
+      notice.expiresAt > now &&
+      notice.expiresAt <= now + SAVE_NOTICE_TTL_MS &&
+      notice.revision === draft.revision &&
+      batch.revision <= notice.revision &&
+      !draft.pending &&
+      !draft.repackPending &&
+      !draft.reapplied &&
+      !draft.completed
+    )
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the one-time session notice is claimed after commit, so a second mount cannot show it too
+      setSaved(true);
+  }, [noticeKey, batch, draft]);
   const [merged, setMerged] = useState<"applied" | "loaded" | false>(false);
   const mergedStatus = useRef<HTMLParagraphElement>(null);
   // Move focus to a stable status after the review is replaced by the form.
@@ -960,6 +1028,7 @@ function PackingForm({
       }
     }
     const sent = pending;
+    setSentKind("repack");
     await op.run(
       () => repackAvailable({ ...sent.payload, warehouseId }),
       (outcome) => {
@@ -1168,6 +1237,7 @@ function PackingForm({
       );
       return;
     }
+    setSentKind(pending.kind);
     await op.run(
       // Effect-free: a transport failure rejects here and keeps `pending`
       // for an exact retry; every resolved answer (written, refused or
@@ -1209,14 +1279,29 @@ function PackingForm({
             setSaved(true);
             setLocalError("");
             if (!batch && pending.kind === "save") {
+              const destination = `${scope}:${warehouseId}:batch:${result.batchId}`;
+              // An existing batch draft means this answer was already handled
+              // (a replay or another tab) and may hold newer edits: keep it.
               if (
-                !drafts.write(
-                  `${scope}:${warehouseId}:batch:${result.batchId}`,
-                  next,
-                ) ||
+                (!drafts.has(destination) &&
+                  !drafts.write(destination, next)) ||
                 !drafts.remove(key)
               )
                 setStorageWarning(true);
+              if (organizationId)
+                sessionPreferences.write(
+                  saveNoticeKey(
+                    scope,
+                    organizationId,
+                    warehouseId,
+                    result.batchId,
+                  ),
+                  {
+                    requestId: pending.payload.requestId,
+                    revision: result.revision,
+                    expiresAt: Date.now() + SAVE_NOTICE_TTL_MS,
+                  } satisfies SaveNotice,
+                );
               completeTask(
                 batchPath(result.batchId, crossWarehouseId),
                 router.replace,
@@ -1231,6 +1316,37 @@ function PackingForm({
       },
     );
   }
+  // The shared receipt (UX-176) only presents this form's own outcome. The
+  // persisted `draft.pending` command, its exact retry and completion stay here.
+  // A stored commit keeps its own recovery notice; it is never a Save draft.
+  const retryPending =
+    draft.pending?.kind === "save" ? draft.pending : undefined;
+  // Commit and repack answers keep their own error presentation.
+  const saveOwned =
+    retryPending !== undefined || (!draft.pending && sentKind === "save");
+  const saveReceipt: WriteReceiptView | null = retryPending
+    ? op.busy
+      ? { kind: "pending", title: t("copy.saving") }
+      : {
+          kind: op.errorCode === "ACCESS_DENIED" ? "denied" : "uncertain",
+          title: op.error || t("copy.checking-the-previous-save"),
+          body: t(
+            "copy.retry-the-same-request-to-recover-the-result-safely-do-not-start-a-new-b",
+          ),
+          action: (
+            <Button onClick={() => void send(retryPending.kind)}>
+              {t("copy.retry-saved-request")}
+            </Button>
+          ),
+        }
+    : saveOwned && op.error && !localError
+      ? { kind: "refused", title: op.error }
+      : saved
+        ? {
+            kind: "saved",
+            title: t("copy.draft-saved-no-storage-units-have-been-created"),
+          }
+        : null;
   if (!canManage)
     return (
       <>
@@ -1440,7 +1556,10 @@ function PackingForm({
       />
       <IntakeStages stage="packing" simplePacking={draft.simplePacking} />
       <div className="space-y-5">
-        {!review && <ErrorNotice message={localError || op.error} />}
+        {!review && (
+          <ErrorNotice message={localError || (saveOwned ? "" : op.error)} />
+        )}
+        {!review && <WriteReceipt view={saveReceipt} />}
         {product.status !== "ACTIVE" && (
           <Notice
             tone="warning"
@@ -1504,11 +1623,6 @@ function PackingForm({
             title={t("copy.local-recovery-could-not-be-saved")}
           />
         )}
-        {saved && (
-          <p role="status" className="text-success">
-            {t("copy.draft-saved-no-storage-units-have-been-created")}
-          </p>
-        )}
         {draft.repackPending && !reapply && (
           <Notice
             tone="warning"
@@ -1545,7 +1659,7 @@ function PackingForm({
             onReview={() => setReapply(true)}
           />
         )}
-        {draft.pending && !review && (
+        {draft.pending?.kind === "commit" && !review && (
           <Notice
             tone="warning"
             title={t("copy.checking-the-previous-save")}

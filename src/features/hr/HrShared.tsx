@@ -11,6 +11,10 @@ import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Button } from "@/components/ui/button";
 import { DescriptionList } from "@/components/ui/DescriptionList";
 import { Notice } from "@/components/ui/Notice";
+import {
+  WriteReceipt,
+  type WriteReceiptView,
+} from "@/components/ui/WriteReceipt";
 import { StatusBadge, type BadgeTone } from "@/components/ui/StatusBadge";
 import { LOCALES } from "@/i18n/routing";
 import { subscribeHistoryChanges } from "@/lib/browser/appHistory";
@@ -244,6 +248,85 @@ export function WriteFeedback({
         />
       );
   }
+}
+
+/**
+ * The shared write receipt for one HR command (UX-176): it only translates
+ * `useHrWrite` state. The caller keeps the command, its exact retry and Back.
+ * `saved={null}` leaves the success receipt to the caller.
+ */
+export function HrWriteReceipt({
+  state,
+  saved,
+  onRetry,
+}: {
+  readonly state: HrWriteState<unknown>;
+  readonly saved?: string | null;
+  readonly onRetry?: () => void;
+}) {
+  const t = useTranslations("Hr.write");
+  const message = useHrError();
+  const view = ((): WriteReceiptView | null => {
+    switch (state.kind) {
+      case "IDLE":
+        return null;
+      case "PENDING":
+        return { kind: "pending", title: t("saving") };
+      case "SAVED":
+        return saved === null
+          ? null
+          : { kind: "saved", title: saved ?? t("saved") };
+      case "REFUSED":
+        return {
+          kind: "refused",
+          title: message(state.code),
+          body: t("refusedHint"),
+          testId: "hr-write-refused",
+        };
+      case "DENIED":
+        return {
+          kind: "denied",
+          title: t("denied"),
+          body: t("deniedHint"),
+          testId: "hr-write-denied",
+        };
+      case "RECONCILED":
+        return {
+          kind: "recovered",
+          title: t(
+            state.status === "COMMITTED"
+              ? "recoveredSaved"
+              : "recoveredUnknown",
+          ),
+          body: t(
+            state.status === "COMMITTED"
+              ? "recoveredHint"
+              : "recoveredFencedHint",
+          ),
+        };
+      case "UNCERTAIN":
+        return {
+          kind: "uncertain",
+          title: t("uncertain"),
+          body: t(
+            state.recoveryUnavailable
+              ? "recoveryUnavailable"
+              : state.recovery
+                ? "recoveryHint"
+                : "uncertainHint",
+          ),
+          testId: "hr-write-uncertain",
+          action: state.recovery ? (
+            <RecoverWrite recovery={state.recovery} />
+          ) : onRetry === undefined || state.recoveryUnavailable ? null : (
+            <Button type="button" variant="outline" onClick={onRetry}>
+              {t("retrySafely")}
+            </Button>
+          ),
+        };
+    }
+  })();
+  return <WriteReceipt view={view} />;
 }
 
 function RecoverWrite({

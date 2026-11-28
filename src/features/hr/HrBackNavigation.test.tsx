@@ -1,8 +1,14 @@
-import { fireEvent, screen, waitFor, act } from "@testing-library/react";
+import {
+  fireEvent,
+  screen,
+  waitFor,
+  act,
+  within,
+} from "@testing-library/react";
 import { getFunctionName } from "convex/server";
 import { useSyncExternalStore } from "react";
 import type { ComponentProps } from "react";
-import { beforeEach, afterEach, expect, it, vi } from "vitest";
+import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 
 const state = vi.hoisted(() => ({
@@ -588,3 +594,224 @@ it.each([
     ).toBe("/th/hr/review?tab=OPEN&site=w1#queue");
   },
 );
+describe("certify write receipt (UX-176)", () => {
+  const at = (time: string) => Date.parse(`2026-10-09T${time}+07:00`);
+  const copy = {
+    en: {
+      saving: "Saving…",
+      uncertain: "We could not confirm whether this was saved",
+      retry: "Try again safely",
+      stale: "This record changed. Check the latest version",
+      keep: "Keep editing",
+      certified: "Certified",
+    },
+    th: {
+      saving: "กำลังบันทึก…",
+      uncertain: "ยังไม่ทราบว่าบันทึกสำเร็จหรือไม่",
+      retry: "ลองส่งอีกครั้ง",
+      stale: "รายการนี้เปลี่ยนไปแล้ว กรุณาตรวจข้อมูลล่าสุดอีกครั้ง",
+      keep: "แก้ไขต่อ",
+      certified: "รับรองแล้ว",
+    },
+  };
+  // `useHrWrite` owners outlive a test; each test decides its own correction.
+  function open(locale: "en" | "th", id: string) {
+    state.queries.set(getFunctionName(hrRefs.reviewDayDetail), {
+      ok: true,
+      value: {
+        ok: true,
+        timezone: "Asia/Bangkok",
+        today: "2026-10-09",
+        employee: {
+          id: "e7",
+          code: "EMP-007",
+          displayName: "Somsak",
+          linked: true,
+        },
+        detail: {
+          employeeId: "e7",
+          businessDate: "2026-10-09",
+          revision: 1,
+          plan: { kind: "NONWORKING", reason: "UNSCHEDULED" },
+          status: "EXCEPTION",
+          disposition: null,
+          originalStartAt: at("08:30:00"),
+          workedMinutes: 0,
+          outsideShiftMinutes: 0,
+          locked: false,
+          events: [],
+          pendingCorrectionId: id,
+          corrections: [
+            {
+              id,
+              version: 1,
+              status: "PENDING",
+              stale: false,
+              proposedStartAt: at("08:30:00"),
+              proposedEndAt: at("17:30:00"),
+              reason: "Forgot clock-out",
+              submittedAt: at("18:00:00"),
+              history: [],
+            },
+          ],
+        },
+      },
+    });
+    window.history.pushState({}, "", `/${locale}/hr/review?tab=OPEN#list`);
+    const page = () => (
+      <DraftGuardProvider>
+        <HrReviewScreen />
+      </DraftGuardProvider>
+    );
+    const view = renderWithIntl(page(), {
+      locale,
+      workspace: false,
+      preserveProviders: true,
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Somsak/ }));
+    return { rerender: () => view.rerender(page()) };
+  }
+  const location = () =>
+    window.location.pathname + window.location.search + window.location.hash;
+  async function nativeBack() {
+    await act(async () => {
+      window.history.back();
+      await new Promise((resolve) => setTimeout(resolve, 35));
+    });
+  }
+
+  it.each(["en", "th"] as const)(
+    "%s: native Back during a pending Certify keeps the detail, a lost response keeps the exact retry, and a stale retry is refused",
+    async (locale) => {
+      const text = copy[locale];
+      let lose!: (error: Error) => void;
+      state.create
+        .mockReturnValueOnce(
+          new Promise((_resolve, reject) => {
+            lose = reject;
+          }),
+        )
+        .mockResolvedValueOnce({
+          ok: true,
+          requestId: "m",
+          value: { written: false, error: { code: "DECISION_STALE" } },
+        });
+      open(locale, `c-receipt-${locale}`);
+      const detail = location();
+      fireEvent.click(screen.getByTestId("hr-certify"));
+      await waitFor(() => expect(state.create).toHaveBeenCalledOnce());
+      expect(
+        screen.getByText(text.saving).closest("[role=status]"),
+      ).toBeVisible();
+      await nativeBack();
+      expect(
+        await screen.findByTestId("navigation-guard-pending"),
+      ).toBeVisible();
+      expect(location()).toBe(detail);
+      fireEvent.click(screen.getByRole("button", { name: text.keep }));
+      // The response is lost: the same command stays with the caller.
+      await act(async () => lose(new Error("Lost response")));
+      const uncertain = await screen.findByTestId("hr-write-uncertain");
+      expect(within(uncertain).getByRole("alert")).toHaveTextContent(
+        text.uncertain,
+      );
+      const retry = within(uncertain).getByRole("button", {
+        name: text.retry,
+      });
+      retry.focus();
+      fireEvent.click(retry);
+      await waitFor(() => expect(state.create).toHaveBeenCalledTimes(2));
+      expect(state.create.mock.calls[1]?.[0]).toEqual(
+        state.create.mock.calls[0]?.[0],
+      );
+      const refused = await screen.findByTestId("hr-write-refused");
+      expect(refused).toHaveTextContent(text.stale);
+      expect(refused).toHaveAttribute("role", "alert");
+      // The retry unmounted; focus stays in the receipt instead of the body.
+      expect(refused.parentElement).toHaveFocus();
+      expect(screen.queryByTestId("hr-review-receipt")).toBeNull();
+      expect(location()).toBe(detail);
+    },
+  );
+
+  it.each(["en", "th"] as const)(
+    "%s: an exact retry that succeeds hands focus to the decision receipt, which keeps it when the live day turns over",
+    async (locale) => {
+      const text = copy[locale];
+      const id = `c-retry-saved-${locale}`;
+      state.create
+        .mockRejectedValueOnce(new Error("Lost response"))
+        .mockResolvedValueOnce({
+          ok: true,
+          requestId: "m",
+          value: { written: true, documentId: id, replayed: true },
+        });
+      const view = open(locale, id);
+      fireEvent.click(screen.getByTestId("hr-certify"));
+      const uncertain = await screen.findByTestId("hr-write-uncertain");
+      const retry = within(uncertain).getByRole("button", {
+        name: text.retry,
+      });
+      retry.focus();
+      fireEvent.click(retry);
+      const receipt = await screen.findByTestId("hr-review-receipt");
+      expect(state.create.mock.calls[1]?.[0]).toEqual(
+        state.create.mock.calls[0]?.[0],
+      );
+      expect(receipt).toHaveTextContent(text.certified);
+      expect(screen.queryByTestId("hr-write-uncertain")).toBeNull();
+      await waitFor(() => expect(receipt.parentElement).toHaveFocus());
+      // The reactive query turns over to the certified day: the decision
+      // form leaves, and the receipt keeps both its place and focus.
+      const certified = state.queries.get(
+        getFunctionName(hrRefs.reviewDayDetail),
+      ) as { value: { detail: Record<string, unknown> } };
+      state.queries.set(getFunctionName(hrRefs.reviewDayDetail), {
+        ...certified,
+        value: {
+          ...certified.value,
+          detail: {
+            ...certified.value.detail,
+            revision: 2,
+            status: "READY",
+            pendingCorrectionId: undefined,
+            corrections: [],
+            certification: {
+              current: true,
+              disposition: "WORKED",
+              startAt: at("08:30:00"),
+              endAt: at("17:30:00"),
+              reason: "Forgot clock-out",
+              decidedAt: at("18:30:00"),
+              decidedByName: "Reviewer",
+            },
+          },
+        },
+      });
+      act(() => view.rerender());
+      expect(screen.queryByTestId("hr-certify")).toBeNull();
+      expect(screen.getByTestId("hr-review-receipt")).toBe(receipt);
+      expect(receipt.parentElement).toHaveFocus();
+    },
+  );
+
+  it("a successful Certify keeps the caller's decision receipt and releases the next native Back", async () => {
+    state.create.mockResolvedValueOnce({
+      ok: true,
+      requestId: "m",
+      value: { written: true, documentId: "c-receipt-saved", replayed: false },
+    });
+    open("en", "c-receipt-saved");
+    fireEvent.click(screen.getByTestId("hr-certify"));
+    expect(await screen.findByTestId("hr-review-receipt")).toHaveTextContent(
+      copy.en.certified,
+    );
+    // The shared receipt hides its own success: the caller's receipt owns it.
+    expect(screen.queryByText("Saved")).toBeNull();
+    await nativeBack();
+    expect(screen.queryByTestId("navigation-guard-pending")).toBeNull();
+    expect(new URLSearchParams(window.location.search).get("employee")).toBe(
+      null,
+    );
+  });
+});
