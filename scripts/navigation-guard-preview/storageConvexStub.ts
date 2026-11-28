@@ -56,6 +56,16 @@ export function useConvex() {
 
 export function useMutation(reference: Reference) {
   const name = getFunctionName(reference);
+  if (name === "customers/writes:createCustomer") {
+    return async (args: unknown) => {
+      const response = await fetch("/fixture-save?write=create-customer", {
+        method: "POST",
+        body: JSON.stringify(args),
+      });
+      if (!response.ok) throw new Error("Fixture create failed");
+      return { ok: true, value: { ok: true, customerId: "fixture-created" } };
+    };
+  }
   if (name === "storageLayouts/writes:activateStorageBuilding") {
     return async (args: unknown) => {
       const response = await fetch("/fixture-save?write=activate-building", {
@@ -95,6 +105,7 @@ export function useMutation(reference: Reference) {
 
 const loaded = <T>(value: T) => ({ ok: true as const, value });
 const catalogueReads = {
+  "customers/catalogue:viewer": loaded({ canManage: true }),
   "storageLayouts/catalogue:listStorageBuildingsPage": loaded({
     status: "ready",
     page: [fixtureBuilding],
@@ -119,6 +130,37 @@ const catalogueReads = {
     version: fixtureBuilding.version,
   }),
 };
+
+const similarCustomers = loaded(
+  Array.from({ length: 4 }, (_, index) => ({
+    customerId: `fixture-customer-${index}`,
+    name: `บริษัท Acme ${index + 1}`,
+    code: `C-000${index + 1}`,
+    status: "ACTIVE",
+  })),
+);
+
+export function useQueries(
+  queries: Record<string, { query: Reference; args: unknown }>,
+) {
+  return Object.fromEntries(
+    Object.entries(queries).map(([key, { query, args }]) => {
+      if (getFunctionName(query) === "customers/catalogue:suggestCustomerCode")
+        return [key, { ok: true, value: "C-0005" }];
+      if (
+        getFunctionName(query) === "customers/catalogue:findSimilarCustomers"
+      ) {
+        return [
+          key,
+          (args as { name: string }).name === "บริษัท Acme"
+            ? similarCustomers
+            : loaded([]),
+        ];
+      }
+      return [key, undefined];
+    }),
+  );
+}
 
 export function useQuery(reference: Reference, args: unknown) {
   if (args === "skip") return undefined;

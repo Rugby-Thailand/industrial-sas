@@ -458,23 +458,73 @@ function CustomerFormBody({
           />
         ) : null}
         <div className="grid gap-4 rounded-lg border border-border bg-surface p-4 sm:grid-cols-[minmax(0,1fr)_10rem]">
-          <FormField
-            id={`${idPrefix}-name`}
-            label={t("name")}
-            required
-            hint={t("nameHint")}
-            error={fieldError("name")}
-          >
-            {(props) => (
-              <Input
-                {...props}
-                {...field("name")}
-                ref={nameRef}
-                autoComplete="off"
-                maxLength={200}
-              />
-            )}
-          </FormField>
+          <div className="min-w-0">
+            <FormField
+              id={`${idPrefix}-name`}
+              label={t("name")}
+              required
+              hint={t("nameHint")}
+              error={fieldError("name")}
+            >
+              {(props) => (
+                <Input
+                  {...props}
+                  {...field("name")}
+                  ref={nameRef}
+                  autoComplete="off"
+                  maxLength={200}
+                />
+              )}
+            </FormField>
+            {matches.length > 0 ? (
+              <Notice
+                layout="inline"
+                tone="warning"
+                role="status"
+                title={t("similarTitle")}
+                body={t("similarBody")}
+                className="mt-2"
+                testId="customer-similar"
+              >
+                <ul className="space-y-1">
+                  {matches.slice(0, 3).map((match, index) => (
+                    <li
+                      key={match.customerId}
+                      className="flex flex-wrap items-center justify-between gap-x-2"
+                    >
+                      <span className="min-w-0 flex-[1_1_8rem]">
+                        <span
+                          id={`${idPrefix}-match-${index}-name`}
+                          className="block text-sm font-medium wrap-anywhere text-text"
+                        >
+                          {match.name}
+                        </span>
+                        <span
+                          id={`${idPrefix}-match-${index}-code`}
+                          className="block text-xs wrap-anywhere text-muted"
+                        >
+                          <span className="font-mono">{match.code}</span>
+                          {match.status === "ARCHIVED"
+                            ? ` · ${t("statusArchived")}`
+                            : null}
+                        </span>
+                      </span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        aria-describedby={`${idPrefix}-match-${index}-name ${idPrefix}-match-${index}-code`}
+                        className="min-h-11 max-w-full justify-start px-2 whitespace-normal sm:min-h-8"
+                        onClick={() => openExisting(match.customerId)}
+                      >
+                        {t("useThisCustomer")}
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              </Notice>
+            ) : null}
+          </div>
           <FormField
             id={`${idPrefix}-code`}
             label={t("codeLabel")}
@@ -507,49 +557,6 @@ function CustomerFormBody({
               />
             )}
           </FormField>
-          {matches.length > 0 ? (
-            <Notice
-              layout="panel"
-              tone="warning"
-              role="status"
-              title={t("similarTitle")}
-              body={t("similarBody")}
-              className="min-w-0 sm:col-span-2"
-              testId="customer-similar"
-            >
-              <ul className="divide-y divide-border">
-                {matches.map((match) => (
-                  <li
-                    key={match.customerId}
-                    // Phones stack the action under the identity; sm+ puts it
-                    // beside, and long names or codes wrap rather than push it.
-                    className="flex flex-col items-start gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
-                  >
-                    <span className="min-w-0 sm:flex-1">
-                      <span className="block text-sm font-medium wrap-anywhere text-text">
-                        {match.name}
-                      </span>
-                      <span className="mt-1 block text-xs wrap-anywhere text-muted">
-                        <span className="font-mono">{match.code}</span>
-                        {match.status === "ARCHIVED"
-                          ? ` · ${t("statusArchived")}`
-                          : null}
-                      </span>
-                    </span>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      className="max-w-full"
-                      onClick={() => openExisting(match.customerId)}
-                    >
-                      {t("useThisCustomer")}
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            </Notice>
-          ) : null}
         </div>
 
         <CollapsibleSection

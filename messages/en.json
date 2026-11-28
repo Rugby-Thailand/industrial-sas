@@ -1134,7 +1134,7 @@
     "codeHint": "Leave blank to use {code}.",
     "codeHintGeneric": "Leave blank to number it automatically.",
     "codeFixedHint": "The code cannot be changed.",
-    "similarTitle": "A customer with this name already exists",
+    "similarTitle": "Possible matches",
     "similarBody": "Open it instead of adding it twice, or save if this is a different customer.",
     "useThisCustomer": "Use this customer",
     "notProvided": "Not provided",

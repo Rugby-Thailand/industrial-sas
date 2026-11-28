@@ -1244,11 +1244,45 @@ describe("new customer", () => {
     render(<NewCustomerForm />);
     type(/Customer name/, "บริษัท ไทยรุ่งเรือง");
     const hint = await screen.findByTestId("customer-similar");
-    expect(hint).toHaveTextContent("A customer with this name already exists");
+    expect(hint).toHaveTextContent("Possible matches");
+    expect(
+      within(hint).getByRole("button", { name: "Use this customer" }),
+    ).toHaveAccessibleDescription(/C-0007/);
     await chooseExisting("/master-data/customers/customer-a");
     expect(mocks.queryArgs.get(SIMILAR)).toEqual({
       name: "บริษัท ไทยรุ่งเรือง",
     });
+  });
+
+  it("keeps three duplicate choices next to the name and lets the customer save", async () => {
+    const name = "Acme";
+    const create = mutationFor(CREATE);
+    mocks.queries.set(SIMILAR, {
+      ok: true,
+      value: Array.from({ length: 5 }, (_, index) => ({
+        customerId: `customer-${index}`,
+        code: `C-000${index + 1}`,
+        name: `${name} ${index + 1}`,
+        status: "ACTIVE",
+      })),
+    });
+    render(<NewCustomerForm />);
+    const input = screen.getByRole("textbox", { name: /Customer name/ });
+    fireEvent.change(input, { target: { value: name } });
+    const hint = await screen.findByTestId("customer-similar");
+    expect(input.parentElement?.nextElementSibling).toBe(hint);
+    const choices = within(hint).getAllByRole("button", {
+      name: "Use this customer",
+    });
+    expect(choices).toHaveLength(3);
+    expect(choices[2]).toHaveAccessibleDescription(/Acme 3 C-0003/);
+    expect(create).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save customer" }));
+    });
+    expect(create).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ name }),
+    );
   });
 
   it("warns on a failed tax ID check digit and still saves the digits with leading zeros", async () => {
