@@ -363,8 +363,16 @@ export interface HrUnreadSummary {
   readonly linked: boolean;
   /** Each 0..UNREAD_BADGE_CAP; a value equal to the cap means "at least". */
   readonly counts: HrUnreadCounts;
-  /** Sum of `counts` (0..6 × cap); ≥ cap renders "99+". */
+  /**
+   * The employee's own unread notices (0..4 × cap), as older clients count
+   * them; ≥ cap renders "99+".
+   */
   readonly total: number;
+  /**
+   * Reviewer work still waiting (live access-checked), absent from servers
+   * that predate reviewer notices. The Notifications tile adds it.
+   */
+  readonly reviewTotal?: number;
 }
 
 export const ZERO_UNREAD_COUNTS: HrUnreadCounts = Object.freeze({
@@ -379,8 +387,10 @@ export const ZERO_UNREAD_COUNTS: HrUnreadCounts = Object.freeze({
 /** The count a tile shows, or undefined for an unbadged tile. */
 export function badgeCount(
   badge: QuickMenuBadge | undefined,
-  summary: Pick<HrUnreadSummary, "counts" | "total">,
+  summary: Pick<HrUnreadSummary, "counts" | "total" | "reviewTotal">,
 ): number | undefined {
   if (badge === undefined) return undefined;
-  return badge === "AGGREGATE" ? summary.total : summary.counts[badge];
+  return badge === "AGGREGATE"
+    ? summary.total + (summary.reviewTotal ?? 0)
+    : summary.counts[badge];
 }

@@ -91,6 +91,7 @@ export const TENANT_TABLES = [
   "hrAnnouncements",
   "hrAnnouncementRecipients",
   "hrNotifications",
+  "hrReviewNotices",
   "hrNotificationBatches",
   "hrPayslipImports",
   "hrPayslipRows",
@@ -258,6 +259,11 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
   {
     table: "hrNotifications",
     key: ["orgId", "employeeId", "eventKey"],
+    condition: ALWAYS,
+  },
+  {
+    table: "hrReviewNotices",
+    key: ["orgId", "recipientUserId", "eventKey"],
     condition: ALWAYS,
   },
   {
@@ -501,6 +507,13 @@ export const BOUNDED_LOOKUP_CONTRACTS: readonly LookupContract[] = [
     table: "hrNotifications",
     key: ["orgId", "employeeId", "unread", "event"],
   },
+  // Reviewer badges: one bounded take per review event, then live access.
+  {
+    table: "hrReviewNotices",
+    key: ["orgId", "recipientUserId", "unread", "event"],
+  },
+  // Resolution of one request's notices for every recipient.
+  { table: "hrReviewNotices", key: ["orgId", "resourceId", "event"] },
 ] as const;
 
 export type IndexFacts = {

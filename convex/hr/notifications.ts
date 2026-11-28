@@ -20,7 +20,17 @@ import {
   type HrUnreadSummary,
 } from "../model/home/quickMenu";
 import { canReviewAs } from "./policies";
-import { fail, hrCommand, linkedEmployee } from "./shared";
+import {
+  employeeReviewIdentities,
+  fail,
+  holds,
+  hrCommand,
+  linkedEmployee,
+  reviewAccess,
+  reviewScope,
+  type Employee,
+  type ReviewScope,
+} from "./shared";
 
 type Notification = Doc<"hrNotifications">;
 /** Complete bounded reads use take internally, avoiding a second reactive paginate call. */
@@ -65,22 +75,59 @@ export async function deliverNotification(
 export const MAX_REVIEW_RECIPIENTS = 3;
 /** Members examined for an HR fallback when nobody closer can review. */
 export const REVIEW_FALLBACK_MEMBER_SCAN = 100;
-type ReviewEvent = "LEAVE_SUBMITTED" | "CORRECTION_SUBMITTED";
+export type ReviewEvent = "LEAVE_SUBMITTED" | "CORRECTION_SUBMITTED";
+/** Review events live in `hrReviewNotices`; never in an employee's own list. */
+export const REVIEW_EVENTS: ReadonlySet<string> = new Set<ReviewEvent>([
+  "LEAVE_SUBMITTED",
+  "CORRECTION_SUBMITTED",
+]);
+type ReviewNotice = Doc<"hrReviewNotices">;
+
+/** Operators can stop creating reviewer notices without touching data. */
+export const reviewNoticesEnabled = () =>
+  process.env.HR_REVIEW_NOTICES_DISABLED !== "true";
+
+/**
+ * Whether a member (by user) may review this employee right now, with the
+ * same rules as `reviewAccess` for a signed-in reviewer: never the
+ * employee's current or any former account (complete bounded identity
+ * history), an HR administrator covering the site, or the employee's
+ * supervisor holding team review for the site.
+ */
+export async function userMayReview(
+  ctx: TenantFunctionContext,
+  userId: string,
+  employee: Employee,
+): Promise<boolean> {
+  if (
+    employee.userId === userId ||
+    employee.reviewExcludedUserIds?.includes(userId as Id<"users">)
+  )
+    return false;
+  const identities = await employeeReviewIdentities(ctx, employee);
+  if (identities === null || identities.has(userId as Id<"users">))
+    return false;
+  if (await canReviewAs(ctx, userId, employee, true)) return true;
+  return (
+    employee.supervisorUserId === userId &&
+    (await canReviewAs(ctx, userId, employee))
+  );
+}
 
 /**
  * Tell the people who can act on an employee's new request (UX-032): the
- * employee's supervisor when they can review them; otherwise HR reviewers
+ * employee's supervisor when they may review them; otherwise HR reviewers
  * already associated with the employee (earlier reviewers, the HR member
  * who keeps the record); otherwise up to `MAX_REVIEW_RECIPIENTS` HR
- * reviewers covering the employee's site from a bounded member scan. Each
- * recipient is verified with the same site and permission check, never the
- * employee's own (or former) account. Recipients need a linked employee
- * row, which is where in-app notifications live; delivery is idempotent per
- * recipient and `eventKey`. Returns how many were notified.
+ * reviewers covering the site from a bounded member scan. Notices are bound
+ * to the reviewer's user (an employee row is not needed and relinking one
+ * moves nothing) and are idempotent per recipient and `eventKey`. Reads
+ * re-check access, so a notice never outlives the reviewer's scope.
+ * Returns how many reviewers were notified.
  */
 export async function notifyReviewers(
   ctx: TenantFunctionContext,
-  employee: Doc<"hrEmployees">,
+  employee: Employee,
   input: {
     readonly event: ReviewEvent;
     readonly eventKey: string;
@@ -88,51 +135,58 @@ export async function notifyReviewers(
     readonly businessDate?: string;
   },
 ): Promise<number> {
+  if (!reviewNoticesEnabled()) return 0;
   const tried = new Set<string>();
-  const recipients: Id<"hrEmployees">[] = [];
-  const consider = async (userId: string, requireAdmin: boolean) => {
+  const recipients: Id<"users">[] = [];
+  const consider = async (userId: string) => {
     if (recipients.length >= MAX_REVIEW_RECIPIENTS || tried.has(userId)) return;
     tried.add(userId);
-    if (employee.reviewExcludedUserIds?.includes(userId as Id<"users">)) return;
-    if (!(await canReviewAs(ctx, userId, employee, requireAdmin))) return;
-    const row = await ctx.tenantDb
-      .byIndex<Doc<"hrEmployees">>("hrEmployees", "by_orgId_userId", [
-        { field: "userId", value: userId },
-      ])
-      .first();
-    if (row !== null && row._id !== employee._id) recipients.push(row._id);
+    if (await userMayReview(ctx, userId, employee))
+      recipients.push(userId as Id<"users">);
   };
   if (employee.supervisorUserId !== undefined)
-    await consider(employee.supervisorUserId, false);
+    await consider(employee.supervisorUserId);
   if (recipients.length === 0)
     for (const userId of [
       ...(employee.reviewerUserIds ?? []),
       employee.updatedByUserId,
       employee.createdByUserId,
     ])
-      await consider(userId, true);
+      await consider(userId);
   if (recipients.length === 0) {
     // An organization above the scan bound needs supervisors assigned; the
     // review queues stay complete either way.
     const members = await ctx.members.listActive(REVIEW_FALLBACK_MEMBER_SCAN);
     for (const member of members ?? []) {
       if (recipients.length >= MAX_REVIEW_RECIPIENTS) break;
-      await consider(member.userId, true);
+      await consider(member.userId);
     }
   }
-  for (const recipient of recipients)
-    await deliverNotification(ctx, {
-      employeeId: recipient,
+  for (const recipientUserId of recipients) {
+    const existing = await ctx.tenantDb
+      .byIndex<ReviewNotice>(
+        "hrReviewNotices",
+        "by_orgId_recipientUserId_eventKey",
+        [
+          { field: "recipientUserId", value: recipientUserId },
+          { field: "eventKey", value: input.eventKey },
+        ],
+      )
+      .unique();
+    if (existing !== null) continue;
+    await ctx.tenantDb.insert("hrReviewNotices", {
+      recipientUserId,
       event: input.event,
-      // The employee's name; the screen supplies the localized event text.
-      title: `${employee.displayName} · ${employee.code}`,
       eventKey: input.eventKey,
       resourceId: input.resourceId,
       subjectEmployeeId: employee._id,
       ...(input.businessDate === undefined
         ? {}
         : { businessDate: input.businessDate }),
+      unread: true,
+      createdAt: Date.now(),
     });
+  }
   return recipients.length;
 }
 
@@ -140,23 +194,38 @@ export async function notifyReviewers(
 const MAX_RESOLVED_PER_REQUEST = 50;
 
 /**
- * Settle every recipient's reviewer notification for one request once it is
- * decided or withdrawn: it leaves their unread badges, and the row records
- * when the work was resolved. Already read rows keep their read time.
+ * Settle every recipient's notice for one request once it is decided,
+ * withdrawn or adjusted by HR: it leaves their unread badges and records
+ * when the work was resolved. Legacy copies stored as employee
+ * notifications (before reviewer notices had their own table) are settled
+ * too; nothing is deleted.
  */
 export async function resolveReviewNotifications(
   ctx: TenantFunctionContext,
   event: ReviewEvent,
   resourceId: string,
 ): Promise<void> {
-  const rows = await ctx.tenantDb
+  const at = Date.now();
+  const notices = await ctx.tenantDb
+    .byIndex<ReviewNotice>("hrReviewNotices", "by_orgId_resourceId_event", [
+      { field: "resourceId", value: resourceId },
+      { field: "event", value: event },
+    ])
+    .take(MAX_RESOLVED_PER_REQUEST);
+  for (const row of notices)
+    if (row.resolvedAt === undefined || row.unread)
+      await ctx.tenantDb.patch("hrReviewNotices", row._id, {
+        unread: false,
+        readAt: row.readAt ?? at,
+        resolvedAt: row.resolvedAt ?? at,
+      });
+  const legacy = await ctx.tenantDb
     .byIndex<Notification>("hrNotifications", "by_orgId_resourceId_event", [
       { field: "resourceId", value: resourceId },
       { field: "event", value: event },
     ])
     .take(MAX_RESOLVED_PER_REQUEST);
-  const at = Date.now();
-  for (const row of rows)
+  for (const row of legacy)
     if (row.resolvedAt === undefined || row.unread)
       await ctx.tenantDb.patch("hrNotifications", row._id, {
         unread: false,
@@ -164,6 +233,171 @@ export async function resolveReviewNotifications(
         resolvedAt: row.resolvedAt ?? at,
       });
 }
+
+/**
+ * The actor's view of one of their notices, or null when it is not theirs
+ * or they may no longer review its employee (revoked role or site, changed
+ * reporting line, the actor's own or former record). Names come from the
+ * current employee row, never from a stored copy.
+ */
+async function visibleNotice(
+  ctx: TenantFunctionContext,
+  scope: ReviewScope,
+  row: ReviewNotice | null,
+  grants: Map<string, Promise<boolean>>,
+) {
+  if (row === null || row.recipientUserId !== ctx.tenant.actor._id) return null;
+  const employee = await ctx.tenantDb.get<Employee>(
+    "hrEmployees",
+    row.subjectEmployeeId,
+  );
+  if (
+    employee === null ||
+    (await reviewAccess(ctx, scope, employee, grants)) !== null
+  )
+    return null;
+  return {
+    _id: row._id,
+    event: row.event,
+    resourceId: row.resourceId,
+    subjectEmployeeId: row.subjectEmployeeId,
+    ...(row.businessDate === undefined
+      ? {}
+      : { businessDate: row.businessDate }),
+    title: `${employee.displayName} · ${employee.code}`,
+    unread: row.unread,
+    createdAt: row.createdAt,
+    ...(row.readAt === undefined ? {} : { readAt: row.readAt }),
+    ...(row.resolvedAt === undefined ? {} : { resolvedAt: row.resolvedAt }),
+  };
+}
+
+/** Live-checked unread reviewer notices per event, `UNREAD_BADGE_CAP` max. */
+async function reviewUnreadCounts(
+  ctx: TenantFunctionContext,
+): Promise<Record<ReviewEvent, number>> {
+  const scope = await reviewScope(ctx);
+  const grants = new Map<string, Promise<boolean>>();
+  const counts: Record<ReviewEvent, number> = {
+    LEAVE_SUBMITTED: 0,
+    CORRECTION_SUBMITTED: 0,
+  };
+  for (const event of REVIEW_EVENTS as ReadonlySet<ReviewEvent>) {
+    const rows = await ctx.tenantDb
+      .byIndex<ReviewNotice>(
+        "hrReviewNotices",
+        "by_orgId_recipientUserId_unread_event_createdAt",
+        [
+          { field: "recipientUserId", value: ctx.tenant.actor._id },
+          { field: "unread", value: true },
+          { field: "event", value: event },
+        ],
+      )
+      .take(UNREAD_BADGE_CAP);
+    for (const row of rows)
+      if ((await visibleNotice(ctx, scope, row, grants)) !== null)
+        counts[event] += 1;
+  }
+  return counts;
+}
+
+/**
+ * The actor's reviewer notices, newest first, a page at a time. Rows they
+ * may no longer act on are left out (their state is kept, not deleted).
+ */
+export const reviewList = queryWithOrg({
+  args: {
+    cursor: v.optional(v.string()),
+    limit: v.optional(v.number()),
+    unreadOnly: v.optional(v.boolean()),
+  },
+  returns: v.any(),
+  permissionCode: HR_PERMISSION.teamReview,
+  target: { table: "hrReviewNotices" },
+  handler: async (ctx, args) => {
+    const limit = Number.isFinite(args.limit)
+      ? Math.max(1, Math.min(30, Math.floor(args.limit!)))
+      : 20;
+    const recipient = [
+      { field: "recipientUserId", value: ctx.tenant.actor._id },
+      ...(args.unreadOnly ? [{ field: "unread", value: true }] : []),
+    ];
+    const page = await ctx.tenantDb
+      .byIndex<ReviewNotice>(
+        "hrReviewNotices",
+        args.unreadOnly
+          ? "by_orgId_recipientUserId_unread_createdAt"
+          : "by_orgId_recipientUserId_createdAt",
+        recipient,
+      )
+      .page({
+        limit,
+        order: "desc",
+        ...(args.cursor ? { cursor: args.cursor } : {}),
+      });
+    const scope = await reviewScope(ctx);
+    const grants = new Map<string, Promise<boolean>>();
+    const items = [];
+    for (const row of page.page) {
+      const notice = await visibleNotice(ctx, scope, row, grants);
+      if (notice !== null) items.push(notice);
+    }
+    const counts = await reviewUnreadCounts(ctx);
+    const unread = counts.LEAVE_SUBMITTED + counts.CORRECTION_SUBMITTED;
+    return {
+      ok: true as const,
+      items,
+      nextCursor: page.isDone ? null : page.continueCursor,
+      unreadCount: unread,
+      unreadCountComplete:
+        counts.LEAVE_SUBMITTED < UNREAD_BADGE_CAP &&
+        counts.CORRECTION_SUBMITTED < UNREAD_BADGE_CAP,
+    };
+  },
+});
+
+/** Mark one reviewer notice read, only while the actor may still see it. */
+export const reviewMarkOne = mutationWithOrg({
+  args: { requestId: v.string(), noticeId: v.string() },
+  returns: v.any(),
+  permissionCode: HR_PERMISSION.teamReview,
+  target: { table: "hrReviewNotices" },
+  handler: async (ctx, args) =>
+    await hrCommand(ctx, {
+      operation: "hr.reviewNotices.markOne",
+      requestId: args.requestId,
+      payload: args,
+      table: "hrReviewNotices",
+      replay: async (id) => {
+        const row = await ctx.tenantDb.get<ReviewNotice>("hrReviewNotices", id);
+        return row?.recipientUserId === ctx.tenant.actor._id
+          ? { readAt: row.readAt ?? null }
+          : null;
+      },
+      run: async () => {
+        const row = await ctx.tenantDb.get<ReviewNotice>(
+          "hrReviewNotices",
+          args.noticeId,
+        );
+        if (
+          (await visibleNotice(ctx, await reviewScope(ctx), row, new Map())) ===
+            null ||
+          row === null
+        )
+          return fail("NOT_FOUND");
+        const readAt = row.readAt ?? Date.now();
+        await ctx.tenantDb.patch("hrReviewNotices", row._id, {
+          unread: false,
+          readAt,
+        });
+        return {
+          documentId: row._id,
+          extra: { readAt },
+          changes: [{ field: "unread", to: "false" }],
+        };
+      },
+    }),
+});
 
 export const list = queryWithOrg({
   args: {
@@ -204,11 +438,14 @@ export const list = queryWithOrg({
         ],
       ),
     );
+    // Reviewer work never appears among an employee's own notices; legacy
+    // copies stored here before `hrReviewNotices` stay, unshown.
     return {
       ok: true as const,
-      items: page.page,
+      items: page.page.filter((row) => !REVIEW_EVENTS.has(row.event)),
       nextCursor: page.isDone ? null : page.continueCursor,
-      unreadCount: unread?.length ?? 500,
+      unreadCount:
+        unread?.filter((row) => !REVIEW_EVENTS.has(row.event)).length ?? 500,
       unreadCountComplete: unread !== null,
     };
   },
@@ -237,16 +474,24 @@ export const unreadSummary = queryWithOrg({
       clerkOrgId: ctx.tenant.organization.clerkOrganizationId,
       clerkUserId: ctx.tenant.actor.clerkUserId,
     };
+    // Reviewer work is counted for the reviewer's user, live-checked, linked
+    // or not; it is kept out of `total` so an older client's Notifications
+    // badge still matches the list it can show.
+    const review = (await holds(ctx, HR_PERMISSION.teamReview))
+      ? await reviewUnreadCounts(ctx)
+      : { LEAVE_SUBMITTED: 0, CORRECTION_SUBMITTED: 0 };
+    const reviewTotal = review.LEAVE_SUBMITTED + review.CORRECTION_SUBMITTED;
     const employee = await linkedEmployee(ctx);
     if (!employee)
       return {
         clerkScope,
         linked: false,
-        counts: ZERO_UNREAD_COUNTS,
+        counts: { ...ZERO_UNREAD_COUNTS, ...review },
         total: 0,
+        reviewTotal,
       };
     const entries = await Promise.all(
-      HR_NOTIFICATION_EVENTS.map(
+      HR_NOTIFICATION_EVENTS.filter((event) => !REVIEW_EVENTS.has(event)).map(
         async (event): Promise<[HrNotificationEvent, number]> => [
           event,
           (
@@ -265,15 +510,19 @@ export const unreadSummary = queryWithOrg({
         ],
       ),
     );
-    const counts = Object.fromEntries(entries) as Record<
-      HrNotificationEvent,
-      number
-    >;
+    const counts = {
+      ...ZERO_UNREAD_COUNTS,
+      ...(Object.fromEntries(entries) as Partial<
+        Record<HrNotificationEvent, number>
+      >),
+      ...review,
+    };
     return {
       clerkScope,
       linked: true,
       counts,
       total: entries.reduce((sum, [, count]) => sum + count, 0),
+      reviewTotal,
     };
   },
 });

@@ -194,3 +194,71 @@ export async function submit(
     ),
   ).documentId as Id<"hrLeaveRequests">;
 }
+
+/** Replace a membership's roles with exactly one seeded role. */
+export async function setRole(
+  world: ConvexTenantWorld,
+  membershipId: Id<"memberships">,
+  roleKey: string,
+) {
+  await world.t.run(async (ctx) => {
+    const grants = await ctx.db
+      .query("membershipRoles")
+      .withIndex("by_orgId_membershipId_roleId", (q) =>
+        q.eq("orgId", world.orgA).eq("membershipId", membershipId),
+      )
+      .collect();
+    for (const grant of grants) await ctx.db.delete(grant._id);
+    const role = await ctx.db
+      .query("roles")
+      .withIndex("by_orgId_key", (q) =>
+        q.eq("orgId", world.orgA).eq("key", roleKey),
+      )
+      .unique();
+    await ctx.db.insert("membershipRoles", {
+      orgId: world.orgA,
+      membershipId,
+      roleId: role!._id,
+      grantedAt: 0,
+    });
+  });
+}
+
+/**
+ * Another active member of tenant A with one seeded role, org-wide or
+ * scoped to the given sites. Returns its user and membership.
+ */
+export async function member(
+  world: ConvexTenantWorld,
+  clerkUserId: string,
+  roleKey: string,
+  sites?: readonly Id<"warehouses">[],
+) {
+  const ids = await world.t.run(async (ctx) => {
+    const userId = await ctx.db.insert("users", {
+      clerkUserId,
+      displayName: clerkUserId,
+      status: "ACTIVE",
+    });
+    const membershipId = await ctx.db.insert("memberships", {
+      orgId: world.orgA,
+      userId,
+      clerkMembershipId: `member_${clerkUserId}`,
+      status: "ACTIVE",
+      scopeMode: sites === undefined ? "ORG_WIDE" : "WAREHOUSE_SCOPED",
+      effectiveFrom: 0,
+    });
+    for (const warehouseId of sites ?? [])
+      await ctx.db.insert("membershipWarehouses", {
+        orgId: world.orgA,
+        membershipId,
+        warehouseId,
+      });
+    return { userId, membershipId };
+  });
+  await setRole(world, ids.membershipId, roleKey);
+  return {
+    ...ids,
+    identity: { subject: clerkUserId, org_id: "org_fixture_a" },
+  };
+}

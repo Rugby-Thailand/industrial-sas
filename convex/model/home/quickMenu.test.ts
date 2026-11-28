@@ -11,10 +11,12 @@ import {
   QUICK_MENU_CATALOG,
   QUICK_MENU_KEYS,
   availableQuickMenuKeys,
+  badgeCount,
   defaultPinnedKeys,
   pinnedKeysProblem,
   quickMenuPermissions,
   unreadBadgeText,
+  ZERO_UNREAD_COUNTS,
 } from "./quickMenu";
 
 describe("home quick-menu catalog", () => {
@@ -65,6 +67,21 @@ describe("home quick-menu catalog", () => {
     expect(defaultPinnedKeys(availableQuickMenuKeys(["aiUsage.read"]))).toEqual(
       ["admin.aiUsage"],
     );
+  });
+
+  it("adds live reviewer work to the Notifications badge only when the server reports it", () => {
+    const counts = {
+      ...ZERO_UNREAD_COUNTS,
+      PAYSLIP_PUBLISHED: 2,
+      LEAVE_SUBMITTED: 3,
+    };
+    expect(badgeCount("AGGREGATE", { counts, total: 2, reviewTotal: 3 })).toBe(
+      5,
+    );
+    // An older server reports no reviewer total: the badge is its own total.
+    expect(badgeCount("AGGREGATE", { counts, total: 2 })).toBe(2);
+    expect(badgeCount("LEAVE_SUBMITTED", { counts, total: 2 })).toBe(3);
+    expect(badgeCount(undefined, { counts, total: 2 })).toBeUndefined();
   });
 
   it("bounds pins and badge text", () => {

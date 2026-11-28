@@ -1614,6 +1614,8 @@ export const adjust = mutationWithOrg({
           ],
         });
         await retainReviewer(ctx, employee);
+        // An HR adjustment settles a waiting cancellation request too.
+        await resolveReviewNotifications(ctx, "LEAVE_SUBMITTED", row._id);
         await deliverNotification(ctx, {
           employeeId: row.employeeId,
           event: "LEAVE_DECIDED",

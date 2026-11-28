@@ -11,87 +11,89 @@ import {
   call,
   EMPLOYEE,
   fixture,
+  member,
   result,
   rid,
+  setRole,
   submit,
   written,
 } from "../fixtures/hr-leave-world";
 
 /**
  * UX-032: a submitted leave or correction notifies the people who can act
- * on it (the supervisor, otherwise HR reviewers), counts in their Home
- * badge, and is resolved for every recipient once it is decided or
- * withdrawn. Delivery is idempotent across command replay.
+ * on it. Notices are bound to the reviewer's user (no employee row needed),
+ * and every read, count and mark re-checks the reviewer's current access,
+ * so revoked roles or sites, changed reporting lines and relinked records
+ * never expose another employee's request. Decisions, withdrawals and HR
+ * adjustments resolve every copy; command replays add none.
  */
-
-/** The reviewer (user_fixture_a) also has an employee row to receive. */
-async function reviewerRow(world: ConvexTenantWorld) {
-  return await world.t.run(async (ctx) => {
-    const employee = (await ctx.db.query("hrEmployees").first())!;
-    const {
-      _id: _id,
-      _creationTime: _ct,
-      userId: _uid,
-      supervisorUserId: _sup,
-      ...fields
-    } = employee;
-    return await ctx.db.insert("hrEmployees", {
-      ...fields,
-      code: "SUP",
-      displayName: "Supervisor",
-      userId: world.userA,
-    });
-  });
-}
-const notificationsOf = (
-  world: ConvexTenantWorld,
-  employeeId: Id<"hrEmployees">,
-) =>
+const noticesFor = (world: ConvexTenantWorld, userId: Id<"users">) =>
   world.t.run((ctx) =>
     ctx.db
-      .query("hrNotifications")
-      .withIndex("by_orgId_employeeId_createdAt", (q) =>
-        q.eq("orgId", world.orgA).eq("employeeId", employeeId),
+      .query("hrReviewNotices")
+      .withIndex("by_orgId_recipientUserId_createdAt", (q) =>
+        q.eq("orgId", world.orgA).eq("recipientUserId", userId),
       )
       .collect(),
   );
+const reviewList = async (world: ConvexTenantWorld, identity = ADMIN) =>
+  result(await call(world, notifications.reviewList, {}, identity));
+const summaryOf = async (world: ConvexTenantWorld, identity = ADMIN) =>
+  result(await call(world, notifications.unreadSummary, {}, identity));
+const correction = (date = "2026-10-09") => ({
+  requestId: rid(),
+  businessDate: date,
+  start: { minute: 510, nextDay: false },
+  end: { minute: 1050, nextDay: false },
+  reason: "Forgot to clock in and out",
+});
 
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-10-12T03:00:00Z"));
 });
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  delete process.env.HR_REVIEW_NOTICES_DISABLED;
+});
 
-describe("reviewer notifications on submission", () => {
-  it("notifies the supervisor once, counts it in their badge and resolves it on decision", async () => {
+describe("reviewer notices", () => {
+  it("reach an unlinked supervisor by user, count live and resolve on decision", async () => {
     const { world, employeeId } = await fixture();
-    const supervisor = await reviewerRow(world);
+    // The reviewer (user_fixture_a) has no employee row at all.
     const request = await submit(world, "ANNUAL", "2026-10-13");
-    const [notice, ...others] = await notificationsOf(world, supervisor);
-    expect(others).toEqual([]);
-    expect(notice).toMatchObject({
+    const [stored, ...more] = await noticesFor(world, world.userA);
+    expect(more).toEqual([]);
+    expect(stored).toMatchObject({
       event: "LEAVE_SUBMITTED",
       resourceId: request,
       subjectEmployeeId: employeeId,
       unread: true,
-      title: "Employee 1 · EMP1",
     });
-    expect(notice!.resolvedAt).toBeUndefined();
-    // The submitter is never told about their own request.
-    expect(
-      (await notificationsOf(world, employeeId)).filter(
-        (row) => row.event === "LEAVE_SUBMITTED",
-      ),
-    ).toEqual([]);
-    const summary = result(
-      await call(world, notifications.unreadSummary, {}, ADMIN),
-    );
-    expect(summary).toMatchObject({
-      linked: true,
+    const listed = await reviewList(world);
+    expect(listed.items).toEqual([
+      expect.objectContaining({
+        event: "LEAVE_SUBMITTED",
+        resourceId: request,
+        title: "Employee 1 · EMP1",
+        unread: true,
+      }),
+    ]);
+    expect(listed).toMatchObject({ unreadCount: 1, unreadCountComplete: true });
+    expect(await summaryOf(world)).toMatchObject({
+      linked: false,
       counts: { LEAVE_SUBMITTED: 1, CORRECTION_SUBMITTED: 0 },
-      total: 1,
+      total: 0,
+      reviewTotal: 1,
     });
-
+    // The submitter's own notices and badges never include reviewer work.
+    expect(
+      result(await call(world, notifications.list, {}, EMPLOYEE)).items,
+    ).toEqual([]);
+    expect(await summaryOf(world, EMPLOYEE)).toMatchObject({
+      counts: { LEAVE_SUBMITTED: 0 },
+      reviewTotal: 0,
+    });
     written(
       await call(world, leave.decide, {
         requestId: rid(),
@@ -100,21 +102,156 @@ describe("reviewer notifications on submission", () => {
         decision: "APPROVE",
       }),
     );
-    const [resolved] = await notificationsOf(world, supervisor);
+    const [resolved] = await noticesFor(world, world.userA);
     expect(resolved).toMatchObject({ unread: false });
     expect(resolved!.resolvedAt).toEqual(expect.any(Number));
-    expect(
-      result(await call(world, notifications.unreadSummary, {}, ADMIN)),
-    ).toMatchObject({ counts: { LEAVE_SUBMITTED: 0 }, total: 0 });
-    // The employee still hears about the decision.
-    expect(
-      (await notificationsOf(world, employeeId)).map((row) => row.event),
-    ).toEqual(["LEAVE_DECIDED"]);
+    expect(await summaryOf(world)).toMatchObject({ reviewTotal: 0 });
   });
 
-  it("asks again for a cancellation and resolves a withdrawn request", async () => {
+  it("disappear once the reviewer loses review while keeping self access", async () => {
+    const { world, membershipA } = await fixture();
+    await submit(world, "ANNUAL", "2026-10-13");
+    const [notice] = await noticesFor(world, world.userA);
+    await setRole(world, membershipA, "HR_EMPLOYEE");
+    expect(
+      await call(world, notifications.reviewList, {}, ADMIN),
+    ).toMatchObject({ ok: false, denial: { code: "AUTHORIZATION_DENIED" } });
+    expect(
+      await call(
+        world,
+        notifications.reviewMarkOne,
+        { requestId: rid(), noticeId: notice!._id },
+        ADMIN,
+      ),
+    ).toMatchObject({ ok: false, denial: { code: "AUTHORIZATION_DENIED" } });
+    expect(await summaryOf(world)).toMatchObject({
+      counts: { LEAVE_SUBMITTED: 0 },
+      reviewTotal: 0,
+    });
+    // Nothing is deleted: restoring the role restores the live notice.
+    await setRole(world, membershipA, "HR_ADMIN");
+    expect((await reviewList(world)).items).toHaveLength(1);
+  });
+
+  it("disappear when the site grant or reporting line no longer covers the employee", async () => {
+    const { world, employeeId } = await fixture();
+    const supervisor = await member(world, "user_line_lead", "HR_SUPERVISOR");
+    await world.t.run((ctx) =>
+      ctx.db.patch("hrEmployees", employeeId, {
+        supervisorUserId: supervisor.userId,
+      }),
+    );
+    await submit(world, "ANNUAL", "2026-10-13");
+    const [notice] = await noticesFor(world, supervisor.userId);
+    expect((await reviewList(world, supervisor.identity)).items).toHaveLength(
+      1,
+    );
+    // The employee now reports to someone else.
+    await world.t.run((ctx) =>
+      ctx.db.patch("hrEmployees", employeeId, { supervisorUserId: undefined }),
+    );
+    expect((await reviewList(world, supervisor.identity)).items).toEqual([]);
+    expect(await summaryOf(world, supervisor.identity)).toMatchObject({
+      reviewTotal: 0,
+    });
+    expect(
+      result(
+        await call(
+          world,
+          notifications.reviewMarkOne,
+          { requestId: rid(), noticeId: notice!._id },
+          supervisor.identity,
+        ),
+      ),
+    ).toMatchObject({ written: false, error: { code: "NOT_FOUND" } });
+    // An HR reviewer of another site of the same organization sees nothing.
+    const other = await member(world, "user_other_site", "HR_ADMIN", [
+      world.warehouses.bravoA,
+    ]);
+    expect((await reviewList(world, other.identity)).items).toEqual([]);
+    expect(
+      result(
+        await call(
+          world,
+          notifications.reviewMarkOne,
+          { requestId: rid(), noticeId: notice!._id },
+          other.identity,
+        ),
+      ),
+    ).toMatchObject({ written: false, error: { code: "NOT_FOUND" } });
+  });
+
+  it("stay with the reviewer's user when an employee record is relinked", async () => {
+    const { world, employeeId } = await fixture();
+    // The reviewer also has an employee row of their own.
+    const reviewerRow = await world.t.run(async (ctx) => {
+      const employee = (await ctx.db.get(employeeId))!;
+      const {
+        _id,
+        _creationTime,
+        supervisorUserId: _supervisor,
+        ...fields
+      } = employee;
+      return await ctx.db.insert("hrEmployees", {
+        ...fields,
+        code: "SUP",
+        userId: world.userA,
+      });
+    });
+    await submit(world, "ANNUAL", "2026-10-13");
+    // That row is relinked to a newly assigned user.
+    const newcomer = await member(world, "user_newcomer", "HR_EMPLOYEE");
+    await world.t.run((ctx) =>
+      ctx.db.patch("hrEmployees", reviewerRow, { userId: newcomer.userId }),
+    );
+    expect(
+      result(await call(world, notifications.list, {}, newcomer.identity))
+        .items,
+    ).toEqual([]);
+    expect(await summaryOf(world, newcomer.identity)).toMatchObject({
+      counts: { LEAVE_SUBMITTED: 0 },
+      reviewTotal: 0,
+    });
+    expect((await reviewList(world)).items).toHaveLength(1);
+  });
+
+  it("never reach the employee's own or former accounts", async () => {
+    const { world, employeeId } = await fixture();
+    // The supervisor once held this employee record.
+    await world.t.run((ctx) =>
+      ctx.db.patch("hrEmployees", employeeId, {
+        reviewExcludedUserIds: [world.userA],
+      }),
+    );
+    await submit(world, "ANNUAL", "2026-10-13");
+    expect(await noticesFor(world, world.userA)).toEqual([]);
+  });
+
+  it("keep legacy reviewer rows out of the employee's own list and badge", async () => {
+    const { world, employeeId } = await fixture();
+    await world.t.run((ctx) =>
+      ctx.db.insert("hrNotifications", {
+        orgId: world.orgA,
+        employeeId,
+        event: "LEAVE_SUBMITTED",
+        title: "Someone else · X1",
+        eventKey: "legacy-review",
+        resourceId: "legacy",
+        unread: true,
+        createdAt: 1,
+      }),
+    );
+    expect(
+      result(await call(world, notifications.list, {}, EMPLOYEE)),
+    ).toMatchObject({ items: [], unreadCount: 0 });
+    expect(await summaryOf(world, EMPLOYEE)).toMatchObject({
+      total: 0,
+      counts: { LEAVE_SUBMITTED: 0 },
+    });
+  });
+
+  it("resolve on withdrawal and HR adjustment, ask again for a cancellation, and never duplicate", async () => {
     const { world } = await fixture();
-    const supervisor = await reviewerRow(world);
     const pending = await submit(world, "ANNUAL", "2026-10-13");
     written(
       await call(
@@ -124,7 +261,7 @@ describe("reviewer notifications on submission", () => {
         EMPLOYEE,
       ),
     );
-    const approved = await submit(world, "ANNUAL", "2026-10-20");
+    const approved = await submit(world, "ANNUAL", "2026-10-20", "2026-10-21");
     written(
       await call(world, leave.decide, {
         requestId: rid(),
@@ -133,70 +270,60 @@ describe("reviewer notifications on submission", () => {
         decision: "APPROVE",
       }),
     );
-    written(
-      await call(
-        world,
-        leave.cancel,
-        { requestId: rid(), leaveRequestId: approved, expectedVersion: 2 },
-        EMPLOYEE,
-      ),
-    );
-    const rows = await notificationsOf(world, supervisor);
-    const byKey = Object.fromEntries(rows.map((row) => [row.eventKey, row]));
-    expect(byKey[`leave-review:${pending}:1`]).toMatchObject({
-      unread: false,
-    });
-    expect(byKey[`leave-review:${pending}:1`]!.resolvedAt).toEqual(
+    const cancel = {
+      requestId: rid(),
+      leaveRequestId: approved,
+      expectedVersion: 2,
+    };
+    written(await call(world, leave.cancel, cancel, EMPLOYEE));
+    // A replayed cancellation request delivers nothing new.
+    written(await call(world, leave.cancel, cancel, EMPLOYEE));
+    const byKey = async () =>
+      Object.fromEntries(
+        (await noticesFor(world, world.userA)).map((row) => [
+          row.eventKey,
+          row,
+        ]),
+      );
+    expect(Object.keys(await byKey())).toHaveLength(3);
+    expect((await byKey())[`leave-review:${pending}:1`]!.resolvedAt).toEqual(
       expect.any(Number),
     );
-    expect(byKey[`leave-review:${approved}:1`]!.resolvedAt).toEqual(
-      expect.any(Number),
-    );
-    // The cancellation request is new reviewer work.
-    expect(byKey[`leave-review:${approved}:3`]).toMatchObject({
-      event: "LEAVE_SUBMITTED",
+    expect((await byKey())[`leave-review:${approved}:3`]).toMatchObject({
       unread: true,
     });
-  });
-
-  it("falls back to an HR reviewer when the employee has no supervisor", async () => {
-    const { world, employeeId } = await fixture();
-    const hr = await reviewerRow(world);
-    await world.t.run((ctx) =>
-      ctx.db.patch("hrEmployees", employeeId, { supervisorUserId: undefined }),
-    );
-    const request = await submit(world, "SICK", "2026-10-13");
-    expect(await notificationsOf(world, hr)).toEqual([
-      expect.objectContaining({
-        event: "LEAVE_SUBMITTED",
-        resourceId: request,
+    // HR restores one day directly instead of deciding the cancellation.
+    written(
+      await call(world, leave.adjust, {
+        requestId: rid(),
+        leaveRequestId: approved,
+        expectedVersion: 3,
+        restoreDates: ["2026-10-21"],
+        reason: "Restored by HR after the site call",
       }),
-    ]);
+    );
+    expect((await byKey())[`leave-review:${approved}:3`]).toMatchObject({
+      unread: false,
+    });
+    expect((await byKey())[`leave-review:${approved}:3`]!.resolvedAt).toEqual(
+      expect.any(Number),
+    );
   });
 
-  it("notifies a correction with its day and resolves it once returned, without duplicates on replay", async () => {
+  it("carry a correction's day, resolve on return and stop when switched off", async () => {
     const { world, employeeId } = await fixture();
-    const supervisor = await reviewerRow(world);
-    const args = {
-      requestId: rid(),
-      businessDate: "2026-10-09",
-      start: { minute: 510, nextDay: false },
-      end: { minute: 1050, nextDay: false },
-      reason: "Forgot to clock in and out",
-    };
+    const args = correction();
     const submitted = written(
       await call(world, self.submitCorrection, args, EMPLOYEE),
     );
-    // The same command replayed delivers nothing new.
     written(await call(world, self.submitCorrection, args, EMPLOYEE));
-    const rows = await notificationsOf(world, supervisor);
+    const rows = await noticesFor(world, world.userA);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
       event: "CORRECTION_SUBMITTED",
       resourceId: submitted.documentId,
       subjectEmployeeId: employeeId,
       businessDate: "2026-10-09",
-      unread: true,
     });
     written(
       await call(world, review.decideCorrection, {
@@ -207,29 +334,40 @@ describe("reviewer notifications on submission", () => {
         reason: "Please add the real arrival time",
       }),
     );
-    const [resolved] = await notificationsOf(world, supervisor);
-    expect(resolved).toMatchObject({ unread: false });
-    expect(resolved!.resolvedAt).toEqual(expect.any(Number));
+    expect((await noticesFor(world, world.userA))[0]).toMatchObject({
+      unread: false,
+    });
+    process.env.HR_REVIEW_NOTICES_DISABLED = "true";
+    written(
+      await call(
+        world,
+        self.submitCorrection,
+        correction("2026-10-08"),
+        EMPLOYEE,
+      ),
+    );
+    expect(await noticesFor(world, world.userA)).toHaveLength(1);
   });
 
-  it("skips a supervisor who can no longer review and tells HR instead", async () => {
+  it("fall back to an HR reviewer when the supervisor can no longer review", async () => {
     const { world, employeeId } = await fixture();
-    const hr = await reviewerRow(world);
-    // A supervisor account without any membership in the organization.
+    const hr = await member(world, "user_hr_fallback", "HR_ADMIN");
     await world.t.run(async (ctx) => {
       const stranger = await ctx.db.insert("users", {
         clerkUserId: "user_former_supervisor",
         displayName: "Former",
         status: "ACTIVE",
       });
+      // The record keeper is the fallback; the supervisor left the org.
       await ctx.db.patch("hrEmployees", employeeId, {
         supervisorUserId: stranger,
+        createdByUserId: hr.userId,
+        updatedByUserId: hr.userId,
       });
     });
     await submit(world, "ANNUAL", "2026-10-13");
-    expect((await notificationsOf(world, hr)).map((row) => row.event)).toEqual([
-      "LEAVE_SUBMITTED",
-    ]);
+    expect(await noticesFor(world, hr.userId)).toHaveLength(1);
+    expect((await reviewList(world, hr.identity)).items).toHaveLength(1);
   });
 });
 

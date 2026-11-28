@@ -117,3 +117,16 @@ change can use an explicit fresh-environment/reset cutover instead of retaining
 obsolete fields merely to satisfy that snapshot. Meaningful immutable HR
 history remains a current domain requirement. Existing migrations/fallbacks
 with uncertain live dependencies are not silently executed or deleted.
+
+## Reviewer notices (UX-032)
+
+Reviewer work (`LEAVE_SUBMITTED`, `CORRECTION_SUBMITTED`) lives in `hrReviewNotices`, bound to the reviewer's user. Every read (`hr/notifications:reviewList`), mark (`reviewMarkOne`) and badge count (`unreadSummary.counts` for those events and the new `reviewTotal`) re-checks the reviewer's current access with the same rules as the review queues: team review, the employee's site, the reporting line for supervisors, and never the employee's current or former account. Revoked roles or sites, a changed supervisor or a relinked employee record therefore hide the notice without deleting it; restoring access shows it again. Decisions, withdrawals and HR adjustments resolve every copy.
+
+An earlier local build stored these events in `hrNotifications` against the reviewer's employee row. That schema variant (the two event literals, `subjectEmployeeId`, `businessDate`, `resolvedAt` and `by_orgId_resourceId_event`) stays deployed: such rows are never created now, are filtered out of `list` and of the employee's own badge counts, and are still resolved when their request is decided. Do not purge them as a rollback step.
+
+Compatibility:
+
+- `unreadSummary.total` keeps its original meaning (the employee's own notices), so an older client's Notifications badge matches the list it can show. Current clients add `reviewTotal` (absent on older servers, treated as 0).
+- An older frontend never shows reviewer notices: its `list` call no longer returns them. Rolling a frontend back therefore only hides the To review view; reviewers still have the live queues.
+- To stop creating reviewer notices without touching data (for example during an incident), set `HR_REVIEW_NOTICES_DISABLED=true` on the deployment. Existing notices keep resolving and stay live-checked. Remove the variable to resume.
+- Retirement, if ever needed: stop creation as above, wait until no client calls `reviewList` for seven days, then remove the frontend view. Keep the table and the `hrNotifications` variants; schema removal needs its own expand/migrate/contract plan.

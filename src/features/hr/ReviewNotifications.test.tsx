@@ -1,16 +1,22 @@
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { getFunctionName } from "convex/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { getTestMutation } from "@tests/fixtures/convex-mutation";
+import {
+  getTestMutation,
+  registerTestMutation,
+} from "@tests/fixtures/convex-mutation";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 
 /**
  * UX-032: reviewer notifications name the employee, open the review of the
  * exact request or day, and say once someone already decided it.
  */
-const state = vi.hoisted(() => ({ query: vi.fn(), mutation: vi.fn() }));
+const state = vi.hoisted(() => ({
+  query: vi.fn(),
+  permissions: ["hr.self.access", "hr.team.review"],
+}));
 vi.mock("convex/react", () => ({
   useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) =>
     state.query(getFunctionName(ref), args),
@@ -19,13 +25,13 @@ vi.mock("convex/react", () => ({
 vi.mock("@/components/providers/HrAccessProvider", () => ({
   useHrAccess: () => ({
     status: "READY",
-    permissions: ["hr.self.access", "hr.team.review"],
+    permissions: state.permissions,
     timezone: "Asia/Bangkok",
     timezoneSupported: true,
     identityKey: "org:reviewer",
     sites: [],
   }),
-  useHrCan: () => true,
+  useHrCan: (code: string) => state.permissions.includes(code),
 }));
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -34,13 +40,14 @@ vi.mock("@/i18n/navigation", () => ({
     <a href={href}>{children}</a>
   ),
 }));
+import { hrRefs } from "@/lib/convex/hrApi";
 import { HrNotificationsScreen, notificationHref } from "./NotificationsScreen";
 
 const envelope = (value: unknown) => ({ ok: true, value });
 beforeEach(() => {
   window.history.replaceState({}, "", "/en/hr/notifications");
   state.query.mockReset();
-  state.mutation.mockReset();
+  state.permissions = ["hr.self.access", "hr.team.review"];
   sessionStorage.clear();
 });
 afterEach(cleanup);
@@ -74,33 +81,92 @@ it("reviewer notifications open the exact leave record or review day", () => {
 });
 
 it.each([
-  ["en", "Leave request to review", "Already decided"],
-  ["th", "มีคำขอลารอตรวจ", "ตัดสินแล้ว"],
+  [
+    "en",
+    "To review",
+    "Leave request to review",
+    "Already decided",
+    "Mark read",
+  ],
+  ["th", "รอตรวจ", "มีคำขอลารอตรวจ", "ตัดสินแล้ว", "บันทึกว่าอ่านแล้ว"],
 ] as const)(
-  "shows the %s review event, the employee and a resolved marker",
-  (locale, event, resolved) => {
-    state.query.mockReturnValue(
-      envelope({
-        ok: true,
-        items: [
-          {
-            _id: "notification-1",
-            title: "Somchai · E1",
-            createdAt: 1,
-            unread: false,
-            event: "LEAVE_SUBMITTED",
-            resourceId: "leave-1",
-            resolvedAt: 2,
-          },
-        ],
-        nextCursor: null,
-        unreadCount: 0,
-        unreadCountComplete: true,
-      }),
+  "the %s reviewer view lists live notices with the employee, resolved marker and its own read command",
+  async (locale, view, event, resolved, markLabel) => {
+    const mark = vi.fn().mockResolvedValue({
+      ok: true,
+      requestId: "m",
+      value: { written: true, documentId: "notice-2", replayed: false },
+    });
+    registerTestMutation(hrRefs.markReviewNotice, mark);
+    state.query.mockImplementation((name: string) =>
+      name === getFunctionName(hrRefs.reviewNotices)
+        ? envelope({
+            ok: true,
+            items: [
+              {
+                _id: "notice-1",
+                title: "Somchai · E1",
+                createdAt: 1,
+                unread: false,
+                event: "LEAVE_SUBMITTED",
+                resourceId: "leave-1",
+                subjectEmployeeId: "employee-1",
+                resolvedAt: 2,
+              },
+              {
+                _id: "notice-2",
+                title: "Malee · E2",
+                createdAt: 3,
+                unread: true,
+                event: "CORRECTION_SUBMITTED",
+                resourceId: "correction-1",
+                subjectEmployeeId: "employee-2",
+                businessDate: "2026-10-09",
+              },
+            ],
+            nextCursor: null,
+            unreadCount: 1,
+            unreadCountComplete: true,
+          })
+        : envelope({
+            ok: true,
+            items: [],
+            nextCursor: null,
+            unreadCount: 0,
+            unreadCountComplete: true,
+          }),
     );
     renderWithIntl(<HrNotificationsScreen />, { locale });
+    fireEvent.click(screen.getByRole("radio", { name: view }));
+    expect(new URLSearchParams(window.location.search).get("view")).toBe(
+      "review",
+    );
     expect(screen.getByRole("heading", { name: event })).toBeInTheDocument();
     expect(screen.getByText("Somchai · E1")).toBeInTheDocument();
     expect(screen.getByText(new RegExp(resolved))).toBeInTheDocument();
+    const marks = screen.getAllByRole("button", { name: markLabel });
+    fireEvent.click(marks[1]!);
+    await waitFor(() => expect(mark).toHaveBeenCalledTimes(1));
+    expect(mark.mock.calls[0]![0]).toMatchObject({ noticeId: "notice-2" });
   },
 );
+
+it("an employee without review permission has no reviewer view and never reads reviewer notices", () => {
+  state.permissions = ["hr.self.access"];
+  state.query.mockReturnValue(
+    envelope({
+      ok: true,
+      items: [],
+      nextCursor: null,
+      unreadCount: 0,
+      unreadCountComplete: true,
+    }),
+  );
+  renderWithIntl(<HrNotificationsScreen />, { locale: "en" });
+  expect(screen.queryByRole("radio", { name: "To review" })).toBeNull();
+  expect(
+    state.query.mock.calls.some(
+      ([name]) => name === getFunctionName(hrRefs.reviewNotices),
+    ),
+  ).toBe(false);
+});

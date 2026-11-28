@@ -52,6 +52,8 @@ export const hrRefs = Object.freeze({
   notifications: clientRef(api.hr.notifications.list),
   markNotification: clientRef(api.hr.notifications.markOne),
   markAllNotifications: clientRef(api.hr.notifications.markAll),
+  reviewNotices: clientRef(api.hr.notifications.reviewList),
+  markReviewNotice: clientRef(api.hr.notifications.reviewMarkOne),
   payslips: clientRef(api.hr.payslips.list),
   payslipImports: clientRef(api.hr.payslips.imports),
   stagePayslips: clientRef(api.hr.payslips.stage),

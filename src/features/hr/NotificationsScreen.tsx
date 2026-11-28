@@ -14,6 +14,8 @@ import { Panel } from "@/components/ui/Panel";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Link } from "@/i18n/navigation";
 import { hrRefs } from "@/lib/convex/hrApi";
+import { useHrAccess } from "@/components/providers/HrAccessProvider";
+import { FilterRadios } from "@/components/system/FilterRadios";
 import { HR_CODES, ROUTES, hrReviewPath } from "@/lib/navigation";
 import { AnnouncementPager, AnnouncementTime } from "./AnnouncementsScreen";
 import { HrGate, HrInlineError, useHrBack, WriteFeedback } from "./HrShared";
@@ -76,13 +78,61 @@ export function HrNotificationsScreen() {
 }
 function NotificationsContent() {
   const t = useTranslations("Hr.notifications");
-  // The filter lives in the URL, so Back, reload and returning from a
-  // linked record restore it together with its page.
+  const access = useHrAccess();
+  const canReview =
+    access.status === "READY" && access.permissions.includes(HR_CODES.review);
+  // The filters live in the URL, so Back, reload and returning from a
+  // linked record restore them together with their page.
   const [criteria, setCriteria, entry] = useHrListCriteria(
-    { unread: "" },
+    { unread: "", view: "" },
     "notifications",
   );
   const unreadOnly = criteria.unread === "1";
+  const reviewing = canReview && criteria.view === "review";
+  return (
+    <div className="space-y-section">
+      {canReview ? (
+        <FilterRadios
+          id="hr-notifications-view"
+          label={t("view")}
+          value={reviewing ? "review" : "mine"}
+          options={[
+            { value: "mine", label: t("viewMine") },
+            { value: "review", label: t("viewReview") },
+          ]}
+          onChange={(value) =>
+            setCriteria({ view: value === "review" ? "review" : "" })
+          }
+          wrap
+        />
+      ) : null}
+      {reviewing ? (
+        <ReviewNotices
+          unreadOnly={unreadOnly}
+          entry={entry}
+          toggle={(next) => setCriteria({ unread: next ? "1" : "" })}
+        />
+      ) : (
+        <OwnNotifications
+          unreadOnly={unreadOnly}
+          entry={entry}
+          toggle={(next) => setCriteria({ unread: next ? "1" : "" })}
+        />
+      )}
+    </div>
+  );
+}
+
+function OwnNotifications({
+  unreadOnly,
+  entry,
+  toggle,
+}: {
+  readonly unreadOnly: boolean;
+  readonly entry: string | null;
+  readonly toggle: (unreadOnly: boolean) => void;
+}) {
+  const t = useTranslations("Hr.notifications");
   const [cursors, , nav] = useHrCursorStack("notifications", {
     unreadOnly,
     entry,
@@ -94,14 +144,12 @@ function NotificationsContent() {
     ...(cursor ? { cursor } : {}),
   });
   return (
-    <div className="space-y-section">
+    <>
       <HrToolbar label={t("filters")}>
         <CheckboxField
           label={t("unreadOnly")}
           checked={unreadOnly}
-          onChange={(event) =>
-            setCriteria({ unread: event.target.checked ? "1" : "" })
-          }
+          onChange={(event) => toggle(event.target.checked)}
         />
       </HrToolbar>
       <OutcomeGate outcome={outcome}>
@@ -113,7 +161,77 @@ function NotificationsContent() {
           )
         }
       </OutcomeGate>
-    </div>
+    </>
+  );
+}
+
+/**
+ * Requests waiting for this reviewer (UX-032). The server lists only
+ * notices the reviewer may still act on and names employees from their
+ * current record; marking read is checked the same way.
+ */
+function ReviewNotices({
+  unreadOnly,
+  entry,
+  toggle,
+}: {
+  readonly unreadOnly: boolean;
+  readonly entry: string | null;
+  readonly toggle: (unreadOnly: boolean) => void;
+}) {
+  const t = useTranslations("Hr.notifications");
+  const [cursors, , nav] = useHrCursorStack("review-notices", {
+    unreadOnly,
+    entry,
+  });
+  const cursor = cursors.at(-1);
+  const outcome = useQuery(hrRefs.reviewNotices, {
+    limit: 20,
+    unreadOnly,
+    ...(cursor ? { cursor } : {}),
+  });
+  return (
+    <>
+      <HrToolbar label={t("filters")}>
+        <CheckboxField
+          label={t("unreadOnly")}
+          checked={unreadOnly}
+          onChange={(event) => toggle(event.target.checked)}
+        />
+      </HrToolbar>
+      <OutcomeGate outcome={outcome}>
+        {({ value }) =>
+          value.ok ? (
+            <>
+              <p className="text-sm text-text">
+                {t(
+                  value.unreadCountComplete
+                    ? "reviewUnreadCount"
+                    : "reviewUnreadCountIncomplete",
+                  { count: value.unreadCount },
+                )}
+              </p>
+              {value.items.length ? (
+                <ul className="space-y-3">
+                  {value.items.map((row) => (
+                    <li key={row._id}>
+                      <NotificationItem row={row} review />
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <EmptyState
+                  icon={<Bell />}
+                  title={t("reviewEmpty")}
+                  body={t("reviewEmptyHint")}
+                />
+              )}
+              <AnnouncementPager nav={nav} nextCursor={value.nextCursor} />
+            </>
+          ) : null
+        }
+      </OutcomeGate>
+    </>
   );
 }
 function NotificationsPage({
@@ -179,9 +297,17 @@ function NotificationsPage({
     </>
   );
 }
-function NotificationItem({ row }: { readonly row: NotificationRow }) {
+function NotificationItem({
+  row,
+  review = false,
+}: {
+  readonly row: NotificationRow;
+  /** A reviewer notice, marked read through its own checked command. */
+  readonly review?: boolean;
+}) {
   const t = useTranslations("Hr.notifications");
   const mark = useMutation(hrRefs.markNotification);
+  const markReview = useMutation(hrRefs.markReviewNotice);
   const write = useHrWrite(`notification-read:${row._id}`);
   usePendingGuard(write.pending);
   const href = notificationHref(row);
@@ -222,7 +348,9 @@ function NotificationItem({ row }: { readonly row: NotificationRow }) {
           pending={write.pending}
           onClick={() =>
             void write.submit((requestId) =>
-              mark({ requestId, notificationId: row._id }),
+              review
+                ? markReview({ requestId, noticeId: row._id })
+                : mark({ requestId, notificationId: row._id }),
             )
           }
         >
