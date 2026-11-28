@@ -46,29 +46,61 @@ export function JobScanLinkDialog({
     jobScanId: record.id,
   });
   const candidates = outcome?.ok ? outcome.value : undefined;
-  // The reviewed choice is pinned to the ticket revision it was made on.
-  const [picked, setPicked] = useState<(Choice & { version: number }) | null>(
-    null,
-  );
-  const offered = (value: Choice) =>
-    candidates?.products.some(
-      (product) =>
-        product.productId === value.productId &&
-        (!value.batchId ||
-          product.batches.some(
-            (batch) =>
-              batch.batchId === value.batchId && !batch.linkedElsewhere,
-          )),
-    ) ?? false;
-  // A live refresh that changes the ticket or drops the candidate retires
-  // the choice instead of silently linking something not reviewed.
-  const invalidated =
-    picked !== null &&
-    !op.busy &&
-    (!candidates || candidates.version !== picked.version || !offered(picked));
-  const choice = picked && !invalidated ? picked : null;
-  const setChoice = (value: Choice) =>
-    candidates && setPicked({ ...value, version: candidates.version });
+  // The reviewed choice is pinned to the ticket revision and to the
+  // material fields and revisions of the chosen product/batch.
+  type Reviewed = Choice & {
+    version: number;
+    material: string;
+    productUpdatedAt: number;
+    batchUpdatedAt?: number;
+  };
+  const [picked, setPicked] = useState<Reviewed | null>(null);
+  // Once a refresh invalidates the choice, it stays retired until the
+  // operator explicitly chooses again (a candidate that disappears and
+  // returns never revives it).
+  const [latched, setLatched] = useState(false);
+  const materialOf = (value: Choice) => {
+    const product = candidates?.products.find(
+      (item) => item.productId === value.productId,
+    );
+    const batch = value.batchId
+      ? product?.batches.find((item) => item.batchId === value.batchId)
+      : undefined;
+    if (!product || (value.batchId && (!batch || batch.linkedElsewhere)))
+      return null;
+    return {
+      material: JSON.stringify([
+        product.sku,
+        product.name,
+        product.updatedAt,
+        batch?.lot ?? null,
+        batch?.status ?? null,
+        batch?.totalQuantity ?? null,
+        batch?.updatedAt ?? null,
+      ]),
+      productUpdatedAt: product.updatedAt,
+      ...(batch ? { batchUpdatedAt: batch.updatedAt } : {}),
+    };
+  };
+  const reviewedNow = (value: Reviewed) => {
+    const live = materialOf(value);
+    return (
+      candidates != null &&
+      candidates.version === value.version &&
+      live !== null &&
+      live.material === value.material
+    );
+  };
+  if (picked !== null && !latched && !op.busy && !reviewedNow(picked))
+    setLatched(true);
+  const invalidated = picked !== null && latched;
+  const choice = picked && !latched ? picked : null;
+  const setChoice = (value: Choice) => {
+    const live = candidates ? materialOf(value) : null;
+    if (!candidates || !live) return;
+    setLatched(false);
+    setPicked({ ...value, version: candidates.version, ...live });
+  };
   const key = (value: Choice) => `${value.productId}:${value.batchId ?? ""}`;
   const choiceOf = (option: {
     productId: string;
@@ -227,12 +259,21 @@ export function JobScanLinkDialog({
               disabled={op.busy || !choice || !candidates}
               onClick={() => {
                 if (!choice || !candidates) return;
-                const { version, ...target } = choice;
+                // Re-check immediately before commit; the backend checks too.
+                if (!reviewedNow(choice)) {
+                  setLatched(true);
+                  return;
+                }
                 const args = {
                   warehouseId,
                   jobScanId: record.id,
-                  expectedVersion: version,
-                  ...target,
+                  expectedVersion: choice.version,
+                  productId: choice.productId,
+                  ...(choice.batchId ? { batchId: choice.batchId } : {}),
+                  expectedProductUpdatedAt: choice.productUpdatedAt,
+                  ...(choice.batchUpdatedAt !== undefined
+                    ? { expectedBatchUpdatedAt: choice.batchUpdatedAt }
+                    : {}),
                 };
                 void run(
                   (requestId) => link({ ...args, requestId }),

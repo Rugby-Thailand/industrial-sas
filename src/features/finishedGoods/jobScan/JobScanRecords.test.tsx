@@ -72,6 +72,7 @@ const mocks = vi.hoisted(() => ({
     >(),
   link: vi.fn(),
   linkVersion: 1,
+  linkBatches: [] as Record<string, unknown>[],
   purgeScans:
     vi.fn<
       (args: { ids: string[] }) => Promise<ReturnType<typeof writeSuccess>>
@@ -92,6 +93,15 @@ const mocks = vi.hoisted(() => ({
   listCalls: [] as Record<string, unknown>[],
 }));
 const originalRecords = [...mocks.records];
+const linkBatch = (patch: Record<string, unknown> = {}) => ({
+  batchId: "batch-a",
+  updatedAt: 20,
+  lot: "FO001",
+  status: "CREATED",
+  lotMatches: true,
+  linkedElsewhere: false,
+  ...patch,
+});
 
 vi.mock("convex/react", () => ({
   useMutation: getTestMutation,
@@ -111,17 +121,10 @@ vi.mock("convex/react", () => ({
         products: [
           {
             productId: "product-a",
+            updatedAt: 10,
             sku: "PRODUCT-A",
             name: "Tray",
-            batches: [
-              {
-                batchId: "batch-a",
-                lot: "FO001",
-                status: "CREATED",
-                lotMatches: true,
-                linkedElsewhere: false,
-              },
-            ],
+            batches: mocks.linkBatches,
           },
         ],
       });
@@ -229,6 +232,7 @@ beforeEach(() => {
   registerTestMutation(fgRefs.linkJobScan, mocks.link);
   mocks.link.mockReset().mockResolvedValue(writeSuccess("scan-a"));
   mocks.linkVersion = 1;
+  mocks.linkBatches = [linkBatch()];
   registerTestMutation(fgRefs.createJobScanLocation, mocks.createLocation);
 
   vi.clearAllMocks();
@@ -1802,6 +1806,8 @@ it("links a ticket only after an explicit batch choice, and native Back closes t
         expectedVersion: 2,
         productId: "product-a",
         batchId: "batch-a",
+        expectedProductUpdatedAt: 10,
+        expectedBatchUpdatedAt: 20,
         requestId: expect.any(String),
       }),
     );
@@ -1819,6 +1825,60 @@ it("links a ticket only after an explicit batch choice, and native Back closes t
     view.unmount();
     stop();
   }
+});
+
+it("keeps a link choice retired after its candidate disappears and returns or changes in place, until it is chosen again", async () => {
+  const user = userEvent.setup();
+  const view = renderWithIntl(<JobScanRecordsScreen />, {
+    locale: "en",
+    workspace: false,
+    preserveProviders: true,
+  });
+  await user.click(
+    screen.getByRole("button", { name: "Actions for record FO001" }),
+  );
+  await user.click(
+    await screen.findByRole("menuitem", { name: "Link to product or batch" }),
+  );
+  const dialog = within(
+    await screen.findByRole("dialog", { name: "Link FO001 to finished goods" }),
+  );
+  const pick = () =>
+    user.click(dialog.getByRole("radio", { name: /Batch of PRODUCT-A/ }));
+  const retired = async () => {
+    expect(
+      await dialog.findByText(/changed after you chose/),
+    ).toBeInTheDocument();
+    expect(dialog.getByRole("button", { name: "Link" })).toBeDisabled();
+  };
+  await pick();
+  expect(dialog.getByRole("button", { name: "Link" })).toBeEnabled();
+  // The batch disappears at the same ticket revision…
+  mocks.linkBatches = [];
+  view.rerender(<JobScanRecordsScreen />);
+  await retired();
+  // …and returns unchanged: the choice is not revived silently.
+  mocks.linkBatches = [linkBatch()];
+  view.rerender(<JobScanRecordsScreen />);
+  await retired();
+  await pick();
+  expect(dialog.getByRole("button", { name: "Link" })).toBeEnabled();
+  // Same batch ID, changed lot and revision: retired again.
+  mocks.linkBatches = [linkBatch({ lot: "OTHER-LOT", updatedAt: 21 })];
+  view.rerender(<JobScanRecordsScreen />);
+  await retired();
+  expect(mocks.link).not.toHaveBeenCalled();
+  await pick();
+  await user.click(dialog.getByRole("button", { name: "Link" }));
+  await waitFor(() =>
+    expect(mocks.link).toHaveBeenCalledWith(
+      expect.objectContaining({
+        batchId: "batch-a",
+        expectedProductUpdatedAt: 10,
+        expectedBatchUpdatedAt: 21,
+      }),
+    ),
+  );
 });
 
 it("native Back dismisses the row actions menu before leaving, and a menu handoff leaves no dead entry", async () => {

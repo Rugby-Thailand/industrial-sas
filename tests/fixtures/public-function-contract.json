@@ -15993,6 +15993,18 @@
             "tableName": "finishedGoodsBatches"
           },
           "optional": true
+        },
+        "expectedProductUpdatedAt": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": true
+        },
+        "expectedBatchUpdatedAt": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": true
         }
       }
     },

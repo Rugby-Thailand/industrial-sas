@@ -1113,7 +1113,44 @@ describe("finished goods job scans", () => {
       jobScanId: first!.id,
       expectedVersion: 1,
       productId: seeded.productId,
+      // The reviewed candidate revisions (seeded at updatedAt 1).
+      expectedProductUpdatedAt: 1,
+      expectedBatchUpdatedAt: 1,
     };
+    // Fail closed: a link without the reviewed product revision, or after a
+    // same-ID product/batch changed (name, lot…), is refused.
+    const { expectedProductUpdatedAt: _p, ...unreviewed } = base;
+    error(
+      await call(world, jobScans.linkJobScan, {
+        ...unreviewed,
+        requestId: "link-unreviewed",
+      }),
+      "STALE_REVISION",
+    );
+    await world.t.run((ctx) =>
+      ctx.db.patch(seeded.otherBatch, { lot: "RENAMED", updatedAt: 2 }),
+    );
+    error(
+      await call(world, jobScans.linkJobScan, {
+        ...base,
+        batchId: seeded.otherBatch,
+        requestId: "link-batch-changed",
+      }),
+      "STALE_REVISION",
+    );
+    await world.t.run((ctx) =>
+      ctx.db.patch(seeded.productId, { name: "Renamed", updatedAt: 2 }),
+    );
+    error(
+      await call(world, jobScans.linkJobScan, {
+        ...base,
+        requestId: "link-product-changed",
+      }),
+      "STALE_REVISION",
+    );
+    await world.t.run((ctx) =>
+      ctx.db.patch(seeded.productId, { updatedAt: 1 }),
+    );
     for (const [requestId, extra, code] of [
       [
         "link-foreign-product",

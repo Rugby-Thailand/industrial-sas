@@ -10843,7 +10843,7 @@
     {
       "id": "src/features/finishedGoods/jobScan/JobScanLinkDialog.tsx#JobScanLinkDialog:picked",
       "policy": "presentation",
-      "expectation": "The reviewed link choice, pinned to the ticket revision it was made on, drives the radio selection, the enabled Link action and an inline 'choose again' alert when a live refresh changes the ticket or drops the candidate. It is inside the owned Link Dialog and adds no foreground or history entry.",
+      "expectation": "The reviewed link choice, pinned to the ticket revision and to the chosen product/batch material fields and revisions, drives the radio selection and the enabled Link action. It is inside the owned Link Dialog and adds no foreground or history entry.",
       "uses": ["branch"],
       "render": [
         {
@@ -10857,6 +10857,30 @@
         {
           "file": "src/features/finishedGoods/jobScan/JobScanRecords.test.tsx",
           "name": "links a ticket only after an explicit batch choice, and native Back closes the link Dialog before leaving"
+        },
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanRecords.test.tsx",
+          "name": "keeps a link choice retired after its candidate disappears and returns or changes in place, until it is chosen again"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/jobScan/JobScanLinkDialog.tsx#JobScanLinkDialog:latched",
+      "policy": "presentation",
+      "expectation": "A latched invalidation of the reviewed link choice keeps the inline 'choose again' alert and the disabled Link action until the operator explicitly reselects, even if the candidate reappears unchanged. It lives inside the owned Link Dialog and adds no foreground or history entry.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "and",
+          "truthy": ["p[role=alert]"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/finishedGoods/jobScan/JobScanRecords.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanRecords.test.tsx",
+          "name": "keeps a link choice retired after its candidate disappears and returns or changes in place, until it is chosen again"
         }
       ]
     },
