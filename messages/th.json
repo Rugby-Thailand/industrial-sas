@@ -3316,11 +3316,12 @@
       "balanceAfterApproval": "คงเหลือหลังอนุมัติ {remaining} จาก {granted} วัน",
       "balanceAfterCancel": "คงเหลือหลังยกเลิก {remaining} จาก {granted} วัน",
       "balanceOtherPending": "รวมคำขออื่นที่รออนุมัติ {days} วันแล้ว",
-      "overlapLabel": "คนที่ลาวันเดียวกัน",
-      "overlapNone": "ไม่มีคนอื่นในสถานที่ทำงานนี้ลาวันเดียวกัน",
-      "overlapUnknown": "นับคนที่ลาวันเดียวกันได้ไม่ครบ",
-      "overlap": "ลาวันเดียวกัน {count} คน (อนุมัติแล้ว {approved} · รออนุมัติ {pending})",
-      "overlapAtLeast": "ลาวันเดียวกันอย่างน้อย {count} คน (อนุมัติแล้ว {approved} · รออนุมัติ {pending})",
+      "overlapLabel": "คนที่คุณตรวจซึ่งลาวันเดียวกัน",
+      "overlapNone": "ไม่มีคนอื่นที่คุณตรวจในสถานที่ทำงานนี้ลาวันเดียวกัน",
+      "overlapUnknown": "นับคนที่คุณตรวจซึ่งลาวันเดียวกันได้ไม่ครบ",
+      "overlap": "คนที่คุณตรวจในสถานที่ทำงานนี้ลาวันเดียวกัน {count} คน (อนุมัติแล้ว {approved} · รออนุมัติ {pending})",
+      "overlapAtLeast": "คนที่คุณตรวจในสถานที่ทำงานนี้ลาวันเดียวกันอย่างน้อย {count} คน (อนุมัติแล้ว {approved} · รออนุมัติ {pending})",
+      "overlapSelf": "{status, select, PENDING {คุณเองก็ขอลาวันเดียวกัน} other {คุณเองก็ลาวันเดียวกัน}}",
       "contextLoading": "กำลังตรวจสิทธิ์คงเหลือและคนที่ลาวันเดียวกันก่อนตัดสิน…"
     },
     "announcements": {

@@ -375,8 +375,9 @@ export const MAX_OVERLAP_CLAIMS_PER_DATE = 50;
  * What a reviewer weighs before deciding one request: the balance left once
  * it is approved (or restored once its cancellation is confirmed) and how
  * many other people at the same site are already off or asking to be off
- * on any of its dates. Overlap counts only employees the reviewer may
- * review (and the reviewer's own leave), so it reveals nobody else's leave.
+ * on any of its dates. `approved`/`pending` count only other employees the
+ * reviewer may review, so the overlap reveals nobody else's leave; `self`
+ * says separately whether the reviewer's own current record is off then.
  * Read-only: deciding still goes through `decide` and its own checks.
  */
 export const reviewContext = queryWithOrg({
@@ -412,12 +413,13 @@ export const reviewContext = queryWithOrg({
         )
       : null;
     const requests = new Map<string, Promise<Request | null>>();
-    const people = new Map<string, Promise<boolean>>();
+    const people = new Map<string, Promise<"SELF" | "REVIEWABLE" | null>>();
     let complete = request.dates.length <= MAX_OVERLAP_DATES;
     // Someone else's leave counts only when the reviewer may review them;
-    // the reviewer's own current record counts as their own leave. A record
-    // refused because it once belonged to the reviewer is someone else's and
-    // stays hidden; an identity scan beyond its bound makes the count partial.
+    // the reviewer's own current record is reported apart as `self`. A
+    // record refused because it once belonged to the reviewer is someone
+    // else's and stays hidden; an identity scan beyond its bound makes the
+    // count partial.
     const counted = (row: Request) => {
       let entry = people.get(row.employeeId);
       if (entry === undefined) {
@@ -426,11 +428,11 @@ export const reviewContext = queryWithOrg({
             "hrEmployees",
             row.employeeId,
           );
-          if (other === null) return false;
-          if (other.userId === scope.actorUserId) return true;
+          if (other === null) return null;
+          if (other.userId === scope.actorUserId) return "SELF" as const;
           const blocker = await reviewAccess(ctx, scope, other, grants);
           if (blocker === "LIMIT_EXCEEDED") complete = false;
-          return blocker === null;
+          return blocker === null ? ("REVIEWABLE" as const) : null;
         })();
         people.set(row.employeeId, entry);
       }
@@ -438,6 +440,7 @@ export const reviewContext = queryWithOrg({
     };
     const approved = new Set<string>();
     const pending = new Set<string>();
+    let self: "APPROVED" | "PENDING" | undefined;
     for (const date of request.dates.slice(0, MAX_OVERLAP_DATES)) {
       const claims = await ctx.tenantDb
         .byIndex<Doc<"hrLeaveDayClaims">>(
@@ -462,11 +465,19 @@ export const reviewContext = queryWithOrg({
           other === null ||
           other.warehouseId !== request.warehouseId ||
           !activeStatus(other.status) ||
-          !other.dates.includes(date) ||
-          !(await counted(other))
+          !other.dates.includes(date)
         )
           continue;
-        (other.status === "PENDING" ? pending : approved).add(other.employeeId);
+        const who = await counted(other);
+        if (who === "SELF")
+          self =
+            other.status === "PENDING" && self !== "APPROVED"
+              ? "PENDING"
+              : "APPROVED";
+        else if (who === "REVIEWABLE")
+          (other.status === "PENDING" ? pending : approved).add(
+            other.employeeId,
+          );
       }
     }
     for (const id of approved) pending.delete(id);
@@ -483,7 +494,12 @@ export const reviewContext = queryWithOrg({
               reserved: account.reserved,
               periodEnd: account.periodEnd,
             },
-      overlap: { approved: approved.size, pending: pending.size, complete },
+      overlap: {
+        approved: approved.size,
+        pending: pending.size,
+        complete,
+        ...(self === undefined ? {} : { self }),
+      },
     };
   },
 });

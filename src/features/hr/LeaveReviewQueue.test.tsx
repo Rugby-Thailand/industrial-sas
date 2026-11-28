@@ -185,7 +185,7 @@ beforeEach(() => {
                 },
           overlap:
             args.leaveRequestId === "annual"
-              ? { approved: 2, pending: 1, complete: true }
+              ? { approved: 2, pending: 1, complete: true, self: "PENDING" }
               : { approved: 0, pending: 0, complete: true },
         });
       return undefined;
@@ -234,6 +234,21 @@ describe("leave review queue", () => {
     });
     view.rerender(<App />);
     expect(screen.getByRole("button", { name: "Approve" })).toBeEnabled();
+    // UX-142's open-the-record threshold is held without a business policy:
+    // a large or partial overlap still allows the quick decision.
+    answer = envelope({
+      ok: true,
+      today: "2026-10-12",
+      balance: null,
+      overlap: { approved: 30, pending: 25, complete: false },
+    });
+    view.rerender(<App />);
+    expect(
+      screen.getByText(
+        "At least 55 people you review here are off on these dates (30 approved · 25 pending)",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Approve" })).toBeEnabled();
   });
 
   it("shows when each leave starts, the balance after the decision and same-site overlap", () => {
@@ -256,14 +271,20 @@ describe("leave review queue", () => {
     expect(
       screen.getByText("4 of 6 days left after cancellation"),
     ).toBeInTheDocument();
+    // Only people the reviewer may review are counted, and the copy says so;
+    // the reviewer's own leave is stated apart.
     expect(
       screen.getByText(
-        "3 other people off on these dates (2 approved · 1 pending)",
+        "3 people you review here are off on these dates (2 approved · 1 pending)",
       ),
     ).toBeInTheDocument();
     expect(
-      screen.getAllByText("Nobody else at this workplace is off on these dates")
-        .length,
+      screen.getByText("You have also asked to be off on these dates"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByText(
+        "No one else you review at this workplace is off on these dates",
+      ).length,
     ).toBeGreaterThan(0);
   });
 

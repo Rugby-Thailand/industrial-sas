@@ -243,7 +243,7 @@ function ReviewContext({
       : item.status === "CANCELLATION_REQUESTED"
         ? balance.granted - balance.used - balance.reserved + item.days
         : balance.granted - balance.used - balance.reserved;
-  const { approved, pending, complete } = context.overlap;
+  const { approved, pending, complete, self } = context.overlap;
   return (
     <dl
       className="grid gap-1 text-sm sm:grid-cols-2"
@@ -279,6 +279,11 @@ function ReviewContext({
                 approved,
                 pending,
               })}
+          {self === undefined ? null : (
+            <span className="block text-xs text-muted">
+              {t("overlapSelf", { status: self })}
+            </span>
+          )}
         </dd>
       </div>
     </dl>
@@ -293,7 +298,11 @@ function ReviewItem({ item }: { readonly item: QueueItem }) {
   const reviewable =
     item.status === "PENDING" || item.status === "CANCELLATION_REQUESTED";
   // A decision waits for its balance and overlap: no quick approval while
-  // that context is loading or was refused.
+  // that context is loading or was refused. Once shown, quick decisions
+  // stay available at any overlap: no business policy sets the site
+  // threshold above which the full record must be opened, and a client gate
+  // would not bind `decide`. That rule is held for a configured,
+  // server-enforced policy (docs/operations/hr-foundation.md, Deferred).
   const { context, refused } = useReviewContext(item._id, reviewable);
   const held = reviewable && context === null;
   const locked = write.locked || held;

@@ -212,6 +212,7 @@ describe("leave review context", () => {
       balance: { type: "ANNUAL", granted: 6, used: 0, reserved: 2 },
       overlap: { approved: 1, pending: 1, complete: true },
     });
+    expect(context.overlap).not.toHaveProperty("self");
   });
 
   it("counts only employees the supervisor may review", async () => {
@@ -281,7 +282,7 @@ describe("leave review context", () => {
     ).toEqual({ ok: false, code: "NOT_FOUND" });
   });
 
-  it("never counts a record that once belonged to the reviewer, but counts the reviewer's own", async () => {
+  it("never counts a record that once belonged to the reviewer, and states the reviewer's own apart", async () => {
     const { world } = await fixture();
     const request = await submit(world, "ANNUAL", "2026-10-13");
     const former = await colleagueRequest(world, request, {
@@ -312,7 +313,8 @@ describe("leave review context", () => {
       ),
     ).toMatchObject({
       ok: true,
-      overlap: { approved: 1, pending: 0, complete: true },
+      // FORMER stays hidden; OWN is the reviewer's, not someone they review.
+      overlap: { approved: 0, pending: 0, complete: true, self: "APPROVED" },
     });
   });
 });

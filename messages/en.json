@@ -3316,11 +3316,12 @@
       "balanceAfterApproval": "{remaining} of {granted} days left after approval",
       "balanceAfterCancel": "{remaining} of {granted} days left after cancellation",
       "balanceOtherPending": "Already excludes {days} days held by other pending requests",
-      "overlapLabel": "Others off on these dates",
-      "overlapNone": "Nobody else at this workplace is off on these dates",
-      "overlapUnknown": "Others off on these dates could not be fully counted",
-      "overlap": "{count, plural, one {# other person} other {# other people}} off on these dates ({approved} approved · {pending} pending)",
-      "overlapAtLeast": "{count, plural, other {At least # other people}} off on these dates ({approved} approved · {pending} pending)",
+      "overlapLabel": "People you review who are off on these dates",
+      "overlapNone": "No one else you review at this workplace is off on these dates",
+      "overlapUnknown": "Could not fully count who else you review is off on these dates",
+      "overlap": "{count, plural, one {# person you review here is} other {# people you review here are}} off on these dates ({approved} approved · {pending} pending)",
+      "overlapAtLeast": "{count, plural, other {At least # people you review here are}} off on these dates ({approved} approved · {pending} pending)",
+      "overlapSelf": "{status, select, PENDING {You have also asked to be off on these dates} other {You are also off on these dates}}",
       "contextLoading": "Checking the balance and who else is off before a decision…"
     },
     "announcements": {
