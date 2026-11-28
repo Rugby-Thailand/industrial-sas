@@ -189,3 +189,23 @@
     display: none;
   }
 }
+/* Warehouse tablets and phones: every toolbar control meets the shared 44px
+   touch size. Fine pointers keep the denser 36px desktop toolbar. */
+@media (pointer: coarse) {
+  .toolbar button,
+  .icon,
+  .camera button,
+  .actions button {
+    min-height: 44px;
+    min-width: 44px;
+    height: 44px;
+  }
+  .icon,
+  .camera > button,
+  .actions button {
+    width: 44px;
+  }
+  .search {
+    height: 44px;
+  }
+}

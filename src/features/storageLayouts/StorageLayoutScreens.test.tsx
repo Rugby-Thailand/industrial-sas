@@ -961,6 +961,35 @@ describe("BuildingSettingsDialog", () => {
 });
 
 describe("IsometricBuilding", () => {
+  it("describes the model with a per-floor text table (UX-120)", () => {
+    renderWithIntl(
+      <IsometricBuilding
+        building={building}
+        floors={floors}
+        highlightedFloorNumber={2}
+      />,
+      { locale: "en", workspace: false },
+    );
+    const model = screen.getByRole("img", {
+      name: "Isometric building model",
+    });
+    const table = screen.getByRole("table", {
+      name: "Floors in this building",
+    });
+    expect(model).toHaveAttribute("aria-describedby", table.id);
+    const rows = within(table).getAllByRole("row").slice(1);
+    expect(rows).toHaveLength(floors.length);
+    expect(
+      within(table).getAllByRole("columnheader").map((cell) => cell.textContent),
+    ).toEqual(["Floor", "Height (m)", "Storage spots", "Spots in use"]);
+    expect(rows[1]).toHaveAttribute("aria-current", "true");
+    expect(rows[0]).toHaveTextContent(
+      String(floors[0]!.storageZones.length),
+    );
+    for (const label of model.querySelectorAll("text"))
+      expect(label.getAttribute("class")).not.toMatch(/text-\[11px\]/);
+  });
+
   it("paints lower floors before upper floors so the building remains stacked", () => {
     renderWithIntl(
       <IsometricBuilding

@@ -378,6 +378,7 @@
     "description": "Plan buildings, floors, and QR-addressable storage spots.",
     "newBuilding": "New building",
     "newBuildingShort": "Building",
+    "newBuildingSize": "Size",
     "emptyTitle": "No storage buildings yet",
     "emptyBody": "Create a building to start defining floor-by-floor capacity.",
     "search": "Search buildings",
@@ -567,6 +568,13 @@
     "saved": "Floor saved. Building totals were recalculated.",
     "writeError": "The change could not be saved: {code}",
     "modelLabel": "Isometric building model",
+    "modelTable": {
+      "caption": "Floors in this building",
+      "floor": "Floor",
+      "height": "Height (m)",
+      "spots": "Storage spots",
+      "occupied": "Spots in use"
+    },
     "floorSpace": "Floor space",
     "volumeLabel": "3D floor volume",
     "planLabel": "Floor space plan",
