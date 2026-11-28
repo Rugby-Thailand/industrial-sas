@@ -154,6 +154,9 @@ vi.mock("convex/react", () => ({
     if (name.endsWith(":resolve"))
       return querySuccess({ ok: false, error: { code: "LOCATION_NOT_FOUND" } });
     if (mocks.denied) return { ok: false, requestId: "denied-query" };
+    // The linked-warehouse gate skips its lookup while the warehouse is listed.
+    if (name.endsWith(":readWarehouseScope") && (args as unknown) === "skip")
+      return undefined;
     mocks.listCalls.push(args);
     if (mocks.listJobScans) return mocks.listJobScans(args);
     if ((args as Record<string, unknown>)["archived"] === true)

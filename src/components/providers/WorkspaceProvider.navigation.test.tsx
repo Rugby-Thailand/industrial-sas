@@ -20,6 +20,8 @@ import { useWorkspace, WorkspaceProvider } from "./WorkspaceProvider";
 
 vi.mock("convex/react", () => ({
   useConvexAuth: () => ({ isAuthenticated: true, isLoading: false }),
+  // The linked-warehouse gate's exact lookup: skipped while listed.
+  useQuery: () => undefined,
   useQuery_experimental: () => ({
     status: "success",
     data: {
