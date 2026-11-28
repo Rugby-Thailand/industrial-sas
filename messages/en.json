@@ -2389,7 +2389,8 @@
       "bulkReason": "Reason for all selected days",
       "bulkConfirmAbsent": "{count, plural, one {Certify # day absent} other {Certify # days absent}}",
       "bulkConfirmNonworking": "{count, plural, one {Certify # day non-working} other {Certify # days non-working}}",
-      "bulkPick": "Select {name}, {date}"
+      "bulkPick": "Select {name}, {date}",
+      "bulkClose": "Close"
     },
     "employees": {
       "title": "Employees",

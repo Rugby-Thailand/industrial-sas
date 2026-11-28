@@ -2389,7 +2389,8 @@
       "bulkReason": "เหตุผลสำหรับทุกวันที่เลือก",
       "bulkConfirmAbsent": "รับรองขาดงาน {count} วัน",
       "bulkConfirmNonworking": "รับรองวันไม่ทำงาน {count} วัน",
-      "bulkPick": "เลือก {name} วันที่ {date}"
+      "bulkPick": "เลือก {name} วันที่ {date}",
+      "bulkClose": "ปิด"
     },
     "employees": {
       "title": "พนักงาน",

@@ -12780,7 +12780,7 @@
       "id": "src/features/hr/ReviewBulkResolve.tsx#BulkResolveBar:review",
       "policy": "overlay",
       "integration": "dialog",
-      "expectation": "Mark absent / Mark non-working open the shared Back-aware Dialog over the retained Open queue with a snapshot of exactly the ticked missing-record days and their loaded revisions. Native Back or Cancel closes a clean review and keeps the selection; a typed shared reason asks before it is discarded (Keep editing retains it); a pending batch blocks dismissal; a certified batch settles through the live Dialog completion owner, consuming the Dialog entry before clearing the selection, so the next Back restores the actual origin with its locale, query and hash.",
+      "expectation": "Mark absent / Mark non-working open the shared Back-aware Dialog over the retained Open queue with a snapshot of exactly the ticked missing-record days and their loaded revisions. Native Back, the corner Close or the footer Cancel (a DialogClose) all dismiss through the Dialog's owned entry: a clean review closes and keeps the selection, a typed shared reason asks before it is discarded (Keep editing retains it), and a pending batch blocks dismissal. The last snapshot is retained so native Forward reopens the same review; a certified batch settles through the live Dialog completion owner, forgets the snapshot and clears the selection, so the next Back restores the actual origin with its locale, query and hash.",
       "tests": ["src/features/hr/ReviewBulkResolve.test.tsx"],
       "cases": [
         {
@@ -12794,6 +12794,18 @@
         {
           "file": "src/features/hr/ReviewBulkResolve.test.tsx",
           "name": "a typed bulk reason asks before Back discards it"
+        },
+        {
+          "file": "src/features/hr/ReviewBulkResolve.test.tsx",
+          "name": "explicit Cancel with a typed bulk reason asks first, and discarding consumes the dialog before the next Back"
+        },
+        {
+          "file": "src/features/hr/ReviewBulkResolve.test.tsx",
+          "name": "a pending bulk batch blocks native Back, then its completion consumes the dialog before the next Back"
+        },
+        {
+          "file": "src/features/hr/ReviewBulkResolve.test.tsx",
+          "name": "native Forward reopens the same bulk review after Back closed it"
         }
       ]
     },
@@ -12815,6 +12827,18 @@
         {
           "file": "src/features/hr/ReviewBulkResolve.test.tsx",
           "name": "a typed bulk reason asks before Back discards it"
+        },
+        {
+          "file": "src/features/hr/ReviewBulkResolve.test.tsx",
+          "name": "explicit Cancel with a typed bulk reason asks first, and discarding consumes the dialog before the next Back"
+        },
+        {
+          "file": "src/features/hr/ReviewBulkResolve.test.tsx",
+          "name": "a pending bulk batch blocks native Back, then its completion consumes the dialog before the next Back"
+        },
+        {
+          "file": "src/features/hr/ReviewBulkResolve.test.tsx",
+          "name": "native Forward reopens the same bulk review after Back closed it"
         }
       ]
     },

@@ -74,7 +74,7 @@ vi.mock("@/i18n/navigation", () => {
   };
 });
 import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
-import { trackAppHistory } from "@/lib/browser/appHistory";
+import { appHistoryIndex, trackAppHistory } from "@/lib/browser/appHistory";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { HrReviewScreen } from "./ReviewScreen";
 
@@ -236,4 +236,118 @@ it("a typed bulk reason asks before Back discards it", async () => {
     ).getByLabelText(/Reason for all selected days/),
   ).toHaveValue("Typed but not sent");
   expect(dispose).not.toHaveBeenCalled();
+});
+
+async function nativeForward() {
+  await act(async () => {
+    const pop = new Promise<void>((resolve) =>
+      window.addEventListener("popstate", () => resolve(), { once: true }),
+    );
+    window.history.forward();
+    await pop;
+  });
+}
+
+it("explicit Cancel with a typed bulk reason asks first, and discarding consumes the dialog before the next Back", async () => {
+  render();
+  pick(/Somchai/);
+  const listIndex = appHistoryIndex();
+  fireEvent.click(screen.getByRole("button", { name: "Mark absent" }));
+  const dialog = await screen.findByRole("dialog", {
+    name: "Mark 1 day absent",
+  });
+  fireEvent.change(
+    within(dialog).getByLabelText(/Reason for all selected days/),
+    { target: { value: "Typed but not sent" } },
+  );
+  fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Keep editing" }));
+  expect(
+    within(
+      screen.getByRole("dialog", { name: "Mark 1 day absent" }),
+    ).getByLabelText(/Reason for all selected days/),
+  ).toHaveValue("Typed but not sent");
+  fireEvent.click(
+    within(screen.getByRole("dialog", { name: "Mark 1 day absent" })).getByRole(
+      "button",
+      { name: "Cancel" },
+    ),
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Discard changes" }),
+  );
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("dialog", { name: "Mark 1 day absent" }),
+    ).toBeNull(),
+  );
+  expect(dispose).not.toHaveBeenCalled();
+  // Discarding consumed the dialog's own entry: the list entry is current.
+  await waitFor(() => expect(appHistoryIndex()).toBe(listIndex));
+  expect(window.location.pathname).toBe("/en/hr/review");
+  await nativeBack();
+  expect(
+    window.location.pathname + window.location.search + window.location.hash,
+  ).toBe(ORIGIN);
+});
+
+it("a pending bulk batch blocks native Back, then its completion consumes the dialog before the next Back", async () => {
+  let settle: (value: unknown) => void = () => {};
+  dispose.mockReturnValue(
+    new Promise((resolve) => {
+      settle = resolve;
+    }),
+  );
+  render();
+  pick(/Malee/);
+  fireEvent.click(screen.getByRole("button", { name: "Mark absent" }));
+  const dialog = await screen.findByRole("dialog", {
+    name: "Mark 1 day absent",
+  });
+  fireEvent.change(
+    within(dialog).getByLabelText(/Reason for all selected days/),
+    { target: { value: "No show, confirmed with the site lead" } },
+  );
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: "Certify 1 day absent" }),
+  );
+  await waitFor(() => expect(dispose).toHaveBeenCalledTimes(1));
+  await act(async () => {
+    window.history.back();
+  });
+  // The write is still in flight: the dialog and the page stay.
+  expect(
+    screen.getByRole("dialog", { name: "Mark 1 day absent" }),
+  ).toBeInTheDocument();
+  expect(window.location.pathname).toBe("/en/hr/review");
+  await act(async () => {
+    settle({
+      ok: true,
+      requestId: "m",
+      value: { written: true, documentId: "d1", replayed: false, count: 1 },
+    });
+  });
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(window.location.pathname).toBe("/en/hr/review");
+  await nativeBack();
+  expect(
+    window.location.pathname + window.location.search + window.location.hash,
+  ).toBe(ORIGIN);
+});
+
+it("native Forward reopens the same bulk review after Back closed it", async () => {
+  render();
+  pick(/Somchai/);
+  pick(/Malee/);
+  fireEvent.click(screen.getByRole("button", { name: "Mark non-working" }));
+  await screen.findByRole("dialog", { name: "Mark 2 days non-working" });
+  await nativeBack();
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await nativeForward();
+  const reopened = await screen.findByRole("dialog", {
+    name: "Mark 2 days non-working",
+  });
+  const days = within(reopened).getByRole("list", { name: "Affected days" });
+  expect(days).toHaveTextContent("Somchai");
+  expect(days).toHaveTextContent("Malee");
 });

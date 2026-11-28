@@ -8,6 +8,7 @@ import { useDraftGuard } from "@/components/providers/draftGuard";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -58,16 +59,22 @@ export function BulkResolveBar({
   readonly onClear: () => void;
 }) {
   const t = useTranslations("Hr.review");
-  // The exact days reviewed, captured when the dialog opens.
+  // The exact days reviewed, captured when the dialog opens. The last
+  // snapshot is kept after a dismissal so native Forward reopens the same
+  // review; a certified batch forgets it, so its command never returns.
   const [review, setReview] = useState<Review | null>(null);
+  const last = useRef<Review | null>(null);
   const [pending, setPending] = useState(false);
   const dialog = useRef<DialogCompletionHandle>(null);
   const completed = useDialogCompletion(pending, dialog, () => {
+    last.current = null;
     setReview(null);
     onClear();
   });
-  const open = (disposition: Disposition) =>
-    setReview({ disposition, days: [...days] });
+  const open = (disposition: Disposition) => {
+    last.current = { disposition, days: [...days] };
+    setReview(last.current);
+  };
   return (
     <>
       {days.length > 0 ? (
@@ -97,20 +104,17 @@ export function BulkResolveBar({
       ) : null}
       <Dialog
         open={review !== null}
-        onOpenChange={(next) => {
-          if (!next) setReview(null);
-        }}
+        onOpenChange={(next) => setReview(next ? last.current : null)}
         backPending={pending}
         completionRef={dialog}
       >
-        <DialogContent closeLabel={t("bulkCancel")} size="md">
+        <DialogContent closeLabel={t("bulkClose")} size="md">
           {review === null ? null : (
             <BulkResolveForm
               key={`${review.disposition}:${review.days.map(bulkKey).join("|")}`}
               review={review}
               onPending={setPending}
               onSaved={completed}
-              onCancel={() => setReview(null)}
             />
           )}
         </DialogContent>
@@ -123,12 +127,10 @@ function BulkResolveForm({
   review,
   onPending,
   onSaved,
-  onCancel,
 }: {
   readonly review: Review;
   readonly onPending: (pending: boolean) => void;
   readonly onSaved: () => void;
-  readonly onCancel: () => void;
 }) {
   const t = useTranslations("Hr.review");
   const locale = useLocale();
@@ -220,14 +222,13 @@ function BulkResolveForm({
         }
       />
       <DialogFooter>
-        <Button
-          type="button"
-          variant="outline"
-          disabled={write.pending}
-          onClick={onCancel}
-        >
-          {t("bulkCancel")}
-        </Button>
+        {/* The Dialog's own dismissal: it asks before discarding a typed
+            reason and consumes this foreground's history entry. */}
+        <DialogClose asChild>
+          <Button type="button" variant="outline" disabled={write.pending}>
+            {t("bulkCancel")}
+          </Button>
+        </DialogClose>
         <Button
           type="submit"
           disabled={write.locked || reason.trim().length < 3}
