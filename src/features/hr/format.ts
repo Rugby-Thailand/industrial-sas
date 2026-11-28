@@ -95,6 +95,36 @@ export function weekdayName(isoWeekday: number, locale: string): string {
   }).format(value);
 }
 
+/**
+ * Working days as consecutive runs, e.g. "Mon–Fri" or "Mon, Wed, Fri".
+ * A run may wrap past Sunday ("Sat–Mon"); every day returns null so the
+ * caller can use its own wording.
+ */
+export function workDayRuns(
+  isoWeekdays: readonly number[],
+  locale: string,
+): string | null {
+  const days = [...new Set(isoWeekdays)]
+    .filter((day) => day >= 1 && day <= 7)
+    .sort((a, b) => a - b);
+  if (days.length === 7) return null;
+  const runs: number[][] = [];
+  for (const day of days) {
+    const last = runs.at(-1);
+    if (last && last.at(-1) === day - 1) last.push(day);
+    else runs.push([day]);
+  }
+  if (runs.length > 1 && runs[0]![0] === 1 && runs.at(-1)!.at(-1) === 7)
+    runs.unshift([...runs.pop()!, ...runs.shift()!]);
+  return runs
+    .map((run) =>
+      run.length >= 3
+        ? `${weekdayName(run[0]!, locale)}–${weekdayName(run.at(-1)!, locale)}`
+        : run.map((day) => weekdayName(day, locale)).join(", "),
+    )
+    .join(", ");
+}
+
 export const splitMinutes = (minutes: number) => ({
   hours: Math.floor(Math.max(0, minutes) / 60),
   minutes: Math.max(0, minutes) % 60,

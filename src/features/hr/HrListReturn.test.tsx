@@ -365,6 +365,66 @@ describe("History keeps its period and status filter across a day visit", () => 
     },
   );
 
+  it.each([
+    [
+      "en",
+      "Previous month",
+      "Next month",
+      "October 2026",
+      "September 2026",
+      "August 2026",
+    ],
+    [
+      "th",
+      "เดือนก่อนหน้า",
+      "เดือนถัดไป",
+      "ตุลาคม 2569",
+      "กันยายน 2569",
+      "สิงหาคม 2569",
+    ],
+  ] as const)(
+    "%s History month stepper writes each month to the URL and native Back steps back through months",
+    async (locale, previous, next, october, september, august) => {
+      window.history.pushState({}, "", `/${locale}/hr/time?source=audit#days`);
+      renderWithIntl(<App list={() => <HrHistoryScreen />} />, {
+        locale,
+        workspace: false,
+      });
+      const stepper = within(screen.getByTestId("hr-history-month"));
+      expect(stepper.getByText(october)).toBeInTheDocument();
+      // The current month cannot step into the future.
+      expect(stepper.getByRole("button", { name: next })).toBeDisabled();
+      fireEvent.click(stepper.getByRole("button", { name: previous }));
+      expect(
+        Object.fromEntries(new URLSearchParams(window.location.search)),
+      ).toEqual({ source: "audit", from: "2026-09-01", to: "2026-09-30" });
+      expect(stepper.getByText(september)).toBeInTheDocument();
+      fireEvent.click(stepper.getByRole("button", { name: previous }));
+      expect(lastArgs(historyName)).toMatchObject({
+        from: "2026-08-01",
+        to: "2026-08-31",
+      });
+      expect(stepper.getByText(august)).toBeInTheDocument();
+      await nativeBack();
+      expect(
+        Object.fromEntries(new URLSearchParams(window.location.search)),
+      ).toEqual({ source: "audit", from: "2026-09-01", to: "2026-09-30" });
+      expect(
+        within(screen.getByTestId("hr-history-month")).getByText(september),
+      ).toBeInTheDocument();
+      expect(window.location.hash).toBe("#days");
+      fireEvent.click(
+        within(screen.getByTestId("hr-history-month")).getByRole("button", {
+          name: next,
+        }),
+      );
+      expect(lastArgs(historyName)).toMatchObject({
+        from: "2026-10-01",
+        to: "2026-10-15",
+      });
+    },
+  );
+
   it("a direct History link opens its period and filter; a malformed range falls back to the current month", () => {
     window.history.pushState(
       {},

@@ -4,14 +4,20 @@ import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 
 import { useConvex, useMutation, useQuery } from "convex/react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+} from "react";
 
 import {
   useDraftGuard,
   usePendingGuard,
 } from "@/components/providers/draftGuard";
 import { Button } from "@/components/ui/button";
-import { CheckboxField } from "@/components/ui/CheckboxControl";
 import { Link } from "@/i18n/navigation";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FormField } from "@/components/ui/FormField";
@@ -38,6 +44,7 @@ import {
   WriteFeedback,
 } from "./HrShared";
 import { useHrWrite } from "./useHrWrite";
+import { ReasonField } from "./CorrectionForm";
 import { HrStackFirst, useHrCursorStack } from "./HrPagedList";
 
 type SelfLeave = Extract<RefValue<typeof hrRefs.leaveSelf>, { ok: true }>;
@@ -170,17 +177,25 @@ type ChargePreview = Extract<
   RefValue<typeof hrRefs.previewLeave>,
   { ok: true }
 >;
+/** Waits for typing to settle before asking the server for a charge review. */
+const REVIEW_DELAY_MS = 300;
+const LEAVE_REASON_MAX = 1000;
+const EVENT_TYPES: readonly string[] = ["SPOUSE", "NEWBORN_CARE", "MATERNITY"];
 export function LeaveForm({
   employeeId,
   types,
   retained,
+  reasonRef,
 }: {
   readonly employeeId: string;
   readonly types: SelfLeave["types"];
   readonly retained?: LeaveRequest;
+  /** Lets the returned editor focus the reason it asks to correct. */
+  readonly reasonRef?: Ref<HTMLTextAreaElement>;
 }) {
   const t = useTranslations("Hr.leave");
   const writeCopy = useTranslations("Hr.write");
+  const locale = useLocale();
   const id = useId();
   const client = useConvex();
   const submit = useMutation(hrRefs.submitLeave);
@@ -190,17 +205,19 @@ export function LeaveForm({
       ? `leave-resubmit:${employeeId}:${retained._id}:${retained.version}`
       : `leave-submit:${employeeId}`,
   );
-  const [preview, setPreview] = useState<ChargePreview | null>(null);
-  const [confirmed, setConfirmed] = useState(false);
+  // Each review is bound to the normalized draft it was requested for; only
+  // a review whose key equals the current draft can be submitted.
+  const [preview, setPreview] = useState<{
+    readonly key: string;
+    readonly value: ChargePreview;
+  } | null>(null);
+  const [previewError, setPreviewError] = useState<{
+    readonly key: string;
+    readonly code: string;
+  } | null>(null);
   const [previewing, setPreviewing] = useState(false);
-  const [previewError, setPreviewError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const generation = useRef(0);
-  useEffect(
-    () => () => {
-      generation.current += 1;
-    },
-    [],
-  );
   const [draft, setDraft] = useState({
     type: retained?.type ?? ("ANNUAL" as LeaveType),
     from: retained?.from ?? "",
@@ -209,21 +226,15 @@ export function LeaveForm({
     evidence: retained?.evidence ?? "",
     eventDate: retained?.eventDate ?? "",
   });
-  const [invalid, setInvalid] = useState(false);
-  const clearPreview = () => {
-    generation.current += 1;
-    setPreview(null);
-    setConfirmed(false);
-    setPreviewError(null);
-    setPreviewing(false);
-  };
   const change = (key: keyof typeof draft, value: string) => {
-    clearPreview();
     if (write.state.kind !== "IDLE") write.reset();
     setDraft((previous) => ({ ...previous, [key]: value }));
   };
   const reset = () => {
-    clearPreview();
+    generation.current += 1;
+    setPreview(null);
+    setPreviewError(null);
+    setPreviewing(false);
     setDraft({
       type: retained?.type ?? "ANNUAL",
       from: retained?.from ?? "",
@@ -232,7 +243,6 @@ export function LeaveForm({
       evidence: retained?.evidence ?? "",
       eventDate: retained?.eventDate ?? "",
     });
-    setInvalid(false);
   };
   useDraftGuard(
     !write.locked &&
@@ -242,67 +252,88 @@ export function LeaveForm({
         draft.evidence !== "" ||
         draft.eventDate !== ""),
     reset,
-    write.pending || previewing,
+    write.pending,
     retained ? undefined : `hr-leave-history:${employeeId}`,
   );
-  const payload = () => ({
+  const payload = {
     type: draft.type,
     from: draft.from,
     to: draft.to,
     reason: draft.reason.trim(),
     ...(draft.evidence.trim() ? { evidence: draft.evidence.trim() } : {}),
-    ...(["SPOUSE", "NEWBORN_CARE", "MATERNITY"].includes(draft.type) &&
-    draft.eventDate
+    ...(EVENT_TYPES.includes(draft.type) && draft.eventDate
       ? { eventDate: draft.eventDate }
       : {}),
-  });
-  const check = async () => {
-    if (
-      !draft.from ||
-      !draft.to ||
-      draft.to < draft.from ||
-      draft.reason.trim().length < 3
-    ) {
-      setInvalid(true);
-      return;
-    }
-    setInvalid(false);
-    const attempt = ++generation.current;
-    setPreview(null);
-    setConfirmed(false);
-    setPreviewError(null);
-    setPreviewing(true);
-    try {
-      const outcome = await client.query(hrRefs.previewLeave, {
-        ...payload(),
-        ...(retained
-          ? { leaveRequestId: retained._id, expectedVersion: retained.version }
-          : {}),
-      });
-      if (generation.current !== attempt) return;
-      if (!outcome.ok) setPreviewError("ACCESS_DENIED");
-      else if (!outcome.value.ok) setPreviewError(outcome.value.code);
-      else setPreview(outcome.value);
-    } catch {
-      if (generation.current === attempt) setPreviewError("UNKNOWN");
-    } finally {
-      if (generation.current === attempt) setPreviewing(false);
-    }
   };
+  const reviewArgs = {
+    ...payload,
+    ...(retained
+      ? { leaveRequestId: retained._id, expectedVersion: retained.version }
+      : {}),
+  };
+  const key = JSON.stringify(reviewArgs);
+  const reversed =
+    draft.from !== "" && draft.to !== "" && draft.to < draft.from;
+  const ready =
+    draft.from !== "" &&
+    draft.to !== "" &&
+    !reversed &&
+    payload.reason.length >= 3;
+  // A live, generation-checked review of exactly the current draft. Later
+  // edits, unmounts and retries invalidate any response still in flight.
+  useEffect(() => {
+    if (!ready) return;
+    const current = ++generation.current;
+    const args = JSON.parse(key) as typeof reviewArgs;
+    const timer = setTimeout(() => {
+      setPreviewing(true);
+      void client
+        .query(hrRefs.previewLeave, args)
+        .then((outcome) => {
+          if (generation.current !== current) return;
+          if (!outcome.ok) setPreviewError({ key, code: "ACCESS_DENIED" });
+          else if (!outcome.value.ok)
+            setPreviewError({ key, code: outcome.value.code });
+          else {
+            setPreviewError(null);
+            setPreview({ key, value: outcome.value });
+          }
+        })
+        .catch(() => {
+          if (generation.current === current)
+            setPreviewError({ key, code: "UNKNOWN" });
+        })
+        .finally(() => {
+          if (generation.current === current) setPreviewing(false);
+        });
+    }, REVIEW_DELAY_MS);
+    return () => {
+      clearTimeout(timer);
+      generation.current += 1;
+      setPreviewing(false);
+    };
+    // The key fully describes the arguments; the Convex client is stable.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, ready, attempt]);
+  const reviewed = ready && preview?.key === key ? preview.value : null;
+  const reviewError =
+    ready && previewError?.key === key ? previewError.code : null;
+  const waiting = ready && !reviewed && !reviewError;
   const complete = (result: {
     readonly kind: string;
     readonly code?: string;
   }) => {
     if (result.kind === "SAVED") reset();
     if (result.kind === "REFUSED") {
-      clearPreview();
-      if (result.code === "LEAVE_PREVIEW_STALE")
-        setPreviewError("LEAVE_PREVIEW_STALE");
+      setPreview(null);
+      if (result.code === "LEAVE_PREVIEW_STALE") {
+        setPreviewError({ key, code: "LEAVE_PREVIEW_STALE" });
+      }
     }
   };
   const finish = async () => {
-    if (!preview || !confirmed || write.locked || previewing) return;
-    const fields = { ...payload(), expectedPreviewHash: preview.previewHash };
+    if (!reviewed || previewing || write.locked) return;
+    const fields = { ...payload, expectedPreviewHash: reviewed.previewHash };
     const result = await write.submit((requestId) =>
       retained
         ? resubmit({
@@ -361,21 +392,19 @@ export function LeaveForm({
               )}
             </FormField>
           ))}
-          <FormField
-            id={`${id}-reason`}
-            label={t("reason")}
-            required
-            className="sm:col-span-2 lg:col-span-3"
-          >
-            {(field) => (
-              <Input
-                {...field}
-                value={draft.reason}
-                maxLength={1000}
-                onChange={(event) => change("reason", event.target.value)}
-              />
-            )}
-          </FormField>
+          <div className="sm:col-span-2 lg:col-span-3">
+            <ReasonField
+              label={t("reason")}
+              value={draft.reason}
+              max={LEAVE_REASON_MAX}
+              hint={t("reasonRemaining", {
+                remaining: LEAVE_REASON_MAX - draft.reason.length,
+              })}
+              disabled={write.locked}
+              {...(reasonRef === undefined ? {} : { inputRef: reasonRef })}
+              onChange={(value) => change("reason", value)}
+            />
+          </div>
           <FormField
             id={`${id}-evidence`}
             label={t("evidence")}
@@ -390,7 +419,7 @@ export function LeaveForm({
               />
             )}
           </FormField>
-          {["SPOUSE", "NEWBORN_CARE", "MATERNITY"].includes(draft.type) ? (
+          {EVENT_TYPES.includes(draft.type) ? (
             <FormField id={`${id}-event`} label={t("eventDate")} required>
               {(field) => (
                 <Input
@@ -403,72 +432,88 @@ export function LeaveForm({
             </FormField>
           ) : null}
         </fieldset>
-        {invalid ? (
+        {reversed ? (
           <Notice tone="danger" role="alert" title={t("invalid")} />
         ) : null}
-        <Button
-          type="button"
-          variant="outline"
-          disabled={write.locked || previewing}
-          onClick={() => void check()}
+        <section
+          aria-labelledby={`${id}-review`}
+          className="bg-surface-alt space-y-3 rounded-lg p-4"
+          aria-busy={waiting}
         >
-          {t(previewing ? "previewing" : "preview")}
-        </Button>
-        {previewError === "LEAVE_PREVIEW_STALE" ? (
-          <Notice tone="warning" role="alert" title={t("previewStale")} />
-        ) : previewError === "ACCESS_DENIED" ? (
-          <Notice
-            tone="danger"
-            role="alert"
-            title={writeCopy("denied")}
-            body={writeCopy("deniedHint")}
-          />
-        ) : previewError ? (
-          <HrInlineError code={previewError} />
-        ) : null}
-        {preview ? (
-          <section
-            className="bg-surface-alt space-y-3 rounded-lg p-4"
-            data-testid="hr-leave-preview"
-          >
-            <h3 className="font-semibold text-text">{t("previewTitle")}</h3>
-            <p className="text-sm text-muted">{t("previewHint")}</p>
-            <p className="text-sm text-muted">
-              {t(
-                preview.type === "MATERNITY" ? "calendarBasis" : "workingBasis",
-              )}
-            </p>
-            <Facts
-              items={[
-                { label: t("previewDays"), value: preview.days },
-                { label: t("previewPaidDays"), value: preview.paidDays },
-                {
-                  label: t("previewPayPercent"),
-                  value: `${preview.payPercent}%`,
-                },
-              ]}
+          <h3 id={`${id}-review`} className="font-semibold text-text">
+            {t("previewTitle")}
+          </h3>
+          <p role="status" className="text-sm text-muted">
+            {!ready
+              ? t("previewIdle")
+              : waiting
+                ? t("previewing")
+                : reviewed
+                  ? t("previewHint")
+                  : null}
+          </p>
+          {reviewError === "LEAVE_PREVIEW_STALE" ? (
+            <Notice tone="warning" role="alert" title={t("previewStale")} />
+          ) : reviewError === "ACCESS_DENIED" ? (
+            <Notice
+              tone="danger"
+              role="alert"
+              title={writeCopy("denied")}
+              body={writeCopy("deniedHint")}
             />
-            <ul
-              className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-text"
-              aria-label={t("previewDays")}
+          ) : reviewError ? (
+            <HrInlineError code={reviewError} />
+          ) : null}
+          {reviewError ? (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={write.locked || previewing}
+              onClick={() => setAttempt((value) => value + 1)}
             >
-              {preview.dates.map((date) => (
-                <li key={date}>
-                  <time dateTime={date}>{date}</time>
-                </li>
-              ))}
-            </ul>
-            <CheckboxField
-              checked={confirmed}
-              onChange={(event) => setConfirmed(event.target.checked)}
-              disabled={write.locked}
-              label={t("previewConfirm")}
-            />
-          </section>
-        ) : null}
+              {t("previewRetry")}
+            </Button>
+          ) : null}
+          {reviewed ? (
+            <div className="space-y-3" data-testid="hr-leave-preview">
+              <p className="text-sm text-muted">
+                {t(
+                  reviewed.type === "MATERNITY"
+                    ? "calendarBasis"
+                    : "workingBasis",
+                )}
+              </p>
+              <Facts
+                items={[
+                  { label: t("previewDays"), value: reviewed.days },
+                  { label: t("previewPaidDays"), value: reviewed.paidDays },
+                  {
+                    label: t("previewPayPercent"),
+                    value: `${reviewed.payPercent}%`,
+                  },
+                ]}
+              />
+              <ul
+                className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-text"
+                aria-label={t("previewDays")}
+              >
+                {reviewed.dates.map((date) => (
+                  <li key={date}>
+                    <time dateTime={date}>
+                      {formatBusinessDate(date, locale, {
+                        weekday: true,
+                        short: true,
+                      })}
+                    </time>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </section>
         <Button
           type="submit"
-          disabled={write.locked || !preview || !confirmed || previewing}
+          disabled={write.locked || !reviewed || previewing}
         >
           {write.pending
             ? t("submitting")

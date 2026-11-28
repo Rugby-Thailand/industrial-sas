@@ -5484,9 +5484,20 @@
     {
       "id": "src/features/hr/HistoryScreen.tsx#HistoryContent:fields",
       "policy": "presentation",
-      "expectation": "The History From/To field values while one bound is cleared or incomplete. They are inline filter inputs on the same hub, keyed to the URL criteria entry: only a complete range is written to the URL (one typing entry), and a month pick, Back/Forward to another entry or a remount restores both fields from the URL, so no unfinished edit is resurrected or replaces its counterpart.",
-      "uses": ["url-state"],
-      "render": [],
+      "expectation": "The History From/To field values while one bound is cleared or incomplete. They are inline filter inputs on the same hub, keyed to the URL criteria entry: only a complete range is written to the URL (one typing entry), and a month pick, Back/Forward to another entry or a remount restores both fields from the URL, so no unfinished edit is resurrected or replaces its counterpart. Whether the fields span a whole month only toggles the inline month stepper's custom-dates note and its Whole month button on the same hub; each stepper month is a pushed URL entry that native Back steps back through.",
+      "uses": ["branch", "url-state"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": [],
+          "falsy": ["span"]
+        },
+        {
+          "shape": "conditional",
+          "truthy": [],
+          "falsy": ["src/components/ui/button#Button"]
+        }
+      ],
       "tests": ["src/features/hr/HrListReturn.test.tsx"],
       "cases": [
         {
@@ -5496,6 +5507,10 @@
         {
           "file": "src/features/hr/HrListReturn.test.tsx",
           "name": "%s History keeps a cleared To bound local; a month pick, native Back and remount restore the URL range"
+        },
+        {
+          "file": "src/features/hr/HrListReturn.test.tsx",
+          "name": "%s History month stepper writes each month to the URL and native Back steps back through months"
         }
       ]
     },
@@ -7634,29 +7649,38 @@
     {
       "id": "src/features/hr/LeaveScreen.tsx#LeaveForm:preview",
       "policy": "presentation",
-      "expectation": "Charge preview and its acknowledgment checkbox remain inline in the same retained leave form; this is supporting validation data rather than a replacement view.",
+      "expectation": "The live charge review for exactly the current normalized draft renders inline in the same retained leave form; it is supporting validation data bound to the server preview hash rather than a replacement view.",
       "uses": ["branch"],
       "render": [
         {
           "shape": "conditional",
           "truthy": [
-            "h3",
+            "div",
             "li",
             "p",
-            "section",
-            "src/components/ui/CheckboxControl#CheckboxField",
             "src/features/hr/HrShared#Facts",
             "time",
             "ul"
           ],
           "falsy": []
         }
+      ],
+      "tests": ["src/features/hr/PolicyLeave.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/hr/PolicyLeave.test.tsx",
+          "name": "reviews the exact draft live and submits its server hash in one step"
+        },
+        {
+          "file": "src/features/hr/PolicyLeave.test.tsx",
+          "name": "ignores a late preview for an older draft"
+        }
       ]
     },
     {
       "id": "src/features/hr/LeaveScreen.tsx#LeaveForm:previewError",
       "policy": "presentation",
-      "expectation": "Preview refusal changes inline error feedback in the retained leave form.",
+      "expectation": "Review refusal or failure changes inline error feedback and a Check again action in the retained leave form; inputs stay in place.",
       "uses": ["branch"],
       "render": [
         {
@@ -7674,6 +7698,11 @@
         },
         {
           "shape": "conditional",
+          "truthy": ["src/components/ui/button#Button"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
           "truthy": ["src/features/hr/HrShared#HrInlineError"],
           "falsy": []
         }
@@ -7682,9 +7711,21 @@
     {
       "id": "src/features/hr/LeaveScreen.tsx#LeaveForm:draft",
       "policy": "presentation",
-      "expectation": "Leave fields reveal conditional evidence/date inputs within the same guarded form.",
+      "expectation": "Leave fields reveal conditional event-date input, the reversed-range alert and the draft-keyed live review within the same guarded form.",
       "uses": ["branch"],
       "render": [
+        {
+          "shape": "conditional",
+          "truthy": [
+            "div",
+            "li",
+            "p",
+            "src/features/hr/HrShared#Facts",
+            "time",
+            "ul"
+          ],
+          "falsy": []
+        },
         {
           "shape": "conditional",
           "truthy": [
@@ -7692,18 +7733,33 @@
             "src/components/ui/input#Input"
           ],
           "falsy": []
-        }
-      ]
-    },
-    {
-      "id": "src/features/hr/LeaveScreen.tsx#LeaveForm:invalid",
-      "policy": "presentation",
-      "expectation": "Invalid leave fields display an inline alert in the same form.",
-      "uses": ["branch"],
-      "render": [
+        },
         {
           "shape": "conditional",
           "truthy": ["src/components/ui/Notice#Notice[role=alert]"],
+          "falsy": [
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/features/hr/HrShared#HrInlineError"
+          ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/Notice#Notice[role=alert]"],
+          "falsy": ["src/features/hr/HrShared#HrInlineError"]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/Notice#Notice[role=alert]"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/button#Button"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/features/hr/HrShared#HrInlineError"],
           "falsy": []
         }
       ]

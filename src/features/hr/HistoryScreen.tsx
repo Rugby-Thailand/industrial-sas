@@ -1,6 +1,13 @@
 "use client";
 
-import { CheckCircle2, CircleAlert, Clock, CalendarDays } from "lucide-react";
+import {
+  CalendarDays,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  CircleAlert,
+  Clock,
+} from "lucide-react";
 import { useHrQuery } from "@/hooks/useHrQuery";
 import { useLocale, useTranslations } from "next-intl";
 import { useId } from "react";
@@ -46,7 +53,7 @@ import {
   HrFilterRange,
   type FilterRange,
 } from "./HrFilterRange";
-import { HrToolbar } from "./HrUi";
+import { HrDisclosure, HrToolbar } from "./HrUi";
 
 export function HrHistoryScreen() {
   const t = useTranslations("Hr.history");
@@ -167,22 +174,31 @@ function HistoryContent() {
   const outcome = useHrQuery(hrRefs.history, range);
   return (
     <div className="space-y-4">
-      <HrToolbar className="items-start">
-        <HrFilterRange
-          id={`${id}-range`}
-          {...fields}
-          max={today}
-          onChange={editRange}
-          onPreset={setRange}
-        />
-        <HistoryMonthFilter
-          id={id}
-          label={t("month")}
-          value={month}
-          today={today}
-          onChange={setRange}
-        />
-      </HrToolbar>
+      <HistoryMonthStepper
+        month={month || fields.from.slice(0, 7)}
+        whole={month !== ""}
+        today={today}
+        onChange={setRange}
+      />
+      {/* A month is the usual lookup; a custom range stays one tap away. */}
+      <HrDisclosure label={t("customRange")} defaultOpen={month === ""}>
+        <HrToolbar className="items-start">
+          <HrFilterRange
+            id={`${id}-range`}
+            {...fields}
+            max={today}
+            onChange={editRange}
+            onPreset={setRange}
+          />
+          <HistoryMonthFilter
+            id={id}
+            label={t("month")}
+            value={month}
+            today={today}
+            onChange={setRange}
+          />
+        </HrToolbar>
+      </HrDisclosure>
       <HrQueryState outcome={outcome}>
         {() =>
           outcome?.ok ? (
@@ -194,6 +210,75 @@ function HistoryContent() {
           ) : null
         }
       </HrQueryState>
+    </div>
+  );
+}
+
+/** Shifts a YYYY-MM month by whole months. */
+function shiftMonth(month: string, delta: number) {
+  const date = new Date(`${month}-01T00:00:00Z`);
+  date.setUTCMonth(date.getUTCMonth() + delta, 1);
+  return date.toISOString().slice(0, 7);
+}
+
+/** Previous/next month in one tap; each step is its own history entry. */
+function HistoryMonthStepper({
+  month,
+  whole,
+  today,
+  onChange,
+}: {
+  readonly month: string;
+  /** False when the current range is a custom span inside `month`. */
+  readonly whole: boolean;
+  readonly today: string;
+  readonly onChange: (range: FilterRange) => void;
+}) {
+  const t = useTranslations("Hr.historySummary");
+  const locale = useLocale();
+  const current = /^\d{4}-\d{2}$/.test(month) ? month : today.slice(0, 7);
+  const go = (target: string) => {
+    const next = monthRange(target, today);
+    if (next) onChange(next);
+  };
+  const latest = today.slice(0, 7);
+  return (
+    <div className="flex items-center gap-2" data-testid="hr-history-month">
+      <Button
+        type="button"
+        variant="outline"
+        size="icon"
+        aria-label={t("previousMonth")}
+        onClick={() => go(shiftMonth(current, -1))}
+      >
+        <ChevronLeft aria-hidden="true" />
+      </Button>
+      <p
+        aria-live="polite"
+        className="min-w-36 text-center text-base font-semibold text-text"
+      >
+        {formatBusinessDate(`${current}-01`, locale, { monthOnly: true })}
+        {whole ? null : (
+          <span className="block text-xs font-normal text-muted">
+            {t("customRangeActive")}
+          </span>
+        )}
+      </p>
+      <Button
+        type="button"
+        variant="outline"
+        size="icon"
+        aria-label={t("nextMonth")}
+        disabled={current >= latest}
+        onClick={() => go(shiftMonth(current, 1))}
+      >
+        <ChevronRight aria-hidden="true" />
+      </Button>
+      {whole ? null : (
+        <Button type="button" variant="ghost" onClick={() => go(current)}>
+          {t("wholeMonth")}
+        </Button>
+      )}
     </div>
   );
 }
