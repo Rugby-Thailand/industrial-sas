@@ -683,9 +683,7 @@ export function FloorMap(props: FloorMapProps) {
                 count: legendAreas.length,
               })}
             </summary>
-            <div className="max-h-40 overflow-y-auto px-2 pb-1">
-              <ReservedAreaLegend areas={legendAreas} />
-            </div>
+            <SearchableAreaNames areas={legendAreas} />
           </details>
         </section>
       ) : (
@@ -1278,5 +1276,48 @@ function FloorPositionDetail({
         </svg>
       </div>
     </section>
+  );
+}
+
+/**
+ * Every area name, searchable inside the legend's one disclosure (UX-164):
+ * no nested disclosure and no extra overlay inside the camera popover.
+ */
+function SearchableAreaNames({
+  areas,
+}: {
+  readonly areas: readonly {
+    readonly label?: string | undefined;
+    readonly color?: string | undefined;
+  }[];
+}) {
+  const t = useTranslations("StorageLayouts");
+  const [query, setQuery] = useState("");
+  const needle = query.trim().toLocaleLowerCase();
+  const matching = needle
+    ? areas.filter((area) => area.label?.toLocaleLowerCase().includes(needle))
+    : areas;
+  return (
+    <div className="px-2 pb-1">
+      <input
+        type="search"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        aria-label={t("floorAreaNameSearch")}
+        placeholder={t("floorAreaNameSearch")}
+        className="mb-1 min-h-touch w-full rounded-md border border-border bg-transparent px-2 text-xs text-text"
+      />
+      <div className="max-h-40 overflow-y-auto">
+        <ReservedAreaLegend areas={matching} />
+      </div>
+      <p role="status" className="px-1 text-xs text-muted">
+        {matching.length === 0
+          ? t("floorAreaNameNone")
+          : t("floorAreaNameCount", {
+              count: matching.length,
+              total: areas.length,
+            })}
+      </p>
+    </div>
   );
 }
