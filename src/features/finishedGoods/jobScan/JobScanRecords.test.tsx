@@ -1514,6 +1514,43 @@ it("archives with an optional reason and Undo restores the same records at their
   expect(mocks.deleteScans).not.toHaveBeenCalled();
 });
 
+it("binds an archive's durable request to its exact reason without storing the reason text", async () => {
+  const user = userEvent.setup();
+  mocks.archiveScans.mockRejectedValueOnce(new Error("connection lost"));
+  renderWithIntl(<JobScanRecordsScreen />, { locale: "en", workspace: false });
+  const archive = async (reason: string) => {
+    await user.click(
+      screen.getByRole("button", { name: "Archive record FO001" }),
+    );
+    const dialog = within(
+      screen.getByRole("dialog", { name: "Archive 1 scanned record?" }),
+    );
+    await user.type(
+      dialog.getByRole("textbox", { name: "Reason (optional)" }),
+      reason,
+    );
+    await user.click(dialog.getByRole("button", { name: "Archive" }));
+    return dialog;
+  };
+  const first = await archive("Secret reason one");
+  await waitFor(() => expect(mocks.archiveScans).toHaveBeenCalledOnce());
+  // The attempted reason is locked for retry.
+  expect(
+    first.getByRole("textbox", { name: "Reason (optional)" }),
+  ).toBeDisabled();
+  await user.click(first.getByRole("button", { name: "Cancel" }));
+  await archive("Another reason");
+  await waitFor(() => expect(mocks.archiveScans).toHaveBeenCalledTimes(2));
+  const [a, b] = mocks.archiveScans.mock.calls.map(([args]) => args) as {
+    requestId: string;
+    reason: string;
+  }[];
+  expect(a!.reason).toBe("Secret reason one");
+  expect(b!.reason).toBe("Another reason");
+  expect(b!.requestId).not.toBe(a!.requestId);
+  expect(JSON.stringify({ ...localStorage })).not.toMatch(/reason/i);
+});
+
 it("recovers an archive whose response was lost after its rows left the live list, keeping exact Undo", async () => {
   const user = userEvent.setup();
   // The write commits, then the response is lost.

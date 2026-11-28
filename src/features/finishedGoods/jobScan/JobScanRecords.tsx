@@ -58,6 +58,16 @@ import {
 
 const JOB_SCAN_RECORDS_PATH = "/finished-goods/scan/records";
 
+/** FNV-1a digest of an archive reason, so durable keys never store its text. */
+function reasonDigest(reason: string) {
+  let hash = 0x811c9dc5;
+  for (const char of reason) {
+    hash ^= char.codePointAt(0)!;
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return `${reason.length}-${hash.toString(16)}`;
+}
+
 const hasRecordRows = (value: object) =>
   "items" in value && Array.isArray(value.items) && value.items.length > 0;
 
@@ -511,8 +521,11 @@ function Records({
       : {
           ...deletion,
           sent: true as const,
+          // The key binds the exact trimmed reason through a digest (stored
+          // keys never hold its text): a different reason is a different
+          // command, never a replay of one with another reason.
           requestId: operation.request(
-            `${deletion.kind}:${JSON.stringify(deletion.expectedVersions)}`,
+            `${deletion.kind}:${JSON.stringify(deletion.expectedVersions)}:${reasonDigest(deletion.reason.trim())}`,
             "durable",
           ),
         };
