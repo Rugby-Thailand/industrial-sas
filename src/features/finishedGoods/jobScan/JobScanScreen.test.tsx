@@ -633,6 +633,45 @@ describe("opt-in resumable draft", () => {
     }
   });
 
+  it("retries a lost save with the exact pinned command after its first draft write lands", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      let finish!: (value: unknown) => void;
+      write.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finish = resolve;
+          }),
+      );
+      // The save commits on the server but its response is lost.
+      mocks.save.mockRejectedValueOnce(new Error("connection lost"));
+      start(true);
+      addTicket();
+      await settle();
+      expect(write).toHaveBeenCalledOnce();
+      fireEvent.click(screen.getByRole("button", { name: /Save 1/ }));
+      await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
+      await waitFor(() =>
+        expect(screen.getByRole("button", { name: /Save 1/ })).toBeEnabled(),
+      );
+      // The first autosave now lands: this tab's draft revision advances.
+      finish(writeSuccess("draft-a"));
+      await settle();
+      fireEvent.click(screen.getByRole("button", { name: /Save 1/ }));
+      await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(2));
+      // Same request ID and arguments, so the server replays the commit.
+      expect(mocks.save.mock.calls[1]![0]).toEqual(
+        mocks.save.mock.calls[0]![0],
+      );
+      expect(mocks.save.mock.calls[0]![0]).toMatchObject({
+        clearDraftVersion: 0,
+        clearDraftGeneration: write.mock.calls[0]![0].generation,
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("guarded departure discards a first draft write still in flight by its generation and tab", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {

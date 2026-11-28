@@ -194,6 +194,10 @@ function JobScanWorkflow({
   );
   const locationSearch = useRef<HTMLInputElement>(null);
   const ticketsRef = useRef<TicketDraft[]>([]);
+  const pinnedSave = useRef<{
+    key: string;
+    args: Parameters<typeof save>[0];
+  } | null>(null);
   function setTickets(
     change: TicketDraft[] | ((current: TicketDraft[]) => TicketDraft[]),
   ) {
@@ -539,29 +543,40 @@ function JobScanWorkflow({
     )
       return;
     const mappedLocation = pickedLocationPayload(location);
-    const payload = {
+    const group = {
       warehouseId,
       locationText: location.text,
       ...(mappedLocation ? { location: mappedLocation } : {}),
       items: currentTickets.map(toPayload),
-      // This tab's own draft is removed in the same transaction, fenced to
-      // the revision it wrote; another tab's newer draft is kept.
-      ...(resumable.saveFence() ?? {}),
     };
     acquisitionBlocked.current = true;
     closeFieldScan();
-    // Convex keeps sent mutations pending across reconnects. A payload-keyed
-    // ID replays an identical retry and lets an edited batch mint anew. It is
-    // also the save's receipt identity.
-    const requestId = operation.request(
-      `save:${JSON.stringify(payload)}`,
-      "ephemeral",
-    );
+    // The command is pinned on first dispatch: the same group retries with
+    // the exact same arguments (including its draft fence) and request ID,
+    // even if this tab's draft revision advances meanwhile (for example a
+    // first autosave landing after a lost save response). An edited group
+    // mints a new command. The request ID is also the receipt identity.
+    const groupKey = `save:${JSON.stringify(group)}`;
+    if (pinnedSave.current?.key !== groupKey) {
+      pinnedSave.current = {
+        key: groupKey,
+        args: {
+          ...group,
+          // This tab's own draft is removed in the same transaction, fenced
+          // to the generation it wrote; another tab's draft is kept.
+          ...(resumable.saveFence() ?? {}),
+          requestId: operation.request(groupKey, "ephemeral"),
+        },
+      };
+    }
+    const command = pinnedSave.current.args;
+    const requestId = command.requestId;
     const result = await operation.run(
-      async () => requireWritten(await save({ ...payload, requestId })),
+      async () => requireWritten(await save(command)),
       () => {
         // Current completion only: a stale or unmounted save changes nothing.
         operation.clearRequests();
+        pinnedSave.current = null;
         currentTickets.forEach(releasePreview);
         draft.settle();
         resumable.settled();

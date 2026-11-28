@@ -342,4 +342,57 @@ describe("resumable job scan drafts", () => {
     // Discarding an absent draft is a confirmed no-op.
     expect(await discard(GEN_B, 3, "tab-a")).toMatchObject({ written: true });
   });
+
+  it("a pinned save retry replays without duplicate rows while the draft revision moved on", async () => {
+    const world = await setup();
+    await internal(world, drafts.setJobScanDraftRetention, {
+      orgId: world.orgA,
+      minutes: 60,
+    });
+    const GEN = "generation-pinned-0001";
+    const save = {
+      warehouseId: world.warehouseId,
+      requestId: "save-pinned",
+      locationText: "Dock",
+      items: [
+        { factoryOrder: "FO-PIN", productBarcodeText: "SKU", source: "MANUAL" },
+      ],
+      clearDraftGeneration: GEN,
+      clearDraftVersion: 0,
+      clearDraftTab: "tab-a",
+    };
+    // First draft write and the save both commit; the save's response is lost.
+    expect(await write(world, 0, [ticket], "tab-a", GEN)).toMatchObject({
+      written: true,
+    });
+    expect(value(await call(world, jobScans.saveJobScans, save))).toMatchObject(
+      { written: true },
+    );
+    // The same pinned command replays: no second row or receipt.
+    expect(value(await call(world, jobScans.saveJobScans, save))).toMatchObject(
+      { replayed: true },
+    );
+    // A command rebuilt from the advanced revision under the same request ID
+    // is refused rather than inserting a duplicate.
+    expect(
+      value(
+        await call(world, jobScans.saveJobScans, {
+          ...save,
+          clearDraftVersion: 1,
+        }),
+      ),
+    ).toMatchObject({
+      written: false,
+      error: { code: "REQUEST_ARGUMENT_CONFLICT" },
+    });
+    const counts = await world.t.run(async (ctx) => ({
+      rows: (await ctx.db.query("finishedGoodsJobScans").collect()).filter(
+        (row) => row.factoryOrder === "FO-PIN",
+      ).length,
+      receipts: (await ctx.db.query("finishedGoodsJobScanReceipts").collect())
+        .length,
+    }));
+    expect(counts).toEqual({ rows: 1, receipts: 1 });
+    expect(await read(world)).toEqual({ enabled: true, draft: null });
+  });
 });
