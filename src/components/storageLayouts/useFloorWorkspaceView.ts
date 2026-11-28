@@ -25,7 +25,7 @@ export function useFloorWorkspaceView() {
     return () => observer.disconnect();
   }, []);
   const narrowScreen = useMediaQuery("(max-width: 1099px)");
-  const narrowInspector = useMediaQuery("(max-width: 850px)");
+  const narrowInspector = useMediaQuery("(max-width: 1023px)");
   const narrowSplitInspector = useMediaQuery("(max-width: 1399px)");
   const narrow = width === undefined ? narrowScreen : width < 1100;
   const view = requested === "split" && narrow ? "map" : requested;

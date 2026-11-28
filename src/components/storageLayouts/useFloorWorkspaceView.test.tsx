@@ -84,9 +84,10 @@ describe("workspace presentation query", () => {
     });
 
     it.each([
-      { width: 849, canSplit: false, compact: true },
+      // The compact inspector follows the shell's tablet edge (< 1024px).
       { width: 850, canSplit: false, compact: true },
-      { width: 851, canSplit: false, compact: false },
+      { width: 1023, canSplit: false, compact: true },
+      { width: 1024, canSplit: false, compact: false },
       { width: 1099, canSplit: false, compact: false },
       { width: 1100, canSplit: true, compact: false },
     ])("at $width px", ({ width, canSplit, compact }) => {

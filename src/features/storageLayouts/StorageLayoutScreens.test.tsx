@@ -2915,8 +2915,8 @@ describe("mobile storage workspace", () => {
       ...original(query),
       matches:
         [
-          "(max-width: 580px)",
-          "(max-width: 850px)",
+          "(max-width: 639px)",
+          "(max-width: 1023px)",
           "(max-width: 1099px)",
           "(max-width: 1399px)",
         ].includes(query) && mobile,

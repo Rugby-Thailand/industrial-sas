@@ -404,7 +404,7 @@ describe("FloorLocationTable", () => {
         .spyOn(window, "matchMedia")
         .mockImplementation((query) => ({
           ...original(query),
-          matches: query === "(max-width: 580px)",
+          matches: query === "(max-width: 639px)",
         }));
       try {
         const view = render(
