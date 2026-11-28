@@ -33,6 +33,7 @@ import {
   ZERO_UNREAD_COUNTS,
 } from "../../../convex/model/home/quickMenu";
 import { DashboardScreen } from "./DashboardScreen";
+import { QUICK_MENU_COMMAND_EVENT } from "./quickMenuCommands";
 import { readQuickMenuCommand, storeQuickMenuCommand } from "./quickMenuStore";
 
 const mocks = vi.hoisted(() => ({
@@ -225,6 +226,24 @@ describe("Dashboard quick menus", () => {
     ).toHaveTextContent(/^Announcements$/);
     fireEvent.click(screen.getByRole("button", { name: "All menus" }));
     expect(mocks.openMenus).toHaveBeenCalledOnce();
+  });
+
+  it("leads with the first pinned shortcut in flat rows and keeps counts as text", () => {
+    startAtHome();
+    renderHome();
+    const links = within(
+      screen.getByRole("region", { name: "Quick menu" }),
+    ).getAllByRole("link");
+    expect(links.map((link) => link.hasAttribute("data-lead"))).toEqual([
+      true,
+      false,
+      false,
+    ]);
+    expect(
+      screen.getByRole("link", {
+        name: "Announcements, 1 unread notification",
+      }),
+    ).toHaveTextContent(/^Announcements1$/);
   });
 
   it("retries failed unread counts and distinguishes loading from a successful zero", () => {
@@ -512,6 +531,33 @@ describe("Dashboard quick menus", () => {
     await waitFor(() =>
       expect(readQuickMenuCommand(clerkScope, actorUserId)).toBeNull(),
     );
+  });
+
+  it("surfaces a same-tab direct menu pin that awaits its receipt and opens its check", async () => {
+    startAtHome();
+    mocks.verify.mockResolvedValue({
+      ok: true,
+      value: { status: "CONFIRMED" },
+    });
+    renderHome();
+    expect(screen.queryByTestId("quick-menu-recovery")).not.toBeInTheDocument();
+    storeQuickMenuCommand(command);
+    act(() => window.dispatchEvent(new Event(QUICK_MENU_COMMAND_EVENT)));
+    const notice = screen.getByTestId("quick-menu-recovery");
+    expect(notice).toHaveTextContent(/couldn’t be confirmed/);
+    fireEvent.click(
+      within(notice).getByRole("button", { name: "Review the pending save" }),
+    );
+    const editor = await screen.findByRole("dialog", {
+      name: "Customize quick menu",
+    });
+    fireEvent.click(
+      within(editor).getByRole("button", { name: "Check save status" }),
+    );
+    await waitFor(() =>
+      expect(readQuickMenuCommand(clerkScope, actorUserId)).toBeNull(),
+    );
+    expect(mocks.save).not.toHaveBeenCalled();
   });
 
   it("keeps both the saved command and an independent draft when receipt access is denied", async () => {

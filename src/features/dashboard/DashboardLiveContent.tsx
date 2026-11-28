@@ -19,11 +19,9 @@ import {
   SheetTrigger,
   type SheetCompletionHandle,
 } from "@/components/ui/sheet";
-import {
-  operationErrorCode,
-  useAsyncOperation,
-} from "@/hooks/useAsyncOperation";
+import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import { Link } from "@/i18n/navigation";
+import { cn } from "@/lib/utils";
 
 import { clientRef, type RefValue } from "@/lib/convex/clientRef";
 import { api } from "../../../convex/_generated/api";
@@ -40,6 +38,11 @@ import {
 } from "./QuickMenuCustomizeSheet";
 import { quickMenuTile } from "./quickMenuCatalog";
 import {
+  issueQuickMenuCommand,
+  QUICK_MENU_COMMAND_EVENT,
+  quickMenuSaveRef,
+} from "./quickMenuCommands";
+import {
   inspectQuickMenuCommand,
   removeInvalidQuickMenuCommand,
   removeQuickMenuCommand,
@@ -50,7 +53,6 @@ import {
 } from "./quickMenuStore";
 
 const currentRef = clientRef(api.workspace.quickMenus.current);
-const saveRef = clientRef(api.workspace.quickMenus.save);
 const receiptRef = clientRef(api.workspace.quickMenus.receiptStatus);
 const unreadRef = clientRef(api.hr.notifications.unreadSummary);
 type Snapshot = RefValue<typeof currentRef>;
@@ -62,34 +64,13 @@ type Draft = {
 };
 
 const EMPTY_KEYS: readonly MenuKey[] = [];
+/** Flat rows, two across on phones, so more shortcuts fit before scrolling. */
+const SHORTCUT_GRID = "grid grid-cols-2 gap-x-1 gap-y-0.5 lg:grid-cols-3";
 let lastReadAttempt = -1;
 function nextReadAttempt() {
   lastReadAttempt = (lastReadAttempt + 1) % (MAX_READ_RETRY_ATTEMPT + 1);
   return lastReadAttempt;
 }
-const DEFINITIVE_ROLLBACK_CODES = new Set([
-  "INVALID_INPUT",
-  "INVALID_WRITE",
-  "NOT_FOUND",
-  "INVALID_INDEX_RESULT",
-  "INVALID_INDEX_QUERY",
-  "INVALID_TENANT_TABLE",
-  "INVALID_LIMIT",
-  "CAPACITY_DATA_LIMIT",
-  "TENANT_SCOPE_MISMATCH",
-  "ACTOR_SCOPE_MISMATCH",
-]);
-
-const DETERMINISTIC_RESEND_REFUSALS = new Set([
-  "REQUEST_ID_INVALID",
-  "PINNED_KEYS_INVALID",
-  "VERSION_INVALID",
-  "VERSION_LIMIT",
-  "VERSION_STALE",
-  "PIN_NOT_AVAILABLE",
-  "REQUEST_ARGUMENT_CONFLICT",
-]);
-
 function equalKeys(left: readonly MenuKey[], right: readonly MenuKey[]) {
   return (
     left.length === right.length &&
@@ -113,7 +94,7 @@ export function DashboardLiveContent() {
   const { isLoaded, userId, orgId } = useAuth();
   const { isAuthenticated, isLoading } = useConvexAuth();
   const convex = useConvex();
-  const saveMutation = useMutation(saveRef);
+  const saveMutation = useMutation(quickMenuSaveRef);
   const openAllMenus = useOpenAllMenus();
   const sheetCompletion = useRef<SheetCompletionHandle>(null);
   const activeClerk = useMemo(
@@ -261,7 +242,11 @@ export function DashboardLiveContent() {
     };
     sync();
     window.addEventListener("storage", sync);
-    return () => window.removeEventListener("storage", sync);
+    window.addEventListener(QUICK_MENU_COMMAND_EVENT, sync);
+    return () => {
+      window.removeEventListener("storage", sync);
+      window.removeEventListener(QUICK_MENU_COMMAND_EVENT, sync);
+    };
   }, [snapshotOwner, snapshot]);
 
   useEffect(() => {
@@ -358,30 +343,8 @@ export function DashboardLiveContent() {
     return state;
   }
 
-  async function issue(entry: QuickMenuCommand, retry: boolean) {
-    try {
-      const result = await saveMutation(entry);
-      const outcome = result.ok ? result.value : null;
-      if (outcome?.ok) {
-        removeQuickMenuCommand(entry);
-        return true;
-      }
-      // Initial refusals never wrote; post-receipt resend refusals only release
-      // when the server proves this exact payload cannot commit.
-      if (
-        !retry ||
-        (outcome !== null && DETERMINISTIC_RESEND_REFUSALS.has(outcome.code))
-      ) {
-        removeQuickMenuCommand(entry);
-      }
-      throw new Error(outcome?.code ?? "ACCESS_DENIED");
-    } catch (error) {
-      if (!retry && DEFINITIVE_ROLLBACK_CODES.has(operationErrorCode(error))) {
-        removeQuickMenuCommand(entry);
-      }
-      throw error;
-    }
-  }
+  const issue = (entry: QuickMenuCommand, retry: boolean) =>
+    issueQuickMenuCommand(saveMutation, entry, retry);
 
   async function save(closeAfterSave = false) {
     if (!snapshot || !snapshotOwner || !activeDraft || !canSave || !dirty)
@@ -653,6 +616,23 @@ export function DashboardLiveContent() {
           }
           label={(key) => labels(quickMenuTile(key).labelKey)}
         />
+        {command && !open ? (
+          // A save from this or another surface (a direct menu pin) is
+          // unconfirmed: its receipt check lives in the editor.
+          <Notice
+            tone="warning"
+            layout="row"
+            title={t("recovery")}
+            testId="quick-menu-recovery"
+            action={
+              <SheetTrigger asChild>
+                <Button type="button" variant="outline" size="sm">
+                  {t("reviewRecovery")}
+                </Button>
+              </SheetTrigger>
+            }
+          />
+        ) : null}
         <UnreadBadgeStatus state={badgeStatus} onRetry={retryRead} />
         <Button
           type="button"
@@ -751,30 +731,35 @@ function QuickMenuOverview({
     );
   if (loading)
     return (
-      <div role="status" className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+      <div role="status" className={SHORTCUT_GRID}>
         <span className="sr-only">{t("loading")}</span>
         {Array.from({ length: 6 }, (_, index) => (
           <div
             key={index}
             aria-hidden
-            className="min-h-22 rounded-xl border border-border bg-surface motion-safe:animate-pulse"
-          />
+            className="flex min-h-12 items-center gap-2.5 px-2.5"
+          >
+            <span className="size-8 shrink-0 rounded-md bg-raised motion-safe:animate-pulse" />
+            <span className="h-3 w-2/3 rounded bg-raised motion-safe:animate-pulse" />
+          </div>
         ))}
       </div>
     );
   if (pinned.length === 0)
     return (
-      <p className="rounded-xl border border-dashed border-border px-4 py-5 text-sm text-muted">
+      <p className="rounded-lg border border-dashed border-border px-3 py-3 text-sm text-muted">
         {t("empty")}
       </p>
     );
   return (
-    <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-      {pinned.map((key) => {
+    <ul className={SHORTCUT_GRID}>
+      {pinned.map((key, index) => {
         const { href, Icon } = quickMenuTile(key);
         const title = label(key);
         const unread = count(key);
         const pill = unreadBadgeText(unread);
+        // The member's first pin is their most frequent task: it leads.
+        const lead = index === 0;
         return (
           <li key={key} className="min-w-0">
             <Link
@@ -790,14 +775,27 @@ function QuickMenuOverview({
                   : undefined
               }
               data-unread={pill ? "" : undefined}
-              className="relative flex h-full min-h-22 min-w-0 flex-col items-start justify-center gap-1.5 rounded-xl border border-border-strong bg-surface px-3 py-2.5 text-sm font-semibold text-text focus-ring transition-colors hover:border-link hover:bg-raised sm:flex-row sm:items-center sm:justify-start sm:gap-3 sm:px-4 sm:data-unread:pe-12"
+              data-lead={lead ? "" : undefined}
+              className="flex h-full min-h-12 min-w-0 items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-text focus-ring transition-colors hover:bg-raised data-lead:font-semibold"
             >
-              <Icon aria-hidden className="size-6 shrink-0" />
-              <span className="min-w-0 [overflow-wrap:anywhere]">{title}</span>
+              <span
+                aria-hidden
+                className={cn(
+                  "grid size-8 shrink-0 place-items-center rounded-md",
+                  lead
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-raised text-link",
+                )}
+              >
+                <Icon className="size-4" />
+              </span>
+              <span className="line-clamp-2 min-w-0 flex-1 [overflow-wrap:anywhere]">
+                {title}
+              </span>
               {pill && (
                 <span
                   aria-hidden
-                  className="absolute end-2 top-2 min-w-6 rounded-full bg-primary px-1.5 py-0.5 text-center text-xs font-semibold text-primary-foreground tabular-nums"
+                  className="shrink-0 text-xs font-semibold text-link tabular-nums"
                 >
                   {pill}
                 </span>

@@ -1749,7 +1749,7 @@
     {
       "id": "src/features/dashboard/DashboardLiveContent.tsx#DashboardLiveContent:readRetryAttempt",
       "policy": "presentation",
-      "expectation": "Changes the active query subscription after a retry. Its loading, error, no-pins, notification count and configuration states render inline in Home. The separate shared Sheet owns the editor.",
+      "expectation": "Changes the active query subscription after a retry. Its loading, error, no-pins, notification count, unconfirmed-save notice and configuration states render inline in Home. The separate shared Sheet owns the editor.",
       "uses": ["branch", "return"],
       "render": [
         {
@@ -1760,6 +1760,15 @@
         {
           "shape": "and",
           "truthy": ["src/components/ui/button#Button"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/components/ui/Notice#Notice",
+            "src/components/ui/button#Button",
+            "src/components/ui/sheet#SheetTrigger"
+          ],
           "falsy": []
         },
         {
@@ -1791,6 +1800,34 @@
         {
           "file": "src/features/dashboard/DashboardScreen.test.tsx",
           "name": "preserves the editor draft on read retry and retires it on access loss"
+        },
+        {
+          "file": "src/features/dashboard/DashboardScreen.test.tsx",
+          "name": "surfaces a same-tab direct menu pin that awaits its receipt and opens its check"
+        }
+      ]
+    },
+    {
+      "id": "src/features/dashboard/DashboardLiveContent.tsx#DashboardLiveContent:recovery",
+      "policy": "presentation",
+      "expectation": "Mirrors this browser's stored quick-menu command, including one left by a direct menu pin, as an inline Home notice. Its only action is the existing SheetTrigger, so the shared Sheet still owns the Customize entry, its receipt check and Back. The notice opens no surface of its own.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/components/ui/Notice#Notice",
+            "src/components/ui/button#Button",
+            "src/components/ui/sheet#SheetTrigger"
+          ],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/dashboard/DashboardScreen.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/dashboard/DashboardScreen.test.tsx",
+          "name": "surfaces a same-tab direct menu pin that awaits its receipt and opens its check"
         }
       ]
     },
@@ -8284,7 +8321,13 @@
       "policy": "presentation",
       "expectation": "The review remark and its timestamp remain tied to the version the employee opened. The snapshot can change this inline timestamp only. The named editor step owns the foreground.",
       "uses": ["branch"],
-      "render": [{ "shape": "conditional", "truthy": ["time"], "falsy": [] }],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["time"],
+          "falsy": []
+        }
+      ],
       "tests": ["src/features/hr/PolicyLeave.test.tsx"],
       "cases": [
         {

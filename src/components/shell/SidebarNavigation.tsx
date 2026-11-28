@@ -4,6 +4,7 @@ import {
   ChevronRight,
   CloudOff,
   House,
+  Pin,
   type LucideIcon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -36,9 +37,16 @@ import { usePathname } from "@/i18n/navigation";
 import {
   activeNavigationHref,
   ROUTES,
+  staticDestination,
   type NavigationItem,
 } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
+import {
+  quickMenuKeyForHref,
+  useQuickMenuPinning,
+  type QuickMenuPinning,
+} from "@/features/dashboard/useQuickMenuPinning";
+import { Link } from "@/i18n/navigation";
 
 /** Every destination row and submenu toggle, nested rows included. */
 const MENU_ROW_SELECTOR = "[data-sidebar=menu-item]";
@@ -48,6 +56,8 @@ interface RowProps {
   readonly collapsed: boolean;
   /** The mobile drawer's handoff for a chosen destination (see the link). */
   readonly onNavigate: ((href: string) => void) | undefined;
+  /** Direct Home pinning for permitted shortcut destinations. */
+  readonly pins: QuickMenuPinning | undefined;
 }
 
 /**
@@ -79,7 +89,9 @@ export function SidebarNavigation({
     ...(showHome ? [ROUTES.dashboard] : []),
     ...sections.flatMap((section) => section.items.map((item) => item.href)),
   ]);
-  const row: RowProps = { activeHref, collapsed, onNavigate };
+  const pinning = useQuickMenuPinning(showHome);
+  const pins = collapsed ? undefined : pinning;
+  const row: RowProps = { activeHref, collapsed, onNavigate, pins };
   const { isMobile, openMobile } = useSidebar();
   const contentRef = useRef<HTMLDivElement>(null);
   // Reveal on each opening, including reopening during the closing animation,
@@ -117,6 +129,7 @@ export function SidebarNavigation({
             />
           </SidebarMenu>
         )}
+        {pins ? <PinNotice pins={pins} /> : null}
         {navigationLoading ? (
           <p
             key={waiting ? "waiting" : "loading"}
@@ -262,6 +275,7 @@ function NavigationLeaf({
   activeHref,
   collapsed,
   onNavigate,
+  pins,
   nested = false,
 }: RowProps & {
   readonly item: NavigationItem;
@@ -271,6 +285,8 @@ function NavigationLeaf({
   const t = useTranslations("Navigation");
   const active = item.href === activeHref;
   const label = t(navigationLabelKey(item, nested));
+  const pinKey = pins ? quickMenuKeyForHref(item.href) : undefined;
+  const pinState = pinKey ? pins?.state(pinKey) : undefined;
   return (
     <SidebarMenuItem>
       <SidebarMenuButton
@@ -281,6 +297,7 @@ function NavigationLeaf({
           collapsed,
           active && "font-semibold",
           nested && "text-muted dense:min-h-9",
+          pinState && "pe-12 pointer-fine:pe-10",
         )}
       >
         <SidebarNavigationLink
@@ -298,7 +315,84 @@ function NavigationLeaf({
           <NavigationPendingIndicator />
         </SidebarNavigationLink>
       </SidebarMenuButton>
+      {pins && pinKey && pinState ? (
+        <button
+          type="button"
+          data-sidebar="menu-action"
+          aria-label={t("pinToHome", { label })}
+          aria-pressed={pinState === "pinned"}
+          disabled={pins.pending !== null}
+          onClick={() => pins.toggle(pinKey)}
+          className={cn(
+            "absolute end-1 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-md text-muted focus-ring transition-opacity hover:bg-sidebar-accent hover:text-text disabled:cursor-default motion-reduce:transition-none pointer-fine:size-8",
+            pinState === "pinned"
+              ? "text-link"
+              : // Unpinned rows stay quiet until the row is pointed at or focused.
+                "pointer-fine:opacity-0 pointer-fine:group-focus-within/menu-item:opacity-100 pointer-fine:group-hover/menu-item:opacity-100",
+          )}
+        >
+          {pins.pending === pinKey ? (
+            <Spinner aria-hidden="true" className="size-4" />
+          ) : (
+            <Pin
+              aria-hidden="true"
+              className={cn("size-4", pinState === "pinned" && "fill-current")}
+            />
+          )}
+        </button>
+      ) : null}
     </SidebarMenuItem>
+  );
+}
+
+/**
+ * The outcome of a direct pin. Confirmations are spoken only (the pin itself
+ * changes); a failure or an unresolved earlier save stays visible with its
+ * next step.
+ */
+function PinNotice({ pins }: { readonly pins: QuickMenuPinning }) {
+  const t = useTranslations("Navigation");
+  const { notice, pending } = pins;
+  const label = (key: Parameters<QuickMenuPinning["toggle"]>[0]) =>
+    t(staticDestination(key).labelKey);
+  const spoken = pending
+    ? t("pinningToHome")
+    : notice?.kind === "pinned"
+      ? t("pinnedToHome", { label: label(notice.key) })
+      : notice?.kind === "unpinned"
+        ? t("unpinnedFromHome", { label: label(notice.key) })
+        : "";
+  const visible =
+    notice?.kind === "failed"
+      ? t("pinFailed", { label: label(notice.key) })
+      : notice?.kind === "changed"
+        ? t("pinChanged", { label: label(notice.key) })
+        : notice?.kind === "recovery"
+          ? t("pinRecovery")
+          : "";
+  return (
+    <>
+      <p aria-live="polite" className="sr-only">
+        {spoken}
+      </p>
+      {visible && !pending ? (
+        <p
+          role="status"
+          data-testid="sidebar-pin-notice"
+          className="-mt-1 px-3 text-xs leading-5 text-muted"
+        >
+          {visible}{" "}
+          {notice?.kind === "recovery" ? (
+            <Link
+              href={ROUTES.dashboard}
+              className="font-medium text-link underline-offset-2 focus-ring hover:underline"
+            >
+              {t("pinRecoveryAction")}
+            </Link>
+          ) : null}
+        </p>
+      ) : null}
+    </>
   );
 }
 
@@ -311,6 +405,7 @@ function NavigationSubmenu({
   activeHref,
   collapsed,
   onNavigate,
+  pins,
 }: RowProps & {
   readonly entry: Extract<SidebarEntry, { kind: "submenu" }>;
 }) {
@@ -379,6 +474,7 @@ function NavigationSubmenu({
             activeHref={activeHref}
             collapsed={false}
             onNavigate={onNavigate}
+            pins={pins}
             nested
           />
         ))}
