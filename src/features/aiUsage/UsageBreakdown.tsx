@@ -112,7 +112,7 @@ export function UsageBreakdown({
         minWidth="min-w-0 sm:min-w-[720px]"
         {...(report.breakdown.length ? {} : { empty: t("breakdownEmpty") })}
       >
-        {rows.map((row, i) => {
+        {rows.map((row) => {
           const unconfirmed = costState(row.metrics) === "UNCONFIRMED";
           const m = row.metrics;
           const user = userName(row.actorUserId);
@@ -120,8 +120,15 @@ export function UsageBreakdown({
             ? warehouseName(row.warehouseId)
             : t("noWarehouse");
           const estimate = unconfirmed ? "—" : (thb(m.knownCostUsdNano) ?? "—");
+          const group = JSON.stringify([
+            row.feature,
+            row.actorUserId,
+            row.warehouseId ?? "",
+            row.requestedModel,
+            row.environment,
+          ]);
           return (
-            <Fragment key={first + i}>
+            <Fragment key={group}>
               <tr className="border-border sm:border-b">
                 <th scope="row" className={`${CELL} text-left font-medium`}>
                   <span className="block wrap-anywhere">{user}</span>

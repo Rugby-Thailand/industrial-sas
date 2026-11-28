@@ -2,6 +2,14 @@
 
 The production workflow installs the Convex backend before promoting the frontend. Tabs with an older frontend can remain open after either step. Public validator compatibility is checked by `tests/integration/public-function-contract.integration.test.ts`; passing that check does not prove that a runtime behavior change is compatible.
 
+## AI usage and leave review reads
+
+AI usage access, reports, and dimension lookups accept an optional `expectedClerkScope` containing the Clerk organization and user IDs the frontend last observed. The backend compares both with the authenticated session before reading report data. A scope mismatch stops the read. `aiUsage/reports:summary` also accepts a retry key so an explicit retry can issue a fresh read. Old tabs may omit both arguments and keep their existing authorization checks.
+
+`hr/leave:preview` accepts an optional `reviewAttempt`. The current client sends a new value for every review so a repeated draft takes a fresh read. The server continues to validate submissions against the existing preview hash. The attempt value has no role in that hash and is never stored.
+
+Deploy the backend first, then the frontend. If the frontend rolls back, leave the additive validators deployed so tabs already running the new frontend can finish their work. Neither change requires backfilling tenant data.
+
 ## Home quick menus
 
 Deploy the preference table, the employee unread-event index and the four Home functions on Convex before promoting the frontend. Verify the index is ready, then launch the installed app at `/th/dashboard`, save a different pin order and check it after reload. Mark an employee notification read in another tab and verify the matching tile and inbox count update together.

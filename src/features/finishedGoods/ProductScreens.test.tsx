@@ -685,33 +685,53 @@ describe("read-only product access", () => {
     expect(mocks.save).not.toHaveBeenCalled();
     expect(mocks.pallet).not.toHaveBeenCalled();
   });
-  it("updates read-only product fields when the saved version changes", () => {
+  it("updates read-only product fields while retaining the open batch view", async () => {
     const product = <ProductScreen productId="product-a" />;
+    let saved = finishedGoodProduct;
+    const batch = {
+      _id: "batch-view",
+      totalQuantity: 50,
+      storageFormat: "BOX",
+      status: "CREATED",
+      lot: "LOT-1",
+    };
+    const units = [
+      {
+        ...measuredPalletDetail.pallet,
+        status: "STORED",
+        productId: finishedGoodProduct._id,
+      },
+    ];
+    const original = mocks.query.getMockImplementation()!;
+    mocks.query.mockImplementation((endpoint, args) => {
+      if (endpoint.endsWith(":getProduct")) return querySuccess(saved);
+      if (endpoint.endsWith("batchManagement:get"))
+        return querySuccess({ batch, units, product: saved });
+      if (endpoint.endsWith(":listProductBatches"))
+        return querySuccess({
+          batches: [{ batch, units, history: [], editable: false }],
+          legacyUnits: [],
+        });
+      return original(endpoint, args);
+    });
     const view = renderWithIntl(product, {
       locale: "en",
       workspace: false,
       preserveProviders: true,
     });
-    expect(screen.getByRole("textbox", { name: "Product name" })).toHaveValue(
-      finishedGoodProduct.name,
-    );
-    const original = mocks.query.getMockImplementation()!;
-    mocks.query.mockImplementation((endpoint, args) =>
-      endpoint.endsWith(":getProduct")
-        ? querySuccess({
-            ...finishedGoodProduct,
-            name: "Updated product",
-            updatedAt: finishedGoodProduct.updatedAt + 1,
-          })
-        : original(endpoint, args),
-    );
+    const name = screen.getByRole("textbox", { name: "Product name" });
+    expect(name).toHaveValue(finishedGoodProduct.name);
+    fireEvent.click(screen.getByRole("button", { name: /^View storage/ }));
+    const dialog = await screen.findByRole("dialog");
+    saved = {
+      ...saved,
+      name: "Updated product",
+      updatedAt: saved.updatedAt + 1,
+    };
     view.rerender(<ProductScreen productId="product-a" />);
-    expect(screen.getByRole("textbox", { name: "Product name" })).toHaveValue(
-      "Updated product",
-    );
-    expect(
-      screen.getByRole("textbox", { name: "Product name" }),
-    ).toBeDisabled();
+    expect(name).toHaveValue("Updated product");
+    expect(name).toBeDisabled();
+    expect(screen.getByRole("dialog")).toBe(dialog);
     expect(mocks.save).not.toHaveBeenCalled();
   });
 });

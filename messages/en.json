@@ -222,6 +222,11 @@
     "retry": "Try again",
     "denied": "Access denied",
     "deniedHint": "You do not have permission for this action. Ask an organization administrator for access. Technical reference: {requestId}",
+    "goToStart": "Go to start page",
+    "copyReference": "Copy",
+    "copySupportReference": "Copy support reference",
+    "copyRequestManually": "Select the request reference to copy it.",
+    "referenceCopied": "Copied",
     "signInRequired": "Sign-in required",
     "signInRequiredHint": "Tenant data requires a verified token.",
     "backendMissing": "Backend not configured",
@@ -258,7 +263,6 @@
     "reference": "Reference",
     "copyReference": "Copy",
     "copySupportReference": "Copy support reference",
-    "copyRequestManually": "Select the request reference to copy it.",
     "referenceCopied": "Copied"
   },
   "WriteError": {

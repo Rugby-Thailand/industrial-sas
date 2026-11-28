@@ -222,6 +222,11 @@
     "retry": "ลองใหม่",
     "denied": "ไม่มีสิทธิ์เข้าถึง",
     "deniedHint": "คุณไม่มีสิทธิ์ทำรายการนี้ กรุณาขอสิทธิ์จากผู้ดูแลองค์กร รายละเอียดทางเทคนิค: {requestId}",
+    "goToStart": "ไปหน้าเริ่มต้น",
+    "copyReference": "คัดลอก",
+    "copySupportReference": "คัดลอกเลขอ้างอิงเพื่อขอความช่วยเหลือ",
+    "copyRequestManually": "เลือกเลขอ้างอิงเพื่อคัดลอกด้วยตนเอง",
+    "referenceCopied": "คัดลอกแล้ว",
     "signInRequired": "ต้องเข้าสู่ระบบก่อน",
     "signInRequiredHint": "ข้อมูลผู้เช่าต้องใช้โทเคนที่ผ่านการตรวจสอบแล้ว",
     "backendMissing": "ยังไม่ได้ตั้งค่าแบ็กเอนด์",
@@ -258,7 +263,6 @@
     "reference": "รหัสอ้างอิง",
     "copyReference": "คัดลอก",
     "copySupportReference": "คัดลอกเลขอ้างอิงเพื่อขอความช่วยเหลือ",
-    "copyRequestManually": "เลือกเลขอ้างอิงเพื่อคัดลอกด้วยตนเอง",
     "referenceCopied": "คัดลอกแล้ว"
   },
   "WriteError": {

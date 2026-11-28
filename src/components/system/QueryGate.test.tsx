@@ -162,14 +162,14 @@ const twoWarehouses = {
 it.each(["en", "th"] as const)(
   "translates the warehouse gate inside storage route message providers (%s)",
   (locale) => {
-    mocks.query.mockReturnValue({ status: "success", data: twoWarehouses });
     const catalogue = messagesFor(locale);
     for (const scope of [
       "(desktop)/finished-goods",
       "(desktop)/master-data",
     ] as const) {
+      mocks.query.mockReturnValue({ status: "success", data: twoWarehouses });
       const onError = vi.fn();
-      const view = renderWithIntl(
+      const ui = () => (
         <NextIntlClientProvider
           locale={locale}
           messages={pickMessages(catalogue, ROUTE_NAMESPACES[scope])}
@@ -178,12 +178,24 @@ it.each(["en", "th"] as const)(
           <WorkspaceProvider>
             <Content />
           </WorkspaceProvider>
-        </NextIntlClientProvider>,
-        { locale, workspace: false },
+        </NextIntlClientProvider>
       );
+      const view = renderWithIntl(ui(), {
+        locale,
+        workspace: false,
+        preserveProviders: true,
+      });
       expect(
         screen.getByRole("combobox", { name: catalogue.Workspace.warehouse }),
       ).toHaveTextContent(catalogue.Workspace.selectWarehouse);
+      mocks.query.mockReturnValue({
+        status: "success",
+        data: { ok: false, requestId: "denied-workspace" },
+      });
+      view.rerender(ui());
+      expect(
+        screen.getByRole("link", { name: catalogue.Panel.goToStart }),
+      ).toHaveAttribute("href", "/dashboard");
       expect(onError).not.toHaveBeenCalled();
       view.unmount();
     }

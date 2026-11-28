@@ -225,7 +225,6 @@ function ProductLoader({
   productId: string;
   resumePalletId?: string;
 }) {
-  const canManage = useCanManage();
   const result = useQuery(fgRefs.getProduct, { warehouseId, productId });
   const resume = useQuery(
     fgRefs.getPallet,
@@ -264,7 +263,7 @@ function ProductLoader({
   }
   return (
     <ProductForm
-      key={`${draftScope}:${warehouseId}:${productId}:${resumePalletId ?? "new-pallet"}:${canManage ? "edit" : result.value.updatedAt}`}
+      key={`${draftScope}:${warehouseId}:${productId}:${resumePalletId ?? "new-pallet"}`}
       draftScope={draftScope}
       warehouseId={warehouseId}
       {...(crossWarehouseId ? { crossWarehouseId } : {})}
@@ -321,7 +320,9 @@ function ProductForm({
       await saveValues(value, meta.next, meta.packing);
     },
   });
-  const form = useStore(productForm.store, (state) => state.values);
+  const draft = useStore(productForm.store, (state) => state.values);
+  const latest = initialDraft(product, locale);
+  const form = canManage ? draft : latest;
   const dirty = useStore(
     productForm.store,
     (state) =>
@@ -487,7 +488,6 @@ function ProductForm({
   const conflict = Boolean(
     product && form.expectedUpdatedAt !== product.updatedAt,
   );
-  const latest = initialDraft(product, locale);
   function resolveConflict(fieldsToKeep: readonly ProductField[]) {
     const resolved = { ...latest };
     for (const field of fieldsToKeep) resolved[field] = form[field];
@@ -564,7 +564,7 @@ function ProductForm({
                     {(field) => (
                       <Field
                         label={t("copy.sku")}
-                        value={field.state.value}
+                        value={form.sku}
                         onChange={(v) => {
                           op.setError("");
                           field.handleChange(v);
@@ -578,7 +578,7 @@ function ProductForm({
                     {(field) => (
                       <Field
                         label={t("copy.product-name")}
-                        value={field.state.value}
+                        value={form.name}
                         onChange={(v) => {
                           op.setError("");
                           field.handleChange(v);
@@ -592,7 +592,7 @@ function ProductForm({
                     {(field) => (
                       <Field
                         label={t("copy.counting-unit-78d38c")}
-                        value={field.state.value}
+                        value={form.unit}
                         onChange={(v) => {
                           op.setError("");
                           field.handleChange(v);
@@ -616,7 +616,7 @@ function ProductForm({
                     {(field) => (
                       <SelectControl
                         label={t("copy.storage-condition")}
-                        value={field.state.value}
+                        value={form.storageCondition}
                         onValueChange={(v) => {
                           op.setError("");
                           field.handleChange(v);
@@ -632,7 +632,7 @@ function ProductForm({
                       {(field) => (
                         <Field
                           label={t("copy.storage-notes")}
-                          value={field.state.value}
+                          value={form.notes}
                           onChange={(v) => {
                             op.setError("");
                             field.handleChange(v);
@@ -663,7 +663,7 @@ function ProductForm({
                       <div className="sm:col-span-2">
                         <CustomerPicker
                           label={t("copy.linked-customer")}
-                          value={field.state.value}
+                          value={form.customerId}
                           onChange={(v) => {
                             op.setError("");
                             field.handleChange(v);
@@ -680,7 +680,7 @@ function ProductForm({
                     {(field) => (
                       <Field
                         label={t("copy.customer-reference")}
-                        value={field.state.value}
+                        value={form.customerReference}
                         onChange={(v) => {
                           op.setError("");
                           field.handleChange(v);
@@ -693,7 +693,7 @@ function ProductForm({
                     {(field) => (
                       <Field
                         label={t("copy.product-reference")}
-                        value={field.state.value}
+                        value={form.productReference}
                         onChange={(v) => {
                           op.setError("");
                           field.handleChange(v);

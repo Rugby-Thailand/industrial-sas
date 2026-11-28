@@ -492,6 +492,42 @@ describe("AiUsageScreen statement and feature strip", () => {
     ).toBeDisabled();
   });
 
+  it("keeps the open mobile disclosure on the same group after a live insertion", async () => {
+    const first = {
+      feature: "JOB_TICKET_SCAN",
+      actorUserId: "operator-a",
+      requestedModel: "model-a",
+      environment: "local",
+      metrics: metrics({ operationCount: 1, attemptCount: 1 }),
+    };
+    const users = [
+      { id: "operator-a", name: "Operator A" },
+      { id: "operator-b", name: "Operator B" },
+    ];
+    withReport({ users, breakdown: [first] });
+    const view = renderWithIntl(<AiUsageScreen />, {
+      locale: "en",
+      preserveProviders: true,
+    });
+    await screen.findByTestId("usage-estimate");
+    const region = screen.getByRole("region", {
+      name: "Usage breakdown (scrollable table)",
+    });
+    const details = region.querySelector("details")!;
+    details.open = true;
+    withReport({
+      users,
+      breakdown: [{ ...first, actorUserId: "operator-b" }, first],
+    });
+    view.rerender(<AiUsageScreen />);
+    const reordered = region.querySelectorAll("details");
+    expect(reordered).toHaveLength(2);
+    expect(reordered[0]).not.toHaveAttribute("open");
+    expect(reordered[1]).toBe(details);
+    expect(details).toHaveAttribute("open");
+    expect(details.querySelector("summary")).toHaveAccessibleName(/Operator A/);
+  });
+
   it.each([[null], [estimateOf(40, 5)]])(
     "shows an unknown-only breakdown without a numeric cost or baht estimate (%#)",
     async (estimate) => {

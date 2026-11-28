@@ -68,7 +68,7 @@ function NoWarehouseAccess() {
 }
 
 function WarehouseStartLink() {
-  const t = useTranslations("Error");
+  const t = useTranslations("Panel");
   return (
     <Button asChild variant="outline">
       <Link href={START_HREF}>{t("goToStart")}</Link>
