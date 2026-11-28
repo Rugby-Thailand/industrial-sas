@@ -32,6 +32,19 @@ export const MAX_DIMENSION_LENGTH = 200;
 const VIEW_KEY = /^[0-9a-f]{32}$/;
 
 type View = Doc<"aiUsageReportViews">;
+/** Every stored field that defines what a view shows. */
+const VIEW_FIELDS = [
+  "timezone",
+  "from",
+  "to",
+  "feature",
+  "actorUserId",
+  "warehouseId",
+  "requestedModel",
+  "environment",
+  "group",
+  "sort",
+] as const satisfies readonly (keyof View)[];
 
 export const viewGroup = v.union(
   v.literal("detail"),
@@ -105,18 +118,7 @@ export const create = mutationWithOrg({
         return { ok: false as const, code: "VIEW_FILTER_INVALID" as const };
     }
     const actor = ctx.tenant.actor._id;
-    const existing = await ctx.tenantDb
-      .byIndex<View>(TABLE, "by_orgId_createdByUserId", [
-        { field: "createdByUserId", value: actor },
-      ])
-      .take(MAX_VIEWS_PER_ACTOR);
-    if (existing.length >= MAX_VIEWS_PER_ACTOR)
-      return { ok: false as const, code: "VIEW_LIMIT_REACHED" as const };
-    const viewKey = crypto.randomUUID().replaceAll("-", "");
-    await ctx.tenantDb.insert(TABLE, {
-      viewKey,
-      createdByUserId: actor,
-      createdAt: Date.now(),
+    const stored = {
       timezone,
       from: args.from,
       to: args.to,
@@ -127,8 +129,31 @@ export const create = mutationWithOrg({
       ...(args.environment ? { environment: args.environment } : {}),
       group: args.group ?? "detail",
       sort: args.sort ?? "usd",
+    };
+    const existing = await ctx.tenantDb
+      .byIndex<View>(TABLE, "by_orgId_createdByUserId", [
+        { field: "createdByUserId", value: actor },
+      ])
+      .take(MAX_VIEWS_PER_ACTOR);
+    // Saving the same view again reuses this member's existing key: it uses
+    // no allowance and works even at the limit. Only the member's own views
+    // are compared, so nothing about another member's views is revealed.
+    const same = existing.find((view) =>
+      VIEW_FIELDS.every(
+        (field) => view[field] === (stored as Partial<View>)[field],
+      ),
+    );
+    if (same) return { ok: true as const, viewKey: same.viewKey, reused: true };
+    if (existing.length >= MAX_VIEWS_PER_ACTOR)
+      return { ok: false as const, code: "VIEW_LIMIT_REACHED" as const };
+    const viewKey = crypto.randomUUID().replaceAll("-", "");
+    await ctx.tenantDb.insert(TABLE, {
+      viewKey,
+      createdByUserId: actor,
+      createdAt: Date.now(),
+      ...stored,
     });
-    return { ok: true as const, viewKey };
+    return { ok: true as const, viewKey, reused: false };
   },
 });
 
