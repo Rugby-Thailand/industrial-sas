@@ -309,6 +309,16 @@ function CatalogueContent({
   const canManage = useCan("masterData.storageLayout.manage");
   const ready = outcome?.ok && outcome.value.status === "ready";
   const buildings = ready ? outcome.value.page : [];
+  // One subscription for the visible page instead of one per row (UX-092).
+  const occupancy = useQuery(
+    storageLayoutRefs.occupancyBatch,
+    buildings.length > 0
+      ? {
+          warehouseId,
+          buildingIds: buildings.map((building) => building.buildingId),
+        }
+      : "skip",
+  );
   return (
     <div className="space-y-4">
       <StorageCatalogueFilters
@@ -348,6 +358,7 @@ function CatalogueContent({
             <BuildingCatalogueRow
               key={building.buildingId}
               building={building}
+              batch={occupancy}
             />
           ))}
         </div>
@@ -369,17 +380,45 @@ function CatalogueContent({
   );
 }
 
-function useBuildingRowState(building: StorageBuildingRow) {
-  return useQuery(storageLayoutRefs.occupancy, {
-    warehouseId: building.warehouseId,
-    buildingId: building.buildingId,
-  });
+type OccupancyBatch = ReturnType<
+  typeof useQuery<typeof storageLayoutRefs.occupancyBatch>
+>;
+
+/**
+ * A row's occupancy from the page batch. While the derived summaries are not
+ * trusted (preparing), the row reads its exact per-building query instead.
+ */
+function useBuildingRowState(
+  building: StorageBuildingRow,
+  batch: OccupancyBatch,
+) {
+  const fallback = batch?.ok === true && batch.value.status !== "ready";
+  const single = useQuery(
+    storageLayoutRefs.occupancy,
+    fallback
+      ? { warehouseId: building.warehouseId, buildingId: building.buildingId }
+      : "skip",
+  );
+  if (batch === undefined) return undefined;
+  if (!batch.ok) return batch as typeof single;
+  if (batch.value.status === "ready")
+    return {
+      ok: true,
+      value: batch.value.buildings[building.buildingId] ?? null,
+    } as typeof single;
+  return single;
 }
 
-function BuildingCatalogueRow({ building }: { building: StorageBuildingRow }) {
+function BuildingCatalogueRow({
+  building,
+  batch,
+}: {
+  readonly building: StorageBuildingRow;
+  readonly batch: OccupancyBatch;
+}) {
   const t = useTranslations("StorageLayouts");
   const warehouseId = building.warehouseId;
-  const outcome = useBuildingRowState(building);
+  const outcome = useBuildingRowState(building, batch);
   const headingId = useId();
   return (
     <article
@@ -1623,13 +1662,13 @@ export function IsometricBuilding({
             <tr
               key={floor.floorId}
               aria-current={
-                floor.floorNumber === highlightedFloorNumber ? "true" : undefined
+                floor.floorNumber === highlightedFloorNumber
+                  ? "true"
+                  : undefined
               }
             >
               <th scope="row">{floor.floorNumber}</th>
-              <td>
-                {metres(floor.heightMm ?? building.defaultFloorHeightMm)}
-              </td>
+              <td>{metres(floor.heightMm ?? building.defaultFloorHeightMm)}</td>
               <td>{floor.storageZones.length}</td>
               <td>
                 {
@@ -1792,7 +1831,7 @@ export function BuildingModelWorkspace({
         variant={view === "storage" ? "active" : "ghost"}
         aria-label={t("storageFloorView")}
         title={t("storageFloorView")}
-        className="min-h-9 min-w-9 pointer-coarse:min-h-11 pointer-coarse:min-w-11 max-sm:aria-pressed:bg-transparent max-sm:aria-pressed:hover:bg-transparent"
+        className="min-h-9 min-w-9 max-sm:aria-pressed:bg-transparent max-sm:aria-pressed:hover:bg-transparent pointer-coarse:min-h-11 pointer-coarse:min-w-11"
         aria-pressed={view === "storage"}
         onClick={() => select({ view: "storage" })}
       >
@@ -1807,7 +1846,7 @@ export function BuildingModelWorkspace({
         variant={view === "building" ? "active" : "ghost"}
         aria-label={t("buildingModelView")}
         title={t("buildingModelView")}
-        className="min-h-9 min-w-9 pointer-coarse:min-h-11 pointer-coarse:min-w-11 max-sm:aria-pressed:bg-transparent max-sm:aria-pressed:hover:bg-transparent"
+        className="min-h-9 min-w-9 max-sm:aria-pressed:bg-transparent max-sm:aria-pressed:hover:bg-transparent pointer-coarse:min-h-11 pointer-coarse:min-w-11"
         aria-pressed={view === "building"}
         onClick={() => select({ view: "building" })}
       >
