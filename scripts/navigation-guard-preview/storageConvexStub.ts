@@ -178,6 +178,12 @@ const catalogueReads = {
     found: true,
     zones: [],
   }),
+  "storageLayouts/catalogue:buildingOccupancyBatch": loaded({
+    status: "ready",
+    buildings: {
+      [fixtureBuilding.buildingId]: { ...fixtureBuilding, blocked: false },
+    },
+  }),
   "storageLayouts/writes:buildingLifecycleImpact": loaded({
     found: true,
     zoneCount: 3,

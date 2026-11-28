@@ -629,39 +629,7 @@ describe("BuildingModelWorkspace", () => {
   it("renders list rows with a read-only StatusBadge and overflow lifecycle menu instead of a switch", () => {
     localStorage.clear();
     layoutAccess.activate = true;
-    layoutAccess.query.mockImplementation((_ref, args) => {
-      if (
-        typeof args === "object" &&
-        args !== null &&
-        "buildingId" in args &&
-        !("pageSize" in args)
-      ) {
-        return {
-          ok: true,
-          value: {
-            status: "DRAFT",
-            version: 2,
-            blocked: false,
-            grossAreaSqMm: building.grossAreaSqMm,
-            usableAreaSqMm: building.usableAreaSqMm,
-            reservedAreaSqMm: building.reservedAreaSqMm,
-            storedFootprintAreaSqMm: 0,
-            reservedFootprintAreaSqMm: 0,
-            measuredAreaPartial: false,
-            unmeasuredPalletCount: 0,
-          },
-        };
-      }
-      return {
-        ok: true,
-        value: {
-          status: "ready",
-          page: [building],
-          isDone: true,
-          continueCursor: "",
-        },
-      };
-    });
+    catalogueWithOccupancy("ready");
     renderWithIntl(<StorageBuildingCatalogue />, {
       locale: "en",
       workspace: false,
@@ -691,6 +659,45 @@ describe("BuildingModelWorkspace", () => {
       "href",
       `/master-data/storage-layouts/${building.buildingId}/review`,
     );
+  });
+
+  it("reads the visible page's occupancy in one batch without per-row subscriptions (UX-092)", () => {
+    localStorage.clear();
+    layoutAccess.activate = true;
+    catalogueWithOccupancy("ready");
+    renderWithIntl(<StorageBuildingCatalogue />, {
+      locale: "en",
+      workspace: false,
+    });
+    const row = screen.getByRole("article", { name: building.name });
+    expect(within(row).getByText("Draft")).toBeVisible();
+    const reads = occupancyReads();
+    expect(reads.length).toBeGreaterThan(0);
+    for (const [, args] of reads)
+      expect(args).toEqual({
+        warehouseId: "warehouse-a",
+        buildingIds: [building.buildingId],
+      });
+  });
+
+  it("falls back to the exact per-building read while summaries are preparing (UX-092)", () => {
+    localStorage.clear();
+    layoutAccess.activate = true;
+    catalogueWithOccupancy("preparing");
+    renderWithIntl(<StorageBuildingCatalogue />, {
+      locale: "en",
+      workspace: false,
+    });
+    const row = screen.getByRole("article", { name: building.name });
+    expect(
+      within(row).getByRole("button", {
+        name: `Building actions: ${building.code}`,
+      }),
+    ).toBeVisible();
+    expect(occupancyReads().map(([, args]) => args)).toContainEqual({
+      warehouseId: building.warehouseId,
+      buildingId: building.buildingId,
+    });
   });
 
   it("handles buildings without saved floors", () => {
@@ -959,6 +966,52 @@ describe("BuildingSettingsDialog", () => {
     expect(screen.getByRole("button", { name: "Add floors" })).toBeVisible();
   });
 });
+
+const rowOccupancy = () => ({
+  ...building,
+  status: "DRAFT",
+  version: 2,
+  blocked: false,
+  storedFootprintAreaSqMm: 0,
+  reservedFootprintAreaSqMm: 0,
+  measuredAreaPartial: false,
+  unmeasuredPalletCount: 0,
+});
+/** The catalogue page, its one occupancy batch, and the per-row fallback. */
+function catalogueWithOccupancy(batch: "ready" | "preparing") {
+  layoutAccess.query.mockImplementation((_ref, args) => {
+    if (typeof args === "object" && args !== null && "buildingIds" in args)
+      return {
+        ok: true,
+        value:
+          batch === "ready"
+            ? {
+                status: "ready",
+                buildings: { [building.buildingId]: rowOccupancy() },
+              }
+            : { status: "preparing" },
+      };
+    if (typeof args === "object" && args !== null && "buildingId" in args)
+      return { ok: true, value: rowOccupancy() };
+    return {
+      ok: true,
+      value: {
+        status: "ready",
+        page: [building],
+        isDone: true,
+        continueCursor: "",
+      },
+    };
+  });
+}
+const occupancyReads = () =>
+  layoutAccess.query.mock.calls.filter(
+    ([, args]) =>
+      typeof args === "object" &&
+      args !== null &&
+      ("buildingIds" in args ||
+        ("buildingId" in args && !("pageSize" in args))),
+  );
 
 describe("IsometricBuilding", () => {
   it("describes the model with a per-floor text table (UX-120)", () => {

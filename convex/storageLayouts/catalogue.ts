@@ -353,32 +353,46 @@ async function buildingWithOccupancy(
   ctx: TenantFunctionContext,
   row: BuildingDocument,
 ) {
-  if (await zoneOccupancyReady(ctx.tenantDb, row.warehouseId, "building")) {
-    // Exact per-zone summaries; footprint unions are per zone, so they add.
-    const zones = await ctx.tenantDb
-      .byIndex<ZoneOccupancySummary>(
-        "storageZoneOccupancy",
-        "by_orgId_buildingId",
-        [{ field: "buildingId", value: row._id }],
-      )
-      .all(10_000);
-    const sum = (
-      field:
-        | "held"
-        | "unmeasured"
-        | "storedFootprintAreaSqMm"
-        | "heldFootprintAreaSqMm",
-    ) => zones.reduce((total, zone) => total + zone[field], 0);
-    return {
-      ...row,
-      buildingId: row._id,
-      blocked: row.status === "ACTIVE" && sum("held") > 0,
-      unmeasuredPalletCount: sum("unmeasured"),
-      measuredAreaPartial: sum("unmeasured") > 0,
-      storedFootprintAreaSqMm: sum("storedFootprintAreaSqMm"),
-      heldFootprintAreaSqMm: sum("heldFootprintAreaSqMm"),
-    };
-  }
+  if (await zoneOccupancyReady(ctx.tenantDb, row.warehouseId, "building"))
+    return await summarizedBuildingOccupancy(ctx, row);
+  return await placementBuildingOccupancy(ctx, row);
+}
+
+/** Exact per-zone summaries; footprint unions are per zone, so they add. */
+async function summarizedBuildingOccupancy(
+  ctx: TenantFunctionContext,
+  row: BuildingDocument,
+) {
+  const zones = await ctx.tenantDb
+    .byIndex<ZoneOccupancySummary>(
+      "storageZoneOccupancy",
+      "by_orgId_buildingId",
+      [{ field: "buildingId", value: row._id }],
+    )
+    .all(10_000);
+  const sum = (
+    field:
+      | "held"
+      | "unmeasured"
+      | "storedFootprintAreaSqMm"
+      | "heldFootprintAreaSqMm",
+  ) => zones.reduce((total, zone) => total + zone[field], 0);
+  return {
+    ...row,
+    buildingId: row._id,
+    blocked: row.status === "ACTIVE" && sum("held") > 0,
+    unmeasuredPalletCount: sum("unmeasured"),
+    measuredAreaPartial: sum("unmeasured") > 0,
+    storedFootprintAreaSqMm: sum("storedFootprintAreaSqMm"),
+    heldFootprintAreaSqMm: sum("heldFootprintAreaSqMm"),
+  };
+}
+
+/** Authoritative fallback while derived rows are not trusted for buildings. */
+async function placementBuildingOccupancy(
+  ctx: TenantFunctionContext,
+  row: BuildingDocument,
+) {
   const placements = (
     await Promise.all(
       (["STORED", "RESERVED"] as const).map((status) =>
@@ -518,6 +532,49 @@ export const buildingOccupancy = queryWithOrg({
     return building?.warehouseId === args.warehouseId
       ? buildingWithOccupancy(ctx, building)
       : null;
+  },
+});
+
+/** One catalogue page: the largest page size the list offers. */
+export const BUILDING_OCCUPANCY_BATCH_LIMIT = 100;
+
+/**
+ * Occupancy for the visible catalogue page in one subscription (UX-092).
+ * Serves only the maintained per-zone summaries, checking their readiness
+ * once. While they are not trusted it returns `preparing` instead of fanning
+ * out over raw placements; callers then use the exact per-building query.
+ */
+export const buildingOccupancyBatch = queryWithOrg({
+  args: {
+    warehouseId: v.id("warehouses"),
+    buildingIds: v.array(v.id("storageBuildings")),
+  },
+  returns: v.any(),
+  permissionCode: "masterData.storageLayout.read",
+  target: { table: "storageBuildings" },
+  warehouseId: (args) => args.warehouseId,
+  handler: async (ctx, args) => {
+    const ids = [...new Set(args.buildingIds)];
+    if (ids.length > BUILDING_OCCUPANCY_BATCH_LIMIT)
+      return { status: "tooMany" as const };
+    if (!(await zoneOccupancyReady(ctx.tenantDb, args.warehouseId, "building")))
+      return { status: "preparing" as const };
+    const entries = await Promise.all(
+      ids.map(async (id) => {
+        const building = await ctx.tenantDb.get<BuildingDocument>(
+          "storageBuildings",
+          id,
+        );
+        // Foreign-tenant, other-warehouse and deleted ids read as absent.
+        return [
+          id,
+          building?.warehouseId === args.warehouseId
+            ? await summarizedBuildingOccupancy(ctx, building)
+            : null,
+        ] as const;
+      }),
+    );
+    return { status: "ready" as const, buildings: Object.fromEntries(entries) };
   },
 });
 
