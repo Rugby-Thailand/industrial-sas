@@ -757,6 +757,13 @@ describe("saved record search and paging", () => {
       screen.getByRole("textbox", { name: /Search Job No/, hidden: true }),
       "zzz",
     );
+    // The correction queue offers a one-click escape before clearing.
+    expect(
+      await screen.findByText("No results in Needs location"),
+    ).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "Search all records" }),
+    );
     expect(
       await screen.findByText("No records match “zzz”."),
     ).toBeInTheDocument();
@@ -801,6 +808,70 @@ describe("saved record search and paging", () => {
         search: "FO00",
       }),
     );
+  });
+
+  it("finds a mapped job from an empty correction-queue search in one click and keeps the queue", async () => {
+    const user = userEvent.setup();
+    // The mock filters by status and search, as the ledger query does.
+    mocks.listJobScans = (args) => {
+      const needle = String(args["search"] ?? "");
+      const items = mocks.records.filter(
+        (row) =>
+          (args["filter"] === "ALL" ||
+            row.mapped === (args["filter"] === "MAPPED")) &&
+          row.factoryOrder.includes(needle),
+      );
+      return querySuccess({
+        status: "ready",
+        items,
+        isDone: true,
+        continueCursor: "",
+        scanned: items.length,
+      });
+    };
+    renderWithIntl(<JobScanRecordsScreen />, {
+      locale: "en",
+      workspace: false,
+    });
+    await user.type(
+      screen.getByRole("textbox", { name: /Search Job No/, hidden: true }),
+      "FO002",
+    );
+    expect(
+      await screen.findByText("No results in Needs location"),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("job-scan-search-scope")).toHaveTextContent(
+      "Searching in Needs location",
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Search all records" }),
+    );
+    expect(await screen.findByText("FO002")).toBeInTheDocument();
+    expect(screen.getByTestId("job-scan-search-scope")).toHaveTextContent(
+      "Searching all records",
+    );
+    expect(mocks.listCalls.at(-1)).toMatchObject({
+      filter: "ALL",
+      search: "FO002",
+    });
+    // The remembered triage view stays the queue for the next visit.
+    expect(
+      JSON.parse(
+        new URLSearchParams(window.location.search).get("scans") ?? "{}",
+      ),
+    ).toMatchObject({ filter: "UNMAPPED", search: "FO002", allRecords: true });
+    await user.click(
+      screen.getByRole("button", { name: "Back to Needs location" }),
+    );
+    await waitFor(() =>
+      expect(mocks.listCalls.at(-1)).toMatchObject({
+        filter: "UNMAPPED",
+        search: "FO002",
+      }),
+    );
+    expect(
+      screen.getByRole("button", { name: "Needs location" }),
+    ).toHaveAttribute("aria-pressed", "true");
   });
 
   it("retries a refused first page with a new subscription identity", async () => {
@@ -1208,7 +1279,7 @@ it("shows the verified destination details before confirming a location change",
   const review = await screen.findByRole("dialog", {
     name: "Review location change for 1 ticket",
   });
-  expect(review).toHaveTextContent("Dock → DOCK NORTH");
+  expect(review).toHaveTextContent(/to DOCK NORTH.*From Dock/);
   expect(review).toHaveAccessibleDescription(
     expect.stringContaining(
       "Building A · Floor 0 · Receiving bay · Location recorded · Layout pending",
@@ -1240,7 +1311,7 @@ it("requires review and blocks a stale multi-ticket location snapshot without wr
     screen.getByRole("dialog", {
       name: "Review location change for 2 tickets",
     }),
-  ).toHaveTextContent("Dock → ZONE-A");
+  ).toHaveTextContent(/to ZONE-A.*From Dock/);
   mocks.records = mocks.records.map((record) =>
     record.id === "scan-a" ? { ...record, version: 2 } : record,
   );
@@ -1249,6 +1320,64 @@ it("requires review and blocks a stale multi-ticket location snapshot without wr
     screen.getByRole("button", { name: "Change 2 tickets" }),
   ).toBeDisabled();
   expect(mocks.assign).not.toHaveBeenCalled();
+});
+
+it("keeps the selection count, remedy and Clear in one strip", async () => {
+  const user = userEvent.setup();
+  renderWithIntl(<JobScanRecordsScreen />, { locale: "en", workspace: false });
+  await user.click(
+    screen.getByRole("checkbox", { name: "Select all on this page" }),
+  );
+  const strip = within(
+    screen.getByRole("toolbar", { name: "Actions for selected records" }),
+  );
+  expect(strip.getByText("2 selected on this page")).toBeInTheDocument();
+  const buttons = strip
+    .getAllByRole("button")
+    .map((button) => button.getAttribute("aria-label") ?? button.textContent);
+  // Remediation is the last, primary action; delete is never first.
+  expect(buttons.at(-1)).toBe("Set location for 2 records");
+  expect(buttons).toContain("Delete 2 selected records");
+  await user.click(strip.getByRole("button", { name: "Clear" }));
+  expect(
+    screen.queryByRole("toolbar", { name: "Actions for selected records" }),
+  ).toBeNull();
+  expect(
+    screen.getByRole("checkbox", { name: "Select all on this page" }),
+  ).not.toBeChecked();
+});
+
+it("summarizes a mixed remap by previous location with exact totals", async () => {
+  const user = userEvent.setup();
+  renderWithIntl(<JobScanRecordsScreen />, { locale: "en", workspace: false });
+  await user.click(screen.getByRole("button", { name: "All" }));
+  await user.click(
+    await screen.findByRole("checkbox", { name: "Select all on this page" }),
+  );
+  await user.click(
+    screen.getByRole("button", { name: "Set location for 3 records" }),
+  );
+  const picker = screen.getByRole("dialog", {
+    name: "Set location for selected",
+  });
+  await user.click(within(picker).getByRole("button", { name: /ZONE-A/ }));
+  const review = within(
+    screen.getByRole("dialog", {
+      name: "Review location change for 3 tickets",
+    }),
+  );
+  expect(review.getByText("Assign 3 tickets to")).toBeInTheDocument();
+  // The destination appears once, not once per ticket.
+  expect(review.getAllByText("ZONE-A")).toHaveLength(1);
+  const groups = review
+    .getAllByRole("group")
+    .map((group) => group.querySelector("summary")?.textContent);
+  expect(groups).toEqual(["From Dock2 tickets", "From F1-L11 ticket"]);
+  for (const order of ["FO001", "FO002", "FO003"])
+    expect(review.getByText(order)).toBeInTheDocument();
+  expect(
+    review.getByRole("button", { name: "Change 3 tickets" }),
+  ).toBeEnabled();
 });
 
 it("successful location remap consumes review and picker before the next native Back", async () => {
@@ -1527,7 +1656,7 @@ it("restores location review on Forward and keeps Back ordered through the picke
     const review = screen.getByRole("dialog", {
       name: "Review location change for 1 ticket",
     });
-    expect(review).toHaveTextContent("Dock → ZONE-A");
+    expect(review).toHaveTextContent(/to ZONE-A.*From Dock/);
     const reviewSearch = window.location.search;
     const historyLength = window.history.length;
     act(() => window.history.back());
@@ -1544,7 +1673,7 @@ it("restores location review on Forward and keeps Back ordered through the picke
       await screen.findByRole("dialog", {
         name: "Review location change for 1 ticket",
       }),
-    ).toHaveTextContent("Dock → ZONE-A");
+    ).toHaveTextContent(/to ZONE-A.*From Dock/);
     expect(window.location.search).toBe(reviewSearch);
     expect(window.history.length).toBe(historyLength);
     act(() => window.history.back());

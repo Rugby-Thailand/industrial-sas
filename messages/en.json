@@ -2022,7 +2022,13 @@
       "actionsWait": "Actions are available once this page is up to date.",
       "stalled": "The search stopped making progress.",
       "paused": "Still searching: {count, plural, one {# record} other {# records}} checked for this page.",
-      "continue": "Keep searching"
+      "continue": "Keep searching",
+      "scopeAll": "Searching all records",
+      "scopeQueue": "Searching in {queue}",
+      "backToQueue": "Back to {queue}",
+      "noQueueMatches": "No results in {queue}",
+      "noQueueMatchesHint": "The record may be in another status. Search every saved record with the same terms.",
+      "searchAll": "Search all records"
     },
     "locationAiRereadPhoto": "Read this photo again with AI",
     "filterByBuilding": "Filter by building",
@@ -2065,7 +2071,15 @@
     "correctionRecovery": "The correction result is uncertain. Retry the same correction to recover its result before editing again.",
     "saveCorrection": "Save correction",
     "sendPhotosFirst": "Send or remove the collected photos before saving this group.",
-    "groupLimit": "This group holds up to {max} tickets. Save or remove a ticket before adding more."
+    "groupLimit": "This group holds up to {max} tickets. Save or remove a ticket before adding more.",
+    "selectionActions": "Actions for selected records",
+    "selectedOnPage": "{count, plural, one {# selected on this page} other {# selected on this page}}",
+    "clearSelection": "Clear",
+    "remapSummary": "{count, plural, one {Assign # ticket to} other {Assign # tickets to}}",
+    "remapFrom": "From {location}",
+    "ticketCount": "{count, plural, one {# ticket} other {# tickets}}",
+    "remapRecordChanged": "Changed since review",
+    "remapGroupChanged": "{count, plural, other {# changed}}"
   },
   "Hr": {
     "duration": "{hours} h {minutes} min",
