@@ -2045,7 +2045,9 @@
       "searchAll": "ค้นหาในบันทึกทั้งหมด",
       "receiptTitle": "{count, plural, =0 {ไม่มีบันทึกจากการบันทึกครั้งนี้เหลืออยู่} other {แสดง # รายการจากการบันทึกครั้งนี้}}",
       "receiptLoading": "กำลังโหลดบันทึกจากการบันทึกครั้งนี้…",
-      "showAllRecords": "แสดงบันทึกทั้งหมด"
+      "showAllRecords": "แสดงบันทึกทั้งหมด",
+      "receiptUnavailable": "ไม่พบบันทึกของการบันทึกครั้งนี้ที่นี่ อาจเป็นของผู้ปฏิบัติงานหรือคลังอื่น",
+      "receiptChanged": "การบันทึกครั้งนี้มี {total} รายการ{archived, plural, =0 {} other { เก็บถาวรไปแล้ว # รายการ}}{removed, plural, =0 {} other { ลบถาวรไปแล้ว # รายการ}}"
     },
     "locationAiRereadPhoto": "อ่านภาพเดิมซ้ำด้วย AI",
     "filterByBuilding": "กรองตามอาคาร",

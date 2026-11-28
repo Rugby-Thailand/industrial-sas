@@ -59,6 +59,7 @@ export const TENANT_TABLES = [
   "storageZoneSurfaces",
   "finishedGoodsScanAssignments",
   "finishedGoodsJobScans",
+  "finishedGoodsJobScanReceipts",
   "jobTicketAssets",
   "finishedGoodsJobScanSearchRows",
   "finishedGoodsJobScanTerms",
@@ -403,6 +404,11 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
   {
     table: "idempotencyRecords",
     key: ["orgId", "operation", "requestId"],
+    condition: ALWAYS,
+  },
+  {
+    table: "finishedGoodsJobScanReceipts",
+    key: ["orgId", "warehouseId", "requestId"],
     condition: ALWAYS,
   },
   {

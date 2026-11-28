@@ -1393,6 +1393,20 @@ const schema = defineSchema({
       jobScanId: v.optional(v.id("finishedGoodsJobScans")),
     }),
   ).index("by_orgId_state_expiresAt", byOrg("state", "expiresAt")),
+  /**
+   * Explicit save receipts: the exact rows one `saveJobScans` command inserted,
+   * bound to its request, actor and warehouse. Written in the same transaction
+   * as the rows, so a replayed request reads the same receipt.
+   */
+  finishedGoodsJobScanReceipts: defineTable(
+    tenantFields({
+      warehouseId: v.id("warehouses"),
+      requestId: v.string(),
+      actorUserId: v.id("users"),
+      scanIds: v.array(v.id("finishedGoodsJobScans")),
+      createdAt: v.number(),
+    }),
+  ).index("by_orgId_warehouseId_requestId", byOrg("warehouseId", "requestId")),
   finishedGoodsJobScans: defineTable(
     tenantFields({
       version: v.optional(v.number()),

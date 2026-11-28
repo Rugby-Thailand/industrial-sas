@@ -956,67 +956,141 @@ describe("finished goods job scans", () => {
     expect(await list(world, "ALL")).toHaveLength(1);
   });
 
-  it("lists exactly one save's records by receipt in every status, without other saves", async () => {
+  it("lists exactly one save's records by its explicit receipt, even beside a same-millisecond save", async () => {
     const world = await setup();
-    const receipt = id(
-      await call(world, jobScans.saveJobScans, {
+    const save = (
+      requestId: string,
+      items: (typeof ticket)[],
+      mapped = false,
+    ) =>
+      call(world, jobScans.saveJobScans, {
         warehouseId: world.warehouseId,
-        requestId: "save-receipt",
-        locationText: "",
-        location: { zoneId: world.zoneId },
-        items: [
-          { ...ticket, factoryOrder: "FO-R1" },
-          { ...ticket, factoryOrder: "FO-R2" },
-        ],
-      }),
-    );
-    id(
-      await call(world, jobScans.saveJobScans, {
-        warehouseId: world.warehouseId,
-        requestId: "save-other",
-        locationText: "Dock",
-        items: [{ ...ticket, factoryOrder: "FO-OTHER" }],
-      }),
-    );
-    // Mapped rows are found even though the request names the Unmapped queue.
-    const page = await listPage(world, {
-      filter: "UNMAPPED",
-      search: "nothing-matches",
-      receiptId: receipt,
+        requestId,
+        locationText: mapped ? "" : "Dock",
+        ...(mapped ? { location: { zoneId: world.zoneId } } : {}),
+        items,
+      });
+    const receiptArgs = {
+      warehouseId: world.warehouseId,
+      requestId: "save-receipt",
+      locationText: "",
+      location: { zoneId: world.zoneId },
+      items: [
+        { ...ticket, factoryOrder: "FO-R1" },
+        { ...ticket, factoryOrder: "FO-R2" },
+        { ...ticket, factoryOrder: "FO-R3" },
+      ],
+    };
+    const first = id(await call(world, jobScans.saveJobScans, receiptArgs));
+    id(await save("save-other", [{ ...ticket, factoryOrder: "FO-OTHER" }]));
+    // Synthetic same-instant save by the same actor: identical createdAt.
+    await world.t.run(async (ctx) => {
+      const anchor = await ctx.db.get(first as Id<"finishedGoodsJobScans">);
+      for (const row of await ctx.db.query("finishedGoodsJobScans").collect())
+        if (row.factoryOrder === "FO-OTHER")
+          await ctx.db.patch(row._id, { createdAt: anchor!.createdAt });
     });
+    const receipt = () =>
+      listPage(world, {
+        filter: "UNMAPPED",
+        search: "nothing-matches",
+        saveRequestId: "save-receipt",
+      }) as Promise<
+        Awaited<ReturnType<typeof listPage>> & {
+          receipt: Record<string, unknown>;
+        }
+      >;
+    let page = await receipt();
     expect(page.items.map((item) => item.factoryOrder).sort()).toEqual([
       "FO-R1",
       "FO-R2",
+      "FO-R3",
     ]);
-    expect(page.isDone).toBe(true);
-    // A replayed save returns the same receipt.
+    expect(page.receipt).toEqual({
+      found: true,
+      total: 3,
+      archived: 0,
+      removed: 0,
+    });
+    // An exact successful replay returns the same result and receipt.
     expect(
-      id(
-        await call(world, jobScans.saveJobScans, {
-          warehouseId: world.warehouseId,
-          requestId: "save-receipt",
-          locationText: "",
-          location: { zoneId: world.zoneId },
-          items: [
-            { ...ticket, factoryOrder: "FO-R1" },
-            { ...ticket, factoryOrder: "FO-R2" },
-          ],
-        }),
+      value(await call(world, jobScans.saveJobScans, receiptArgs)),
+    ).toMatchObject({ written: true, replayed: true, documentId: first });
+    expect(
+      await world.t.run(async (ctx) =>
+        (await ctx.db.query("finishedGoodsJobScanReceipts").collect()).map(
+          (row) => row.requestId,
+        ),
       ),
-    ).toBe(receipt);
-    // Unknown, malformed or foreign-warehouse receipts list nothing.
-    for (const receiptId of ["missing", "x".repeat(101)])
-      expect((await listPage(world, { receiptId })).items).toEqual([]);
-    const foreign = await world.t.run(async (ctx) => {
-      const stamp = await ctx.db.get(receipt as Id<"finishedGoodsJobScans">);
-      return await ctx.db.insert("finishedGoodsJobScans", {
-        ...stamp!,
+    ).toEqual(["save-receipt", "save-other"]);
+    // Archiving the first row and deleting another never re-anchors the
+    // receipt on an arbitrary row: the rest stays exact and counted.
+    const [r1, r2] = page.items as unknown as { id: string; version: number }[];
+    id(
+      await call(world, jobScans.archiveJobScans, {
+        warehouseId: world.warehouseId,
+        requestId: "archive-r1",
+        ids: [first],
+        expectedVersions: [
+          {
+            id: first,
+            version: [r1, r2].find((row) => row!.id === first)!.version,
+          },
+        ],
+      }),
+    );
+    const deleted = [r1, r2].find((row) => row!.id !== first)!.id;
+    id(
+      await call(world, jobScans.deleteJobScans, {
+        warehouseId: world.warehouseId,
+        requestId: "delete-one",
+        ids: [deleted],
+      }),
+    );
+    page = await receipt();
+    expect(page.items).toHaveLength(1);
+    expect(page.receipt).toEqual({
+      found: true,
+      total: 3,
+      archived: 1,
+      removed: 1,
+    });
+    // Unknown or pending requests, another actor's receipt and another
+    // warehouse list nothing.
+    for (const saveRequestId of ["missing", "x".repeat(201), "  "])
+      expect(await listPage(world, { saveRequestId })).toMatchObject({
+        items: [],
+        receipt: { found: false },
+      });
+    await world.t.run(async (ctx) => {
+      const other = await ctx.db.insert("users", {
+        clerkUserId: "user_fixture_other",
+        displayName: "Other",
+        status: "ACTIVE",
+      });
+      const row = (
+        await ctx.db.query("finishedGoodsJobScanReceipts").collect()
+      ).find((item) => item.requestId === "save-other")!;
+      await ctx.db.patch(row._id, { actorUserId: other });
+    });
+    expect(
+      await listPage(world, { saveRequestId: "save-other" }),
+    ).toMatchObject({ items: [], receipt: { found: false } });
+    await world.t.run(async (ctx) => {
+      const row = (
+        await ctx.db.query("finishedGoodsJobScanReceipts").collect()
+      ).find((item) => item.requestId === "save-receipt")!;
+      await ctx.db.insert("finishedGoodsJobScanReceipts", {
+        ...row,
         _id: undefined,
         _creationTime: undefined,
         warehouseId: world.warehouses.bravoA,
+        requestId: "foreign-receipt",
       } as never);
     });
-    expect((await listPage(world, { receiptId: foreign })).items).toEqual([]);
+    expect(
+      await listPage(world, { saveRequestId: "foreign-receipt" }),
+    ).toMatchObject({ items: [], receipt: { found: false } });
   });
 
   it("pages through records newest first, with and without search", async () => {

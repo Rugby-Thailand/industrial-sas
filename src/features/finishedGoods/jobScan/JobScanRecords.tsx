@@ -246,7 +246,7 @@ function Records({
             // A receipt lists exactly one save, in every status.
             warehouseId,
             filter: "ALL" as const,
-            receiptId: receipt,
+            saveRequestId: receipt,
             progressive: true,
             ...(recovery.attempt ? { attempt: recovery.attempt } : {}),
           }
@@ -317,6 +317,15 @@ function Records({
   // Every mutation entry point requires fresh rows and an idle operation.
   const actionable = canManage && fresh && !operation.busy;
   const records = result?.items;
+  const receiptInfo = (
+    result as
+      | {
+          receipt?:
+            | { found: false }
+            | { found: true; total: number; archived: number; removed: number };
+        }
+      | undefined
+  )?.receipt;
   const visibleIds = records?.map((record) => record.id) ?? [];
   const visibleIdSet = new Set(visibleIds);
   const deletionVisible =
@@ -576,10 +585,22 @@ function Records({
           tone="accent"
           role="status"
           title={
-            records
-              ? t("recordList.receiptTitle", { count: records.length })
-              : t("recordList.receiptLoading")
+            !records || !receiptInfo
+              ? t("recordList.receiptLoading")
+              : receiptInfo.found
+                ? t("recordList.receiptTitle", { count: records.length })
+                : t("recordList.receiptUnavailable")
           }
+          {...(receiptInfo?.found &&
+          (receiptInfo.archived > 0 || receiptInfo.removed > 0)
+            ? {
+                body: t("recordList.receiptChanged", {
+                  total: receiptInfo.total,
+                  archived: receiptInfo.archived,
+                  removed: receiptInfo.removed,
+                }),
+              }
+            : {})}
           action={
             <Button asChild variant="outline">
               <Link href={JOB_SCAN_RECORDS_PATH}>

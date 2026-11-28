@@ -28,7 +28,6 @@ import {
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { inventoryWriter } from "../lib/inventoryWriter";
-import { TENANT_INDEX_MAX_PAGE_SIZE } from "../lib/tenantDb";
 import { normalizeCode } from "../model/identifiers/normalization";
 import { writeOutcomeValidator } from "../lib/writeEnvelope";
 import { command, created, failure, stamp } from "./commands";
@@ -94,6 +93,7 @@ const batchFormat = v.union(
 const READ = "masterData.storageLayout.read";
 const MANAGE = "masterData.storageLayout.manage";
 const TABLE = "finishedGoodsJobScans";
+const RECEIPTS = "finishedGoodsJobScanReceipts";
 const MAX_ITEMS = MAX_JOB_SCAN_ITEMS;
 const LIST_LIMIT = 300;
 
@@ -848,9 +848,8 @@ export const saveJobScans = mutationWithOrg({
       ).slice(0, 200);
       if (!locationText && !mapped) return failure("LOCATION_REQUIRED");
       let firstId = "";
-      // One creation stamp per save: the group's receipt identity is its first
-      // ID, creation time and actor (see `listJobScans` `receiptId`).
       const stamps = created(ctx);
+      const savedIds: Id<"finishedGoodsJobScans">[] = [];
       const customerMatches = new Map<string, ResolvedExactCustomerMatch>();
       for (const item of args.items) {
         const matchText = item.customer?.trim();
@@ -926,7 +925,16 @@ export const saveJobScans = mutationWithOrg({
           });
         }
         firstId ||= id;
+        savedIds.push(id);
       }
+      // The explicit receipt: exactly these rows, for this request and actor.
+      await ctx.tenantDb.insert(RECEIPTS, {
+        warehouseId: args.warehouseId,
+        requestId: args.requestId,
+        actorUserId: ctx.tenant.actor._id,
+        scanIds: savedIds,
+        createdAt: stamps.createdAt,
+      });
       return { documentId: firstId };
     }),
 });
@@ -1537,9 +1545,15 @@ export const listJobScans = queryWithOrg({
     /** A resolved storage QR searches current assignments by identity. */
     locationId: optionalText,
     /**
-     * Save receipt: the first record ID a `saveJobScans` call returned. Lists
-     * exactly the rows that save inserted (one transaction shares a creation
-     * time and actor), in every status, ignoring the other criteria.
+     * Save receipt: the request ID of the caller's own `saveJobScans` command.
+     * Lists exactly the live rows that command inserted, in every status,
+     * ignoring the other criteria, with counts of archived/removed rows.
+     */
+    saveRequestId: optionalText,
+    /**
+     * Superseded row-anchored receipt (never released). Accepted for argument
+     * compatibility; a row ID cannot prove which save inserted a row, so it
+     * lists nothing.
      */
     receiptId: optionalText,
     /** Optional structured filters applied alongside status and text search. */
@@ -1851,7 +1865,8 @@ export const listJobScans = queryWithOrg({
     };
     const hydrate = (records: Doc<"finishedGoodsJobScans">[]) =>
       Promise.all(records.map(view));
-    if (args.receiptId !== undefined) return receiptPage(args.receiptId);
+    if (args.saveRequestId !== undefined || args.receiptId !== undefined)
+      return receiptPage(args.saveRequestId ?? "");
     // Needles of 3+ code points: trigram postings propose candidates in
     // newest-first order; each is re-read and matched by `accept`, exactly as
     // the scan below would. Unready warehouses and short needles keep it.
@@ -1918,40 +1933,52 @@ export const listJobScans = queryWithOrg({
       accept,
       hydrate,
     });
-    async function receiptPage(receiptId: string) {
-      const anchor =
-        receiptId.length <= 100
-          ? await ctx.tenantDb.get<Doc<"finishedGoodsJobScans">>(
-              TABLE,
-              receiptId,
-            )
+    async function receiptPage(requestId: string) {
+      const receipt =
+        requestId.trim() && requestId.length <= 200
+          ? await ctx.tenantDb
+              .byIndex<Doc<"finishedGoodsJobScanReceipts">>(
+                RECEIPTS,
+                "by_orgId_warehouseId_requestId",
+                [
+                  { field: "warehouseId", value: args.warehouseId },
+                  { field: "requestId", value: requestId },
+                ],
+              )
+              .unique()
           : null;
-      const rows =
-        anchor?.warehouseId === args.warehouseId
-          ? (
-              await ctx.tenantDb
-                .byIndex<Doc<"finishedGoodsJobScans">>(
-                  TABLE,
-                  "by_orgId_warehouseId_createdAt",
-                  [
-                    { field: "warehouseId", value: args.warehouseId },
-                    { field: "createdAt", value: anchor.createdAt },
-                  ],
-                )
-                // A save holds at most MAX_ITEMS; same-instant saves by other
-                // actors are read, then excluded below.
-                .take(TENANT_INDEX_MAX_PAGE_SIZE, "asc")
-            ).filter(
-              (scan) =>
-                scan.createdByUserId === anchor.createdByUserId && !scan.voided,
-            )
-          : [];
+      // A receipt is the saving operator's confirmation, never another's.
+      const own =
+        receipt && receipt.actorUserId === ctx.tenant.actor._id
+          ? receipt
+          : null;
+      const rows = own
+        ? await Promise.all(
+            own.scanIds.map((id) =>
+              ctx.tenantDb.get<Doc<"finishedGoodsJobScans">>(TABLE, id),
+            ),
+          )
+        : [];
+      const live = rows.filter(
+        (scan): scan is Doc<"finishedGoodsJobScans"> =>
+          scan !== null &&
+          scan.warehouseId === args.warehouseId &&
+          !scan.voided,
+      );
       return {
         status: "ready" as const,
         scanned: rows.length,
-        items: await hydrate(rows.slice(0, MAX_ITEMS)),
+        items: await hydrate(live),
         isDone: true,
         continueCursor: "",
+        receipt: own
+          ? {
+              found: true as const,
+              total: own.scanIds.length,
+              archived: rows.filter((scan) => scan?.voided).length,
+              removed: rows.filter((scan) => scan === null).length,
+            }
+          : { found: false as const },
       };
     }
     async function view(scan: Doc<"finishedGoodsJobScans">) {

@@ -433,8 +433,9 @@ it("links the saved receipt to exactly this batch without changing the ledger pr
   const link = await screen.findByRole("link", { name: "View this record" });
   const href = new URL(link.getAttribute("href")!, "https://app.test");
   expect(href.pathname).toMatch(/^(\/en)?\/finished-goods\/scan\/records$/);
+  // The receipt is the save's own request identity, not a row ID.
   expect(JSON.parse(href.searchParams.get("scans")!)).toEqual({
-    receipt: "scanfirst",
+    receipt: mocks.save.mock.calls[0]![0].requestId,
   });
   expect(
     screen.getByRole("button", { name: "Keep scanning at DEMO-L01" }),

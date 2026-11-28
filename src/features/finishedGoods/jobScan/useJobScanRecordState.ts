@@ -20,7 +20,7 @@ export type JobScanRecordState = {
    */
   allRecords?: true | undefined;
   /**
-   * Exactly the records one save inserted (its first record ID). A receipt
+   * Exactly the records one save inserted (its request ID). A receipt
    * view ignores status and search and is never remembered as a preference.
    */
   receipt?: string | undefined;
@@ -92,8 +92,7 @@ function read(value: unknown): JobScanRecordState {
       ? { allRecords: true }
       : {}),
     ...(typeof state.receipt === "string" &&
-    /^[a-z0-9]+$/i.test(state.receipt) &&
-    state.receipt.length <= 100
+    /^[a-z0-9][a-z0-9-]{0,199}$/i.test(state.receipt)
       ? { receipt: state.receipt }
       : {}),
     ...(state.archived === true ? { archived: true } : {}),

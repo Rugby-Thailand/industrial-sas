@@ -1393,7 +1393,9 @@ it("opens a save receipt with exactly its records and leaves the remembered queu
     querySuccess({
       status: "ready",
       // The receipt answer contains a mapped and an unmapped row.
-      items: args["receiptId"] === "receipt1" ? mocks.records.slice(0, 2) : [],
+      items:
+        args["saveRequestId"] === "receipt1" ? mocks.records.slice(0, 2) : [],
+      receipt: { found: true, total: 3, archived: 1, removed: 0 },
       isDone: true,
       continueCursor: "",
       scanned: 2,
@@ -1402,9 +1404,12 @@ it("opens a save receipt with exactly its records and leaves the remembered queu
   expect(
     await screen.findByText("Showing the 2 records from this save"),
   ).toBeInTheDocument();
+  expect(
+    screen.getByText("This save had 3 records. 1 archived since."),
+  ).toBeInTheDocument();
   expect(mocks.listCalls.at(-1)).toMatchObject({
     filter: "ALL",
-    receiptId: "receipt1",
+    saveRequestId: "receipt1",
   });
   expect(mocks.listCalls.at(-1)).not.toHaveProperty("search");
   expect(screen.getByText("FO001")).toBeInTheDocument();

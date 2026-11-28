@@ -236,7 +236,7 @@ function JobScanWorkflow({
   const [saved, setSaved] = useState<{
     count: number;
     location: PickedLocation;
-    /** The save's first record ID: the ledger lists exactly this batch. */
+    /** The save's request ID: the ledger lists exactly this receipt. */
     receipt: string;
   }>();
   const saving = operation.busy;
@@ -536,20 +536,16 @@ function JobScanWorkflow({
     };
     acquisitionBlocked.current = true;
     closeFieldScan();
+    // Convex keeps sent mutations pending across reconnects. A payload-keyed
+    // ID replays an identical retry and lets an edited batch mint anew. It is
+    // also the save's receipt identity.
+    const requestId = operation.request(
+      `save:${JSON.stringify(payload)}`,
+      "ephemeral",
+    );
     const result = await operation.run(
-      async () =>
-        requireWritten(
-          await save({
-            ...payload,
-            // Convex keeps sent mutations pending across reconnects. A payload-keyed
-            // ID replays an identical retry and lets an edited batch mint anew.
-            requestId: operation.request(
-              `save:${JSON.stringify(payload)}`,
-              "ephemeral",
-            ),
-          }),
-        ),
-      (outcome) => {
+      async () => requireWritten(await save({ ...payload, requestId })),
+      () => {
         // Current completion only: a stale or unmounted save changes nothing.
         operation.clearRequests();
         currentTickets.forEach(releasePreview);
@@ -559,7 +555,7 @@ function JobScanWorkflow({
         setSaved({
           count: currentTickets.length,
           location,
-          receipt: outcome.documentId ?? "",
+          receipt: requestId,
         });
         changePanel(null);
         operation.complete(() => {

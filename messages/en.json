@@ -2045,7 +2045,9 @@
       "searchAll": "Search all records",
       "receiptTitle": "{count, plural, =0 {No records from this save remain} one {Showing the # record from this save} other {Showing the # records from this save}}",
       "receiptLoading": "Loading the records from this save…",
-      "showAllRecords": "Show all records"
+      "showAllRecords": "Show all records",
+      "receiptUnavailable": "This save's records are not available here. They may belong to another operator or warehouse.",
+      "receiptChanged": "{total, plural, one {This save had # record.} other {This save had # records.}}{archived, plural, =0 {} other { # archived since.}}{removed, plural, =0 {} other { # permanently deleted since.}}"
     },
     "locationAiRereadPhoto": "Read this photo again with AI",
     "filterByBuilding": "Filter by building",

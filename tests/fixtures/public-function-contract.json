@@ -15229,6 +15229,12 @@
           },
           "optional": true
         },
+        "saveRequestId": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
+        },
         "receiptId": {
           "fieldType": {
             "type": "string"
