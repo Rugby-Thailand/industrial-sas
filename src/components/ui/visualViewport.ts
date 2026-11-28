@@ -36,6 +36,22 @@ export function revealFocused(
   if (inside) target.scrollIntoView?.({ block: "nearest", inline: "nearest" });
 }
 
+/**
+ * A surface's own animation or transition can still move it after the
+ * resize-time reveal; reveal once more when it ends, but only while the
+ * keyboard is covering the viewport (never during pinch zoom).
+ */
+export function revealWhenSettled(event: {
+  readonly target: EventTarget;
+  readonly currentTarget: Element;
+}) {
+  if (
+    event.target === event.currentTarget &&
+    document.documentElement.hasAttribute("data-visual-keyboard")
+  )
+    revealFocused(document.activeElement, event.currentTarget);
+}
+
 function keyboardCovers(viewport: VisualViewport) {
   return (
     Math.abs(viewport.scale - 1) < 0.01 &&
