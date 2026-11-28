@@ -15,12 +15,25 @@ import { useEffect } from "react";
 let owners = 0;
 let stop: (() => void) | undefined;
 
-const FOREGROUND = '[data-slot="dialog-content"], [data-slot="sheet-content"]';
+/**
+ * Set by DialogContent/SheetContent after the caller's props, so a caller
+ * that overrides `data-slot` (the mobile sidebar) cannot remove it.
+ */
+export const FOREGROUND_CONTENT = "data-foreground-content";
 
-/** Scroll a focused control inside a foreground surface fully into view. */
-export function revealFocused(target: EventTarget | null) {
-  if (target instanceof HTMLElement && target.closest(FOREGROUND))
-    target.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+/**
+ * Scroll a focused control inside a foreground surface fully into view.
+ * `surface` is the content element itself when known (its focus handler).
+ */
+export function revealFocused(
+  target: EventTarget | null,
+  surface?: Element | null,
+) {
+  if (!(target instanceof HTMLElement)) return;
+  const inside = surface
+    ? surface.contains(target)
+    : target.closest(`[${FOREGROUND_CONTENT}]`) !== null;
+  if (inside) target.scrollIntoView?.({ block: "nearest", inline: "nearest" });
 }
 
 function keyboardCovers(viewport: VisualViewport) {
