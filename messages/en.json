@@ -713,6 +713,7 @@
       "measureInvalid": "Enter metres with up to 3 decimal places (1 mm).",
       "measureHint": "Measured to the millimetre. Arrow keys change by 0.1 m.",
       "newBuildingCodePlaceholder": "e.g. PD",
+      "newBuildingCodeSuggested": "Suggested free code. You can change it.",
       "newBuildingNamePlaceholder": "e.g. Packing building",
       "newBuildingMeasurePlaceholder": "Measured value",
       "newBuildingFloorsHint": "{count, plural, one {# floor will be created (floor 1).} other {# floors will be created (1–#).}} You can add floors later; only an empty top floor can be removed.",

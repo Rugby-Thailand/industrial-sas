@@ -713,6 +713,7 @@
       "measureInvalid": "กรอกเป็นเมตร ทศนิยมไม่เกิน 3 ตำแหน่ง (1 มม.)",
       "measureHint": "ละเอียดถึงมิลลิเมตร ปุ่มลูกศรเปลี่ยนครั้งละ 0.1 ม.",
       "newBuildingCodePlaceholder": "เช่น PD",
+      "newBuildingCodeSuggested": "รหัสที่ยังว่าง แก้ไขได้",
       "newBuildingNamePlaceholder": "เช่น อาคารแพ็กสินค้า",
       "newBuildingMeasurePlaceholder": "ค่าที่วัดจริง",
       "newBuildingFloorsHint": "{count, plural, other {จะสร้าง # ชั้น (1–#)}} เพิ่มชั้นภายหลังได้ ลบได้เฉพาะชั้นบนสุดที่ว่าง",

@@ -310,6 +310,28 @@ describe("new building task", () => {
     ).toBeVisible();
   });
 
+  it("prefills a server-checked free code that the manager can replace (UX-126)", async () => {
+    mocks.queries.set("storageLayouts/catalogue:suggestBuildingCode", {
+      ok: true,
+      value: { code: "B-03" },
+    });
+    renderWithIntl(<NewStorageBuildingForm />, {
+      locale: "en",
+      workspace: false,
+    });
+    const code = screen.getByRole("textbox", { name: /Building code/ });
+    expect(code).toHaveValue("B-03");
+    expect(code).toHaveAccessibleDescription(
+      "Suggested free code. You can change it.",
+    );
+    fireEvent.change(code, { target: { value: "WH-EAST" } });
+    expect(code).toHaveValue("WH-EAST");
+    expect(code).not.toHaveAccessibleDescription(
+      "Suggested free code. You can change it.",
+    );
+    mocks.queries.delete("storageLayouts/catalogue:suggestBuildingCode");
+  });
+
   it("groups the building size in one fieldset and labels the exit Cancel (UX-126)", () => {
     renderWithIntl(<NewStorageBuildingForm />, {
       locale: "en",

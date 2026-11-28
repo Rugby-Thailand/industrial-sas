@@ -535,6 +535,57 @@ export const buildingOccupancy = queryWithOrg({
   },
 });
 
+/** Codes offered for a new building: B-01 … B-99. */
+const SUGGESTED_CODE_LIMIT = 99;
+const SUGGESTION_PROBE_BATCH = 10;
+
+/**
+ * The first free B-NN code in the warehouse (UX-126), checked against the
+ * same uniqueness index create enforces, across every status. Reactive, so
+ * a code taken elsewhere is replaced; create still refuses a duplicate.
+ */
+export const suggestBuildingCode = queryWithOrg({
+  args: { warehouseId: v.id("warehouses") },
+  returns: v.any(),
+  permissionCode: "masterData.storageLayout.manage",
+  target: { table: "storageBuildings" },
+  warehouseId: (args) => args.warehouseId,
+  handler: async (ctx, args) => {
+    for (
+      let start = 1;
+      start <= SUGGESTED_CODE_LIMIT;
+      start += SUGGESTION_PROBE_BATCH
+    ) {
+      const codes = Array.from(
+        {
+          length: Math.min(
+            SUGGESTION_PROBE_BATCH,
+            SUGGESTED_CODE_LIMIT - start + 1,
+          ),
+        },
+        (_, index) => `B-${String(start + index).padStart(2, "0")}`,
+      );
+      const taken = await Promise.all(
+        codes.map((code) =>
+          ctx.tenantDb
+            .byIndex<BuildingDocument>(
+              "storageBuildings",
+              "by_orgId_warehouseId_code",
+              [
+                { field: "warehouseId", value: args.warehouseId },
+                { field: "code", value: code },
+              ],
+            )
+            .first(),
+        ),
+      );
+      const free = codes.find((_, index) => taken[index] === null);
+      if (free) return { code: free };
+    }
+    return { code: null };
+  },
+});
+
 /** One catalogue page: the largest page size the list offers. */
 export const BUILDING_OCCUPANCY_BATCH_LIMIT = 100;
 
