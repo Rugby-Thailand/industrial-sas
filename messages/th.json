@@ -2091,7 +2091,13 @@
       "actionsWait": "ใช้งานคำสั่งได้เมื่อหน้านี้อัปเดตเสร็จ",
       "stalled": "การค้นหาหยุดคืบหน้า",
       "paused": "ยังค้นหาอยู่: ตรวจแล้ว {count, plural, other {# รายการ}} สำหรับหน้านี้",
-      "continue": "ค้นหาต่อ"
+      "continue": "ค้นหาต่อ",
+      "scopeAll": "กำลังค้นหาในบันทึกทั้งหมด",
+      "scopeQueue": "กำลังค้นหาใน {queue}",
+      "backToQueue": "กลับไปที่ {queue}",
+      "noQueueMatches": "ไม่พบผลลัพธ์ใน {queue}",
+      "noQueueMatchesHint": "บันทึกอาจอยู่ในสถานะอื่น ค้นหาด้วยคำเดิมในบันทึกทั้งหมด",
+      "searchAll": "ค้นหาในบันทึกทั้งหมด"
     },
     "locationAiRereadPhoto": "อ่านภาพเดิมซ้ำด้วย AI",
     "filterByBuilding": "กรองตามอาคาร",
@@ -2134,7 +2140,15 @@
     "correctionRecovery": "ยังไม่ทราบผลการแก้ไข ลองการแก้ไขเดิมอีกครั้งเพื่อกู้ผล ก่อนแก้รายละเอียดเพิ่มเติม",
     "saveCorrection": "บันทึกการแก้ไข",
     "sendPhotosFirst": "ส่งหรือลบรูปที่เลือกก่อนบันทึกกลุ่มนี้",
-    "groupLimit": "กลุ่มนี้รับได้ไม่เกิน {max} ใบ บันทึกหรือลบใบงานก่อนเพิ่มรายการ"
+    "groupLimit": "กลุ่มนี้รับได้ไม่เกิน {max} ใบ บันทึกหรือลบใบงานก่อนเพิ่มรายการ",
+    "selectionActions": "การทำงานกับบันทึกที่เลือก",
+    "selectedOnPage": "เลือก {count, plural, other {#}} รายการในหน้านี้",
+    "clearSelection": "ล้าง",
+    "remapSummary": "{count, plural, other {ย้ายใบงาน # ใบไปที่}}",
+    "remapFrom": "จาก {location}",
+    "ticketCount": "{count, plural, other {# ใบ}}",
+    "remapRecordChanged": "เปลี่ยนไปหลังจากตรวจทาน",
+    "remapGroupChanged": "{count, plural, other {เปลี่ยนไป # ใบ}}"
   },
   "Hr": {
     "duration": "{hours} ชม. {minutes} น.",

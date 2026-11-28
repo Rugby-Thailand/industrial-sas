@@ -48,7 +48,10 @@ import { JobScanRecordRow } from "./JobScanRecordRow";
 import { JobScanRecordSearch } from "./JobScanRecordSearch";
 import { pickedLocationPayload, type PickedLocation } from "./ticketDraft";
 import { LocationPicker } from "./LocationPicker";
-import { useJobScanRecordState } from "./useJobScanRecordState";
+import {
+  queriedJobScanFilter,
+  useJobScanRecordState,
+} from "./useJobScanRecordState";
 
 const hasRecordRows = (value: object) =>
   "items" in value && Array.isArray(value.items) && value.items.length > 0;
@@ -133,8 +136,10 @@ function Records({
   const deleteScans = useMutation(fgRefs.deleteJobScans);
   const { state: criteria, update: updateCriteria } =
     useJobScanRecordState(viewKey);
-  const { filter, search, searchField, exactCode, locationId, facets } =
-    criteria;
+  const { search, searchField, exactCode, locationId, facets } = criteria;
+  // A search escape reads every record; the queue tab stays remembered.
+  const filter = queriedJobScanFilter(criteria);
+  const queue = criteria.filter;
   const [selection, setSelection] = useState<{
     scope: string;
     ids: string[];
@@ -335,6 +340,12 @@ function Records({
   ]
     .filter(Boolean)
     .join(" · ");
+  const queueLabel = (value: typeof queue) =>
+    value === "ALL"
+      ? t("all")
+      : value === "MAPPED"
+        ? t("mapped")
+        : t("unmapped");
   const allVisibleSelected =
     visibleIds.length > 0 && visibleIds.every((id) => selected.includes(id));
   const someVisibleSelected = visibleIds.some((id) => selected.includes(id));
@@ -452,7 +463,7 @@ function Records({
               aria-pressed={filter === value}
               disabled={operation.busy || editing !== null}
               onClick={() => {
-                updateCriteria({ filter: value });
+                updateCriteria({ filter: value, allRecords: undefined });
                 clearSelection();
               }}
               className={cn(
@@ -462,11 +473,7 @@ function Records({
                   : "border-transparent text-muted",
               )}
             >
-              {value === "ALL"
-                ? t("all")
-                : value === "MAPPED"
-                  ? t("mapped")
-                  : t("unmapped")}
+              {queueLabel(value)}
             </button>
           ))}
         </div>
@@ -496,6 +503,32 @@ function Records({
               : { ok: false, error: { code: "AI_DENIED" } };
           }}
         />
+        {searching && (
+          <p
+            data-testid="job-scan-search-scope"
+            className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted"
+          >
+            <span>
+              {filter === "ALL"
+                ? t("recordList.scopeAll")
+                : t("recordList.scopeQueue", { queue: queueLabel(queue) })}
+            </span>
+            {criteria.allRecords && (
+              <Button
+                variant="link"
+                size="sm"
+                className="px-0"
+                disabled={operation.busy || editing !== null}
+                onClick={() => {
+                  updateCriteria({ allRecords: undefined });
+                  clearSelection();
+                }}
+              >
+                {t("recordList.backToQueue", { queue: queueLabel(queue) })}
+              </Button>
+            )}
+          </p>
+        )}
       </div>
 
       <div>
@@ -519,24 +552,12 @@ function Records({
                     );
                 }}
               />
-              <span aria-live="polite">
+              <span>
                 {selected.length
                   ? t("selectedCount", { count: selected.length })
                   : t("selectAll")}
               </span>
             </label>
-            {selected.length > 0 && (
-              <Button
-                variant="destructive"
-                className="bg-danger text-destructive-foreground hover:bg-danger/90"
-                aria-label={t("deleteSelected", { count: selected.length })}
-                disabled={!actionable || isPicking}
-                onClick={() => confirmDelete(selected)}
-              >
-                <Trash2 aria-hidden="true" className="size-5" />
-                {t("deleteCount", { count: selected.length })}
-              </Button>
-            )}
           </div>
         )}
         {outcome && !outcome.ok ? (
@@ -570,13 +591,29 @@ function Records({
           searching ? (
             <EmptyState
               title={
-                typedSearch
-                  ? t("recordList.noMatches", { search: typedSearch })
-                  : t("recordTools.noFacetMatches")
+                filter !== "ALL"
+                  ? t("recordList.noQueueMatches", { queue: queueLabel(queue) })
+                  : typedSearch
+                    ? t("recordList.noMatches", { search: typedSearch })
+                    : t("recordTools.noFacetMatches")
               }
-              body={t("recordList.noMatchesHint")}
+              body={
+                filter !== "ALL"
+                  ? t("recordList.noQueueMatchesHint")
+                  : t("recordList.noMatchesHint")
+              }
               action={
-                !searchField && !exactCode && !locationId && !facets ? (
+                filter !== "ALL" ? (
+                  <Button
+                    disabled={operation.busy || editing !== null}
+                    onClick={() => {
+                      updateCriteria({ allRecords: true });
+                      clearSelection();
+                    }}
+                  >
+                    {t("recordList.searchAll")}
+                  </Button>
+                ) : !searchField && !exactCode && !locationId && !facets ? (
                   <Button
                     variant="outline"
                     disabled={operation.busy || editing !== null}
@@ -938,22 +975,19 @@ function Records({
                 <span className="block">{t("locationNotStock")}</span>
               </DialogDescription>
             </DialogHeader>
-            <ul className="max-h-64 divide-y divide-border overflow-y-auto rounded-lg border border-border text-sm">
-              {remapReview.records.map((record) => (
-                <li key={record.id} className="space-y-1 px-3 py-2">
-                  <p className="font-mono font-semibold break-all text-text">
-                    {record.factoryOrder}
-                  </p>
-                  <p className="break-all text-muted">
-                    <span>{record.locationCode ?? record.locationText}</span>
-                    {" → "}
-                    <span className="font-mono font-semibold text-link">
-                      {remapReview.location.code}
-                    </span>
-                  </p>
-                </li>
-              ))}
-            </ul>
+            <RemapSummary
+              review={remapReview}
+              isCurrent={(snapshot) =>
+                Boolean(remapReview.command) ||
+                Boolean(
+                  records?.some(
+                    (record) =>
+                      record.id === snapshot.id &&
+                      record.version === snapshot.version,
+                  ),
+                )
+              }
+            />
             <ErrorNotice message={operation.error} />
             {!remapReview.command &&
               remapReview.records.some(
@@ -1125,20 +1159,123 @@ function Records({
       </Dialog>
 
       {canManage && selected.length > 0 && (
-        <StickyActionBar placement="responsive">
-          <div className="mx-auto max-w-3xl">
+        // One contextual strip: the remedy leads, the destructive action
+        // follows, and the page-scoped count stays visible while scrolling.
+        <StickyActionBar
+          placement="responsive"
+          className="md:sticky md:bottom-0 md:mt-4 md:border-t md:bg-surface/95 md:py-3 md:backdrop-blur"
+          role="toolbar"
+          aria-label={t("selectionActions")}
+        >
+          <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2 md:max-w-none">
+            <p
+              aria-live="polite"
+              className="me-auto min-w-0 text-sm font-medium text-text"
+            >
+              {t("selectedOnPage", { count: selected.length })}
+            </p>
             <Button
-              className="w-full whitespace-normal"
+              variant="ghost"
+              size="sm"
+              disabled={operation.busy || isPicking}
+              onClick={clearSelection}
+            >
+              {t("clearSelection")}
+            </Button>
+            <Button
+              variant="destructive"
+              size="sm"
+              aria-label={t("deleteSelected", { count: selected.length })}
+              disabled={!actionable || isPicking}
+              onClick={() => confirmDelete(selected)}
+            >
+              <Trash2 aria-hidden="true" />
+              {t("deleteCount", { count: selected.length })}
+            </Button>
+            <Button
+              className="w-full whitespace-normal sm:w-auto"
               disabled={!actionable || isPicking}
               onClick={(event) =>
                 openLocationPicker(selected, event.currentTarget)
               }
             >
+              <MapPin aria-hidden="true" />
               {t("mapSelected", { count: selected.length })}
             </Button>
           </div>
         </StickyActionBar>
       )}
     </>
+  );
+}
+
+type RemapRecord = RecordPage["items"][number];
+
+/** The destination once, then the chosen tickets grouped by where they were. */
+function RemapSummary({
+  review,
+  isCurrent,
+}: {
+  readonly review: {
+    location: PickedLocation;
+    records: readonly RemapRecord[];
+  };
+  readonly isCurrent: (record: RemapRecord) => boolean;
+}) {
+  const t = useTranslations("JobScan");
+  const groups = new Map<string, RemapRecord[]>();
+  for (const record of review.records) {
+    const from =
+      record.locationCode ?? (record.locationText || t("statusUnmapped"));
+    groups.set(from, [...(groups.get(from) ?? []), record]);
+  }
+  return (
+    <div className="space-y-2 text-sm">
+      <p className="font-medium text-text">
+        {t("remapSummary", { count: review.records.length })}{" "}
+        <span className="font-mono font-semibold break-all text-link">
+          {review.location.code}
+        </span>
+      </p>
+      <ul className="max-h-64 divide-y divide-border overflow-y-auto rounded-lg border border-border">
+        {[...groups].map(([from, members]) => {
+          const stale = members.filter((record) => !isCurrent(record));
+          return (
+            <li key={from}>
+              <details>
+                <summary className="flex min-h-touch cursor-pointer items-center gap-2 px-3 py-2 dense:min-h-control">
+                  <span className="min-w-0 flex-1 break-all text-text">
+                    {t("remapFrom", { location: from })}
+                  </span>
+                  <span className="shrink-0 text-muted">
+                    {t("ticketCount", { count: members.length })}
+                  </span>
+                  {stale.length > 0 && (
+                    <span className="shrink-0 text-warning">
+                      {t("remapGroupChanged", { count: stale.length })}
+                    </span>
+                  )}
+                </summary>
+                <ul className="space-y-1 px-3 pb-2">
+                  {members.map((record) => (
+                    <li
+                      key={record.id}
+                      className="flex flex-wrap items-baseline gap-x-2 font-mono font-semibold break-all text-text"
+                    >
+                      {record.factoryOrder}
+                      {!isCurrent(record) && (
+                        <span className="font-sans text-xs font-normal text-warning">
+                          {t("remapRecordChanged")}
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }

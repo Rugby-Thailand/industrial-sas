@@ -14,6 +14,11 @@ export type JobScanRecordState = {
   exactCode?: true | undefined;
   locationId?: string | undefined;
   facets?: JobScanSearchFacets | undefined;
+  /**
+   * A search escaped from the status queue to every record. The queue in
+   * `filter` stays the remembered triage view; clearing the search ends it.
+   */
+  allRecords?: true | undefined;
 };
 
 const initial: JobScanRecordState = { filter: "UNMAPPED", search: "" };
@@ -76,8 +81,15 @@ function read(value: unknown): JobScanRecordState {
     ...(!locationId && searchField ? { searchField } : {}),
     ...(exactCode ? { exactCode: true } : {}),
     ...(facets ? { facets } : {}),
+    ...((search.trim() || facets) && state.allRecords === true
+      ? { allRecords: true }
+      : {}),
   };
 }
+
+/** The status the ledger query reads: a search escape reads every record. */
+export const queriedJobScanFilter = (state: JobScanRecordState) =>
+  state.allRecords ? ("ALL" as const) : state.filter;
 
 const codec = {
   decode(encoded: string | null) {
