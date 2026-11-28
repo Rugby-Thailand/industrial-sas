@@ -7058,6 +7058,17 @@
             "src/components/ui/Notice#Notice[role=alert]",
             "src/components/ui/button#Button"
           ],
+          "falsy": [
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ],
           "falsy": []
         },
         {
@@ -7155,6 +7166,17 @@
             "src/features/aiUsage/UsageBreakdown#UsageBreakdown",
             "src/features/aiUsage/UsageOverview#FeatureStrip",
             "src/features/aiUsage/UsageOverview#UsageStatement"
+          ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": [
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
           ]
         },
         {
@@ -7272,6 +7294,17 @@
             "src/features/aiUsage/UsageBreakdown#UsageBreakdown",
             "src/features/aiUsage/UsageOverview#FeatureStrip",
             "src/features/aiUsage/UsageOverview#UsageStatement"
+          ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": [
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
           ]
         },
         {
@@ -7475,6 +7508,17 @@
             "src/features/aiUsage/UsageBreakdown#UsageBreakdown",
             "src/features/aiUsage/UsageOverview#FeatureStrip",
             "src/features/aiUsage/UsageOverview#UsageStatement"
+          ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": [
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
           ]
         },
         {
@@ -13322,6 +13366,17 @@
             "src/components/ui/Notice#Notice[role=alert]",
             "src/components/ui/button#Button"
           ],
+          "falsy": [
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ],
           "falsy": []
         },
         {
@@ -13349,6 +13404,10 @@
         {
           "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
           "name": "allows a new export after a report failure and retry of the same scope"
+        },
+        {
+          "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
+          "name": "stops an export whose organization timezone changed and offers a rerun, never the old file"
         }
       ]
     },

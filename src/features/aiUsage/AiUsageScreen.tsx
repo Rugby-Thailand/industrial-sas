@@ -623,6 +623,26 @@ function UsageReport({
                 </Button>
               }
             />
+          ) : activeExport === "timezone" ? (
+            // The answered dates belong to the old timezone: rerun the report
+            // first; exporting again would only repeat the conflict.
+            <Notice
+              tone="danger"
+              role="alert"
+              title={t("exportTimezoneChanged")}
+              action={
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    reportContent.current?.focus();
+                    retry((value) => value + 1);
+                  }}
+                >
+                  {t("retryReport")}
+                </Button>
+              }
+            />
           ) : null}
           {!data.complete ? (
             <Notice tone="warning" title={t("partial")} />

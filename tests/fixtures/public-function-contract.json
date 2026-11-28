@@ -1060,6 +1060,12 @@
           },
           "optional": true
         },
+        "expectedTimezone": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
+        },
         "expectedClerkScope": {
           "fieldType": {
             "type": "object",

@@ -1073,6 +1073,36 @@ describe("AiUsageScreen CSV export lifecycle", () => {
       )
       .filter((name) => name !== "aiUsage/reports:recent");
 
+  it("stops an export whose organization timezone changed and offers a rerun, never the old file", async () => {
+    const seen: unknown[] = [];
+    route({
+      "aiUsage/reports:operations": async (args) => {
+        seen.push(args);
+        return { ok: true, value: { error: "TIMEZONE_CHANGED" } };
+      },
+    });
+    renderWithIntl(<AiUsageScreen />, { locale: "en" });
+    const exportButton = screen.getByRole("button", { name: EXPORT_NAME });
+    await waitFor(() => expect(exportButton).toBeEnabled());
+    fireEvent.click(exportButton);
+    const message = await screen.findByText(
+      "The organization timezone changed during the export, so no file was downloaded. Retry the report, then export again.",
+    );
+    expect(message.closest("[role=alert]")).not.toBeNull();
+    expect(seen[0]).toMatchObject({ expectedTimezone: "Asia/Bangkok" });
+    expect(clicks).toEqual([]);
+    expect(blobs).toEqual([]);
+    // Export again is not offered: the dates must be read again first.
+    expect(screen.queryByRole("button", { name: "Retry export" })).toBeNull();
+    const before = state.summaryArgs.length;
+    fireEvent.click(screen.getByRole("button", { name: "Retry report" }));
+    await waitFor(() =>
+      expect(state.summaryArgs.slice(before).at(-1)).toMatchObject({
+        retryKey: 1,
+      }),
+    );
+  });
+
   it("downloads one CSV for the organization and estimate snapshot it started with", async () => {
     route({
       "aiUsage/reports:operations": async () => opsPage([exportOp("op-a")]),

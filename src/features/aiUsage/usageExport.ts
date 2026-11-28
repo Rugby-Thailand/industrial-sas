@@ -54,7 +54,10 @@ export interface UsageExportScope {
 export type UsageExportResult =
   | { readonly kind: "READY"; readonly csv: string; readonly fileName: string }
   | { readonly kind: "CANCELLED" }
-  | { readonly kind: "FAILED"; readonly reason: "DENIED" | "LIMIT" | "ERROR" };
+  | {
+      readonly kind: "FAILED";
+      readonly reason: "DENIED" | "LIMIT" | "ERROR" | "TIMEZONE_CHANGED";
+    };
 
 export function usageExportScope(
   report: Pick<Report, "range" | "users">,
@@ -125,8 +128,9 @@ function estimateColumns(estimate: UsageEstimate | null): unknown[] {
 }
 
 const CANCELLED: UsageExportResult = Object.freeze({ kind: "CANCELLED" });
-const failed = (reason: "DENIED" | "LIMIT" | "ERROR"): UsageExportResult =>
-  Object.freeze({ kind: "FAILED", reason });
+const failed = (
+  reason: Extract<UsageExportResult, { kind: "FAILED" }>["reason"],
+): UsageExportResult => Object.freeze({ kind: "FAILED", reason });
 
 export const USAGE_CSV_HEADERS = Object.freeze([
   "operation_id",
@@ -205,11 +209,14 @@ export async function exportUsage(
           utcDay,
           from: scope.from,
           to: scope.to,
+          // Every page is read in the timezone the dates were frozen in.
+          expectedTimezone: scope.timezone,
           ...scope.filter,
           ...(cursor ? { cursor } : {}),
         });
         if (!isCurrent()) return CANCELLED;
         if (!page.ok) return failed("DENIED");
+        if ("error" in page.value) return failed("TIMEZONE_CHANGED");
         for (const op of page.value.page) {
           if (++count > EXPORT_OPERATION_LIMIT) return failed("LIMIT");
           if (!isCurrent()) return CANCELLED;
