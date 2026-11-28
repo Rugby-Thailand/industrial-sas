@@ -28,6 +28,7 @@ import {
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { inventoryWriter } from "../lib/inventoryWriter";
+import { TENANT_INDEX_MAX_PAGE_SIZE } from "../lib/tenantDb";
 import { normalizeCode } from "../model/identifiers/normalization";
 import { writeOutcomeValidator } from "../lib/writeEnvelope";
 import { command, created, failure, stamp } from "./commands";
@@ -847,6 +848,9 @@ export const saveJobScans = mutationWithOrg({
       ).slice(0, 200);
       if (!locationText && !mapped) return failure("LOCATION_REQUIRED");
       let firstId = "";
+      // One creation stamp per save: the group's receipt identity is its first
+      // ID, creation time and actor (see `listJobScans` `receiptId`).
+      const stamps = created(ctx);
       const customerMatches = new Map<string, ResolvedExactCustomerMatch>();
       for (const item of args.items) {
         const matchText = item.customer?.trim();
@@ -874,7 +878,6 @@ export const saveJobScans = mutationWithOrg({
           customer: item.customer,
           ...customerLink,
         });
-        const stamps = created(ctx);
         const factoryOrder = item.factoryOrder.trim();
         const id = (await ctx.tenantDb.insert(TABLE, {
           ...item,
@@ -1360,6 +1363,12 @@ export const listJobScans = queryWithOrg({
     searchField: v.optional(jobScanSearchField),
     /** A resolved storage QR searches current assignments by identity. */
     locationId: optionalText,
+    /**
+     * Save receipt: the first record ID a `saveJobScans` call returned. Lists
+     * exactly the rows that save inserted (one transaction shares a creation
+     * time and actor), in every status, ignoring the other criteria.
+     */
+    receiptId: optionalText,
     /** Optional structured filters applied alongside status and text search. */
     facets: v.optional(jobScanSearchFacets),
     cursor: v.optional(v.union(v.string(), v.null())),
@@ -1663,6 +1672,7 @@ export const listJobScans = queryWithOrg({
     };
     const hydrate = (records: Doc<"finishedGoodsJobScans">[]) =>
       Promise.all(records.map(view));
+    if (args.receiptId !== undefined) return receiptPage(args.receiptId);
     // Needles of 3+ code points: trigram postings propose candidates in
     // newest-first order; each is re-read and matched by `accept`, exactly as
     // the scan below would. Unready warehouses and short needles keep it.
@@ -1725,6 +1735,42 @@ export const listJobScans = queryWithOrg({
       accept,
       hydrate,
     });
+    async function receiptPage(receiptId: string) {
+      const anchor =
+        receiptId.length <= 100
+          ? await ctx.tenantDb.get<Doc<"finishedGoodsJobScans">>(
+              TABLE,
+              receiptId,
+            )
+          : null;
+      const rows =
+        anchor?.warehouseId === args.warehouseId
+          ? (
+              await ctx.tenantDb
+                .byIndex<Doc<"finishedGoodsJobScans">>(
+                  TABLE,
+                  "by_orgId_warehouseId_createdAt",
+                  [
+                    { field: "warehouseId", value: args.warehouseId },
+                    { field: "createdAt", value: anchor.createdAt },
+                  ],
+                )
+                // A save holds at most MAX_ITEMS; same-instant saves by other
+                // actors are read, then excluded below.
+                .take(TENANT_INDEX_MAX_PAGE_SIZE, "asc")
+            ).filter(
+              (scan) =>
+                scan.createdByUserId === anchor.createdByUserId && !scan.voided,
+            )
+          : [];
+      return {
+        status: "ready" as const,
+        scanned: rows.length,
+        items: await hydrate(rows.slice(0, MAX_ITEMS)),
+        isDone: true,
+        continueCursor: "",
+      };
+    }
     async function view(scan: Doc<"finishedGoodsJobScans">) {
       const [{ building, floor }, linkedCustomer] = await Promise.all([
         parents(scan),

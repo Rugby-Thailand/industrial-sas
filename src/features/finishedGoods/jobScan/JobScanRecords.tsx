@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { useConvex, useMutation, useQuery } from "convex/react";
 import { MapPin, Trash2, XIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { QueryGate } from "@/components/system/QueryGate";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
@@ -52,6 +53,8 @@ import {
   queriedJobScanFilter,
   useJobScanRecordState,
 } from "./useJobScanRecordState";
+
+const JOB_SCAN_RECORDS_PATH = "/finished-goods/scan/records";
 
 const hasRecordRows = (value: object) =>
   "items" in value && Array.isArray(value.items) && value.items.length > 0;
@@ -136,7 +139,8 @@ function Records({
   const deleteScans = useMutation(fgRefs.deleteJobScans);
   const { state: criteria, update: updateCriteria } =
     useJobScanRecordState(viewKey);
-  const { search, searchField, exactCode, locationId, facets } = criteria;
+  const { search, searchField, exactCode, locationId, facets, receipt } =
+    criteria;
   // A search escape reads every record; the queue tab stays remembered.
   const filter = queriedJobScanFilter(criteria);
   const queue = criteria.filter;
@@ -186,13 +190,14 @@ function Records({
     requestId: string;
   } | null>(null);
   const locale = useLocale();
-  const typedSearch = search.trim();
-  const searching = Boolean(typedSearch || facets);
+  const typedSearch = receipt ? "" : search.trim();
+  const searching = Boolean(!receipt && (typedSearch || facets));
   const settledSearch = useDebouncedSearch(typedSearch);
   const settled = typedSearch === settledSearch;
   const paging = useCursorPagination({
     scope: `job-scans:${viewKey}`,
     criteria: {
+      receipt,
       filter,
       search: typedSearch,
       searchField,
@@ -202,6 +207,7 @@ function Records({
     },
   });
   const requestKey = JSON.stringify([
+    receipt,
     filter,
     settledSearch,
     searchField,
@@ -216,20 +222,29 @@ function Records({
   const outcome = useQuery(
     fgRefs.listJobScans,
     settled
-      ? {
-          warehouseId,
-          filter,
-          ...(settledSearch ? { search: settledSearch } : {}),
-          ...(searchField && settledSearch ? { searchField } : {}),
-          ...(exactCode && settledSearch ? { exactCode } : {}),
-          ...(locationId ? { locationId } : {}),
-          ...(facets ? { facets } : {}),
-          cursor: paging.cursor,
-          pageSize: paging.pageSize,
-          progressive: true,
-          ...(recovery.cursor ? { scanCursor: recovery.cursor } : {}),
-          ...(recovery.attempt ? { attempt: recovery.attempt } : {}),
-        }
+      ? receipt
+        ? {
+            // A receipt lists exactly one save, in every status.
+            warehouseId,
+            filter: "ALL" as const,
+            receiptId: receipt,
+            progressive: true,
+            ...(recovery.attempt ? { attempt: recovery.attempt } : {}),
+          }
+        : {
+            warehouseId,
+            filter,
+            ...(settledSearch ? { search: settledSearch } : {}),
+            ...(searchField && settledSearch ? { searchField } : {}),
+            ...(exactCode && settledSearch ? { exactCode } : {}),
+            ...(locationId ? { locationId } : {}),
+            ...(facets ? { facets } : {}),
+            cursor: paging.cursor,
+            pageSize: paging.pageSize,
+            progressive: true,
+            ...(recovery.cursor ? { scanCursor: recovery.cursor } : {}),
+            ...(recovery.attempt ? { attempt: recovery.attempt } : {}),
+          }
       : "skip",
   );
   const tracked = recovery.track(outcome);
@@ -450,86 +465,113 @@ function Records({
 
   return (
     <>
-      <div className="space-y-3">
-        <div
-          role="group"
-          aria-label={t("recordList.status")}
-          className="grid grid-cols-3 border-b border-border sm:flex"
-        >
-          {(["UNMAPPED", "MAPPED", "ALL"] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={filter === value}
-              disabled={operation.busy || editing !== null}
-              onClick={() => {
-                updateCriteria({ filter: value, allRecords: undefined });
-                clearSelection();
-              }}
-              className={cn(
-                "-mb-px min-h-11 border-b-2 px-2 text-sm font-medium transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-w-44 sm:px-6 md:min-h-9",
-                filter === value
-                  ? "border-link text-text"
-                  : "border-transparent text-muted",
-              )}
-            >
-              {queueLabel(value)}
-            </button>
-          ))}
-        </div>
-        <JobScanRecordSearch
-          warehouseId={warehouseId}
-          criteria={criteria}
-          canManage={canManage}
-          disabled={operation.busy || editing !== null || assisting !== null}
-          onChange={(next) => {
-            updateCriteria(next);
-            clearSelection();
-          }}
-          interpret={async (prompt) => {
-            const outcome = await convex.action(fgRefs.interpretJobScanSearch, {
-              warehouseId,
-              prompt,
-            });
-            return outcome.ok && outcome.value.ok ? outcome.value.value : null;
-          }}
-          readTicketPhoto={async (imageDataUrl) => {
-            const outcome = await convex.action(fgRefs.readJobTicketForSearch, {
-              warehouseId,
-              imageDataUrl,
-            });
-            return outcome.ok
-              ? outcome.value
-              : { ok: false, error: { code: "AI_DENIED" } };
-          }}
+      {receipt ? (
+        <Notice
+          tone="accent"
+          role="status"
+          title={
+            records
+              ? t("recordList.receiptTitle", { count: records.length })
+              : t("recordList.receiptLoading")
+          }
+          action={
+            <Button asChild variant="outline">
+              <Link href={JOB_SCAN_RECORDS_PATH}>
+                {t("recordList.showAllRecords")}
+              </Link>
+            </Button>
+          }
         />
-        {searching && (
-          <p
-            data-testid="job-scan-search-scope"
-            className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted"
+      ) : (
+        <div className="space-y-3">
+          <div
+            role="group"
+            aria-label={t("recordList.status")}
+            className="grid grid-cols-3 border-b border-border sm:flex"
           >
-            <span>
-              {filter === "ALL"
-                ? t("recordList.scopeAll")
-                : t("recordList.scopeQueue", { queue: queueLabel(queue) })}
-            </span>
-            {criteria.allRecords && (
-              <Button
-                variant="link"
-                size="sm"
-                className="px-0"
+            {(["UNMAPPED", "MAPPED", "ALL"] as const).map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={filter === value}
                 disabled={operation.busy || editing !== null}
                 onClick={() => {
-                  updateCriteria({ allRecords: undefined });
+                  updateCriteria({ filter: value, allRecords: undefined });
                   clearSelection();
                 }}
+                className={cn(
+                  "-mb-px min-h-11 border-b-2 px-2 text-sm font-medium transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-w-44 sm:px-6 md:min-h-9",
+                  filter === value
+                    ? "border-link text-text"
+                    : "border-transparent text-muted",
+                )}
               >
-                {t("recordList.backToQueue", { queue: queueLabel(queue) })}
-              </Button>
-            )}
-          </p>
-        )}
-      </div>
+                {queueLabel(value)}
+              </button>
+            ))}
+          </div>
+          <JobScanRecordSearch
+            warehouseId={warehouseId}
+            criteria={criteria}
+            canManage={canManage}
+            disabled={operation.busy || editing !== null || assisting !== null}
+            onChange={(next) => {
+              updateCriteria(next);
+              clearSelection();
+            }}
+            interpret={async (prompt) => {
+              const outcome = await convex.action(
+                fgRefs.interpretJobScanSearch,
+                {
+                  warehouseId,
+                  prompt,
+                },
+              );
+              return outcome.ok && outcome.value.ok
+                ? outcome.value.value
+                : null;
+            }}
+            readTicketPhoto={async (imageDataUrl) => {
+              const outcome = await convex.action(
+                fgRefs.readJobTicketForSearch,
+                {
+                  warehouseId,
+                  imageDataUrl,
+                },
+              );
+              return outcome.ok
+                ? outcome.value
+                : { ok: false, error: { code: "AI_DENIED" } };
+            }}
+          />
+          {searching && (
+            <p
+              data-testid="job-scan-search-scope"
+              className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted"
+            >
+              <span>
+                {filter === "ALL"
+                  ? t("recordList.scopeAll")
+                  : t("recordList.scopeQueue", { queue: queueLabel(queue) })}
+              </span>
+              {criteria.allRecords && (
+                <Button
+                  variant="link"
+                  size="sm"
+                  className="px-0"
+                  disabled={operation.busy || editing !== null}
+                  onClick={() => {
+                    updateCriteria({ allRecords: undefined });
+                    clearSelection();
+                  }}
+                >
+                  {t("recordList.backToQueue", { queue: queueLabel(queue) })}
+                </Button>
+              )}
+            </p>
+          )}
+        </div>
+      )}
 
       <div>
         {canManage && records && records.length > 0 && (

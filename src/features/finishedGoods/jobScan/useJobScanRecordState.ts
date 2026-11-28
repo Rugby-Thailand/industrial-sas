@@ -19,6 +19,11 @@ export type JobScanRecordState = {
    * `filter` stays the remembered triage view; clearing the search ends it.
    */
   allRecords?: true | undefined;
+  /**
+   * Exactly the records one save inserted (its first record ID). A receipt
+   * view ignores status and search and is never remembered as a preference.
+   */
+  receipt?: string | undefined;
 };
 
 const initial: JobScanRecordState = { filter: "UNMAPPED", search: "" };
@@ -84,6 +89,11 @@ function read(value: unknown): JobScanRecordState {
     ...((search.trim() || facets) && state.allRecords === true
       ? { allRecords: true }
       : {}),
+    ...(typeof state.receipt === "string" &&
+    /^[a-z0-9]+$/i.test(state.receipt) &&
+    state.receipt.length <= 100
+      ? { receipt: state.receipt }
+      : {}),
   };
 }
 
@@ -100,7 +110,10 @@ const codec = {
     }
   },
   encode: (state: JobScanRecordState) =>
-    state.filter === initial.filter && !state.search && !state.facets
+    state.filter === initial.filter &&
+    !state.search &&
+    !state.facets &&
+    !state.receipt
       ? null
       : JSON.stringify(state),
   readPreference: read,
@@ -113,6 +126,12 @@ const options = {
   event: "job-scan-records-state",
   codec,
 };
+
+/** The ledger URL query that opens exactly one save's records. */
+export const jobScanReceiptQuery = (receipt: string) =>
+  new URLSearchParams({
+    [options.parameter]: JSON.stringify({ receipt }),
+  }).toString();
 
 /** Status and search live in the URL so Back, Forward and refresh restore them. */
 export function useJobScanRecordState(viewKey: string) {

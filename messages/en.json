@@ -2028,7 +2028,10 @@
       "backToQueue": "Back to {queue}",
       "noQueueMatches": "No results in {queue}",
       "noQueueMatchesHint": "The record may be in another status. Search every saved record with the same terms.",
-      "searchAll": "Search all records"
+      "searchAll": "Search all records",
+      "receiptTitle": "{count, plural, =0 {No records from this save remain} one {Showing the # record from this save} other {Showing the # records from this save}}",
+      "receiptLoading": "Loading the records from this save…",
+      "showAllRecords": "Show all records"
     },
     "locationAiRereadPhoto": "Read this photo again with AI",
     "filterByBuilding": "Filter by building",
@@ -2079,7 +2082,8 @@
     "remapFrom": "From {location}",
     "ticketCount": "{count, plural, one {# ticket} other {# tickets}}",
     "remapRecordChanged": "Changed since review",
-    "remapGroupChanged": "{count, plural, other {# changed}}"
+    "remapGroupChanged": "{count, plural, other {# changed}}",
+    "viewSavedRecords": "{count, plural, one {View this record} other {View these # records}}"
   },
   "Hr": {
     "duration": "{hours} h {minutes} min",

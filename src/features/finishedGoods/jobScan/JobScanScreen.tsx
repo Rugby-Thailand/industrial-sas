@@ -34,6 +34,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { StickyActionBar } from "@/components/ui/StickyActionBar";
 import { ScanIcon } from "@/components/ui/ScanIcon";
 import { Link, useRouter } from "@/i18n/navigation";
+import { jobScanReceiptQuery } from "./useJobScanRecordState";
 import { fgRefs } from "@/lib/convex/finishedGoodsApi";
 import { requireWritten } from "@/lib/convex/mutationOutcome";
 import { useUploadThing } from "@/lib/uploadthing";
@@ -235,6 +236,8 @@ function JobScanWorkflow({
   const [saved, setSaved] = useState<{
     count: number;
     location: PickedLocation;
+    /** The save's first record ID: the ledger lists exactly this batch. */
+    receipt: string;
   }>();
   const saving = operation.busy;
   // Stop late camera/file callbacks synchronously, before React commits busy UI.
@@ -544,14 +547,18 @@ function JobScanWorkflow({
             ),
           }),
         ),
-      () => {
+      (outcome) => {
         // Current completion only: a stale or unmounted save changes nothing.
         operation.clearRequests();
         currentTickets.forEach(releasePreview);
         draft.settle();
         setTickets([]);
         setEditing({});
-        setSaved({ count: currentTickets.length, location });
+        setSaved({
+          count: currentTickets.length,
+          location,
+          receipt: outcome.documentId ?? "",
+        });
         changePanel(null);
         operation.complete(() => {
           if (scanCustomer)
@@ -607,7 +614,17 @@ function JobScanWorkflow({
               })}
             </Button>
             <Button asChild variant="outline" className="min-h-12">
-              <Link href={JOB_SCAN_RECORDS_PATH}>{t("viewRecords")}</Link>
+              <Link
+                href={
+                  saved.receipt
+                    ? `${JOB_SCAN_RECORDS_PATH}?${jobScanReceiptQuery(saved.receipt)}`
+                    : JOB_SCAN_RECORDS_PATH
+                }
+              >
+                {saved.receipt
+                  ? t("viewSavedRecords", { count: saved.count })
+                  : t("viewRecords")}
+              </Link>
             </Button>
             {scanCustomer && (
               <Button asChild variant="outline" className="min-h-12">

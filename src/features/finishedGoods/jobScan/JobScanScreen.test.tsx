@@ -425,6 +425,22 @@ it("retains entered tickets and reuses the same request after a lost save respon
   );
 });
 
+it("links the saved receipt to exactly this batch without changing the ledger preference", async () => {
+  mocks.save.mockResolvedValueOnce(writeSuccess("scanfirst"));
+  start();
+  addTicket();
+  fireEvent.click(screen.getByRole("button", { name: /Save 1/ }));
+  const link = await screen.findByRole("link", { name: "View this record" });
+  const href = new URL(link.getAttribute("href")!, "https://app.test");
+  expect(href.pathname).toMatch(/^(\/en)?\/finished-goods\/scan\/records$/);
+  expect(JSON.parse(href.searchParams.get("scans")!)).toEqual({
+    receipt: "scanfirst",
+  });
+  expect(
+    screen.getByRole("button", { name: "Keep scanning at DEMO-L01" }),
+  ).toBeVisible();
+});
+
 it("gives an intentional identical batch its own request after a save succeeds", async () => {
   // Even if storage cleanup fails, a finished batch's ID must not be reused.
   vi.spyOn(Storage.prototype, "removeItem").mockImplementation(() => {

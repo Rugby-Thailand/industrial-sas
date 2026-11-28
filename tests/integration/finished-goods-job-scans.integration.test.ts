@@ -811,6 +811,69 @@ describe("finished goods job scans", () => {
     expect(await list(world, "ALL")).toHaveLength(1);
   });
 
+  it("lists exactly one save's records by receipt in every status, without other saves", async () => {
+    const world = await setup();
+    const receipt = id(
+      await call(world, jobScans.saveJobScans, {
+        warehouseId: world.warehouseId,
+        requestId: "save-receipt",
+        locationText: "",
+        location: { zoneId: world.zoneId },
+        items: [
+          { ...ticket, factoryOrder: "FO-R1" },
+          { ...ticket, factoryOrder: "FO-R2" },
+        ],
+      }),
+    );
+    id(
+      await call(world, jobScans.saveJobScans, {
+        warehouseId: world.warehouseId,
+        requestId: "save-other",
+        locationText: "Dock",
+        items: [{ ...ticket, factoryOrder: "FO-OTHER" }],
+      }),
+    );
+    // Mapped rows are found even though the request names the Unmapped queue.
+    const page = await listPage(world, {
+      filter: "UNMAPPED",
+      search: "nothing-matches",
+      receiptId: receipt,
+    });
+    expect(page.items.map((item) => item.factoryOrder).sort()).toEqual([
+      "FO-R1",
+      "FO-R2",
+    ]);
+    expect(page.isDone).toBe(true);
+    // A replayed save returns the same receipt.
+    expect(
+      id(
+        await call(world, jobScans.saveJobScans, {
+          warehouseId: world.warehouseId,
+          requestId: "save-receipt",
+          locationText: "",
+          location: { zoneId: world.zoneId },
+          items: [
+            { ...ticket, factoryOrder: "FO-R1" },
+            { ...ticket, factoryOrder: "FO-R2" },
+          ],
+        }),
+      ),
+    ).toBe(receipt);
+    // Unknown, malformed or foreign-warehouse receipts list nothing.
+    for (const receiptId of ["missing", "x".repeat(101)])
+      expect((await listPage(world, { receiptId })).items).toEqual([]);
+    const foreign = await world.t.run(async (ctx) => {
+      const stamp = await ctx.db.get(receipt as Id<"finishedGoodsJobScans">);
+      return await ctx.db.insert("finishedGoodsJobScans", {
+        ...stamp!,
+        _id: undefined,
+        _creationTime: undefined,
+        warehouseId: world.warehouses.bravoA,
+      } as never);
+    });
+    expect((await listPage(world, { receiptId: foreign })).items).toEqual([]);
+  });
+
   it("pages through records newest first, with and without search", async () => {
     const world = await setup();
     id(

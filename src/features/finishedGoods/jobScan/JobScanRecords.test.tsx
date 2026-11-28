@@ -1322,6 +1322,64 @@ it("requires review and blocks a stale multi-ticket location snapshot without wr
   expect(mocks.assign).not.toHaveBeenCalled();
 });
 
+it("opens a save receipt with exactly its records and leaves the remembered queue alone", async () => {
+  // A remembered Mapped preference must survive the receipt visit.
+  const user = userEvent.setup();
+  const first = renderWithIntl(<JobScanRecordsScreen />, {
+    locale: "en",
+    workspace: false,
+  });
+  await user.click(screen.getByRole("button", { name: "Location set" }));
+  first.unmount();
+  window.history.replaceState(
+    null,
+    "",
+    `/en/finished-goods/scan/records?${new URLSearchParams({
+      scans: JSON.stringify({ receipt: "receipt1" }),
+    })}`,
+  );
+  mocks.listCalls = [];
+  mocks.listJobScans = (args) =>
+    querySuccess({
+      status: "ready",
+      // The receipt answer contains a mapped and an unmapped row.
+      items: args["receiptId"] === "receipt1" ? mocks.records.slice(0, 2) : [],
+      isDone: true,
+      continueCursor: "",
+      scanned: 2,
+    });
+  renderWithIntl(<JobScanRecordsScreen />, { locale: "en", workspace: false });
+  expect(
+    await screen.findByText("Showing the 2 records from this save"),
+  ).toBeInTheDocument();
+  expect(mocks.listCalls.at(-1)).toMatchObject({
+    filter: "ALL",
+    receiptId: "receipt1",
+  });
+  expect(mocks.listCalls.at(-1)).not.toHaveProperty("search");
+  expect(screen.getByText("FO001")).toBeInTheDocument();
+  expect(screen.getByText("FO002")).toBeInTheDocument();
+  // Status tabs and search are replaced by the exact receipt scope.
+  expect(screen.queryByRole("group", { name: "Record status" })).toBeNull();
+  expect(
+    screen.getByRole("link", { name: "Show all records" }),
+  ).toHaveAttribute("href", expect.stringMatching(/scan\/records$/));
+  expect(
+    JSON.parse(
+      localStorage.getItem(
+        Object.keys(localStorage).find((key) =>
+          key.includes("job-scan-records"),
+        )!,
+      )!,
+    ),
+  ).toMatchObject({ filter: "MAPPED" });
+  // Actions on receipt rows still work: Clear empties the page selection.
+  await user.click(
+    screen.getByRole("checkbox", { name: "Select all on this page" }),
+  );
+  expect(screen.getByText("2 selected on this page")).toBeInTheDocument();
+});
+
 it("keeps the selection count, remedy and Clear in one strip", async () => {
   const user = userEvent.setup();
   renderWithIntl(<JobScanRecordsScreen />, { locale: "en", workspace: false });

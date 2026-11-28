@@ -2028,7 +2028,10 @@
       "backToQueue": "กลับไปที่ {queue}",
       "noQueueMatches": "ไม่พบผลลัพธ์ใน {queue}",
       "noQueueMatchesHint": "บันทึกอาจอยู่ในสถานะอื่น ค้นหาด้วยคำเดิมในบันทึกทั้งหมด",
-      "searchAll": "ค้นหาในบันทึกทั้งหมด"
+      "searchAll": "ค้นหาในบันทึกทั้งหมด",
+      "receiptTitle": "{count, plural, =0 {ไม่มีบันทึกจากการบันทึกครั้งนี้เหลืออยู่} other {แสดง # รายการจากการบันทึกครั้งนี้}}",
+      "receiptLoading": "กำลังโหลดบันทึกจากการบันทึกครั้งนี้…",
+      "showAllRecords": "แสดงบันทึกทั้งหมด"
     },
     "locationAiRereadPhoto": "อ่านภาพเดิมซ้ำด้วย AI",
     "filterByBuilding": "กรองตามอาคาร",
@@ -2079,7 +2082,8 @@
     "remapFrom": "จาก {location}",
     "ticketCount": "{count, plural, other {# ใบ}}",
     "remapRecordChanged": "เปลี่ยนไปหลังจากตรวจทาน",
-    "remapGroupChanged": "{count, plural, other {เปลี่ยนไป # ใบ}}"
+    "remapGroupChanged": "{count, plural, other {เปลี่ยนไป # ใบ}}",
+    "viewSavedRecords": "{count, plural, other {ดูบันทึก # รายการนี้}}"
   },
   "Hr": {
     "duration": "{hours} ชม. {minutes} น.",
