@@ -9,7 +9,14 @@ import { useCatalogueSync } from "@/hooks/useCatalogueSync";
 import { useCursorPagination } from "@/hooks/useCursorPagination";
 import { useDebouncedSearch } from "@/hooks/useScanContinuation";
 import { useScanRecovery } from "@/hooks/useScanRecovery";
-import { Layers3, RotateCw, LockKeyhole, CheckCircle2 } from "lucide-react";
+import {
+  Layers3,
+  RotateCw,
+  LockKeyhole,
+  CheckCircle2,
+  Circle,
+  XCircle,
+} from "lucide-react";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { QueryGate } from "@/components/system/QueryGate";
 import { Notice } from "@/components/ui/Notice";
@@ -18,6 +25,7 @@ import { SelectControl } from "@/components/ui/SelectControl";
 import { Link, useRouter } from "@/i18n/navigation";
 import { fgRefs, type Pallet } from "@/lib/convex/finishedGoodsApi";
 import { PalletScene } from "./PalletScene";
+import { stackChecklist } from "./stackChecklist";
 import {
   ErrorNotice,
   Field,
@@ -507,6 +515,7 @@ function StackLoader({
                 locked={upper.status === "RESERVED" || upperSettingsLocked}
               />
             ) : null}
+            <StackEligibility selected={Boolean(upper)} error={error} />
           </section>
         </div>
       </div>
@@ -533,6 +542,44 @@ function StackLoader({
             : t("copy.reserve-stack-and-verify")}
         </Button>
       </div>
+    </div>
+  );
+}
+
+/** Each stacking check beside the chosen upper pallet (ux-026). */
+function StackEligibility({
+  selected,
+  error,
+}: {
+  selected: boolean;
+  error: string | null | undefined;
+}) {
+  const { t } = useFGText();
+  const icon = {
+    pass: <CheckCircle2 className="size-4 text-success" aria-hidden />,
+    fail: <XCircle className="size-4 text-danger" aria-hidden />,
+    pending: <Circle className="size-4 text-muted" aria-hidden />,
+  } as const;
+  return (
+    <div className="space-y-2">
+      <h3 className="text-sm font-semibold">{t("copy.stack-checklist")}</h3>
+      <ul aria-label={t("copy.stack-checklist")} className="space-y-1 text-sm">
+        {stackChecklist(selected, error).map(({ check, state }) => (
+          <li
+            key={check}
+            className={`flex items-center gap-2 ${state === "fail" ? "font-medium text-danger" : state === "pending" ? "text-muted" : ""}`}
+          >
+            {icon[state]}
+            <span>
+              {t(`copy.stack-check-${check}`)}
+              <span className="sr-only">
+                {" · "}
+                {t(`copy.stack-check-state-${state}`)}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

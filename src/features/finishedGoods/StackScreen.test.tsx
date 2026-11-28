@@ -6,6 +6,7 @@ import { axe } from "jest-axe";
 import type * as ClerkModule from "@clerk/nextjs";
 import type * as WorkspaceModule from "@/components/providers/WorkspaceProvider";
 import {
+  cleanup,
   act,
   fireEvent,
   render,
@@ -626,4 +627,30 @@ it("sends an absent maximum as the baseline for a pallet that was not stackable"
     expectedStackable: false,
   });
   expect(savedLimits()[0]).not.toHaveProperty("expectedMaxStackLevels");
+});
+it("lists stacking checks beside the chosen upper pallet and keeps the selection when one fails", () => {
+  mount();
+  const checks = () =>
+    within(screen.getByRole("list", { name: "Stacking checks" }));
+  expect(checks().getByText("Support allows stacking")).toHaveTextContent(
+    "not checked yet",
+  );
+  chooseUpperPallet();
+  expect(checks().getByText("Support allows stacking")).toHaveTextContent(
+    "passed",
+  );
+  expect(checks().getByText("Height clearance")).toHaveTextContent("passed");
+  data = { ...data, error: "STACK_LEVELS_EXCEEDED" };
+  cleanup();
+  mount();
+  chooseUpperPallet();
+  expect(
+    checks().getByText("Within the support's stack levels"),
+  ).toHaveTextContent("failed");
+  expect(checks().getByText("Height clearance")).toHaveTextContent(
+    "not checked yet",
+  );
+  expect(
+    screen.getByRole("button", { name: "Reserve stack and verify" }),
+  ).toBeDisabled();
 });
