@@ -392,6 +392,9 @@
   display: none;
 }
 
+/* Container measurement (intentional, not a device breakpoint): this rule
+   follows the floor workspace element's own width, which differs from the
+   viewport by the sidebar, inspector and page padding. */
 @container floor-workspace (max-width: 850px) {
   .workArea {
     --plan-min-height: 192px;
@@ -402,6 +405,9 @@
     column-gap: 8px;
   }
 }
+/* Container measurement (intentional, not a device breakpoint): this rule
+   follows the floor workspace element's own width, which differs from the
+   viewport by the sidebar, inspector and page padding. */
 @container floor-workspace (max-width: 580px) {
   .legend {
     grid-column: 1 / -1;

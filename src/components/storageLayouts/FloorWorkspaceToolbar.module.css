@@ -108,6 +108,9 @@
   gap: 2px;
   flex-shrink: 0;
 }
+/* Container measurement (intentional, not a device breakpoint): this rule
+   follows the floor workspace element's own width, which differs from the
+   viewport by the sidebar, inspector and page padding. */
 @container floor-workspace (max-width: 850px) {
   .toolbar,
   .toolbarWithBuildingView {
@@ -179,6 +182,9 @@
     width: 44px;
   }
 }
+/* Container measurement (intentional, not a device breakpoint): this rule
+   follows the floor workspace element's own width, which differs from the
+   viewport by the sidebar, inspector and page padding. */
 @container floor-workspace (min-width: 851px) and (max-width: 1150px) {
   .context {
     display: grid;
