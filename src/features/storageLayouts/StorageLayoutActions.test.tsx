@@ -836,7 +836,7 @@ describe("server-checked review", () => {
     expect(screen.getByTestId("review-activate")).not.toHaveClass("sticky");
   });
 
-  it("offers a sticky Activate in the summary when the building is ready (UX-125)", () => {
+  it("pins a ready Activate across the whole review, after the floor table (UX-125)", () => {
     mocks.queries.set("storageLayouts/writes:layoutReadiness", {
       ok: true,
       value: { found: true, version: 5, ready: true, zoneCount: 1, issues: [] },
@@ -849,16 +849,19 @@ describe("server-checked review", () => {
     expect(
       within(summary).getByRole("heading", { name: "Ready to activate" }),
     ).toBeVisible();
-    const activate = within(summary).getByTestId("review-activate");
+    const activate = screen.getByTestId("review-activate");
     expect(activate).toHaveClass("sticky", "bottom-0");
+    // Its sticky parent is the whole review, not the summary section.
+    expect(summary).not.toContainElement(activate);
+    expect(activate.parentElement).toContainElement(summary);
+    expect(
+      screen
+        .getByRole("table", { name: "Review storage building" })
+        .compareDocumentPosition(activate) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(
       within(activate).getByRole("button", { name: "Activate layout" }),
     ).toBeEnabled();
-    expect(
-      summary.compareDocumentPosition(
-        screen.getByRole("table", { name: "Review storage building" }),
-      ) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
   });
 
   it("waits for the preflight of the current version before offering activation", () => {
