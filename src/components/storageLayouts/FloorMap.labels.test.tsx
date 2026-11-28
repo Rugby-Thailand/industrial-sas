@@ -246,6 +246,20 @@ describe("floor location labels", () => {
     fireEvent.click(within(legend).getByText("All area names (36)"));
     expect(legend.querySelector("details")).toHaveAttribute("open");
     expect(within(legend).getByText("Door 36")).toBeVisible();
+    // The names are searchable in place, without another disclosure.
+    const search = within(legend).getByRole("searchbox", {
+      name: "Search area names",
+    });
+    fireEvent.change(search, { target: { value: "door 36" } });
+    expect(within(legend).getByText("Door 36")).toBeVisible();
+    expect(within(legend).queryByText("Door 35")).toBeNull();
+    expect(within(legend).getByRole("status")).toHaveTextContent(
+      "Showing 1 of 36",
+    );
+    fireEvent.change(search, { target: { value: "staircase" } });
+    expect(within(legend).getByRole("status")).toHaveTextContent(
+      "No area matches that name.",
+    );
   });
 
   it.each(["PD", "F1", "F2", "SB"])(
