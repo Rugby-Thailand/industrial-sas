@@ -7,6 +7,7 @@ import {
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { inventoryWriter } from "../lib/inventoryWriter";
+import { IDEMPOTENCY_RETENTION_MS } from "../lib/idempotency";
 import {
   quantityToMinor,
   validatePacking,
@@ -252,7 +253,20 @@ const measurementArgs = {
   /** Present only when the operator explicitly opts into setting weight. */
   weightKg: v.optional(v.number()),
   dimensionsChecked: v.boolean(),
+  /**
+   * When the operator reviewed this command (client clock, ms). The server
+   * refuses it once it is older than the replay window, so a request whose
+   * idempotency receipt may have expired can never run as a fresh write.
+   */
+  reviewedAt: v.optional(v.number()),
 };
+/**
+ * Receipts live IDEMPOTENCY_RETENTION_MS from commit. A review accepted up to
+ * one day in the future (clock skew) and refused one day before retention ends
+ * keeps every accepted retry inside the life of an earlier receipt.
+ */
+const DAY_MS = 24 * 60 * 60 * 1000;
+export const MEASUREMENT_REVIEW_WINDOW_MS = IDEMPOTENCY_RETENTION_MS - DAY_MS;
 type MeasurementInput = {
   warehouseId: Id<"warehouses">;
   batchId: Id<"finishedGoodsBatches">;
@@ -263,6 +277,7 @@ type MeasurementInput = {
   heightMm: number;
   weightKg?: number | undefined;
   dimensionsChecked: boolean;
+  reviewedAt?: number | undefined;
 };
 /** Shared physical measurement validation; null when the values are usable. */
 function measurementRefusal(args: MeasurementInput) {
@@ -276,6 +291,15 @@ function measurementRefusal(args: MeasurementInput) {
   )
     return failure("FIELD_INVALID", "weightKg");
   if (!args.dimensionsChecked) return failure("DIMENSIONS_UNCHECKED");
+  if (args.reviewedAt !== undefined) {
+    const now = Date.now();
+    if (
+      !Number.isSafeInteger(args.reviewedAt) ||
+      args.reviewedAt > now + DAY_MS ||
+      now - args.reviewedAt > MEASUREMENT_REVIEW_WINDOW_MS
+    )
+      return failure("REVIEW_EXPIRED", "reviewedAt");
+  }
   return null;
 }
 /** The created batch at exactly the revision the operator reviewed. */
@@ -504,8 +528,9 @@ export const applyMeasurementDefault = mutationWithOrg({
           ],
         };
       },
-      // Refusals are final: an exact replay repeats them, never re-evaluates.
-      { recordRefusals: true },
+      // Refusals are final: an exact replay repeats them, never re-evaluates,
+      // and only for the operator who sent the request.
+      { recordRefusals: true, bindActor: true },
     );
     if (!outcome.written) return outcome;
     // Initial and replayed requests report the same immutable receipt.
@@ -600,8 +625,9 @@ export const overrideUnitMeasurement = mutationWithOrg({
           ],
         };
       },
-      // Refusals are final: an exact replay repeats them, never re-evaluates.
-      { recordRefusals: true },
+      // Refusals are final: an exact replay repeats them, never re-evaluates,
+      // and only for the operator who sent the request.
+      { recordRefusals: true, bindActor: true },
     );
     if (!outcome.written) return outcome;
     const receipt = await receiptOf(ctx, outcome.documentId);

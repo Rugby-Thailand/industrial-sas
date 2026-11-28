@@ -12102,6 +12102,12 @@
           },
           "optional": false
         },
+        "reviewedAt": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": true
+        },
         "unitIds": {
           "fieldType": {
             "type": "array",
@@ -12387,6 +12393,12 @@
             "type": "boolean"
           },
           "optional": false
+        },
+        "reviewedAt": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": true
         },
         "unitId": {
           "fieldType": {

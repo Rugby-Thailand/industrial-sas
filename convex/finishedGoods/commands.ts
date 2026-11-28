@@ -43,6 +43,12 @@ export const compact = <T extends Record<string, unknown>>(fields: T) =>
  */
 export interface CommandOptions {
   readonly recordRefusals?: boolean;
+  /**
+   * Bind the request fingerprint to the signed-in actor, as move and scan
+   * commands already do: another operator reusing the request ID gets
+   * REQUEST_ARGUMENT_CONFLICT instead of this actor's answer.
+   */
+  readonly bindActor?: boolean;
 }
 const DENIAL_TABLE = "auditEvents";
 
@@ -62,7 +68,8 @@ export async function command(
     return failure("REQUEST_IDENTITY_INVALID", "requestId");
   const hash = await fingerprintArguments(
     compact(
-      operation.startsWith("finishedGoods.move.") ||
+      options.bindActor ||
+        operation.startsWith("finishedGoods.move.") ||
         operation.startsWith("finishedGoods.scan.")
         ? { ...args, actorUserId: ctx.tenant.actor._id }
         : args,
