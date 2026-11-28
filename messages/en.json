@@ -3989,7 +3989,7 @@
     "started": "Tracking began {date}. Earlier usage is not included.",
     "partial": "This range exceeds the report limit. These totals are incomplete; select a shorter range or export the ledger.",
     "export": "Export CSV",
-    "exporting": "Exporting…",
+    "exportingScope": "Preparing CSV · {from} – {to} ({timezone}) · {count, plural, =0 {no filters} one {# filter} other {# filters}}. Cancel export to stop.",
     "cancelExport": "Cancel export",
     "exportError": "Export failed or exceeded 3,000 operations. Try a shorter period.",
     "denied": "You need AI usage report permission to view this page.",

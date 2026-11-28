@@ -490,9 +490,21 @@ function UsageReport({
           ) : null}
         </div>
       ) : null}
-      <span role="status" className="sr-only">
-        {activeExport === "pending" ? t("exporting") : ""}
-      </span>
+      {/* Progress names the scope being written: the answered dates,
+          timezone and conditions this export started with. */}
+      <p
+        role="status"
+        className="-mt-3 text-xs text-muted empty:hidden sm:-mt-6"
+      >
+        {activeExport === "pending" && data
+          ? t("exportingScope", {
+              from: data.range.from,
+              to: data.range.to,
+              timezone: data.range.timezone,
+              count: activeConditionCount(period, filters),
+            })
+          : ""}
+      </p>
       {failed ? (
         <Notice
           tone="danger"
