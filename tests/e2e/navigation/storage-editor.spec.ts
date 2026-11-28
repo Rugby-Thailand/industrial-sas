@@ -349,3 +349,126 @@ test("the production location inspector opens a spot QR on demand, and Back clos
   await expect.poll(() => page.url()).toBe(inspectorUrl);
   await expect(qrAction).toBeVisible();
 });
+
+const overlaps = (
+  a: { x: number; y: number; width: number; height: number },
+  b: { x: number; y: number; width: number; height: number },
+) =>
+  a.x < b.x + b.width &&
+  b.x < a.x + a.width &&
+  a.y < b.y + b.height &&
+  b.y < a.y + a.height;
+
+/**
+ * Selects FG-D where it is currently drawn, opens its editor, and checks
+ * that the sheet docks on the opposite side of the spot's on-screen box and
+ * does not cover it.
+ */
+async function expectEditorClearOfSpot(
+  page: Page,
+  afterSelect?: () => Promise<void>,
+) {
+  const spot = page.getByRole("button", {
+    name: "Select location FG-D · Empty",
+    exact: true,
+  });
+  // A handle keeps measuring the drawn spot even when an open inspector
+  // hides the map from assistive tech.
+  const handle = (await spot.elementHandle())!;
+  await spot.click();
+  await page.waitForTimeout(250);
+  if (afterSelect) await afterSelect();
+  const box = (await handle.boundingBox())!;
+  await page
+    .getByRole("button", { name: "Edit FG-D · Empty", exact: true })
+    .first()
+    .click();
+  const editor = page.getByRole("dialog", {
+    name: "Edit storage spot",
+    exact: true,
+  });
+  await expect(editor).toBeVisible();
+  const viewport = page.viewportSize()!;
+  const sheetWidth = Math.min(viewport.width, 34 * 16);
+  const clearOnLeftDock = box.x >= sheetWidth;
+  const clearOnRightDock = box.x + box.width <= viewport.width - sheetWidth;
+  const dockLeft =
+    clearOnLeftDock !== clearOnRightDock
+      ? clearOnLeftDock
+      : box.x + box.width / 2 > viewport.width / 2;
+  await expect
+    .poll(async () => {
+      const sheet = (await editor.boundingBox())!;
+      return dockLeft ? Math.round(sheet.x) : Math.round(sheet.x + sheet.width);
+    })
+    .toBe(dockLeft ? 0 : viewport.width);
+  const sheet = (await editor.boundingBox())!;
+  if (clearOnLeftDock || clearOnRightDock) {
+    // A side exists that leaves the drawn spot uncovered: it was chosen.
+    expect(overlaps(sheet, box)).toBe(false);
+  } else {
+    // No side can clear it (zoomed in, near the centre): the sheet's own
+    // live preview of the floor with this draft carries the context.
+    await expect(
+      editor.getByRole("button", { name: "Drag storage spot", exact: true }),
+    ).toBeVisible();
+  }
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  return dockLeft;
+}
+
+test("a panned map docks the spot editor opposite where the spot is drawn", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "Desktop layout: the editor docks beside the map.");
+  await page.setViewportSize({ width: 1280, height: 1100 });
+  await page.goto("/en/previous");
+  await page.getByRole("link", { name: "Open storage workspace" }).click();
+  const map = page.getByRole("group", { name: "Interactive floor map" });
+  await expect(map).toBeVisible();
+  await map.scrollIntoViewIfNeeded();
+  const spot = page.getByRole("button", {
+    name: "Select location FG-D · Empty",
+    exact: true,
+  });
+  // Zoom in and drag the floor so the camera is panned off its default.
+  for (let step = 0; step < 3; step += 1)
+    await page.getByRole("button", { name: "Zoom in", exact: true }).click();
+  const before = (await spot.boundingBox())!;
+  const canvas = (await map.boundingBox())!;
+  const startX = canvas.x + canvas.width * 0.5;
+  const startY = canvas.y + canvas.height * 0.5;
+  await page.mouse.move(startX, startY);
+  await page.mouse.down();
+  await page.mouse.move(startX - 150, startY, { steps: 5 });
+  await page.mouse.move(startX - 300, startY, { steps: 5 });
+  await page.mouse.up();
+  const after = (await spot.boundingBox())!;
+  expect(after.x).toBeLessThan(before.x - 50);
+  // Selecting may re-centre the camera; wherever FG-D is drawn when the
+  // editor opens, the sheet docks opposite it and leaves it uncovered (or,
+  // if it cannot fit beside the sheet, the live preview is shown).
+  expect(typeof (await expectEditorClearOfSpot(page))).toBe("boolean");
+});
+
+test("a rotated 3D map docks the spot editor opposite where the spot is drawn", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "Desktop layout: the editor docks beside the map.");
+  await page.setViewportSize({ width: 1280, height: 1100 });
+  await page.goto("/en/previous");
+  await page.getByRole("link", { name: "Open storage workspace" }).click();
+  await page
+    .getByRole("group", { name: "Interactive floor map" })
+    .scrollIntoViewIfNeeded();
+  await page.getByRole("button", { name: "3D view", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Display options", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Rotate view" }).click();
+  await page.keyboard.press("Escape");
+  await expectEditorClearOfSpot(page);
+});

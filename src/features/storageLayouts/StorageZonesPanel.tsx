@@ -348,24 +348,63 @@ export function StorageZonesPanel({
     widthMm: measuredMillimetres(zoneWidth),
     depthMm: measuredMillimetres(zoneDepth),
   };
-  // The editor docks opposite the draft (UX-122): a spot in the right half
-  // of the floor opens the sheet on the left, so its outline stays visible
-  // on the map. Chosen once per opening, so the sheet never jumps mid-edit.
-  const [dock, setDock] = useState<{
-    readonly open: boolean;
-    readonly side: "left" | "right";
-  }>({ open: false, side: "right" });
-  if (editorOpen !== dock.open) {
-    const center = (measured.xMm ?? 0) + (measured.widthMm ?? 0) / 2;
-    setDock({
-      open: editorOpen,
-      side: editorOpen
-        ? center > floorWidthMm / 2
-          ? "left"
-          : "right"
-        : dock.side,
+  // The editor docks opposite the spot as it is actually drawn (UX-122):
+  // the on-screen box of the edited spot (or, for a new spot, its draft
+  // outline) after projection, rotation, pan and zoom decides the side.
+  // Measured once per opening, before paint, so the sheet never jumps while
+  // editing. With the map hidden (table view, phones) nothing is measured
+  // and the sheet's own live preview carries the floor context.
+  const [dockSide, setDockSide] = useState<"left" | "right">("right");
+  const dockMeasured = useRef(false);
+  const editingZoneId = editingZone?.zoneId;
+  useLayoutEffect(() => {
+    if (!editorOpen) {
+      dockMeasured.current = false;
+      return;
+    }
+    if (dockMeasured.current) return;
+    const measure = () => {
+      if (dockMeasured.current) return true;
+      const candidates = [
+        ...(editingZoneId
+          ? document.querySelectorAll(
+              `[data-map-zone-id="${CSS.escape(editingZoneId)}"]`,
+            )
+          : []),
+        ...document.querySelectorAll("[data-draft-zone]"),
+      ];
+      const box = candidates
+        .map((element) => element.getBoundingClientRect())
+        .find((rect) => rect.width > 0 && rect.height > 0);
+      if (!box) return false;
+      dockMeasured.current = true;
+      // The sheet is at most 34rem wide; prefer the side that leaves the
+      // drawn spot fully uncovered, else the side away from its centre.
+      const viewport = window.innerWidth;
+      const rem = parseFloat(
+        getComputedStyle(document.documentElement).fontSize || "16",
+      );
+      const sheetWidth = Math.min(viewport, 34 * rem);
+      const clearOnLeftDock = box.left >= sheetWidth;
+      const clearOnRightDock = box.right <= viewport - sheetWidth;
+      setDockSide(
+        clearOnLeftDock !== clearOnRightDock
+          ? clearOnLeftDock
+            ? "left"
+            : "right"
+          : box.left + box.width / 2 > viewport / 2
+            ? "left"
+            : "right",
+      );
+      return true;
+    };
+    if (measure()) return;
+    // A new spot's outline appears once its draft is published.
+    const frame = requestAnimationFrame(() => {
+      if (!measure()) dockMeasured.current = true;
     });
-  }
+    return () => cancelAnimationFrame(frame);
+  });
   const draftFootprint =
     editorOpen &&
     measured.xMm !== null &&
@@ -779,7 +818,7 @@ export function StorageZonesPanel({
       {/* A side sheet docked over the floor map (UX-122): at 1024px the map
           stays visible beside the editor, and Back closes the sheet first. */}
       <SheetContent
-        side={dock.side}
+        side={dockSide}
         closeLabel={t("closeDialog")}
         // Still modal (focus and pointer stay in the editor), but the floor
         // beside it, with the draft outlined, stays legible: light scrim, no blur.

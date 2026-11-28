@@ -6415,6 +6415,14 @@
         {
           "file": "tests/e2e/navigation/storage-editor.spec.ts",
           "name": "table view spot editor keeps the draft's floor context in its own live preview"
+        },
+        {
+          "file": "tests/e2e/navigation/storage-editor.spec.ts",
+          "name": "a panned map docks the spot editor opposite where the spot is drawn"
+        },
+        {
+          "file": "tests/e2e/navigation/storage-editor.spec.ts",
+          "name": "a rotated 3D map docks the spot editor opposite where the spot is drawn"
         }
       ]
     },
@@ -6505,6 +6513,14 @@
         {
           "file": "tests/e2e/navigation/storage-editor.spec.ts",
           "name": "table view spot editor keeps the draft's floor context in its own live preview"
+        },
+        {
+          "file": "tests/e2e/navigation/storage-editor.spec.ts",
+          "name": "a panned map docks the spot editor opposite where the spot is drawn"
+        },
+        {
+          "file": "tests/e2e/navigation/storage-editor.spec.ts",
+          "name": "a rotated 3D map docks the spot editor opposite where the spot is drawn"
         }
       ]
     },
