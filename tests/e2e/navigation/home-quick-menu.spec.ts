@@ -537,3 +537,66 @@ test("an unconfirmed menu pin hands off to Home's receipt check through the menu
   await page.goBack();
   await expect(page).toHaveURL(origin);
 });
+
+test("a menu pin change offers a timed Undo, and Back during a pending undo keeps its outcome in the shell", async ({
+  page,
+}) => {
+  await seedMyRequestsPin(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(home);
+  await ready(page);
+  await openMenuIfDrawer(page);
+  const navigation = primaryNavigation(page);
+  await navigation
+    .getByRole("button", {
+      name: pinLabel(english.Navigation.hrRequests),
+      exact: true,
+    })
+    .click();
+  const inline = navigation.getByTestId("pin-undo");
+  await expect(inline).toContainText(
+    english.Navigation.unpinnedFromHome.replace(
+      "{label}",
+      english.Navigation.hrRequests,
+    ),
+  );
+
+  let release: () => void = () => {};
+  const hold = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/fixture-save", async (route) => {
+    await hold;
+    await route.continue();
+  });
+  await inline
+    .getByRole("button", { name: english.Navigation.undo, exact: true })
+    .click();
+  await expect(inline).toContainText(english.Navigation.undoing);
+  // Back closes only the drawer; the pending undo moves to the shell bar.
+  await page.goBack();
+  const drawer = page.getByRole("dialog", {
+    name: english.Navigation.primary,
+    exact: true,
+  });
+  await expect(drawer).toHaveCount(0);
+  await expect(page).toHaveURL(home);
+  const bar = page.getByTestId("pin-undo-bar");
+  await expect(bar).toContainText(english.Navigation.undoing);
+  release();
+  await expect(bar).toContainText(
+    english.Navigation.pinnedToHome.replace(
+      "{label}",
+      english.Navigation.hrRequests,
+    ),
+  );
+  await expect(
+    quickMenu(page).getByRole("link", {
+      name: english.Navigation.hrRequests,
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(
+    bar.getByRole("button", { name: english.Navigation.undo, exact: true }),
+  ).toBeVisible();
+});

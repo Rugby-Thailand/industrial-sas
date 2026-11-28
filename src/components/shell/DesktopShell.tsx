@@ -32,7 +32,13 @@ import {
 import { PRIMARY_NAV_ID } from "./useOpenAllMenus";
 import { HrLandingRedirect } from "@/components/shell/HrLandingRedirect";
 import { LocaleSwitcher } from "@/components/shell/LocaleSwitcher";
-import { GlobalSearchProvider } from "@/components/shell/search/GlobalSearchProvider";
+import {
+  GlobalSearchProvider,
+  useGrantedPermissions,
+} from "@/components/shell/search/GlobalSearchProvider";
+import { PinUndoBar } from "@/components/shell/PinUndo";
+import { QuickMenuPinningProvider } from "@/features/dashboard/useQuickMenuPinning";
+import { HOME_ELIGIBILITY_PERMISSIONS } from "../../../convex/model/home/quickMenu";
 import {
   HeaderSearchTrigger,
   SidebarSearchTriggers,
@@ -88,56 +94,72 @@ export function DesktopShell({
             {/* One stall answer for the notice and every loading presenter,
                 including the phone drawer's portal. */}
             <ConnectionStallProvider>
-              <SidebarProvider
-                defaultOpen={defaultOpen}
-                className="relative h-dvh min-h-0 w-full overflow-hidden bg-canvas text-text"
-                style={
-                  {
-                    "--sidebar-width-icon": "4rem",
-                    "--sidebar-width": "18rem",
-                  } as CSSProperties
-                }
-              >
-                <SkipToContentLink targetId={MAIN_ID}>
-                  {t("skipToContent")}
-                </SkipToContentLink>
-                <HrLandingRedirect />
-                <AppSidebar menuOpener={menuOpener} />
-                {/* On a short viewport (a phone in landscape, large text)
+              <ShellPinning>
+                <SidebarProvider
+                  defaultOpen={defaultOpen}
+                  className="relative h-dvh min-h-0 w-full overflow-hidden bg-canvas text-text"
+                  style={
+                    {
+                      "--sidebar-width-icon": "4rem",
+                      "--sidebar-width": "18rem",
+                    } as CSSProperties
+                  }
+                >
+                  <SkipToContentLink targetId={MAIN_ID}>
+                    {t("skipToContent")}
+                  </SkipToContentLink>
+                  <HrLandingRedirect />
+                  <AppSidebar menuOpener={menuOpener} />
+                  {/* On a short viewport (a phone in landscape, large text)
                     the header and page share one scroll flow, so wrapped
                     notices and navigation cannot take all the height. */}
-                <SidebarInset className="min-w-0 overflow-hidden [@media(max-height:30rem)]:overflow-y-auto">
-                  <header className="shrink-0 border-b border-border bg-surface px-3 py-2 lg:px-6">
-                    <div className="flex flex-wrap items-center gap-1 sm:gap-2">
-                      <MobileNavigationDisclosure menuOpener={menuOpener} />
-                      <HeaderBrand />
-                      <div className="ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-1 sm:gap-2">
-                        <HeaderSearchTrigger />
-                        <LocaleSwitcher />
-                        <ThemeToggle />
+                  <SidebarInset className="min-w-0 overflow-hidden [@media(max-height:30rem)]:overflow-y-auto">
+                    <header className="shrink-0 border-b border-border bg-surface px-3 py-2 lg:px-6">
+                      <div className="flex flex-wrap items-center gap-1 sm:gap-2">
+                        <MobileNavigationDisclosure menuOpener={menuOpener} />
+                        <HeaderBrand />
+                        <div className="ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-1 sm:gap-2">
+                          <HeaderSearchTrigger />
+                          <LocaleSwitcher />
+                          <ThemeToggle />
+                        </div>
                       </div>
-                    </div>
-                    <ConnectionNotice focusFallbackId={MAIN_ID} />
-                  </header>
-                  <main
-                    id={MAIN_ID}
-                    tabIndex={0}
-                    className={cn(
-                      "min-w-0 flex-1 overflow-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [@media(max-height:30rem)]:flex-none [@media(max-height:30rem)]:overflow-visible",
-                      usageReport
-                        ? "bg-surface px-3.5 py-5 sm:px-6 sm:py-6 lg:px-9 lg:py-7"
-                        : "p-3 sm:p-4 lg:px-6 lg:py-4",
-                    )}
-                  >
-                    <NavigationContent>{children}</NavigationContent>
-                  </main>
-                </SidebarInset>
-              </SidebarProvider>
+                      <ConnectionNotice focusFallbackId={MAIN_ID} />
+                    </header>
+                    <main
+                      id={MAIN_ID}
+                      tabIndex={0}
+                      className={cn(
+                        "min-w-0 flex-1 overflow-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [@media(max-height:30rem)]:flex-none [@media(max-height:30rem)]:overflow-visible",
+                        usageReport
+                          ? "bg-surface px-3.5 py-5 sm:px-6 sm:py-6 lg:px-9 lg:py-7"
+                          : "p-3 sm:p-4 lg:px-6 lg:py-4",
+                      )}
+                    >
+                      <NavigationContent>{children}</NavigationContent>
+                    </main>
+                    <PinUndoBar />
+                  </SidebarInset>
+                </SidebarProvider>
+              </ShellPinning>
             </ConnectionStallProvider>
           </GlobalSearchProvider>
         </NavigationGuardProvider>
       </NavigationProgressProvider>
     </TooltipProvider>
+  );
+}
+
+/** Direct Home pinning for members who can reach Home, owned by the shell. */
+function ShellPinning({ children }: { readonly children: ReactNode }) {
+  const granted = useGrantedPermissions();
+  const enabled = HOME_ELIGIBILITY_PERMISSIONS.some((code) =>
+    granted.includes(code),
+  );
+  return (
+    <QuickMenuPinningProvider enabled={enabled}>
+      {children}
+    </QuickMenuPinningProvider>
   );
 }
 
