@@ -924,7 +924,7 @@ export const submitCorrection = mutationWithOrg({
           pendingCorrectionId: correctionId,
           updatedAt: clock.now,
         });
-        await notifyReviewers(ctx, employee, {
+        const notified = await notifyReviewers(ctx, employee, {
           event: "CORRECTION_SUBMITTED",
           eventKey: `correction-review:${correctionId}:${
             previous === null ? 1 : previous.version + 1
@@ -940,6 +940,7 @@ export const submitCorrection = mutationWithOrg({
             { field: "proposedStartAt", to: String(interval.value.startAt) },
             { field: "proposedEndAt", to: String(interval.value.endAt) },
             { field: "reason", to: reason },
+            { field: "reviewersNotified", to: String(notified) },
           ],
         };
       },

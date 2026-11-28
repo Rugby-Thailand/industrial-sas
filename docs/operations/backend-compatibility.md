@@ -128,6 +128,8 @@ Compatibility:
 
 - `unreadSummary.total` keeps its original meaning (the employee's own notices), so an older client's Notifications badge matches the list it can show. Current clients add `reviewTotal` (absent on older servers, treated as 0).
 - An older frontend never shows reviewer notices: its `list` call no longer returns them. Rolling a frontend back therefore only hides the To review view; reviewers still have the live queues.
+- A replayed `reviewMarkOne` re-checks the reviewer's live access and answers `NOT_FOUND` once it is gone. The employee's own `markOne` and `markAll` never touch legacy reviewer rows. `list` and `reviewList` report `hiddenOnPage`, so a page whose rows were all withheld is not shown as an empty list; a badge read that reached its cap stays "at least" after filtering.
+- When nobody closer can review, HR administrators are found through role grants (`rolePermissions` → `membershipRoles`), not a member scan, so large organizations are covered; every submission's audit row records `reviewersNotified`.
 - To stop creating reviewer notices without touching data (for example during an incident), set `HR_REVIEW_NOTICES_DISABLED=true` on the deployment. Existing notices keep resolving and stay live-checked. Remove the variable to resume.
 - Retirement, if ever needed: stop creation as above, wait until no client calls `reviewList` for seven days, then remove the frontend view. Keep the table and the `hrNotifications` variants; schema removal needs its own expand/migrate/contract plan.
 

@@ -930,7 +930,7 @@ export const submit = mutationWithOrg({
           });
         const request = await ctx.tenantDb.getX<Request>("hrLeaveRequests", id);
         await charge(ctx, request, "RESERVE", "Leave submitted");
-        await notifyReviewers(ctx, employee, {
+        const notified = await notifyReviewers(ctx, employee, {
           event: "LEAVE_SUBMITTED",
           eventKey: `leave-review:${id}:1`,
           resourceId: id,
@@ -947,6 +947,8 @@ export const submit = mutationWithOrg({
           changes: [
             { field: "type", to: args.type },
             { field: "status", to: "PENDING" },
+            // Never silent: who could be told is part of the audit.
+            { field: "reviewersNotified", to: String(notified) },
           ],
         };
       },
@@ -1029,7 +1031,7 @@ export const resubmit = mutationWithOrg({
           retained.row._id,
         );
         await charge(ctx, request, "RESERVE", "Returned leave resubmitted");
-        await notifyReviewers(ctx, employee, {
+        const notified = await notifyReviewers(ctx, employee, {
           event: "LEAVE_SUBMITTED",
           eventKey: `leave-review:${retained.row._id}:${version}`,
           resourceId: retained.row._id,
@@ -1050,6 +1052,7 @@ export const resubmit = mutationWithOrg({
               from: String(retained.row.version),
               to: String(version),
             },
+            { field: "reviewersNotified", to: String(notified) },
           ],
         };
       },

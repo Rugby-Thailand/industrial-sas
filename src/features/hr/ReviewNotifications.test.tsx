@@ -227,3 +227,33 @@ it("compact rows open by title, mark read separately, and offer All beside Unrea
   fireEvent.click(screen.getByRole("radio", { name: "Unread" }));
   expect(new URLSearchParams(window.location.search).get("unread")).toBe("1");
 });
+
+it("says a filtered page holds nothing to show instead of claiming the list is empty", () => {
+  state.query.mockImplementation((name: string) =>
+    name === getFunctionName(hrRefs.reviewNotices)
+      ? envelope({
+          ok: true,
+          items: [],
+          hiddenOnPage: 20,
+          nextCursor: "more",
+          unreadCount: 0,
+          unreadCountComplete: false,
+        })
+      : envelope({
+          ok: true,
+          items: [],
+          nextCursor: null,
+          unreadCount: 0,
+          unreadCountComplete: true,
+        }),
+  );
+  renderWithIntl(<HrNotificationsScreen />, { locale: "en" });
+  fireEvent.click(screen.getByRole("radio", { name: "To review" }));
+  expect(
+    screen.getByTestId("hr-notifications-page-hidden"),
+  ).toBeInTheDocument();
+  expect(screen.queryByText("Nothing waiting for your review")).toBeNull();
+  // The capped count stays "at least".
+  expect(screen.getByText("0+ new requests to review")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Next" })).toBeEnabled();
+});

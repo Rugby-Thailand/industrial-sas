@@ -371,6 +371,187 @@ describe("reviewer notices", () => {
   });
 });
 
+describe("reviewer notice remediation", () => {
+  it("answers a replayed mark read only while the reviewer may still see the notice", async () => {
+    const { world, membershipA } = await fixture();
+    await submit(world, "ANNUAL", "2026-10-13");
+    const [notice] = await noticesFor(world, world.userA);
+    const args = { requestId: rid(), noticeId: notice!._id };
+    written(await call(world, notifications.reviewMarkOne, args));
+    // Review moves to another site: the same command replays as refused.
+    await world.t.run(async (ctx) => {
+      await ctx.db.patch("memberships", membershipA, {
+        scopeMode: "WAREHOUSE_SCOPED",
+      });
+      const grants = await ctx.db
+        .query("membershipWarehouses")
+        .withIndex("by_orgId_membershipId_warehouseId", (q) =>
+          q.eq("orgId", world.orgA).eq("membershipId", membershipA),
+        )
+        .collect();
+      for (const grant of grants) await ctx.db.delete(grant._id);
+      await ctx.db.insert("membershipWarehouses", {
+        orgId: world.orgA,
+        membershipId: membershipA,
+        warehouseId: world.warehouses.bravoA,
+      });
+    });
+    expect(
+      result(await call(world, notifications.reviewMarkOne, args)),
+    ).toMatchObject({ written: false, error: { code: "NOT_FOUND" } });
+  });
+
+  it("keeps hidden legacy reviewer rows out of the employee's mark one and mark all", async () => {
+    const { world, employeeId } = await fixture();
+    const legacy = await world.t.run((ctx) =>
+      ctx.db.insert("hrNotifications", {
+        orgId: world.orgA,
+        employeeId,
+        event: "LEAVE_SUBMITTED",
+        title: "Someone else · X1",
+        eventKey: "legacy-review",
+        resourceId: "legacy",
+        unread: true,
+        createdAt: 1,
+      }),
+    );
+    expect(
+      result(
+        await call(
+          world,
+          notifications.markOne,
+          { requestId: rid(), notificationId: legacy },
+          EMPLOYEE,
+        ),
+      ),
+    ).toMatchObject({ written: false, error: { code: "NOT_FOUND" } });
+    expect(
+      written(
+        await call(
+          world,
+          notifications.markAll,
+          { requestId: rid() },
+          EMPLOYEE,
+        ),
+      ),
+    ).toMatchObject({ markedCount: 0, moreUnread: false });
+    const row = await world.t.run((ctx) => ctx.db.get(legacy));
+    expect(row).toMatchObject({ unread: true });
+    expect(row!.readAt).toBeUndefined();
+  });
+
+  it("reports hidden rows on a page and an incomplete count once the read is capped", async () => {
+    const { world, employeeId } = await fixture();
+    // 101 unread notices about an employee the reviewer may not review.
+    await world.t.run(async (ctx) => {
+      const other = await ctx.db.insert("hrEmployees", {
+        ...(await ctx.db.get(employeeId))!,
+        _id: undefined as never,
+        _creationTime: undefined as never,
+        code: "GONE",
+        userId: undefined,
+        // A record that once belonged to the reviewer: never reviewable.
+        reviewExcludedUserIds: [world.userA],
+      } as never);
+      for (let index = 0; index < 101; index += 1)
+        await ctx.db.insert("hrReviewNotices", {
+          orgId: world.orgA,
+          recipientUserId: world.userA,
+          event: "LEAVE_SUBMITTED",
+          eventKey: `hidden-${index}`,
+          resourceId: `hidden-${index}`,
+          subjectEmployeeId: other,
+          unread: true,
+          createdAt: index,
+        });
+    });
+    const listed = await reviewList(world);
+    expect(listed.items).toEqual([]);
+    expect(listed.hiddenOnPage).toBe(20);
+    expect(listed.nextCursor).not.toBeNull();
+    expect(listed).toMatchObject({
+      unreadCount: 0,
+      unreadCountComplete: false,
+    });
+  });
+
+  it("reaches an HR administrator beyond the first hundred members through role grants", async () => {
+    const { world, employeeId, membershipA } = await fixture();
+    for (let index = 0; index < 105; index += 1)
+      await member(world, `user_bulk_${index}`, "HR_EMPLOYEE");
+    const hr = await member(world, "user_late_hr", "HR_ADMIN");
+    // Nobody closer can review: no supervisor, the record keeper is not HR.
+    await setRole(world, membershipA, "HR_EMPLOYEE");
+    const keeper = await member(world, "user_keeper", "HR_EMPLOYEE");
+    await world.t.run((ctx) =>
+      ctx.db.patch("hrEmployees", employeeId, {
+        supervisorUserId: undefined,
+        createdByUserId: keeper.userId,
+        updatedByUserId: keeper.userId,
+      }),
+    );
+    await submit(world, "ANNUAL", "2026-10-13");
+    expect(await noticesFor(world, hr.userId)).toHaveLength(1);
+    // The submission's audit records how many reviewers were told.
+    const audit = await world.t.run((ctx) =>
+      ctx.db
+        .query("auditEvents")
+        .filter((q) => q.eq(q.field("action"), "hr.leave.submit"))
+        .collect(),
+    );
+    expect(audit.at(-1)?.changes).toContainEqual({
+      field: "reviewersNotified",
+      to: "1",
+    });
+  });
+
+  it("notifies exact roles only: never another team's supervisor or a plain employee", async () => {
+    const { world, employeeId, membershipA } = await fixture();
+    const otherLead = await member(world, "user_other_lead", "HR_SUPERVISOR");
+    const plain = await member(world, "user_plain", "HR_EMPLOYEE");
+    await setRole(world, membershipA, "HR_EMPLOYEE");
+    await world.t.run((ctx) =>
+      ctx.db.patch("hrEmployees", employeeId, {
+        supervisorUserId: plain.userId,
+        createdByUserId: otherLead.userId,
+        updatedByUserId: otherLead.userId,
+        reviewerUserIds: [otherLead.userId],
+      }),
+    );
+    await submit(world, "ANNUAL", "2026-10-13");
+    expect(await noticesFor(world, plain.userId)).toEqual([]);
+    expect(await noticesFor(world, otherLead.userId)).toEqual([]);
+    expect(await noticesFor(world, world.userA)).toEqual([]);
+  });
+
+  it("never notifies a former account known only from the record's audit history", async () => {
+    const { world, employeeId } = await fixture();
+    await world.t.run(async (ctx) => {
+      const employee = (await ctx.db.get(employeeId))!;
+      await ctx.db.insert("auditEvents", {
+        orgId: world.orgA,
+        occurredAt: 1,
+        actorKind: "USER",
+        actorUserId: world.userA,
+        action: "hr.employee.save",
+        entityTable: "hrEmployees",
+        entityId: employeeId,
+        outcome: "ALLOWED",
+        requestId: "relink-history",
+        changes: [
+          {
+            field: "userId",
+            from: JSON.stringify(world.userA),
+            to: JSON.stringify(employee.userId),
+          },
+        ],
+      });
+    });
+    await submit(world, "ANNUAL", "2026-10-13");
+    expect(await noticesFor(world, world.userA)).toEqual([]);
+  });
+});
+
 describe("reviewer summary on Today", () => {
   it("counts pending leave and corrections the reviewer may decide, live", async () => {
     const { world } = await fixture();

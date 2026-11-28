@@ -3438,7 +3438,8 @@
       "reviewEmpty": "Nothing waiting for your review",
       "reviewEmptyHint": "Requests you may decide appear here when they are submitted.",
       "filterLabel": "Show",
-      "filterAll": "All"
+      "filterAll": "All",
+      "pageHidden": "Nothing on this page to show. Continue to the next page."
     },
     "frozen": {
       "title": "Closed periods",

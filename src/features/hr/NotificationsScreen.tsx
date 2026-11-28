@@ -234,6 +234,14 @@ function ReviewNotices({
                     </li>
                   ))}
                 </ul>
+              ) : (value.hiddenOnPage ?? 0) > 0 && value.nextCursor !== null ? (
+                // Rows of this page are no longer the reviewer's to see; more
+                // pages may still hold some.
+                <Notice
+                  tone="neutral"
+                  title={t("pageHidden")}
+                  testId="hr-notifications-page-hidden"
+                />
               ) : (
                 <EmptyState
                   icon={<Bell />}
@@ -256,6 +264,7 @@ function NotificationsPage({
   readonly result: {
     readonly items: readonly NotificationRow[];
     readonly nextCursor: string | null;
+    readonly hiddenOnPage?: number;
     readonly unreadCount: number;
     readonly unreadCountComplete: boolean;
   };
@@ -305,6 +314,12 @@ function NotificationsPage({
             </li>
           ))}
         </ul>
+      ) : (result.hiddenOnPage ?? 0) > 0 && result.nextCursor !== null ? (
+        <Notice
+          tone="neutral"
+          title={t("pageHidden")}
+          testId="hr-notifications-page-hidden"
+        />
       ) : (
         <EmptyState icon={<Bell />} title={t("empty")} body={t("emptyHint")} />
       )}
