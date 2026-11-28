@@ -82,3 +82,55 @@ for (const locale of ["en", "th"] as const) {
     await expect(rows).toHaveCount(20);
   });
 }
+
+for (const locale of ["en", "th"] as const)
+  for (const width of [320, 390] as const)
+    test(`${locale} phone notification rows keep the title whole and open from anywhere on the notice at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 844 });
+      const copy = messagesFor(locale).Hr.notifications;
+      await page.goto(`/${locale}/hr/notifications`);
+      await expect(page.getByTestId("navigation-ready")).toHaveAttribute(
+        "data-ready",
+        "true",
+      );
+      const row = page.getByTestId("hr-notification").first();
+      const open = row.getByRole("link", { name: "Synthetic notice 1" });
+      const mark = row.getByRole("button", { name: copy.markRead });
+      await expect(mark).toBeVisible();
+      // The time moves to its own line; the title is not split around it.
+      const title = (await open.boundingBox())!;
+      expect(title.height).toBeLessThanOrEqual(24);
+      // The whole row, apart from Mark read, opens the notice: a 44px+ target.
+      const hits = await row.evaluate((element) => {
+        const line = element.firstElementChild!.getBoundingClientRect();
+        const button = element.querySelector("button")!.getBoundingClientRect();
+        const at = (x: number, y: number) =>
+          document.elementFromPoint(x, y)?.closest("a, button")?.tagName ??
+          null;
+        return {
+          height: line.height,
+          top: at(line.left + 4, line.top + 2),
+          bottom: at(line.left + 4, line.bottom - 2),
+          beside: at(button.left - 4, line.top + line.height / 2),
+          button: at(
+            button.left + button.width / 2,
+            button.top + button.height / 2,
+          ),
+        };
+      });
+      expect(hits).toEqual({
+        height: hits.height,
+        top: "A",
+        bottom: "A",
+        beside: "A",
+        button: "BUTTON",
+      });
+      expect(hits.height).toBeGreaterThanOrEqual(44);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        ),
+      ).toBe(true);
+    });

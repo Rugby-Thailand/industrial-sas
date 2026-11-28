@@ -373,7 +373,9 @@ function NotificationItem({
       className="space-y-2 px-3 py-1.5"
       data-testid="hr-notification"
     >
-      <div className="flex min-h-touch items-center gap-2">
+      {/* The title link covers the whole row except Mark read, which sits
+          above it, so a phone tap anywhere on the notice opens it. */}
+      <div className="relative flex min-h-touch items-center gap-2">
         <span
           aria-hidden
           className={`size-2 shrink-0 rounded-full ${row.unread ? "bg-accent" : ""}`}
@@ -388,7 +390,7 @@ function NotificationItem({
                   subject ? `${titleId} ${subjectId}` : undefined
                 }
                 data-notification-title
-                className="rounded-sm font-semibold wrap-anywhere text-link underline-offset-4 focus-ring hover:underline"
+                className="rounded-sm font-semibold wrap-anywhere text-link underline-offset-4 focus-ring after:absolute after:inset-0 hover:underline"
               >
                 {title}
               </Link>
@@ -406,8 +408,10 @@ function NotificationItem({
           {row.unread ? (
             <span className="sr-only">{` · ${t("unread")}`}</span>
           ) : null}
-          <span className="text-xs whitespace-nowrap text-muted">
-            {" · "}
+          {/* Phones put the time on its own line rather than splitting the
+              title; wider screens keep one dense line. */}
+          <span className="block text-xs whitespace-nowrap text-muted sm:inline">
+            <span className="hidden sm:inline">{" · "}</span>
             <AnnouncementTime at={row.createdAt} />
             {row.resolvedAt === undefined ? "" : ` · ${t("resolved")}`}
           </span>
@@ -421,6 +425,8 @@ function NotificationItem({
           <Button
             variant="ghost"
             size="sm"
+            // Above the row's link, and still catching a tap while busy.
+            className="relative disabled:pointer-events-auto"
             id={markId}
             {...(subject
               ? { "aria-labelledby": `${markId} ${titleId} ${subjectId}` }
