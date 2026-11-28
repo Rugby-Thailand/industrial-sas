@@ -344,15 +344,15 @@ function PositionsManager({
               draftScope={editScope}
               disabled={occupied}
               busy={operation.busy}
-              onGenerate={(config) => {
-                const payload = { warehouseId, zoneId: zone.zoneId, ...config };
+              onGenerate={({ count, ...rack }) => {
+                const payload = { warehouseId, zoneId: zone.zoneId, ...rack };
                 return write(
                   () =>
                     generate({
                       ...payload,
                       requestId: operation.request(JSON.stringify(payload)),
                     }),
-                  t("layoutActions.rack.generated", { count: config.count }),
+                  t("layoutActions.rack.generated", { count }),
                 );
               }}
             />
