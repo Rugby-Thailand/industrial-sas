@@ -6,7 +6,7 @@ import { Popover } from "radix-ui";
 import { Check, Palette, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { FormField } from "@/components/ui/FormField";
 import {
   AREA_COLOR_PRESETS,
   areaColorText,
@@ -107,35 +107,33 @@ export function AreaColorPicker({
                   </Button>
                 </Popover.Close>
               </div>
-              <Label htmlFor={`${id}-picker`}>{t("picker")}</Label>
-              <input
-                id={`${id}-picker`}
-                type="color"
-                value={normalized ?? color}
-                onChange={(event) =>
-                  setCustom(event.target.value.toUpperCase())
-                }
-                className="my-2 h-12 w-full cursor-pointer rounded border border-border"
-              />
-              <Label htmlFor={`${id}-hex`}>{t("hex")}</Label>
-              <Input
+              <FormField id={`${id}-picker`} label={t("picker")}>
+                {(field) => (
+                  <input
+                    {...field}
+                    type="color"
+                    value={normalized ?? color}
+                    onChange={(event) =>
+                      setCustom(event.target.value.toUpperCase())
+                    }
+                    className="mb-2 h-12 w-full cursor-pointer rounded border border-border"
+                  />
+                )}
+              </FormField>
+              <FormField
                 id={`${id}-hex`}
-                value={custom}
-                onChange={(event) => setCustom(event.target.value)}
-                aria-invalid={!normalized}
-                aria-describedby={!normalized ? `${id}-error` : undefined}
-                spellCheck={false}
-                className="mt-2"
-              />
-              {!normalized && (
-                <p
-                  id={`${id}-error`}
-                  role="alert"
-                  className="mt-2 text-sm text-destructive"
-                >
-                  {t("invalid")}
-                </p>
-              )}
+                label={t("hex")}
+                {...(normalized ? {} : { error: t("invalid") })}
+              >
+                {(field) => (
+                  <Input
+                    {...field}
+                    value={custom}
+                    onChange={(event) => setCustom(event.target.value)}
+                    spellCheck={false}
+                  />
+                )}
+              </FormField>
               <Button
                 type="button"
                 className="mt-3 w-full"

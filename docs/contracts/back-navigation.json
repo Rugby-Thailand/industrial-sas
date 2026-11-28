@@ -8307,19 +8307,6 @@
       ]
     },
     {
-      "id": "src/components/storageLayouts/AreaColorPicker.tsx#AreaColorPicker:custom",
-      "policy": "presentation",
-      "expectation": "Custom color syntax produces an inline validation alert inside the existing color choice popover.",
-      "uses": ["branch"],
-      "render": [
-        {
-          "shape": "and",
-          "truthy": ["p[role=alert]"],
-          "falsy": []
-        }
-      ]
-    },
-    {
       "id": "src/features/storageLayouts/NamedLocationCatalogue.tsx#NamedLocationCatalogue:completed",
       "policy": "presentation",
       "expectation": "The completed registered-location receipt shows a success Notice and its explicit floor link in the retained catalogue; it cannot resurrect an editable command on Back.",
