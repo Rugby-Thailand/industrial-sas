@@ -15,6 +15,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ConvexHttpClient } from "convex/browser";
 import { downloadPinnedBackend } from "../ci/check-convex-codegen.mjs";
+import { createOwnedBackendGuard } from "./loopback-transport.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -28,16 +29,64 @@ async function unusedPort() {
   await new Promise((done) => server.close(done));
   return port;
 }
-/** Run an acceptance test against its own disposable copy of the functions and database. */
+
+/**
+ * True when Node may route global fetch/WebSocket through an environment
+ * proxy. Guarded HTTP never does, but WebSocket callers (ConvexClient) would.
+ */
+/**
+ * @param {Record<string, string | undefined>} [env]
+ * @param {string[]} [execArgv]
+ */
+export function envProxyModeActive(
+  env = process.env,
+  execArgv = process.execArgv,
+) {
+  const flag = (value) => /(^|\s)--use-env-proxy(\s|=|$)/.test(value ?? "");
+  return (
+    !["", "0", undefined].includes(env.NODE_USE_ENV_PROXY) ||
+    flag(env.NODE_OPTIONS) ||
+    execArgv.some((arg) => flag(arg))
+  );
+}
+
+export function redact(text, secrets) {
+  let out = String(text ?? "");
+  for (const secret of secrets)
+    if (secret) out = out.split(secret).join("[redacted]");
+  return out.slice(-2000);
+}
+
+async function stopChild(child) {
+  const running = () => child.exitCode === null && child.signalCode === null;
+  if (!running()) return true;
+  child.kill("SIGTERM");
+  for (let retry = 0; retry < 30 && running(); retry++) await pause(100);
+  if (running()) child.kill("SIGKILL");
+  for (let retry = 0; retry < 20 && running(); retry++) await pause(100);
+  return !running();
+}
+
+/**
+ * Run an acceptance test against its own disposable copy of the functions and
+ * database. Ports are probed then bound by the backend; if another process
+ * takes a port in between, startup or the ownership check fails closed and
+ * no credential is sent (rerun to pick new ports).
+ * @param {{ issuer: string, fixture?: { source: URL | string, module: string },
+ *   allowLocalSeed?: boolean, deploymentEnv?: Record<string, string> }} options
+ * @param {(context: any) => Promise<any>} run
+ */
 export async function withLocalConvex(
   { issuer, fixture, allowLocalSeed, deploymentEnv = {} },
   run,
 ) {
+  if (envProxyModeActive())
+    throw new Error("LOCAL_CONVEX_REFUSES_ENV_PROXY_MODE");
   const owned = mkdtempSync(join(tmpdir(), "convex-acceptance-"));
   const project = join(owned, "project");
   const env = { PATH: process.env.PATH, HOME: owned, CI: "1" };
   let backend;
-  let safeToDelete = true;
+  let stopped = true;
   const abort = new AbortController();
   const interrupted = () => {
     abort.abort();
@@ -56,6 +105,7 @@ export async function withLocalConvex(
     );
     if (fixture)
       cpSync(fixture.source, join(project, "convex", fixture.module));
+    // Public, checksum-verified artifact download; no credential involved.
     const binary = await downloadPinnedBackend(owned, env, fetch, abort.signal);
     const instanceName = `anonymous-agent-${randomBytes(8).toString("hex")}`;
     const instanceSecret = randomBytes(32).toString("hex");
@@ -81,7 +131,6 @@ export async function withLocalConvex(
     const cloudPort = await unusedPort();
     let sitePort = await unusedPort();
     while (sitePort === cloudPort) sitePort = await unusedPort();
-    const url = `http://127.0.0.1:${cloudPort}`;
     const state = join(owned, "state");
     mkdirSync(state);
     backend = spawn(
@@ -108,6 +157,12 @@ export async function withLocalConvex(
     backend.on("error", () => {
       spawnFailure = true;
     });
+    const guard = createOwnedBackendGuard({
+      child: backend,
+      port: cloudPort,
+      instanceName,
+    });
+    const { url } = guard;
     let ready = false;
     for (let retry = 0; retry < 100; retry++) {
       assert(
@@ -118,8 +173,7 @@ export async function withLocalConvex(
         "OWNED_BACKEND_START_FAILED",
       );
       try {
-        const response = await fetch(`${url}/instance_name`, {
-          redirect: "error",
+        const response = await guard.plainFetch(`${url}/instance_name`, {
           signal: AbortSignal.timeout(500),
         });
         if (response.ok) {
@@ -133,13 +187,17 @@ export async function withLocalConvex(
       await pause(100);
     }
     assert(ready, "OWNED_BACKEND_NOT_READY");
+    // Prove PID, sole listener and identity before any credential leaves.
+    await guard.verify();
     const envFile = join(owned, "deployment.env");
     writeFileSync(
       envFile,
       `CONVEX_SELF_HOSTED_URL=${url}\nCONVEX_SELF_HOSTED_ADMIN_KEY=${key}\n`,
       { mode: 0o600 },
     );
-    function cli(args) {
+    const secrets = [key, instanceSecret, ...Object.values(deploymentEnv)];
+    async function cli(args) {
+      await guard.verify();
       const result = spawnSync(
         process.execPath,
         [
@@ -156,42 +214,49 @@ export async function withLocalConvex(
         },
       );
       if (result.status !== 0)
-        throw new Error(`LOCAL_CLI_${args[0]}_FAILED: ${result.stderr}`);
+        throw new Error(
+          `LOCAL_CLI_${args[0]}_FAILED (exit ${result.status}): ${redact(result.stderr, secrets)}`,
+        );
     }
-    cli(["env", "set", "CLERK_JWT_ISSUER_DOMAIN", issuer]);
-    if (allowLocalSeed) cli(["env", "set", "ALLOW_LOCAL_TEST_SEED", "true"]);
+    await cli(["env", "set", "CLERK_JWT_ISSUER_DOMAIN", issuer]);
+    if (allowLocalSeed)
+      await cli(["env", "set", "ALLOW_LOCAL_TEST_SEED", "true"]);
     for (const [name, value] of Object.entries(deploymentEnv))
-      cli(["env", "set", name, value]);
-    cli(["dev", "--once", "--typecheck", "disable", "--codegen", "disable"]);
-    const admin = new ConvexHttpClient(url, { logger: false });
-    admin.setAdminAuth(key);
-    return await run({ admin, key, url, pid: backend.pid, instanceName });
+      await cli(["env", "set", name, value]);
+    await cli([
+      "dev",
+      "--once",
+      "--typecheck",
+      "disable",
+      "--codegen",
+      "disable",
+    ]);
+    /** HTTP client on the guarded transport; identity → admin acting as that user. */
+    const client = (identity) => {
+      const result = new ConvexHttpClient(url, {
+        logger: false,
+        fetch: guard.fetch,
+      });
+      result.setAdminAuth(key, identity);
+      return result;
+    };
+    return await run({
+      admin: client(),
+      client,
+      guard,
+      key,
+      url,
+      pid: backend.pid,
+      instanceName,
+    });
   } finally {
-    if (
-      backend?.pid !== undefined &&
-      backend.exitCode === null &&
-      backend.signalCode === null
-    ) {
-      backend.kill("SIGTERM");
-      for (
-        let retry = 0;
-        retry < 30 && backend.exitCode === null && backend.signalCode === null;
-        retry++
-      )
-        await pause(100);
-      if (backend.exitCode === null && backend.signalCode === null)
-        backend.kill("SIGKILL");
-      for (
-        let retry = 0;
-        retry < 20 && backend.exitCode === null && backend.signalCode === null;
-        retry++
-      )
-        await pause(100);
-      safeToDelete = backend.exitCode !== null || backend.signalCode !== null;
+    try {
+      stopped = backend?.pid === undefined || (await stopChild(backend));
+      if (stopped) rmSync(owned, { recursive: true, force: true });
+    } finally {
+      process.off("SIGINT", interrupted);
+      process.off("SIGTERM", interrupted);
     }
-    if (safeToDelete) rmSync(owned, { recursive: true, force: true });
-    else throw new Error("OWNED_BACKEND_STOP_FAILED");
-    process.off("SIGINT", interrupted);
-    process.off("SIGTERM", interrupted);
+    if (!stopped) throw new Error("OWNED_BACKEND_STOP_FAILED");
   }
 }

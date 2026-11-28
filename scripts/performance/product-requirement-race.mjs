@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 /** Real OCC acceptance against an owned, credential-free loopback backend. */
 import assert from "node:assert/strict";
-import { ConvexHttpClient } from "convex/browser";
 import { withLocalConvex } from "../lib/with-local-convex.mjs";
 
 const rounds = 24;
@@ -19,18 +18,14 @@ await withLocalConvex(
   runRace,
 );
 
-async function runRace({ admin, key, url }) {
+async function runRace({ admin, client }) {
   const identity = {
     subject: "query_race_user",
     issuer: "https://query-race.invalid",
     tokenIdentifier: "https://query-race.invalid|query_race_user",
     org_id: "query_race_org",
   };
-  const actor = () => {
-    const client = new ConvexHttpClient(url, { logger: false });
-    client.setAdminAuth(key, identity);
-    return client;
-  };
+  const actor = () => client(identity);
   const writer = actor(),
     reserver = actor();
   const seeded = await admin.mutation("raceAcceptance:initialize", {});

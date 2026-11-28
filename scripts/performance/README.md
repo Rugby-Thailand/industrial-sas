@@ -173,4 +173,17 @@ records (`GET /api/stream_function_logs`, as read by `convex logs --jsonl`):
 wall-clock `executionTime`, `userExecutionTime`, `returnBytes` and
 `usageStats` (database/storage bytes, documents, index rows). The pinned
 backend reports no per-transaction CPU time; the script reports only the owned
-process's coarse, process-wide CPU delta and labels it that way.
+process's coarse, process-wide CPU delta (null when unreadable) and labels it
+that way. Rows carry request/execution IDs, outcome and OCC info; they are
+joined to calls by name and order, which is valid only for these sequential
+single samples (load runs must correlate by request ID).
+
+All harness traffic to the backend uses `scripts/lib/loopback-transport.mjs`:
+direct `node:http` with no agent or proxy, literal `127.0.0.1` and the owned
+port only. Before the admin key is first written and then before each
+credentialed group, the guard proves the child PID is alive, is the sole
+listener on the port (`lsof`, required) and returns its random instance name.
+`withLocalConvex` refuses Node env-proxy mode outright, because WebSocket
+callers would still be proxied. Ports are probed then bound by the backend; if
+another process takes one in between, startup or ownership fails closed before
+any credential is sent — rerun to pick new ports.
