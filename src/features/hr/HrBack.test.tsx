@@ -13,6 +13,7 @@ const state = vi.hoisted(() => ({
 vi.mock("convex/react", () => ({
   // Every read is still loading: only the header is under test.
   useQuery: () => undefined,
+  useQuery_experimental: () => ({ status: "pending" }),
   useMutation: () => vi.fn(),
   useAction: () => vi.fn(),
   useConvex: () => ({ query: vi.fn() }),

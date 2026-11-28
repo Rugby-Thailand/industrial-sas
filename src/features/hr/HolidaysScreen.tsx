@@ -1,7 +1,7 @@
 "use client";
 
 import { useHrQuery } from "@/hooks/useHrQuery";
-import { useQuery } from "convex/react";
+import { useQuery_experimental } from "convex/react";
 import {
   CalendarDays,
   ChevronLeft,
@@ -78,10 +78,16 @@ function HolidaysContent() {
   // into next year's calendar from the same site-scoped query.
   const needsFollowing = !wholeYear && year >= MIN_YEAR && year < MAX_YEAR;
   const [followingClock, setFollowingClock] = useState(0);
-  const following = useQuery(
-    hrRefs.holidays,
-    needsFollowing ? { year: year + 1, clockRefresh: followingClock } : "skip",
-  );
+  // A failed secondary read must stay inside the calendar instead of
+  // replacing the selected year's data with the route error screen.
+  const followingRead = useQuery_experimental({
+    query: hrRefs.holidays,
+    args: needsFollowing
+      ? { year: year + 1, clockRefresh: followingClock }
+      : "skip",
+  });
+  const following =
+    followingRead.status === "success" ? followingRead.data : undefined;
   const yearHeading = useRef<HTMLHeadingElement>(null);
   const retryFollowing = () => {
     yearHeading.current?.focus();
@@ -183,7 +189,9 @@ function HolidaysContent() {
             following={
               following?.ok && following.value.ok ? following.value : null
             }
-            followingLoading={needsFollowing && following === undefined}
+            followingLoading={
+              needsFollowing && followingRead.status === "pending"
+            }
             retryFollowing={needsFollowing ? retryFollowing : undefined}
             onNextYear={year < MAX_YEAR ? () => go(year + 1) : undefined}
           />

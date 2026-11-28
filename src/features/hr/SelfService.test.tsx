@@ -23,8 +23,25 @@ const state = vi.hoisted(() => ({
   },
 }));
 vi.mock("convex/react", () => ({
-  useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) =>
-    args === "skip" ? undefined : state.query(getFunctionName(ref), args),
+  useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) => {
+    if (args === "skip") return undefined;
+    const result = state.query(getFunctionName(ref), args);
+    if (result instanceof Error) throw result;
+    return result;
+  },
+  useQuery_experimental: ({
+    query,
+    args,
+  }: {
+    query: Parameters<typeof getFunctionName>[0];
+    args: unknown;
+  }) => {
+    const result =
+      args === "skip" ? undefined : state.query(getFunctionName(query), args);
+    if (result instanceof Error) return { status: "error", error: result };
+    if (result === undefined) return { status: "pending" };
+    return { status: "success", data: result };
+  },
 }));
 vi.mock("@/components/providers/HrAccessProvider", () => ({
   useHrAccess: () => state.access,
@@ -205,6 +222,22 @@ it("keeps the selected-year holidays and CSV available while retrying the next y
   );
   expect(screen.getByTestId("hr-holidays-year")).toHaveFocus();
   expect(screen.getByText(/2 holidays in the next 12 months/)).toBeVisible();
+});
+
+it("keeps the selected year on screen after a thrown next-calendar query error", () => {
+  window.history.replaceState({}, "", "/en/hr/holidays");
+  state.query.mockImplementation((_ref, args: { year: number }) =>
+    args.year === 2026 ? envelope(calendar) : new Error("Socket closed"),
+  );
+  renderWithIntl(<HrHolidaysScreen />, { locale: "en" });
+  expect(screen.getByText("Year end")).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: "Download all of 2026 (CSV)" }),
+  ).toBeEnabled();
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "The upcoming calendar is incomplete.",
+  );
+  expect(screen.getByRole("button", { name: "Retry next year" })).toBeEnabled();
 });
 
 it("does not mix a newer workplace calendar with the previous workplace", () => {

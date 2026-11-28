@@ -1779,6 +1779,10 @@
         {
           "file": "src/features/hr/SelfService.test.tsx",
           "name": "does not mix a newer workplace calendar with the previous workplace"
+        },
+        {
+          "file": "src/features/hr/SelfService.test.tsx",
+          "name": "keeps the selected year on screen after a thrown next-calendar query error"
         }
       ]
     },
