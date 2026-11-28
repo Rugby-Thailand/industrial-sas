@@ -76,7 +76,8 @@
     "badgesUnavailable": "Unread counts couldn’t load.",
     "retryBadges": "Retry unread counts",
     "unread": "{count, plural, one {# unread notification} other {# unread notifications}}",
-    "unreadOverflow": "More than 99 unread notifications"
+    "unreadOverflow": "More than 99 unread notifications",
+    "reviewRecovery": "Review the pending save"
   },
   "Navigation": {
     "home": "Home",
@@ -153,7 +154,15 @@
     "hrFrozenPeriods": "Closed periods",
     "openAccountMenu": "Open account menu",
     "closeAccountMenu": "Close account menu",
-    "currentWarehouse": "Current warehouse"
+    "currentWarehouse": "Current warehouse",
+    "pinToHome": "Pin {label} to Home",
+    "pinningToHome": "Updating Home shortcuts…",
+    "pinnedToHome": "Pinned {label} to Home.",
+    "unpinnedFromHome": "Removed {label} from Home.",
+    "pinFailed": "Couldn’t update Home for {label}. Try again.",
+    "pinChanged": "Home shortcuts changed elsewhere. Try {label} again.",
+    "pinRecovery": "An earlier Home shortcut change needs checking first.",
+    "pinRecoveryAction": "Open Home"
   },
   "Access": {
     "organizationChoose": "Choose an organization",

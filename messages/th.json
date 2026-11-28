@@ -76,7 +76,8 @@
     "badgesUnavailable": "โหลดจำนวนที่ยังไม่อ่านไม่สำเร็จ",
     "retryBadges": "ลองโหลดจำนวนที่ยังไม่อ่านอีกครั้ง",
     "unread": "การแจ้งเตือนที่ยังไม่อ่าน {count} รายการ",
-    "unreadOverflow": "การแจ้งเตือนที่ยังไม่อ่านมากกว่า 99 รายการ"
+    "unreadOverflow": "การแจ้งเตือนที่ยังไม่อ่านมากกว่า 99 รายการ",
+    "reviewRecovery": "ตรวจสอบการบันทึกที่ค้างอยู่"
   },
   "Navigation": {
     "home": "หน้าแรก",
@@ -153,7 +154,15 @@
     "hrFrozenPeriods": "งวดที่ปิดแล้ว",
     "openAccountMenu": "เปิดเมนูบัญชี",
     "closeAccountMenu": "ปิดเมนูบัญชี",
-    "currentWarehouse": "คลังที่ใช้งาน"
+    "currentWarehouse": "คลังที่ใช้งาน",
+    "pinToHome": "ปักหมุด {label} ไว้ที่หน้าแรก",
+    "pinningToHome": "กำลังอัปเดตเมนูด่วนหน้าแรก…",
+    "pinnedToHome": "ปักหมุด {label} ไว้ที่หน้าแรกแล้ว",
+    "unpinnedFromHome": "นำ {label} ออกจากหน้าแรกแล้ว",
+    "pinFailed": "อัปเดตหน้าแรกสำหรับ {label} ไม่สำเร็จ ลองอีกครั้ง",
+    "pinChanged": "เมนูด่วนหน้าแรกถูกเปลี่ยนจากที่อื่น ลอง {label} อีกครั้ง",
+    "pinRecovery": "ต้องตรวจสอบการเปลี่ยนเมนูด่วนครั้งก่อนให้เสร็จก่อน",
+    "pinRecoveryAction": "เปิดหน้าแรก"
   },
   "Access": {
     "organizationChoose": "เลือกองค์กร",
