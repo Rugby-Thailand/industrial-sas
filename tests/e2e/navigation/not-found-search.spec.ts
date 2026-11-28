@@ -187,3 +187,33 @@ test("the signed-in recovery row fits 320px in Thai", async ({ page }) => {
     path: test.info().outputPath("not-found-search-th-320.png"),
   });
 });
+
+for (const [locale, label] of [
+  ["en", "Search pages"],
+  ["th", "ค้นหาเมนู"],
+] as const) {
+  test(`losing the active organization closes ${locale} search through its own entry`, async ({
+    page,
+  }) => {
+    const origin = `/${locale}/previous`;
+    const unknown = `/${locale}/fixture-unknown/no-such/page?from=mail#top`;
+    await page.goto(origin);
+    await ready(page);
+    await page.goto(unknown);
+    await ready(page);
+    await page.getByRole("button", { name: label, exact: true }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+
+    await page.evaluate(() =>
+      window.dispatchEvent(new Event("fixture:organization-lost")),
+    );
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect.poll(() => address(page)).toBe(unknown);
+    await expect(page.getByTestId("not-found-search")).toHaveCount(0);
+    await expect(page.getByTestId("not-found-action")).toBeVisible();
+    await page.keyboard.press("Control+k");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.goBack();
+    await expect(page).toHaveURL(new RegExp(`${origin}$`));
+  });
+}

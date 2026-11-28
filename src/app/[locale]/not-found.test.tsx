@@ -323,6 +323,34 @@ describe("locale not-found page", () => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
 
+    it.each([
+      ["en", "Search pages or employees", "/en/no-such-page?from=mail#top"],
+      ["th", "ค้นหาเมนูหรือพนักงาน", "/th/no-such-page?from=mail#top"],
+    ] as const)(
+      "closes %s search through its own entry when the active organization is removed",
+      async (locale, name, address) => {
+        window.history.pushState(null, "", address);
+        await renderNotFound(locale, configuredEnvironment);
+        fireEvent.click(screen.getByRole("button", { name }));
+        await screen.findByRole("dialog");
+
+        // Still signed in, but the membership's organization is gone.
+        act(() => {
+          request.workspace = { ...signedIn, organization: undefined };
+          for (const listener of request.listeners) listener();
+        });
+
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+        await waitFor(() => expect(location()).toBe(address));
+        expect(screen.queryByTestId("not-found-search")).toBeNull();
+        fireEvent.keyDown(window, { key: "k", metaKey: true });
+        expect(screen.queryByRole("dialog")).toBeNull();
+        act(() => window.history.back());
+        await waitFor(() => expect(location()).toBe("/en/hr/today"));
+        expect(request.push).not.toHaveBeenCalled();
+      },
+    );
+
     it("keeps unrelated overlay-prefixed query parameters and hash intact on 404", async () => {
       const address =
         "/en/no-such-page?from=mail&overlay=help&overlayCampaign=summer#top";

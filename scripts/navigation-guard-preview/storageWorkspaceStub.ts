@@ -1,4 +1,4 @@
-import { createContext, useContext } from "react";
+import { createContext, useContext, useSyncExternalStore } from "react";
 import type { WorkspaceContextValue } from "@/components/providers/WorkspaceProvider";
 // The real provider and warehouse store, for the opt-in warehouse-scope
 // fixtures. Imported by path, so the alias above still stubs every caller.
@@ -52,7 +52,29 @@ const measureWorkspace: WorkspaceContextValue = {
 export const CatalogueWorkspaceContext = createContext(false);
 export const MeasureWorkspaceContext = createContext(false);
 
+// `window.dispatchEvent(new Event("fixture:organization-lost"))` drops the
+// active organization of a mounted page, as a removed membership would.
+let organizationLost = false;
+const subscribeOrganization = (listener: () => void) => {
+  const lose = () => {
+    organizationLost = true;
+    listener();
+  };
+  window.addEventListener("fixture:organization-lost", lose);
+  return () => window.removeEventListener("fixture:organization-lost", lose);
+};
+
 export function useWorkspace() {
+  const lost = useSyncExternalStore(
+    subscribeOrganization,
+    () => organizationLost,
+    () => false,
+  );
+  const current = useCurrentWorkspace();
+  return lost ? { ...current, organization: undefined } : current;
+}
+
+function useCurrentWorkspace() {
   const store = useStoreWorkspace();
   const storeMode = useContext(StoreWorkspaceContext);
   const catalogue = useContext(CatalogueWorkspaceContext);

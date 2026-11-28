@@ -16,15 +16,17 @@ import { Button } from "@/components/ui/button";
  * are the member's permitted destinations; nothing is read for the address
  * itself.
  *
- * The providers stay mounted while identity is configured, so a sign-out
- * closes an open dialog through its own Back entry instead of orphaning it.
+ * The providers stay mounted while identity is configured, so a sign-out or
+ * a lost active organization closes an open dialog through its own Back
+ * entry instead of orphaning it.
  * Search starts closed on a fresh mount: entries left by an earlier document
  * own no live step here, even if the search control reuses its overlay key.
  */
 export function NotFoundSearch() {
-  const { authenticated } = useWorkspace();
+  const { authenticated, organization } = useWorkspace();
+  // The same condition that loads search here (see NotFoundRecovery).
   return (
-    <GlobalSearchProvider enabled={authenticated}>
+    <GlobalSearchProvider enabled={authenticated && organization !== undefined}>
       <NotFoundSearchTrigger />
     </GlobalSearchProvider>
   );
