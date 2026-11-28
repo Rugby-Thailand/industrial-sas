@@ -1,6 +1,12 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { Camera, Flashlight, ScanBarcode, SwitchCamera } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -112,6 +118,12 @@ export function BarcodeCameraBox({
   // only the first A.
   const readerSeen = useRef(new Map<string, number>());
   const readerQueue = useRef<{ code: string; at: number }[]>([]);
+  /** Reader session: leaving reader mode retires every queued code. */
+  const readerSession = useRef(0);
+  function retireReaderQueue() {
+    readerSession.current += 1;
+    readerQueue.current = [];
+  }
   const readerDraining = useRef(false);
   if (disabled && reader) setReader(false);
   const {
@@ -144,6 +156,12 @@ export function BarcodeCameraBox({
     if (stopAfterScan) close();
     return onCode(code);
   }
+  // Leaving reader mode by any path (or unmounting) retires queued codes;
+  // explicit exits also retire them synchronously in their handlers.
+  useEffect(() => {
+    if (!reader) retireReaderQueue();
+  }, [reader]);
+  useEffect(() => () => retireReaderQueue(), []);
   // Queued reader codes are delivered through the latest render's intake.
   const latestReceive = useRef(receive);
   useLayoutEffect(() => {
@@ -172,12 +190,15 @@ export function BarcodeCameraBox({
   async function drainReader() {
     if (readerDraining.current) return;
     readerDraining.current = true;
+    const session = readerSession.current;
     try {
       for (
         let next = readerQueue.current.shift();
         next;
         next = readerQueue.current.shift()
       ) {
+        // Codes queued in an exited reader session never reach the intake.
+        if (session !== readerSession.current) break;
         const accepted = await Promise.resolve(
           latestReceive.current(next.code),
         ).catch(() => true);
@@ -187,15 +208,19 @@ export function BarcodeCameraBox({
       }
     } finally {
       readerDraining.current = false;
+      // Codes of a newer session queued while an older lookup finished.
+      if (readerQueue.current.length) void drainReader();
     }
   }
   function openReader() {
     if (disabled) return;
+    retireReaderQueue();
     stop();
     setCamera(false);
     setReader(true);
   }
   function exitReader() {
+    retireReaderQueue();
     setReader(false);
     // Restore focus to the control that entered reader mode.
     queueMicrotask(() => readerOpener.current?.focus());
@@ -209,6 +234,7 @@ export function BarcodeCameraBox({
   }
   function open() {
     if (scanDisabled || cameraBlocked) return;
+    retireReaderQueue();
     setReader(false);
     onStart?.();
     onImageReviewChange?.(undefined);

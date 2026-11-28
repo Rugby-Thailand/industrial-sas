@@ -458,3 +458,40 @@ it("queues a fast second reader scan behind a pending lookup and never suppresse
   await waitFor(() => expect(onCode).toHaveBeenCalledTimes(3));
   expect(onCode.mock.calls[2]).toEqual(["PKG-B"]);
 });
+
+it("never delivers codes queued in a reader session after Exit reader mode or switching to the camera", async () => {
+  const user = userEvent.setup();
+  const pending: (() => void)[] = [];
+  const onCode = vi.fn(
+    (_code: string) =>
+      new Promise<void>((resolve) => {
+        pending.push(resolve);
+      }),
+  );
+  renderWithIntl(
+    <BarcodeCameraBox mode="PACKAGES" onCode={onCode} connectedReader />,
+    { locale: "en", preserveProviders: true },
+  );
+  const enterReader = () =>
+    user.click(
+      screen.getByRole("button", { name: "Scan with connected reader" }),
+    );
+  await enterReader();
+  await user.keyboard("PKG-A{Enter}PKG-B{Enter}");
+  expect(onCode.mock.calls).toEqual([["PKG-A"]]);
+  await user.click(screen.getByRole("button", { name: "Exit reader mode" }));
+  await act(async () => pending.shift()!());
+  // PKG-B belonged to the exited session.
+  expect(onCode.mock.calls).toEqual([["PKG-A"]]);
+  // Same through switching to the camera.
+  await enterReader();
+  await user.keyboard("PKG-C{Enter}PKG-D{Enter}");
+  expect(onCode.mock.calls.at(-1)).toEqual(["PKG-C"]);
+  await user.click(screen.getByRole("button", { name: "Start camera" }));
+  await act(async () => pending.shift()!());
+  expect(onCode.mock.calls.map(([code]) => code)).toEqual(["PKG-A", "PKG-C"]);
+  // A new reader session works normally afterwards.
+  await enterReader();
+  await user.keyboard("PKG-E{Enter}");
+  await waitFor(() => expect(onCode.mock.calls.at(-1)).toEqual(["PKG-E"]));
+});
