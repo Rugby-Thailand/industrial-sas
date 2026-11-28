@@ -247,7 +247,7 @@ describe("desktop page error reference", () => {
     expect(JSON.stringify(port.events)).not.toContain("tenant secret");
   });
 
-  it("quotes a server error by its digest and a detail page by its menu row, with its address in the copy", async () => {
+  it("copies a server error reference and route pattern without the private detail identifier", async () => {
     const writeText = vi.fn(async () => undefined);
     vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
     navigation.pathname = "/finished-goods/products/not-a-real-id";
@@ -270,7 +270,7 @@ describe("desktop page error reference", () => {
       fireEvent.click(screen.getByRole("button", { name: "Copy" }));
     });
     expect(writeText).toHaveBeenCalledExactlyOnceWith(
-      `Reference 2338461745 · Finished goods · /finished-goods/products/not-a-real-id · ${time("en")}`,
+      `Reference 2338461745 · Finished goods · /finished-goods/products/[id] · ${time("en")}`,
     );
   });
 

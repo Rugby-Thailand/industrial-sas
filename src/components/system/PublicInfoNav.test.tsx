@@ -7,16 +7,34 @@ import About from "@/app/[locale]/(public)/about/page";
 import Privacy from "@/app/[locale]/(public)/privacy/page";
 import Terms from "@/app/[locale]/(public)/terms/page";
 import SignInScreen from "@/app/[locale]/(auth)/sign-in/SignInScreen";
+import { messagesFor } from "@/i18n/messages";
 
 const navigation = vi.hoisted(() => ({
-  locale: "th",
+  locale: "th" as "th" | "en",
+  pathname: "/about",
   query: new URLSearchParams(),
 }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => navigation.query }));
-vi.mock("next-intl", () => ({ useLocale: () => navigation.locale }));
+vi.mock("next-intl", () => ({
+  useLocale: () => navigation.locale,
+  useTranslations:
+    () => (key: keyof ReturnType<typeof messagesFor>["PublicInfo"]) =>
+      messagesFor(navigation.locale).PublicInfo[key],
+}));
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ href, children }: { href: string; children: ReactNode }) => (
-    <a href={href}>{children}</a>
+  usePathname: () => navigation.pathname,
+  Link: ({
+    href,
+    children,
+    locale,
+  }: {
+    href: string;
+    children: ReactNode;
+    locale?: string;
+  }) => (
+    <a href={href} data-locale={locale}>
+      {children}
+    </a>
   ),
 }));
 vi.mock("next-intl/server", () => ({
@@ -44,7 +62,9 @@ function request(locale: string, returnTo?: string | string[]) {
 
 function internalLinks(container: HTMLElement) {
   return Array.from(
-    container.querySelectorAll<HTMLAnchorElement>('a[href^="/"]'),
+    container.querySelectorAll<HTMLAnchorElement>(
+      'a[href^="/"]:not([data-locale])',
+    ),
   );
 }
 
@@ -52,7 +72,7 @@ it.each([
   ["th", "/th/hr/leave?view=requests&team=A%2BB#pending", true],
   ["en", "/en/master-data/storage-layouts/a?floor=2#plan", false],
 ] as const)(
-  "keeps the %s task through public articles and both About sign-in links",
+  "keeps the %s task through public articles and the header sign-in link",
   async (locale, returnTo, configured) => {
     vi.stubEnv(
       "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY",
@@ -61,11 +81,11 @@ it.each([
     vi.stubEnv("CLERK_SECRET_KEY", configured ? "sk_test_configured" : "");
     const view = render(await SignInScreen(request(locale, returnTo)));
     const signInLinks = internalLinks(view.container);
-    expect(signInLinks.map((link) => link.pathname)).toEqual(
-      configured
-        ? ["/about", "/privacy", "/terms"]
-        : ["/about", "/about", "/privacy", "/terms"],
-    );
+    expect(signInLinks.map((link) => link.pathname)).toEqual([
+      "/about",
+      "/privacy",
+      "/terms",
+    ]);
     navigation.locale = locale;
     let next: string = returnTo;
     for (const link of signInLinks) {
@@ -88,7 +108,7 @@ it.each([
         ]);
       }
       const signInLinks = links.filter((link) => link.pathname === "/sign-in");
-      expect(signInLinks).toHaveLength(Page === About ? 2 : 1);
+      expect(signInLinks).toHaveLength(1);
       next = new URL(signInLinks[0]!.href).searchParams.get("returnTo")!;
     }
     vi.stubEnv("CLERK_SECRET_KEY", "sk_test_configured");
@@ -128,3 +148,66 @@ it.each([
     }
   },
 );
+
+it("localizes navigation and switches the same article with safe sign-in intent", async () => {
+  navigation.locale = "th";
+  navigation.pathname = "/privacy";
+  navigation.query = new URLSearchParams({
+    returnTo: "/th/hr/leave?team=A%2BB#pending",
+    ignore: "x",
+  });
+  const view = render(
+    <PublicInfoLayout>{await Privacy(request("th"))}</PublicInfoLayout>,
+  );
+  const nav = view.getByRole("navigation", { name: "ข้อมูลเกี่ยวกับแอป" });
+  expect(nav.firstElementChild).toHaveTextContent("เข้าสู่ระบบ");
+  expect(view.getByText("ขณะนี้เอกสารฉบับนี้มีเฉพาะภาษาอังกฤษ")).toBeVisible();
+  expect(view.getByRole("main")).toHaveAttribute("lang", "en");
+  const language = view.getByRole("link", { name: "English" });
+  expect(language).toHaveAttribute("data-locale", "en");
+  const target = new URL((language as HTMLAnchorElement).href);
+  expect(target.pathname).toBe("/privacy");
+  expect([...target.searchParams]).toEqual([
+    ["returnTo", "/en/hr/leave?team=A%2BB#pending"],
+  ]);
+});
+
+it("links each legal contents item to a meaningful heading or contact", async () => {
+  for (const Article of [Privacy, Terms]) {
+    const view = render(await Article(request("en")));
+    const contents = view.getByText("On this page").parentElement!;
+    for (const link of contents.querySelectorAll<HTMLAnchorElement>(
+      'a[href^="#"]',
+    )) {
+      const target = view.container.querySelector(link.hash);
+      expect(target).toBeTruthy();
+      if (target?.tagName === "H2")
+        expect(target).toHaveTextContent(link.textContent ?? "");
+      else expect(target?.querySelector('a[href^="mailto:"]')).toBeTruthy();
+    }
+    view.unmount();
+  }
+});
+
+it("shows only a generic destination label and preserves validated sign-in details", async () => {
+  navigation.locale = "en";
+  vi.stubEnv(
+    "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY",
+    `pk_test_${btoa("clerk.example.com$")}`,
+  );
+  vi.stubEnv("CLERK_SECRET_KEY", "sk_test_configured");
+  const ref =
+    "/en/finished-goods/products/private-record?warehouse=private-scope";
+  const view = render(await SignInScreen(request("en", ref)));
+  expect(view.getByText("returnWarehouse")).toBeVisible();
+  expect(view.container).not.toHaveTextContent(/private-record|private-scope/);
+  expect(view.container.querySelector("[data-redirect]")).toHaveAttribute(
+    "data-redirect",
+    ref,
+  );
+  view.rerender(
+    await SignInScreen(request("en", "https://untrusted.example/hr")),
+  );
+  expect(view.queryByText("returnWarehouse")).toBeNull();
+  expect(view.container.querySelector("[data-redirect]")).toBeNull();
+});

@@ -38,19 +38,22 @@ export function PaginationFooter({
     <Pagination
       aria-label={label}
       className={cn(
-        "flex flex-wrap items-center justify-between gap-3",
+        "flex flex-wrap items-center justify-between gap-x-2 gap-y-1",
         separated && "mt-6 border-t border-border pt-4",
       )}
     >
       {pageSizeControl}
-      <div className="flex flex-wrap items-center justify-end gap-3">
+      <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1">
         {firstAction}
-        <span aria-live="polite" className="text-sm text-muted tabular-nums">
+        <span
+          aria-live="polite"
+          className="me-1 min-w-0 text-sm text-muted tabular-nums"
+        >
           {status}
         </span>
         <IconButton
           type="button"
-          variant="outline"
+          variant="ghost"
           label={previousLabel}
           disabled={!canPrevious || loading}
           onClick={onPrevious}
@@ -59,7 +62,7 @@ export function PaginationFooter({
         </IconButton>
         <IconButton
           type="button"
-          variant="outline"
+          variant="ghost"
           label={nextLabel}
           disabled={!canNext || loading}
           onClick={onNext}

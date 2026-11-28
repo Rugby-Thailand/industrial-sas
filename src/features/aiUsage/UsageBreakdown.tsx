@@ -1,6 +1,5 @@
 "use client";
 
-import { Download } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -10,23 +9,11 @@ import {
   PageSizeSelect,
 } from "@/components/system/PageSizeSelect";
 
-import { Button } from "@/components/ui/button";
-
 import type { Feature } from "../../../convex/model/aiUsage/usage";
 import type { UsageFormat } from "./format";
 import { useDimensionLabels } from "./DimensionFilter";
 import { costState, type Report } from "./report";
 import { CELL, NUMERIC, UsageTable } from "./UsageTable";
-
-/** The report's one CSV export, owned and run by the report screen. */
-export interface UsageCsvExport {
-  /** False until the estimate snapshot the CSV freezes has loaded. */
-  readonly canExport: boolean;
-  readonly exporting: boolean;
-  /** Whether report filters narrow the exported operations. */
-  readonly filtered: boolean;
-  readonly onExport: () => void;
-}
 
 /** Contribution of each user, warehouse and model; the feature is row detail. */
 export function UsageBreakdown({
@@ -34,14 +21,12 @@ export function UsageBreakdown({
   criteria: filters = "",
   featureLabel,
   format,
-  csvExport,
 }: {
   readonly report: Report;
   /** The selected period and filters; a change starts at page one. */
   readonly criteria?: string;
   readonly featureLabel: (feature: Feature) => string;
   readonly format: UsageFormat;
-  readonly csvExport?: UsageCsvExport;
 }) {
   const t = useTranslations("AiUsage");
   const { num, usd, thb } = format;
@@ -111,27 +96,6 @@ export function UsageBreakdown({
             {t("rangeWithZone", range)}
           </p>
         </div>
-        {csvExport ? (
-          <Button
-            variant="outline"
-            className="shrink-0"
-            // The name states the file's real scope: the report's range,
-            // timezone and, when set, its filters.
-            aria-label={
-              csvExport.exporting
-                ? t("exporting")
-                : t(
-                    csvExport.filtered ? "exportScopeFiltered" : "exportScope",
-                    range,
-                  )
-            }
-            onClick={csvExport.onExport}
-            disabled={!csvExport.canExport || csvExport.exporting}
-          >
-            <Download aria-hidden="true" className="size-4" />
-            {t(csvExport.exporting ? "exporting" : "exportShort")}
-          </Button>
-        ) : null}
       </div>
       <UsageTable
         label={t("breakdown")}

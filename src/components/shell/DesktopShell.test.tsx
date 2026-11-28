@@ -563,22 +563,24 @@ describe("sidebar hierarchy", () => {
     );
     state.pathname = "/finished-goods";
     view.rerender(shell());
-    fireEvent.click(screen.getByTestId("sidebar-warehouse-rail"));
-    expect(screen.getByTestId("warehouse-select")).toHaveFocus();
-    expect(screen.getByTestId("warehouse-select")).toHaveTextContent(
+    expect(screen.getByTestId("sidebar-warehouse-rail")).toHaveTextContent(
       "WH-1 · Main warehouse",
     );
+    expect(screen.queryByTestId("warehouse-select")).toBeNull();
     expect(state.selectWarehouse).not.toHaveBeenCalled();
   });
 
-  it("hands focus to the warehouse selector when the rail warehouse expands the sidebar", () => {
+  it("opens the warehouse picker on the collapsed rail and restores its focus", async () => {
     renderShell();
     fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
-    fireEvent.click(screen.getByTestId("sidebar-warehouse-rail"));
-    expect(
-      screen.getByRole("button", { name: "Collapse sidebar" }),
-    ).toBeInTheDocument();
-    expect(screen.getByTestId("warehouse-select")).toHaveFocus();
+    const rail = screen.getByTestId("sidebar-warehouse-rail");
+    rail.focus();
+    fireEvent.keyDown(rail, { key: "Enter" });
+    const list = await screen.findByRole("listbox");
+    expect(screen.queryByTestId("warehouse-select")).toBeNull();
+    fireEvent.keyDown(list, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+    expect(rail).toHaveFocus();
   });
 
   it("keeps search in the sidebar on the AI usage page as well", () => {

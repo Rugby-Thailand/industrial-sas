@@ -102,7 +102,7 @@ export function SidebarNavigation({
       <SidebarContent
         ref={contentRef}
         // The overflow strip below supplies the rest of the bottom gap.
-        className={cn("gap-6 px-4 pt-4 pb-2", collapsed && "px-2 pb-4")}
+        className={cn("gap-3 px-4 pt-3 pb-2", collapsed && "px-2 pb-4")}
       >
         {showHome && (
           <SidebarMenu aria-label={t("home")}>
@@ -146,14 +146,14 @@ export function SidebarNavigation({
             <SidebarGroup
               data-module-menu=""
               key={section.labelKey}
-              className="p-0 [&+&]:border-t [&+&]:border-sidebar-border [&+&]:pt-5"
+              className="p-0 [&+&]:pt-1"
             >
               <SidebarGroupLabel
                 id={labelId}
                 className={
                   collapsed
                     ? "sr-only"
-                    : "mb-2 px-3 text-xs font-medium text-muted"
+                    : "mb-1 px-3 text-xs font-medium text-muted"
                 }
               >
                 {t(section.labelKey)}

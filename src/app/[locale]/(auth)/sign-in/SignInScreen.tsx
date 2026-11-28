@@ -1,14 +1,28 @@
 import { SignIn } from "@clerk/nextjs";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { SetupChecklist } from "@/components/system/SetupChecklist";
 import { PublicInfoNav } from "@/components/system/PublicInfoNav";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { PublicInfoLink } from "@/components/system/PublicInfoLink";
 import { clerkIdentityConfigured } from "@/lib/auth/appAccess";
-import { ROUTES } from "@/lib/navigation";
+import { isHrPath, ROUTES } from "@/lib/navigation";
 import { plannerReturnPath } from "@/lib/auth/returnPath";
+
+/** A sign-in reminder can name a module, but never a record or query value. */
+function destinationLabel(returnTo: string | undefined, locale: string) {
+  if (!returnTo) return null;
+  const pathname = returnTo.split(/[?#]/, 1)[0]!.slice(locale.length + 1);
+  if (isHrPath(pathname)) return "returnPeople";
+  if (pathname === ROUTES.aiUsage) return "returnAiUsage";
+  if (pathname === ROUTES.dashboard) return "returnHome";
+  if (
+    [ROUTES.finishedGoods, ROUTES.storageLayouts, ROUTES.customers].some(
+      (root) => pathname === root || pathname.startsWith(`${root}/`),
+    )
+  )
+    return "returnWarehouse";
+  return null;
+}
 
 export default async function SignInScreen({
   params,
@@ -22,9 +36,14 @@ export default async function SignInScreen({
   setRequestLocale(locale);
   const t = await getTranslations("SignIn");
   if (clerkIdentityConfigured()) {
+    const destination = destinationLabel(returnTo, locale);
     return (
       <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center gap-4 px-4 py-8">
-        <PageHeader title={t("title")} showBack={false} />
+        {destination ? (
+          <p className="w-full text-sm font-medium text-muted">
+            {t(destination)}
+          </p>
+        ) : null}
         <SignIn
           routing="path"
           path={`/${locale}/sign-in`}
@@ -71,14 +90,6 @@ export default async function SignInScreen({
         title={t("unavailableTitle")}
         body={t("unavailableBody")}
       />
-      <SetupChecklist />
-      <PublicInfoLink
-        returnTo={returnTo ?? null}
-        href="/about"
-        className="flex min-h-touch w-fit items-center rounded-md border border-border-strong px-4 font-medium text-text"
-      >
-        {t("viewAbout")}
-      </PublicInfoLink>
       <PublicInfoNav returnTo={returnTo ?? null} />
     </main>
   );

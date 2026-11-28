@@ -96,7 +96,7 @@ describe("Clerk configuration at the desktop gate and sign-in", () => {
       const rendersSetupChecklist = containsType(tree, SetupChecklist) ? 1 : 0;
       expect({ rendersClerkSignIn, rendersSetupChecklist }).toEqual({
         rendersClerkSignIn: 0,
-        rendersSetupChecklist: 1,
+        rendersSetupChecklist: 0,
       });
       // This is the same protected destination that just redirected back here.
       if (form) expect(form.props.forceRedirectUrl).toBe("/th/setup");

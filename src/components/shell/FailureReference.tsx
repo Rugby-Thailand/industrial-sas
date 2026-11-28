@@ -11,8 +11,8 @@ const COPIED_FEEDBACK_MS = 2000;
 /**
  * What a member quotes to their administrator when a page keeps failing: a
  * short reference (in the recorded event too), the page and the time. Copy
- * puts them on the clipboard as one line, with the page's full address for
- * the administrator; without a clipboard it selects the reference so it can
+ * puts them on the clipboard as one line, with a public route pattern for
+ * the administrator. Without a clipboard it selects the reference so it can
  * be copied by hand.
  */
 export function FailureReference({
@@ -24,7 +24,7 @@ export function FailureReference({
   readonly reference: string;
   /** The page's name as the member knows it. */
   readonly page: string;
-  /** The page's address, without the locale. */
+  /** An allowlisted route pattern, without the locale or private identifiers. */
   readonly address: string;
   readonly time: string;
 }) {

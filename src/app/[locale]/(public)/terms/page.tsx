@@ -1,6 +1,16 @@
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
+import { LegalContents } from "@/components/system/LegalContents";
 import { PublicInfoLink } from "@/components/system/PublicInfoLink";
+
+const sections = {
+  accounts: ["accounts", "Accounts and authorized use"],
+  records: ["records", "Your records"],
+  warehouse: ["warehouse-decisions", "Warehouse decisions"],
+  availability: ["availability", "Availability and third-party services"],
+  endingUse: ["ending-use", "Suspension and ending use"],
+  contact: ["contact", "Changes and contact"],
+} as const;
 
 export const metadata: Metadata = {
   title: "Terms of Service · Yongkit",
@@ -20,6 +30,7 @@ export default async function Page({
     <>
       <h1>Terms of Service</h1>
       <p>Last updated: September 21, 2026</p>
+      <LegalContents sections={Object.values(sections)} />
       <p>
         These terms apply to the Yongkit warehouse and storage planning
         application at{" "}
@@ -29,7 +40,7 @@ export default async function Page({
         . By using the application, you agree to these terms. If you use it for
         an organization, you must be authorized to do so.
       </p>
-      <h2>Accounts and authorized use</h2>
+      <h2 id={sections.accounts[0]}>{sections.accounts[1]}</h2>
       <p>
         Provide accurate account information, protect your sign-in credentials
         and use only the organizations, warehouses and records you are
@@ -42,7 +53,7 @@ export default async function Page({
         use, bypass access controls, interfere with other users, introduce
         malicious software or attempt unauthorized access to data or systems.
       </p>
-      <h2>Your records</h2>
+      <h2 id={sections.records[0]}>{sections.records[1]}</h2>
       <p>
         You and your organization retain your rights in information submitted to
         the service. You permit us and our service providers to host, process
@@ -57,7 +68,7 @@ export default async function Page({
         concerning your records. Removing an account or organization membership
         does not automatically delete historical operational or audit records.
       </p>
-      <h2>Warehouse decisions</h2>
+      <h2 id={sections.warehouse[0]}>{sections.warehouse[1]}</h2>
       <p>
         The application supports recordkeeping and planning. Verify
         measurements, quantities, locations, scan results and planned movements
@@ -67,7 +78,7 @@ export default async function Page({
         responsible for qualified supervision, workplace safety and physical
         operations.
       </p>
-      <h2>Availability and third-party services</h2>
+      <h2 id={sections.availability[0]}>{sections.availability[1]}</h2>
       <p>
         Features may change, and the service may be interrupted for maintenance,
         errors or circumstances outside our control. Authentication, hosting and
@@ -81,7 +92,7 @@ export default async function Page({
         fitness for a particular purpose. Nothing in these terms excludes
         rights, remedies or responsibilities that cannot lawfully be excluded.
       </p>
-      <h2>Suspension and ending use</h2>
+      <h2 id={sections.endingUse[0]}>{sections.endingUse[1]}</h2>
       <p>
         You may stop using the service at any time. Your organization may remove
         your access. We may restrict access where reasonably necessary to
@@ -89,7 +100,7 @@ export default async function Page({
         these terms. Contact us about access or data requests when ending use;
         data handling is described in the Privacy Policy.
       </p>
-      <h2>Changes and contact</h2>
+      <h2 id={sections.contact[0]}>{sections.contact[1]}</h2>
       <p>
         We may update these terms as the service changes. We will display the
         updated date and communicate material changes as required by applicable

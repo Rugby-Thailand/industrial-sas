@@ -201,7 +201,7 @@ describe("global search dialog", () => {
     );
   });
 
-  it("centres its own close on the title row and returns focus to the opener", async () => {
+  it("keeps the close beside the search field and returns focus to the opener", async () => {
     renderSearch();
     const opener = screen.getByRole("button", { name: "Open SEARCH" });
     opener.focus();
@@ -212,9 +212,8 @@ describe("global search dialog", () => {
     expect(close).toHaveLength(1);
     const row = close[0]!.parentElement!;
     expect(row).toHaveClass("items-center");
-    expect(row).toContainElement(
-      screen.getByRole("heading", { name: "Search" }),
-    );
+    expect(row).toContainElement(input());
+    expect(screen.getByRole("dialog")).toHaveAccessibleName("Search");
     expect(dialog).toContainElement(row);
     fireEvent.click(close[0]!);
     await waitFor(() =>

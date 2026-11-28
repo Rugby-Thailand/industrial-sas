@@ -108,6 +108,8 @@ export const access = queryWithOrg({
 export const summary = queryWithOrg({
   args: {
     refreshKey: v.optional(v.number()),
+    // Discriminator for a fresh subscription after a failed report.
+    retryKey: v.optional(v.number()),
     ...rangeArgs,
     ...filters,
   },

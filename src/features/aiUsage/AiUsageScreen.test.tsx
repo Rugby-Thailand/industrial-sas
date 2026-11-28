@@ -38,9 +38,23 @@ vi.mock("convex/react", async () => {
           name(reference),
           args as Record<string, unknown>,
         );
-      if (name(reference) !== "aiUsage/reports:summary") return undefined;
+      return undefined;
+    },
+    useQuery_experimental: ({
+      query,
+      args,
+    }: {
+      query: Parameters<typeof name>[0];
+      args: unknown;
+    }) => {
+      if (args === "skip" || name(query) !== "aiUsage/reports:summary")
+        return { status: "pending" };
       state.summaryArgs.push(args);
-      return state.summary;
+      if (state.summary instanceof Error)
+        return { status: "error", error: state.summary };
+      return state.summary === undefined
+        ? { status: "pending" }
+        : { status: "success", data: state.summary };
     },
     useMutation: () => vi.fn(),
     useConvex: () => state.client,
@@ -182,7 +196,7 @@ function deferred<T>() {
 
 async function openEstimate() {
   const section = within(screen.getByTestId("usage-estimate"));
-  fireEvent.click(section.getByText("Baht estimate"));
+  fireEvent.click(section.getByText("Estimate details"));
   await section.findByRole("link", { name: /Frankfurter/ });
   return section;
 }
@@ -213,7 +227,7 @@ describe("AiUsageScreen access", () => {
       screen.getByRole("heading", { name: "Recent activity" }),
     ).toBeInTheDocument();
     expect(
-      await screen.findByRole("heading", { name: "Baht estimate" }),
+      await screen.findByRole("heading", { name: "Estimate details" }),
     ).toBeInTheDocument();
     const details = screen
       .getByTestId("usage-estimate")
@@ -244,12 +258,12 @@ describe("AiUsageScreen access", () => {
       locale: "en",
       preserveProviders: true,
     });
-    await screen.findByText("Baht estimate");
+    await screen.findByText("Estimate details");
     const section = await openEstimate();
     expect(section.getAllByText("Loading today's rate…")).toHaveLength(3);
     await act(async () => pending.resolve(estimateOf(33.5, 5.5)));
     expect(await section.findByText("33.5000")).toBeVisible();
-    fireEvent.click(section.getByText("Baht estimate"));
+    fireEvent.click(section.getByText("Estimate details"));
     await waitFor(() => expect(section.queryByText("33.5000")).toBeNull());
     view.rerender(<AiUsageScreen estimate={estimateOf(40, 5)} />);
     await openEstimate();
@@ -603,30 +617,53 @@ describe("AiUsageScreen statement and feature strip", () => {
     expect(entry("JOB_TICKET_SCAN")).toBeInTheDocument();
   });
 
-  it("places one export beside the breakdown heading and names its filtered scope", async () => {
+  it("places one export in the report controls and names its filtered scope", async () => {
     renderWithIntl(<AiUsageScreen estimate={estimateOf(10, 5.5)} />, {
       locale: "en",
     });
-    const breakdown = screen.getByRole("region", { name: "Usage breakdown" });
-    const button = within(breakdown).getByRole("button", {
-      name: EXPORT_NAME,
-    });
+    const controls = within(
+      screen.getByRole("group", { name: "Report controls" }),
+    );
+    const button = controls.getByRole("button", { name: EXPORT_NAME });
     expect(button).toHaveTextContent("Export");
     expect(screen.getAllByRole("button", { name: /^Export/ })).toEqual([
       button,
     ]);
-    // The filter row keeps only period and filters.
-    const filters = screen.getByRole("button", { name: "Filters" });
-    expect(filters.parentElement).not.toContainElement(button);
     fireEvent.click(entry("AI_SEARCH"));
     expect(
-      within(screen.getByRole("region", { name: "Usage breakdown" })).getByRole(
-        "button",
-        {
-          name: "Export filtered CSV, 2026-10-01 – 2026-10-15 (Asia/Bangkok)",
-        },
-      ),
+      controls.getByRole("button", {
+        name: "Export filtered CSV, 2026-10-01 – 2026-10-15 (Asia/Bangkok)",
+      }),
     ).toBeVisible();
+  });
+
+  it("retries the same filtered report after a query failure and hides denied scope", async () => {
+    const view = renderWithIntl(<AiUsageScreen />, {
+      locale: "en",
+      preserveProviders: true,
+    });
+    fireEvent.click(entry("AI_SEARCH"));
+    const requested = state.summaryArgs.at(-1);
+    state.summary = Error("arbitrary error detail");
+    view.rerender(<AiUsageScreen />);
+    expect(screen.getByRole("alert")).not.toHaveTextContent(
+      "arbitrary error detail",
+    );
+    expect(screen.queryByRole("region", { name: "Period total" })).toBeNull();
+    state.summary = undefined;
+    fireEvent.click(screen.getByRole("button", { name: "Retry report" }));
+    expect(state.summaryArgs.at(-1)).toEqual(
+      expect.objectContaining({ ...(requested as object), retryKey: 1 }),
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
+    withReport({});
+    view.rerender(<AiUsageScreen />);
+    expect(entry("AI_SEARCH")).toHaveAttribute("aria-pressed", "true");
+    state.summary = { ok: false, requestId: "denied", denial: {} };
+    view.rerender(<AiUsageScreen />);
+    expect(screen.getByRole("alert")).toHaveTextContent(/permission/);
+    expect(screen.queryByRole("button", { name: "Retry report" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Report controls" })).toBeNull();
   });
 
   it("keeps the incomplete-summary warning, tracking start, range and timezone visible", () => {
@@ -660,7 +697,7 @@ describe("AiUsageScreen statement and feature strip", () => {
     renderWithIntl(<AiUsageScreen />, { locale: "en" });
     expect(screen.getByRole("alert")).toHaveTextContent(text);
     expect(screen.queryByRole("region", { name: "Period total" })).toBeNull();
-    // Export sits with the breakdown, so an unanswered report offers none.
+    // An unanswered report has no export scope.
     expect(screen.queryByRole("button", { name: /^Export/ })).toBeNull();
   });
 });
@@ -959,6 +996,40 @@ describe("AiUsageScreen CSV export lifecycle", () => {
     expect(csv).toContain('"5.5"');
     expect(csv).toContain('"Asia/Bangkok"');
     expect(screen.getByRole("button", { name: EXPORT_NAME })).toBeEnabled();
+  });
+
+  it("discards an older export when the operator changes report filters", async () => {
+    const previous = deferred<unknown>();
+    route({
+      "aiUsage/reports:operations": (args) =>
+        (args as { feature?: string }).feature === "AI_SEARCH"
+          ? Promise.resolve(opsPage([exportOp("current")]))
+          : previous.promise,
+      "aiUsage/reports:attempts": async () => ({
+        ok: true,
+        value: [exportAttempt],
+      }),
+    });
+    renderWithIntl(<AiUsageScreen />, { locale: "en" });
+    const button = screen.getByRole("button", { name: EXPORT_NAME });
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+    await waitFor(() =>
+      expect(exportCalls()).toContain("aiUsage/reports:operations"),
+    );
+    fireEvent.click(screen.getByTestId("usage-feature-AI_SEARCH"));
+    const narrowed = screen.getByRole("button", {
+      name: /^Export filtered CSV/,
+    });
+    expect(narrowed).toBeEnabled();
+    await act(async () => previous.resolve(opsPage([exportOp("obsolete")])));
+    expect(blobs).toHaveLength(0);
+    expect(clicks).toHaveLength(0);
+    fireEvent.click(narrowed);
+    await waitFor(() => expect(clicks).toHaveLength(1));
+    const csv = await blobs[0]!.text();
+    expect(csv).toContain('"current"');
+    expect(csv).not.toContain('"obsolete"');
   });
 
   it.each([

@@ -83,8 +83,8 @@ export function HeaderWarehouse() {
  * The warehouse this session works in, under its visible label ("Current
  * warehouse", distinct from the Warehouse module heading) in the sidebar
  * header. Non-HR pages offer it when storage access is available;
- * HR pages choose their own workplace and omit storage context. The collapsed rail shows one warehouse icon that expands the
- * sidebar and moves focus to the warehouse it reveals.
+ * HR pages choose their own workplace and omit storage context. The collapsed
+ * rail opens the warehouse selector directly when choices are available.
  */
 export function WorkspaceContextBar({
   collapsed = false,
@@ -107,6 +107,10 @@ export function WorkspaceContextBar({
     workspace.selectable && workspace.organization !== undefined;
   const selected = useSelectedWarehouse();
   const selectedLabel = selected ? warehouseLabel(selected) : undefined;
+  const options = workspace.warehouses.map((warehouse) => ({
+    value: warehouse.id,
+    label: warehouseLabel(warehouse),
+  }));
 
   // HR-only members have organization context, but no warehouse access.
   if (workspace.denied) return null;
@@ -116,6 +120,27 @@ export function WorkspaceContextBar({
       selectedLabel === undefined
         ? fieldLabel
         : `${fieldLabel}: ${selectedLabel}`;
+    if (available && options.length > 0) {
+      return (
+        <SidebarMenu className="pt-2">
+          <SidebarMenuItem title={label}>
+            <SelectControl
+              label={label}
+              value={workspace.selectedWarehouseId ?? ""}
+              onValueChange={(warehouse) =>
+                workspace.selectWarehouse(warehouse)
+              }
+              placeholder={t("selectWarehouse")}
+              emptyLabel={t("noWarehouses")}
+              leadingIcon={<WarehouseIcon className="size-4" />}
+              className="h-12 w-full justify-center border-0 bg-transparent p-0 [&_[data-slot=select-value]]:sr-only [&>svg]:hidden"
+              testId="sidebar-warehouse-rail"
+              options={options}
+            />
+          </SidebarMenuItem>
+        </SidebarMenu>
+      );
+    }
     return (
       <SidebarMenu className="pt-2">
         <SidebarMenuItem>
@@ -207,10 +232,7 @@ export function WorkspaceContextBar({
             size="compact"
             className="w-full px-2 [&_[data-slot=select-value]]:block [&_[data-slot=select-value]]:truncate"
             testId="warehouse-select"
-            options={workspace.warehouses.map((warehouse) => ({
-              value: warehouse.id,
-              label: warehouseLabel(warehouse),
-            }))}
+            options={options}
           />
         </>
       )}

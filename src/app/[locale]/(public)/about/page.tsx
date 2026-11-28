@@ -53,9 +53,6 @@ export default async function AboutPage({
         <a href="mailto:rugbykritsakorn@gmail.com">rugbykritsakorn@gmail.com</a>
         .
       </p>
-      <p>
-        <PublicInfoLink href="/sign-in">Sign in to Yongkit</PublicInfoLink>
-      </p>
     </>
   );
 }

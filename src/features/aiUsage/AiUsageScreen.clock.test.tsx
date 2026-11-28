@@ -16,11 +16,19 @@ state.client = { query: (...args: unknown[]) => state.query(...args) };
 vi.mock("convex/react", async () => {
   const { getFunctionName: name } = await import("convex/server");
   return {
-    useQuery: (reference: Parameters<typeof name>[0], args: unknown) => {
-      if (args === "skip") return undefined;
-      if (name(reference) !== "aiUsage/reports:summary") return undefined;
-      return state.summary;
-    },
+    useQuery: () => undefined,
+    useQuery_experimental: ({
+      query,
+      args,
+    }: {
+      query: Parameters<typeof name>[0];
+      args: unknown;
+    }) =>
+      args !== "skip" &&
+      name(query) === "aiUsage/reports:summary" &&
+      state.summary !== undefined
+        ? { status: "success", data: state.summary }
+        : { status: "pending" },
     useMutation: getTestMutation,
     useConvex: () => state.client,
   };

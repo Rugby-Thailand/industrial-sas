@@ -229,14 +229,20 @@ describe("WorkspaceContextBar in the sidebar", () => {
     vi.mocked(window.history.back).mockRestore();
   });
 
-  it("collapses to one rail icon that opens the sidebar", () => {
+  it("opens and changes the warehouse from the collapsed rail directly", async () => {
+    const user = userEvent.setup();
     render({ collapsed: true });
-    const rail = screen.getByRole("button", {
+    const rail = screen.getByRole("combobox", {
       name: "Current warehouse: TG-OPT · Top Gold Optimized Warehouse",
     });
+    rail.focus();
+    await user.keyboard("{Enter}");
     expect(screen.getByTestId("sidebar-state")).toHaveTextContent("collapsed");
-    fireEvent.click(rail);
-    expect(screen.getByTestId("sidebar-state")).toHaveTextContent("expanded");
+    await user.click(
+      await screen.findByRole("option", { name: "TG-B · Second" }),
+    );
+    expect(state.workspace.selectWarehouse).toHaveBeenCalledWith("wh-2");
+    expect(rail).toHaveFocus();
   });
 
   it("shows the full selection as a title on the compact selector", () => {
@@ -265,15 +271,17 @@ describe("WorkspaceContextBar rail expansion", () => {
       { locale: "en" },
     );
 
-  it("moves focus from the unmounting rail button to the warehouse selector", () => {
+  it("closes the rail picker and restores focus without expanding the sidebar", async () => {
+    const user = userEvent.setup();
     render();
     const rail = screen.getByTestId("sidebar-warehouse-rail");
     rail.focus();
-    fireEvent.click(rail);
-    expect(rail).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("combobox", { name: "Current warehouse" }),
-    ).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(await screen.findByRole("listbox")).toBeVisible();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(rail).toHaveFocus();
+    expect(screen.queryByTestId("warehouse-select")).toBeNull();
   });
 
   it("focuses the unavailable explanation when storage access is missing", () => {

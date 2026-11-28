@@ -1,5 +1,17 @@
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
+import { LegalContents } from "@/components/system/LegalContents";
+
+const sections = {
+  information: ["information", "Information we handle"],
+  use: ["use", "How we use information"],
+  recipients: ["recipients", "Who receives information"],
+  cookies: ["cookies-and-camera", "Cookies, browser storage and camera access"],
+  retention: ["retention", "Retention and deletion"],
+  choices: ["choices", "Your choices and rights"],
+  security: ["security", "Security and changes"],
+  contact: ["contact", "Privacy contact"],
+} as const;
 
 export const metadata: Metadata = {
   title: "Privacy Policy · Yongkit",
@@ -19,7 +31,8 @@ export default async function Page({
     <>
       <h1>Privacy Policy</h1>
       <p>Last updated: September 21, 2026</p>
-      <p>
+      <LegalContents sections={Object.values(sections)} />
+      <p id={sections.contact[0]}>
         Thai Property AI provides Yongkit, the warehouse and storage planning
         application at{" "}
         <a href="https://app.thaipropertyai.com">app.thaipropertyai.com</a>.
@@ -28,7 +41,7 @@ export default async function Page({
         <a href="mailto:rugbykritsakorn@gmail.com">rugbykritsakorn@gmail.com</a>
         .
       </p>
-      <h2>Information we handle</h2>
+      <h2 id={sections.information[0]}>{sections.information[1]}</h2>
       <ul>
         <li>
           <strong>Account information:</strong> sign-in identifiers, name, email
@@ -60,7 +73,7 @@ export default async function Page({
           include when contacting us.
         </li>
       </ul>
-      <h2>How we use information</h2>
+      <h2 id={sections.use[0]}>{sections.use[1]}</h2>
       <p>
         We use information to authenticate users, manage organization access,
         save and display operational records, process warehouse workflows,
@@ -80,7 +93,7 @@ export default async function Page({
         Google account information for advertising or training artificial
         intelligence models.
       </p>
-      <h2>Who receives information</h2>
+      <h2 id={sections.recipients[0]}>{sections.recipients[1]}</h2>
       <p>
         We use <strong>Clerk</strong> for authentication and account management,{" "}
         <strong>Convex</strong> for application data and backend processing, and{" "}
@@ -101,7 +114,7 @@ export default async function Page({
         own. Applicable privacy protections and available rights can vary by
         location.
       </p>
-      <h2>Cookies, browser storage and camera access</h2>
+      <h2 id={sections.cookies[0]}>{sections.cookies[1]}</h2>
       <p>
         The application and its authentication provider use cookies and browser
         storage for sign-in, security, preferences and saved work drafts. You
@@ -115,7 +128,7 @@ export default async function Page({
         actions may be sent to the application backend. You can revoke camera
         permission in your browser settings.
       </p>
-      <h2>Retention and deletion</h2>
+      <h2 id={sections.retention[0]}>{sections.retention[1]}</h2>
       <p>
         Account, operational and audit records can remain in the application
         after an account is deactivated. Deleting a sign-in account does not
@@ -131,7 +144,7 @@ export default async function Page({
         your identity. Backup copies and service-provider records may remain
         subject to their retention processes.
       </p>
-      <h2>Your choices and rights</h2>
+      <h2 id={sections.choices[0]}>{sections.choices[1]}</h2>
       <p>
         You can manage available account settings, contact your organization
         administrator about access, and remove the application&apos;s Google
@@ -151,7 +164,7 @@ export default async function Page({
         . Where your organization controls work records, we may direct or
         coordinate the request with its administrator.
       </p>
-      <h2>Security and changes</h2>
+      <h2 id={sections.security[0]}>{sections.security[1]}</h2>
       <p>
         We use authentication and access controls to help protect information.
         No service can guarantee absolute security. This application is intended

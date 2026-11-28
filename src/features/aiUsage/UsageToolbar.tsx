@@ -2,7 +2,7 @@
 
 import { CalendarDays } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { isIsoDate } from "../../../convex/model/hr/calendar";
 import { FEATURES, type Feature } from "../../../convex/model/aiUsage/usage";
@@ -250,6 +250,7 @@ export function UsageToolbar({
   onApply,
   options,
   featureLabel,
+  exportAction,
 }: {
   readonly period: Period;
   readonly dates: DateRange | null;
@@ -263,6 +264,7 @@ export function UsageToolbar({
   readonly onApply: (criteria: UsageCriteria) => void;
   readonly options: Options | null;
   readonly featureLabel: (feature: Feature) => string;
+  readonly exportAction?: ReactNode;
 }) {
   const t = useTranslations("AiUsage"),
     locale = useLocale();
@@ -495,7 +497,11 @@ export function UsageToolbar({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-2 sm:gap-x-3">
+      <div
+        role="group"
+        aria-label={t("reportControls")}
+        className="flex flex-wrap items-center gap-x-2 gap-y-2 sm:gap-x-3"
+      >
         <div className="inline-flex max-w-full items-center">
           <Button
             type="button"
@@ -539,6 +545,7 @@ export function UsageToolbar({
             />
           ) : null}
         </div>
+        {exportAction}
         {range ? (
           <p
             className="order-last flex w-full flex-wrap items-center gap-x-2 text-sm text-muted tabular-nums sm:order-none sm:ml-auto sm:w-auto sm:justify-end"

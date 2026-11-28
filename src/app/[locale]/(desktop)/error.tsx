@@ -10,6 +10,7 @@ import { pageRecovery } from "@/components/shell/pageRecovery";
 import { useVisibleNavigation } from "@/components/shell/useVisibleNavigation";
 import { usePathname } from "@/i18n/navigation";
 import { activeNavigationHref } from "@/lib/navigation";
+import { normalizeRoute } from "@/lib/observability/dimensions";
 import {
   applicationRenderErrorEvent,
   renderFailureOccurrence,
@@ -41,14 +42,15 @@ export default function DesktopPageError({
   const visible = sections.flatMap((section) => section.items);
   const recovery = pageRecovery(pathname, visible, settled);
   const occurrence = renderFailureOccurrence(error);
-  // The page by the name of its row in the menu (the hub for a detail page),
-  // as the sidebar highlights it; the copied line adds the full address.
+  // Use the same allowlisted route pattern as observability. A pasted support
+  // reference must be safe to share even from a private record's detail URL.
+  const address = `/${(normalizeRoute(pathname) ?? "root").replaceAll(".", "/")}`;
   const activeHref = activeNavigationHref(
     pathname,
     visible.map((item) => item.href),
   );
   const current = visible.find((item) => item.href === activeHref);
-  const page = current === undefined ? pathname : navigation(current.labelKey);
+  const page = current === undefined ? address : navigation(current.labelKey);
   const destination =
     recovery === undefined
       ? undefined
@@ -94,7 +96,7 @@ export default function DesktopPageError({
         <FailureReference
           reference={occurrence.reference}
           page={page}
-          address={pathname}
+          address={address}
           time={format.dateTime(occurrence.occurredAt, {
             dateStyle: "medium",
             timeStyle: "short",

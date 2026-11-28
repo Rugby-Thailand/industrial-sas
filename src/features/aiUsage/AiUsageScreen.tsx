@@ -1,12 +1,14 @@
 "use client";
 
-import { useConvex, useQuery } from "convex/react";
+import { useConvex, useQuery_experimental } from "convex/react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Download } from "lucide-react";
 
 import { FEATURES, type Feature } from "../../../convex/model/aiUsage/usage";
 import { useAiUsageAccess } from "@/components/providers/AiUsageAccessProvider";
 import { Notice } from "@/components/ui/Notice";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   unavailableEstimate,
@@ -18,16 +20,14 @@ import { useUsageFormat } from "./format";
 import { RecentActivity } from "./RecentActivity";
 import {
   activeConditionCount,
-  NO_FILTERS,
+  DEFAULT_CRITERIA,
   presetDateRange,
   summaryRef,
-  type DateRange,
-  type Period,
   type Report,
   type UsageCriteria,
-  type UsageFilters,
 } from "./report";
 import { downloadCsv } from "@/lib/csv";
+import { failureCodeOf } from "@/lib/convex/ledgerState";
 import { useEstimateRefresh } from "./useEstimateRefresh";
 import { UsageBreakdown } from "./UsageBreakdown";
 import { FeatureStrip, UsageStatement } from "./UsageOverview";
@@ -126,21 +126,17 @@ function UsageReport({
       window.removeEventListener("focus", refresh);
     };
   }, []);
-  const [period, setPeriod] = useState<Period>("month");
-  const [dates, setDates] = useState<DateRange | null>(null);
-  const [filters, setFilters] = useState<UsageFilters>(NO_FILTERS);
+  const [applied, setApplied] = useState<UsageCriteria>(DEFAULT_CRITERIA);
+  const { period, dates, filters } = applied;
   // Filter choices and org timezone outlive a reload, so selected names and
   // timezone-aware presets stay stable while the next answer loads.
   const [options, setOptions] = useState<Report | null>(null);
-  const [exporting, setExporting] = useState(false),
-    [exportError, setExportError] = useState(false);
+  const [retryKey, retry] = useState(0);
+  const [exportState, setExportState] = useState<{
+    scope: string;
+    status: "pending" | "error";
+  } | null>(null);
   const exportLife = useRef({ generation: 0 });
-  useEffect(() => {
-    const life = exportLife.current;
-    return () => {
-      life.generation++;
-    };
-  }, []);
   const { feature, actorUserId, warehouseId, requestedModel, environment } =
     filters;
   const filter = {
@@ -171,27 +167,35 @@ function UsageReport({
                 }),
         };
   const criteria = JSON.stringify(criteriaArgs);
-  const answer = useQuery(
-    summaryRef,
-    criteriaArgs ? { refreshKey, ...criteriaArgs } : "skip",
-  );
-  // Keep the mounted report through clock-only subscription reloads. A change
-  // to the requested period or filters must still discard the previous answer.
-  const [retained, setRetained] = useState({ criteria, answer });
+  const query = useQuery_experimental({
+    query: summaryRef,
+    args: criteriaArgs
+      ? { refreshKey, ...criteriaArgs, ...(retryKey ? { retryKey } : {}) }
+      : "skip",
+  });
+  const answer = query.status === "success" ? query.data : undefined;
+  const answerKey = JSON.stringify([criteria, retryKey]);
+  // Clock-only refresh keeps the last answer. A changed scope, manual retry
+  // or read failure must never display an earlier result as the new answer.
+  const [retained, setRetained] = useState({ answerKey, answer });
   if (
-    retained.criteria !== criteria ||
+    retained.answerKey !== answerKey ||
     (answer !== undefined && retained.answer !== answer)
   )
-    setRetained({ criteria, answer });
+    setRetained({ answerKey, answer });
   const outcome =
-    answer ?? (retained.criteria === criteria ? retained.answer : undefined);
+    answer ??
+    (query.status === "pending" && retained.answerKey === answerKey
+      ? retained.answer
+      : undefined);
   const data =
     outcome?.ok && !("error" in outcome.value) ? outcome.value : null;
   if (data && data !== options) setOptions(data);
   const applyCriteria = (next: UsageCriteria) => {
-    setPeriod(next.period);
-    setDates(next.dates);
-    setFilters(next.filters);
+    if (JSON.stringify(applied) === JSON.stringify(next)) return;
+    exportLife.current.generation++;
+    setExportState(null);
+    setApplied(next);
   };
   const loadedEstimate = useEstimate(source);
   useEstimateRefresh(loadedEstimate);
@@ -205,16 +209,23 @@ function UsageReport({
   const format = useUsageFormat(estimate ?? null);
   const label = (kind: Feature) => t(FEATURE_LABEL_KEYS[kind]);
   const shownFeatures = FEATURES.filter((kind) => !feature || feature === kind);
+  const exportScopeKey = data ? JSON.stringify([criteria, data.range]) : null;
+  useLayoutEffect(() => {
+    const life = exportLife.current;
+    return () => {
+      life.generation++;
+    };
+  }, [exportScopeKey]);
+  const activeExport =
+    exportState?.scope === exportScopeKey ? exportState.status : null;
   async function exportCsv() {
-    if (!data || !estimate) return;
-    // One lifecycle per export: a newer export or the report's unmount (an
-    // organization switch or sign-out unmounts it) invalidates this one.
+    if (!data || !estimate || !exportScopeKey || activeExport === "pending")
+      return;
     const life = exportLife.current,
       generation = ++life.generation,
       isCurrent = () => life.generation === generation;
     const scope = usageExportScope(data, filter, estimate);
-    setExporting(true);
-    setExportError(false);
+    setExportState({ scope: exportScopeKey, status: "pending" });
     const result = await exportUsage(
       {
         operations: (query) => convex.query(operationsRef, query),
@@ -223,19 +234,32 @@ function UsageReport({
       scope,
       isCurrent,
     );
-    // Checked synchronously before any state change, Blob or download.
     if (!isCurrent()) return;
-    setExporting(false);
     if (result.kind !== "READY") {
-      setExportError(result.kind === "FAILED");
+      setExportState(
+        result.kind === "FAILED"
+          ? { scope: exportScopeKey, status: "error" }
+          : null,
+      );
       return;
     }
     try {
       downloadCsv(result.fileName, result.csv);
+      setExportState(null);
     } catch {
-      setExportError(true);
+      setExportState({ scope: exportScopeKey, status: "error" });
     }
   }
+  const authFailure =
+    query.status === "error" ? failureCodeOf(query.error) : undefined;
+  if (
+    outcome?.ok === false ||
+    authFailure === "ANONYMOUS" ||
+    authFailure === "ACTIVE_ORGANIZATION_MISSING"
+  ) {
+    return <Notice tone="danger" role="alert" title={t("denied")} />;
+  }
+  const failed = query.status === "error" || (outcome !== undefined && !data);
   return (
     <div className="min-w-0 space-y-8">
       <UsageToolbar
@@ -248,8 +272,50 @@ function UsageReport({
         onApply={applyCriteria}
         options={data ?? options}
         featureLabel={label}
+        exportAction={
+          data ? (
+            <Button
+              type="button"
+              variant="outline"
+              aria-label={
+                activeExport === "pending"
+                  ? t("exporting")
+                  : t(
+                      activeConditionCount(period, filters) > 0
+                        ? "exportScopeFiltered"
+                        : "exportScope",
+                      {
+                        from: data.range.from,
+                        to: data.range.to,
+                        timezone: data.range.timezone,
+                      },
+                    )
+              }
+              disabled={!estimate || activeExport === "pending"}
+              onClick={() => void exportCsv()}
+            >
+              <Download aria-hidden="true" className="size-4" />
+              {t(activeExport === "pending" ? "exporting" : "exportShort")}
+            </Button>
+          ) : null
+        }
       />
-      {outcome === undefined ? (
+      {failed ? (
+        <Notice
+          tone="danger"
+          role="alert"
+          title={t("queryError")}
+          action={
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => retry((value) => value + 1)}
+            >
+              {t("retryReport")}
+            </Button>
+          }
+        />
+      ) : !data ? (
         <div aria-busy="true" className="space-y-4">
           <p role="status" className="sr-only">
             {t("loading")}
@@ -261,10 +327,6 @@ function UsageReport({
             ))}
           </div>
         </div>
-      ) : !outcome.ok ? (
-        <Notice tone="danger" role="alert" title={t("denied")} />
-      ) : !data ? (
-        <Notice tone="danger" role="alert" title={t("queryError")} />
       ) : (
         <>
           {data.trackingStartedAt ? (
@@ -277,8 +339,21 @@ function UsageReport({
               })}
             </p>
           ) : null}
-          {exportError ? (
-            <Notice tone="danger" role="alert" title={t("exportError")} />
+          {activeExport === "error" ? (
+            <Notice
+              tone="danger"
+              role="alert"
+              title={t("exportError")}
+              action={
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => void exportCsv()}
+                >
+                  {t("retryExport")}
+                </Button>
+              }
+            />
           ) : null}
           {!data.complete ? (
             <Notice tone="warning" title={t("partial")} />
@@ -291,11 +366,22 @@ function UsageReport({
               estimate={estimate}
               format={format}
             />
+            <AutomaticEstimate
+              estimate={estimate}
+              format={format}
+              timezone={data.range.timezone}
+            />
             <FeatureStrip
               report={data}
               features={shownFeatures}
               selected={feature}
-              onSelect={(next) => setFilters({ ...filters, feature: next })}
+              onSelect={(next) =>
+                applyCriteria({
+                  period,
+                  dates,
+                  filters: { ...filters, feature: next },
+                })
+              }
               featureLabel={label}
               format={format}
             />
@@ -312,12 +398,6 @@ function UsageReport({
             criteria={criteria}
             featureLabel={label}
             format={format}
-            csvExport={{
-              canExport: estimate !== undefined,
-              exporting,
-              filtered: activeConditionCount(period, filters) > 0,
-              onExport: () => void exportCsv(),
-            }}
           />
           <RecentActivity
             args={{ ...filter, from: data.range.from, to: data.range.to }}
@@ -326,11 +406,6 @@ function UsageReport({
             featureLabel={label}
             usd={format.usd}
             thb={format.thb}
-          />
-          <AutomaticEstimate
-            estimate={estimate}
-            format={format}
-            timezone={data.range.timezone}
           />
         </>
       )}

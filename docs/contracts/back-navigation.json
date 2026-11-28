@@ -401,7 +401,11 @@
         },
         {
           "file": "src/components/system/PublicInfoNav.test.tsx",
-          "name": "keeps the %s task through public articles and both About sign-in links"
+          "name": "keeps the %s task through public articles and the header sign-in link"
+        },
+        {
+          "file": "src/components/system/PublicInfoNav.test.tsx",
+          "name": "shows only a generic destination label and preserves validated sign-in details"
         }
       ]
     },
@@ -430,7 +434,11 @@
         },
         {
           "file": "src/components/system/PublicInfoNav.test.tsx",
-          "name": "keeps the %s task through public articles and both About sign-in links"
+          "name": "keeps the %s task through public articles and the header sign-in link"
+        },
+        {
+          "file": "src/components/system/PublicInfoNav.test.tsx",
+          "name": "shows only a generic destination label and preserves validated sign-in details"
         }
       ]
     },
@@ -1218,33 +1226,56 @@
       "cases": [
         {
           "file": "src/components/system/PublicInfoNav.test.tsx",
-          "name": "keeps the %s task through public articles and both About sign-in links"
+          "name": "keeps the %s task through public articles and the header sign-in link"
+        },
+        {
+          "file": "src/components/system/PublicInfoNav.test.tsx",
+          "name": "localizes navigation and switches the same article with safe sign-in intent"
         }
       ]
     },
     {
       "file": "src/app/[locale]/(public)/privacy/page.tsx",
       "policy": "public",
-      "targets": [],
+      "targets": ["src/components/system/LegalContents#LegalContents"],
       "expectation": "Read-only public information keeps native browser origin history; links remain locale-aware. Public information links retain a validated same-locale sign-in destination.",
       "tests": ["src/components/system/PublicInfoNav.test.tsx"],
       "cases": [
         {
           "file": "src/components/system/PublicInfoNav.test.tsx",
-          "name": "keeps the %s task through public articles and both About sign-in links"
+          "name": "keeps the %s task through public articles and the header sign-in link"
+        },
+        {
+          "file": "src/components/system/PublicInfoNav.test.tsx",
+          "name": "localizes navigation and switches the same article with safe sign-in intent"
+        },
+        {
+          "file": "src/components/system/PublicInfoNav.test.tsx",
+          "name": "links each legal contents item to a meaningful heading or contact"
         }
       ]
     },
     {
       "file": "src/app/[locale]/(public)/terms/page.tsx",
       "policy": "public",
-      "targets": ["src/components/system/PublicInfoLink#PublicInfoLink"],
+      "targets": [
+        "src/components/system/LegalContents#LegalContents",
+        "src/components/system/PublicInfoLink#PublicInfoLink"
+      ],
       "expectation": "Read-only public information keeps native browser origin history; links remain locale-aware. Public information links retain a validated same-locale sign-in destination.",
       "tests": ["src/components/system/PublicInfoNav.test.tsx"],
       "cases": [
         {
           "file": "src/components/system/PublicInfoNav.test.tsx",
-          "name": "keeps the %s task through public articles and both About sign-in links"
+          "name": "keeps the %s task through public articles and the header sign-in link"
+        },
+        {
+          "file": "src/components/system/PublicInfoNav.test.tsx",
+          "name": "localizes navigation and switches the same article with safe sign-in intent"
+        },
+        {
+          "file": "src/components/system/PublicInfoNav.test.tsx",
+          "name": "links each legal contents item to a meaningful heading or contact"
         }
       ]
     },
@@ -1343,8 +1374,15 @@
     {
       "file": "src/app/global-error.tsx",
       "policy": "error",
-      "targets": ["src/components/ui/button#Button"],
-      "expectation": "Error recovery retries the failed boundary; native browser history remains available without inventing an unsafe parent."
+      "targets": [],
+      "expectation": "The standalone document retries the failed root boundary with a native button. Browser history stays available without adding a route or foreground step.",
+      "tests": ["src/app/global-error.test.tsx"],
+      "cases": [
+        {
+          "file": "src/app/global-error.test.tsx",
+          "name": "marks both languages and retries without the app shell"
+        }
+      ]
     },
     {
       "file": "src/app/[locale]/(desktop)/ai-usage/page.tsx",
@@ -6639,11 +6677,12 @@
     {
       "id": "src/features/aiUsage/AiUsageScreen.tsx#UsageReport:retained",
       "policy": "presentation",
-      "expectation": "Retains the same read-only report, recent pages, and inline expanded details while a clock-only summary reload is pending. Changing period or filters clears the retained answer; there is no foreground or workflow step to dismiss.",
-      "uses": ["branch"],
+      "expectation": "Only a clock refresh with identical criteria and retry generation can retain the same report and its read-only details. Denials and transport errors conceal the older answer.",
+      "uses": ["branch", "return"],
       "tests": [
         "src/features/aiUsage/AiUsageScreen.refresh.test.tsx",
-        "src/features/aiUsage/AiUsageScreen.clock.test.tsx"
+        "src/features/aiUsage/AiUsageScreen.clock.test.tsx",
+        "src/features/aiUsage/AiUsageScreen.test.tsx"
       ],
       "cases": [
         {
@@ -6653,6 +6692,10 @@
         {
           "file": "src/features/aiUsage/AiUsageScreen.clock.test.tsx",
           "name": "keeps recent pages already read when only the half-hour clock ticks (no new activity)"
+        },
+        {
+          "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
+          "name": "retries the same filtered report after a query failure and hides denied scope"
         }
       ],
       "render": [
@@ -6668,12 +6711,21 @@
             "p",
             "src/components/ui/Notice#Notice",
             "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button",
             "src/features/aiUsage/AutomaticEstimate#AutomaticEstimate",
             "src/features/aiUsage/RecentActivity#RecentActivity",
             "src/features/aiUsage/UsageBreakdown#UsageBreakdown",
             "src/features/aiUsage/UsageOverview#FeatureStrip",
             "src/features/aiUsage/UsageOverview#UsageStatement"
           ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "lucide-react#Download",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
         },
         {
           "shape": "conditional",
@@ -6687,26 +6739,45 @@
         },
         {
           "shape": "conditional",
-          "truthy": ["src/components/ui/Notice#Notice[role=alert]"],
+          "truthy": [
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ],
           "falsy": [
             "div",
             "p",
+            "p[role=status]",
             "src/components/ui/Notice#Notice",
             "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button",
+            "src/components/ui/skeleton#Skeleton",
             "src/features/aiUsage/AutomaticEstimate#AutomaticEstimate",
             "src/features/aiUsage/RecentActivity#RecentActivity",
             "src/features/aiUsage/UsageBreakdown#UsageBreakdown",
             "src/features/aiUsage/UsageOverview#FeatureStrip",
             "src/features/aiUsage/UsageOverview#UsageStatement"
           ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "early-return",
+          "truthy": ["src/components/ui/Notice#Notice[role=alert]"],
+          "falsy": []
         }
       ]
     },
     {
       "id": "src/features/aiUsage/AiUsageScreen.tsx#UsageReport:refreshKey",
       "policy": "presentation",
-      "expectation": "Clock refresh retains the same read-only report while its same-criteria summary reloads; initial loads and changed criteria use the audited loading/status/data branches. No workflow or editor opens.",
-      "uses": ["branch"],
+      "expectation": "The same report can retain its previous authorized rows during a clock-only refresh. An actual denial hides them and supplies the inline status, without opening a workflow.",
+      "uses": ["branch", "return"],
       "render": [
         {
           "shape": "conditional",
@@ -6720,12 +6791,21 @@
             "p",
             "src/components/ui/Notice#Notice",
             "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button",
             "src/features/aiUsage/AutomaticEstimate#AutomaticEstimate",
             "src/features/aiUsage/RecentActivity#RecentActivity",
             "src/features/aiUsage/UsageBreakdown#UsageBreakdown",
             "src/features/aiUsage/UsageOverview#FeatureStrip",
             "src/features/aiUsage/UsageOverview#UsageStatement"
           ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "lucide-react#Download",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
         },
         {
           "shape": "conditional",
@@ -6739,26 +6819,52 @@
         },
         {
           "shape": "conditional",
-          "truthy": ["src/components/ui/Notice#Notice[role=alert]"],
+          "truthy": [
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ],
           "falsy": [
             "div",
             "p",
+            "p[role=status]",
             "src/components/ui/Notice#Notice",
             "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button",
+            "src/components/ui/skeleton#Skeleton",
             "src/features/aiUsage/AutomaticEstimate#AutomaticEstimate",
             "src/features/aiUsage/RecentActivity#RecentActivity",
             "src/features/aiUsage/UsageBreakdown#UsageBreakdown",
             "src/features/aiUsage/UsageOverview#FeatureStrip",
             "src/features/aiUsage/UsageOverview#UsageStatement"
           ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "early-return",
+          "truthy": ["src/components/ui/Notice#Notice[role=alert]"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/aiUsage/AiUsageScreen.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
+          "name": "retries the same filtered report after a query failure and hides denied scope"
         }
       ]
     },
     {
-      "id": "src/features/aiUsage/AiUsageScreen.tsx#UsageReport:period",
+      "id": "src/features/aiUsage/AiUsageScreen.tsx#UsageReport:applied",
       "policy": "presentation",
-      "expectation": "Period is a report filter that updates the same read-only statement and loading/recovery notices.",
-      "uses": ["branch"],
+      "expectation": "The applied period, date bounds and dimensions are one report criterion. Their loading, denial, retry and export states stay on the same route. The existing filter sheet owns its foreground history.",
+      "uses": ["branch", "return"],
       "render": [
         {
           "shape": "conditional",
@@ -6772,12 +6878,21 @@
             "p",
             "src/components/ui/Notice#Notice",
             "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button",
             "src/features/aiUsage/AutomaticEstimate#AutomaticEstimate",
             "src/features/aiUsage/RecentActivity#RecentActivity",
             "src/features/aiUsage/UsageBreakdown#UsageBreakdown",
             "src/features/aiUsage/UsageOverview#FeatureStrip",
             "src/features/aiUsage/UsageOverview#UsageStatement"
           ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "lucide-react#Download",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
         },
         {
           "shape": "conditional",
@@ -6791,135 +6906,61 @@
         },
         {
           "shape": "conditional",
-          "truthy": ["src/components/ui/Notice#Notice[role=alert]"],
+          "truthy": [
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ],
           "falsy": [
             "div",
             "p",
+            "p[role=status]",
             "src/components/ui/Notice#Notice",
             "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button",
+            "src/components/ui/skeleton#Skeleton",
             "src/features/aiUsage/AutomaticEstimate#AutomaticEstimate",
             "src/features/aiUsage/RecentActivity#RecentActivity",
             "src/features/aiUsage/UsageBreakdown#UsageBreakdown",
             "src/features/aiUsage/UsageOverview#FeatureStrip",
             "src/features/aiUsage/UsageOverview#UsageStatement"
           ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "early-return",
+          "truthy": ["src/components/ui/Notice#Notice[role=alert]"],
+          "falsy": []
         }
-      ]
-    },
-    {
-      "id": "src/features/aiUsage/AiUsageScreen.tsx#UsageReport:dates",
-      "policy": "presentation",
-      "expectation": "Date range configures the same usage report and its loading/recovery statuses.",
-      "uses": ["branch"],
-      "render": [
+      ],
+      "tests": ["src/features/aiUsage/AiUsageScreen.test.tsx"],
+      "cases": [
         {
-          "shape": "conditional",
-          "truthy": [
-            "div",
-            "p[role=status]",
-            "src/components/ui/skeleton#Skeleton"
-          ],
-          "falsy": [
-            "div",
-            "p",
-            "src/components/ui/Notice#Notice",
-            "src/components/ui/Notice#Notice[role=alert]",
-            "src/features/aiUsage/AutomaticEstimate#AutomaticEstimate",
-            "src/features/aiUsage/RecentActivity#RecentActivity",
-            "src/features/aiUsage/UsageBreakdown#UsageBreakdown",
-            "src/features/aiUsage/UsageOverview#FeatureStrip",
-            "src/features/aiUsage/UsageOverview#UsageStatement"
-          ]
-        },
-        {
-          "shape": "conditional",
-          "truthy": ["p"],
-          "falsy": []
-        },
-        {
-          "shape": "conditional",
-          "truthy": ["src/components/ui/Notice#Notice"],
-          "falsy": []
-        },
-        {
-          "shape": "conditional",
-          "truthy": ["src/components/ui/Notice#Notice[role=alert]"],
-          "falsy": [
-            "div",
-            "p",
-            "src/components/ui/Notice#Notice",
-            "src/components/ui/Notice#Notice[role=alert]",
-            "src/features/aiUsage/AutomaticEstimate#AutomaticEstimate",
-            "src/features/aiUsage/RecentActivity#RecentActivity",
-            "src/features/aiUsage/UsageBreakdown#UsageBreakdown",
-            "src/features/aiUsage/UsageOverview#FeatureStrip",
-            "src/features/aiUsage/UsageOverview#UsageStatement"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "src/features/aiUsage/AiUsageScreen.tsx#UsageReport:filters",
-      "policy": "presentation",
-      "expectation": "Dimension selections filter the retained read-only usage report; the containing Sheet owns foreground Back.",
-      "uses": ["branch"],
-      "render": [
-        {
-          "shape": "conditional",
-          "truthy": [
-            "div",
-            "p[role=status]",
-            "src/components/ui/skeleton#Skeleton"
-          ],
-          "falsy": [
-            "div",
-            "p",
-            "src/components/ui/Notice#Notice",
-            "src/components/ui/Notice#Notice[role=alert]",
-            "src/features/aiUsage/AutomaticEstimate#AutomaticEstimate",
-            "src/features/aiUsage/RecentActivity#RecentActivity",
-            "src/features/aiUsage/UsageBreakdown#UsageBreakdown",
-            "src/features/aiUsage/UsageOverview#FeatureStrip",
-            "src/features/aiUsage/UsageOverview#UsageStatement"
-          ]
-        },
-        {
-          "shape": "conditional",
-          "truthy": ["p"],
-          "falsy": []
-        },
-        {
-          "shape": "conditional",
-          "truthy": ["src/components/ui/Notice#Notice"],
-          "falsy": []
-        },
-        {
-          "shape": "conditional",
-          "truthy": ["src/components/ui/Notice#Notice[role=alert]"],
-          "falsy": [
-            "div",
-            "p",
-            "src/components/ui/Notice#Notice",
-            "src/components/ui/Notice#Notice[role=alert]",
-            "src/features/aiUsage/AutomaticEstimate#AutomaticEstimate",
-            "src/features/aiUsage/RecentActivity#RecentActivity",
-            "src/features/aiUsage/UsageBreakdown#UsageBreakdown",
-            "src/features/aiUsage/UsageOverview#FeatureStrip",
-            "src/features/aiUsage/UsageOverview#UsageStatement"
-          ]
+          "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
+          "name": "retries the same filtered report after a query failure and hides denied scope"
         }
       ]
     },
     {
       "id": "src/features/aiUsage/AiUsageScreen.tsx#UsageReport:options",
       "policy": "presentation",
-      "expectation": "Retains the latest report's organization timezone and dimension choices across reloads so timezone-aware presets and selected labels stay stable without opening a foreground or workflow step.",
-      "uses": ["branch"],
+      "expectation": "Remembered labels assist the current authorized report during its own reload. A denied report conceals the toolbar and previous values.",
+      "uses": ["branch", "return"],
       "tests": ["src/features/aiUsage/AiUsageScreen.test.tsx"],
       "cases": [
         {
           "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
           "name": "uses direct period shortcut with Last 7 days and custom dates in the organization timezone"
+        },
+        {
+          "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
+          "name": "retries the same filtered report after a query failure and hides denied scope"
         }
       ],
       "render": [
@@ -6935,12 +6976,21 @@
             "p",
             "src/components/ui/Notice#Notice",
             "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button",
             "src/features/aiUsage/AutomaticEstimate#AutomaticEstimate",
             "src/features/aiUsage/RecentActivity#RecentActivity",
             "src/features/aiUsage/UsageBreakdown#UsageBreakdown",
             "src/features/aiUsage/UsageOverview#FeatureStrip",
             "src/features/aiUsage/UsageOverview#UsageStatement"
           ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "lucide-react#Download",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
         },
         {
           "shape": "conditional",
@@ -6954,29 +7004,35 @@
         },
         {
           "shape": "conditional",
-          "truthy": ["src/components/ui/Notice#Notice[role=alert]"],
+          "truthy": [
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ],
           "falsy": [
             "div",
             "p",
+            "p[role=status]",
             "src/components/ui/Notice#Notice",
             "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button",
+            "src/components/ui/skeleton#Skeleton",
             "src/features/aiUsage/AutomaticEstimate#AutomaticEstimate",
             "src/features/aiUsage/RecentActivity#RecentActivity",
             "src/features/aiUsage/UsageBreakdown#UsageBreakdown",
             "src/features/aiUsage/UsageOverview#FeatureStrip",
             "src/features/aiUsage/UsageOverview#UsageStatement"
           ]
-        }
-      ]
-    },
-    {
-      "id": "src/features/aiUsage/AiUsageScreen.tsx#UsageReport:exportError",
-      "policy": "presentation",
-      "expectation": "Export failure shows an inline alert within the same report.",
-      "uses": ["branch"],
-      "render": [
+        },
         {
           "shape": "conditional",
+          "truthy": [
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "early-return",
           "truthy": ["src/components/ui/Notice#Notice[role=alert]"],
           "falsy": []
         }
@@ -12462,6 +12518,116 @@
         {
           "file": "src/features/customerLine/CustomerLineScreens.test.tsx",
           "name": "reopens a locally disconnected LINE group and Back restores the filtered inbox"
+        }
+      ]
+    },
+    {
+      "id": "src/features/aiUsage/AiUsageScreen.tsx#UsageReport:retryKey",
+      "policy": "presentation",
+      "expectation": "Manual retry reissues the same authorized range and dimensions with a new subscription key. The inline loading, denied and error states belong to the same route.",
+      "uses": ["branch", "return"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": [
+            "div",
+            "p[role=status]",
+            "src/components/ui/skeleton#Skeleton"
+          ],
+          "falsy": [
+            "div",
+            "p",
+            "src/components/ui/Notice#Notice",
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button",
+            "src/features/aiUsage/AutomaticEstimate#AutomaticEstimate",
+            "src/features/aiUsage/RecentActivity#RecentActivity",
+            "src/features/aiUsage/UsageBreakdown#UsageBreakdown",
+            "src/features/aiUsage/UsageOverview#FeatureStrip",
+            "src/features/aiUsage/UsageOverview#UsageStatement"
+          ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "lucide-react#Download",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/Notice#Notice"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": [
+            "div",
+            "p",
+            "p[role=status]",
+            "src/components/ui/Notice#Notice",
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button",
+            "src/components/ui/skeleton#Skeleton",
+            "src/features/aiUsage/AutomaticEstimate#AutomaticEstimate",
+            "src/features/aiUsage/RecentActivity#RecentActivity",
+            "src/features/aiUsage/UsageBreakdown#UsageBreakdown",
+            "src/features/aiUsage/UsageOverview#FeatureStrip",
+            "src/features/aiUsage/UsageOverview#UsageStatement"
+          ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "early-return",
+          "truthy": ["src/components/ui/Notice#Notice[role=alert]"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/aiUsage/AiUsageScreen.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
+          "name": "retries the same filtered report after a query failure and hides denied scope"
+        }
+      ]
+    },
+    {
+      "id": "src/features/aiUsage/AiUsageScreen.tsx#UsageReport:exportState",
+      "policy": "presentation",
+      "expectation": "An export in the live report scope changes the toolbar action state. A failure shows an inline Retry export action. An obsolete export is discarded without opening a foreground.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/aiUsage/AiUsageScreen.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
+          "name": "discards an older export when the operator changes report filters"
         }
       ]
     }

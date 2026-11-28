@@ -3,15 +3,14 @@
 import { useEffect } from "react";
 
 import { useObservability } from "@/components/providers/ObservabilityProvider";
-import { Button } from "@/components/ui/button";
 import { applicationRenderErrorEvent } from "@/lib/observability/applicationError";
 
 export default function GlobalError({
   error,
-  reset,
+  retry,
 }: {
   readonly error: Error & { readonly digest?: string };
-  readonly reset: () => void;
+  readonly retry: () => void;
 }) {
   const observability = useObservability();
 
@@ -73,25 +72,36 @@ export default function GlobalError({
             id="global-error-title"
             style={{ margin: 0, fontSize: "1.25rem" }}
           >
-            เกิดข้อผิดพลาดที่ไม่คาดคิด / Unexpected error
+            <span lang="th">เกิดข้อผิดพลาดที่ไม่คาดคิด</span>
+            {" / "}
+            <span lang="en">Unexpected error</span>
           </h1>
           <p style={{ margin: "12px 0 0", lineHeight: 1.6 }}>
-            หน้าจอนี้ทำงานต่อไม่ได้ กรุณาลองใหม่ / This screen could not
-            continue. Please try again.
+            <span lang="th">หน้าจอนี้ทำงานต่อไม่ได้ กรุณาลองใหม่</span>
+            {" / "}
+            <span lang="en">
+              This screen could not continue. Please try again.
+            </span>
           </p>
-          <Button
+          <button
             type="button"
-            onClick={reset}
-            variant="default"
-            size="touch"
-            className="mt-5 border-0 font-bold"
+            onClick={retry}
             style={{
+              marginTop: "20px",
+              minHeight: "44px",
+              padding: "8px 16px",
+              border: 0,
+              borderRadius: "6px",
+              font: "inherit",
+              fontWeight: 700,
               color: "var(--global-error-accent-text)",
               background: "var(--global-error-accent)",
             }}
           >
-            ลองใหม่ / Try again
-          </Button>
+            <span lang="th">ลองใหม่</span>
+            {" / "}
+            <span lang="en">Try again</span>
+          </button>
         </main>
       </body>
     </html>

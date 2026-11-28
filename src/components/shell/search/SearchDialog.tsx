@@ -497,15 +497,68 @@ function SearchBody({
 
   return (
     <div className="flex max-h-[calc(100dvh-1.5rem)] min-h-0 flex-col gap-3 sm:max-h-[calc(min(42rem,80dvh)-2rem)]">
-      {/* Search owns its close so it shares the title's row and centre line;
-          other dialogs keep the shared corner close. */}
-      <div className="flex min-h-touch shrink-0 items-center justify-between gap-2 dense:min-h-control">
-        <DialogHeader className="min-w-0 pr-0">
-          <DialogTitle>{t(mode === "AI" ? "aiTitle" : "title")}</DialogTitle>
-          <DialogDescription className="sr-only">
-            {t("description")}
-          </DialogDescription>
-        </DialogHeader>
+      <DialogHeader className="sr-only">
+        <DialogTitle>{t(mode === "AI" ? "aiTitle" : "title")}</DialogTitle>
+        <DialogDescription>{t("description")}</DialogDescription>
+      </DialogHeader>
+      <div className="flex min-w-0 shrink-0 items-center gap-2">
+        <div className="relative min-w-0 flex-1">
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
+          />
+          <input
+            ref={inputRef}
+            type="text"
+            role="combobox"
+            aria-label={t("inputLabel")}
+            aria-expanded={results.length > 0}
+            aria-controls={listId}
+            aria-autocomplete="list"
+            aria-activedescendant={
+              activeId === null ? undefined : `${id}-${activeId}`
+            }
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint={mode === "AI" ? "send" : "go"}
+            maxLength={300}
+            placeholder={t(
+              mode === "AI"
+                ? "aiPlaceholder"
+                : canSearchPeople
+                  ? "placeholderPeople"
+                  : "placeholder",
+            )}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onCompositionStart={() => setComposing(true)}
+            onCompositionEnd={(event) => {
+              setComposing(false);
+              setQuery(event.currentTarget.value);
+            }}
+            onKeyDown={onKeyDown}
+            className={cn(
+              "min-h-touch w-full rounded-md border border-input bg-surface py-2 pl-9 text-base text-text outline-none placeholder:text-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring",
+              // Typed text stops short of the clear button.
+              query === "" ? "pr-3" : "pr-12 dense:pr-11",
+            )}
+            data-testid="global-search-input"
+          />
+          {query === "" ? null : (
+            <IconButton
+              label={t("clear")}
+              variant="ghost"
+              className="absolute inset-y-0 right-0 my-auto text-muted hover:text-text dense:right-1.5"
+              // The caret stays in the box: a click must not move focus here.
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={clear}
+              data-testid="global-search-clear"
+            >
+              <X aria-hidden="true" />
+            </IconButton>
+          )}
+        </div>
         <DialogClose asChild>
           <Button
             type="button"
@@ -518,64 +571,6 @@ function SearchBody({
             <X aria-hidden="true" className="size-4" />
           </Button>
         </DialogClose>
-      </div>
-      {/* The box has the row to itself: the AI is offered in the list. */}
-      <div className="relative min-w-0 shrink-0">
-        <Search
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
-        />
-        <input
-          ref={inputRef}
-          type="text"
-          role="combobox"
-          aria-label={t("inputLabel")}
-          aria-expanded={results.length > 0}
-          aria-controls={listId}
-          aria-autocomplete="list"
-          aria-activedescendant={
-            activeId === null ? undefined : `${id}-${activeId}`
-          }
-          autoComplete="off"
-          autoCorrect="off"
-          spellCheck={false}
-          enterKeyHint={mode === "AI" ? "send" : "go"}
-          maxLength={300}
-          placeholder={t(
-            mode === "AI"
-              ? "aiPlaceholder"
-              : canSearchPeople
-                ? "placeholderPeople"
-                : "placeholder",
-          )}
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          onCompositionStart={() => setComposing(true)}
-          onCompositionEnd={(event) => {
-            setComposing(false);
-            setQuery(event.currentTarget.value);
-          }}
-          onKeyDown={onKeyDown}
-          className={cn(
-            "min-h-touch w-full rounded-md border border-input bg-surface py-2 pl-9 text-base text-text outline-none placeholder:text-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring",
-            // Typed text stops short of the clear button.
-            query === "" ? "pr-3" : "pr-12 dense:pr-11",
-          )}
-          data-testid="global-search-input"
-        />
-        {query === "" ? null : (
-          <IconButton
-            label={t("clear")}
-            variant="ghost"
-            className="absolute inset-y-0 right-0 my-auto text-muted hover:text-text dense:right-1.5"
-            // The caret stays in the box: a click must not move focus here.
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={clear}
-            data-testid="global-search-clear"
-          >
-            <X aria-hidden="true" />
-          </IconButton>
-        )}
       </div>
 
       {aiAvailable && mode === "AI" ? (
