@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Camera, Flashlight, ScanBarcode, SwitchCamera } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -54,7 +54,12 @@ export function BarcodeCameraBox({
   children,
 }: {
   mode: "PACKAGES" | "LOCATION";
-  onCode: (code: string) => void;
+  /**
+   * Scoped intake. It may return a promise (a lookup) and `false` when it
+   * did not accept the code; connected-reader codes are then delivered one
+   * at a time, and a refused code is not remembered as a repeat.
+   */
+  onCode: (code: string) => unknown;
   onClose?: () => void;
   /** An explicit Start or Retry attempt, after disabled/startup gates pass. */
   onStart?: () => void;
@@ -106,6 +111,8 @@ export function BarcodeCameraBox({
   // Per-code repeat window, matching the camera: A, B, A within 1 s keeps
   // only the first A.
   const readerSeen = useRef(new Map<string, number>());
+  const readerQueue = useRef<{ code: string; at: number }[]>([]);
+  const readerDraining = useRef(false);
   if (disabled && reader) setReader(false);
   const {
     videoRef,
@@ -135,8 +142,13 @@ export function BarcodeCameraBox({
   function receive(code: string) {
     if (disabled) return;
     if (stopAfterScan) close();
-    onCode(code);
+    return onCode(code);
   }
+  // Queued reader codes are delivered through the latest render's intake.
+  const latestReceive = useRef(receive);
+  useLayoutEffect(() => {
+    latestReceive.current = receive;
+  });
   const failed = error !== null && error !== "TORCH";
   const preferFallback = preferCameraFallback || onTypeCode !== undefined;
   const cameraBlocked =
@@ -153,7 +165,29 @@ export function BarcodeCameraBox({
     for (const [oldCode, time] of seen)
       if (now - time >= 1000) seen.delete(oldCode);
     seen.set(code, now);
-    receive(code);
+    // A fast second scan waits for the first lookup instead of being lost.
+    readerQueue.current.push({ code, at: now });
+    void drainReader();
+  }
+  async function drainReader() {
+    if (readerDraining.current) return;
+    readerDraining.current = true;
+    try {
+      for (
+        let next = readerQueue.current.shift();
+        next;
+        next = readerQueue.current.shift()
+      ) {
+        const accepted = await Promise.resolve(
+          latestReceive.current(next.code),
+        ).catch(() => true);
+        // A refused code was not taken: a rescan must not be suppressed.
+        if (accepted === false && readerSeen.current.get(next.code) === next.at)
+          readerSeen.current.delete(next.code);
+      }
+    } finally {
+      readerDraining.current = false;
+    }
   }
   function openReader() {
     if (disabled) return;

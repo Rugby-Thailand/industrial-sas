@@ -428,3 +428,33 @@ it("suppresses an interleaved A/B/A reader repeat within one second per code, li
   });
   expect(onCode.mock.calls.at(-1)).toEqual(["CODE-A"]);
 });
+
+it("queues a fast second reader scan behind a pending lookup and never suppresses a refused code", async () => {
+  const user = userEvent.setup();
+  const pending: ((accepted?: boolean) => void)[] = [];
+  const onCode = vi.fn(
+    () =>
+      new Promise<boolean | undefined>((resolve) => {
+        pending.push((accepted) => resolve(accepted));
+      }),
+  );
+  renderWithIntl(
+    <BarcodeCameraBox mode="PACKAGES" onCode={onCode} connectedReader />,
+    { locale: "en", preserveProviders: true },
+  );
+  await user.click(
+    screen.getByRole("button", { name: "Scan with connected reader" }),
+  );
+  await user.keyboard("PKG-A{Enter}PKG-B{Enter}");
+  // The second code waits for the first lookup instead of being dropped.
+  expect(onCode.mock.calls).toEqual([["PKG-A"]]);
+  await act(async () => pending.shift()!());
+  await waitFor(() =>
+    expect(onCode.mock.calls).toEqual([["PKG-A"], ["PKG-B"]]),
+  );
+  // The intake refuses PKG-B (busy): an immediate rescan is accepted.
+  await act(async () => pending.shift()!(false));
+  await user.keyboard("PKG-B{Enter}");
+  await waitFor(() => expect(onCode).toHaveBeenCalledTimes(3));
+  expect(onCode.mock.calls[2]).toEqual(["PKG-B"]);
+});
