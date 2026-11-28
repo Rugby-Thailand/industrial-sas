@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery_experimental } from "convex/react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { FEATURES, type Feature } from "../../../convex/model/aiUsage/usage";
 import { useAiUsageAccess } from "@/components/providers/AiUsageAccessProvider";
@@ -337,17 +337,25 @@ function UsageReport({
   useEffect(() => {
     latestCriteria.current = viewIdentity;
   }, [viewIdentity]);
-  // Every save is one operation bound to this mounted report, its Clerk
-  // scope, route and view. A result that arrives after any of them changed
-  // (organization or member switch, navigation, another view, a newer save)
+  // Every save is one operation bound to an epoch of this mounted report.
+  // The epoch advances on any committed URL entry change (including Back,
+  // Forward and same-path query changes), Clerk scope change, view change
+  // or report denial, and never returns to an earlier value, so A -> B -> A
+  // still invalidates a save started in A. A result from an older epoch
   // writes no URL, copies nothing and reports nothing.
   const saveOperation = useRef(0);
   const mounted = useRef(true);
   const scopeIdentity = JSON.stringify(clerkScope ?? null);
-  const latestScope = useRef(scopeIdentity);
-  useEffect(() => {
-    latestScope.current = scopeIdentity;
-  }, [scopeIdentity]);
+  const authFailure =
+    query.status === "error" ? failureCodeOf(query.error) : "";
+  const reportDenied =
+    outcome?.ok === false ||
+    isOrganizationAccessDenial(authFailure) ||
+    authFailure === "TENANT_SCOPE_MISMATCH";
+  const epoch = useRef(0);
+  useLayoutEffect(() => {
+    epoch.current += 1;
+  }, [snapshot, scopeIdentity, viewIdentity, reportDenied]);
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -359,16 +367,18 @@ function UsageReport({
     if (!data || saved?.status === "saving") return;
     const dispatch = {
       operation: ++saveOperation.current,
+      epoch: epoch.current,
       criteria: latestCriteria.current,
-      scope: latestScope.current,
+      href: window.location.href,
       path: window.location.pathname,
     };
+    // The exact href also catches history changes the URL store was not
+    // told about.
     const current = () =>
       mounted.current &&
       saveOperation.current === dispatch.operation &&
-      latestCriteria.current === dispatch.criteria &&
-      latestScope.current === dispatch.scope &&
-      window.location.pathname === dispatch.path;
+      epoch.current === dispatch.epoch &&
+      window.location.href === dispatch.href;
     setSaved({ status: "saving", criteria: dispatch.criteria });
     let result;
     try {
@@ -426,13 +436,7 @@ function UsageReport({
     if (data && estimate)
       void exportJob.run(usageExportScope(data, scopedFilter, estimate));
   };
-  const authFailure =
-    query.status === "error" ? failureCodeOf(query.error) : "";
-  if (
-    outcome?.ok === false ||
-    isOrganizationAccessDenial(authFailure) ||
-    authFailure === "TENANT_SCOPE_MISMATCH"
-  ) {
+  if (reportDenied) {
     return <Notice tone="danger" role="alert" title={t("denied")} />;
   }
   const failed = query.status === "error" || (outcome !== undefined && !data);

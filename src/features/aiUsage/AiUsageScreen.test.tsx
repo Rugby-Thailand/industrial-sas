@@ -2889,6 +2889,67 @@ describe("saved AI usage views", () => {
       expect(window.location.search).toBe("?tab=x");
     });
 
+    it("ignores a save that finishes after the report was denied while access stayed ready", async () => {
+      const pending = deferred<unknown>();
+      state.createView.mockReturnValue(pending.promise);
+      const view = renderWithIntl(<AiUsageScreen />, {
+        locale: "en",
+        preserveProviders: true,
+      });
+      fireEvent.click(await pickPrivate());
+      // The access provider still says READY; only the report is refused.
+      expect(state.access.status).toBe("READY");
+      state.summary = {
+        ok: false,
+        requestId: "q",
+        code: "AUTHORIZATION_DENIED",
+      };
+      view.rerender(<AiUsageScreen />);
+      expect(
+        screen.getByText(
+          "You need AI usage report permission to view this page.",
+        ),
+      ).toBeVisible();
+      await act(async () => pending.resolve(ok({ ok: true, viewKey: KEY })));
+      expect(window.location.search).toBe("?tab=x");
+      expect(writeText).not.toHaveBeenCalled();
+      expect(screen.queryByText(/Saved view link/)).toBeNull();
+      expect(screen.queryByText(/could not be saved/)).toBeNull();
+    });
+
+    it("ignores a save after the view changed and came back (A to B to A)", async () => {
+      const pending = deferred<unknown>();
+      state.createView.mockReturnValue(pending.promise);
+      renderWithIntl(<AiUsageScreen />, { locale: "en" });
+      fireEvent.click(await pickPrivate());
+      fireEvent.click(screen.getByRole("button", { name: /Report period/ }));
+      const dialog = await screen.findByRole("dialog");
+      fireEvent.click(within(dialog).getByRole("radio", { name: "Today" }));
+      fireEvent.click(within(dialog).getByRole("button", { name: "Apply" }));
+      await waitFor(() =>
+        expect(window.location.search).toBe("?tab=x&period=today"),
+      );
+      fireEvent.click(
+        screen.getByRole("button", { name: "Remove Report period" }),
+      );
+      await waitFor(() => expect(window.location.search).toBe("?tab=x"));
+      // Same view and URL as at dispatch, but a later epoch.
+      await act(async () => pending.resolve(ok({ ok: true, viewKey: KEY })));
+      expect(window.location.search).toBe("?tab=x");
+      expect(writeText).not.toHaveBeenCalled();
+    });
+
+    it("ignores a save after a same-path history change it was not told about", async () => {
+      const pending = deferred<unknown>();
+      state.createView.mockReturnValue(pending.promise);
+      renderWithIntl(<AiUsageScreen />, { locale: "en" });
+      fireEvent.click(await pickPrivate());
+      window.history.replaceState(null, "", "/en/ai-usage?tab=y");
+      await act(async () => pending.resolve(ok({ ok: true, viewKey: KEY })));
+      expect(window.location.search).toBe("?tab=y");
+      expect(writeText).not.toHaveBeenCalled();
+    });
+
     it("ignores a save superseded by a change of view", async () => {
       const pending = deferred<unknown>();
       state.createView.mockReturnValue(pending.promise);
