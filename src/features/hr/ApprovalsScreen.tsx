@@ -317,7 +317,8 @@ function EmployeeDays({ row }: { readonly row: DaysRowValue }) {
           <Clock className="size-6" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold text-text">
+          {/* An unbroken long name wraps; it never hides the code. */}
+          <span className="block text-sm font-semibold wrap-anywhere text-text">
             {`${row.employeeName} · ${row.employeeCode}`}
           </span>
           <span className="block text-xs leading-relaxed wrap-anywhere text-muted">

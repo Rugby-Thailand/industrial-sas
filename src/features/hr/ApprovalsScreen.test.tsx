@@ -343,6 +343,34 @@ describe("approvals inbox", () => {
     });
   });
 
+  it("wraps a 100-character unbroken employee name so its code is never pushed out of the row", () => {
+    const long = "ส".repeat(100);
+    state.query.mockImplementation((name: string) =>
+      name === pageName
+        ? envelope({
+            ok: true,
+            status: "ready",
+            isDone: true,
+            continueCursor: "",
+            scanned: 1,
+            today: "2026-10-12",
+            page: [
+              { ...days, employeeName: long },
+              { ...leave("l9", "LEAVE", "2026-10-13"), employeeName: long },
+            ],
+          })
+        : undefined,
+    );
+    window.history.pushState({}, "", "/th/hr/approvals");
+    renderWithIntl(<App />, { locale: "th", workspace: false });
+    for (const code of ["EMP-007", "EMP-l9"]) {
+      const label = screen.getByText(`${long} · ${code}`);
+      // Collapsed rows have no room to scroll sideways: the label breaks.
+      expect(label).toHaveClass("wrap-anywhere");
+      expect(label.parentElement).toHaveClass("min-w-0");
+    }
+  });
+
   it("lists every kind of waiting work behind plain type chips", () => {
     window.history.pushState({}, "", "/en/hr/approvals");
     renderWithIntl(<App />, { locale: "en", workspace: false });

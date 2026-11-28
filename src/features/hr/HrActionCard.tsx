@@ -66,12 +66,7 @@ export function HrActionCard({
         <Icon className={cn("size-6", compactOnMobile && "max-sm:size-4")} />
       </span>
       <span className="min-w-0 flex-1">
-        <span
-          className={cn(
-            "block text-sm font-semibold text-text",
-            compactOnMobile && "wrap-anywhere",
-          )}
-        >
+        <span className="block text-sm font-semibold wrap-anywhere text-text">
           {label}
         </span>
         {description === undefined ? null : (
