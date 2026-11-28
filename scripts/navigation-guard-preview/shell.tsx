@@ -70,6 +70,7 @@ export function Shell({ children }: { readonly children: ReactNode }) {
     pathname === "/finished-goods/packages/scan" ||
     pathname === "/finished-goods/pallets/fixture-intake-stored" ||
     pathname === "/finished-goods/pallets/fixture-intake-next/storage" ||
+    pathname === "/hr/notifications" ||
     storageFailure
   ) {
     return (
