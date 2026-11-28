@@ -230,3 +230,53 @@ test("the menu's Review link consumes the menu entry before routing, so Back ret
   await page.goBack();
   await expect.poll(() => here(page)).toBe(ORIGIN);
 });
+
+test("keyboard Confirm keeps focus inside the confirmation while pending; native Back waits for the result", async ({
+  page,
+}) => {
+  const { requests, release } = await holdActivation(page, "fulfil");
+  try {
+    const { actions } = await focusActions(page);
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    const confirmation = page.getByRole("dialog", {
+      name: "Activate FIXTURE?",
+    });
+    await expect(
+      confirmation.getByRole("button", { name: "Cancel" }),
+    ).toBeFocused();
+    // WebKit on macOS does not Tab to buttons by default; focus directly.
+    const confirm = confirmation.getByRole("button", {
+      name: "Activate building",
+    });
+    await confirm.focus();
+    await expect(confirm).toBeFocused();
+    await page.keyboard.press("Enter");
+    const pending = confirmation.getByRole("button", {
+      name: "Saving status…",
+    });
+    await expect(pending).toBeFocused();
+    await expect.poll(() => requests.length).toBe(1);
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Tab");
+    // Focus never leaves the dialog for the document body.
+    expect(
+      await page.evaluate(() =>
+        Boolean(document.activeElement?.closest('[role="dialog"]')),
+      ),
+    ).toBe(true);
+    await page.evaluate(() => window.history.back());
+    await expect(confirmation).toBeVisible();
+    // The blocked Back restores the confirmation's own entry (history.forward).
+    await expect.poll(() => page.url()).toMatch(/overlay/);
+    expect(requests).toHaveLength(1);
+    release();
+    await expect(confirmation).toHaveCount(0);
+    await expect(actions).toBeFocused();
+    await expect.poll(() => here(page)).toBe("/en/storage-catalogue");
+    await page.goBack();
+    await expect.poll(() => here(page)).toBe(ORIGIN);
+  } finally {
+    release();
+  }
+});

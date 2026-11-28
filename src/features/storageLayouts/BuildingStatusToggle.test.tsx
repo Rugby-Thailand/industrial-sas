@@ -282,7 +282,8 @@ describe("building status control", () => {
     const confirm = within(screen.getByRole("dialog")).getByRole("button", {
       name: /Saving status/,
     });
-    expect(confirm).toBeDisabled();
+    // Inert but focusable, so keyboard focus stays inside the dialog.
+    expect(confirm).toHaveAttribute("aria-disabled", "true");
     // Focusable for focus return, but announced and inert while saving.
     expect(
       screen.getByRole("button", {
@@ -422,7 +423,8 @@ describe("catalogue status control", () => {
     const confirm = within(screen.getByRole("dialog")).getByRole("button", {
       name: /Saving status/,
     });
-    expect(confirm).toBeDisabled();
+    // Inert but focusable, so keyboard focus stays inside the dialog.
+    expect(confirm).toHaveAttribute("aria-disabled", "true");
     // Focusable for focus return, but announced and inert while saving.
     expect(
       screen.getByRole("button", {
