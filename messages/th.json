@@ -1488,7 +1488,7 @@
       "view-locked-units-in-batch-management": "ดูหน่วยที่ล็อกในหน้าจัดการชุด",
       "this-batch-changed-again-after-your-save": "ชุดนี้มีการเปลี่ยนแปลงอีกหลังจากคุณบันทึก",
       "continue-to-review-the-current-batch-before-printing-labels": "ฉลากจากการบันทึกของคุณอาจถูกแทนที่แล้ว ทำต่อเพื่อตรวจสอบชุดปัจจุบันก่อนพิมพ์ฉลาก",
-      "print-labels-from-batch-management": "พิมพ์ฉลากจากหน้าจัดการชุด",
+      "open-batch-management": "เปิดหน้าจัดการชุด",
       "changes-applied-to-the-latest-version-review-then-save": "นำการแก้ไขไปใช้กับฉบับล่าสุดแล้ว ตรวจสอบแล้วบันทึกหรือยืนยัน",
       "local-recovery-could-not-be-saved": "ไม่สามารถบันทึกข้อมูลกู้คืนในเบราว์เซอร์",
       "draft-saved-no-storage-units-have-been-created": "บันทึกฉบับร่างแล้ว ยังไม่ได้สร้างหน่วยจัดเก็บ",

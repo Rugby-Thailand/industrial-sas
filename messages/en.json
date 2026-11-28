@@ -1488,7 +1488,7 @@
       "view-locked-units-in-batch-management": "View locked units in batch management",
       "this-batch-changed-again-after-your-save": "This batch changed again after your save",
       "continue-to-review-the-current-batch-before-printing-labels": "The labels from your save may already be replaced. Continue to review the current batch before printing labels.",
-      "print-labels-from-batch-management": "Print labels from batch management",
+      "open-batch-management": "Open batch management",
       "changes-applied-to-the-latest-version-review-then-save": "Changes applied to the latest version. Review them, then save or confirm.",
       "local-recovery-could-not-be-saved": "Local recovery could not be saved.",
       "draft-saved-no-storage-units-have-been-created": "Draft saved. No storage units have been created.",

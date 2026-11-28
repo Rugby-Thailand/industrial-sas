@@ -1365,7 +1365,7 @@ function PackingForm({
                   className="text-link underline"
                   href={productPath(product._id, crossWarehouseId)}
                 >
-                  {t("copy.print-labels-from-batch-management")}
+                  {t("copy.open-batch-management")}
                 </Link>
               )}
             </section>
@@ -1511,8 +1511,12 @@ function PackingForm({
               "copy.retry-the-same-request-to-recover-the-result-safely-do-not-start-a-new-b",
             )}
             action={
-              <Button disabled={op.busy} onClick={() => void sendRepack()}>
-                {t("copy.retry-saved-request")}
+              <Button
+                aria-disabled={op.busy || undefined}
+                aria-busy={op.busy || undefined}
+                onClick={() => void sendRepack()}
+              >
+                {op.busy ? t("copy.saving") : t("copy.retry-saved-request")}
               </Button>
             }
           />
@@ -2300,10 +2304,12 @@ function PackingForm({
             </Button>
             <Button
               disabled={
-                op.busy ||
-                (!draft.pending &&
-                  (!editable || Boolean(issue || draft.splitPending)))
+                !op.busy &&
+                !draft.pending &&
+                (!editable || Boolean(issue || draft.splitPending))
               }
+              aria-disabled={op.busy || undefined}
+              aria-busy={op.busy || undefined}
               onClick={() => void send("commit")}
             >
               {op.busy

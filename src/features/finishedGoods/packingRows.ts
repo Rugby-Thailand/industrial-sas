@@ -470,8 +470,14 @@ export function reapplyPlan(
     const l = at(local, id),
       r = remote.packages[index]!,
       b = at(base, id);
-    if (!l || packageIdentity(l) === packageIdentity(r)) return;
-    if (!b || packageIdentity(b) !== packageIdentity(r)) {
+    if (!l) return;
+    const localValue = packageIdentity(l);
+    const remoteValue = packageIdentity(r);
+    const startingValue = b && packageIdentity(b);
+    // An untouched row has no local intent, even if a concurrent save
+    // normalized its confirmation or another saved field.
+    if (localValue === remoteValue || localValue === startingValue) return;
+    if (startingValue !== remoteValue) {
       if (!plan.blocks.includes("CONFLICT")) plan.blocks.push("CONFLICT");
       return;
     }

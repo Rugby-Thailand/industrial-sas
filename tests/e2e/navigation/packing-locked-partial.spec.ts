@@ -118,9 +118,6 @@ for (const locale of ["en", "th"] as const) {
     ).toBeVisible({ timeout: 10_000 });
 
     // Remount: the exact stored request is retried and replays its receipt.
-    await page.evaluate(() =>
-      sessionStorage.removeItem("packing-locked-delay"),
-    );
     await page.reload();
     await ready(page);
     const retry = page.getByRole("button", {
@@ -128,6 +125,9 @@ for (const locale of ["en", "th"] as const) {
     });
     await retry.focus();
     await page.keyboard.press("Enter");
+    const replaying = page.getByRole("button", { name: copy.saving });
+    await expect(replaying).toHaveAttribute("aria-busy", "true");
+    await expect(replaying).toBeFocused();
     await expect(
       page.getByRole("heading", { name: copy["available-units-saved"] }),
     ).toBeVisible();

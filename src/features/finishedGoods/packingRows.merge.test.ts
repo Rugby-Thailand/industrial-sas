@@ -265,3 +265,34 @@ describe("reapplyPlan", () => {
     expect(() => repackPayload(plan(saved), "batch-a", 3, "req")).toThrow();
   });
 });
+
+it("lets an eligible B edit proceed when concurrent C-to-D repack normalizes untouched A", () => {
+  const checked = {
+    quantity: 50,
+    lengthMm: 1000,
+    widthMm: 1000,
+    heightMm: 1000,
+    dimensionsChecked: true,
+  };
+  const unchecked = { ...checked, dimensionsChecked: false };
+  const batch = {
+    totalQuantity: 150,
+    storageFormat: "PALLET" as const,
+    splitMode: "MANUAL" as const,
+    simplePacking: true,
+    packages: [unchecked, checked, checked],
+  };
+  const base = savedSnapshot(batch, 1, ["A", "B", "C"]);
+  const local = {
+    ...base,
+    packages: [unchecked, { ...checked, lengthMm: 1200 }, checked],
+  };
+  const remote = savedSnapshot(
+    { ...batch, packages: [checked, checked, checked] },
+    2,
+    ["A", "B", "D"],
+  );
+  expect(
+    reapplyPlan(base, local, remote, (id) => id !== "A", "PCS"),
+  ).toMatchObject({ ready: true, blocks: [], eligible: [{ unitId: "B" }] });
+});
