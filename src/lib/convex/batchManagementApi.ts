@@ -9,6 +9,9 @@ export const batchManagementRefs = {
   applyMeasurementDefault: clientRef(
     api.finishedGoods.batchManagement.applyMeasurementDefault,
   ),
+  overrideUnitMeasurement: clientRef(
+    api.finishedGoods.batchManagement.overrideUnitMeasurement,
+  ),
 };
 export type ManagedBatch = NonNullable<
   RefValue<typeof batchManagementRefs.get>

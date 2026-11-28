@@ -1735,7 +1735,24 @@
       "retry": "Retry confirmed request",
       "discard-pending": "Discard and start again",
       "none-applied": "No unit was changed",
-      "measure-action": "Measure same-size units"
+      "measure-action": "Measure same-size units",
+      "reason-CHANGED": "Changed after review",
+      "missing-selected": "No longer part of this batch: remove it before reviewing",
+      "storage-unavailable": "This device could not keep a recovery copy of the request, so it was not sent. Free browser storage or allow site data, then try again.",
+      "refused-title": "Nothing was changed",
+      "refused-stale": "The batch or a selected unit changed before this was saved. Load the current batch and review again.",
+      "load-current": "Load current and review again",
+      "lock-review": "Finish or go back from the open review before switching.",
+      "lock-measure": "Finish or clear the same-size measurement before editing packing.",
+      "lock-repack": "Finish or discard the packing changes before measuring same-size units.",
+      "correct-size": "Correct size",
+      "correcting": "Correcting {code} only. Its label, quantity and batch position stay the same.",
+      "cancel-correction": "Cancel correction",
+      "confirm-correction": "Correct {code} to {size}",
+      "apply-correction": "Correct {code}",
+      "corrected": "{code} corrected",
+      "suggested": "Suggested size from {code}: {size}",
+      "use-suggested": "Use suggested size"
     }
   },
   "JobScan": {

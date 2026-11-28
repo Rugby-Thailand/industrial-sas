@@ -10,6 +10,14 @@ The schema changes are additive optional fields: `finishedGoodsBatchRevisions.me
 
 Deploy the backend first, then the frontend. Rollback: remove or hide the frontend same-size panel, which stops new prefills. Leave the mutation and both optional fields deployed. Measured values, the inherited `measurementBatchRevision` marker and the revision receipts are history: never delete or reset them. A later correction through the batch editor replaces the unit and records a new revision as before.
 
+Later additive changes in the same release, all optional or new:
+
+- `applyMeasurementDefault` accepts an optional `expectedUnitVersions` list (`unitId`, reviewed `updatedAt`) for exactly the selected units. A unit whose version changed since review is skipped as `CHANGED`. A lost all-skipped answer (`NO_ELIGIBLE_UNITS`, whose `reason` is the JSON skip list) therefore cannot turn into an assignment when a retry arrives after a hold is released. Older clients that omit the list keep the earlier behavior.
+- `finishedGoods/batchManagement:overrideUnitMeasurement` (`contractVersion: 1`) corrects one current unit in place. It keeps the unit's ID, label and quantity and requires the reviewed `expectedUnitVersion`. A held placement, active move, stack support, stored or reserved unit refuses with `BATCH_NOT_EDITABLE` and the lock as `reason`; a changed unit refuses with `UNIT_CHANGED`. It records `finishedGoodsBatchRevisions.measurementOverride` with the replaced values (an additive optional field) and advances the batch revision once. Exact replays return the same receipt.
+- The client pins a sent request in browser storage under the signed-in user, organization, warehouse and batch before transport. It replays only that exact request after an explicit review and treats any definitive refusal as answered. This involves no server state.
+
+Rollback for these: hide the frontend same-size panel and correction action. Leave both commands and the optional fields deployed, and keep their receipts and markers as history. Stored browser pins are inert without the panel.
+
 ## AI usage and leave review reads
 
 AI usage access, reports, and dimension lookups accept an optional `expectedClerkScope` containing the Clerk organization and user IDs the frontend last observed. The backend compares both with the authenticated session before reading report data. A scope mismatch stops the read. `aiUsage/reports:summary` also accepts a retry key so an explicit retry can issue a fresh read. Old tabs may omit both arguments and keep their existing authorization checks.

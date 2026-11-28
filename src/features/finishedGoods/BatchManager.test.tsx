@@ -96,6 +96,7 @@ import {
   reservedPalletDetail,
   querySuccess,
   writeSuccess as success,
+  writeFailure as failedWrite,
 } from "@tests/fixtures/finished-goods-ui";
 import { BatchManager } from "./BatchManager";
 import { ProductBatches } from "./ProductBatches";
@@ -1582,4 +1583,246 @@ it("never opens an empty or hidden same-size review from a direct marker, remoun
     view.unmount();
     stop();
   }
+});
+
+const PIN_KEY =
+  "fg-batch-measure-pin:batch-measure:user-a:org-a:warehouse-a:batch-a";
+function reviewAllSameSize() {
+  fillSameSize();
+  confirmSameSize();
+  fireEvent.click(screen.getByRole("button", { name: "Review dimensions" }));
+}
+it("recovers an uncertain same-size request after reload and replays it only on explicit review", async () => {
+  sameSizeBatch();
+  mocks.write.mockRejectedValueOnce(new Error("OFFLINE"));
+  const first = showOwned("view");
+  reviewAllSameSize();
+  fireEvent.click(screen.getByRole("button", { name: "Apply to 3 units" }));
+  await screen.findByRole("button", { name: "Retry confirmed request" });
+  const sentArgs = mocks.write.mock.calls[0]![1];
+  expect(JSON.parse(localStorage.getItem(PIN_KEY)!)).toMatchObject({
+    v: 1,
+    actor: "batch-measure:user-a",
+    orgId: "org-a",
+    labels: { "u-1": "P-101", "u-2": "P-102", "u-3": "P-103" },
+  });
+  // The tab closes and reopens on the stale review URL.
+  first.view.unmount();
+  first.stop();
+  mocks.write.mockResolvedValueOnce(sameSizeReceipt);
+  const { view, stop } = showOwned("view");
+  try {
+    window.history.replaceState(
+      window.history.state,
+      "",
+      `${window.location.pathname}${window.location.search}&batchMeasureReview=1${window.location.hash}`,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Same-size dimensions" }),
+    );
+    const pending = screen.getByRole("region", {
+      name: "A confirmed request may already be saved",
+    });
+    expect(
+      screen.queryByRole("region", { name: "Confirm same-size dimensions" }),
+    ).toBeNull();
+    expect(mocks.write).toHaveBeenCalledTimes(1);
+    expect(screen.getByLabelText(/^Length \(m\)(?! ·)/)).toBeDisabled();
+    fireEvent.click(
+      within(pending).getByRole("button", { name: "Review confirmed request" }),
+    );
+    expect(screen.getByText("Units: P-101, P-102, P-103")).toBeVisible();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Retry confirmed request" }),
+    );
+    await screen.findByText("Dimensions applied to 2 units");
+    expect(mocks.write.mock.calls[1]![1]).toEqual(sentArgs);
+    expect(localStorage.getItem(PIN_KEY)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await screen.findByText("Manager closed");
+  } finally {
+    view.unmount();
+    stop();
+  }
+});
+it("never restores another account's or a tampered same-size request", () => {
+  sameSizeBatch();
+  const pin = {
+    v: 1,
+    actor: "batch-measure:user-a",
+    orgId: "org-a",
+    kind: "default",
+    labels: { "u-1": "P-101" },
+    requestId: "11111111-1111-1111-1111-111111111111",
+    args: {
+      warehouseId: "warehouse-a",
+      batchId: "batch-a",
+      expectedRevision: 1,
+      lengthMm: 1200,
+      widthMm: 1000,
+      heightMm: 900,
+      dimensionsChecked: true,
+      unitIds: ["u-1"],
+      expectedUnitVersions: [{ unitId: "u-1", updatedAt: 1 }],
+    },
+  };
+  localStorage.setItem(
+    PIN_KEY,
+    JSON.stringify({
+      ...pin,
+      key: JSON.stringify({ ...pin.args, lengthMm: 1 }),
+    }),
+  );
+  const tampered = render(component());
+  fireEvent.click(screen.getByRole("button", { name: "Same-size dimensions" }));
+  expect(
+    screen.queryByRole("region", {
+      name: "A confirmed request may already be saved",
+    }),
+  ).toBeNull();
+  tampered.unmount();
+  localStorage.setItem(
+    PIN_KEY,
+    JSON.stringify({ ...pin, key: JSON.stringify(pin.args) }),
+  );
+  mocks.actorId = "user-b";
+  render(component());
+  fireEvent.click(screen.getByRole("button", { name: "Same-size dimensions" }));
+  expect(
+    screen.queryByRole("region", {
+      name: "A confirmed request may already be saved",
+    }),
+  ).toBeNull();
+  expect(screen.getByLabelText(/^Length \(m\)(?! ·)/)).toBeEnabled();
+  // The other account's recovery copy is left for that account.
+  expect(localStorage.getItem(PIN_KEY)).not.toBeNull();
+  mocks.actorId = "user-a";
+});
+it("treats a stale refusal as answered: it unpins the request and offers a fresh review", async () => {
+  sameSizeBatch();
+  mocks.write.mockResolvedValueOnce(failedWrite("STALE_REVISION"));
+  const { view, stop } = showOwned("view");
+  try {
+    reviewAllSameSize();
+    fireEvent.click(screen.getByRole("button", { name: "Apply to 3 units" }));
+    await screen.findByText("Nothing was changed");
+    expect(localStorage.getItem(PIN_KEY)).toBeNull();
+    await waitFor(() =>
+      expect(
+        new URLSearchParams(window.location.search).has("batchMeasureReview"),
+      ).toBe(false),
+    );
+    expect(
+      screen.queryByRole("button", { name: "Retry confirmed request" }),
+    ).toBeNull();
+    // The answered review is consumed: the unsaved draft is still protected.
+    expect(screen.getByLabelText(/^Length \(m\)(?! ·)/)).toHaveValue(1.2);
+    measureLive([]);
+    view.rerender(ownedTree("view"));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Load current and review again" }),
+    );
+    confirmSameSize();
+    mocks.write.mockResolvedValueOnce(sameSizeReceipt);
+    fireEvent.click(screen.getByRole("button", { name: "Review dimensions" }));
+    fireEvent.click(screen.getByRole("button", { name: "Apply to 3 units" }));
+    await screen.findByText("Dimensions applied to 2 units");
+    const [stale, fresh] = mocks.write.mock.calls.map(
+      (call) => call[1] as { requestId: string; expectedRevision: number },
+    );
+    expect(fresh!.expectedRevision).toBe(2);
+    expect(fresh!.requestId).not.toBe(stale!.requestId);
+  } finally {
+    view.unmount();
+    stop();
+  }
+});
+it("keeps a replaced selected unit's label and requires removing it before a new review", () => {
+  sameSizeBatch();
+  const view = render(component());
+  fillSameSize();
+  // Another repack replaced P-101 with a new unit and advanced the revision.
+  data = {
+    ...data,
+    batch: { ...data.batch, revision: 2 },
+    units: data.units.map((unit) =>
+      unit._id === "u-1" ? { ...unit, _id: "u-9", code: "P-109" } : unit,
+    ),
+  };
+  view.rerender(component());
+  fireEvent.click(
+    screen.getByRole("button", { name: "Use the current batch" }),
+  );
+  const removed = screen.getByRole("checkbox", { name: /P-101/ });
+  expect(removed).toBeChecked();
+  expect(
+    screen.getByText(
+      "No longer part of this batch: remove it before reviewing",
+    ),
+  ).toBeVisible();
+  confirmSameSize();
+  expect(
+    screen.getByRole("button", { name: "Review dimensions" }),
+  ).toBeDisabled();
+  fireEvent.click(removed);
+  confirmSameSize();
+  fireEvent.click(screen.getByRole("button", { name: "Review dimensions" }));
+  expect(screen.getByText("Units: P-102, P-103")).toBeVisible();
+});
+it("explains why a batch tab is locked next to the tabs", () => {
+  sameSizeBatch();
+  render(component());
+  fillSameSize();
+  const repack = screen.getByRole("button", { name: "Edit available units" });
+  expect(repack).toBeDisabled();
+  expect(repack).toHaveAccessibleDescription(
+    "Finish or clear the same-size measurement before editing packing.",
+  );
+});
+it("corrects one measured unit in place through the versioned override", async () => {
+  sameSizeBatch();
+  mocks.write.mockResolvedValueOnce({
+    ...sameSizeReceipt,
+    value: { ...sameSizeReceipt.value, applied: ["u-5"], skipped: [] },
+  } as typeof sameSizeReceipt);
+  render(component());
+  fireEvent.click(screen.getByRole("button", { name: "Same-size dimensions" }));
+  fireEvent.click(screen.getByRole("button", { name: "Correct size · P-105" }));
+  expect(screen.getByLabelText(/^Height \(m\)(?! ·)/)).toHaveValue(1.4);
+  fireEvent.change(screen.getByLabelText(/^Height \(m\)(?! ·)/), {
+    target: { value: "1.3" },
+  });
+  confirmSameSize();
+  fireEvent.click(screen.getByRole("button", { name: "Review dimensions" }));
+  expect(
+    screen.getByText("Correct P-105 to 1.2 m × 1 m × 1.3 m"),
+  ).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Correct P-105" }));
+  await screen.findByText("P-105 corrected");
+  const [name, args] = mocks.write.mock.calls[0]!;
+  expect(name).toBe("finishedGoods/batchManagement:overrideUnitMeasurement");
+  expect(args).toMatchObject({
+    unitId: "u-5",
+    expectedUnitVersion: data.units[4]!.updatedAt,
+    contractVersion: 1,
+    lengthMm: 1200,
+    widthMm: 1000,
+    heightMm: 1300,
+    dimensionsChecked: true,
+  });
+  expect(args).not.toHaveProperty("weightKg");
+});
+it("suggests the batch's known size without applying or confirming it", () => {
+  sameSizeBatch();
+  render(component());
+  fireEvent.click(screen.getByRole("button", { name: "Same-size dimensions" }));
+  expect(
+    screen.getByText("Suggested size from P-105: 1.2 m × 1 m × 1.4 m"),
+  ).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Use suggested size" }));
+  expect(screen.getByLabelText(/^Height \(m\)(?! ·)/)).toHaveValue(1.4);
+  expect(
+    screen.getByRole("checkbox", { name: /All selected units/ }),
+  ).not.toBeChecked();
+  expect(mocks.write).not.toHaveBeenCalled();
 });
