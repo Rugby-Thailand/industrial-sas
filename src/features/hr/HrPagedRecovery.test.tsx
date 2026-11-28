@@ -517,7 +517,7 @@ describe("filter flags restored with their pages", () => {
     );
     window.history.replaceState(null, "", "/en/hr/notifications");
     const first = renderWithIntl(<HrNotificationsScreen />, { locale: "en" });
-    fireEvent.click(screen.getByLabelText("Unread notifications only"));
+    fireEvent.click(screen.getByRole("button", { name: "Unread" }));
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(callsOf(LIST).at(-1)).toEqual({
       limit: 20,
@@ -527,7 +527,10 @@ describe("filter flags restored with their pages", () => {
     first.unmount();
     state.query.mockClear();
     renderWithIntl(<HrNotificationsScreen />, { locale: "en" });
-    expect(screen.getByLabelText("Unread notifications only")).toBeChecked();
+    expect(screen.getByRole("button", { name: "Unread" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     expect(callsOf(LIST)[0]).toEqual({
       limit: 20,
       unreadOnly: true,

@@ -93,6 +93,14 @@ export function useMutation(reference: Reference) {
       return result;
     };
   }
+  if (name === "hr/notifications:markOne") {
+    return async (args: unknown) => {
+      const result = synthetic?.(name, args);
+      if (result === undefined)
+        throw new Error("Notification fixture writes are disabled");
+      return result;
+    };
+  }
   if (name === "customers/writes:createCustomer") {
     return async (args: unknown) => {
       const response = await fetch("/fixture-save?write=create-customer", {

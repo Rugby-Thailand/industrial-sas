@@ -39,8 +39,17 @@ vi.mock("@/components/providers/HrAccessProvider", () => ({
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
   usePathname: () => "/hr/announcements",
-  Link: ({ children, href }: { children: ReactNode; href: string }) => (
-    <a href={href}>{children}</a>
+  Link: ({
+    children,
+    href,
+    ...props
+  }: {
+    children: ReactNode;
+    href: string;
+  }) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
   ),
 }));
 import {
@@ -289,7 +298,7 @@ it("reading one notification records only notification status and keeps a safe l
     }),
   );
   renderWithIntl(<HrNotificationsScreen />, { locale: "en" });
-  expect(screen.getByRole("link", { name: "Open record" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "Safety briefing" })).toHaveAttribute(
     "href",
     "/hr/announcements/notice-1",
   );
@@ -627,4 +636,132 @@ it("nested receipt Back retains the announcement draft, while editor Back still 
   } finally {
     stop();
   }
+});
+const notificationPage = (
+  items: readonly Record<string, unknown>[],
+  unreadCount = items.filter((item) => item.unread).length,
+  unreadCountComplete = true,
+) =>
+  envelope({
+    ok: true,
+    items,
+    nextCursor: null,
+    unreadCount,
+    unreadCountComplete,
+  });
+const notice = (id: string, unread: boolean, title = `Notice ${id}`) => ({
+  _id: id,
+  title,
+  createdAt: Date.UTC(2026, 10, 2, 3),
+  unread,
+  event: "ANNOUNCEMENT_PUBLISHED",
+  announcementId: `announcement-${id}`,
+});
+it("compact notification rows keep opening and marking read as separate keyboard stops", () => {
+  state.query.mockReturnValue(
+    notificationPage([
+      notice("a", true, "Safety briefing"),
+      { ...notice("b", false), event: "OTHER", title: "Archived note" },
+    ]),
+  );
+  renderWithIntl(<HrNotificationsScreen />, { locale: "en" });
+  const rows = screen.getAllByTestId("hr-notification");
+  expect(rows).toHaveLength(2);
+  const open = screen.getByRole("link", { name: "Safety briefing" });
+  const mark = screen.getByRole("button", { name: "Mark read" });
+  expect(open).toHaveAttribute("href", "/hr/announcements/announcement-a");
+  expect(mark).toHaveAccessibleDescription("Safety briefing");
+  // Two independent native focus stops: the link is not inside the button.
+  expect(open.closest("button")).toBeNull();
+  expect(mark.closest("a")).toBeNull();
+  expect(rows[0]).toHaveTextContent("Unread");
+  // A read row offers no action and no badge; its title is plain text.
+  expect(rows[1]!.querySelector("button")).toBeNull();
+  expect(rows[1]).not.toHaveTextContent("Unread");
+  expect(screen.queryByRole("link", { name: "Archived note" })).toBeNull();
+});
+it("the Unread view is an explicit URL view and the bulk action stays bounded", () => {
+  state.query.mockImplementation(
+    (_name: string, args: { unreadOnly: boolean }) =>
+      notificationPage(args.unreadOnly ? [notice("a", true)] : [], 20, false),
+  );
+  window.history.replaceState(
+    { appNavigationIndex: 0 },
+    "",
+    "/en/hr/notifications",
+  );
+  renderWithIntl(<HrNotificationsScreen />, { locale: "en" });
+  const view = screen.getByRole("group", { name: "Notification filters" });
+  expect(view).toContainElement(screen.getByRole("button", { name: "All" }));
+  expect(screen.getByRole("button", { name: "All" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Unread" }));
+  expect(window.location.search).toBe("?unread=1");
+  expect(screen.getByRole("button", { name: "Unread" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  expect(state.query.mock.calls.at(-1)?.[1]).toMatchObject({
+    unreadOnly: true,
+  });
+  // An incomplete count never claims an exact total.
+  expect(screen.getByText("20+ unread")).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: "Mark up to 500 read" }),
+  ).toBeEnabled();
+});
+it("marking an unread notice keeps focus in the list and a lost write retries the same request", async () => {
+  let rows = [notice("a", true), notice("b", true)];
+  state.query.mockImplementation(() => notificationPage(rows));
+  window.history.replaceState(
+    { appNavigationIndex: 0 },
+    "",
+    "/en/hr/notifications?unread=1",
+  );
+  state.mutation.mockReset();
+  state.mutation
+    .mockRejectedValueOnce(new Error("connection lost"))
+    .mockResolvedValueOnce(envelope({ written: true }));
+  const view = renderWithIntl(<HrNotificationsScreen />, {
+    locale: "en",
+    preserveProviders: true,
+  });
+  const [first] = screen.getAllByRole("button", { name: "Mark read" });
+  first!.focus();
+  fireEvent.click(first!);
+  await screen.findByTestId("hr-write-uncertain");
+  // The unknown outcome keeps the row and moves focus to its safe retry.
+  expect(screen.getAllByTestId("hr-notification")).toHaveLength(2);
+  const retry = screen.getByRole("button", { name: "Try again safely" });
+  await waitFor(() => expect(retry).toHaveFocus());
+  fireEvent.click(retry);
+  await waitFor(() => expect(state.mutation).toHaveBeenCalledTimes(2));
+  expect(state.mutation.mock.calls[1]).toEqual(state.mutation.mock.calls[0]);
+  // The server removes the read notice from the Unread view.
+  rows = [notice("b", true)];
+  view.rerender(<HrNotificationsScreen />);
+  await waitFor(() =>
+    expect(screen.getByRole("link", { name: "Notice b" })).toHaveFocus(),
+  );
+});
+it("Thai notification rows keep the same separate actions", () => {
+  state.query.mockReturnValue(
+    notificationPage([notice("a", true, "ประกาศความปลอดภัย")]),
+  );
+  renderWithIntl(<HrNotificationsScreen />, { locale: "th" });
+  expect(screen.getByRole("button", { name: "ทั้งหมด" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  expect(
+    screen.getByRole("button", { name: "ยังไม่อ่าน" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("link", { name: "ประกาศความปลอดภัย" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: "บันทึกว่าอ่านแล้ว" }),
+  ).toHaveAccessibleDescription("ประกาศความปลอดภัย");
 });

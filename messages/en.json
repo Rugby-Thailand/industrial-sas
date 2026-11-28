@@ -3676,7 +3676,8 @@
       "title": "Notifications",
       "summary": "Saved updates for your employee account. Reading a notification does not formally acknowledge an announcement.",
       "filters": "Notification filters",
-      "unreadOnly": "Unread notifications only",
+      "allView": "All",
+      "unreadView": "Unread",
       "unreadCount": "{count, plural, one {# unread} other {# unread}}",
       "markAll": "Mark up to 500 read",
       "moreUnread": "More unread notifications remain",
@@ -3684,8 +3685,6 @@
       "empty": "No notifications",
       "emptyHint": "New announcements and completed HR actions appear here.",
       "unread": "Unread",
-      "read": "Read",
-      "open": "Open record",
       "markRead": "Mark read",
       "event": {
         "LEAVE_DECIDED": "Leave request updated",
