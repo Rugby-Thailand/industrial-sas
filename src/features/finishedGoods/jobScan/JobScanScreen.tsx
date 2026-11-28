@@ -350,7 +350,12 @@ function JobScanWorkflow({
     if (focusAfterClose) manualFocus.current = ticket.key;
     // Keep an unsent collection mounted while adding a typed ticket.
     if (panelRef.current !== "PHOTO") changePanel(null);
-    setTickets((current) => [...current, ticket]);
+    if (focusAfterClose) {
+      setTickets((current) => [...current, ticket]);
+      return;
+    }
+    flushSync(() => setTickets((current) => [...current, ticket]));
+    focusTicket({ key: ticket.key, field: "factoryOrder" });
   }
 
   function openFieldScan(

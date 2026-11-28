@@ -32,6 +32,7 @@ function TicketInput({
   field,
   onChange,
   onScan,
+  onFocus,
   disabled,
   large = false,
 }: {
@@ -39,6 +40,7 @@ function TicketInput({
   field: TicketField;
   onChange: (field: TicketField, value: string) => void;
   onScan: (field: TicketCodeField, opener: HTMLButtonElement) => void;
+  onFocus?: () => void;
   disabled: boolean;
   large?: boolean;
 }) {
@@ -66,6 +68,7 @@ function TicketInput({
     value,
     onChange: (event: React.ChangeEvent<HTMLInputElement>) =>
       onChange(field, event.target.value),
+    onFocus,
     disabled: disabled || ticket.status === "reading",
     inputMode: NUMBER_FIELDS.has(field) ? ("decimal" as const) : undefined,
     autoComplete: "off",
@@ -296,6 +299,7 @@ export function TicketCard({
                     field={field}
                     onChange={onChange}
                     onScan={onScan}
+                    onFocus={() => setDetailsOpen(true)}
                     disabled={disabled}
                   />
                 ))}

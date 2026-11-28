@@ -273,6 +273,7 @@ it("waits for a pending customer lookup before creating a manual ticket", () => 
   view.rerender(<JobScanScreen />);
   expect(manual).toBeEnabled();
   addTicket();
+  expect(screen.getByRole("textbox", { name: /Job No\./ })).toHaveFocus();
   fireEvent.click(screen.getByRole("button", { name: /More details/ }));
   expect(screen.getByRole("textbox", { name: "Customer" })).toHaveValue(
     "Acme Foods",
@@ -1561,6 +1562,11 @@ it.each([
     expect(input).toHaveAttribute("aria-invalid", "true");
     if (maxLength !== undefined)
       expect(input).toHaveAttribute("maxlength", String(maxLength));
+    // Clearing an optional error is a normal intermediate edit before
+    // typing the replacement. It must not collapse or discard focus.
+    fireEvent.change(input, { target: { value: "" } });
+    expect(input).toHaveFocus();
+    expect(screen.getByRole("textbox", { name: label })).toBe(input);
     fireEvent.change(input, { target: { value: corrected } });
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByRole("button", { name: /Save 1/ })).toBeEnabled();
