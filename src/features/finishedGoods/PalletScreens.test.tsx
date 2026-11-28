@@ -276,7 +276,7 @@ describe("pallet next-action hierarchy", () => {
     ).toBeVisible();
     expect(screen.getByRole("link", { name: "Scan Packages" })).toHaveAttribute(
       "href",
-      "/finished-goods/packages/scan?unitId=pallet-a",
+      "/finished-goods/packages/scan?unitId=pallet-a&batchId=batch-a",
     );
     expect(
       screen.getByRole("link", { name: "Measure pallet" }),
@@ -306,7 +306,7 @@ describe("pallet next-action hierarchy", () => {
     ).toBeVisible();
     expect(screen.getByRole("link", { name: "Scan Packages" })).toHaveAttribute(
       "href",
-      "/finished-goods/packages/scan?unitId=pallet-a",
+      "/finished-goods/packages/scan?unitId=pallet-a&batchId=batch-a",
     );
   });
 

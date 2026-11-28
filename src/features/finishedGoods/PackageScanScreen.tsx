@@ -458,6 +458,7 @@ export function PackageAssignment({
               warehouseId={warehouseId}
               palletId={intakeAnchor}
               batchId={batchId}
+              replaceReceipt
             />
           ) : null}
           <Button asChild variant="outline">

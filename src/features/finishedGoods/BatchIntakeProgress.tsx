@@ -15,12 +15,14 @@ export function BatchIntakeProgress({
   batchId,
   storageFormat,
   stage = "storage",
+  replaceReceipt = false,
 }: {
   warehouseId: string;
   palletId: string;
   batchId?: string | undefined;
   storageFormat?: string | undefined;
   stage?: "measure" | "storage";
+  replaceReceipt?: boolean;
 }) {
   const { t } = useUnitText(storageFormat);
   const canManage = useCanManage();
@@ -60,7 +62,7 @@ export function BatchIntakeProgress({
           </p>
           {next && href ? (
             <Button asChild size="sm">
-              <Link href={href}>
+              <Link href={href} replace={replaceReceipt}>
                 {t("copy.batch-intake-next", {
                   code: next.code,
                   row: next.row,

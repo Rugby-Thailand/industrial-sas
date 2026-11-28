@@ -9099,7 +9099,7 @@
     {
       "id": "src/features/finishedGoods/PackageScanScreen.tsx#PackageAssignment:receiptId",
       "policy": "presentation",
-      "expectation": "Successful assignment replaces command fields with a terminal inventory receipt. Completion closes its owned review, and the receipt cannot resurrect an editable assignment on Back. An authorized batch-specific receipt can link to the next current unit in the same warehouse.",
+      "expectation": "Successful assignment replaces command fields with a terminal inventory receipt. Completion closes its owned review, and the receipt cannot resurrect an editable assignment on Back. An authorized batch-specific receipt can replace itself with the next current unit in the same warehouse, so Back reaches the actual earlier page without reopening the completed scanner.",
       "uses": ["branch"],
       "render": [
         {

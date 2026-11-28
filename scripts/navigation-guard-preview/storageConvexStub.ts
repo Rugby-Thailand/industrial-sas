@@ -56,11 +56,31 @@ const client = {
 };
 
 export function useConvex() {
-  return client;
+  const synthetic = useContext(PackingReadFixtureContext);
+  return useMemo(
+    () => ({
+      ...client,
+      query: async (reference: Reference, args: unknown) => {
+        const value = synthetic?.(getFunctionName(reference), args);
+        if (value !== undefined) return value;
+        return client.query();
+      },
+    }),
+    [synthetic],
+  );
 }
 
 export function useMutation(reference: Reference) {
+  const synthetic = useContext(PackingReadFixtureContext);
   const name = getFunctionName(reference);
+  if (name === "finishedGoods/scanning:confirmScanAssignment") {
+    return async (args: unknown) => {
+      const result = synthetic?.(name, args);
+      if (result === undefined)
+        throw new Error("Assignment fixture writes are disabled");
+      return result;
+    };
+  }
   if (name === "customers/writes:createCustomer") {
     return async (args: unknown) => {
       const response = await fetch("/fixture-save?write=create-customer", {

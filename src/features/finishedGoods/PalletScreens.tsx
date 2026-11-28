@@ -167,7 +167,14 @@ function PackageScanLink({ detail }: { detail: PalletDetail }) {
   );
   return (
     <Button asChild variant="outline">
-      <Link href={packageScanPath({ unitId: detail.pallet._id })}>
+      <Link
+        href={packageScanPath({
+          unitId: detail.pallet._id,
+          ...(detail.pallet.preparationBatchId
+            ? { batchId: detail.pallet.preparationBatchId }
+            : {}),
+        })}
+      >
         {tr("Scan Packages", "สแกนบรรจุภัณฑ์")}
       </Link>
     </Button>
