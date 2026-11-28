@@ -203,23 +203,31 @@ it("starts a fresh acquisition after a preparation failure without losing the fa
 // remount and old-controller rejection are covered in JobScanScreen.test.tsx
 // and by the dispose cases below.
 
-it("marks sample-data extraction as aiMock without an AI usage operation", async () => {
-  const h = harness();
-  h.ports.extract.mockResolvedValue({
-    ok: true,
-    requestId: "extract-mock",
-    value: {
+it.each([false, true])(
+  "marks sample-data extraction as aiMock even when attachment needs a retry (%s)",
+  async (retry) => {
+    const h = harness();
+    if (retry) h.ports.upload.mockRejectedValueOnce(new Error("network"));
+    h.ports.extract.mockResolvedValue({
       ok: true,
-      mock: true,
-      fields: { factoryOrder: "FO-MOCK" },
-      raw: "{}",
-    },
-  });
-  await h.controller.acquire(file);
-  expect(h.first()).toMatchObject({ notice: "aiMock", aiRaw: "{}" });
-  expect(h.first()).not.toHaveProperty("aiUsageOperationId");
-  h.controller.dispose();
-});
+      requestId: "extract-mock",
+      value: {
+        ok: true,
+        mock: true,
+        fields: { factoryOrder: "FO-MOCK" },
+        raw: "{}",
+      },
+    });
+    await h.controller.acquire(file);
+    if (retry) {
+      expect(h.first().notice).toBe("uploadFailed");
+      await h.controller.retryAttachment(h.first().key);
+    }
+    expect(h.first()).toMatchObject({ notice: "aiMock", aiRaw: "{}" });
+    expect(h.first()).not.toHaveProperty("aiUsageOperationId");
+    h.controller.dispose();
+  },
+);
 
 it("skips upload for an oversized image but still applies AI fields", async () => {
   const h = harness();

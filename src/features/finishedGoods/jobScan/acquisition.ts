@@ -266,9 +266,11 @@ export class JobScanAcquisition {
           ? ("aiFailed" as const)
           : row.reading === "rateLimited"
             ? ("aiRateLimited" as const)
-            : row.aiRaw
+            : row.aiUsageOperationId
               ? ("aiFilled" as const)
-              : undefined;
+              : row.aiRaw !== undefined
+                ? ("aiMock" as const)
+                : undefined;
       return {
         ...rest,
         imageUrl: attachment.url,
